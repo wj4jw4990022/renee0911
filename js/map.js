@@ -516,6 +516,7 @@ function gjDraw(h, J, x, y, now){
     const u = it ? gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6)) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2, e = Math.min(1, (p - GJ_DONE) / 450);
     const X = Math.round(ax - 7 + (x + 2 - ax + 7) * e), Y = Math.round(ay - 16 + (y - 31 - bob - ay + 16) * e - Math.sin(e * Math.PI) * 8);
     pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
+    if (e >= 1) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); }   // 兩隻手舉高（feel.js）
     if (e >= 1) for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 12), Math.round(y - 24 - bob + Math.sin(an) * 12), 1, 1, i % 2 ? col : '#fff3c4'); }
     if (e >= 1 && !J.sq) { J.sq = 1; if (typeof SFX === 'function') SFX('quench'); }   // 飛到他手上那一刻響一次
     if (e >= 1) emoAt(J.no ? '無言' : '開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt(J.no ? '沮喪' : '開心', sx, y - 22, now); }
@@ -1146,7 +1147,7 @@ function drawMap(now){
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
       if (view === 'vil' && !lying && f6Hero(h, Math.round(hx0), Math.round(hy0), now, am)) {}   // §H0-細：試刀、抓小偷的動作（feel6.js）
-      else if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
+      else if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr, armF:pm.arm }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
       else if (view !== 'vil' && RAID && h.act === 'camp') crHero(h, Math.round(hx0), Math.round(hy0), now);   // 紮營夜襲（arenafx.js）
       else if (am && am.fight && am.kind !== 'smith') arDrawHero(h, Math.round(hx0), Math.round(hy0), now, am);   // §D1-5-2 鬥技場、特訓（arenafx.js）
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // 鐵匠鋪試刀：踏步揮擊
@@ -2512,15 +2513,15 @@ function plazaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == nu
   return h.act === 'mission' && h.mission && ['endorse', 'variety', 'meet', 'charity'].includes(h.mission.ag) && mPhase(h) === 'slot' ? h.mission.ag : null; }
 // 勇者的姿勢：代言每 1.2 秒換一個（右、左、比讚）；綜藝每 2 秒轉圈＋跳；見粉絲面向右，握手、遞簽名
 function plazaPose(h, now){ const k = plazaMode(h); if (!k) return null;
-  if (k === 'strike') return { left:false, expr:'angry', hop:Math.floor(now / 500) % 2, hand:(x, y) => { const cv = rideCanvas('placard', 'room'); ctx.drawImage(cv, x - 6, y - 38 - (now % 1000 < 500 ? 3 : 0));   // 舉抗議牌一上一下、跺腳、頭上生氣
+  if (k === 'strike') return { left:false, expr:'angry', hop:Math.floor(now / 500) % 2, arm:now % 1000 < 500 ? 'up' : 'diag', hand:(x, y) => { const cv = rideCanvas('placard', 'room'), up = now % 1000 < 500; ctx.drawImage(cv, x - 6, y - 37 - (up ? 2 : 0)); flGrip(h, x, y, up ? 'up' : 'diag');   // 舉抗議牌一上一下、跺腳、頭上生氣
     if (Math.floor(now / 1500) % 2 === 0) emoAt('生氣', x - 10, y - 16, now % 1500); } };
   if (k === 'side' || k === 'charity') return { left:false, hop:5, hand:(x, y) => { const cv = rideCanvas('stall', 'room'); ctx.drawImage(cv, x - Math.floor(cv.width / 2), y + 4 - cv.height); } };   // 站在攤子後面露出上半身
   if (k === 'endorse') { const pose = Math.floor(now / 1200) % 3, p = now % 1200;
-    return { left:pose === 1, hop:p < 120 ? 2 : 0, hand:pose === 2 ? (x, y) => { pR2(x + 7, y - 18, 2, 5, '#f7c282'); pR2(x + 7, y - 19, 1, 1, '#3f2631'); } : null }; }
+    return { left:pose === 1, hop:p < 120 ? 2 : 0, arm:pose === 2 ? 'up' : 0 }; }
   if (k === 'variety') { const p = (now % 2000) / 1000; return { left:p < .5 && Math.floor(p / .12) % 2 === 1, hop:p >= .5 && p < .8 ? [0, 3, 5, 5, 3, 0][Math.min(5, Math.floor((p - .5) / .05))] : 0 }; }
   if (h.mission && h.mission.intro) { const p = (now % 3600) / 3600; return { left:p < .75, hop:p > .5 && p < .58 ? 2 : 0 }; }   // 人脈介紹：轉過去跟上前的人打招呼、點頭
   const p = (now % 1800) / 1800;
-  return { left:false, hop:0, hand:p > .4 && p < .8 ? (x, y) => { pR2(x + 7, y - 8, 3, 2, '#f7c282'); pR2(x + 9, y - 15, 6, 6, '#3f2631'); pR2(x + 10, y - 14, 4, 4, '#ffffff'); pR2(x + 10, y - 12, 3, 1, '#3f2631'); } : null }; }
+  return { left:false, hop:0, arm:p > .4 && p < .8 ? 'out' : 0, hand:p > .4 && p < .8 ? (x, y) => { pR2(x + 8, y - 10, 6, 6, '#3f2631'); pR2(x + 9, y - 9, 4, 4, '#ffffff'); pR2(x + 9, y - 7, 3, 1, '#3f2631'); flGrip(h, x, y, 'out'); } : null }; }
 const pR2 = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
 function plazaCrowd(now, cx, xs, y, emo){ xs.forEach((dx, i) => { const x = cx + dx, k = Math.floor(now / 200 + i * 1.7) % 6; rPerson('cw' + (i % 5), x, y, dx > 0, null, k === 0 ? 2 : k === 1 ? 1 : 0);
   if (emo && (Math.floor(now / 900) + i * 2) % 7 === 0) emoAt(emo, x + 2, y - 17, now % 900); }); }
@@ -3282,8 +3283,8 @@ const PIP_DRAW = {
   banquet(h, now){ ctx.drawImage(akHall(), 0, 0);   // §美-1 v23.09（第 7 條）：整間重畫（花紋壁紙、長窗、畫像、水晶吊燈、鋪桌巾的長桌；燭火會晃、會舉杯）
     const ch = akChand(), fl = (x, y, i) => { const k = (Math.floor(now / 180) + i) % 3; pR(x, y - 2 - (k === 1 ? 1 : 0), 1, 2 + (k === 1 ? 1 : 0), '#ffb43c'); pR(x, y - 1, 1, 1, '#fff0a0'); };
     ctx.fillStyle = `rgba(255,214,120,${.13 + .02 * Math.sin(now / 260)})`; ctx.beginPath(); ctx.ellipse(50, 6, 26, 12, 0, 0, 7); ctx.fill(); ctx.drawImage(ch, 36, -2); [1, 6, 16, 21].forEach((d, i) => fl(39 + d, 2, i));
-    RM('mom', 17, 41); RM('dad', 31, 41); RM('patron', 73, 41); drawSprite(ctx, h, 63, 41, false, now, { moving:false, expr:'happy', noEmo:true });
-    const up = Math.floor(now / 1500) % 2 ? 3 : 0; pR(68, 27 - up, 5, 6, '#3f2631'); pR(69, 28 - up, 3, 3, '#c83c50'); pR(69, 28 - up, 3, 1, '#f4eee0'); pR(69, 32 - up, 3, 3, '#3f2631'); pR(70, 31 - up, 1, 3, '#f4eee0');   // 他舉杯
+    RM('mom', 17, 41); RM('dad', 31, 41); RM('patron', 73, 41); const up = Math.floor(now / 1500) % 2 ? 3 : 0, tA = up ? 'up' : 'diag'; drawSprite(ctx, h, 63, 41, false, now, { moving:false, expr:'happy', noEmo:true, armF:tA });
+     pR(68, 27 - up, 5, 6, '#3f2631'); pR(69, 28 - up, 3, 3, '#c83c50'); pR(69, 28 - up, 3, 1, '#f4eee0'); pR(69, 32 - up, 3, 3, '#3f2631'); pR(70, 31 - up, 1, 3, '#f4eee0'); { const [a, b] = flHandAt(tA); pR(63 + a - 1, 41 + b - 1, 2, 2, flSkin(h)); }   // 他舉杯，手握著杯腳
     const T = akTable(); ctx.drawImage(T, 13, 53 - T.height); ctx.drawImage(akFood(0), 32, 34); ctx.drawImage(akFood(1), 72, 34); { const c = akCandle(); ctx.drawImage(c, 46, 29); [2, 6, 10].forEach((d, k) => fl(46 + d, 31, k)); }
     if (dw(h, 'status') && Math.floor(now / 3000) % 2) emoAt('戀愛', 63, 20, now % 3000); },
   trial(h, now){ rClinic(h, now); RM('stool', 82, 48); RM('flask', 83, 38); const b = Math.floor(now / 250) % 3; pR(87 + b % 2, 22 - b, 1, 1, '#c8f0a0'); pR(86 - b % 2, 20 - b * 2, 1, 1, '#c8f0a0'); },

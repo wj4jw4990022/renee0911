@@ -87,7 +87,7 @@ function start(E){ const h = H(), O = OP[E.id]; let n = null; if (O.who) { n = f
   return true; }
 const ks = (T, p) => ({ a:clamp(p / T.A, 0, 1), go:HO && HO.go ? HV.e((p - T.tp) / 1500) : 0, no:p >= T.tn + 1700 ? HV.e((p - T.tn - 1700) / 900) : 0 });
 function poseOf(p, now){ const T = TS, O = T.O, s = ks(T, p), gd = (T.R ? T.R.s : O.left ? -1 : 1), g = s.go > 0 && s.go < 1, o = { moving:g && !O.inn, left:T.R ? T.R.s < 0 : !!O.left, noEmo:true, crouch:false };
-  if (O.armed && !g) o.armF = 6; if (O.inn) { o.left = true; return { opt:o }; } const sk = O.shake && p > 300 && !s.no && !g ? Math.round(Math.sin(now / 45)) : 0; if (O.shake && !g) o.crouch = true;
+  if (O.inn) { o.left = true; return { opt:o }; } const sk = O.shake && p > 300 && !s.no && !g ? Math.round(Math.sin(now / 45)) : 0; if (O.shake && !g) o.crouch = true;
   return { opt:o, lie:false, dx:gd * 40 * s.go + sk }; }
 function drawOut(p, now){ const T = TS, O = T.O, h = H(), s = ks(T, p), y = T.y; let m;
   if (T.R) { let w; if (T.L) { const a = T.R0.w, b = a + T.L; w = p < a ? at(T.R0, p) : p < b ? { x:T.R0.x1, mv:false, left:T.R.s > 0 } : { x:T.R0.x1 + (T.R.x1 - T.R0.x1) * clamp((p - b) / (T.A - b), 0, 1), mv:p < T.A, left:T.R.s > 0 }; if (p > a + 200 && p < b - 200) top(() => emoAt('想到了', w.x, y - 24, now)); } else w = at(T.R, p);

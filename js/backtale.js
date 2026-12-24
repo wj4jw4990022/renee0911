@@ -56,7 +56,7 @@ function btAct(k, a){ const o = { dx:0, dy:0 }; if (!(a > 0) || a >= BT_G) retur
   return o; }
 // 場景裡的勇者：不拿武器（在田裡幹活）；演小動作時蓋掉原本的姿勢
 function btHero(g, x, yb, o, q){ o = o || {}; q = q || {}; const X = Math.round(x + (q.dx || 0)), dy = (o.dy || 0) + (q.dy || 0), left = q.left != null ? q.left : o.left;
-  const cv = kenCanvas(H(), q.kind || o.kind || 'idle', o.f || 0, q.expr || o.expr || 'normal', false);
+  const c0 = kenCanvas(H(), q.kind || o.kind || 'idle', o.f || 0, q.expr || o.expr || 'normal', false), cv = o.arm && !q.kind ? flArmCv(c0, H(), o.arm, o.arm) : c0;
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X, yb, 8, 2, 0, 0, 7); g.fill();
   g.save(); g.translate(X, Math.round(yb + dy)); if (left) g.scale(-1, 1); g.drawImage(cv, -24, -KEN_FOOT, KEN_W, KEN_H); g.restore(); }
 const btLine = (g, a, b, c, d, w, col) => { const n = Math.max(1, Math.abs(c - a), Math.abs(d - b)), o = w >> 1; for (let i = 0; i <= n; i++) haR(g, a + (c - a) * i / n - o, b + (d - b) * i / n - o, w, w, col); };
@@ -74,7 +74,7 @@ const BT_SC = {
     const u = Math.min(1, (t - 1300) / 250), hop = t < 1800 ? Math.round(Math.sin(Math.PI * Math.min(1, (t - 1300) / 400)) * 5) : 0;
     let rx = (1 - u) * 14, ry = -16 + (1 - u) * 16;   // 舉在頭上；謹慎放下來檢查、探路湊近看、忠誠遞給你
     if (a > 0 && a < BT_G) { const s = Math.min(1, a / 200); if (k === 'careful') { rx = 18 * s; ry = -16 + 22 * s; } if (k === 'curious') { rx = 18 * s - q.dx; ry = -16 + 18 * s; } if (k === 'loyal') { rx = 17 * s; ry = -16 + 15 * s; } if (q.up) ry -= q.up; }
-    btHero(g, 56, y, { dy:-hop, expr:'happy' }, q); btPut(g, 'radish', 56 + rx + q.dx, y + ry - hop + q.dy); if (t > 1700 && !(a > 0)) haSpark(g, 76, y - 20, now, 4); },
+    btHero(g, 56, y, { dy:-hop, expr:'happy', arm:u >= 1 && rx === 0 ? 'up' : u > .3 ? 'diag' : 0 }, q); btPut(g, 'radish', 56 + rx + q.dx, y + ry - hop + q.dy); if (t > 1700 && !(a > 0)) haSpark(g, 76, y - 20, now, 4); },
   hen(g, t, now, q){ const gy = btField(g, now, { soil:0 }), y = gy + 9, stop = t > 2300, x = 40 + Math.min(t, 2300) / 3000 * 46;
     btHero(g, x, y, { kind:stop ? 'idle' : 'walk', f:btWf(t), left:stop && t < 3300 }, q); btPut(g, 'hen', x - 25, y + 1 - (stop ? Math.floor(now / 500) % 2 : Math.floor(t / 130) % 2), true); if (stop && t < 3400) haBang(g, x - 1, y - 30); },
   hat(g, t, now, q){ const gy = HA_BG.pond(g, BT_W, BT_H, now), y = gy + 5, up = t > 1700, u = Math.min(1, Math.max(0, (t - 1700) / 350)), m = btMayor(), hx = 50 + q.dx, d = q.dy - (q.up || 0);

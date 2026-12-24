@@ -70,7 +70,7 @@ function cnDraw(now){ const A = CBS, h = H(), t = A.c, a = A.tw, b = A.tw + A.ti
   if (t >= a && t < b) { cnPanel(A, t - a, now); return; } if (CNS) cnPanelOff(); if (!A.P) return;
   const back = t >= b, k = back ? 1 - cbK(t, b, b + a) : cbK(t, 0, a), d = A.P.s * k, f = back ? cbK(t, b, b + 300) * (1 - cbK(t, A.dur - 250, A.dur)) : cbK(t, 0, 250) * (1 - cbK(t, a - 300, a));
   const one = (p, off, i) => { const [x, y, lf] = cnAtP(A.P, back ? Math.min(A.P.s, d + off) : d - off); drawSprite(ctx, p, Math.round(x), Math.round(y) - (cbHop(now, i) ? 1 : 0), false, now + i * 60, { moving:true, left:back ? !lf : lf, noEmo:true, expr:back ? 'happy' : 'normal' }); return [x, y]; };
-  ctx.save(); ctx.globalAlpha = f; if (A.me && d > 14) one(bossP(), 18, 1); const [x, y] = one(h, 0, 0); if (back && A.it) cnItem(x, y - 34, A.it, now); ctx.restore();
+  ctx.save(); ctx.globalAlpha = f; if (A.me && d > 14) one(bossP(), 18, 1); const [x, y] = one(h, 0, 0); if (back && A.it) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); } if (back && A.it) cnItem(x, y - 34, A.it, now); ctx.restore();
   if (A.go1 && !back && t > 300 && t < 2600) tfSay(x, y - 40, A.go1); if (back && A.bk && t > b + 300 && t < b + 2900) tfSay(x, y - (A.it ? 58 : 40), A.bk);
   if (V.look) { V.look.b.x = Math.round(x) - 1; V.look.b.y = 128 - Math.round((CAPG[0] - 5 - y)); } }
 // 頭上舉著新裝備，後面一圈光

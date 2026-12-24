@@ -33,11 +33,6 @@ function f9UmbAt(o, x, y, now, k, ci, mv, left, z = 1){ if (k <= 0) return; cons
   if (st > 1) for (let j = 0; j < 2; j++) { const w = ((now + j * 430 + ci * 170) % 860) / 860; if (w < .8) { q(j ? 15 : -7, -13 + Math.round(w * w * 12), 1, 2, '#cfe8fb'); } }   // 雨水從傘的兩邊滴下來
   ctx.restore(); }
 // 手舉到頭上時，把身體旁邊原本的手收掉，不然會多出手。m＝1 只收前面那隻、2 兩隻都收
-let F9_NH = 0; const F9_NC = new WeakMap();
-{ const k0 = kenCanvas; kenCanvas = function(h){ const cv = k0.apply(this, arguments); if (!F9_NH) return cv; let M = F9_NC.get(cv); if (!M) F9_NC.set(cv, M = {}); if (M[F9_NH]) return M[F9_NH];
-  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.drawImage(cv, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data, S1 = parseInt(flSkin(h).slice(1), 16); g.fillStyle = '#3f2631';
-  for (let y = KEN_FOOT - 5; y < KEN_FOOT; y++) for (let x = 14; x < 36; x++) { const i = (y * c.width + x) * 4, dx = x - 24; if (D[i + 3] && (D[i] << 16 | D[i + 1] << 8 | D[i + 2]) === S1 && (dx >= 3 || F9_NH > 1 && dx <= -4)) g.fillRect(x, y, 1, 1); }
-  return M[F9_NH] = c; }; }
 // 真的村民（map.js drawVillage 叫）：下雨了一個一個把傘打開，雨停了再收起來。回傳傘撐開多少，名牌和泡泡照這個往上抬
 const f9UmbN = n => { let v = 0; for (const c of String(n.id || n.seed || '')) v = (v * 31 + c.charCodeAt(0)) % 9973; return n.kidh ? 2 : v; };   // 每個人固定拿自己那把（照他自己的編號，不照現在第幾個）
 const F9_US = new Map();   // 每個人的傘現在開多少（照編號記，只在記憶體裡）：從街上換成迎接、來找他時接著同一把，不會突然不見
@@ -50,7 +45,6 @@ const f9Dog = f => haSpr('f9_dog' + f, f === 2 ? ['bb.....', 'bBbb...', 'kBbbt..
 const f9SnowM = n => akArt('f9_snowm' + n, 17, 22, r => { r(4, 12, 9, 1, '#ffffff'); r(2, 13, 13, 8, '#ffffff'); r(1, 15, 15, 4, '#ffffff'); r(4, 21, 9, 1, '#cfe0ee'); r(1, 18, 15, 1, '#dfeaf4'); r(2, 19, 13, 2, '#dfeaf4'); if (n > 0) { r(5, 5, 7, 8, '#ffffff'); r(4, 6, 9, 6, '#ffffff'); r(4, 10, 9, 2, '#dfeaf4'); } if (n > 1) { r(6, 7, 1, 2, '#3f2631'); r(10, 7, 1, 2, '#3f2631'); r(8, 9, 4, 1, '#f0953a'); r(4, 12, 9, 2, '#d8402e'); r(11, 13, 2, 4, '#d8402e'); r(8, 16, 1, 1, '#3f2631'); r(8, 18, 1, 1, '#3f2631'); r(5, 0, 7, 4, '#6a5a8a'); r(3, 4, 11, 1, '#6a5a8a'); r(5, 3, 7, 1, '#f7c94a'); } });
 const f9Paw = (x, y, w, h, c) => lfeArt(x, y, [[0, 0, w, h, c]]);
 const f9Kid = (i, x, y, now, opt) => { flSh(x, y, 5, .2); const [u, q] = opt.hop || [0, 0]; sprSmall(F9_KID[i], x, y - u, now, Object.assign({ noEmo:true, expr:'happy' }, opt, { sq:Math.max(q, opt.sq || 0) || undefined }), .62); };
-const f9KArm = (i, x, y, d, up) => lfeArt(Math.round(x + (d > 0 ? 3 : -5)), Math.round(y - 7 - up), [[0, 0, 2, 2, flSkin(F9_KID[i])]]);
 
 // ================= ① 生日：你端蛋糕走過來 → 朋友喊生日快樂 → 他閉眼許願 → 吹熄 → 拍手灑彩紙 =================
 LFED.f9bday = { x:() => VT.home ? VD.inn : VD.home, dur:() => 12600, leg:'過生日', crowd:3, start(L){ L.endX = L.X; },
@@ -150,8 +144,8 @@ function f9Pass(now){ const wet = !!f9Wet(), hr = hourOf(), w = dk(), D = f9Door
     if (en >= 1) { F9_PN = F9_CK + 9000 + flR(F9_PI + 3) * 9000; return false; }
     if (Math.abs(x - cam.x) > vis + 40) return true; const mv = el >= out, y = V_WALK + p.dy - (run ? 0 : 5 * (1 - flK(el, 0, out))) - 7 * en;   // 從門口走下來、走進門口
     flA(F9_A * a, () => { if (!run) { flMan(p.o, x, y, ck, { moving:mv || el > 250, left:d < 0, noEmo:true }); f9UmbAt(p.o, x, y, ck, Math.min(flK(el, 150, 700), 1 - flK(en, 0, .5), p.dry == null ? 1 : 1 - flK(F9_CK - p.dry, 300, 820)), p.ci, mv, d < 0); return; }
-      const f = mv ? Math.floor(ck / 110) % 2 : 0; F9_NH = p.kind; try { flMan(p.o, x, y - f, ck, { moving:mv, left:d < 0, lean:mv ? 2 : 0, expr:'nervous', armF:p.kind === 2 ? 7 : 0, armB:p.kind === 2 ? 7 : 0 }); } finally { F9_NH = 0; }
-      if (p.kind === 2) lfeArt(Math.round(x - 8), Math.round(y - 20 - f), [[0, 0, 16, 3, '#b08a54'], [0, 0, 16, 1, '#d8b478']]); else lfeArt(Math.round(x + (d > 0 ? 4 : -9)), Math.round(y - 14 - f), [[d > 0 ? 2 : 0, 0, 3, 2, flSkin(p.o)], [d > 0 ? 0 : 3, 1, 2, 2, flCloth(p.o)]]);   /* 手擋在額頭前面 */
+      const f = mv ? Math.floor(ck / 110) % 2 : 0; flMan(p.o, x, y - f, ck, { moving:mv, left:d < 0, lean:mv ? 2 : 0, expr:'nervous', armF:p.kind === 2 ? 'up' : 'face' /* 手擋在額頭前面 */, armB:p.kind === 2 ? 'up' : 0 });
+      if (p.kind === 2) lfeArt(Math.round(x - 8), Math.round(y - 18 - f), [[0, 0, 16, 3, '#b08a54'], [0, 0, 16, 1, '#d8b478']]);
       if (mv) f6Dust(x - d * 5, y + 1, ck % 280, 0, 3); }); return true; }); }
 // ⑥-1 早上開店：門推開、老闆出來伸懶腰、把招牌搬出來立好、掃地；屋簷下鳥飛走
 const f9Board = () => akArt('f9_board', 13, 14, r => { r(0, 0, 13, 10, '#8a5a36'); r(1, 1, 11, 8, '#4a6a5a'); r(3, 3, 7, 1, '#ffffff'); r(3, 5, 5, 1, '#ffe08a'); r(3, 7, 6, 1, '#ffffff'); r(1, 10, 2, 4, '#8a5a36'); r(10, 10, 2, 4, '#8a5a36'); });
@@ -161,9 +155,9 @@ function f9Shop(X, now, el, o){ const Y = V_WALK - 4, out = flIO(flK(el, 500, 15
   if (el >= 4900) { f9Bd(bx, Y, el); } }
 function f9Bd(bx, Y, el){ { const h = flHop(el - 4900, 4); flSh(bx, Y + 1, 6, .2); flPut(f9Board(), bx, Y + 1 - h[0]); flTwk(bx + 6, Y - 13, flK(el, 5100, 5700), '#fff3a0'); f6Dust(bx, Y + 1, el, 4900, 5); } }
 // ⑥-2 傍晚點路燈：扛著梯子走來 → 靠上去、爬上去點亮 → 下來揮揮手走去下一盞
-function f9Lamp(x0, now, el, o){ const Y = V_ROAD_B - 5, w = lfeW(el, 0, 1700, x0 - 70, x0 - 9), out = lfeW(el, 6900, 9800, 0, 110), up = flIO(flK(el, 2100, 3000)) - flIO(flK(el, 4700, 5500)), lad = el >= 1700 && el < 6500, t = el - 3700, mv = w.mv || out.mv || (up > 0 && up < 1), hx = (el < 1700 ? w.x : x0 - 7) + out.x, hy = Y - 19 * up; if (el > 9900) return; flA(flK(el, 0, 400) * (1 - flK(el, 9300, 9800)), () => {
+function f9Lamp(x0, now, el, o){ const Y = V_ROAD_B - 5, w = lfeW(el, 0, 1700, x0 - 70, x0 - 9), out = lfeW(el, 6900, 9800, 0, 110), up = flIO(flK(el, 2100, 3000)) - flIO(flK(el, 4700, 5500)), lad = el >= 1700 && el < 6500, t = el - 3700, mv = w.mv || out.mv || (up > 0 && up < 1), hx = (el < 1700 ? w.x : x0 - 7) + out.x, hy = Y - 23 * up; if (el > 9900) return; flA(flK(el, 0, 400) * (1 - flK(el, 9300, 9800)), () => {
   if (lad) ctx.drawImage(f5Lad(), Math.round(x0 - 13), Math.round(Y - 33), 13, 33); flSh(hx, Y, 6, .2); flMan(o, hx, hy, now, { moving:mv, left:false, armF:!lad ? 6 : lfeIn(el, 3000, 4500) ? 6 : lfeIn(el, 5600, 6500) ? f7Wave(now, 4) : 0, armB:lad ? 0 : 6, expr:'happy' });
-  if (!lad) { ctx.save(); ctx.translate(Math.round(hx - 15), Math.round(Y - 19)); ctx.rotate(-Math.PI / 2); ctx.drawImage(f5Lad(), -4, 0, 9, 30); ctx.restore(); } if (lfeIn(el, 3000, 4300)) { const fx = x0 + 2, fy = hy - 17; flPx(fx - 1, fy - 1, 4, 5, '#3f2631'); flPx(fx, fy, 2, 3, Math.floor(now / 90) % 2 ? '#fff3a0' : '#f0953a'); } });
+  if (!lad) { ctx.save(); ctx.translate(Math.round(hx - 15), Math.round(Y - 16)); ctx.rotate(-Math.PI / 2); ctx.drawImage(f5Lad(), -4, 0, 9, 30); ctx.restore(); } if (lfeIn(el, 3000, 4300)) { const fx = x0 + 2, fy = hy - 12; flPx(fx - 1, fy - 1, 4, 5, '#3f2631'); flPx(fx, fy, 2, 3, Math.floor(now / 90) % 2 ? '#fff3a0' : '#f0953a'); } });
   if (t >= 0) f3Top(() => { const y = V_ROAD_B - 34, k = flBack(flK(t, 0, 400)) * (1 - flK(t, 1800, 3200) * .6); flGlow(x0, y, 24 * k, .24); flBurst(x0, y, t, 0, 12, ['#fff3a0', '#ffffff', '#f7c94a'], 3, 24, 520); for (let j = 0; j < 2; j++) { const a = now / 400 + j * 3; if (t > 900) flPx(x0 + Math.cos(a) * 9, y + Math.sin(a * 1.6) * 6, 2, 1, '#fff6d8'); } }, 1); }   // 站在真的路燈旁邊點（VPROPS 的燈，點著那一刻燈頭才亮，map.js lampLit）
 // ⑦ 冬天：一個滾雪球、雪人一節一節長高；另外兩個丟雪球；一顆丟到他後腦勺，他回頭看，小孩躲到雪人後面笑
 function f9Ball(x, y, r){ lfeArt(Math.round(x - r), Math.round(y - r), [[1, 0, r * 2 - 2, r * 2, '#ffffff'], [0, 1, r * 2, r * 2 - 2, '#ffffff'], [1, r * 2 - 2, r * 2 - 2, 1, '#cfe0ee']]); }

@@ -10,7 +10,7 @@ let F8H = null;   // 沒有 TS 的演出（顧小孩）也能給他姿勢：回�
 { const s0 = drawSprite; drawSprite = function(c, o, x, y, lying, now, opt){ if (c !== ctx || lying || F7 || !S || o !== S.hero || offline) return s0.apply(this, arguments);
     const E = TS && !TS.free && F8[TS.k], P = E && E.hero ? f8Try(E.hero, TS.p, TS, now) : F8H && !TS ? f8Try(F8H, o, opt, now) : null; if (!P) return s0.apply(this, arguments);
     const op = Object.assign(opt ? {} : { moving:false, left:false, noEmo:false }, opt), [u, q] = P.hop || [0, 0]; if (P.lean) op.lean = P.lean; const sq = Math.max(q, P.sq || 0); if (sq) op.sq = sq; if (P.expr) op.expr = P.expr; if (P.left != null) op.left = P.left;
-    const X = Math.round(x + (P.dx || 0)), Y = y - u, lf = P.face != null ? P.face : TS && TS.pose && !TS.free ? f8Lf(op.left, now) : op.left; if (u) flSh(X, y, 8 - u * .4, .2); if (P.armB) flArm(o, X, Y, lf ? 1 : -1, P.armB); const r = s0.call(this, c, o, X, Y, lying, now, op); if (P.armF) flArm(o, X, Y, lf ? -1 : 1, P.armF); return r; }; }
+    const X = Math.round(x + (P.dx || 0)), Y = y - u, lf = P.face != null ? P.face : TS && TS.pose && !TS.free ? f8Lf(op.left, now) : op.left; if (u) flSh(X, y, 8 - u * .4, .2); const sw = !!lf !== !!op.left; op.armF = sw ? P.armB : P.armF; op.armB = sw ? P.armF : P.armB; return s0.call(this, c, o, X, Y, lying, now, op); }; }
 const f8Lf = (l, now) => { const Q = f8Try(TS.pose, TS.p, now); return Q && Q.opt && Q.opt.left != null ? Q.opt.left : l; };   // 手要照最後真正的面向（tufa2.js 的 pose）
 // ---------- 小東西 ----------
 const f8Clash = (x, y, p, a) => { flBurst(x, y, p, a, 9, ['#ffffff', '#fff3a0', '#f7c94a'], 5, 22, 300); flTwk(x, y, flK(p, a, a + 260), '#ffffff'); };
@@ -59,7 +59,7 @@ F8.scam = { npc(o, p, T, op){ const q = p - T.W; if (q < 0) return { sq:f8Leg(p,
   hero(p, T){ const q = p - T.W; return lfeIn(q, 300, 1500) ? { lean:1, sq:Math.floor(q / 500) % 2 } : lfeIn(q, 1500, 2300) ? { armF:2 } : lfeIn(q, 2400, 4200) ? { hop:f7Bob(q, 2400, 760, 6) } : null; },
   over(p, T, now){ const q = p - T.W, w = tfWalk(p, T.W, T.E, 18, 1), bx = q < 2300 ? w.x - 7 : T.x + 6; if (q < 4200) { flGlow(bx, T.y - 11, 11, .24 + .08 * Math.sin(now / 160), '180,110,240'); [0, 1, 2].forEach(i => flTwk(bx - 7 + i * 7, T.y - 14 - i % 2 * 5, ((now + i * 420) % 1260) / 700, '#e0b8ff')); } if (p > T.E) { f6Dust(w.x - 4, T.y, p % 320, 0, 3, -1); flTwk(w.x - 6, T.y - 15, flK(p, T.E + 200, T.E + 700)); const k = flK(p, T.E + 300, T.E + 1300); if (k > 0) lfeArt(T.x + 30 + Math.sin(k * 9) * 5, T.y - 14 + 13 * k, [[0, 0, 4, 3, '#fff6e8'], [1, 1, 2, 1, '#8b9bb4']]); } } };
 // 過幾天喝下去：拔瓶塞、仰頭咕嚕咕嚕，等一下……只有肚子咕一聲，小鳥走過去
-F8.drink = { hero:p => p < 900 ? { lean:p > 500 ? 1 : 0 } : p < 2200 ? { lean:-1, sq:Math.floor(p / 190) % 2, armF:3 } : p < 3000 ? { sq:1, left:Math.floor(p / 400) % 2 === 1 } : { sq:2, lean:1 },
+F8.drink = { hero:p => p < 900 ? { lean:p > 500 ? 1 : 0, armF:'diag' } : p < 2200 ? { lean:-1, sq:Math.floor(p / 190) % 2, armF:'cheek' } : p < 3000 ? { sq:1, left:Math.floor(p / 400) % 2 === 1 } : { sq:2, lean:1 },
   over(p, T, now){ const k = flK(p, 550, 1000); if (k > 0 && k < 1) { lfeArt(T.x + 6 + k * 14, T.y - 18 - Math.sin(k * Math.PI) * 12, [[0, 0, 2, 2, '#c08a54']]); flBurst(T.x + 6, T.y - 16, p, 550, 6, ['#e0b8ff', '#ffffff'], 2, 14, 360); } if (lfeIn(p, 900, 2200)) for (let i = 0; i < 3; i++) { const q = ((p + i * 260) % 780) / 780; flA(1 - q, () => flPx(T.x + 7 + i * 2, T.y - 18 - q * 8, 2, 2, '#c08af0')); } if (p > 2300) f6Birds(T.x + 46 - (p - 2300) * .012, T.y + 6, p, 1, 1e9); } };
 
 // ⑪ 著涼：深吸一口氣往後仰，大噴嚏把旁邊的小鳥嚇飛、落葉吹走；之後吸鼻子、發抖

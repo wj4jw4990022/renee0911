@@ -110,11 +110,12 @@ function hmWpn(A){ if (A.wp) return A.wp; const w = myWpn(A.h), G = myWGrid(w, 0
   const A = HM; if (!A || A.t < 0 || c !== ctx || !S || h !== A.h || lying) return d0(c, h, x, y, lying, now, opt);
   const a = A.t, P = A.k === 'win' ? hmCheer(a) : null, o = { moving:false, left:A.left, armed:!P || P.up <= .05, pose:['idle', 0], noEmo:true };
   if (!P || P.up <= .05) { const dy = A.k === 'pass' && a >= HM_T1.nod && a < HM_T1.nod + 250 ? 1 : 0; d0(c, h, x, y + dy, false, now, o); if (a < 850) emoAt('驚訝', x, y - 24, a); return; }
-  d0(c, h, x, y + P.dy, false, now, Object.assign(o, { expr:'happy' }));
-  const t = c.getTransform(), p = Math.max(1, Math.round(KEN_SCALE * t.a)), W = hmWpn(A), sk = sprLooks(h).skin, up = Math.round(P.up * 7), top = P.dy - 5 - up;
+  const arm = P.up > .6 ? 'up' : P.up > .3 ? 'diag' : 'out', [ax, ay] = flHandAt(arm);   // 舉武器的就是他自己那隻手（feel.js FL_AP），武器握在手上
+  const a0 = FL.arm; FL.arm = { h, F:arm, B:0 }; try { d0(c, h, x, y + P.dy, false, now, Object.assign(o, { expr:'happy' })); } finally { FL.arm = a0; }
+  const t = c.getTransform(), p = Math.max(1, Math.round(KEN_SCALE * t.a)), W = hmWpn(A), sk = sprLooks(h).skin, top = P.dy + ay - 1;
   c.save(); c.setTransform(p, 0, 0, p, Math.round(t.a * x + t.e), Math.round(t.d * y + t.f)); if (A.left) c.scale(-1, 1); c.imageSmoothingEnabled = false;
-  c.drawImage(W.c, 5 - W.l, top - W.b);
-  if (P.up > .4) { c.fillStyle = '#3f2631'; c.fillRect(4, top, 5, up + 3); c.fillStyle = sk; c.fillRect(6, top + 1, 2, up + 2); } c.restore();   // 舉起來的手
+  c.drawImage(W.c, ax - 1 - W.l, top - W.b);
+  c.fillStyle = sk; c.fillRect(ax - 1, top, 2, 2); c.restore();   // 手指在武器前面
   if (P.c > 150 && a < HM_T2.got) [[-20, -6], [24, 2], [-17, -26], [24, -20]].forEach(([dx, dy], i) => { const u = ((P.c + i * 210) % 840) / 840; if (u < .9) taBlit(c, hmStar(), x + dx, y - 6 + dy, u < .2 || u > .75 ? .5 : 1); });
 }; }
 function hmPhoto(A){ if (A.card) return A.card; const w = 212, hh = 158, k = 2, c = document.createElement('canvas'); c.width = w * k; c.height = hh * k; const g = c.getContext('2d'); g.scale(k, k);

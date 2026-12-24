@@ -97,10 +97,34 @@ function flHop(q, up = 7){ if (flCalm || q < 0 || q >= 620) return [0, 0]; if (q
 const flLoop = (el, a, T) => el < a ? -1 : (el - a) % T;
 // 人：影子跟著地面，跳起來影子變小；arm＝舉起來的手（往上幾格）
 const flSkin = o => { try { return sprLooks(o).skin; } catch (e) { return '#f7c282'; } }, flCloth = o => o._cloth || clwSleeve(o) || (SPR_CLS[o.cls] || {}).c || SPR_ROLE[o.role] || (o.sex === 'f' ? '#9a5a80' : '#4a7a5a');
-function flArm(o, x, y, d, up){ const X = Math.round(x), Y = Math.round(y - 9 - up), c = flCloth(o), s = flSkin(o), a = d > 0 ? 5 : -8; lfeArt(X + a, Y - 1, [[0, 0, 3, 3, s], [d > 0 ? 0 : 1, 3, 2, 1 + up, c]]); }
-function flMan(o, x, y, now, opt = {}){ const [u, q] = opt.hop || [0, 0]; flSh(x, y, 8 - u * .4, .22 - u * .012); const Y = y - u + (opt.dy || 0), sq = Math.max(q, opt.sq || 0); if (opt.armB) flArm(o, x, Y, opt.left ? 1 : -1, opt.armB); lfeSp(o, x, Y, now, Object.assign({}, opt, { sq:sq || undefined })); if (opt.armF) flArm(o, x, Y, opt.left ? -1 : 1, opt.armF); return Y; }
-// 拍手：兩隻手合起來、分開，合的時候冒一下
-function flClap(o, x, y, now, s){ const on = Math.floor(now / 130 + s) % 2, sk = flSkin(o), g = on ? 0 : 3; [x - 2 - g, x + 1 + g].forEach(a => lfeArt(Math.round(a), Math.round(y - 6), [[0, 0, 2, 2, sk]])); if (on) { flPx(x - 8, y - 10, 1, 2, '#fff6a8'); flPx(x + 8, y - 10, 1, 2, '#fff6a8'); } }
+// ---------- 舉起來的手（方絢 12/24「檢查所有有舉手的動畫」）：跟大事一樣（bigroom.js ARMS），用身體原本那隻手：袖子 2 格、手 2 格、寬 2 格，肩膀不動，只換方向；原本垂著的那隻收掉，不會多出一隻 ----------
+// 每一種：[袖子左上角], [手左上角], 在身體前面嗎, 手肘；從腳底中間算，右手，左手照鏡子
+const FL_AP = { up:[[5, -5], [7, -9], 0, [6, -7]], diag:[[5, -5], [7, -7], 0], out:[[5, -5], [7, -5], 0], chest:[[3, -4], [1, -4], 1], clap:[[3, -4], [0, -4], 1], cheek:[[4, -5], [4, -7], 1], face:[[4, -5], [2, -7], 1], hold:[[5, -4], [6, -3], 0], hold2:[[5, -5], [6, -4], 0] };
+// 數字是舉多高：1～2 往前伸、3 斜斜舉、4 以上舉高；也可以直接寫名字（face 擋在臉前、cheek 擦臉、chest 放胸前、hold／hold2 牽手）
+const flPoseK = u => !u ? '' : typeof u === 'string' ? u : u <= 2 ? 'out' : u < 4 ? 'diag' : 'up';
+// 手在哪裡（手的正中間，從腳底中間算）：手上的東西照這個畫，才會跟著手
+const flHandAt = (u, d = 1) => { const P = FL_AP[flPoseK(u)] || [[0, 0], [4, -3]]; return [d > 0 ? P[1][0] + 1 : -P[1][0] - 1, P[1][1] + 1]; };
+// 握著東西的手指：東西畫完再畫，手才在東西前面（x、y＝那個人腳底中間）
+const flGrip = (o, x, y, u, d = 1) => { const [a, b] = flHandAt(u, d); flPx(x + a - 1, y + b - 1, 2, 2, flSkin(o)); };
+const FL_AC = new WeakMap();
+function flArmCv(cv, o, F, B, dy = 0){ F = flPoseK(F); B = flPoseK(B); if (!F && !B) return cv; const sk = flSkin(o), cl = flCloth(o), key = [F, B, dy, sk, cl].join('|'); let m = FL_AC.get(cv); if (!m) FL_AC.set(cv, m = {}); if (m[key]) return m[key];
+  const mk = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; }, c = mk(), g = c.getContext('2d'), b = mk(), q = b.getContext('2d'), X0 = KEN_OX + 8, Y0 = KEN_FOOT + dy;
+  q.drawImage(cv, 0, 0); q.fillStyle = '#3f2631'; if (F) { q.clearRect(30, Y0 - 3, 3, 3); q.fillRect(28, Y0 - 3, 2, 2); } if (B) { q.clearRect(15, Y0 - 3, 3, 3); q.fillRect(18, Y0 - 3, 2, 2); }   // 垂著的手收掉
+  { const im = q.getImageData(0, Y0 - 9, b.width, 10), D = im.data, W = b.width, on = (x, y) => D[(y * W + x) * 4 + 3], cut = []; for (let y = 1; y < 9; y++) for (let x = 0; x < W; x++) if ((F && x > X0 + 5 || B && x < X0 - 6) && on(x, y) && !on(x, y - 1) && !on(x, y + 1)) cut.push([x, y]); cut.forEach(([x, y]) => q.clearRect(x, Y0 - 9 + y, 1, 1)); }   // 收掉之後剩下一格凸出來的外框也收掉
+  const L = [[F, 1], [B, -1]].filter(a => FL_AP[a[0]]).map(([k, d]) => { const [s, h, front, el] = FL_AP[k], R = [[s, cl], [h, sk]]; if (el) R.splice(1, 0, [el, cl]); return { front, R:R.map(([[x, y], col]) => [X0 + (d > 0 ? x : -x - 2), Y0 + y, col]) }; });
+  const edge = a => { g.fillStyle = '#3f2631'; a.R.forEach(([x, y]) => { g.fillRect(x - 2, y - 1, 6, 4); g.fillRect(x - 1, y - 2, 4, 6); }); };   // 外框 2 格
+  L.forEach(a => { if (!a.front) edge(a); }); g.drawImage(b, 0, 0); L.forEach(a => { if (a.front) { g.fillStyle = '#3f2631'; a.R.forEach(([x, y]) => g.fillRect(x - 1, y - 1, 4, 4)); } else { const [x, y] = a.R[a.R.length - 1], r = x > X0; g.fillStyle = '#3f2631'; g.fillRect(r ? Math.max(x - 1, X0 + 6) : x - 1, y - 1, r ? x + 3 - Math.max(x - 1, X0 + 6) : Math.min(x + 3, X0 - 6) - x + 1, 4); }   /* 手跟精靈的長耳朵疊在一起時，中間留一條線 */ a.R.forEach(([x, y, col]) => { g.fillStyle = col; g.fillRect(x, y, 2, 2); }); });
+  if (cv.eyes) c.eyes = cv.eyes; try { KEN_TOPS.set(c, kenTop(cv)); } catch (e) {} return m[key] = c; }
+// 小人的圖直接換成舉著手的，呼吸、彎腰、轉身、放大都跟著身體
+{ const k0 = kenCanvas; kenCanvas = function(h, kind, f, expr, armed){ const cv = k0.apply(this, arguments), A = FL.arm; if (!A || A.h !== h || !['idle', 'walk', 'crouch'].includes(kind)) return cv; let F = A.F, B = A.B; if (armed && F && !B && (myWpn(h) || armed === 2)) { B = F; F = 0; } else if (armed && F && (myWpn(h) || armed === 2)) F = 0;   /* 拿武器的手不放開，換另一隻 */ return flArmCv(cv, h, F, B, kind === 'walk' && f % 2 ? -1 : 0); }; }
+// opt.armF 前面那隻（臉朝的那邊）、armB 後面那隻；flArm 是演出另外叫的：記下來，下一次畫這個人的時候才舉
+const FL_ARQ = new WeakMap();
+{ const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ const Q = FL_ARQ.get(h), p0 = FL.arm; let F = opt && opt.armF, B = opt && opt.armB; if (Q) { FL_ARQ.delete(h); if (performance.now() - Q.t < 400) { const l = opt ? opt.left : Q.left; F = F || (l ? Q.L : Q.R); B = B || (l ? Q.R : Q.L); } } if (!F && !B || lying) { if (p0) { FL.arm = null; try { return d0.apply(this, arguments); } finally { FL.arm = p0; } } return d0.apply(this, arguments); }
+    FL.arm = { h, F, B }; try { return d0.apply(this, arguments); } finally { FL.arm = p0; } }; }
+function flArm(o, d, up){ let Q = FL_ARQ.get(o); if (!Q) FL_ARQ.set(o, Q = {}); Q.t = performance.now(); Q[d > 0 ? 'R' : 'L'] = up; }
+function flMan(o, x, y, now, opt = {}){ const [u, q] = opt.hop || [0, 0]; flSh(x, y, 8 - u * .4, .22 - u * .012); const Y = y - u + (opt.dy || 0), sq = Math.max(q, opt.sq || 0); lfeSp(o, x, Y, now, Object.assign({}, opt, { sq:sq || undefined })); return Y; }
+// 拍手：兩隻手在胸前合起來、分開，合的時候冒一下
+function flClap(o, x, y, now, s){ const on = Math.floor(now / 130 + s) % 2, k = on ? 'clap' : 'chest'; flArm(o, 1, k); flArm(o, -1, k); if (on) { flPx(x - 8, y - 10, 1, 2, '#fff6a8'); flPx(x + 8, y - 10, 1, 2, '#fff6a8'); } }
 // 一圈暖光（夜色上面用）
 function flGlow(x, y, r, a, c = '255,190,96'){ [[1, .3], [.72, .4], [.45, .5]].forEach(([k, q]) => { ctx.fillStyle = `rgba(${c},${a * q})`; ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fill(); }); }
 
@@ -147,9 +171,9 @@ Object.assign(LFED.propose, { start:L => { L.endX = L.it.yes ? L.X - 4 : L.X - 1
     flA(Math.min(pa, lfeFade(el, 0, 500)), () => flMan(P, px, Y, now, { left:pl, moving:pm, hop:ph, lean:hug >= 1 ? 1 : 0, shut:still, armF:yes && lfeIn(el, 8300, 9540) ? 2 : lfeIn(el, 7000, 8200) ? 1 : 0, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 8200 ? 'sad' : 'normal' }));
     // 他：走過去 → 深呼吸 → 單膝跪下、舉起戒指盒 → 站起來抱住
     const br = lfeIn(el, 2700, 3900) ? (Math.floor((el - 2700) / 300) % 2 ? 2 : 0) : 0, dn = lfeIn(el, 4000, 4140) ? 2 : 0;
-    flMan(h, w.x + hug * 6, Y, now, { moving:w.mv || (hug > 0 && hug < 1), crouch:kn && !dn, sq:br || dn, hop:hhp, lean:hug >= 1 ? 1 : !yes && el >= 12500 ? 2 : 0, shut:still, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 11000 ? 'sad' : 'nervous' });
+    flMan(h, w.x + hug * 6, Y, now, { moving:w.mv || (hug > 0 && hug < 1), crouch:kn && !dn, armF:lfeIn(el, 4250, yes ? 9000 : 13200) ? 'out' : 0, sq:br || dn, hop:hhp, lean:hug >= 1 ? 1 : !yes && el >= 12500 ? 2 : 0, shut:still, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 11000 ? 'sad' : 'nervous' });
     const hx = w.x, up = flBack(flK(el, 4250, 4650));   // 戒指盒：從懷裡拿出來 → 舉高 → 蓋子打開
-    if (el >= 4250 && !(yes && el >= 9000)) { const cl = !yes && el >= 13200, by = Y - 3 - up * 5 + (!yes ? 4 * flIO(flK(el, 11500, 13000)) : 0); flRingBox(hx + 9, by, el >= 5000 && !cl ? 1 : 0, now); if (lfeIn(el, 5000, 5700)) flBurst(hx + 10, by - 5, el, 5000, 10, ['#fff6a8', '#ffffff', '#f7c94a'], 5, 17, 600); }
+    if (el >= 4250 && !(yes && el >= 9000)) { const cl = !yes && el >= 13200, by = Y - 3 - up * 3 + (!yes ? 4 * flIO(flK(el, 11500, 13000)) : 0); flRingBox(hx + 9, by, el >= 5000 && !cl ? 1 : 0, now); if (lfeIn(el, 5000, 5700)) flBurst(hx + 10, by - 5, el, 5000, 10, ['#fff6a8', '#ffffff', '#f7c94a'], 5, 17, 600); }
     if (yes && lfeIn(el, 8700, 9500)) { const k = flIO(flK(el, 8700, 9300)); flPut(flRing1(), hx + 10 + (px - hx - 15) * k, Y - 12 - Math.sin(k * Math.PI) * 11); }   // 戒指飛到對方手上，亮一下
     if (yes && el >= 9300) { const q = (el - 9300) / 700; if (q < 1) flTwk(px - 6, Y - 6, q, '#fff6c8'); else if ((el % 1900) < 500) flTwk(px - 6, Y - 5, (el % 1900) / 500, '#fff6c8'); }
     if (lfeIn(el, 2600, 4000)) { emoAt('緊張', hx, Y - 24, now); for (let i = 0; i < 2; i++) { const k = ((el + i * 350) % 700) / 700; flA(1 - k, () => flPx(hx - 9 - k * 4, Y - 17 + k * k * 10 + i * 2, 1, 2, '#9ad8ff')); } }
@@ -208,16 +232,16 @@ Object.assign(LFED.feast, { start:L => { L.endX = L.X - 9; },
     for (let i = 0; i < 8; i++) { const q = (i % 2 ? .72 : .28), x = X - 84 + Math.floor(i / 2) * 42 + q * 42 + Math.sin(now / 620 + i) * 1.1; ctx.drawImage(flLan(i % 3), Math.round(x - 5), Math.round(Y - 62 + 36 * q * (1 - q)) - 1); }
     // 舉杯：5.0 秒舉起來 → 5.5 秒碰杯噴泡沫 → 喝 → 放下
     const cl = flIO(flK(el, 5000, 5450)) * (1 - flIO(flK(el, 5850, 6100))), dr = lfeIn(el, 6100, 7100), bump = lfeIn(el, 5450, 5600), mugs = [];
-    const seat = (o, x, i, opt = {}) => { const s = x < X ? 1 : -1, T = 1500 + i * 170, q = party && i >= 2 ? flLoop(el, 7500 + i * 210, T) : -1, sip = party && ((el + i * 777) % 3400) < 900, hp = q >= 0 && q < 620 && !sip ? flHop(q, 6) : [0, 0], y = flMan(o, x, Y - 7, now, Object.assign({ left:s < 0, hop:hp, lean:cl > .6 ? 1 : 0, shut:dr || sip, expr:'happy' }, opt));
-      if (opt.moving) return; const d = opt.left != null ? (opt.left ? -1 : 1) : s, k = dr ? 1 : 0; mugs.push([x + d * (10 - (k || sip ? 5 : 0) + cl), y + 5 - cl * 21 - (k || sip ? 9 : 0) + (bump ? -1 : 0), d]); if (party && !sip && q < 0 && i > 1) flClap(o, x, y, now, i); };
+    const seat = (o, x, i, opt = {}) => { const s = x < X ? 1 : -1, T = 1500 + i * 170, q = party && i >= 2 ? flLoop(el, 7500 + i * 210, T) : -1, sip = party && ((el + i * 777) % 3400) < 900, hp = q >= 0 && q < 620 && !sip ? flHop(q, 6) : [0, 0], arm = opt.moving ? 0 : dr || sip ? 'cheek' : cl > .7 ? 'up' : cl > .15 ? 'diag' : 0, y = flMan(o, x, Y - 7, now, Object.assign({ left:s < 0, hop:hp, armF:arm, lean:cl > .6 ? 1 : 0, shut:dr || sip, expr:'happy' }, opt));
+      if (opt.moving) return; const d = opt.left != null ? (opt.left ? -1 : 1) : s, k = dr || sip; mugs.push([x + d * (k ? 7 : 10 + cl), y + (k ? -4 : 5 - cl * 11) + (bump ? -1 : 0), d, o, x, y, arm]); if (party && !sip && q < 0 && i > 1) flClap(o, x, y, now, i); };
     [[-58, 2], [-36, 3], [36, 4], [58, 5]].forEach(([d, i]) => seat(lfeWho(L, i - 2), X + d, i));
     seat(h, w.x, 0, { moving:w.mv, left:false }); seat(P, w.x + 18, 1, { moving:w.mv, left:!w.mv });
     ctx.drawImage(flTab(), Math.round(X - 76), Y - 5); [[-24, 0], [24, 1], [-47, 2], [70, 2]].forEach(([d, i]) => akPut(ctx, flFood(i), X + d, Y + 1));
     [-71, 0, 47].forEach((d, i) => { lfeArt(X + d, Y - 8, [[0, 0, 2, 6, '#f4eee0']]); const f = Math.floor(now / 110 + i) % 3; flPx(X + d, Y - 13 + (f === 1 ? 1 : 0), 2, 3, '#f2a03a'); flPx(X + d + (f === 2 ? 1 : 0), Y - 12, 1, 2, '#fff3a0'); flA(.12, () => { ctx.fillStyle = '#ffd070'; ctx.beginPath(); ctx.arc(X + d + 1, Y - 11, 9 + f, 0, 7); ctx.fill(); }); });
-    mugs.forEach(([x, y, d]) => haPut(ctx, flMugC(), x, y, null, d < 0));
+    mugs.forEach(([x, y, d, o, ox, oy, arm]) => { haPut(ctx, flMugC(), x, y, null, d < 0); if (arm) flGrip(o, ox, oy, arm, d); });
     if (el >= 5450 && !flCalm) { [-47, 0, 47].forEach((d, i) => { flBurst(X + d, Y - 22, el, 5450 + i * 40, 12, ['#ffffff', '#fff3c0', '#f7c94a'], i + 2, 24, 620); if (lfeIn(el, 5450, 5900)) flTwk(X + d, Y - 24, (el - 5450) / 450); });   // 碰杯：泡沫噴出來、亮一下，拉炮彩紙
       for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, t = (el - 5500 - flR(i) * 260) / 1000; if (t < 0 || t > 4.2) continue; const x = X - s * 74 + s * flO(Math.min(1, t / 1.1)) * (20 + flR(i + 7) * 92) + Math.sin(t * 4 + i) * 3, y = Y - 8 - Math.sin(Math.min(1, t / 1.1) * 1.57) * (30 + flR(i + 3) * 32) + Math.max(0, t - .9) * 17; if (y < Y + 6) flPx(x, y, Math.floor(t * 9 + i) % 2 ? 2 : 1, Math.floor(t * 9 + i) % 2 ? 1 : 2, ['#ff8fa8', '#f7c94a', '#8fe08a', '#8fc4f0', '#ffffff'][i % 5]); } }
-    if (t) { const k = (el / 6000) % 1, gx = X + 74 - Math.abs(k * 2 - 1) * 148, lf = k >= .5; const ty = flMan(t, gx, Y + 11, now, { moving:true, left:lf, armF:3, expr:'happy' }), tx = gx + (lf ? -8 : 8), tl = Math.floor(now / 140) % 2; lfeArt(tx - 7, ty - 15 - tl, [[0, 0, 14, 1, '#b47c48']]); [-4, 3].forEach(d => flPut(flMugC(), tx + d, ty - 13 - tl)); }   // 老闆娘端著托盤，杯子跟著腳步晃
+    if (t) { const k = (el / 6000) % 1, gx = X + 74 - Math.abs(k * 2 - 1) * 148, lf = k >= .5; const ty = flMan(t, gx, Y + 11, now, { moving:true, left:lf, armF:'up', expr:'happy' }), tx = gx + (lf ? -10 : 10), tl = Math.floor(now / 140) % 2; [-4, 3].forEach(d => flPut(flMugC(), tx + d, ty - 10 - tl)); lfeArt(tx - 7, ty - 10, [[0, 0, 14, 1, '#b47c48']]); flGrip(t, gx, ty, 'up', lf ? -1 : 1); }   // 老闆娘端著托盤，杯子跟著腳步晃
     if (party) for (let i = 0; i < 5; i++) { const k = ((el + i * 460) % 2300) / 2300; flA(k > .7 ? (1 - k) / .3 : 1, () => flPut(flSp('note' + i % 2, i % 2 ? ['.www', '.w.w', '.w.w', 'ww.w', 'w.ww'] : ['.ww', '.w.', '.w.', 'ww.', 'ww.']), X - 66 + i * 33 + Math.sin(k * 8 + i) * 4, Y - 24 - k * 26)); }
     if (lfeIn(el, 2600, 5000)) lfeSay(X + 36, Y - 34, '恭喜恭喜！');
     if (lfeIn(el, 5000, 7500)) lfeSay(X - 9, Y - 44, '乾杯！');
@@ -241,6 +265,6 @@ Object.assign(DLYD.dawnRun, {
       prop:(x, y, l, n) => { const gy = T.y; if (S1) { const hit = S1.big ? 280 : 165; flTop(() => { flSlash(x + 5, y - 9, 1, S1.q - 130); if (S1.big && S1.q >= hit) flBurst(x + 15, gy - 1, S1.q, hit, 9, ['#fff4d8', '#e9dcc0', '#c9b090'], S1.n, 20, 360); });
             const k = flK(S1.q, 150, 560); if (k > 0 && k < 1) { for (let i = 0; i < 3; i++) flA(1 - k, () => flPx(x - 6 - k * (6 + i * 4), y - 20 - Math.sin(k * 2.6) * (7 + i * 2) + k * k * 12, 1, 2, '#9ad8ff')); for (let i = 0; i < 2; i++) flA((1 - k) * .8, () => flPx(x - 4 - k * (7 + i * 4), gy - k * 4 - i, 2, 2, '#e9dcc0')); }   // 汗甩出去、後腳踢起塵土
             const b = flK(S1.q, 330, 657); if (b > 0) for (let i = 0; i < 3; i++) flA((1 - b) * .8, () => flPx(x + 8 + b * (7 + i * 3), y - 9 - b * (3 + i * 2), 3 - (b > .6 ? 1 : 0), 2, '#eef2fa')); }   // 呼出白氣
-          if (wipe) { const m = Math.round(Math.sin((p - 5900) / 110) * 2); flArm(H(), x, y + 2, 1, 1); akPut(ctx, akArt('fl_twl', 7, 4, r => { r(0, 0, 7, 4, '#f4f8ff'); r(1, 0, 1, 4, '#8fc4f0'); r(5, 0, 1, 4, '#8fc4f0'); }), x + 3 + m, y - 8); }
-          if (str) { flArm(H(), x, y, 1, 3); flArm(H(), x, y, -1, 3); }
+          if (wipe) { const m = Math.round(Math.sin((p - 5900) / 110) * 2); flArm(H(), 1, 'cheek'); akPut(ctx, akArt('fl_twl', 7, 4, r => { r(0, 0, 7, 4, '#f4f8ff'); r(1, 0, 1, 4, '#8fc4f0'); r(5, 0, 1, 4, '#8fc4f0'); }), x + 3 + m, y - 8); }
+          if (str) { flArm(H(), 1, 3); flArm(H(), -1, 3); }
           if (p >= 6000) { emoAt('開心', x, y - 25, n); if (p < 7600) dlySay(x, y - 41, dlyHS('呼……好，出門前再喝口水')); } } }; } });

@@ -217,7 +217,7 @@ function tf2Tick(){ const h = H(); if (!h || offline) return; const hr = hourOf(
   if (h.thiefMad == null) h.thiefSaid = 0;
   // 過幾天：他拿出那瓶「祕藥」喝下去 → 什麼事都沒發生（「無言」）
   const D = h.scamDrink; if (D && dk() >= D.wk && hr >= 9 && hr < 18 && tfCanShow(h)) { h.scamDrink = null;
-    tfScene({ k:'drink', dur:4200, cues:[[2600, () => say(pickS(['……什麼都沒發生', '這個……是不是被騙了', '……好像只是糖水']))]], pose:(p, now) => ({ prop:(x, y) => { if (p < 2200) tfBottle(x + 5, y - 12 - (p > 900 ? 3 : 0), now); if (p > 2200) emoAt('無言', x, y - 24, now); } }) }); }
+    tfScene({ k:'drink', dur:4200, cues:[[2600, () => say(pickS(['……什麼都沒發生', '這個……是不是被騙了', '……好像只是糖水']))]], pose:(p, now) => ({ prop:(x, y) => { if (p < 2200) tfBottle(x + (p > 900 ? 6 : 9), y - (p > 900 ? 10 : 11), now); if (p > 2200) emoAt('無言', x, y - 24, now); } }) }); }
   if (D && dk() > D.wk + 4) h.scamDrink = null;
   // 稅務公告：傳令兵 8:50 把公告板插好才寫訊息；加稅：收稅官 9:48 拿到錢才收
   const Hr = S.taxHer; if (Hr && !Hr.said && (dk() > Hr.wk || (dk() === Hr.wk && hr >= 8.85))) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); }
