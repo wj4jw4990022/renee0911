@@ -11,11 +11,11 @@ const DUETLS = (() => {
 function duetFix(o){ const k = o._duet; delete o._duet; if (!k || !k.startsWith('stay')) return '';
   const now = Date.now(), M = 60000, day = Math.floor((now - new Date(now).getTimezoneOffset() * M - 5 * 3600000) / 864e5), who = { g:o.gen || 1, hn:o.hero.name };
   const sit = ms => { o.cpy = { ...who, opens:3, hist:[], last:now, day, nd:day, nk:day, n:0, askOn:0, askD:day, sit:{ t0:now - ms, ms, first:1 } }; };
-  if (k === 'stayA') { o.cpy = { ...who, opens:1, hist:[] }; o.tav = { tut:{}, pl:[], aw:o.day * 4 + (o.wk || 0) }; }   // aw：這週當成酒館問過了，不然傍晚會先邀去酒館、「？」讓開
+  if (k === 'stayA') { o.cpy = { ...who, opens:1, hist:[] }; (o.tav = o.tav || { tut:{}, pl:[] }).aw = o.day * 4 + (o.wk || 0); o.lz = { day:o.day * 4 + (o.wk || 0), k:'walk', asked:1, own:1, t0:17 }; }   // aw：這週當成酒館問過了、今晚去散步也問過了，不然會先問那兩件，「？」讓開
   if (k === 'stayB') { sit(119.5 * M); o.cpy.sit.hr = 1; }   // 滿 1 小時那句當成說過了，不然它先說、勸休息要再等 20 分鐘
   if (k === 'stayC') sit(9.5 * M);
   if (k === 'stayD') { sit(5 * M); o.cpy.sit.ans = 0; o.cpy.sit.due = 5.5 * M; }
-  if (k === 'stayE') { const y = now - 20 * 60 * M; sit(8 * M); Object.assign(o.cpy, { last:y, day:day - 1, nd:day - 1, nk:day - 1, askD:day - 1 }); o.cpy.sit.t0 = y - 8 * M; o.lastSave = y; }
+  if (k === 'stayE') { const y = now - 20 * 60 * M; sit(8 * M); Object.assign(o.cpy, { last:y, day:day - 1, nd:day - 1, nk:day - 1, askD:day - 1 }); o.cpy.sit.t0 = y - 8 * M; o.lastSave = o.maxSeen = y; }
   return k; }
 // 「很晚了」只有現實晚上 11 點到早上 5 點才說：從 stay-c 開始的那一局，頭 6 小時當成晚上 11 點，白天也試得到（build.py 把 stay.js 看鐘點那行接到這裡）
 const duetHr = t => Date.now() < +DUETLS.getItem('night') ? 23 : new Date(t).getHours();
@@ -23,7 +23,7 @@ const duetHr = t => Date.now() < +DUETLS.getItem('night') ? 23 : new Date(t).get
   const n = new URLSearchParams(location.search).get('start'); if (!n) return;
   let js = null, night = false;
   if (n !== 'new') {
-    try { if (/^[a-z0-9_-]+$/.test(n)) { const x = new XMLHttpRequest(); x.open('GET', 'start/' + n + '.json?t=' + Date.now(), false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && o.hero) { o.lastSave = Date.now(); night = duetFix(o) === 'stayC'; js = JSON.stringify(o); } } } } catch (e) {}
+    try { if (/^[a-z0-9_-]+$/.test(n)) { const x = new XMLHttpRequest(); x.open('GET', 'start/' + n + '.json?t=' + Date.now(), false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && o.hero) { o.lastSave = o.maxSeen = Date.now(); night = duetFix(o) === 'stayC'; js = JSON.stringify(o); } } } } catch (e) {}
     if (!js) { document.title = '找不到這個進度：' + n; document.body.textContent = '找不到這個試玩進度（' + n + '），請檢查網址。'; window.stop(); throw new Error('no start save'); }
   }
   DUETLS.clear(); if (js) DUETLS.setItem('guyongzhe_v1', js); if (night) DUETLS.setItem('night', String(Date.now() + 6 * 3600000));
