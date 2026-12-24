@@ -19,7 +19,7 @@ const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 //   run:{ d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
 //   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、套裝櫃、打贏過的難度都留著
 const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{} });
-const dunOn = () => typeof DGN !== 'undefined' && !!DGN.on || typeof STP !== 'undefined' && !!STP.on;   // §故-2-3-演：故事線的整頁演出也一樣，時鐘停住、問題先等
+const dunOn = () => typeof DGN !== 'undefined' && !!DGN.on || typeof STP !== 'undefined' && !!STP.on || typeof TVG !== 'undefined' && !!TVG.on /* §I2-10 酒館小遊戲 */;   // §故-2-3-演：故事線的整頁演出也一樣，時鐘停住、問題先等
 const dunQ = () => (S.queue || []).find(x => x.kind === 'dun');
 const dunOpened = () => !!(S && S.dun && S.dun.o != null);
 

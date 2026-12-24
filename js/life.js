@@ -98,10 +98,6 @@ const DQ = [
     r:[h => { h.lzWant = { day:dk(), k:'read' }; h.kidPlay = dk(); adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
   { id:'groom', pm:1, c:h => typeof horseOk === 'function' && horseOk(h), t:h => `${h.horse.name}今天好像有點累，我想幫牠刷刷毛`, o:['去吧', '早點睡'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); h.lzWant = { day:dk(), k:'horse' }; }, h => { h.lzWant = { day:dk(), k:'sleep' }; }] },   // v18.33：答應就去馬廄照顧馬
-  { id:'dice', pm:1, c:h => !youth(h) && (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || hx(h, 'C') < .3), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
-    r:[h => { const w = chance(.45) ? 30 : -30; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:dk(), k:'drink' }; },
-       h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
-       h => { const w = chance(.45) ? 60 : -60; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:dk(), k:'drink' }; say(w > 0 ? '贏了！今天手氣真好' : '……輸光了，下次不玩了'); }] },
   { id:'stars', pm:1, c:h => clearSky() && hx(h, 'O') > .45 && chance(.3), t:() => '今晚天氣好，等天黑想去看星星', o:['去吧', '明天還要早起'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'stars' }; adj('mood', 4); adj('stress', -4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
   { id:'autograph', pm:1, c:() => S.fame >= 200 && chance(.4), t:() => '回村的路上被粉絲認出來了，一直要我簽名……', o:['簽吧', '趕快走'], def:h => hx(h, 'X') > .5 ? 0 : 1,
@@ -124,7 +120,7 @@ function dqAsk(h, slot){
   const pool = DQ.filter(q => q[slot] && !(q.id === 'meal' && slot === 'am' && hourOf() >= 9) && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)], prev = S.dqLast[q.id]; S.dqLast[q.id] = dk();
-  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev, v:2, wk:dk() }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
+  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev, v:3, wk:dk() }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
 }
 // §I2-3 v23.06 第二輪第 3 條：早餐那題沒回＝當作沒這回事；沒問成（太晚、有別的泡泡、這週額度用完）不算問過，隔天傍晚可以再問
 const mealQ = q => !!(q && q.key === 'daily' && (q.data || {}).id === 'meal');
@@ -137,10 +133,11 @@ QH.daily = function(i, d){
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   if (i >= 0 && !d.v) i = ({ pub:[0, 0, 2], pubY:[0, 0, 2], rain:[0, 2, 0], trick:[0, 1, 0] }[d.id] || [])[i] ?? i;   // 舊存檔還掛著的舊題目：選項換過，照舊按鈕上的意思算
+  if (i >= 0 && d.id === 'diceY' && !(d.v >= 3)) i = [0, 2, 0][i] ?? i;   // 舊存檔還掛著的套圈圈：第二個按鈕那時候是「不准玩」
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
-  if (i >= 0 && i < 2 && (d.id === 'pub' || d.id === 'pubY') && !dqCanGo(h)) { say(S.lz && S.lz.day === dk() && S.lz.k === 'sleep' ? '……我好像太累了，今晚先睡，下次再去' : '啊，我今晚已經有別的事了，下次再去'); return; }   // 檢查員 12/23：泡泡掛著時今晚已經定了，不能答應了卻沒去
-  const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || pub && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
-  if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
+  if (i >= 0 && i < 2 && (d.id === 'pub' || d.id === 'pubY' || d.id === 'diceY') && !dqCanGo(h)) { say(S.lz && S.lz.day === dk() && S.lz.k === 'sleep' ? '……我好像太累了，今晚先睡，下次再去' : '啊，我今晚已經有別的事了，下次再去'); return; }   // 檢查員 12/23：泡泡掛著時今晚已經定了，不能答應了卻沒去
+  const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || (pub || d.id === 'diceY') && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
+  if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair' || d.id === 'diceY'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
   if (typeof dqReact === 'function') dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };
@@ -288,8 +285,8 @@ const LZ_TALK = {
     r:[h => { adj('trust', 3); adj('mood', 3); say('……謝謝你'); }, h => { adj('mood', 1); }, h => { adj('mood', -4); adj('trust', -1); say('……喔'); }] },
   stars:{ t:'欸，你當初為什麼想開事務所？', o:['想讓勇者過好日子', '為了賺錢啊', '因為遇到你'],
     r:[h => { adj('trust', 4); adj('mood', 2); say('……原來是這樣'); }, h => { if (hx(h, 'H') < .3) { adj('mood', 2); say('哈哈，我也是'); } else { adj('mood', -3); say('……喔，這樣啊'); } }, h => { adj('mood', 5); adj('trust', 2); say('突、突然講這個幹嘛啦'); }] },
-  arm:{ t:'你在旁邊幫我加油的話，我一定贏！', o:['加油！你最強！', '輸了也沒關係', '我賭你贏 20 金'],
-    r:[(h, z) => { z.cheer = 1; say('好！看我的！'); }, (h, z) => { adj('stress', -2); say('嗯，放輕鬆打'); }, (h, z) => { z.cheer = 1; if (S.gold >= 20) z.bet = 20; say('你都賭了，我不能輸！'); }] },
+  arm:{ t:'你在旁邊幫我加油的話，我一定贏！', o:['加油！你最強！', '輸了也沒關係', '贏了我請宵夜'],
+    r:[(h, z) => { z.cheer = 1; say('好！看我的！'); }, (h, z) => { adj('stress', -2); say('嗯，放輕鬆打'); }, (h, z) => { z.cheer = 1; z.snack = 1; say('有宵夜？那我不能輸！'); }] },
   horse:{ t:h => `${(h.horse || {}).name || '牠'}的毛好亂，一起幫牠刷吧？`, o:['好，我刷這邊', '你刷就好，我看著'],
     r:[h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 5); adj('mood', 3); say('兩個人刷快多了！'); }, h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 1); }] },
   pray:{ t:'你都祈禱什麼？', o:['祈禱你平安回來', '生意興隆', '不告訴你'],
@@ -533,37 +530,7 @@ function raceTick(h){
   if (!h.horse.name) Object.assign(h.horse, newHorse(h.horse.by || 'self'), { since:h.horse.since });   // v18.19：舊存檔沒名字的馬補一個
   ask('race', `（今年的賽馬大會開始報名了。${h.name}和「${h.horse.name}」要參加嗎？）`, ['報名，全力衝', '報名，穩穩跑', '不報名'], {}, 1);
 }
-QH.race = function(i){ const h = H(); if (i === 2) return raceRun(null); const mode = i === 0 ? 'full' : 'safe';
-  ask('raceBet', `（要下注嗎？）`, ['押自己的馬', '押冷門', '不下注'], { mode }, 1); };
-// v17.105：下注金額自己選（錢不夠的金額不列；來不及回＝不下注）
-const RACE_BETS = [100, 300, 1000, 3000];
-QH.raceBet = function(i, d){
-  if (i < 0 || i === 2) return raceRun(d.mode, 2);
-  const am = RACE_BETS.filter(v => v <= S.gold); if (!am.length) { sys('（事務所的錢不夠下注）'); return raceRun(d.mode, 2); }
-  ask('raceAmt', `（${i === 0 ? '押自己的馬' : '押冷門'}，要押多少？）`, am.map(v => `${fmt(v)} 金`), { mode:d.mode, bet:i, am }, 1);
-};
-QH.raceAmt = function(i, d){ raceRun(d.mode, i < 0 ? 2 : d.bet, i < 0 ? 0 : d.am[i]); };
-function raceRun(mode, bet = 2, amt = 300){
-  if (!(bet >= 0 && bet < 2) || !(amt > 0)) bet = 2;
-  const h = H(), sp = x => 40 + (x.horse.bond || 0) * .45 + (x.sta || 60) * .15;
-  const ents = [];
-  if (mode) ents.push({ me:1, n:`${h.name}和「${h.horse.name}」`, ex:sp(h) * (mode === 'full' ? 1.1 : 1), who:h });
-  const nms = HORSE_NAMES.filter(x => !ents.some(e => e.n.includes(x))).sort(() => Math.random() - .5);
-  while (ents.length < 6) ents.push({ n:`路人的「${nms.pop() || '無名馬'}」`, ex:rand(50, 85) });
-  const exRank = ents.slice().sort((a, b) => b.ex - a.ex);
-  ents.forEach(e => { e.v = e.ex + rand(0, 28); e.odds = clamp(1.5 + exRank.indexOf(e) * 1.3, 1.5, 8); });
-  const res = ents.slice().sort((a, b) => b.v - a.v), win = res[0];
-  let gold = 0, lines = [];
-  if (bet === 0 && mode) { const me = ents.find(e => e.me); gold = win === me ? Math.round(amt * me.odds) - amt : -amt; }
-  if (bet === 1) { const cold = exRank[exRank.length - 1]; gold = win === cold ? Math.round(amt * cold.odds) - amt : -amt; }
-  if (bet < 2 && (bet === 1 || mode)) { S.gold += gold; finAdd('other', gold); lines.push(`下注${gold >= 0 ? '贏了 ' + fmt(gold) : '輸了 ' + fmt(-gold)} 金`); }
-  if (win.who) { const w = win.who; w.horse.bond = Math.min(100, w.horse.bond + 10); pfAdd(w, 20);
-    if (w === h) { addFame(20); S.gold += 500; finAdd('other', 500); adj('mood', 15); logLife(`和「${h.horse.name}」拿下賽馬大會冠軍`); }
-    ents.filter(e => e.who && e.who !== w).forEach(() => adj('mood', -3)); }
-  if (mode === 'full' && chance(.1)) { h.horse.hurt = S.day + 1; lines.push(`「${h.horse.name}」跑太猛受了傷，一個月不能騎`); }
-  ev(win.me ? 'good' : '', '賽馬大會', `冠軍是${win.n}`);
-  openPop(`${pSec('代表作', '名次')}${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}`, '賽馬大會', '馬', 1);
-}
+QH.race = function(i){ raceRun(i === 2 ? null : i === 0 ? 'full' : 'safe'); };   // 跑的畫面在 events10.js raceRun（方絢 12/24「照表改」：不下注了，選完直接開始跑）
 
 // =====================================================================
 // 7 怪物圖鑑＋成就＋稱號

@@ -25,6 +25,8 @@ function fixHero(h){
   h.st = Object.assign({ self:0, forced:0, dgr:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 }, h.st || {});
 }
 function migrate(o){
+  if (o.tourBet) { o.gold = (o.gold || 0) + o.tourBet; o.betBack = o.tourBet; } delete o.tourBet;   // §名-2（方絢 12/24）：大會不押注了，押過的錢退回（紀錄在 events10.js 補一行）
+  { const rb = q => q && (q.key === 'raceBet' || q.key === 'raceAmt'), q = rb(o.q) ? o.q : o.bq && rb(o.bq.q) ? o.bq.q : (o.qq || []).find(rb); if (q) { o.raceGo = { mode:q.data && q.data.mode }; if (rb(o.q)) o.q = null; if (o.bq && rb(o.bq.q)) o.bq = null; if (o.qq) o.qq = o.qq.filter(x => !rb(x)); } }   // §I5-3：停在「要下注嗎？」的，收起來直接開始跑
   if (o.q && o.q.key === 'lzOT') o.q = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !q || q.key !== 'lzOT');   // §I2-3g：加班那題拿掉了，舊存檔剛好停在那題就安靜收掉
   [o.hero, ...(o.wall || [])].forEach(x => x && Array.isArray(x.log) && x.log.forEach(e => { if (e && typeof e.t === 'string') e.t = e.t.replace('舊傷突然復發，舊傷復發', '舊傷突然復發'); }));   // v23.14：舊存檔裡講兩次的那句
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉
@@ -317,6 +319,7 @@ function slowMul(){
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
     if (heroMap(h) === 'vil' && !V.inside && V.x != null && V.mv && !V.exiting && hourOf() >= 16) return SLOW_MUL * vs;   // v21.05（開發者 12/9「等待勇者在村子裡走路很趕，經常還沒走到家門口，就已經深夜了」→ 依建議甲）：傍晚以後他在村子裡走路時時鐘放慢，走到門口才恢復
     if (typeof gpMornAt === 'function' && (gpMornAt() || gpMornShop())) return .05;   // §D3-3a：早上在櫃子前拿藥水，時鐘幾乎停住（動畫照真實秒數，快轉也不會吃掉半天）
+    if (typeof armHold === 'function' && armHold(h)) return .05;   // §I2-10：比腕力分出勝負，甩完手、吃完燉肉再往下走
     if (gateSign(h)) return .05;   // §F3-守：等「委託完成！」看板收掉再去打守門
     if (turnStay()) return .05;   // §F4-序：有人在村口迎接，他站著聽
     if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-10：傍晚他站著等你點「？」，晚餐不會被站掉

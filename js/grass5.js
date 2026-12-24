@@ -198,7 +198,6 @@ const g5Star = (x, y, big) => { x = Math.round(x); y = Math.round(y); if (big) {
 const g5Tao = () => { const n = npc('tao'); return n && n.alive ? n : null; };
 let G5A = null, G5GO = 0;   // 只在這個頁面：比腕力演到哪、說好要去了還沒出發
 const g5ArmP = h => clamp(.45 + (h.trait === 'hot' ? .1 : 0) + Math.min(.15, h.lv * .005), 0, 1);   // 跟平常他自己去比一樣（map.js lzSettle）
-const g5ArmPay = (h, w) => { if (w) h.wallet += ri(10, 30); else h.wallet = Math.max(0, (h.wallet || 0) - 10); };
 const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k === 'boss');
 // 他在外面走、或傍晚已經回到家裡（出門走過去）
 // 他已經坐在酒館裡：比腕力就在這裡，照樣可以開口、可以演
@@ -206,21 +205,42 @@ const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; t
 const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home' && hourOf() >= from);
 const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
 const g5ArmWk = () => S.day >= 4 && S.day <= 8 && wkOf() === 2 /* 那週沒演到，之後每個月第 3 週也留，最多留到第 9 個月 */ && (S.gen || 1) === 1 && (g5().arm === dk() || g5().arm == null && g5().m !== S.day /* 這個月演過別的就不會比了，不用留 */);   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
-function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
+function g5ArmDue(h){ const G = g5(); return G.arm == null && !tvNight(h) && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
 function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
   G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:g5H('老葛今晚要跟我比腕力。來幫我加油？'), opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
-function g5ArmSelf(h){ const G = g5(), w = chance(g5ArmP(h)) ? 1 : 0; g5ArmPay(h, w); adj('mood', w ? 5 : -2); G.armR = { w, wk:G.arm }; G.armD = 1; G5GO = 0;   // 他自己去：今晚休閒改成比腕力
+function g5ArmSelf(h){ const G = g5(), w = chance(g5ArmP(h)) ? 1 : 0; adj('mood', w ? 5 : -2); G.armR = { w, wk:G.arm }; G.armD = 1; G5GO = 0;   // 他自己去：今晚休閒改成比腕力
   const z = S.lz; if (dk() === G.arm && hourOf() < 21.5 && !(z && z.day === dk() && (z.with || z.bye || z.k === 'boss'))) {   // 原本挑的休閒就不去了（不另外結算，免得同一晚講兩種結果）
     S.lz = { day:dk(), k:'arm', t0:hourOf(), asked:1, talk:1, g5:1 }; } }
 QH.g5arm = function(i){ const h = H(); if (i === 0 && dk() === g5().arm && hourOf() < 21.9) { G5GO = dk(); say('走！看我的！'); return; } if (i === 0) { g5().armD = 1; say('老葛剛回去了，今晚不比了。'); return; } g5ArmSelf(h); if (i === 1) say('好，那我自己去。等我的好消息！'); };
 { const s0 = lzSettle; lzSettle = function(h, z){ if (z && z.g5) return; return s0.apply(this, arguments); }; }   // 結果已經算過了
 // 力量條現在推到哪（map.js PIP_DRAW.arm 畫）
 const G5_ST = [.18, .38, .62, .86], G5_LO = [.18, .3, .5];
-function g5ArmA(h, now){ const A = G5A; if (!A || !A.in) return null; const t = A.t, ez = q => 1 - (1 - clamp(q, 0, 1)) ** 3; let v;
+function g5ArmA(h, now){ const A = G5A; if (!A || !A.in) return armShow(h, now); const t = A.t, ez = q => 1 - (1 - clamp(q, 0, 1)) ** 3; let v;
   if (A.res != null) v = A.v0 + ((A.res ? 1 : 0) - A.v0) * ez((t - A.rt) / 300);
   else if (!A.n) v = .5 - .32 * ez(t / 1900); else { const e = t - A.lt, a = A.pv, b = G5_ST[A.n]; v = e < 350 ? a + (b - a) * ez(e / 350) : b + ((G5_LO[A.n] ?? b) - b) * clamp((e - 350) / 1600, 0, 1); }
   if (A.res == null) A.v = v; return { v, end:A.res == null || t < A.rt + 200 ? 0 : A.res ? 1 : -1, fl:A.res == null ? A.n > 0 && t - A.lt < 220 : A.res && t - A.rt < 1500 && Math.floor(now / 150) % 2, sp:A.res == null ? 0 : (t - A.rt) / 700, op:g5Smith(), crowd:A.crowd }; }
 function g5ArmTap(){ const A = G5A; if (!A || !A.in || A.res != null || A.t < 1900 || A.n >= 3 || A.t - A.lt < 180) return; A.pv = A.v; A.n++; A.lt = A.t; if (typeof SFX === 'function') SFX('ui_pick'); g5Btn(); }
+// §I2-10（方絢 12/24 順序表「二、跟老葛比腕力」）：不賭錢了。贏＝小莎端一碗燉肉，他坐下來吃；你說過要請宵夜就再推一碗過去，兩個人一起吃；輸＝甩甩手，不扣錢
+const ARM_SNACK = 20;   // 宵夜一碗多少金
+function armRes(h, z){ const w = chance(clamp(g5ArmP(h) + (z.cheer ? .2 : 0), 0, 1)) ? 1 : 0, me = !!z.with, two = w && z.snack && me && S.gold >= ARM_SNACK; if (w && z.snack && !two) { z.snack = 0; if (me) ev('', '比腕力', '事務所的錢不夠，說好的宵夜下次再請'); } z.res = w; adj('mood', w ? 5 : -2);
+  if (w) (me ? say : gladSay)(me ? `贏了！${z.cheer ? '都是你幫我加油' : '你有看到嗎'}！` : '比腕力贏了，小莎請我吃燉肉！'); else say(pickS(['……輸了，手好痠', '下次一定贏回來！']));
+  if (two) { const c = ARM_SNACK; S.gold -= c; finAdd('treat', -c); adj('trust', 1); adj('mood', 2); ev('good', '比腕力', `${h.name}比腕力贏了老葛，你請他吃宵夜（-${c} 金）`); } }
+let ARM_T = null;   // 只在這個頁面：看到結果多久了
+function armAt(h, now){ const z = S && S.lz; if (!z || z.k !== 'arm' || z.res == null || z.day !== dk()) return null; if (!ARM_T || ARM_T.z !== z) ARM_T = { z, t:0, l:now, r0:now }; ARM_T.t += clamp(now - ARM_T.l, 0, 100); ARM_T.l = now; return ARM_T.t; }
+const armHold = h => { const z = S.lz, A = ARM_T; return !!A && A.z === z && z.k === 'arm' && !z.done && V.inside === 'tavern' && A.t < (z.res ? 2700 + 13000 : 3600) && performance.now() - A.r0 < 20000; };   // 結局還沒演完：時鐘幾乎停住（main.js slowMul）
+function armShow(h, now){ const z = S && S.lz; if (!ARM_T || ARM_T.z !== z || z.k !== 'arm' || z.res == null) return null; const t = ARM_T.t, q = 1 - (1 - clamp(t / 300, 0, 1)) ** 3; return { v:.5 + ((z.res ? 1 : 0) - .5) * q, end:t < 200 ? 0 : z.res ? 1 : -1, fl:z.res && t < 1500 && Math.floor(now / 150) % 2, sp:t / 700, op:g5Smith(), crowd:[], solo:!z.with }; }
+function armShake(h, t){ if (t > 500 && t < 3400) flArm(h, 1, Math.floor(t / 110) % 2 ? 'up' : 'diag'); }   // 甩甩手
+const G5_STEW = [['..mm.cc.mm..', '.mmmgccmmmg.', 'bbbbbbbbbbbb', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ssssss...'], ['............', '....mm.cc...', 'wbbbbbbbbbbw', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ssssss...'], ['............', '............', 'wddddddddddw', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ssssss...']], G5_STP = { m:'#b5653a', c:'#f08a3c', g:'#7ac058', b:'#8a4a2a', w:'#f4e6d0', s:'#c9b08a', d:'#d8c4a0' };
+// t 演到哪（毫秒）、two 你也一起吃、D 吃完要多久
+function armStew(h, now, t, two, D){ const tao = npc('tao'), k = clamp((t - 200) / 1300, 0, 1), bk = clamp((t - 3000) / 1300, 0, 1), q2 = two ? clamp((t - 3300) / 600, 0, 1) : 0, st = t < D * .55 ? 0 : t < D * .85 ? 1 : 2, eat = t > 3300 && st < 2, e2 = two && t > 4300 && st < 2, sx = 100 - 30 * k + 32 * bk, dc = haSpr('g5stew' + st, G5_STEW[st], G5_STP);
+  tavBack(ctx); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); FD(MEAL_FS.mstool(), 34, 52); if (two) FD(MEAL_FS.mstool(), 68, 52);
+  const one = (o, x, eN, flip, ph) => { const c = (now + ph) % 1500, a = !eN || c >= 900 ? '' : c < 300 ? 'chest' : 'cheek', y = 44 + (eN && Math.floor((now + ph) / 260) % 2 ? 1 : 0); drawSprite(ctx, o, x, y, false, now, { moving:false, left:flip, noEmo:true, armF:a, expr:'happy' }); return [a, y]; };
+  const [a1, y1] = one(h, 40, eat, false, 0), b1 = two ? one(bossP(), 74, e2, true, 700) : null; FD(MEAL_FS.mtab(), 38, 53); if (two) FD(MEAL_FS.mtab(), 54, 53);
+  if (tao && tao.alive && bk < 1) drawSprite(ctx, tao, sx, 53, false, now, { moving:k > 0 && k < 1 || bk > 0, left:bk <= 0, noEmo:true });
+  const bowl = (x, y, on) => { ctx.drawImage(dc, Math.round(x), Math.round(y - dc.height)); if (on) for (let i = 0; i < 2; i++) { const s = (Math.floor(now / 250) + i * 2) % 5; ctx.globalAlpha = .7; pR(Math.round(x) + 5 + i * 5, y - dc.height - 2 - s, 1, 2, '#ffffff'); ctx.globalAlpha = 1; } };
+  if (k > 0) bowl(t < 1700 ? sx - 18 : 41, t < 1700 ? 45 : 46, st < 2); if (two && q2 > 0) { bowl(72 - 13 * q2, 46, st < 2); if (q2 < 1) flGrip(bossP(), 74, 44, 'chest', -1); }   // 第二碗：你從你那邊推過去
+  if (eat && a1) { const c = now % 1500, q = c < 600 ? c / 600 : 1; FD(MEAL_FS.spoon(), Math.round(45 - q), Math.round(41 - 5 * q)); if (a1 === 'cheek') flGrip(h, 40, y1, a1, 1); }
+  tavDim(now); if (t > 1300 && t < 3300) g5PSay(66, 34, '贏的人吃這碗。'); if (two && t > 3500 && t < 5600) g5PSay(66, 34, '說好的宵夜！'); if (st === 2 && Math.floor(now / 1400) % 2) emoAt('開心', 40, 26, now % 1400); }
 // 「幫他加油！」按鈕：放在畫面下半，手指好按
 function g5Btn(){ let b = $('g5btn'); const A = G5A, on = !!A && A.in && A.res == null && A.t >= 1900 && A.n < 3 && g5Mine() && lfeRun() && !uiOpen(); if (!on) { if (b) b.hidden = true; return; }
   if (!b) { b = document.createElement('button'); b.id = 'g5btn'; b.type = 'button'; b.className = 'g5btn'; b.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); g5ArmTap(); }; b.onclick = e => { e.stopPropagation(); if (!e.detail) g5ArmTap(); }; $('mapw').appendChild(b); }   // 鍵盤按也算
@@ -231,16 +251,17 @@ function g5ArmPlay(h){ const W0 = 2400, A = G5A = { t:0, n:0, lt:0, pv:.18, v:.5
     start(L){ A.crowd = L.crowd.slice(0, 2); V.inside = null; soloZero(h); h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day; S.lz = { day:dk(), k:'arm', t0:hourOf(), asked:1, talk:1, done:1, g5:1 }; },
     end(){ const a = G5A; G5A = null; g5Btn(); if (S.lz && S.lz.g5) S.lz = { day:dk(), k:'drink', t0:S.lz.t0, asked:1, talk:1, done:1, g5:1 }; /* 比完留在酒館吃喝，不再比一次 */ if (offline || a.res == null) return; renderAll(); save(); },
     step(el, L){ const T = L.it.T; A.in = el >= W0 && !A.out; A.t = el - W0; if (!A.in) return el;
-      if (A.res == null && (A.n >= 3 && A.t > A.lt + 500 || A.t > 11900)) { const w = A.n >= 3 || chance(g5ArmP(h)); A.res = w ? 1 : 0; g5().armD = 1; A.rt = A.t; A.v0 = A.v; g5ArmPay(h, w); adj('mood', w ? 8 : -1); adj('trust', 2); ev(w ? 'good' : '', '比腕力', w ? `${h.name}跟老葛比腕力贏了，你在旁邊幫他加油` : `${h.name}跟老葛比腕力輸了`); T.dur = W0 + A.rt + 6400; if (w && typeof SFX === 'function') SFX('coin'); }
-      if (A.t > (A.rt ?? 1e9) + 5800) { A.in = false; A.out = 1; } return el; },
+      if (A.res == null && (A.n >= 3 && A.t > A.lt + 500 || A.t > 11900)) { const w = A.n >= 3 || chance(g5ArmP(h)); A.res = w ? 1 : 0; g5().armD = 1; A.rt = A.t; A.v0 = A.v; adj('mood', w ? 8 : -1); adj('trust', 2); ev(w ? 'good' : '', '比腕力', w ? `${h.name}跟老葛比腕力贏了，你在旁邊幫他加油` : `${h.name}跟老葛比腕力輸了`); A.end = w ? 13000 : 5800; T.dur = W0 + A.rt + A.end + 600; if (w && typeof SFX === 'function') SFX('coin'); }
+      if (A.t > (A.rt ?? 1e9) + A.end) { A.in = false; A.out = 1; } return el; },
     draw(T, p, now, h){ const X = T.x, Y = T.y, k = dlyK(p, 0, 1700), f = A.out ? 1 : 1 - dlyK(p, 1700, 2200), x = X - 50 * (1 - k); T.me = { x:x - 14, y:Y, mv:p < 1700, left:false }; T.hp = { x, y:Y, moving:p < 1700, left:false };
       if (A.out) return; dlyFade(Math.min(k * 4, f), () => { dlySp(bossP(), x - 14, Y, now, { moving:p < 1700 }); dlySp(h, x, Y, now, { moving:p < 1700 }); }); g5Btn(); } }); }
 // 屋裡說的話：照屋裡那張圖的位置換算到畫面上，蓋在最上面
 const G5_PB = []; const g5PSay = (x, y, t) => { const m = ctx.getTransform(), d = cv.width / 360; G5_PB.push([t, (m.a * x + m.e) / d, (m.d * y + m.f) / d]); };
-{ const a0 = PIP_DRAW.arm; PIP_DRAW.arm = function(h, now){ a0.call(this, h, now); const A = G5A; if (!A || !A.in) return; const t = A.t, r = A.rt;
+{ const a0 = PIP_DRAW.arm; PIP_DRAW.arm = function(h, now){ const A = G5A; if (!A || !A.in) { const e = armAt(h, now); if (e != null && S.lz.res && e > 2700) { armStew(h, now, e - 2700, S.lz.snack && S.lz.with, 13000); return; } if (e != null && !S.lz.res) armShake(h, e); a0.call(this, h, now); if (e != null && e > 250 && e < 2700) g5PSay(42, 33, g5H(S.lz.res ? '贏了！' : '下次一定贏回來！')); return; }
+    const t = A.t, r = A.rt; if (A.res && t > r + 5300) { armStew(h, now, t - r - 5300, 0, 6200); return; } if (A.res === 0) armShake(h, t - r); a0.call(this, h, now);
     if (A.res == null) { if (t < 1900) g5PSay(42, 33, g5H('老葛力氣好大……！')); else if (A.n && t - A.lt < 800) g5PSay(17, 36, '加油！'); return; }
     if (t < r + 2700) { if (t > r + 250) g5PSay(42, 33, g5H(A.res ? A.n >= 3 ? '贏了！都是你幫我加油！' : '贏了！你有看到嗎！' : '下次一定贏回來！')); } else g5PSay(68, 34, featOn('up') ? '手勁不錯，下次再比！' : '手勁不錯。哪天來鋪子，我幫你把武器打亮！'); }; }
-{ const d0 = drawPip; drawPip = function(now){ const A = G5A; if (A && A.in && g5Mine() && !offline) { try { pipScene(H(), now, { k:'arm', sig:1 }, 1); pipVeil(1 - A.t / 350); const e = A.rt != null ? A.t - A.rt - 5450 : 0; if (e > 0) pipVeil(e / 350); } catch (e) { if (!scnErr++) console.error(e); } } else d0(now);   // 酒館裡：蓋住村子那一格
+{ const d0 = drawPip; drawPip = function(now){ const A = G5A; if (A && A.in && g5Mine() && !offline) { try { pipScene(H(), now, { k:'arm', sig:1 }, 1); pipVeil(1 - A.t / 350); const e = A.rt != null ? A.t - A.rt - A.end + 350 : 0; if (e > 0) pipVeil(e / 350); } catch (e) { if (!scnErr++) console.error(e); } } else d0(now);   // 酒館裡：蓋住村子那一格
   G5_PB.splice(0).forEach(([t, x, y]) => typeof t === 'function' ? t(x, y) /* §I7-12 跳交情 */ : drawBubble(t, x, y)); }; }
 
 // ================= 第 6 個月：想吃那道菜 =================　§中-2
@@ -275,7 +296,7 @@ function g5DishTick(h){ const n = performance.now(); if (n - G5_LT > 5000) G5_LV
 let G5D = null;
 const g5DishOn = h => { const D = g5Want(), z = S.lz; return D && z && z.day === dk() && z.k === 'boss' && (z.dk === 'meal' || z.meal) && !z.done ? D : null; };
 function g5DishDraw(h, now, D){ if (!G5D || G5D.wk !== dk()) G5D = { wk:dk(), t0:now, t:0, ln:now }; G5D.t += Math.min(100, Math.max(0, now - G5D.ln)); G5D.ln = now; const t = G5D.t, tao = npc('tao'), k = clamp((t - 600) / 1500, 0, 1), bk = clamp((t - 2600) / 1500, 0, 1), sx = 96 - 32 * k + 32 * bk, st = t < 10000 ? 0 : t < 17000 ? 1 : 2, dc = g5DishC(D.k, st), eat = t > 5200 && st < 2;
-  tavBack(ctx); RM('counter', 2, 48); RM('mug', 10, 32);
+  tavBack(ctx); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32);
   drawSprite(ctx, bossP(), 22, 51, false, now, { moving:false, noEmo:true, expr:t > 2400 ? 'happy' : undefined });
   FD(MEAL_FS.mstool(), 34, 52); const ec = now % 1500, eA = !eat || ec >= 900 ? '' : ec < 300 ? 'chest' : 'cheek', eY = 44 + (eat && Math.floor(now / 260) % 2 ? 1 : 0); drawSprite(ctx, h, 40, eY, false, now, { moving:false, noEmo:true, armF:eA, expr:t > 2200 ? 'happy' : undefined }); FD(MEAL_FS.mtab(), 38, 53);
   if (tao && tao.alive && bk < 1) drawSprite(ctx, tao, sx, 53, false, now, { moving:k > 0 && k < 1 || bk > 0, left:bk <= 0, noEmo:true });
@@ -293,9 +314,9 @@ function g5After(h){ const G = g5(), hr = hourOf(); if (offline || (S.gen || 1) 
   if (G.eve >= 0 && !G.tried && !G.slow && G.go == null && dk() === G.eve + 1 && hr >= 8 && hr < 20 && gateQ(0) && h.act !== 'bed' && !heroHidden(h)) { G.slow = 1; say('今天先緩一緩。養好精神，我就去打那個大傢伙。'); } }
 
 // 今晚輪到他演一段（傳聞、比腕力、想吃的、打亮武器）：傍晚的「要不要一起」「今天的小事」先不冒泡泡，免得每次都被擠掉
-function g5Hold(){ try { const h = H(), hr = hourOf(); if (!g5G1() || !g5Kid() || hr < 15 || hr >= 21 || h.act === 'mission' && heroMapRaw(h) !== 'vil') return false; return g5On() && g5RumorDue() || g5UpDue(h) || g5ArmDue(h) || g5DishDue(h); } catch (e) { return false; } }
+function g5Hold(){ try { const h = H(), hr = hourOf(); if (hr >= 15 && hr < 22 && tvNight(h)) return true; /* §I2-10：今晚要請客、洗碗、套圈圈、去酒館比賽 */ if (!g5G1() || !g5Kid() || hr < 15 || hr >= 21 || h.act === 'mission' && heroMapRaw(h) !== 'vil') return false; return g5On() && g5RumorDue() || g5UpDue(h) || g5ArmDue(h) || g5DishDue(h); } catch (e) { return false; } }
 { const j0 = lzJoinAsk; lzJoinAsk = function(){ if (g5Hold()) return; return j0.apply(this, arguments); };
-  const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
+  const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { if (data && data.id === 'diceY') { if (typeof dqUnseen === 'function') dqUnseen({ key, data }); return; } /* 套圈圈要演一段：那晚有別的就不問 */ bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
 
 // 輪到演的那晚，他打完怪就回村，不在外面紮營
 { const c0 = campWant; campWant = function(h){ if (h === H() && g5Hold()) return false; return c0.apply(this, arguments); }; }
