@@ -119,6 +119,8 @@ CKB.due = () => { try { return due(H()); } catch (e) { return null; } };
 // 早上才演的那幾段（阿柯、太早到、摺棉被）：他那天晚一點出門；修橋的早上也是（map.js huntWake）
 let MW = { w:-1, v:0 };
 CKB.wake = h => { if (offline || h !== H()) return 0; if ((CKB.work(h) || h.sweep === dk()) && okH(h)) return 10; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()); if (MW.w !== t) { const d = CKB.due(); MW = { w:t, v:d && OPN[d].m ? 9.5 : 0 }; } return MW.v; };
+CKB.fight = h => !!(h && h.qr && h.qr.s != null);   // 跟伴侶吵架到和好之間：不約會、不送便當、不送行、不問生日禮物
+CKB.eve = () => { if (offline || hourOf() < 12) return false; const O = OPN[CKB.due()]; return !!O && O.h[1] > 18 && hourOf() < O.h[1]; };   // 今天下午到晚上輪到一段：晚上的「？」先不問（bubq.js）
 // ================= 每週（只算你在的時候） =================
 function ckWeek(h){ const c = CKB.cause(h); let k = ckOf(h); MW.w = -1;
   if (k && k.s === 0 && !k.end && CKB.clear(h, k.c)) { delete h.ck; h.ckN = 0; k = null; }   // 還沒演第一段，原因就解決了：當作沒事
@@ -147,13 +149,13 @@ function banStart(h){ S.agTasks = (S.agTasks || []).filter(x => !x.ug || x.last)
 { const p0 = heroPlan; heroPlan = function(){ if (H() && CKB.ban(H()) && H().sta >= 35) return; return p0.apply(this, arguments); }; }
 CKB.banTxt = h => CKB.ban(h) ? `停權中・剩 ${h.ck.ban} 週` : '';
 // ================= 開場、整頁 =================
-let W = null;
+let W = null, WAITG = false;   // WAITG：傍晚有事要說，先到事務所門口等，不進酒館、不進家門（不然那一整晚都演不到）
 const inHr = O => { const t = hourOf(); return t >= O.h[0] && t < O.h[1]; };
 const rainOn = () => { if (!S.ckWx || S.ckWx[0] !== dk()) S.ckWx = [dk(), S.weather || 'clear']; S.weather = 'rain'; };
 function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function') return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (S.ckW !== dk()) { const one = S.ckW != null && dk() - S.ckW === 1 && !S.ckOff; S.ckOff = 0; S.ckW = dk(); if (S.ckWx && S.ckWx[0] !== dk()) { if (S.weather === 'rain' && wkOf() !== 0) S.weather = S.ckWx[1]; S.ckWx = null; } if (h.sweep && !h.swD && h.sweep < dk()) h.sweep = dk();   // 那週他不在、受傷、你離線：延到這週
     if (one) ckWeek(h); save(); }
-  if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(); if (!id) return; const O = OPN[id]; if (!inHr(O)) return; if (O.br && !CKB.atBr() && !(H().ck && H().ck.wt >= 4)) return; if (typeof BUB !== 'undefined' && (BUB.cur || BUB.q.length)) return;   // 他正在說別的話，說完再來
+  if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(), O = OPN[id]; WAITG = !!O && inHr(O) && !O.br && hourOf() >= 17.5; if (!O || !inHr(O)) return; if (O.br && !CKB.atBr() && !(H().ck && H().ck.wt >= 4)) return; if (typeof BUB !== 'undefined' && BUB.cur) { CKB.hold = performance.now() + 1500; return; }   // 他正在說話，這句說完再來（排在後面的話先等，map.js）
   if (O.rain) rainOn();   // 他說「下雨了」的時候地圖真的在下；下週天氣照舊
   hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : ['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0, no:O.w ? '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); }); }
 function play(id){ const h = H(); if (CKB.due() !== id) return false; const D = PG[id](h); D.id = id; if (OPN[id].rain) rainOn(); const p0 = D.pick, e0 = D.end; let done = 0; const mark = () => { if (done) return; done = 1; S.ckEw = dk(); if (h.ck) h.ck.d = S.day; MW.w = -1; };
@@ -162,6 +164,7 @@ CKB.play = play; CKB.PG = PG;
 setInterval(() => { try { tick(); } catch (e) { if (!CKB.err) { CKB.err = 1; console.error(e); } } }, 500);
 // 離線：演到一半先收掉；這幾週不算
 { const hook = () => { if (typeof catchUp !== 'function' || catchUp.ck) return; const c0 = catchUp; catchUp = function(base){ try { if (typeof tfWillCatch === 'function' && tfWillCatch(base)) { ckPageCut(); if (S) S.ckOff = 1; } } catch (e) { console.error(e); } return c0.apply(this, arguments); }; for (const k in c0) catchUp[k] = c0[k]; catchUp.ck = 1; }; const iv = setInterval(() => { hook(); if (typeof TF_CU !== 'undefined' && TF_CU) { hook(); clearInterval(iv); } }, 60); }
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); return WAITG && h === H() && !offline && !sleeping() && h.act !== 'bed' && (!g || g[1] === 1 && ['home', 'tavern', 'shop', 'inn', 'temple'].includes(g[0])) ? ['office', 0] : g; }; }
 // ================= 睡事務所的沙發 =================
 CKB.sofa = h => !!(h && h.qr && h.partner && npc(h.partner) && npc(h.partner).alive && (h.qr.s === 2 || h.qr.s === 3) && dk() >= (h.qr.from || 0) && !offline && !(h.bedDays > 0));
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); return g && g[0] === 'home' && CKB.sofa(h) && (sleeping() || hourOf() >= 22 || hourOf() < 7) ? ['office', 1] : g; }; }

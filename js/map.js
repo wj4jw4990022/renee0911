@@ -290,7 +290,7 @@ function lzPick(h){
   if (h.sta < 25) return { k:'sleep' };
   const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner), any = S.npcs.filter(ok);
   const W = { chat:fr.length ? .5 + X * 1.5 + dw(h, 'social') : 0,
-    date:ok(pt) && w >= 20 ? 1.2 + dw(h, 'romance') : 0,
+    date:ok(pt) && w >= 20 && !(typeof CKB !== 'undefined' && CKB.fight(h)) ? 1.2 + dw(h, 'romance') : 0,
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
     tchat:w >= 15 && any.length ? .3 + X : 0, walk:.5 + (1 - X) * .6 + (h.trait === 'calm' ? .4 : 0),
     fish:.3 + (1 - X) * .5 + (hx(h, 'C') < .3 ? .4 : 0), shop:w >= 60 && !errGot(h) && hx(h, 'H') >= .3 ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
@@ -3013,11 +3013,11 @@ function bubbleTick(now){ turnTick(now); const h = H(); if (!h) return;
     if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
-  if (turnHush() || bqStayVis()) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
+  if (turnHush() || bqStayVis() || window.hidOpening && hidOpening() /* 有人冒「！」等你點：別的話先等 */) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
   // §K0-1-1 v23.07（Duet v23.06 第 1 局：錢卡開著，他頭上還一句一句講）：小卡開著時他頭上的話先收起來、後面的停住；卡關掉隔 1.5 秒，從被收起來那句重講
   if (document.querySelector('#mission.on')) { if (BUB.cur && !BUB.cur.pin) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } BUB.hold = now; return; }
   if (BUB.hold && now - BUB.hold < 1500 && now >= BUB.hold) return;
-  if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); const dur = Math.max(3500, 2200 + [...t].length * 160) + bubTypeMs([...t].length);   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
+  if (!BUB.cur && BUB.q.length && !(typeof CKB !== 'undefined' && CKB.hold > now) /* §惡-7 有一段正在等他把這句說完：後面排的先不接 */) { const t = BUB.q.shift(); const dur = Math.max(3500, 2200 + [...t].length * 160) + bubTypeMs([...t].length);   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
 
 // ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2
 // 睡著 +3、白天在家休息／臥床 +2.5、打怪／出任務工作 -3.5、時段工作 -3、特訓 -3、外快 -2、酒館 +0.5、其他 0
