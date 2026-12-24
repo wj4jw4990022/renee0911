@@ -4066,7 +4066,9 @@ Object.assign(BLD_ART, {
   sign(P){ const { W, H } = P; P.rect(2, 0, W - 3, H - 6, '#f2e2b0'); P.rect(2, 0, W - 3, 1, '#c89a5a'); P.ell(W / 2 - .5, (H - 6) / 2, 3, 3, '#f2c14e'); P.set(W / 2 - 1, (H - 6) / 2 - 1, '#fff6d0'); P.rect(4, H - 6, 4, H - 1, '#6a4428'); P.rect(W - 5, H - 6, W - 5, H - 1, '#6a4428'); },
 });
 // v17.110：泡泡貼在頭頂正上方（y＝尖角的底），長句換兩行，不再截斷
+let BUB_MAX = 2;   // 平常最多兩行；村子建設屋裡唸信、講故事時開到四行（vblife.js vbTop）
 function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return [t];
+  if (BUB_MAX > 2 && ctx.measureText(t).width > MW * 1.9) { const L = ['']; for (const c of t) { const i = L.length - 1; if (ctx.measureText(L[i] + c).width > MW && !'，。！？、…」'.includes(c) && L.length < BUB_MAX) L.push(c); else L[i] += c; } return L; }
   const ch = [...t]; let a = '', k = 0; for (; k < ch.length; k++) { if (ctx.measureText(a + ch[k]).width > Math.max(MW, ctx.measureText(t).width / 2 + 6)) break; a += ch[k]; }
   while (k < ch.length && '，。！？、…）」'.includes(ch[k])) a += ch[k++];   // 標點不放第二行開頭
   let b = ch.slice(k).join(''); if (ctx.measureText(b).width > MW + 8) { while (b.length > 1 && ctx.measureText(b + '…').width > MW + 8) b = [...b].slice(0, -1).join(''); b += '…'; }
