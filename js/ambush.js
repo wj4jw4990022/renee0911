@@ -57,7 +57,7 @@ function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.n
 function ambWin(h, m, M){
   BUB.q = []; BUB.cur = null; matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
   ev('good', '打倒偷襲的怪', `${h.name}打倒了${M.nm}！`); logLife(`在${ZONES[h.zone].n}打倒偷襲的${M.nm}`);
-  say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
+  say(pickS([...(h.hp < .35 ? ['呼……差點就完了'] : []) /* 血還多就不說差點就完了 */, '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
 
 // 每一格畫面：衝進來的那隻（邊跑邊變大、揚起塵土）、紅框＋警示條；他不在那區打怪了就讓牠離開
 function ambUI(){

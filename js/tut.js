@@ -23,9 +23,11 @@ const TUT = [
       return [tutHero(), out ? '點我一下。' : '點我一下。']; } },
   { n:3, when:() => (tutHas('d', 2) || tutHas('k', 2)) && !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
-      if (sheetT === 'quest' && SS('q')) {
+      if (document.querySelector('#mission.on #mGo, #mission.on #mBox [data-ckm="back"]')) {   /* 出發前那張開著：從委託頁或跑業務打開都指 */
         if (document.querySelector('#mission.on #mBox [data-ckm="back"]')) return [null, ''];   /* 正在挑帶誰一起去：不指 */
         if (document.querySelector('#mission.on #mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。' : '排進排程，下週出發。'];
+      }
+      if (sheetT === 'quest' && SS('q')) {
         return [document.querySelector('#shB .qk[data-o]'), '挑一件我打得贏的。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按「委託」。'];

@@ -68,9 +68,10 @@ function showTip(el){
   const [n, nm, d] = el.dataset.tip.split('|'), bx = $('tipbox'), app = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
   bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${esc(d)}</div>` : ''}<i class="tar"></i>`;
   bx.classList.toggle('wd', el.dataset.tipup === '2'); bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
-  const x = clamp(cx - w / 2, 8, app.width - w - 8), below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
+  const x = clamp(cx - w / 2, 8, app.width - w - 8); let below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去
-  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .dpl'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) bx.style.top = b / UIZ + 'px'; } }   /* 89-25：不蓋住「談成了」那行 */
+  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .dpl'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) { if (b + h + 4 < r.top - app.top) bx.style.top = b / UIZ + 'px'; else { below = true; bx.style.top = (r.bottom - app.top + 10) / UIZ + 'px'; } } } }   // 中間放不下：改放到這一格下面，不蓋住自己
+   /* 89-25：不蓋住「談成了」那行 */
   bx.classList.toggle('up', !below); bx.querySelector('.tar').style.left = clamp(cx - x, 12, w - 12) / UIZ + 'px';
 }
 document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看說明；點別的地方＝關掉

@@ -3555,7 +3555,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #hidFade { position:absolute; inset:0; z-index:70; background:#2c1c2e; opacity:0; pointer-events:none; display:none; transition:opacity .6s; }
 #hidFade.st { display:block; } #hidFade.on { opacity:1; pointer-events:auto; }
 /* 出發前（方絢 12/24「這個頁面很亂」）：一塊只有一個框；cards.js ckMis。選好人或回上一步從左邊滑回來 */
-#mBox .dpc { display:block; width:100%; box-sizing:border-box; margin:0 0 12px; padding:10px 12px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; clip-path:none; color:#3f2631; font-size:16px; text-align:left; }
+#mBox .dpc { display:block; width:100%; box-sizing:border-box; margin:0 0 2px; padding:10px 12px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; clip-path:none; color:#3f2631; font-size:16px; text-align:left; }
 #mBox .dpc b { font-weight:normal; } #mBox .dpc small { display:block; font-size:14px; line-height:1.45; color:#6b452d; } #mBox .dpc i, #mBox .dpc em { font-style:normal; } #mBox .dpc u { text-decoration:none; }
 #mBox .dpc .cg { color:#2f7a3a; } #mBox .dpc .co { color:#b5651d; } #mBox .dpc .cr { color:#c0392b; }
 #mBox .dpt { display:flex; align-items:center; gap:10px; } #mBox .dpt > img { flex:none; height:36px !important; width:auto; } #mBox .dpt b { display:block; font-size:18px; line-height:1.3; }
