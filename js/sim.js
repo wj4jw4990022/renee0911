@@ -229,12 +229,14 @@ function mtEnd(){ const m = MTURN; MTURN = 0; if (m !== 2) return; const h = H()
   if (S.q && S.q.mt) { const q = S.q; S.q = null; q.pk = 1; S.qq.unshift(q); } if (gone) S.qq = S.qq.filter(q => !q.mt);   // 他過世、離開了：這一刻冒出來的都不問了
   S.qq = S.qq.map((q, i) => [q, i]).sort((a, b) => mtRank(a[0]) - mtRank(b[0]) || a[1] - b[1]).map(x => x[0]); renderReplies(); }
 // 報名單、拍賣會排在他的其他問題前面：還沒輪到它們之前，其他問題先等（只等這一週；他不在村裡、你出門時報名單先讓開）
-const mtHold = () => { try { if (offline || !S) return false; if (AB_ON || S.auc && $('mission').classList.contains('on')) return true; if (S.aucW === dk() || S.tour && S.tour.due === dk() && !S.agOut && hourOf() < 13 || cnTourOn() /* 比到一半：別的問題等比完 */) return true; const A = S.ab; return !!(A && A.tour && A.wk === dk() && abHere(H()) && !S.agOut && abTourOk()); } catch (e) { return false; } };
+// mtHold0：時鐘也要停的那幾種；大會那天（mtHold）只擋別的問題，時鐘照走，不然他會站著等 15 秒才出發
+const mtHold0 = () => { try { if (offline || !S) return false; if (AB_ON || S.auc && $('mission').classList.contains('on')) return true; if (S.aucW === dk()) return true; const A = S.ab; return !!(A && A.tour && A.wk === dk() && abHere(H()) && !S.agOut && abTourOk()); } catch (e) { return false; } };
+const mtHold = () => mtHold0() || cnTourDay();   // §名-2：大會那天比完之前，別的問題先等
 const qBed = q => H().act === 'bed' && Q_OUT.includes(q.key);   // 他躺著，要出門的那幾題先讓開
 let MT_AT = -1e9;   // 上一題剛答完的時間：到下一題之前時鐘也停著
 const MT_GO = ['kidnap', 'tStrat', 'tAdv', 'retLast'];
 // 卡片剛關掉、下一題還沒問的那幾秒：時鐘停住，他不會自己先出門（最多停 15 秒，等不到就照走）
-const mtStop = () => mcAgain() && performance.now() < 20000 /* 重新整理後等著補跳月結卡 */ || !offline && !!S && (mtHold() || (S.qq || []).some(q => q.mt && !qAway(q) && !qBed(q))) && !popHold0() && performance.now() - Math.max(HOLD_AT, MT_AT) < 15000;
+const mtStop = () => mcAgain() && performance.now() < 20000 /* 重新整理後等著補跳月結卡 */ || !offline && !!S && (mtHold0() || (S.qq || []).some(q => q.mt && !qAway(q) && !qBed(q))) && !popHold0() && performance.now() - Math.max(HOLD_AT, MT_AT) < 15000;
 // 排隊時離開好幾個月：過去的事他自己決定，不等你回來才問
 function mtOld(){ (S.qq || []).filter(q => q.mt && S.day + 1 > q.until && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(q.key))).forEach(q => { if (S.q) return; S.qq = S.qq.filter(x => x !== q); S.q = q; answer(-1); }); }
 const HOLD_NO = ['tAdv', 't1Ask', 'retLast'];   // 遊戲停著等你回的、答應退休後馬上接著問的：不等
@@ -1379,7 +1381,7 @@ function runQueue0(hr){
     if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; const g5s = typeof g5GoSay === 'function' && !offline && g5GoSay(it.z); startHunt(it.z); h.st.self++; if (!offline && !g5s) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
     if (!offline && (qInVil(it) || (it.z >= 0 && it.z < 2 && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都，草原、森林的委託也先回村 */) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）
     const r = it.agreed ? 'go' : reactTo(it);
-    if (r === 'go' && S.tour && S.tour.y === curY() && (S.day % 12 <= 9 && it.days > 9 - S.day % 12 || S.tour.delayed && it.days >= 3) /* 大會在等你回來：不接要走很多週的 */) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
+    if (r === 'go' && S.tour && S.tour.y === curY() && (S.day % 12 <= 9 && it.days > 9 - S.day % 12 || S.tour.delayed && it.days >= (S.day % 12 === 11 ? Math.min(3, WK - wkOf()) : 3)) /* 大會在等你回來：不接要走很多週的 */) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
     if (r === 'go' && riskAsk(h, it)) continue;   // v22.60：危險的案子先擱著等他來找你談，先看下一件
     if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
@@ -1933,7 +1935,10 @@ function seasonTick(){
     else if (offline) runTour(1);
     else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
   }
-  if (mo === 11 && S.tour && S.tour.delayed) { if (h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}還在養傷，只好棄權`); } else runTour(1); }   // §名-2：等到年底你都沒空，他自己去比完
+  if (mo === 11 && S.tour && S.tour.y === curY() && (S.tour.delayed || S.tour.wait)) {   // wait：最後一週才問怎麼打、還沒回答就換年
+    const tq = q => q && q.key === 'tStrat'; if (tq(S.q)) S.q = null; S.qq = (S.qq || []).filter(q => !tq(q));
+    const away = ['gone', 'private', 'visit', 'dying'].includes(h.act) || (!!h.mission && !(typeof mHome === 'function' && mHome(h)));   // 跟 10 月底同一套：人不在，沒辦法去比
+    if (away || h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}${h.act === 'bed' || h.bedDays > 0 ? '還在養傷' : '在外地趕不上'}，只好棄權`); } else runTour(1); }   // §名-2：等到年底你都沒空，他自己去比完
   if (mo === 11) yearAwards();
 }
 // v17.84 武鬥大會結果（新版小框）；map.js 的 tourApply 也用
@@ -1947,7 +1952,7 @@ function tourPop(y, log, place, champ, fame){
     `第 ${y} 年武鬥大會`, '戰力');
 }
 function runTour(st){
-  const h = H(), P = power(h), P0 = powerS(h), y = curY(), T0 = S.tour; S.tour = null;
+  const h = H(), P = power(h), P0 = powerS(h), y = curY(), T0 = S.tour, late = !offline && !!MTURN, on = !offline && !late, ms0 = late ? new Set(S.msgs) : null; S.tour = null;   // late：年底換月時自己比完的，結果先收著，等你看完重播才寫進訊息列
   const ppl = [{ n:h.name, me:1, P }];
   [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
@@ -1961,8 +1966,8 @@ function runTour(st){
       if (a.me || b.me) {
         const o = a.me ? b : a, win = chance(clamp(.5 + (P * m - o.P) / (P * m + o.P) * 1.8, .05, .95));
         log.push(`${RN[r]}：對上${o.ag ? o.ag + '的' : ''}${o.n}——${win ? '<b class="dg g">勝</b>' : '<b class="dg r">敗</b>'}`); my.push({ r, n:o.n, ag:o.ag || '', win });
-        if (win) { next.push(a.me ? a : b); place = r + 1; if (!offline && r < 2) say(o.ag ? pickS([`贏了${o.n}！${o.ag}的人臉都綠了`, `終於贏了${o.n}一次`]) : L('tWin')); if (!hurt && chance([0, .05, .15][st])) hurt = ['light', '比賽時挨了幾下重擊']; }
-        else { next.push(o); out = true; if (!offline) say(L('tLose')); if (chance([.2, .4, .7][st])) hurt = [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${RN[r]}被${o.n}打傷`]; }
+        if (win) { next.push(a.me ? a : b); place = r + 1; if (on && r < 2) say(o.ag ? pickS([`贏了${o.n}！${o.ag}的人臉都綠了`, `終於贏了${o.n}一次`]) : L('tWin')); if (!hurt && chance([0, .05, .15][st])) hurt = ['light', '比賽時挨了幾下重擊']; }
+        else { next.push(o); out = true; if (on) say(L('tLose')); if (chance([.2, .4, .7][st])) hurt = [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${RN[r]}被${o.n}打傷`]; }
       } else next.push(chance(a.P / (a.P + b.P)) ? a : b);
     }
     round = next;
@@ -1973,7 +1978,7 @@ function runTour(st){
   addFame(fame); yr().tour = place;
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
     if (S.tourBet) { S.gold += S.tourBet * 4; finEv(S.tourBet * 4, '武鬥大會押注'); ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
-    ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline) say(L('tChamp')); }
+    ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (on) say(L('tChamp')); }
   let g2 = 0;
   if (place < 3) { if (place === 2) { g2 = Math.round(200 + rkx() * 120); S.gold += g2; finEv(g2, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
@@ -1981,7 +1986,8 @@ function runTour(st){
   S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
-  if (!offline && !MTURN) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame, my, gold:place === 3 ? TOUR_G : g2 };   // v19.20：記下每一場，回來一場一場重播   // v19.11：你不在時照樣比，回來看重播
+  if (late) { S.tourMs = S.msgs.filter(m => !ms0.has(m)); S.msgs = S.msgs.filter(m => ms0.has(m)); }
+  if (on) tourPop(y, log, place, champ, fame); else S.tourRep = { own:late && !S.agOut ? 1 : 0, y, log, place, champ, fame, my, gold:place === 3 ? TOUR_G : g2 };   // v19.20：記下每一場，回來一場一場重播   // v19.11：你不在時照樣比，回來看重播
 }
 // v19.20 重播（草圖 K4-6a 補 12/5 23:47 開發者「可以」）：你不在時比完的，回來三場先蓋著；一場一場翻（阿雷說一句）或直接看結果，翻完揭曉名次
 function tourReplay(R){ const h = H(), my = R.my, cn = (R.champ.ag ? R.champ.ag + '的' : '') + R.champ.n; let sh = 0; const said = [];
@@ -1989,7 +1995,7 @@ function tourReplay(R){ const h = H(), my = R.my, cn = (R.champ.ag ? R.champ.ag 
   const line = mm => mm.win ? (mm.r === 2 ? L('tChamp') : mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')) : L('tLose');
   const draw = () => { const done = sh >= my.length, B = $('trp'); if (!B) return;
     const head = done ? `<div class="pb pres">${IC(['打叉', '銅牌', '銀牌', '金牌'][R.place], 3)}<div><b class="f22">${esc(h.name)}${['首輪淘汰', '止步四強', '拿下亞軍', '奪冠了！'][R.place]}</b><div style="color:#5a4650">${R.place === 3 ? '冠軍就是' + esc(h.name) : '冠軍是' + esc(cn)}</div></div></div>`
-      : `<div class="pb trh"><b>你不在的時候，${esc(h.name)}照樣比完了</b><div style="color:#5a4650">${sh ? `${TRN[sh - 1]}：${my[sh - 1].win ? '贏了！' : '輸了……'}要看下一場嗎？` : '結果還沒看——要一場一場看嗎？'}</div></div>`;
+      : `<div class="pb trh"><b>${R.own ? `${esc(h.name)}自己去大會比完了` : `你不在的時候，${esc(h.name)}照樣比完了`}</b><div style="color:#5a4650">${sh ? `${TRN[sh - 1]}：${my[sh - 1].win ? '贏了！' : '輸了……'}要看下一場嗎？` : '結果還沒看——要一場一場看嗎？'}</div></div>`;
     const rows = my.map((mm, i) => { const on = i < sh, cur = i === sh && sh > 0 && !done;
       return `<div class="prw trr${on || cur ? '' : ' trc'}${cur ? ' trn' : ''}"><b class="trk">${TRN[mm.r]}</b><img class="trf" src="${faceURL(h)}" alt=""><b class="cr">VS</b>${on || cur ? fc(mm) : `<span class="trf trq"><b>？</b></span>`}<div class="trnm">${on || cur ? `<small>${esc(mm.ag || '外地')}</small><b>${esc(mm.n)}</b>` : '<b style="color:#5a4650">？？？</b>'}</div>${on ? `<b class="trw ${mm.win ? 'g' : 'r'}">${mm.win ? '勝' : '敗'}</b>` : ''}</div>`; }).join('');
     const bub = said.length ? `<div class="pb trb">${esc(h.name)}：「${esc(said[said.length - 1])}」</div>` : '';
@@ -3111,7 +3117,7 @@ function nextGen(i){
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.gateLose = null; S.crisDue = S.debtDays = 0;   /* §I4-4：缺錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
-  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; S.tour = S.tourShow = null; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; S.tour = S.tourShow = S.tourRep = null; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）

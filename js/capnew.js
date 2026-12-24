@@ -204,7 +204,8 @@ const cnAway = h => { const T = S && S.tourShow; return !offline && h === H() &&
 { const t0 = tourStart; tourStart = function(){ const r = t0.apply(this, arguments), T = S.tourShow; if (T && !offline) { T.cap = S.agOut ? 2 : 1; T.r = 0; const h = H(); if (T.cap === 1 && !cbFar(h) && ['hunt', 'idle', 'home'].includes(h.act)) setAct('rest'); } return r; }; }
 // 一起去比的那天：頭上掛著的「？」先收掉（信留著改天再拿來），不然兩場之間會一直等它，等到天黑比賽就看不到了
 const cnTourOn = () => { const T = S && S.tourShow; return !offline && !!T && T.cap === 1 && T.day === dk(); };
-function cnTourBq(){ const b = S.bq; if (!b || b.open) return; S.bq = null; if (b.q.key === 'letter') H().ltrDue = { t:b.q.data.t, d:S.day }; else bqAuto(b.q, true); bqDraw(); }
+const cnTourDay = () => cnTourOn() || !!(!offline && S && S.tour && S.tour.due === dk() && !S.agOut);   // 比賽那天（含等著開打的早上）：不冒新的「？」、不拿信來
+function cnTourBq(){ const b = S.bq; if (!b || b.open) return; S.bq = null; if (/^lz/.test(b.q.key)) bqAuto(b.q, true); else bqKeep(b.q, H()); bqDraw(); save(); }   // 跟住院那套一樣：該問的留到改天早上再問，當天才有意義的安靜收掉，不替你選
 function cnTour(){ const T = S.tourShow, h = H(); if (!T || T.cap !== 1 || T.day !== dk() || offline) return; if (S.agOut) { T.cap = 2; return; } cnTourBq(); if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (!cnFree() || hourOf() < 6.7) return; if (!T.at) { if (cbAt(h)) { T.at = 1; return; } if (heroMapRaw(h) !== 'vil') { if (hourOf() > 14) { T.cap = 2; } return; } cnTrip(h, () => { T.at = 1; cnTourGo(T); }); return; } cnTourGo(T); }
 function cnTourGo(T){ const h = H(), pl = T.pl, r = T.r || 0; if (r >= 3) { cnTourEnd(T); return; } while (pl.done <= r) tourCalc(pl); const mm = pl.my.find(x => x.r === r), lost = !mm;

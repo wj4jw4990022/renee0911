@@ -251,20 +251,22 @@ function ev10After(h, o, win){
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）
-const tourHome = h => (heroMapRaw(h) === 'vil' || cbOpen() && cbFar(h)) && !busyAway(h) && !h.leg;
+const tourHome = h => (heroMapRaw(h) === 'vil' || cbAt(h) && !h.capBed) /* 在村子裡或分部裡；在更遠的地方打怪、住據點不算 */ && !busyAway(h) && !h.leg;
 const tourBusy = () => S.q || S.paused || document.hidden || S.needPick || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || AB_ON || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv');
 function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.delayed) return;
   if (T.y !== curY()) { if (!tourBusy()) runTour(1); return; }   // 舊存檔拖過年的：直接比完
   if (S.agOut) { T.due = null; T.aw = 0; return; }
   if (h.act === 'bed' || h.bedDays > 0) { if (tourBusy()) return; S.tour = null; ev('warn', '武鬥大會', `${h.name}還在養傷，只好棄權`); say(L('tSad')); save(); return; }
   if (T.due == null) { if (!tourHome(h)) { T.aw = 1; return; } if (tourBusy()) return;   // 他在外面：等他回村子，隔天早上才去；你剛回來的那張卡還沒看完：先等
+    if (S.day % 12 === 11 && monEnd() && (hr >= 12 || T.aw)) return;   // 今年最後一週，明天就過年了：不約明天，換年時他自己去比完
     T.nx = hr < 12 && !T.aw ? 0 : 1; T.aw = 0; T.due = dk() + T.nx; if (T.nx) { if (hr < 22) say(T.back ? '明天一早就去大會！' : '你回來了！明天一早就去大會'); } T.back = 1; save(); return; }
   if (dk() < T.due) return;
   if (dk() > T.due || hr >= 13) { T.due = null; return; }   // 那天早上沒空開（下午才輪到）：重排
   if (!tourHome(h) || tourBusy() || hr < (T.nx ? 8 : 6.5)) return;
   T.delayed = 0; T.due = null; T.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
 setInterval(() => { try { if (!S || offline || OFFP || performance.now() < 8000 || !lifeOk(H())) return;
-  if (S.tourRep && !S.agOut) { if (tourBusy()) return; const r = S.tourRep; S.tourRep = null; if (r.my && r.my.length) tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); save(); return; }
+  if (S.tourMs && !S.tourRep && !document.querySelector('#mission.on, #pop.on')) { S.msgs.push(...S.tourMs); S.tourMs = null; if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80); renderFeed(true); save(); }   // 年底自己比完的：結果看完才寫進訊息列
+  if (S.tourRep && !S.agOut) { if (tourBusy() || MTURN) return; const r = S.tourRep; S.tourRep = null; if (r.my && r.my.length) tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); save(); return; }
   tourLate(); } catch (e) { console.error(e); } }, 700);
 // ================= 每天 =================
 function ev10Tick(){ if (!S || !H()) return;
