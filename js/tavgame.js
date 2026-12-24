@@ -53,7 +53,7 @@ const tvTaught = () => { if ((S.gen || 1) !== 1) return true; if (S.day < TVN.mo
 function tvDue(h){ const T = tav(); if (!tvTaught() || S.day - (T.h0 ?? S.day) < ((S.gen || 1) === 1 ? 0 : TVN.newMo) || T.m === S.day || T.aw === dk() || wkOf() < 1 || T.ak && T.ak[0] === S.day && T.ak[1] >= TVN.asks) return false;
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || S.lfeWk === dk()) return false;   // 這週有新東西：跳過
   if ((S.gen || 1) === 1 && (g5Hold() || g5().arm === dk() || g5().eve === dk())) return false;   // 比腕力、打亮武器那些先
-  if (typeof CKB !== 'undefined' && CKB.eve()) return false;   // §惡-7：今晚他有事要跟你說，不邀
+  if (typeof CKB !== 'undefined' && CKB.eve() || S.ckEw === dk() || S.vb && S.vb.eve && S.vb.eve.at === dk()) return false;   // §惡-7：今晚他有事要跟你說、這週剛說完；§村-3：今晚要去故事館坐。不邀
   return !!tvNext() && !!tvTao() && !!tvChen() && !(h.date && h.date.day === dk()) && !S.agOut && !g5Nite(h) && !famGrief(h) && !(h.bedDays > 0) && h.hp > .4 && !h.treat && !h.wash && !h.ring && !(h.lzWant && h.lzWant.day === dk() && h.lzWant.k === 'sleep') && !(S.lz && S.lz.day === dk() && (S.lz.bye || S.lz.k === 'sleep')); }
 function tvAsk(h){ const hr = hourOf(); if (hr < TVN.from || hr >= TVN.to || S.bq || S.q || !tvDue(h) || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, TVN.from))) return;
   const k = tvNext(), T = tav(); T.aw = dk(); T.ak = T.ak && T.ak[0] === S.day ? [S.day, T.ak[1] + 1] : [S.day, 1];

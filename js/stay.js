@@ -98,7 +98,7 @@ BQ_KEYS.push('stay'); BQ_END.stay = 22;
 let cpyIdle = 0, cpyScr = 0, cpyAskT = 0;   // cpyScr：畫面上最後一次有卡片、選單、演出、說話是什麼時候
 const cpyAskStay = () => { const b = S && S.bq; return !!b && b.q.key === 'stay' && !b.open && b.slot === 'pm' && !V.exiting && cpyAskT > 0 && performance.now() - cpyAskT < 8000; };   // 冒出來的頭 8 秒他站著等你（早上出門前的等法照 bubq.js）
 // 跟酒館小遊戲（tavgame.js）排開：昨晚請客今早要來問欠錢、自己去酒館的結果還沒講、今晚已經有安排（請客、洗碗、套圈圈、說好去酒館）、今天傍晚要邀你去 → 那件先，「？」不冒；已經掛著沒理的，到傍晚 5 點半安靜收掉
-const cpyTav = h => typeof CKB !== 'undefined' && CKB.eve() /* §惡-7：今晚他有事要說 */ || typeof tvNight === 'function' && (tvNight(h) || !!(h.treat && h.treat.st) || !!(S.tav && S.tav.self && dk() > S.tav.self.wk) || hourOf() >= 12 && hourOf() < TVN.to && g5Kid() && !(typeof tutCur !== 'undefined' && tutCur) /* 教學框還掛著：酒館不會來邀 */ && tvDue(h));
+const cpyTav = h => typeof CKB !== 'undefined' && (CKB.eve() || CKB.am()) /* §惡-7：今天他有事要說 */ || typeof tvNight === 'function' && (tvNight(h) || !!(h.treat && h.treat.st) || !!(S.tav && S.tav.self && dk() > S.tav.self.wk) || hourOf() >= 12 && hourOf() < TVN.to && g5Kid() && !(typeof tutCur !== 'undefined' && tutCur) /* 教學框還掛著：酒館不會來邀 */ && tvDue(h));
 function cpyAsk(h, C){ const k = cpyDay(tNow()); C.askOn = 0; C.askD = k; cpyAskT = performance.now();
   S.bq = { q:{ key:'stay', text:cpyLine(1), opts:CPY_OPT.slice(), data:{}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) }, hn:h.name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   S.qN = { d:dk(), n:qUsed() + 1 };   // 這個遊戲週不再問別的小問題

@@ -147,6 +147,7 @@ setInterval(() => { try { vbTick(); } catch (e) { console.error(e); } }, 500);
 // ---------- §村-3 打魔王前一晚：本來當天要走的，先過一晚；那天收工一定回村（不住據點、不紮營、不住分部） ----------
 const vbEveIn = () => !!(S && !offline && S.vb && S.vb.eve && S.vb.eve.at === dk() && !S.vb.eve.ok);
 function vbEveHold(it){ if (!S || offline || !vbGot('hall')) return false; const E = S.vb.eve; if (E && E.at === dk()) return !(it.until && S.day >= it.until && monEnd());   /* 今晚要去坐：今天不接別的委託（今天不走就過期的照走） */ if (!(it.boss || it.boss2 || it.rv) || it.defB || it.vbw) return false;
+  { const k = H() && H().ck; if (k && k.s === 5 && !k.end) return false; }   // §惡-7：公會正在找他，下週起不能出門：不約，直接出發，回來再去公會
   if (it.until && S.day >= it.until && monEnd()) return false;   // 今天不走就過期：照走
   it.vbw = 1; S.vb.eve = { at:dk() }; if (H()) ev('', '出發', `「${it.n}」明天早上出發，${H().name}想先過一晚`); return true; }
 
