@@ -209,7 +209,7 @@ const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
 // v20.82（開發者 12/7「跳出來的頻率太高」選甲）：一天最多問 1 題；重要的（大事、受傷、委託、感情……）照問，下面這些小事額度用完就不問，交給他自己決定（跟你不說話一樣）
 const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'];
 const qUsed = () => S.qN && S.qN.d === dk() ? S.qN.n : 0;   // v21.49（開發者 12/12 選甲）：小事額度照週，一週 1 題
-const Q_FOLLOW = ['lzTalk', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
+const Q_FOLLOW = ['lzTalk'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
 function qSkip(q){ if (q.mt /* 換月排著的：一定問得到 */ || q.pk /* 問過一次、收回來等卡片看完的：額度算過了 */ || !Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
@@ -894,10 +894,10 @@ const QH = {
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   tReg(i, d){ const h = H();
-    if (i === 0 || i === 1) { const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('事務所的錢不夠'); return; }
+    if (i === 0 || i === 1) { const c = d.fee; if (S.gold < c) { sys('事務所的錢不夠'); return; }
       if (tHates(h) && !heeds()) { say(pickS(['我真的不想去……就當我任性一次', '報名費我還你，我不要上台'])); adj('trust', -2); return; }
-      S.gold -= c; S.tourBet = i === 1 ? d.bet : 0; S.tour = { y:curY() }; adj('mood', tWants(h) ? 8 : tHates(h) ? -6 : 2); say(tWants(h) ? pickS(['好耶！我會拿冠軍回來', '我要開始特訓了！']) : pickS(['好吧，我盡量', '……既然報了就好好打'])); return; }
-    if (tWants(h)) { if (i < 0 && S.autonomy === 'free' && h.wallet >= d.fee) { h.wallet -= d.fee; S.tour = { y:curY() }; S.tourBet = 0; say('你沒回，我就自己報名了！'); return; } adj('mood', -8); say(L('tSad')); } },
+      S.gold -= c; S.tour = { y:curY() }; adj('mood', tWants(h) ? 8 : tHates(h) ? -6 : 2); say(tWants(h) ? pickS(['好耶！我會拿冠軍回來', '我要開始特訓了！']) : pickS(['好吧，我盡量', '……既然報了就好好打'])); return; }
+    if (tWants(h)) { if (i < 0 && S.autonomy === 'free' && h.wallet >= d.fee) { h.wallet -= d.fee; S.tour = { y:curY() }; say('你沒回，我就自己報名了！'); return; } adj('mood', -8); say(L('tSad')); } },
   tStrat(i){ const h = H(); let st = i < 0 ? (h.trait === 'brave' || dw(h, 'status') ? 2 : h.trait === 'careful' ? 0 : 1) : i;
     if (i === 2 && (h.trait === 'careful' || dw(h, 'tranquility')) && !heeds()) { st = 1; say('不惜代價……我做不到，我會全力打，但不拚命'); }
     if (i === 0 && (h.trait === 'brave' || h.trait === 'hot') && !heeds()) { st = 2; say('穩穩打？那多無聊！'); }
@@ -1918,9 +1918,8 @@ const tHates = h => (dw(h, 'tranquility') || h.goal === 'health') && !tWants(h);
 function seasonTick(){
   const h = H(), mo = S.day % 12; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (mo === 7 && tourYear(curY()) && h.lv >= 3 && !offline) {
-    const fee = tourFee(), bet = Math.max(100, Math.min(1000, Math.round(S.gold * .2 / 100) * 100));
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
-    if (MTURN === 2 && typeof abLive === 'function') abLive(); /* 月結卡看完再演報名單（askback.js） */ else if (typeof tourRegPop === 'function') tourAsk(); else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
+    if (MTURN === 2 && typeof abLive === 'function') abLive(); /* 月結卡看完再演報名單（askback.js） */ else tourAsk();
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
@@ -1974,13 +1973,11 @@ function runTour(st){
   const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
-    if (S.tourBet) { S.gold += S.tourBet * 4; finEv(S.tourBet * 4, '武鬥大會押注'); ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
     ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (on) say(L('tChamp')); }
   let g2 = 0;
   if (place < 3) { if (place === 2) { g2 = Math.round(200 + rkx() * 120); S.gold += g2; finEv(g2, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
     ev(place >= 2 ? 'good' : 'warn', '武鬥大會', `${h.name}${['首輪就被淘汰', '止步四強', '拿下亞軍'][place]}，名聲 +${fame}。冠軍是${champ.ag ? champ.ag + '的' : ''}${champ.n}`); }
-  S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
   if (late) { S.tourMs = S.msgs.filter(m => !ms0.has(m)); S.msgs = S.msgs.filter(m => ms0.has(m)); }

@@ -2597,12 +2597,10 @@ function tourApply(pl){
   let g2 = 0; const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
-    if (S.tourBet) { S.gold += S.tourBet * 4; finEv(S.tourBet * 4, '武鬥大會押注'); ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
     ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline && !solo) say(L('tChamp')); }
   else { if (place === 2) { const g = 200 + rkx() * 120; g2 = g; S.gold += g; finEv(g, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
     ev(place >= 2 ? 'good' : 'warn', '武鬥大會', `${h.name}${['首輪就被淘汰', '止步四強', '拿下亞軍'][place]}，名聲 +${fame}。冠軍是${champ.ag ? champ.ag + '的' : ''}${champ.n}`); }
-  S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   const nw = `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`, rep = { y, log, place, champ, fame, ...(c2 ? { my:pl.my.map(x => ({ r:x.r, n:x.n, ag:x.ag || '', win:x.win })), gold:place === 3 ? TOUR_G : Math.round(g2) } : {}) };
   if (!solo) news('good', nw); else { rep.nw = nw; BUB.q.length = Math.min(BUB.q.length, bn); }   // solo：看完重播才上週報、他也不先喊出來
