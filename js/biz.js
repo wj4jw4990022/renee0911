@@ -40,7 +40,7 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   return t; }
 function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點'; if ((k === 'out' && !zgOn('case')) || (k === 'mer' && zoneOpen(1) && !zgOn('mer'))) return '還沒開始往來';   /* §K0-3：森林開了以後一個月開一樣 */ if ((k === 'mer' || k === 'noble') && !zoneOpen(1)) return '森林開了才有生意';   /* v21.99（編-5 甲、編-5-1 乙，開發者 12/15）：王都兩家森林開之前整張灰掉 */   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
   if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '你惡名太高，不跟你往來' : '第 9 級開放'; if (k === 'under' && youth(H())) return '他還小，對方不跟小孩談'; /* v21.50 少年 */ if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
-const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
+const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under' && !(S.vb && S.vb.g) /* §H3-6：他的家人正住著 */;   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
 const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）

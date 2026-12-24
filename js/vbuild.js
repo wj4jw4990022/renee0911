@@ -33,8 +33,8 @@ const vbFree = () => !offline && !S.paused && !S.q && !(S.qq || []).length && !(
 function vbAsk(){ const h = H(); if (!vbLive(h) || (S.gen || 1) < VBD.tree.gen) return; const hr = hourOf(); if (wkOf() < VBN.askWk || hr < 9 || hr >= 18) return;
   const k = vbNext(h), my = npc('mayor'); if (!k || !my || !my.alive || my.gone || (my.sick || 0) > dk() || famGrief(h) || h.act === 'bed' || S.build && (S.f5P || []).length) return; const D = VBD[k], c = D.p[0]; if (S.gold < c + payNeed() || !vbFree()) return;
   vbMut(k).ask = S.day; S.vb[k].n = S.vb[k].n || 0;
-  ask('vbuild', `（村長${my.name}走進事務所：「${vbT('ask_' + k, h)}第一期要 ${fmt(c)} 金，你要不要一起蓋？」）`, [`一起蓋（${fmt(c)} 金）`, '過陣子再說'], { id:my.id, k, c, nt:'（這次先不談，想蓋時去設施頁）' }, 2); save(); }
-QH.vbuild = function(i, d){ const D = VBD[d.k]; if (!D || !vbOf(d.k)) return; if (i === 0 && vbPay(d.k, 0)) { sysSee(`（村長笑著道謝，明天就叫工人來）`); if (S.tut && S.tut.on && !S.vb.led) { S.vb.led = 1; S.tut.fk = { k:'vb', d:dk() }; if (typeof tutDraw === 'function') tutDraw(); } return; }
+  ask('vbuild', `（村長${my.name}走進事務所：「${vbT('ask_' + k, h)}第一期要 ${fmt(c)} 金，你要不要一起蓋？」）`, [`一起蓋（${fmt(c)} 金）`, '過陣子再說'], { id:my.id, k, c, nt:'（這次先不談，想蓋時去設施頁）', me:1 /* 問你本人的：沒回不寫成他自己決定 */ }, 2); save(); }
+QH.vbuild = function(i, d){ const D = VBD[d.k]; if (!D || !vbOf(d.k)) return; if (i === 0 && vbPay(d.k, 0)) { sysSee(`（村長笑著道謝，明天就叫工人來）`); if (S.tut && S.tut.on && !S.vb.led && !S.tut.fk) { S.vb.led = 1; S.tut.fk = { k:'vb', d:dk() }; if (typeof tutDraw === 'function') tutDraw(); } return; }
   if (i === 1) sysSee(`（村長點點頭：「不急。」）`); ev('', '村子建設', `${D.n}：想蓋的時候，去事務所的設施頁付第一期`); };
 
 // ---------- 付一期 ----------
@@ -54,7 +54,7 @@ function vbRowTxt(){ const k = vbNow(); if (!k) return VBK.every(vbGot) ? '三�
 function vbPop(){ const k = vbNow() || [...VBK].reverse().find(vbGot), b = vbOf(k), D = VBD[k]; if (!b) return; const n = b.n, end = b.op != null, wait = !b.w && n < 3 && !end, c = wait ? D.p[n] : 0;
   const did = VBK.filter(x => x !== k && vbGot(x)).map(x => VBD[x].n).concat(n ? [`${D.n}（${D.st.slice(0, n).join('、')}）`] : []);
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('事務所', 4)}</span><div><b class="f16">${D.n}<span${TIPA('問號', '村子建設', `一樣分三期，每期蓋 ${VBN.wk} 週，沒有維護費。蓋好以後，他會去坐、去講故事，心情會變好；不加戰力。換了勇者也會接著蓋。`)}>${IC('問號', 2)}</span></b>${sqN(3, n)}</div></div>
-    <div class="pb ofc mtb"><div><span>蓋好了</span><b>${did.length ? did.join('、') : '還沒有'}</b></div>${end ? '' : b.w ? `<div><span>這一期</span><b>${D.st[b.w.i]}，還要 ${Math.max(1, b.w.until - dk())} 週</b></div>` : n >= 3 ? '<div><span>這一期</span><b>都好了，等你和他一起揭幕</b></div>' : `<div><span>這一期</span><b>${D.st[n]}（蓋 ${VBN.wk} 週）</b></div><div><span>要付</span><b>${fmt(c)} 金</b></div>`}</div>
+    <div class="pb ofc mtb"><div><span>蓋好了</span><b>${did.length ? did.join('、') : '還沒有'}</b></div>${end ? '' : b.w ? `<div><span>這一期</span><b>${D.st[b.w.i]}，還要 ${Math.max(1, b.w.until - Math.max(dk(), b.w.at))} 週</b></div>` : n >= 3 ? '<div><span>這一期</span><b>都好了，等你和他一起揭幕</b></div>' : `<div><span>這一期</span><b>${D.st[n]}（蓋 ${VBN.wk} 週）</b></div><div><span>要付</span><b>${fmt(c)} 金</b></div>`}</div>
     ${wait ? payShort(c) : ''}<div class="bzbt">${wait ? `<button class="pb au" data-of="vbpay_${k}" ${S.gold >= c ? '' : 'disabled'}>${S.gold >= c ? `付第 ${n + 1} 期` : '錢不夠'}</button>` : ''}<button class="pb" data-of="no">${wait ? '先不要' : '好'}</button></div>`, '村子建設', '事務所'); }
 // 第一次付完：黃框帶你按到設施頁那一列，只講一句（關了教學就不帶）
 const VBFS = { n:'f', when:() => true, at:() => { const q = s => document.querySelector(s); if (sheetT === 'menu') return [q('[data-mb="office"]'), `點「${MB.office.n}」。`]; if (sheetT) return q('[data-of="vb"]') ? [q('[data-of="vb"]'), '之後在這裡付下一期。'] : [null, '']; return [$('bMenu'), '點「選單」。']; } };

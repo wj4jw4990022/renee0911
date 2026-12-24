@@ -505,7 +505,7 @@ const postSleep = h => { if (!postIn(h)) return false; const hr = hourOf(); retu
 // v20.37（開發者「跟進到野外房屋，卻沒有進房子，也沒有像在家裡一樣的動畫」）：住據點時走到門口就進屋（畫面上藏起來，小窗格演屋裡）
 const postIn = h => { const z = postZ(h); if (!z || !(h.act === 'post' || (h.act === 'mission' && mPhase(h) === 'camp'))) return false; if (offline) return true; const [x, y] = campPos(z); return Math.hypot(h.x - x - 9, h.y - y - 1) < 4; };
 // v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
-function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; if (S.tour && S.tour.delayed && !S.agOut) return false;   /* §名-2：大會在等，你回來了：收工回村，不住據點 */ return z >= 3 || h.sta < 30 || h.hp < .45; }
+function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; if (S.tour && S.tour.delayed && !S.agOut) return false;   /* §名-2：大會在等，你回來了：收工回村，不住據點 */ if (vbEveIn()) return false;   /* §村-3 */ return z >= 3 || h.sta < 30 || h.hp < .45; }
 function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;
   const fee = Math.min(8, h.wallet); h.wallet -= fee; if (typeof outAdd === 'function') outAdd(z, 1);   // 採集工分地區（12/15）：他住那區據點，那區交情加一點
   if (!offline) say(pickS(z >= 3 ? [`今晚住${OUTPOST_N[z]}，明天直接從這裡出發`, `回村太遠了，在${OUTPOST_N[z]}睡一晚`] : [`走不動了……今晚住${OUTPOST_N[z]}`, `腳在抖，先在${OUTPOST_N[z]}睡一晚，明天再回去`])); }
@@ -537,6 +537,7 @@ const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' 
 // 收工時決定今晚在不在外面睡
 function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (S.tour && S.tour.delayed && !S.agOut) return false;   // §名-2：大會在等，收工就回村
+  if (vbEveIn()) return false;   // §村-3：今晚要去故事館坐
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
@@ -554,7 +555,7 @@ function campStart(h){ const z = h.zone, c = h.cell || 0, [x, y] = campXY(z, c);
 function campMorning(h){
   if (offline) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; return false; }   // 你不在的時候他收營回家過日子
   const z = h.campZ; if (!(z >= 0) || !zoneOpen(z)) { campEnd(h); goHome(); return true; }
-  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
+  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || vbEveIn() /* §村-3 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
     campEnd(h); if (S.queue.length && runQueue()) return true;
     goHome(); say(pickS(h.hp < .5 ? ['傷還沒好，先回村子', '撐不住了，收營回去'] : h.sta < 35 ? ['睡不太好……今天回去', '帳篷睡久了腰好痠，回去了'] : ['收營，回村子囉', '好，我回去'])); return true; }
   if ([S.q, ...(S.qq || [])].some(q => q && q.key === 'campFetch')) return true;   // 還在問要不要派人去接，先待在營地

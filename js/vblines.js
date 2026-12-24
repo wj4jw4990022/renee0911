@@ -36,12 +36,10 @@ const VBT = {
   mail:['「{q}」那件事，多謝你們。家裡的山羊還活著，還胖了。', '「{q}」之後，孩子晚上敢自己去打水了。', '上次「{q}」沒好好道謝，寄一點乾果過去。'],
   mail_a:{ just:['山路那麼遠，還特地寫來。'], vain:['下次叫他把我的名字寫大一點。'], big:['太好了！他們都好好的！'], lazy:['沒事就好。……再唸一次。'] },
   gst_hi:['瘦了。這裡的飯吃不慣嗎？'],
-  gst_hi_f:['你說隨時可以來，我就真的來了！'],
   gst_eat:['他小時候不敢一個人睡，抱著鍋蓋說是盾牌。', '他七歲就說要當勇者，結果被鵝追了三條街。'],
   gst_eat_f:['我第一次見到他，他正在跟一隻雞講道理。'],
   gst_a:{ just:['不要講這個啦……老闆在聽。'], vain:['那不是我。你們記錯人了。'], big:['那隻鵝真的很兇！'], lazy:['這個故事每次都多一條街。'] },
-  gst_bye:['棉被要曬，藥要吃。我們走了。'],
-  gst_bye_f:['下次換你來找我。帶那個鹹的餅。'] };
+  gst_bye:['棉被要曬，藥要吃。我們走了。'] };
 const VB_LAST = {};
 // 拿一句：先照他說話的樣子分組，再隨機；{x} 換成真的字
 function vbT(k, h, o = {}){ let A = VBT[k]; if (!A) return ''; if (!Array.isArray(A)) A = A[voiceOf(h)] || A.just; const L = A.filter(t => t !== VB_LAST[k]), t = pick(L.length ? L : A); VB_LAST[k] = t; return t.replace(/\{(\w)\}/g, (m, c) => o[c] != null ? o[c] : m); }

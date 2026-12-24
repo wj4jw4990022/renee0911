@@ -163,9 +163,9 @@ function elvSnap(L){ if (L.shot) return; L.shot = 1; { const A = albLoad(), i = 
   const p = elvShot(L.P, L.it.y, L.h, `${L.P.name}回來坐坐，第 ${L.it.y} 年`, elvGen(L.P), L.P.name); if (p) L.ph = elvImg(p.img); }
 // 一段一段往前（lifev.js lfeTick 每次都會問 dur，時間停住時不會走到這裡）
 function elvStep(L){ while (L.b < L.B.length && L.c - L.bt >= L.B[L.b].ms) { L.bt += L.B[L.b].ms; L.b++; } const b = L.B[L.b]; if (b && b.shot) elvSnap(L); if (!b) elvDone(L); return !!b; }
-LFED.elder = { x:() => VD.office, leg:L => !L.it.here ? L.leg0 : L.it.m === 'cup' ? '在事務所喝茶' : L.it.m === 'mail' ? '在事務所拆包裹' : `和${L.P ? L.P.name : '前代'}喝茶`, ids:() => S.npcs.filter(n => n.role === 'fan' && n.alive).map(n => n.id),
+LFED.elder = { x:() => VD.office, leg:L => !L.it.here ? L.leg0 : L.it.m === 'cup' ? '在事務所喝茶' : L.it.m === 'mail' ? '在事務所拆包裹' : L.B && L.B[L.b] && L.B[L.b].tr ? `和${L.P.name}坐在大樹下` : `和${L.P ? L.P.name : '前代'}喝茶`, ids:() => S.npcs.filter(n => n.role === 'fan' && n.alive).map(n => n.id),
   dur:L => elvStep(L) ? 1e12 : 0, start:L => { L.endX = L.X + 4; }, draw:(L, el, now, h) => elvOut(L, now, h) };
-LFE_ME.elder = () => '在事務所喝茶';
+LFE_ME.elder = () => LFE && LFE.B && LFE.B[LFE.b] && LFE.B[LFE.b].tr ? '在大樹下陪前代坐坐' : '在事務所喝茶';
 // 收尾：他本來就不在村子（兩個人喝茶那種）時，不能把他搬到事務所門口
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE; if (!L || L.k !== 'elder') return e0.apply(this, arguments);
   if (L.b >= L.B.length) elvDone(L); if (L.it.here) return e0.apply(this, arguments);
