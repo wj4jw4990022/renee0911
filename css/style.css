@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.35') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.35') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.36') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.36') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3489,7 +3489,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #thea.stp .got{position:absolute;left:50%;top:17%;width:290px;z-index:5;opacity:0;background:#fffaf0;border:3px solid #3f2631;box-shadow:5px 5px 0 rgba(20,8,14,.5);text-align:center;padding:14px;box-sizing:border-box;pointer-events:none}#thea.stp .got b{font-size:19px}#thea.stp .got div{display:flex;justify-content:center;gap:12px;margin:10px 0}#thea.stp .got span{border:3px solid #3f2631;background:#e6d3ac;padding:8px;width:104px;box-sizing:border-box}#thea.stp .got small{display:block;font-size:14px;margin-top:4px}#thea.stp .got p{margin:0;font-size:15px;line-height:1.5;text-wrap:balance}
 #thea.stp .end{position:absolute;inset:0;z-index:5;opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff6de;padding-bottom:240px;pointer-events:none}#thea.stp .end small{font-size:16px;color:#ffe7a0}#thea.stp .end b{font-size:22px}#thea.stp .end p{margin:18px 0 0;font-size:17px;color:#d8c090}#thea.stp .end em{font-style:normal;font-size:15px;color:#a89080}
 #thea.stp .skip{position:absolute;right:10px;top:calc(12px + env(safe-area-inset-top));z-index:7;font:inherit;font-size:15px;border:3px solid #3f2631;background:#fbf0d2;color:#3b2616;padding:4px 12px;min-height:40px;border-radius:0}
-#thea.stp::before, #thea.stp::after { content:none; } #thea.stp .sbtn:disabled { background:#dcd2be; color:#6d6258; border-color:#9a8c80; box-shadow:none; } #thea.stp .sbtn small { display:block; font-size:calc(13px*var(--z,1)); } #thea.stp .sbtn:focus-visible, #thea.stp .skip:focus-visible { outline:3px solid #2f7fd6; outline-offset:1px; }
+#thea.stp::before, #thea.stp::after { content:none; } #thea.stp .sbtn:disabled { opacity:1; filter:none; background:#dcd2be; color:#6d6258; border-color:#9a8c80; box-shadow:none; } #thea.stp .sbtn small { display:block; font-size:calc(13px*var(--z,1)); } #thea.stp .sbtn:focus-visible, #thea.stp .skip:focus-visible { outline:3px solid #2f7fd6; outline-offset:1px; }
 #thea.stp .ldg p { margin:0;padding:7px 0;border-bottom:2px dashed #b89a68;font-size:17px;text-align:left; } #thea.stp .ldg p:last-child { border:0; } #thea.stp .end p { text-align:center; }
 #thea.stp .end .stmp{position:absolute;left:50%;top:calc(50% - 250px);margin-left:88px;width:64px;height:64px;box-sizing:border-box;border:5px solid #d8433a;color:#d8433a;font:34px/54px Cubic11,GenSen,sans-serif;text-align:center;opacity:0;transform:rotate(-14deg)}
 #thea.stp .cap, #thea.stp .pap, #thea.stp .got, #thea.stp .end, #thea.stp .skip { zoom:var(--z, 1); }   /* 畫面變矮、變窄時一起縮；泡泡、下面的字框、特寫的字（.ct）程式會量大小擺位置，用 calc 縮 */
@@ -3551,3 +3551,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 @keyframes qkPop { 0% { transform:scale(0); } 60% { transform:scale(1.25); } 100% { transform:none; } }
 @media (prefers-reduced-motion:reduce) { #app .qkcol .qkb.pop { animation:none; } }
 #app.drama .qkcol, #app.shOn .qkcol, #app.chatx .qkcol, #app:has(#alerts.open) .qkcol, #app .qkcol.off { visibility:hidden; }
+/* §I7-13 隱藏事件：進整頁、回村子時的淡暗淡亮（js/hidplay.js） */
+#hidFade { position:absolute; inset:0; z-index:70; background:#2c1c2e; opacity:0; pointer-events:none; display:none; transition:opacity .6s; }
+#hidFade.st { display:block; } #hidFade.on { opacity:1; pointer-events:auto; }

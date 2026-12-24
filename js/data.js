@@ -38,11 +38,11 @@ const TEV = [
   { k:'storm', at:[13.5, 16], cond:h => h.act === 'hunt',
     fire:h => { adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');
       if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
-  { k:'robbed', at:[18.6, 19.4], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
+  { k:'robbed', at:[16, 16.2], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
     fire:h => { if (power(h) > zD(0) * 3 && chance(.6)) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },
+      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）
   { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
-    fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}在河邊散步看夕陽`); } },
+    fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${typeof dlyDry !== 'function' || dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); } },
   { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩
     fire:h => { h.drankTonight = 1; const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) affAdd(pick(al).id, 6); adj('mood', 4); adj('stress', -4);
       ev('good', '酒館之夜', youth(h) ? `${h.name}在酒館聽大人講冒險故事，聽到很晚` : `${h.name}在酒館跟大家喝到很晚`);   /* v21.50 少年：鬧事換成玩過頭（revealScandal 會換） */ if (hx(h, 'E') > .6 && chance(.25) && !h.pendingSc) revealScandal('drunk'); } },
@@ -203,7 +203,7 @@ const moodTxt = h => (typeof famMood === 'function' && famMood(h)) || (h.mood >=
 const stressTxt = h => h.stress >= 85 ? '快撐不住了' : h.stress >= 65 ? '最近好像有心事' : h.stress >= 40 ? '有點累' : '很放鬆';
 const moodNow = h => h.stress >= 40 ? stressTxt(h) : moodTxt(h);   // §B5-3：狀態頁、互動選單寫同一句（原本互動選單只看心情，會跟狀態頁對不上）
 const TRUST_T = [30, 50, 70, 88], trustI = h => { const idx = v => TRUST_T.filter(t => v >= t).length; h.trI = clamp(h.trI == null ? idx(h.trust) : h.trI, idx(h.trust - 3), idx(h.trust + 3)); return h.trI; };   // v21.26：過了門檻 3 點才換字，不在一段對話裡來回跳
-const trustTxt = h => (i => [`${h.name}最近好像有話想說`, `${h.name}還在觀察你`, `${h.name}覺得你還算可靠`, `${h.name}很信任你`, `${h.name}覺得你是可以把命交給你的人`][i])(trustI(h));
+const trustTxt = h => (i => [`${h.name}最近好像有話想說`, `${h.name}還在觀察你`, `${h.name}覺得你還算可靠`, `${h.name}很信任你`, `${h.name}覺得你是可以把命託付的人`][i])(trustI(h));
 const agName = () => (typeof S !== 'undefined' && S && S.agName) || '小莉';   // v19.0：經紀人名字（H1 經紀人人物做進來前先用莉絲）
 const TAC_N = ['照你的習慣', '這次保守一點', '這次拚一點'];   // h.tac：0 習慣、1 保守、-1 拚（D7）
 const TK = Object.keys(TRAITS);

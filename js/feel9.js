@@ -167,9 +167,10 @@ function f9Lamp(x0, now, el, o){ const Y = V_ROAD_B - 5, w = lfeW(el, 0, 1700, x
   if (t >= 0) f3Top(() => { const y = V_ROAD_B - 34, k = flBack(flK(t, 0, 400)) * (1 - flK(t, 1800, 3200) * .6); flGlow(x0, y, 24 * k, .24); flBurst(x0, y, t, 0, 12, ['#fff3a0', '#ffffff', '#f7c94a'], 3, 24, 520); for (let j = 0; j < 2; j++) { const a = now / 400 + j * 3; if (t > 900) flPx(x0 + Math.cos(a) * 9, y + Math.sin(a * 1.6) * 6, 2, 1, '#fff6d8'); } }, 1); }   // 站在真的路燈旁邊點（VPROPS 的燈，點著那一刻燈頭才亮，map.js lampLit）
 // ⑦ 冬天：一個滾雪球、雪人一節一節長高；另外兩個丟雪球；一顆丟到他後腦勺，他回頭看，小孩躲到雪人後面笑
 function f9Ball(x, y, r){ lfeArt(Math.round(x - r), Math.round(y - r), [[1, 0, r * 2 - 2, r * 2, '#ffffff'], [0, 1, r * 2, r * 2 - 2, '#ffffff'], [1, r * 2 - 2, r * 2 - 2, 1, '#cfe0ee']]); }
-// 路邊積雪、近一點的雪花：整條街都有
-function f9Bank(now, k){ const Y = V_WALK + 7, a = Math.floor((cam.x - 180 / cam.z) / 6) - 1, b = a + Math.ceil(360 / cam.z / 6) + 3; flA(k, () => { for (let i = Math.max(0, a); i < b && i * 6 < VW; i++) { const x = i * 6, h = 2 + Math.round(flR(i + 5) * 3), y = Y + 4; flPx(x, y - h, 6, h + 2, '#ffffff'); flPx(x, y + 2, 6, Math.round(flR(Math.floor(i / 2) + 70) * 2), '#dfeaf4'); }
-    for (let i = 0; i < 26; i++) { const q = ((now + i * 223) % 5200) / 5200; flPx(cam.x - 100 + flR(i + 20) * 210 + Math.sin(q * 9 + i) * 6, Y - 125 + q * 132, 2, 2, '#ffffff'); } }); }
+// 路邊積雪：整條街都有。在 drawVilShow 最前面畫（村民、來道謝的人、他都走在積雪前面，不被蓋住，方絢 12/24「雪遮到村民」）
+function f9Bank(now, k){ const Y = V_WALK + 7, a = Math.floor((cam.x - 180 / cam.z) / 6) - 1, b = a + Math.ceil(360 / cam.z / 6) + 3; flA(k, () => { for (let i = Math.max(0, a); i < b && i * 6 < VW; i++) { const x = i * 6, h = 2 + Math.round(flR(i + 5) * 3), y = Y + 4; flPx(x, y - h, 6, h + 2, '#ffffff'); flPx(x, y + 2, 6, Math.round(flR(Math.floor(i / 2) + 70) * 2), '#dfeaf4'); } }); }
+// 近一點的雪花：飄在人前面
+function f9Flake(now, k){ const Y = V_WALK + 7; flA(k, () => { for (let i = 0; i < 26; i++) { const q = ((now + i * 223) % 5200) / 5200; flPx(cam.x - 100 + flR(i + 20) * 210 + Math.sin(q * 9 + i) * 6, Y - 125 + q * 132, 2, 2, '#ffffff'); } }); }
 // el：今天開始玩了多久；big：丟到他後腦勺那段演到哪（沒有＝-1）；kid：小孩還在不在（傍晚回家）
 function f9Snow(X, now, el, hx, big, kid){ const Y = V_WALK + 7, st = el < 2600 ? -1 : el < 5000 ? 0 : el < 6600 ? 1 : 2, sx = X + 30;
   if (st >= 0) { const s = [2600, 5000, 6600][st], sq = flHop(el - s, 3); flSh(sx, Y, 9, .2); flPut(f9SnowM(st), sx, Y + 1 - sq[0]); flBurst(sx, Y - 9, el, s, 10, ['#ffffff', '#dfeaf4'], st, 22, 420); if (st === 2) flTwk(sx + 9, Y - 22, ((el - 6600) % 1700) / 700, '#ffffff'); }
@@ -202,7 +203,7 @@ function f9Back(now){ if (offline || !S || cam.x > VW + 260) return; const hr = 
 function f9Front(now){ const dt = Math.min(100, now - (F9_PT || now)); F9_PT = now; if (!S.paused && G_MUL > 0) F9_CK += dt * Math.max(1, Math.min(3, G_MUL)); f9WetTick(); if (offline || !S || cam.x > VW + 260) { F9_DOG = null; return; } const h = H(), hr = hourOf(), busy = LFE || TS && TS.vil || typeof VRAID !== 'undefined' && VRAID || S.tourShow;   // 別的演出在演：這些人先讓開
   F9_A = Math.max(0, Math.min(1, F9_A + (busy ? -dt : dt) / 300));
   const day = (a, b) => flK(hr, a, a + .3) * (1 - flK(hr, b - .3, b)), R = f9Wk('rain', f9Wet(), now, dt), N = f9Wk('snow', f9Sn(), now, dt);
-  if (N.a > 0) f9Bank(now, N.a);
+  if (N.a > 0) f9Flake(now, N.a);
   f9Lamps().forEach((x, i) => { const g = lampHr(x), el = f9Run('lamp' + x, g - .6, g, x, now); if (el >= 0) flA(F9_A, () => f9Lamp(x, now, el, lfeGen(i))); });
   if (R.a > 0) { f9Wetroad(now, R.a); if (VD.stage != null && f9Seen(VD.stage)) flA(R.a, () => f9Rain(VD.stage, now, now - R.t, F9_A * day(8, 18))); }   // 小孩只在廣場
   f9Pass(now);
@@ -218,7 +219,7 @@ function f9DogTick(h, now, dt, hr, busy){ const w = dk(), ok = f9Out(h) && !busy
   if (D.go) { D.x += D.go * sp; D.l = D.go < 0; mv = true; if (Math.abs(D.x - cam.x) > 180 / cam.z + 20 || D.x < 10 || D.x > VW - 10) { F9_DOG = null; return; } }
   else { const g = V.x - D.x, far = Math.abs(g) - 20; if (Math.abs(g) > 2) D.l = g < 0; if (far > (D.mv ? 0 : 5)) { D.x += Math.sign(g) * Math.min(far, sp); mv = true; } } D.mv = mv;
   flA(LFE ? F9_A : 1, () => f9DogBy(D.x, V_WALK + 3, now, mv, D.l, !mv)); }
-{ const b0 = drawVilShow; drawVilShow = function(now){ const r = b0.apply(this, arguments); try { f9Back(now); } catch (e) { if (!scnErr++) console.error(e); } return r; }; }
+{ const b0 = drawVilShow; drawVilShow = function(now){ try { if (!offline && S && cam.x <= VW + 260 && F9_ST.snow && F9_ST.snow.a > 0) f9Bank(now, F9_ST.snow.a); } catch (e) { if (!scnErr++) console.error(e); }   /* 積雪最先畫：廣場活動的人也站在雪前面 */ const r = b0.apply(this, arguments); try { f9Back(now); } catch (e) { if (!scnErr++) console.error(e); } return r; }; }
 { const b0 = drawVilFront; drawVilFront = function(now){ const r = b0.apply(this, arguments); try { f9Front(now); } catch (e) { if (!scnErr++) console.error(e); } return r; }; }
 
 // ================= 接到真正的事件 =================
@@ -236,7 +237,7 @@ function f9Tick(){ if (!S || offline) return; const h = H(); if (!h) return; f9Y
    
     if (e.k === 'f9bday') { if (late || f9Bad(h)) return f9Say(e); if (hr >= 18 && hr < 22.3 && !(V.t || 0) && !LFE && !(typeof TS !== 'undefined' && TS) /* 別的演出在演：等它演完 */ && lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn() && lfeMe() && !f4Wait() && !lfeDue() && S.f4Wk !== w) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); }
     else if (e.k === 'f9wish') { if (late) return f9Say(e); if (!LFE && !lfeDue() && !bagFxOn() && !h.hw && !(typeof BUB !== 'undefined' && BUB.cur) /* 有人在說話：等他講完，圖才不會被蓋住 */ && tfCanShow(h)) f9Wish(e.w); }
-    else if (!S.q && !(S.bq && S.bq.open) && lfeRun()) { if (late) return f9Say(e); if (!LFE && hr >= 7 && hr < 21.5 && !lfeBusy() && !tfOther() && !bagFxOn() && !h.fighting && !h.dlv && !h.hw && !(S.lfeQ || []).some(x => x.k === 'first') && lfeMe() && tfMeIn() && V.pan == null && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV)) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); } }); }
+    else if (!S.q && !(S.bq && S.bq.open) && lfeRun()) { if (late) return f9Say(e); if (!LFE && hr >= 7 && hr < 21.5 && !lfeBusy() && !tfOther() && !bagFxOn() && !h.fighting && !h.dlv && !h.hw && !(S.lfeQ || []).some(x => x.k === 'first') && bsBack() /* §D4-2d：你在床邊，先走回事務所 */ && lfeMe() && tfMeIn() && V.pan == null && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV)) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); } }); }
 // 年終：人在村子、好好的才放煙火；早上 10 點前還演不到就直接跳年終卡。卡片先存在 S.f9Yr，重新整理、離線回來都還看得到，跳出來才清掉
 let F9_YQ = false, F9_YT = 0;   // F9_YQ：已經排著要跳；F9_YT：哪一刻開始等的
 const f9YrOk = h => heroMapRaw(h) === 'vil' && !heroHidden(h) && !f9Bad(h) && !F9_GONE.includes(h.act) && tfMeIn();

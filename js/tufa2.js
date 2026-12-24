@@ -94,7 +94,7 @@ function tf2Frame(){ const h = H(), now = performance.now(), dt = Math.min(100, 
   if (!tfBusy() && !(TS.hold && TS.hold(TS.p))) TS.p += dt; const p = TS.p;   // §I7-15 v23.07：TS.hold＝等他頭上那句講完（跟村民聊天）
   while (TS && TS.ci < TS.cues.length && TS.cues[TS.ci][0] <= p) { const c = TS.cues[TS.ci++]; try { c[1](); } catch (e) { console.error(e); } }
   if (TS && p > TS.dur) tfSceneEnd(true); }   // 自然結束：沒跑到的結果也補跑（演出長度會跟著鏡頭放大倍數變）
-const tfSceneHold = () => !!TS && tfSeen(TS.x, TS.y);
+const tfSceneHold = () => !!TS && (!!TS.stop /* 隱藏事件的開場：鏡頭移開也停著等你 */ || tfSeen(TS.x, TS.y));
 function tfSceneDraw(now, vil){ if (!TS || TS.vil !== vil || !TS.draw) return; try { TS.draw(TS.p, now); } catch (e) { if (!scnErr++) console.error(e); } }
 // 他本人的動作（蹲下、揮劍、拿東西、抖一下）：包在 drawSprite 上，只改畫面上的他
 { const d0 = drawSprite; drawSprite = function(c, p, x, y, lying, now, opt){
@@ -252,6 +252,7 @@ function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer;
     tfDraw(TFP.her, x - 8, y, now, { moving:hr < 8.6 || hr >= 16.4, left:hr < 8.6, crouch:(hr >= 8.6 && hr < 8.85) || (hr >= 16.2 && hr < 16.4) });
     if (hr < 8.6 || hr >= 16.4) { pR2(x - 10, y - 26, 14, 10, TFO); pR2(x - 8, y - 24, 10, 6, '#c8a070'); }   // 扛著的公告板
     if (up && Math.floor(now / 1500) % 2) tfSay(x - 8, y - 34, '！'); }
+  if (S.taxCol && S.taxCol.wk === dk() && hr >= 8 && hr < 10.05) bsBack();   // §D4-2d：你在床邊陪他，提早走回來交錢（走最慢也要快 1 小時）
   const C = S.taxCol || TF_TAXW; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, far = tfFar(dx + 14), x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
     tfDraw(TFP.tax, x, y, now, { moving:hr < 9.5 || hr >= 10.2, left:hr < 10.2 });
     const meIn = tfMeIn();
@@ -323,7 +324,7 @@ hsV({
 });
 
 // ---------------- 掛上畫面、時鐘 ----------------
-const tfGuest = () => { const a = TS && TS.ids ? TS.ids.slice() : [], h = S && H(); if (h && h.purseWho != null && S.bq && S.bq.q.key === 'purse') a.push(h.purseWho); return a; };   // map.js guestIds：演出中的村民不在村民那一圈另外畫
+let tfGuest = () => { const a = TS && TS.ids ? TS.ids.slice() : [], h = S && H(); if (h && h.purseWho != null && S.bq && S.bq.q.key === 'purse') a.push(h.purseWho); return a; };   // map.js guestIds：演出中的村民不在村民那一圈另外畫
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { tfTaxDraw(now); tfSceneDraw(now, true); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { tfSceneDraw(now, false); tfAgentDraw(now); tfMoonDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 function tf2SlowHook(){ if (typeof slowMul !== 'function' || !slowMul.tf || slowMul.tf2) return; const s1 = slowMul;

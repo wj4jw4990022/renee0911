@@ -343,10 +343,10 @@ function lzSettle(h, z){
   if (z.treat && z.treat === z.k && z.trAt) { z.treat = 0; const g = Math.min(20, Math.max(0, S.gold)); if (g) { S.gold -= g; finAdd('treat', -g); sysSee(`（說好你請客，事務所付了 ${g} 金）`); } }   // §I2-3e
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
-    case 'chat': adj('mood', 4); adj('stress', -4); if (!llAffd(z)) affAdd(z.id, 3); /* affd：道別時已經跳過、加過（§I7-12） */ whyAdd('pal', 8); break;
-    case 'date': adj('mood', 8); adj('stress', -6); if (!llAffd(z)) affAdd(z.id, 4); pay(20); break;
+    case 'chat': adj('mood', 4); adj('stress', -4); llSettleAff(z, 3); /* affd：道別時已經跳過、加過（§I7-12） */ whyAdd('pal', 8); break;
+    case 'date': adj('mood', 8); adj('stress', -6); llSettleAff(z, 4); pay(20); break;
     case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (!youth(h) && hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
-    case 'tchat': adj('mood', 3); if (!llAffd(z)) affAdd(z.id, 2); whyAdd('pal', 6); pay(15); break;
+    case 'tchat': adj('mood', 3); llSettleAff(z, 2); whyAdd('pal', 6); pay(15); break;
     case 'walk': adj('stress', -5); break;
     case 'fish': adj('stress', -6); if (z.ll && (z.ll.k === 'fish' || z.ll.got) ? z.ll.big && !z.ll.got : !famGrief(h) && chance(.2)) { const g = z.ll && z.ll.k === 'fish' ? z.ll.big : ri(10, 40); /* §I2-3f 晚上排好的大魚，演過就算過了；沒演到才在這裡給 */ h.wallet += g; gladSay(`釣到大魚！賣了 ${g} 金`); } break;
     case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;
@@ -466,7 +466,7 @@ function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z =
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
-  if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
+  if (z.with && ME_F && ME_F.at && !t) emoAt(k === 'grave' ? '難過' : '開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
 }
 // v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）　§E3
 // 12/20（開發者「鐵匠敲鐵的畫面還是舊的，要跟現在的風格一致」）：鐵砧、木墩、鎚子、燒紅的料重畫成像素圖（haSpr，外框兩格粗）；鎚子分四格姿勢（舉高 → 揮下 → 砸到），鐵匠砸下去身體往下沉一格；
@@ -518,7 +518,7 @@ function gjDraw(h, J, x, y, now){
     pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
     if (e >= 1) for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 12), Math.round(y - 24 - bob + Math.sin(an) * 12), 1, 1, i % 2 ? col : '#fff3c4'); }
     if (e >= 1 && !J.sq) { J.sq = 1; if (typeof SFX === 'function') SFX('quench'); }   // 飛到他手上那一刻響一次
-    if (e >= 1) emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
+    if (e >= 1) emoAt(J.no ? '無言' : '開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt(J.no ? '沮喪' : '開心', sx, y - 22, now); }
 }
 // §錢-2 ② 87-17（開發者 12/20「他要藥水先用事務所櫃子裡的」「要有動畫」）：他走到事務所門口，藥水櫃在門邊；櫃門打開 → 架上的藥水一瓶一瓶飛進他手裡 → 抱著藥水、櫃門關上（wallet.js errTick 算時間、BOX_FX）
 // 新畫的圖外框一律 2 格粗（#3f2631）
@@ -986,7 +986,7 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
   if (AMB_IN && now - AMB_IN.t > 1000) AMB_IN = null;
   if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { if (m.hd) return hdDraw(m, m.x, 1 - (now - m.t) / 600, 'idle', Math.floor(now / 240 + m.ph) % 4, m.left); ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
 // §任-1a-2 打森林以後的守門：旁邊的怪各退到哪（離他和守門 66 以上、彼此隔 14、不出這一區；那一邊站不下的走去另一邊）
-function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target.x, a = Math.min(h.x, g) - 66, b = Math.max(h.x, g) + 66, mid = (h.x + g) / 2, lo = Math.max(monLo(z), R[0] + 14), hi = R[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
+function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target ? h.target.x : h.x /* §I7-13：隱藏事件開場時手上沒有怪 */, a = Math.min(h.x, g) - 66, b = Math.max(h.x, g) + 66, mid = (h.x + g) / 2, lo = Math.max(monLo(z), R[0] + 14), hi = R[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
   const L = mons.filter(m => m.z === z && !m.born && !(m.amb && m.amb.ph === 'run')).sort((p, q) => p.x - q.x), nL = Math.max(0, Math.floor((a - lo) / 14) + 1), nR = Math.max(0, Math.floor((hi - b) / 14) + 1);
   let k = L.filter(m => m.x < mid).length; if (L.length - k > nR) k = L.length - nR; if (k > nL) k = Math.max(nL, L.length - nR);
   const M = new Map(); let x = a; for (let i = k - 1; i >= 0; i--) { x = Math.min(x, L[i].x); M.set(L[i], Math.max(lo, x)); x -= 14; }
@@ -995,7 +995,7 @@ function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target.x, a = 
 function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function' && hmOn());   // §D4-5：受重傷後的回憶演的時候，怪站在原地
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
-  const away = tg && h.fighting && gateSolo(h) ? gateAway(h) : null;
+  const away = tg && h.fighting && gateSolo(h) || (h && h.act === 'hunt' && h.zone >= 0 && typeof hidClear === 'function' && hidClear()) /* §I7-13：野外的隱藏事件要開場，旁邊的怪先讓開 */ ? gateAway(h) : null;
   mons.forEach(m => { if (m.amb && m.amb.ph === 'run') return; if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     if (RAID) { a *= crFade(m); if (a <= 0) return; }   // 紮營夜襲：旁邊的怪先淡掉
@@ -1074,7 +1074,10 @@ function drawThings(now, view){
     const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
     drawSprite(ctx, P, Math.round(l.x - 6 + 12 * k), l.y, false, now, { moving:mv, left:ph >= 4 && ph < 8, scale:1, noEmo:true }); emoAt('疑惑', Math.round(l.x - 6 + 12 * k), l.y - 20, now); }
 }
-function drawWeather(now){
+// 野外的雨、雪、季節的顏色只到地面，地底下沒有。回傳地面在畫面上的高度，村子裡、王都＝整個畫面
+const wxH = () => cam.x > VW + 60 && !(cam.x >= CAP.x0 - 8 && cam.x <= CAP.x1 + 14) ? clamp(SH / 2 + (RY1 - 2 - cam.y) * cam.z, 0, SH) : SH;
+function drawWeather(now){ const cut = wxH(); if (cut >= SH) return drawWeather0(now); if (cut <= 0) return; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 360, cut); ctx.clip(); try { drawWeather0(now); } finally { ctx.restore(); } }
+function drawWeather0(now){
   const W = 360, Hh = SH, w = S.weather, mo = S.day % 12;
   if ([11, 0, 1].includes(mo)) { ctx.fillStyle = 'rgba(240,246,255,.12)'; ctx.fillRect(0, 0, W, Hh); }
   else if ([8, 9, 10].includes(mo)) { ctx.fillStyle = 'rgba(210,130,40,.08)'; ctx.fillRect(0, 0, W, Hh); }
@@ -1114,7 +1117,7 @@ function drawMap(now){
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (FGT.cd) { if (hm !== 'vil' && !V.look && V.pan == null && !GWIN) cam.x += FGT.cd; FGT.cd = 0; }
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look); if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const SCN_ = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look), sVil = SCN_[2] === 'v';   /* 看場景，不看鏡頭多靠左：草原最左邊的地底會被當成村子，下面鋪成一整塊草地 */ const MW = WW, MY0 = sVil ? VTOP : 0, MH = sVil ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = !V.look && SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
@@ -1123,7 +1126,7 @@ function drawMap(now){
   let bub = null;
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !gwFree() && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
-  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); if (typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
+  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !/^z/.test(SCN_[2]) /* 野外最下面由 wild.js underDeep 畫土層 */ && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); if (sVil && typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
   if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   skScene(now, 'wild'); drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
@@ -2211,7 +2214,7 @@ function mWin(o){ const k = mKind(o); if (k === 'night') return [20, 24]; if (o.
 const tGoOf = o => o.tGo ?? (missionTGo(H(), o) || 1);
 // 現在是哪一段：prep 準備出門／go 出發／work 工作／back 收工回村／home 晚上在村子／camp 營地／slot 時段中／free 時段外
 // v18.38（12/1 17:52 開發者「帶藥師進森林的任務跟護送任務一樣，不可以時間到就回家，要直到打完或失敗」）：護送類收工時間到還沒打完就加班（L.ot），一直打到打完或失敗
-const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && h.act === 'mission' && ((L.ot && !L.done) || wqLead(o) /* §演-7 */ || (h.dlv && h.dlv.k === 'rescue' && L.done && !L.dlvDone))); };   // v22.05：救到人帶去大門的路上也算加班（不回家、不紮營）
+const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && h.act === 'mission' && ((L.ot && !L.done) || wqLead(o) /* §演-7 */ || (h.dlv && h.dlv.k === 'rescue' && L.done && !L.dlvDone) || stHold(h) /* §故-2-3-演：打完停在現場等著問你 */)); };   // v22.05：救到人帶去大門的路上也算加班（不回家、不紮營）
 function mPhase(h){
   const o = h.mission; if (h.act !== 'mission' || !o) return null;
   if (escortOT(h)) return 'work';
@@ -2358,7 +2361,7 @@ function drawResBanner(now){
 }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
-function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1) return; CLIN_TUT = 1;
+function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1 || S.tut && !S.tut.on /* §D4-2d 教學關掉就不跳 */) return; CLIN_TUT = 1;
   const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
   const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能（featq.js） */, S.featDay = S.featWk = dk() /* §K0-1-1 v23.09：那天原本要開的新功能挪到隔天 */, flipCard)(bldIC('clinic', '診所'), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
@@ -2383,6 +2386,8 @@ function drawCarryEmpty(now, y){ const c = S.carry; if (!c || c.cx == null) retu
   ctx.globalAlpha = ga * (c.fa ?? 1); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); ctx.fillStyle = '#d8c9a0'; ctx.fillRect(x - 12, y - 4, 24, 1);   // 空擔架：木桿加一塊布
   pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, { mv, left:c.w == null ? !!c.left : false }); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, { mv, left:c.w == null ? !!c.left : true }); ctx.globalAlpha = ga; }
 function drawCarry(now, x, y){ const o = { mv:!!V.mv, left:!!V.left }; ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, o); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, o); }   // v23.06（第二輪第 8 條）：擡著走時兩個人一起邁步、一起朝前
+// §D4-2d 左上小鏡頭裡的擔架（跟大畫面同一個樣子）
+function carryMini(g, h, x, y, now){ const o = { moving:!!V.mv, left:!!V.left, noEmo:true }; g.fillStyle = '#8a5a3a'; g.fillRect(x - 16, y - 3, 32, 2); [[-15, '#5a8a5a', 1], [15, '#3f6ea0', 2]].forEach(([d, c, k]) => { pxPerson(0, -9999, c, k, now); drawSprite(g, PXP[c + '|' + k], x + d, y + 4, false, now + k * 300, o); }); drawSprite(g, h, x, y, true, now, { moving:false, noEmo:true }); }
 // 狀態列的進度
 function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().mission; if (o && s.key != null && s.key !== (o.id || 0) + '|' + o.n) return ''; }   /* 第三階段清單第 15 條：剛換下一件，畫面還留著上一件，不寫上一件的進度 */ const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
   { const L0 = H() && H().mission && H().mission.lv;   // v21.05
@@ -2513,11 +2518,28 @@ function plazaPose(h, now){ const k = plazaMode(h); if (!k) return null;
   if (k === 'endorse') { const pose = Math.floor(now / 1200) % 3, p = now % 1200;
     return { left:pose === 1, hop:p < 120 ? 2 : 0, hand:pose === 2 ? (x, y) => { pR2(x + 7, y - 18, 2, 5, '#f7c282'); pR2(x + 7, y - 19, 1, 1, '#3f2631'); } : null }; }
   if (k === 'variety') { const p = (now % 2000) / 1000; return { left:p < .5 && Math.floor(p / .12) % 2 === 1, hop:p >= .5 && p < .8 ? [0, 3, 5, 5, 3, 0][Math.min(5, Math.floor((p - .5) / .05))] : 0 }; }
+  if (h.mission && h.mission.intro) { const p = (now % 3600) / 3600; return { left:p < .75, hop:p > .5 && p < .58 ? 2 : 0 }; }   // 人脈介紹：轉過去跟上前的人打招呼、點頭
   const p = (now % 1800) / 1800;
   return { left:false, hop:0, hand:p > .4 && p < .8 ? (x, y) => { pR2(x + 7, y - 8, 3, 2, '#f7c282'); pR2(x + 9, y - 15, 6, 6, '#3f2631'); pR2(x + 10, y - 14, 4, 4, '#ffffff'); pR2(x + 10, y - 12, 3, 1, '#3f2631'); } : null }; }
 const pR2 = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
 function plazaCrowd(now, cx, xs, y, emo){ xs.forEach((dx, i) => { const x = cx + dx, k = Math.floor(now / 200 + i * 1.7) % 6; rPerson('cw' + (i % 5), x, y, dx > 0, null, k === 0 ? 2 : k === 1 ? 1 : 0);
   if (emo && (Math.floor(now / 900) + i * 2) % 7 === 0) emoAt(emo, x + 2, y - 17, now % 900); }); }
+// 人脈介紹（§K4 村民介紹的聚會）：不是粉絲見面會，照名字擺場面——晚餐會一張長桌、商人聚會堆貨和秤、祭典掛燈籠；大家圍著他，輪流有人上前打招呼
+const introNm = o => String(o && o.n || '').replace(/^人脈介紹：/, '') || '朋友的聚會';
+function introProp(k, hx, y){ const O = '#3f2631', box = (x, b, w, h, c, c2) => { pR2(x, b - h, w, h, O); pR2(x + 2, b - h + 2, w - 4, h - 4, c); pR2(x + 2, b - h + 2, w - 4, 2, c2); };
+  if (k === 0) { const L = hx + 20, T = y - 14; pR2(L + 4, T + 8, 4, 10, O); pR2(L + 52, T + 8, 4, 10, O); box(L, T + 12, 60, 12, '#f4eee0', '#ffffff');   // 長桌：白桌布、麵包、一鍋湯、兩個杯子
+    [6, 18, 30, 42].forEach(d => pR2(L + d, T + 6, 6, 2, '#e8846a')); box(L + 6, T + 2, 14, 8, '#d8964a', '#f0bc74'); box(L + 25, T + 2, 14, 10, '#7a8a9a', '#aab8c4'); pR2(L + 28, T - 6, 8, 2, '#e8a850'); [43, 51].forEach(d => { box(L + d, T + 2, 7, 8, '#f7c94a', '#ffe68a'); }); }
+  else if (k === 1) { const L = hx + 20; box(L, y + 1, 18, 16, '#b07a4a', '#d09a62'); pR2(L + 2, y - 8, 14, 2, '#8a5a36'); box(L + 17, y + 1, 18, 16, '#9a6a42', '#c08a56'); pR2(L + 19, y - 8, 14, 2, '#7a4e30'); box(L + 9, y - 13, 18, 12, '#5a8ac8', '#8fb4e4'); pR2(L + 16, y - 23, 4, 8, '#f7c94a');   // 木箱、一捆藍布、天秤
+    const X = L + 48; box(X - 6, y + 1, 14, 6, '#c98f2c', '#f7c94a'); pR2(X, y - 24, 2, 20, O); pR2(X - 11, y - 25, 24, 2, O); [-13, 9].forEach(d => { pR2(X + d + 2, y - 23, 2, 6, O); box(X + d - 2, y - 12, 10, 6, '#f7c94a', '#ffe68a'); }); } }
+function introShow(now, h, hx, y){ const nm = introNm(h.mission), k = /晚餐/.test(nm) ? 0 : /商人/.test(nm) ? 1 : 2, F = V_ROAD_B + 12, P = 3600, n = Math.floor(now / P), p = (now % P) / P;
+  if (k === 2 && typeof flLans === 'function') flLans(hx, y, now, 0); else introProp(k, hx, y);
+  nameTag(ctx, nm, hx + 8, 66, 'hero');
+  const who = i => 'cw' + ((i % 5 + 5) % 5), pr = k === 2 && typeof lfePriestN === 'function' ? lfePriestN() : null;
+  [[-62, 2, 0], [-46, 3, 0], [40, 1, k === 2 ? 0 : 10], [58, 4, k === 2 ? 0 : 10]].forEach(([d, i, f]) => { const q = Math.floor(now / 260 + i * 2.3) % 9; rPerson(who(i), hx + d, y + f, d > 0, null, q === 0 ? 1 : 0); if ((Math.floor(now / 1300) + i) % 6 === 0) emoAt(['開心', '想到了'][i % 2], hx + d + 2, y + f - 17, now % 1300); });   // 旁邊站著聊天的
+  const my = k === 0 && npc('mayor'); if (my && my.alive && !my.gone) { drawSprite(ctx, my, hx - 28, y, false, now, { moving:false, left:false, noEmo:true }); if (Math.floor(now / 1700) % 3 === 0) emoAt('開心', hx - 26, y - 22, now % 1700); }   // 村長在自己的晚餐會上招呼他
+  if (pr) drawSprite(ctx, pr, hx + 24, y, false, now, { moving:false, left:true, noEmo:true });
+  // 一個一個上前打招呼：從左邊前面走過來 → 停下來點頭 → 換下一個
+  const cx = p < .3 ? hx - 70 + p / .3 * 50 : p < .72 ? hx - 20 : hx - 20 - (p - .72) / .28 * 50; rPerson(who(n), cx, F, p >= .72, null, p > .36 && p < .5 ? Math.floor(now / 120) % 2 : 0); if (p > .42 && p < .7) emoAt('開心', cx + 2, F - 17, (p - .42) * P); }
 function plazaShow(now, ag){
   try { const h = H(), k = plazaMode(h); if (k !== ag) return; const hx = V.x, y = V_WALK, F = V_ROAD_B + 12;
     if (ag === 'strike') { const q = (now / 3600) % 1; let px = hx - 80 + q * 160; if (Math.abs(px - hx) < 22) px = px < hx ? hx - 22 : hx + 22; rPerson('cw2', px, y + 6, px > hx); return; }   // 路人經過，繞開勇者
@@ -2535,6 +2557,7 @@ function plazaShow(now, ag){
       if (now % 1200 < 150) { const fx = cx + 8, fy = y - 5; ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - 1, fy - 1, 3, 3); ctx.fillRect(fx - 5, fy, 11, 1); ctx.fillRect(fx, fy - 5, 1, 11); }
       plazaCrowd(now, hx - 30, [-70, -56, -42, 52, 66, 80], F); return; }
     if (ag === 'variety') { rPerson('host', hx + 24, y, true); plazaCrowd(now, hx - 4, [-66, -52, -38, -24, 30, 44, 58, 72], F, '開心'); return; }
+    if (h.mission && h.mission.intro) return introShow(now, h, hx, y);
     // 見粉絲：右邊排隊，排第一的走上前；見完的往前（畫面下方）走開、冒愛心
     nameTag(ctx, '粉絲見面會', hx + 8, 66, 'hero');
     const P = 1800, n = Math.floor(now / P), p = (now % P) / P;
@@ -3188,7 +3211,7 @@ function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:fal
   if (pipHurt(h)) { pR(x - 7, 25, 2, 10, '#f4eee0'); pR(x - 7, 28, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 25, 2, 10, '#a8d4f0');
   RM(blk, x + 2, x === 18 ? 43 : 42); }
 function rZ(x, y, now){ const k = Math.floor(now / 250) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', x, y + 8 - k); if (k) { ctx.font = '10px Cubic11, sans-serif'; ctx.fillText('Z', x + 6, y + 2 - k); } }
-function rClinic(h, now){ rmBack('clinic'); FD(potBtl('r'), 11, 13); FD(potBtl('b'), 19, 13); RM('cross', 60, 23); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); RM('doctor', 62, 48); rmDimK('clinic', now); }
+function rClinic(h, now){ rmBack('clinic'); FD(potBtl('r'), 11, 13); FD(potBtl('b'), 19, 13); RM('cross', 60, 23); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); const bs = bsClinic(h, now); /* §D4-2d 你坐在床邊（bedside.js） */ rmDimK('clinic', now); if (bs === 2) rZ(80, 18, now + 400); }
 // ---- 各場景 ----
 // 比腕力的力量條：外框兩格粗、中間有刻度，亮線是兩邊頂住的地方；兩端頭像
 function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m = Math.round(clamp(v, 0, 1) * w), K = '#3f2631';
@@ -3240,8 +3263,8 @@ const PIP_DRAW = {
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
   hurt(h, now){ rHome(h, now); const blk = h.house ? 'blk_house' : 'blk_rent', bx = h.house ? 40 : 36, cyc = now % 9000, sip = cyc > 6200 && cyc < 8000;
     FD(potBtl('r'), bx, 49); FD(potBtl('b'), bx + 6, 49);
-    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); rmDim(h, now); }
-    else { rLie(h, 17, now, blk); rmDim(h, now); pBubble(30, 6, now, '…'); } },
+    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); bsMe(h, now, 54, 49); rmDim(h, now); }
+    else { rLie(h, 17, now, blk); bsMe(h, now, 54, 49); /* §D4-2d */ rmDim(h, now); pBubble(30, 6, now, '…'); } },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
     if (rentBg(h, now)) {} else { rmCot(h); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
@@ -3681,7 +3704,7 @@ function stageLay(s, h, o){ const L = o.lv; if (L.sp && (L.w || (L.mx && L.mx.le
   const E2 = F, E1 = s.t === 'rescue' ? A : (dir > 0 ? s.R[0] + 14 : s.R[2] - 14), L1 = Math.abs(E1 - A), Lt = L1 + Math.abs(E2 - E1);
   const xAt = t => t <= L1 ? A + Math.sign(E1 - A) * t : E1 + Math.sign(E2 - E1) * (t - L1);
   let a = Math.min(30, Lt * .2), b = Lt - (s.t === 'rescue' || s.t === 'probe' ? 40 : 0); if (s.t === 'escort') { a = 0; b = 1; }
-  const np = s.t === 'search' ? (s.work ? 2 * Math.max(1, o.days || 1) + 1 : 4) : s.t === 'probe' ? 3 : 0, seq = [];
+  const np = s.t === 'search' ? (s.work ? 2 * Math.max(1, o.days || 1) + 1 : skGath(o) ? skGathN() : 4) : s.t === 'probe' ? 3 : 0, seq = [];
   for (let i = 0; i < nm; i++) seq.push('m');
   for (let j = 0; j < np; j++) { const at = s.t === 'probe' && j === np - 1 ? seq.length : Math.round((j + 1) * (nm + j) / (np + (s.t === 'probe' ? 0 : 1))); seq.splice(Math.min(at, seq.length), 0, 'p'); }   // 怪和翻找點交錯；調查的第 3 個線索在最裡面
   const tAt = i => a + (b - a) * (seq.length < 2 ? .5 : i / (seq.length - 1)), pos = i => Math.round(s.t === 'escort' ? s.R[0] + 74 + (s.R[2] - 84 - s.R[0] - 74) * tAt(i) : xAt(tAt(i))), mfi = [];
@@ -3689,7 +3712,7 @@ function stageLay(s, h, o){ const L = o.lv; if (L.sp && (L.w || (L.mx && L.mx.le
   L.mx = []; L.mt = []; L.sp = []; let mi = 0; seq.forEach((k, i) => { if (k === 'm') { const fi = mfi[mi++]; L.mx[fi] = pos(i); L.mt[fi] = i; } else L.sp.push({ x:pos(i), d:0, t:i }); });   // t＝沿路的順序
   for (let fi = 0; fi < n; fi++) if (hid[fi]) { L.mx[fi] = F; L.mt[fi] = seq.length; }
   if (L.w) L.mx = L.mt = null;   // §演-7：怪站哪裡不用排
-  L.hit = s.t === 'search' && !s.work && np ? Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
+  L.hit = s.t === 'search' && !s.work && np ? skGath(o) ? np - 1 : Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
 const stageType = (s, q) => q.hid || q.ext ? lvType(s.mz, q.i) :   /* v22.46：路上別種的怪照牠自己的樣子 */ s.only || (q.i != null ? lvType(s.mz, q.i) : zoneMon(s.mz));
 // v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 MON_N 格、一格一隻；12/15 起 6 格），
 //   他打最近的那隻，打倒算一隻、空出來的格子過一下再冒一隻（離他 80 以外、淡入），直到任務要打的數量都出完；原本是接任務就把整批怪排滿路上

@@ -124,7 +124,7 @@ function t1Dq(h, slot){ if (!t1Free() || tutCur || S.tut.line || S.tut.fk || S.a
 // ---------- 新的黃框（tut.js TUT 的第 6～9 步） ----------
 const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
-  { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
+  { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !bqHide() /* 路上聊天時「？」先收著，冒出來才教 */ && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
   { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && !isAsleep() /* v23.09（第二輪第 12 條）：睡著時不出黃框 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
@@ -209,6 +209,7 @@ function t1NextTick(){ try {
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || isAsleep()) return;
   const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcData.off && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
   if (mc && S.tut.mcSeen !== S.day && S.day === 2 && wkOf() === 0) return;   // 等月結卡先跳（第 1 週過了還沒跳就不等了）
+  if (hourOf() < 7 || hourOf() >= 21 || wkOf() === 0 && hourOf() < 10 || LFE || wkOf() < 2 && lfeDue() /* 他一直在外面、排著的演不了：第 3 週起不等 */ || lfeBusy() || uiOpen()) return;   // 月初早上先留給月結和揭幕，10 點後才跳（跟新功能卡一樣）；村子裡正在演、排著要演的，演完再跳
   if (S.q || S.bq || tutCur || S.tut.line || (typeof popBusy === 'function' && popBusy()) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // v23.06 第三輪檢查員 6：頭上有泡泡、教學框、剛跳過東西時也等
   if (typeof sheetT !== 'undefined' && sheetT && typeof closeSheet === 'function') closeSheet();   // 跳之前先把開著的頁面收起來（跟新功能卡一樣）
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
