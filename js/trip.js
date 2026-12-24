@@ -35,7 +35,8 @@ function trNew(o){ return Object.assign({ h:H(), c:0, t:0, t0:0 }, o); }   // c�
 function trOut(h, k){ const wild = !trVil(h);
   TRIP = trNew({ k, ph:'out', st:'walk', wild, me:k === 'visit' && TRIP_ME ? 1 : 0, cx:VD.gate + 34 });   // cx：馬車從村口開進來接他
   if (TRIP.me) h.tripMe = 1; else if (k === 'visit') h.tripMe = 0;
-  if (wild) { if (k === 'visit' || k === 'fun' || k === 'tour') { h.tx = GX; h.ty = GY; } else { TRIP.st = 'away'; TRIP.ax = h.x; TRIP.ay = h.y; } }   // 人在野外：回老家先走回村子；出走、私活就往遠處走掉 }
+  if (wild) { if (k === 'visit' || k === 'fun' || k === 'tour') { h.tx = GX; h.ty = GY; } else { TRIP.st = 'away'; TRIP.ax = h.x; TRIP.ay = h.y; } }   // 人在野外：回老家先走回村子；出走、私活就往遠處走掉
+}
 // 陪他回老家（交情）：你也一起去車站、一起上車
 { const b = typeof BOND !== 'undefined' && BOND.find(x => x.k === 'home'); if (b) { const f0 = b.f; b.f = function(){ TRIP_ME = 1; try { return f0.apply(this, arguments); } finally { TRIP_ME = 0; } }; } }
 // 環遊大陸（存夠錢的夢想）：開開心心去搭車，不是出走
@@ -142,8 +143,7 @@ setInterval(() => { try { trPend(); } catch (e) { console.error(e); } }, 1000);
   return [h.x, h.y, Math.max(360 / 160, SH / (VH + 3 * DH + 40))]; }; }
 // 屋裡那一格：他在走的時候不開
 { const c0 = pipCtx; pipCtx = function(h){ if ((TRIP && h === H() && heroHidden(h)) || (h === H() && trTourOn(h)) || (h === H() && trNoteOn())) return null;   // 出走留了紙條：不開「不知道去了哪裡」那格，畫面停在他家門口
- const c = c0(h); return c; }; }
-  for (let x = 4; x < 100; x += 9) pR(x, 0, 2, 54, '#24222a'); pR(0, 4, 100, 2, '#24222a'); };
+ return c0(h); }; }
 // 左上他那格：演的時候寫他在做什麼
 { const l0 = legTxt; legTxt = function(h){ const T = TRIP; if (!T && h === H() && trTourOn(h)) return '去王都參加武鬥大會'; if (!T && h === H() && trNoteOn()) return `不知道去了哪裡，${HOME_B === 'home' ? '家' : '住的地方'}門上留了一張紙條`; if (T && h === H()) {
   if (T.ph === 'out') return T.st === 'away' ? ({ gone:'揹著行李，往遠處走了', private:'一個人往遠處走了' }[T.k] || '') : T.k === 'tour' ? (T.st === 'drive' ? '坐上馬車，去王都參加武鬥大會' : '走去驛馬車站，要去王都參加武鬥大會') : T.k === 'visit' ? (T.st === 'drive' ? '坐上馬車回老家' : h.kidGo ? `走去驛馬車站，要去看${h.kidGo}` : '揹著包袱走去驛馬車站') : T.k === 'fun' ? (T.st === 'drive' ? '坐上馬車，出發環遊大陸' : '揹著大包袱，開開心心走去驛馬車站') : T.k === 'gone' ? '揹著行李走向村口' : '一個人走向村口';

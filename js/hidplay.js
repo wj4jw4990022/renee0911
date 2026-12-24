@@ -149,7 +149,7 @@ window.hidOpening = () => !!HO || !!(TS && TS.k === 'hidTell');
 let PG = null;
 const PIC = { in:1500, card:2200 };
 const clean = t => String(t).replace(/^（|）$/g, '');
-window.hidPageOn = () => !!PG;
+window.hidPageOn = () => !!PG || typeof ckPageOn === 'function' && ckPageOn();   // 歪掉的徽章的整頁也算（crookplay.js）
 // ui.js evPage 叫：開了回 true；現在還不能開（有小卡、還沒點開始）回 false，下面的計時器會再試
 window.hidPage = q => { if (PG) return PG.q === q; const E = HID.find(x => x.id === (q.data || {}).id), C = E && HID_SC[E.id]; if (!C || $('opCv') || $('thea') || offline || $q('#mission.on, #end.on, #dying.on, #evp.on')) return false;
   if (sheetT) closeSheet(); $('app').classList.remove('chatx'); const px = nm => { const [u, w, h2] = tabPx(nm, '#3f2631'); return `<span class="tpx" style="width:${w * 3}px;height:${h2 * 3}px;background-image:url(${u})"></span>`; };

@@ -19,15 +19,16 @@ window.ckPlay = D => { if (P || !D || el('thea') || el('opCv') || offline) retur
   requestAnimationFrame(loop); return true; };
 function dropTitle(){ const it = el('thIntro'); if (it) it.remove(); P.d.classList.remove('intro'); }
 function next(){ if (!P) return; P.i++; if (P.i < P.L.length) { beat(P.L[P.i]); return; } if (P.ch == null && P.D.ask) ask(); else shut(1); }
-const nameOf = b => b.who ? `<div class="thN"><b>${esc(b.who)}</b></div>` : '';
+const NM = t => typeof byeNm === 'function' ? byeNm(String(t)) : t;   // 記者、櫃台換人了：寫現在那位的名字
+const nameOf = b => b.who ? `<div class="thN"><b>${esc(NM(b.who))}</b></div>` : '';
 function beat(b){ P.b = b; P.st = 'beat'; P.bt = 0; if (b.sfx) SFX(b.sfx, { v:.7 }); el('thOpts').innerHTML = ''; write(b); }
 function ask(){ const A = P.D.ask; P.b = { s:A.sc || (P.b || {}).s, c:A.c || {}, who:A.who, t:A.t }; P.st = 'ask'; P.bt = A.c && A.c.m === 'in' ? 0 : 9000;   /* 跳過時直接擺好位置 */
   if (P.b.c.m === 'in') P.b.c = Object.assign({}, P.b.c, { m:'on' }); write(P.b, 1); el('thOpts').className = 'thOpts thHold';
-  el('thOpts').innerHTML = A.o.map(([ic, t], i) => `<button class="thO" data-o="${i}"><i style="background-image:url(${hidIcon(ic)})"></i><div><span>${esc(t)}</span></div></button>`).join('');
+  el('thOpts').innerHTML = A.o.map(([ic, t], i) => `<button class="thO" data-o="${i}"><i style="background-image:url(${hidIcon(ic)})"></i><div><span>${esc(NM(t))}</span></div></button>`).join('');
   el('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = e => { e.stopPropagation(); if (P && P.ty) { typed(); return; } if (!P || P.st !== 'ask' || performance.now() < P.ok) return; choose(+b.dataset.o); }); }
 function choose(i){ P.ch = i; SFX('ui_pick'); let L = []; try { L = P.D.pick(i) || []; } catch (e) { console.error(e); } save(); P.L = L; P.i = -1; next(); }
 // 逐字出現；字照寬度自己換行
-function write(b, a){ const s = el('thSub'); if (!b.t) { s.innerHTML = ''; P.ty = null; P.ok = 0; return; } s.innerHTML = nameOf(b) + `<div class="thL">${esc(b.t)}</div>` + (a ? '' : '<div class="thTap">點一下繼續 ▾</div>'); const L = s.querySelector('.thL'), t = [...L.textContent]; L.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join('');
+function write(b, a){ const s = el('thSub'); if (!b.t) { s.innerHTML = ''; P.ty = null; P.ok = 0; return; } s.innerHTML = nameOf(b) + `<div class="thL">${esc(NM(b.t))}</div>` + (a ? '' : '<div class="thTap">點一下繼續 ▾</div>'); const L = s.querySelector('.thL'), t = [...L.textContent]; L.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join('');
   P.ty = { el:[...L.children], i:0, t:0, sp:Math.min(60, 3000 / Math.max(1, t.length)) }; el('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
 function typed(){ const y = P && P.ty; if (!y) return; P.ty = null; y.el.forEach(e => e.style.opacity = 1); el('thPan').classList.remove('ty'); el('thOpts').classList.remove('thHold'); P.ok = performance.now() + 350; }
 function loop(){ if (!P) return; if (!P.d.isConnected) { const Q = P; P = null; S.paused = Q.paused; el('app').classList.remove('drama'); if (Q.ch == null && Q.D.quit) Q.D.quit(); return; }
