@@ -189,4 +189,5 @@ const SC = {
 // ---------- 畫一格 ----------
 window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return; const w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = 74; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'), q = Q(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.translate(0, D); SC[id](g, q, BX(q), w, h, F, o.t || 0, Object.assign({ rt:0 }, o)); g.setTransform(1, 0, 0, 1, 0, 0); };
 window.CKSC = SC; window.CKART = { art, put, block, cone, pin, pinS, badge, face, hs, OL, lug, pillow, sofa, quilt, roll, dummy, stream };
+window.CKKIT = { D, W, RM, BF, mix, warm, man, emo, bowl, chair, tableL, barrel, steam, back, stoneRoad, duskTint, night, floor, office, news, bagC, lunch, mult, shine, hall, board, counter, front, road, crowd, K1, E1, go, OMA, GD, V1, V2, NB, hero, you };   // §惡-8 darkroom.js 用同一套畫法
 })();
