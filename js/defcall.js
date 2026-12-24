@@ -48,7 +48,7 @@ function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || perform
   if (S.defAsk != null) { const q = [S.q, ...(S.qq || [])].some(x => x && x.key === 'defFetch');
     const old = S.defAsk !== dk(); if (old || (hr >= 18 && !(S.q && S.q.key === 'defFetch')) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) (old ? defenseRun : defNo)(h); renderAll(); save(); return; } }
   if (h.strikeSay && h.strikeSay !== dk()) delete h.strikeSay;
-  if (h.act !== 'strike' || hr < 8 || popHold() || popBusy() || S.q || ROADV || heroMap(h) !== 'vil') return;
+  if (h.act !== 'strike' || hr < 8 || typeof CPA !== 'undefined' && CPA /* §I2-10：伸懶腰、打哈欠先演完 */ || popHold() || popBusy() || S.q || ROADV || heroMap(h) !== 'vil') return;
   if (h.strikeSay) { delete h.strikeSay; if (!S.defPend) say('好了，牌子我繼續舉。'); return; }
   if (S.defPend && defGo(h) && hr < 14) { defOwe(h); h.strikeDef.sign = 1; defSure(); setAct('idle');
     defOweSay(h); ev('bad', '防衛戰', `${h.name}放下牌子，去村口擋住牠們`);

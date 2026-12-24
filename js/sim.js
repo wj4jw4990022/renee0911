@@ -758,7 +758,7 @@ function humanEvent(){
     return go();
   }
   // 心情差：請大家吃飯（少年請朋友吃點心），或自己喝悶酒（少年吃悶點心）
-  if (h.mood < 40 && h.wallet > 60 && chance(hasP(h, 'drinker') || hx(h, 'H') < .3 ? .5 : .25)) {
+  if (!defWeek() /* §D6-5：怪物潮那週不去請客、喝悶酒，先守村 */ && h.mood < 40 && h.wallet > 60 && chance(hasP(h, 'drinker') || hx(h, 'H') < .3 ? .5 : .25)) {
     const lose = Math.round(h.wallet * rand(.5, 1));
     if (treatOk(h) && chance(.4)) { treatStart(h); return go(); }   // §I2-10 方絢 12/24：賭場欠債改成「今天我請！」（tavgame.js）；錢晚上結帳才扣
     h.wallet -= lose; setAct('drink'); adj('stress', -15); adj('mood', 5); const yt = youth(h);   // v21.50 少年：吃悶點心

@@ -142,7 +142,7 @@ function cpyTick(){ const now = performance.now(), dt = Math.min(2000, now - cpy
   if (S.bq && S.bq.q.key === 'stay') { S.bq.q.sn = S.bq.seen; if (!S.bq.open && hourOf() >= 17.4 && cpyTav(h)) { S.bq = null; bqDraw(); } }
   if (!cpyOn()) return;
   if (cpyAskStay() || CPA) return;
-  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !cpyTav(h) && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
+  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !cpyTav(h) && !(typeof defWeek === 'function' && defWeek()) /* §D6-5：怪物潮那週先守村，不問 */ && h.act !== 'strike' /* 在舉牌子，不問 */ && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
       && !(V.exiting && GPM && !GPM.done) && !gpMornAsk(h) /* 早上要拿藥水、要跟你要藥水錢：那個先 */ && !(S.byeL || []).length && !(h.ltrDue && hr <= 20.5) /* 有信在等：今天還送得出去就信先 */ && !popHold() && !(S.bqBed || []).length && !S.tourRep;
     if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;   // 空下來 6 秒（剛關掉選單、剛答完題的 6 秒 abBusy 本來就會等）
     if (t - s.t0 > CPY_WAIT) C.askOn = 0; else if (!ok) cpyIdle = now; else if (now - cpyScr >= 6000 && now - cpyIdle >= 1000) { cpyAsk(h, C); return; } }
