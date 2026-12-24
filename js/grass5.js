@@ -47,7 +47,7 @@ function g5Play(T){ if (V.inside) V.inside = null; T.y = V_WALK + VOFF[T.t || 0]
   if (T.mute) L.lines = L.lines.filter(t => !T.mute.test(t));   // 演出接著講的那句，演完不再冒一次
   if (S.npcs) S.npcs.forEach(n => { const p = vilPos.get(n.id); if (p && Math.abs(p.x - T.x) < 75 && Math.abs(p.y - T.y) < 14 && !L.ids.includes(n.id)) L.ids.push(n.id); }); }   // 站在演出位置的路人先讓開，演完回原位
 const g5Mine = () => !!LFE && LFE.k === 'g5';
-const g5VilOk = (h, inOk) => !famGrief(h) /* 家裡來信出事那段時間不演（§I2-5b） */ && dlyVilOk(h, inOk) && !S.bq && !lfeDue() && !bigAny() && !S.dlyP && !document.querySelector('#mission.on, #evp.on, #end.on, #dying.on, #thea') && !uiOpen();
+const g5VilOk = (h, inOk) => !(typeof CPA !== 'undefined' && CPA) /* 他正在點頭、伸懶腰跟你說話：說完再走（stay.js） */ && !famGrief(h) /* 家裡來信出事那段時間不演（§I2-5b） */ && dlyVilOk(h, inOk) && !S.bq && !lfeDue() && !bigAny() && !S.dlyP && !document.querySelector('#mission.on, #evp.on, #end.on, #dying.on, #thea') && !uiOpen();
 const G5_GI = {};   // 稻草人大王的黑影（從守門那張圖變來的）
 function g5Giant(c, eye){ const k = c + (eye ? 1 : 0); if (G5_GI[k]) return G5_GI[k]; const m = monCanvas(monKey(lvType(0, 3), 0, true), 'idle', 0); if (!m || !m.width) return null;
   const a = document.createElement('canvas'); a.width = m.width; a.height = m.height; const g = a.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = c; g.fillRect(0, 0, a.width, a.height); g.globalCompositeOperation = 'source-over';
