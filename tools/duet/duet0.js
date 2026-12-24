@@ -7,13 +7,25 @@ const DUETLS = (() => {
   return new Proxy(api, { get:(t, k) => k === 'length' ? own().length : k in t ? t[k] : undefined, ownKeys:() => own(), set:() => false,
     getOwnPropertyDescriptor:(t, k) => { const v = typeof k === 'string' ? L.getItem(P + k) : null; return v === null ? undefined : { value:v, enumerable:true, configurable:true, writable:true }; } });
 })();
+//   ③「在乎你陪他多久」照現實時間算：讀進來時把時間對到現在（存檔裡的 _duet 寫是哪一種；補法照 存檔快照/duet試玩/陪他多久_存檔說明.md）
+function duetFix(o){ const k = o._duet; delete o._duet; if (!k || !k.startsWith('stay')) return '';
+  const now = Date.now(), M = 60000, day = Math.floor((now - new Date(now).getTimezoneOffset() * M - 5 * 3600000) / 864e5), who = { g:o.gen || 1, hn:o.hero.name };
+  const sit = ms => { o.cpy = { ...who, opens:3, hist:[], last:now, day, nd:day, nk:day, n:0, askOn:0, askD:day, sit:{ t0:now - ms, ms, first:1 } }; };
+  if (k === 'stayA') o.cpy = { ...who, opens:1, hist:[] };
+  if (k === 'stayB') { sit(119.5 * M); o.cpy.sit.hr = 1; }   // 滿 1 小時那句當成說過了，不然它先說、勸休息要再等 20 分鐘
+  if (k === 'stayC') sit(9.5 * M);
+  if (k === 'stayD') { sit(5 * M); o.cpy.sit.ans = 0; o.cpy.sit.due = 5.5 * M; }
+  if (k === 'stayE') { const y = now - 20 * 60 * M; sit(8 * M); Object.assign(o.cpy, { last:y, day:day - 1, nd:day - 1, nk:day - 1, askD:day - 1 }); o.cpy.sit.t0 = y - 8 * M; o.lastSave = y; }
+  return k; }
+// 「很晚了」只有現實晚上 11 點到早上 5 點才說：從 stay-c 開始的那一局當成晚上 11 點，白天也試得到（build.py 把 stay.js 看鐘點那行接到這裡）
+const duetHr = t => DUETLS.getItem('night') ? 23 : new Date(t).getHours();
 (() => {
   const n = new URLSearchParams(location.search).get('start'); if (!n) return;
-  let js = null;
+  let js = null, night = false;
   if (n !== 'new') {
-    try { if (/^[a-z0-9_-]+$/.test(n)) { const x = new XMLHttpRequest(); x.open('GET', 'start/' + n + '.json?t=' + Date.now(), false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && o.hero) { o.lastSave = Date.now(); js = JSON.stringify(o); } } } } catch (e) {}
+    try { if (/^[a-z0-9_-]+$/.test(n)) { const x = new XMLHttpRequest(); x.open('GET', 'start/' + n + '.json?t=' + Date.now(), false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && o.hero) { o.lastSave = Date.now(); night = duetFix(o) === 'stayC'; js = JSON.stringify(o); } } } } catch (e) {}
     if (!js) { document.title = '找不到這個進度：' + n; document.body.textContent = '找不到這個試玩進度（' + n + '），請檢查網址。'; window.stop(); throw new Error('no start save'); }
   }
-  DUETLS.clear(); if (js) DUETLS.setItem('guyongzhe_v1', js);
+  DUETLS.clear(); if (js) DUETLS.setItem('guyongzhe_v1', js); if (night) DUETLS.setItem('night', '1');
   history.replaceState(null, '', location.pathname);
 })();

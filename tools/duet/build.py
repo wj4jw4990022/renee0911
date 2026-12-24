@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# 把這個分支的遊戲做成「給 Duet 的試玩版」：python3 tools/duet/build.py 輸出資料夾 版本字 [起始進度資料夾]
+# 把這個分支的遊戲做成「給 Duet 的試玩版」：python3 tools/duet/build.py 輸出資料夾 版本字
 #   輸出的資料夾放進 main 的 duet/，網址就是 …/renee0911/duet/ ；正式版的檔案一個都不動。
 #   跟正式版不同的只有：存檔換成 DUETLS（見 duet0.js）、離線快取另外一份、標題和設定頁的版本字、不讓搜尋引擎收錄。
 import re, os, sys, shutil, glob, time, json
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-out, ver = sys.argv[1], sys.argv[2]; starts = sys.argv[3] if len(sys.argv) > 3 else None
+out, ver = sys.argv[1], sys.argv[2]; starts = os.path.join(root, 'tools/duet/start')
 if os.path.exists(out) and os.listdir(out): sys.exit('輸出資料夾要是空的：' + out)
 rd = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
 def wr(p, s):
@@ -18,6 +18,7 @@ for f in re.findall(r'src="(js/[^"?]+)', idx):
     s = rd(f); n += len(re.findall(r'\blocalStorage\b', s)); s = re.sub(r'\b(?:window\.)?localStorage\b', 'DUETLS', s)
     if re.search(r'\b(?:sessionStorage|indexedDB)\b|\bcaches\.', s): sys.exit(f + '：用了別種儲存，試玩版還沒處理')
     if f == 'js/ui.js': s = sub1(s, f'勇者經紀人 v{v}</div>', f'勇者經紀人 試玩版 {ver}</div>', '設定頁版本字')
+    if f == 'js/stay.js': s = sub1(s, 'cpyHr = t => cpyD(t).getHours()', 'cpyHr = t => duetHr(t)', '看鐘點')
     wr(f, s)
 shutil.copy(os.path.join(root, 'tools/duet/duet0.js'), os.path.join(out, 'js/duet0.js'))
 idx = idx.replace(f'?v={v}', f'?v={stamp}')
