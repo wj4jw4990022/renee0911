@@ -501,6 +501,7 @@ function misPark(h){ const o = h.mission; if (!o) return; if (wqPark(h)) return;
 function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}${H().act === 'bed' ? '養好' : '回來'}再接著做`); }   // 緊接在「連夜趕回老家」那句後面
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
+  if (m.o.story && m.o.lv && m.o.lv.done) { delete h.offMis; h.mission = m.o; h.act = 'mission'; resolveMission(); return false; }   // §故-2-3-演：早就打完的故事委託（舊存檔）不再出門，直接結算、回村子補問
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   const h = H(); h.restStreak = 0; h.gateHome = null;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
@@ -2627,7 +2628,7 @@ function reachTarget(t){
   if (t.k === 'house') {
     h.wallet -= t.t; h.house = 1; adj('mood', 20); adj('stress', -15); whyDrop('home'); whyAdd('home', 35); addFame(3);
     ev('good', '買房', `${h.name}終於買下了自己的房子`); logLife('買下自己的房子'); clue('一口氣付了房子頭期款');
-{ const l = famNoLove(h) ? '老闆！我有自己的房子了！' : '老闆！我有自己的房子了！接下來……可以考慮結婚了', q = (S.lfeQ || []).find(x => x.k === 'house');   // §F6-演：排了買房那段，這句在演出裡講
+{ const l = famNoLove(h) || h.married || h.wedOn ? '老闆！我有自己的房子了！' : '老闆！我有自己的房子了！接下來……可以考慮結婚了', q = (S.lfeQ || []).find(x => x.k === 'house');   // §F6-演：排了買房那段，這句在演出裡講
       if (!offline) { if (q) { q.say = flVoice(l); flSayLater('house', l); } else say(l); } }
   } else if (t.k === 'wedding') {
     const n = npc(h.partner); if (!n || !n.alive) return;
@@ -2660,7 +2661,7 @@ setInterval(() => { try { wedTick(); } catch (e) { console.error(e); } }, 500);
 const wedCan = (h, hr) => hr >= 7 && hr < 21 && lfeCanShow(h) && lfeRun() && lfeMe() && !isAsleep() && !bagFxOn() && !(h.bedDays > 0) && !h.hw && !famGrief(h) && !lfeDue();   // 大家都在、畫面空著
 // 對方過世、分手了：辦不成，存的錢還他
 function wedOff(h, g, n){ if (n && n.alive && h.partner === g.id && !h.married) return false;
-  if (g.w && !h.married) { h.wallet += g.w; if (typeof wlAdd === 'function') wlAdd(h, 'big', g.w, '婚禮基金'); ev('warn', '婚禮', `婚禮沒辦成，${fmt(g.w)} 金的婚禮基金還給${h.name}`); } return true; }
+  if (g.w && !h.married) { h.wallet += g.w; if (typeof wlAdd === 'function') wlAdd(h, 'big', g.w, '婚禮基金'); ev('warn', '婚禮', `婚禮沒辦成，${fmt(g.w)} 金的婚禮基金還給${h.name}`); } else if (g.wk != null && !h.married) ev('warn', '婚禮', `${h.name}的婚禮沒辦成`); return true; }
 function wedAsk(n, w){ const h = H(); h.wedOn = { id:n.id, w:w || 0, wk:0 }; whyDrop('reject'); lfeAdd('propose', { id:n.id, yes:1 }); save(); }   // 對方會答應：去池塘邊求婚
 function wedOnTick(h){ const g = h.wedOn, n = npc(g.id); if (wedOff(h, g, n)) { delete h.wedOn; save(); return; }
   if (!g.wk) { if (LFE && LFE.k === 'propose' || (S.lfeQ || []).some(x => x.k === 'propose')) return;   // 求婚演完（跳過也算）才寫、才開始算兩週
@@ -3223,7 +3224,7 @@ function misPg(h){ const o = h.mission; if (!o) return '';
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
   if (o.lv && o.lv.done && !o.lv.w && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
   return pg; }
-function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o), pg = misPg(h);
+function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o), pg = stHold(h) ? '有事要問你' : misPg(h);
   return [typeof withPerson === 'function' && withPerson(o) ? '做到完' : k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }   // v22.05：有人跟著的任務沒有時間限制、也不中途回家
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
   if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmShow(o)}）`;

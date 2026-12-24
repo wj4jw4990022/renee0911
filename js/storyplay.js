@@ -415,11 +415,11 @@ const stvHiEl = () => { const A = STVH; if (!A || !A.r) return null; const r = c
 const STVH_TQ = { n:'stvhi', when:() => true, at:() => [stvHiEl(), '鐵匠找你有事，點一下鐵匠鋪。'] };
 { const iv = setInterval(() => { if (typeof tutPick !== 'function') return; clearInterval(iv); const p0 = tutPick; tutPick = function(){ return STVH && stvHiLead() && performance.now() - STVH.t0 >= STVH_LEAD && !document.querySelector('#mission.on') && !sheetT ? STVH_TQ : p0.apply(this, arguments); }; }, 200); }
 // 二、打到一半：現場那一段。選了馬上記下來（跟平常的問題框同一套結果），再演他怎麼做；最後一章有兩段，照順序各演一次
-function stvNest(k, go){ const s = stvMe(k), h = H(); if (!s || STP.on) return; if (!STV_Q && !s.dq && !S.agOut && !V.look && hourOf() >= 7 && !(wkOf() === 0 && hourOf() < 10)) STV_Q = performance.now();   /* 一下子等得到才站著等 */ if (s.dq ? !stvClear() : stvBusy() || !zgFree(31)) return; V.pan = V.look = null; const ch = s.ch, si = (s.cur || []).length; if (si >= stvNeed(k, ch)) return stvFin(k);
+function stvNest(k){ const s = stvMe(k), h = H(); if (!s || STP.on) return; if (!STV_Q && !s.dq && !S.agOut && !V.look && hourOf() >= 7 && !(wkOf() === 0 && hourOf() < 10)) STV_Q = performance.now();   /* 一下子等得到才站著等 */ if (s.dq ? !stvClear() : stvBusy() || !zgFree(31)) return; V.pan = V.look = null; const ch = s.ch, si = (s.cur || []).length; if (si >= stvNeed(k, ch)) return stvFin(k);
   const idx = stIdx(), no = stNo(h, k, s, STORY[k].ch[ch], si);
-  let picked = 0; STP.open('nest', { k, ch, si, no, idx, that:s.dq ? 1 : 0, go, zn:(ZONES[STORY[k].ch[ch].z] || {}).n || '外面', was:(s.cur || [])[0], pick:(q, i) => { picked = 1; stvPick(k, ch, si, idx, i, no); }, done:e => { STV_Q = 0; if (e && !picked) stvPick(k, ch, si, idx, idx.indexOf(stAuto(h, idx, no)), no); renderAll(); save(); if (s.dq && s.ch === ch && (s.cur || []).length > si) setTimeout(() => stvNest(k, 1), 60); } }); }   // 最後一章離線打完：兩題接著演，中間不讓別的大事插進來
+  let picked = 0; STP.open('nest', { k, ch, si, no, idx, that:s.dq ? 1 : 0, go:s.dqs, zn:(ZONES[STORY[k].ch[ch].z] || {}).n || '外面', was:(s.cur || [])[0], pick:(q, i) => { picked = 1; if (s.dq) s.dqs = 1; /* 開場那句只說一次 */ stvPick(k, ch, si, idx, i, no); }, done:e => { STV_Q = 0; if (e && !picked) stvPick(k, ch, si, idx, idx.indexOf(stAuto(h, idx, no)), no); renderAll(); save(); if (s.dq && s.ch === ch && (s.cur || []).length > si) setTimeout(() => stvNest(k), 60); } }); }   // 最後一章離線打完：兩題接著演，中間不讓別的大事插進來
 function stvPick(k, ch, si, idx, i, no){ const c = STORY[k].ch[ch], Q = si ? c.q2 : c.q, q = { key:'story', text:stTxt(Q.t), opts:idx.map(x => Q.o[x]), data:{ k, ch, si, idx, no }, until:S.day + 2 }; if (S.q) QH.story(i, q.data); else { S.q = q; qCount(); answer(i); } stvFin(k); save(); }
-function stvFin(k){ const s = stvMe(k); if (s && s.dq && (s.cur || []).length >= stvNeed(k, s.ch)) { s.dq = 0; stDone(k, true); } }   // 委託早就打完了：題目都選了就當場收尾，後半段沒看完就關掉也不會再問一次
+function stvFin(k){ const s = stvMe(k); if (s && s.dq && (s.cur || []).length >= stvNeed(k, s.ch)) { s.dq = s.dqs = 0; stDone(k, true); } }   // 委託早就打完了：題目都選了就當場收尾，後半段沒看完就關掉也不會再問一次
 const stvOn = m => !!(m && m.story && stvHas(m.story.k, m.story.ch));
 const stvPause = h => !!(STV_Q && performance.now() - STV_Q < 20000 && h && stvOn(h.mission));   // 輪到演、你正好開著別的：他最多站著等 20 秒
 // 三、回來：傍晚那一段（最後一章是結局）。看完才開始算下一章的等待
@@ -430,12 +430,12 @@ const stvDqK = () => STV_K.find(k => { const s = stvMe(k); return !!s && !!s.dq;
 function stvTick(){ if (!S || performance.now() < 6000 || STP.on) return; const h = H(); if (!h) return; const q = stvDqK(); if (STV_Q && !q && !stvOn(h.mission)) STV_Q = 0;
   const e = S.stvD === dk() ? '' : stvList().find(k => { const b = stvMe(k).bk; return b && !b.off; });   // 一天傍晚只自己演一個結尾，另一個隔天，或點「！」馬上看
   if (!q && !e) return; if (stvBusy() || !zgFree(31) || (typeof abScene === 'function' && abScene(h))) { STV_IDLE = performance.now(); return; } if (performance.now() - STV_IDLE < 3000) return;
-  if (q) { if (stvHome(h)) stvNest(q); return; }   // 離線時碰到的：回來先演現場、讓你選；結尾再等你點「！」
+  if (q) { if (stvHome(h) && stvHr() && !isAsleep()) stvNest(q); return; }   // 離線時碰到的：回來先演現場、讓你選；結尾再等你點「！」
   if (hourOf() >= 17 && hourOf() < 21 && !h.leg && !V.exiting && stvHome(h)) { S.stvD = dk(); stvEnd(e); } }   // 你在線上：那天傍晚自己接著演
 setInterval(() => { try { stvTick(); } catch (e) { console.error(e); } }, 1000);
 // 待辦「○○有事要跟你說」：不用等，點了就演還沒問到的那題
 const stvDq = () => !!stvDqK();
-function stvAskNow(){ const k = stvDqK(); if (!k) return; if (S.agOut) return toast('等你回村子再說'); if (!stvClear()) return toast('先把眼前的事處理完'); if (bagFxOn()) return toast(`等${H().name}把東西放好`); if (!stvHome(H())) return toast(`等${H().name}${H().act === 'bed' ? '傷好了' : '回來'}再聽他說`); stvNest(k); }
+function stvAskNow(){ const k = stvDqK(); if (!k) return; if (S.agOut) return toast('等你回村子再說'); if (!stvClear()) return toast('先把眼前的事處理完'); if (bagFxOn()) return toast(`等${H().name}把東西放好`); if (!stvHome(H())) return toast(`等${H().name}${H().act === 'bed' ? '傷好了' : '回來'}再聽他說`); if (!stvHr() || isAsleep()) return toast('太晚了，早上再聽他說'); stvNest(k); }
 // 屋頂上的「！」（鐵匠鋪或事務所）（map.js 畫那棟時叫）；待辦那條點了，鏡頭移到那棟
 function stvMark(ix, iy, w, now, at){ if (!stvWait(at) || !stvHr() || STP.on || (at === 'smith' && STVH && performance.now() - STVH.t0 < STVH_LEAD)) return; const E = STP.emo('驚訝'); if (!E) return; const tm = ctx.getTransform().a, k = Math.max(1, Math.round(.8 * tm)) / tm /* 跟別的表情泡泡一樣大（map.js emoAt） */, x = Math.round(ix + w / 2 - E.w * k / 2), y = Math.round(iy - E.h * k - 2 - Math.abs(Math.sin(now / 320)) * 4); ctx.drawImage(E.cv, 0, 0, E.w, E.h, x, y, E.w * k, E.h * k); vilHits.push({ r:[x - 10, y - 8, E.w * k + 20, E.h * k + 18], k:at }); }
 function stvSee(at){ at = at || stvAt(stvList()[0]); if (!stvHr()) stvShut(at); const b = VSLOTS.find(x => x.k === at); if (b) { V.look = null; V.pan = b.x + b.w / 2; V.panT = performance.now() + 15000; V.drag = null; } }
