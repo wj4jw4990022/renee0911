@@ -14,7 +14,7 @@ function vlkDots(){ const D = new Set(), add = (k, i) => { const b = VSLOTS.find
   const e = vcOn(); if (e) add(e.at, e.i); if (typeof stvWait === 'function') ['smith', 'office'].forEach(at => { if (stvWait(at)) add(at); });   // §故-2-3-演：鐵匠、金老闆在等你
   (S.byeT || []).forEach(T => { if (!byeCan(T)) return; if (BYE_B[T.id]) return add(BYE_B[T.id]);
     const p = T.id === 'reporter' && VC_OUT.has('reporter') && vilPos.get('reporter'), b = p && vlkNear(p.t || 0, p.x); if (b) D.add(b); });   // 記者沒有自己的房子：算他現在站的那一棟
-  const w = byeWait(); if (w && vilPos.get(w.id) && byeAtDoor(w)) add('office'); return D; }   // 有人在事務所門口頂著「？」等你
+  const w = byeWait(); if (w && vilPos.get(w.id) && byeAtDoor(w)) add(byeSpot()); return D; }   // 有人在事務所門口頂著「？」等你
 function vlkName(b, h){ if (b.k === 'home') return HOME_B !== 'home' ? '出租小屋' : `${h.name}${famRing(h) ? '家' : '的家'}`;
   if (b.k === 'house') { const n = S.npcs.filter(n => n.alive && n.shop).slice(0, 4)[b.i]; return n ? n.shop.slice(0, 4) : '民宅'; }   // 跟地圖上的門牌同一套
   return VLK_N[b.k] || b.n; }

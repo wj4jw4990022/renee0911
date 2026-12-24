@@ -107,7 +107,7 @@ const closeSheetHs = () => { try { if (typeof closeSheet === 'function') closeSh
       if (hs) hsWith(hs, () => drawRideSpr(ctx, M.mv ? 'horse_run_' + Math.floor(now / 200) % 4 : 'horse_stand', x, y + 1, M.left)); }
     f0(now);
     const L = V.look; if (L && L.ld) { if (ME_HM && ME_HM.hs && !ME_HM.out) { L.b.x = ME_HM.x - 1; let t = 0; VOFF.forEach((o, i) => { if (ME_HM.y < V_WALK + o + 8) t = i; }); L.b.t = t; } else if (!L.ed) L.ed = now; else if (now - L.ed > 1200) { V.look = null; cam.snap = 1; scnFade(); } } }; }   // 拴好後鏡頭回他身上
-{ const t0 = meText; meText = function(now){ if (S && !S.agOut && !S.q && ME_HM && ME_HM.hs && meAway()) return `牽「${agHs().name}」回事務所`; return t0.apply(this, arguments); }; }
+{ const t0 = meText; meText = function(now){ if (S && !S.agOut && !S.q && ME_HM && ME_HM.hs && meHmOn()) return `牽「${agHs().name}」回事務所`; return t0.apply(this, arguments); }; }
 
 // ---------- 你送他的馬 ----------
 function hsGift(){ const h = H(); if (h.horse || careHas('chorse') || careHas('chbuy')) return; if (S.gold < HORSE_PRICE) { toast('錢不夠'); return; }
@@ -173,7 +173,7 @@ function hsBld(b, ix, F, gy, now){ const h = H(), hs = h.horse;
   if (hs && b.t === (VT.home || 0) && b.door === VD.home && (b.k !== 'stable' || HOME_B === 'stable')) { const home = !hs.out && !lzAt(h, 'horse') && !(LFE && LFE.k === 'chorse');
     if (b.k === 'stable') { if (home && !S.oldH) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false); else if (home) drawRideSpr(ctx, 'horse_stand', ix + 12, gy - 1, true); }
     else hsTie(Math.round(VD.home + 26), gy, home ? hs : null, false); }
-  if (b.k === 'office' && agHs()) { const o = S.agOut, away = (o && o.m === 'horse') || (ME_HM && ME_HM.hs); hsTie(hsAgX() + 14, gy, away ? null : agHs(), true); } }
+  if (b.k === 'office' && agHs()) { const o = S.agOut, away = (o && o.m === 'horse') || (ME_HM && ME_HM.hs) || BS.hs && bsOn() /* §D4-2d 騎著去診所 */; hsTie(hsAgX() + 14, gy, away ? null : agHs(), true); } }
 
 // ---------- 去王都的路上：3～4 秒的趕路畫面 ----------
 // S.road＝他正在路上（left：還要幾秒遊戲時間；done：到了，下一步換過去）；ROADV＝正在演的畫面（不存檔）

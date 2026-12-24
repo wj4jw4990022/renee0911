@@ -236,7 +236,7 @@ function f9Tick(){ if (!S || offline) return; const h = H(); if (!h) return; f9Y
    
     if (e.k === 'f9bday') { if (late || f9Bad(h)) return f9Say(e); if (hr >= 18 && hr < 22.3 && !(V.t || 0) && !LFE && !(typeof TS !== 'undefined' && TS) /* 別的演出在演：等它演完 */ && lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn() && lfeMe() && !f4Wait() && !lfeDue() && S.f4Wk !== w) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); }
     else if (e.k === 'f9wish') { if (late) return f9Say(e); if (!LFE && !lfeDue() && !bagFxOn() && !h.hw && !(typeof BUB !== 'undefined' && BUB.cur) /* 有人在說話：等他講完，圖才不會被蓋住 */ && tfCanShow(h)) f9Wish(e.w); }
-    else if (!S.q && !(S.bq && S.bq.open) && lfeRun()) { if (late) return f9Say(e); if (!LFE && hr >= 7 && hr < 21.5 && !lfeBusy() && !tfOther() && !bagFxOn() && !h.fighting && !h.dlv && !h.hw && !(S.lfeQ || []).some(x => x.k === 'first') && lfeMe() && tfMeIn() && V.pan == null && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV)) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); } }); }
+    else if (!S.q && !(S.bq && S.bq.open) && lfeRun()) { if (late) return f9Say(e); if (!LFE && hr >= 7 && hr < 21.5 && !lfeBusy() && !tfOther() && !bagFxOn() && !h.fighting && !h.dlv && !h.hw && !(S.lfeQ || []).some(x => x.k === 'first') && bsBack() /* §D4-2d：你在床邊，先走回事務所 */ && lfeMe() && tfMeIn() && V.pan == null && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV)) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); } }); }
 // 年終：人在村子、好好的才放煙火；早上 10 點前還演不到就直接跳年終卡。卡片先存在 S.f9Yr，重新整理、離線回來都還看得到，跳出來才清掉
 let F9_YQ = false, F9_YT = 0;   // F9_YQ：已經排著要跳；F9_YT：哪一刻開始等的
 const f9YrOk = h => heroMapRaw(h) === 'vil' && !heroHidden(h) && !f9Bad(h) && !F9_GONE.includes(h.act) && tfMeIn();

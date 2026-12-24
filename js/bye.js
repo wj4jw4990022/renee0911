@@ -64,10 +64,11 @@ const byeFree = pz => !!S && !offline && !S.agOut && (pz || !S.paused) && !DR &&
 // 來道別的那位：8:30～20:30 走到事務所門口等你
 const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id];
 function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(typeof cbMe === 'function' && cbMe()) && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
-const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT.office || 0) && Math.abs(p.x - (VD.office + 18)) < 6; };
+const byeSpot = () => bsOn() && BS.st === 'in' && BS.g === 'clinic' ? 'clinic' : 'office';   // §D4-2d：你在診所陪他，就到診所門口等你
+const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT[byeSpot()] || 0) && Math.abs(p.x - (VD[byeSpot()] + 18)) < 6; };
 // 地圖 drawVillage：這位村民現在該走去哪（別層先走階梯）；n＝村民、p＝他的位置、home＝平常站的地方、myT＝那是第幾層
 let BYE_HOME = null;   // 剛道別完的那位：當天晚一點才回家，從事務所門口走回去（不放進存檔）
-function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), gap = t - (p.sT || 0) > 1500; p.sT = t; if (w && w.id === n.id) { p.byeB = 1; if (gap && hourOf() > 9.5) { p.t = VT.office || 0; p.x = p.tx = VD.office + 18; }   /* 剛剛沒在看村子：他早就走到了 */ return { door:VD.office + 18, t:VT.office || 0, stay:1 }; }
+function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), gap = t - (p.sT || 0) > 1500; p.sT = t; if (w && w.id === n.id) { p.byeB = 1; if (gap && hourOf() > 9.5) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; }   /* 剛剛沒在看村子：他早就走到了 */ return { door:VD[byeSpot()] + 18, t:VT[byeSpot()] || 0, stay:1 }; }
   if (p.byeB) { if ((p.t || 0) === myT) { p.byeB = 0; p.tx = home; return null; } return { door:home, t:myT, stay:1 }; } return null; }
 // 頭上的「？」（跟勇者的「？」同一個意思：點了才談）、答應的事能做時那棟上面的小黃點
 const BYE_B = { chen:'smith', tao:'tavern', guild:'guild', priest:'temple', mayor:'mayor' };
@@ -101,8 +102,12 @@ function byeLoop(now){ const B = BYS; if (!B || !B.c.isConnected) return; const 
   const g = c.getContext('2d'); g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, Hh);
   try { B.o.draw(g, W, Hh, now, B.st); } catch (e) { console.error(e); return; } requestAnimationFrame(byeLoop); }
 const bySp = (g, p, x, y, now, o) => { if (p) drawSprite(g, p, x, y, false, now, { moving:false, noEmo:true, ...(o || {}) }); };
+// 診所裡（§D4-2d 你正在陪他，道別就在床邊）：房間、病床、躺著的他都跟大畫面同一間
+let BYE_CL = 0;   // 這場道別在診所（byeTalk 開場時記下）
+function byeClin(g, W, Hh, now){ const fy = Math.round(Hh * .58), by = fy + 4 - 54, h = H(); haR(g, 0, 0, W, fy, '#a9dcc4'); g.drawImage(rmCv('clinic'), 0, by); haFloor(g, W, Hh, fy + 4, '#cfe0e4', '#b4cad2');
+  const rm = (n, x, y) => { const c = haRoom(n); if (c) g.drawImage(c, x, by + y - c.height); }; rm('cross', 60, 23); rm('bed_clinic', 8, 48); g.save(); g.translate(0, by); drawSprite(g, h, 18, 37, true, now, { moving:false, noEmo:true, expr:'sick' }); g.restore(); rm('blk_clinic', 19, 42); }
 // 事務所裡（道別）
-function byeOffice(g, W, Hh, now, A, B){ const fy = Math.round(Hh * .58), bg = haRoom('my_office'), bh = bg ? bg.height * W / bg.width : 54;
+function byeOffice(g, W, Hh, now, A, B){ if (BYE_CL) { const y = Math.round(Hh * .58) + 12; byeClin(g, W, Hh, now); if (A || B) { bySp(g, bossP(), 22, y, now); bySp(g, A, 58, y, now, { left:true }); bySp(g, B, 80, y + 1, now, { left:true }); } return; } const fy = Math.round(Hh * .58), bg = haRoom('my_office'), bh = bg ? bg.height * W / bg.width : 54;
   haR(g, 0, 0, W, fy, '#c8a878'); if (bg) { const by = Math.round(fy + 4 - bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, 0, 0, W, by + 1); g.drawImage(bg, 0, by, W, bh); }
   haFloor(g, W, Hh, fy + 4, '#8a5a3c', '#6a4430'); bySp(g, bossP(), 22, fy + 12, now); bySp(g, A, 58, fy + 12, now, { left:true }); bySp(g, B, 80, fy + 13, now, { left:true }); }
 // 傍晚的墓園：st 0＝剛到（勇者手上拿著花）、1＝花放在墓前
@@ -128,10 +133,11 @@ function byeGrave(g, W, Hh, now, st, o){ const hr = hourOf(), dn = hr >= 19 || h
 function byeTalk(){ const n = byeWait(); if (!n || !byeAtDoor(n)) return; if (!byeFree(1)) return toast('先回答眼前這件事，再去找他'); sprSeed(n); const B = BYE[n.id], c = SUCC[n.id], old = byeP(n), tier = n.aff >= 65 ? 0 : n.aff >= 40 ? 1 : 2, aff0 = n.aff, why = `${c.t}${n.name}退休了`;
   closeSheet(); VC_Q = 1; let nw; try { succeed(n, why, aff0); sprSeed(n); nw = byeP(n); } finally { VC_Q = 0; }
   const rid = old.rid = n.byeOld; delete n.byeOld; S.byeV = null; old.id = rid;
-  { const p = vilPos.get(n.id); if (p) { if (performance.now() - (p.sT || 0) > 1500) { p.t = VT.office || 0; p.x = p.tx = VD.office + 18; }   /* 從左上那格談的：他們是從事務所門口離開 */ vilPos.set(rid, { ...p, x:p.x + 12, tx:p.x + 12, byeB:1, outT:null, a:1 }); p.byeB = 1; BYE_HOME = { id:rid, day:dk() }; } }
+  { const p = vilPos.get(n.id); if (p) { if (performance.now() - (p.sT || 0) > 1500) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; }   /* 從左上那格談的：他們是從事務所門口離開 */ vilPos.set(rid, { ...p, x:p.x + 12, tx:p.x + 12, byeB:1, outT:null, a:1 }); p.byeB = 1; BYE_HOME = { id:rid, day:dk() }; } }
   if (tier < 2) S.byeO = { tier, id:n.id, rid, n:old.name }; S.byeAt = S.day; const F = { n:old.name, s:n.name }, f = t => byeFill(t, F);
   const st = [{ p:old, t:f(B.hi[tier]) }]; if (tier < 2) st.push({ p:old, t:f(B.old) }); st.push({ p:old, t:f(B.intro) }, { p:nw, t:f(B.succ) }); if (tier < 2) st.push({ p:old, t:tier ? '我沒什麼要交代的。你路過的時候，進來陪我坐一下就好。' : f(B.ask) }); else st.push({ p:old, t:f(B.end) });
-  byeScene({ draw:(g, W, Hh, now) => byeOffice(g, W, Hh, now, old, nw), steps:st, opts:tier < 2 ? [BYE_YES, BYE_NO] : null,
+  BYE_CL = byeSpot() === 'clinic' ? 1 : 0;
+  byeScene({ draw:(g, W, Hh, now) => byeOffice(g, W, Hh, now, old, nw), end:() => { BYE_CL = 0; }, steps:st, opts:tier < 2 ? [BYE_YES, BYE_NO] : null,
     pick:i => { byeTake(i); return [{ p:old, t:i ? '沒關係，我就是說說。' : '嗯。你說好，就是會做到。' }, { p:old, t:f(B.end) }]; } }); }
 function byeTake(i){ const O = S.byeO; S.byeO = null; if (O && !i) (S.byeT = S.byeT || []).push({ id:O.tier ? 'sit' : O.id, rid:O.rid, n:O.n, d:S.day, wk:dk() }); }
 // 道別到一半關掉遊戲：回來把託付那句補問完

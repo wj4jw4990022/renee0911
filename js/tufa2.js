@@ -252,6 +252,7 @@ function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer;
     tfDraw(TFP.her, x - 8, y, now, { moving:hr < 8.6 || hr >= 16.4, left:hr < 8.6, crouch:(hr >= 8.6 && hr < 8.85) || (hr >= 16.2 && hr < 16.4) });
     if (hr < 8.6 || hr >= 16.4) { pR2(x - 10, y - 26, 14, 10, TFO); pR2(x - 8, y - 24, 10, 6, '#c8a070'); }   // 扛著的公告板
     if (up && Math.floor(now / 1500) % 2) tfSay(x - 8, y - 34, '！'); }
+  if (S.taxCol && S.taxCol.wk === dk() && hr >= 8 && hr < 10.05) bsBack();   // §D4-2d：你在床邊陪他，提早走回來交錢（走最慢也要快 1 小時）
   const C = S.taxCol || TF_TAXW; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, far = tfFar(dx + 14), x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
     tfDraw(TFP.tax, x, y, now, { moving:hr < 9.5 || hr >= 10.2, left:hr < 10.2 });
     const meIn = tfMeIn();

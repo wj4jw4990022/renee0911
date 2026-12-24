@@ -165,6 +165,7 @@ function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = of
   if (typeof oydMini === 'function') oydMini(g, x, hw, now);   // 事務所後院（office5.js）
   if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && (!heroHidden(h) || wmTripPos())) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) { const ps = lzHeroPose(h, now), am = arenaMode(h);   // §I2-3c：走、躺、蹲、揮擊都跟大畫面同一個判斷
       const af = arFight(h); if (af) { const A = arVil(h, now, af); arFoeMini(g, h, now, af, Math.round(hy)); arHero(g, h, Math.round(hx + A.off), Math.round(hy), A.L, A.c, hx + A.foe, now); }   // §D1-5-2：鬥技場的打法跟大畫面一樣
+      else if (vCarry() && !vMeet()) carryMini(g, h, Math.round(hx), Math.round(hy), now);   // §D4-2d
       else drawSprite(g, h, Math.round(hx + (ps.ox || 0)), Math.round(hy - (ps.up || 0)), ps.lie, now, am && am.fight ? { moving:false, left:false, atkT:arenaRound(now, am.kind).t0, noEmo:true } : { moving:ps.moving, left:ps.left, crouch:ps.crouch, expr:ps.expr, shut:ps.shut, sq:ps.sq, noEmo:true }); pondDraw(now, g); } } }   // 他也在旁邊（陪他、或剛好路過）
 function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);
   g.fillStyle = VC.sky0; g.fillRect(x - hw, y - 80, hw * 2, 100); g.fillStyle = '#76a076'; g.fillRect(x - hw, 64, hw * 2, 40);
@@ -181,7 +182,7 @@ function agcWhere(){ const o = S && S.agOut;
   return null; }
 const AGC = { x:null };
 { const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null;
-    const P = !c || offline || (LFE && LFE.k === 'first') || (v && !v.hero && v.p) ? null : agcWhere(); if (!P) { AGC.x = null; return m0(now); }
+    const P = !c || offline || (LFE && LFE.k === 'first') || (v && !v.hero && v.p && !(typeof bsOn === 'function' && bsOn())) ? null : agcWhere(); if (!P) { AGC.x = null; return m0(now); }
     const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
     AGC.x = AGC.x == null || Math.abs(AGC.x - P.x) > 60 ? P.x : AGC.x + (P.x - AGC.x) * .35;   // 鏡頭慢半拍跟上（跟大畫面一樣），跳很遠就直接過去
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 180, 62);
@@ -202,7 +203,7 @@ function meHomeGo(x, y, now, fade){ let t = 0, dd = 1e9; VOFF.forEach((o, i) => 
 function meHomePos(){ const M = ME_HM; let s = Math.max(0, (bzNow() - M.d0) * 24 * AGW_VIL * agSpdMul());
   for (let i = 1; i < M.P.length; i++) { const a = M.P[i - 1], b = M.P[i], l = Math.hypot(b.x - a.x, b.y - a.y); if (s <= l) { const k = l ? s / l : 1; if (Math.abs(b.x - a.x) > .3) M.left = b.x < a.x; M.x = a.x + (b.x - a.x) * k; M.y = a.y + (b.y - a.y) * k; return false; } s -= l; }
   M.x = VD.office; M.y = V_WALK; return true; }   // 走到門口了
-const meAway = () => !!(ME_HM && !ME_HM.out && !meHomeDone());   // 走回去的路上：事務所裡、交稅那段不畫你（office5.js、tufa2.js）
+const meHmOn = () => !!(ME_HM && !ME_HM.out && !meHomeDone()), meAway = () => meHmOn() || typeof bsOn === 'function' && bsOn() /* §D4-2d 在診所陪他 */;   // 走回去的路上：事務所裡、交稅那段不畫你（office5.js、tufa2.js）
 function meHomeDone(){ if (!ME_HM) return true; if (!ME_HM.out && meHomePos()) { ME_HM = null; return true; } return false; }   // 照時間算到哪了；畫面不在村子時也照樣往前走、到了就算進門
 // 走回去的半路被叫去跑業務、上課：從你走到的地方出發（上面幾層就從階梯口出來），不從事務所門口冒出來
 function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const M = ME_HM; ME_HM = null; if (M.out || !o || !o.go || !o.m || o.fx != null || o.gb || Math.abs(bzNow() - o.st) > .02) return;
@@ -222,8 +223,8 @@ function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const
     const home = M.out ? true : meHomePos(); if (home && !M.out) M.out = now; M.mv = !home && G_MUL > 0;
     const a = Math.min(1, (now - M.born) / 600) * (M.out ? 1 - (now - M.out) / 400 : 1); if (M.out && a <= 0) { ME_HM = null; return; }   // 進門淡掉
     ctx.save(); ctx.globalAlpha = Math.max(0, a); drawSprite(ctx, bossP(), Math.round(M.x), Math.round(M.y), false, now, { moving:M.mv, left:M.left, noEmo:true }); ctx.restore(); }; }
-{ const w0 = agcWhere; agcWhere = function(){ const r = w0(); if (r || !S || S.agOut || !meAway()) return r; return { w:'vil', x:ME_HM.x, y:ME_HM.y, a:1, mv:ME_HM.mv, left:ME_HM.left }; }; }   // 走回去的路上，左上那格鏡頭跟著你
-{ const t0 = meText; meText = function(now){ if (S && !S.agOut && !S.q && meAway()) return '走回事務所'; return t0.apply(this, arguments); }; }
+{ const w0 = agcWhere; agcWhere = function(){ const r = w0(); if (r || !S || S.agOut || !meHmOn()) return r; return { w:'vil', x:ME_HM.x, y:ME_HM.y, a:1, mv:ME_HM.mv, left:ME_HM.left }; }; }   // 走回去的路上，左上那格鏡頭跟著你
+{ const t0 = meText; meText = function(now){ if (S && !S.agOut && !S.q && meHmOn()) return '走回事務所'; return t0.apply(this, arguments); }; }
 // 跑業務、上課出門的那一刻：走回去途中的你接著從那裡出發
 { const g1 = bizGo; bizGo = function(k, a, g){ const was = S.agOut; g1(k, a, g); if (S.agOut && S.agOut !== was) meHomeOut(); }; }
 { const c1 = classGo; classGo = function(k){ const was = S.agOut; c1(k); if (S.agOut && S.agOut !== was) meHomeOut(); }; }
