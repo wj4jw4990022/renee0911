@@ -3594,7 +3594,7 @@ function calStrip(h, eta){
 }
 // 平常打怪：記下今天一開始的打倒數，收工時做成小橫幅
 function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== dk())) S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone }; }
-function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk()) return; const z = ZONES[S.huntDay.z];
+function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk() || (RES && !RES.mini) /* 「委託完成」還沒演完，不蓋掉 */) return; const z = ZONES[S.huntDay.z];
   RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:Math.max(0, (h.earnToday || 0) - (S.huntDay.e0 || 0)), cut:Math.max(0, (h.cutToday || 0) - (S.huntDay.c0 || 0)) }; }
 
 // ================= v17.6：任務演出 =================　§F4 §演-根
