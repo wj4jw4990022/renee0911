@@ -257,7 +257,7 @@ function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.dela
   if (T.y !== curY()) { if (!tourBusy()) runTour(1); return; }   // 舊存檔拖過年的：直接比完
   if (S.agOut) { T.due = null; T.aw = 0; return; }
   if (h.act === 'bed' || h.bedDays > 0) { if (tourBusy()) return; S.tour = null; ev('warn', '武鬥大會', `${h.name}還在養傷，只好棄權`); say(L('tSad')); save(); return; }
-  if (T.due == null) { if (!tourHome(h)) { T.aw = 1; return; } if (tourBusy()) return;   // 他在外面：等他回村子，隔天早上才去；你剛回來的那張卡還沒看完：先等
+  if (T.due == null) { if (!tourHome(h) || S.defPend /* §D6-4：怪物潮已經來了，先守完 */) { T.aw = 1; return; } if (tourBusy()) return;   // 他在外面：等他回村子，隔天早上才去；你剛回來的那張卡還沒看完：先等
     if (S.day % 12 === 11 && monEnd() && (hr >= 12 || T.aw)) return;   // 今年最後一週，明天就過年了：不約明天，換年時他自己去比完
     T.nx = hr < 12 && !T.aw ? 0 : 1; T.aw = 0; T.due = dk() + T.nx; if (T.nx) { if (hr < 22) say(T.back ? '明天一早就去大會！' : '你回來了！明天一早就去大會'); } T.back = 1; save(); return; }
   if (dk() < T.due) return;

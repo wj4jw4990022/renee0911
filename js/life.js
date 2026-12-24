@@ -673,10 +673,11 @@ function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log
 // 8 村子防衛戰（先做文字版）
 // =====================================================================
 const DEF_OPTS = ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'];
-// §D6 §I4-7
-const defTour = () => !offline && (!!S.tour && !S.agOut && (!!S.tour.wait || S.tour.due === dk()) || !!S.tourShow && S.tourShow.day === dk());
+// §D6-4 §名-2 這一週要去武鬥大會（正在問怎麼打：你出門也算；排好的那天：你在家才算）
+const defTour = () => !offline && (!!S.tour && S.tour.y === curY() && (!!S.tour.wait || !S.agOut && S.tour.due === dk()) || !!S.tourShow && S.tourShow.day === dk());
 // 等大會的怪物潮：每週早上看一次（sim.js dayStart；新的月份由 defenseTick 自己看）
 function defWaitTick(h){ if (S.defWait == null || S.defWait === dk() || !lifeOk(h)) return; S.defWait = null; defenseTick(h); }
+// §D6 §I4-7
 function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
@@ -689,8 +690,8 @@ function defenseTick(h){
   if (S.day >= S.defNext && !S.defPend) { if (!defAway(h) && typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打；v21.04：他不能出戰就村子自己守
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
-const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
-const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
+const defAway = h => busyAway(h) || h.bedDays > 0 /* 傷還沒好，今天要去躺 */ || !!h.jailed || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
+const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在養傷' : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
