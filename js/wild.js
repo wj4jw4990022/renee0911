@@ -155,7 +155,7 @@ function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z
     <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
-  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}
+  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, zoneMon(z), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); if (typeof taCut === 'function') taCut(); /* §D4-4 */ S.pinCell = { z, c:3, day:dk() }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; if (typeof taCut === 'function') taCut(); /* §D4-4：性格動作演到一半先照算，他改說「下次」 */ S.gateCh = z;
   if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
@@ -633,7 +633,7 @@ function cellGo(z, c){ const h = H(); { if (typeof taCut === 'function') taCut()
     else say(`好，下次去${CELL_N[z][c]}`); renderAll(); } }
 // v19.25（K4-5a 小地圖與怪物圖鑑）：怪的小圖、一層的小卡、圖鑑、一種怪的小卡
 const MONPIC = {};
-function monPic(z, j, el, px = 40){ const key = 'z' + z + (el ? 'e' : 'acbd'[j]), k2 = key + px; if (!MONPIC[k2]) { try { const cv = monCanvas(ART.mon[key] ? key : 'z0a', 'idle', 0); MONPIC[k2] = cv.toDataURL(); } catch (e) { MONPIC[k2] = ''; } }
+function monPic(z, j, el, px = 40){ const key = 'z' + z + (el ? 'e' : 'acbd'[j]), k2 = key + px; if (!MONPIC[k2]) { try { const cv = monCanvas(ART.mon[key] ? key : 'z0a', 'pic', 0); MONPIC[k2] = cv.toDataURL(); } catch (e) { MONPIC[k2] = ''; } }
   return MONPIC[k2] ? `<img src="${MONPIC[k2]}" height="${px}" style="image-rendering:pixelated;max-width:${px * 1.4}px" alt="">` : IC('危險', 2); }
 const monJ = (z, i) => Math.max(0, MON_NAMES[z].indexOf(MON2[z][i][0]));   // MON2 的順序 → 圖鑑（MON_NAMES）的順序
 const dexN = (z, j) => (S.dex || {})[z + '_' + j] || 0;
@@ -649,11 +649,11 @@ function layerCard(z, c){ const h = H(), D = cellD(z, c), d = danger(ratio(h, D)
   o.querySelector('[data-go]').onclick = () => cellGo(z, c); o.querySelector('[data-dx]').onclick = () => { o.remove(); dexCard(z); };
   o.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => monCard(z, +b.dataset.dm)); }
 function dexCard(z){ const L = [0, 1, 2, 3].map(j => [j, dexN(z, j)]), en = (S.dex || {})[z + '_e'] || 0, seen = L.filter(x => x[1]).length + (en ? 1 : 0);
-  const where = j => { const i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]); return [0, 1, 2, 3].filter(c => i >= 0 && CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i] > 0).map(c => CELL_N[z][c]).join('、'); };
+  const where = j => { const i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]); return [0, 1, 2, 3].filter(c => i >= 0 && CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i] > 0).map(c => `<i>${CELL_N[z][c]}</i>`).join('、'); };
   const o = smallCard(`<b class="f18 mzh dexh">怪物圖鑑</b><div class="mzts">${ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-dz="${i}">${Z.n}</button>`).join('')}</div>
     <div class="pb ns mzsum">${ZONES[z].n}：見過 ${seen}／5 種・紅框＝強敵</div><div class="mzdg">${L.map(([j, n]) => { const i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]);
       return `<button class="pb ns mzd${n ? '' : ' no'}" data-dm="${j}"><span class="mzdi">${n ? monPic(z, j) : '<b class="f22">？</b>'}</span><span class="mzdt"><b class="f14">${n ? MON_NAMES[z][j] : '？？？'}</b><small>${n ? `打倒 ${fmt(n)} 隻` : '還沒見過'}</small>${n && i >= 0 && typeof matImgTag === 'function' ? matImgTag(z + '_' + i, 20) : ''}</span><small class="mzdw">出沒：${where(j)}</small></button>`; }).join('')}
-      <button class="pb ns mzd el${en ? '' : ' no'}" data-de="1"><span class="mzdi">${en ? monPic(z, 0, true) : '<b class="f22">？</b>'}</span><span class="mzdt"><b class="f14">${en ? ELITE_N[z] : '？？？'}</b><small>${en ? `打倒 ${fmt(en)} 隻` : '還沒見過'}</small></span><small class="mzdw">出沒：${CELL_N[z][3]}</small></button></div>`);
+      <button class="pb ns mzd el${en ? '' : ' no'}" data-de="1"><span class="mzdi">${en ? monPic(z, 0, true) : '<b class="f22">？</b>'}</span><span class="mzdt"><b class="f14">${en ? ELITE_N[z].replace('精英', '精英<wbr>') : '？？？'}</b><small>${en ? `打倒 ${fmt(en)} 隻` : '還沒見過'}</small></span><small class="mzdw">出沒：${CELL_N[z][3]}</small></button></div>`);
   o.querySelectorAll('[data-dz]').forEach(b => b.onclick = () => { if (!zoneOpen(+b.dataset.dz)) { toast('還沒開'); return; } o.remove(); dexCard(+b.dataset.dz); });
   o.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { if (!dexN(z, +b.dataset.dm)) { toast('還沒見過'); return; } monCard(z, +b.dataset.dm); }); }
 function monCard(z, j){ const h = H(), i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]), n = dexN(z, j), k = z + '_' + i;
