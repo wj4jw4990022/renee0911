@@ -827,12 +827,14 @@ function relWord(n){
 }
 // 勇者聽不聽你的：回傳 true 表示照你的建議
 const heeds = () => { const h = H(); return chance(clamp(.55 + h.trust * .004 + T(h).obey, .15, .97)); };
+// 下一週有大事：怪物潮要來（或還沒守完）、武鬥大會要比。socialTick 在月底擲，急報會跟隔天早上的守村、大會撞在一起
+const bigWkNext = () => { const d = S.day + 1, T = S.tour; return !!S.defPend || S.defWait != null || d >= (S.defNext ?? 1e9) || !!T && T.y === curY() && (S.day % 12 === 9 /* 大會也在這個月底開始問打法（seasonTick） */ || !!T.wait || T.due != null); };
 function socialTick(){
   const h = H(); if (h.socialCd > 0) { h.socialCd--; return; }
   if (!['idle', 'rest', 'home', 'hunt', 'drink'].includes(h.act) || h.bedDays > 0) return;
   const alive = S.npcs.filter(n => n.alive && n.role !== 'rival');
   const opts = [];
-  if (alive.some(n => n.aff >= 40) && h.lv >= 4) opts.push('kidnap');
+  if (alive.some(n => n.aff >= 40) && h.lv >= 4 && !bigWkNext()) opts.push('kidnap');   // §I4-1：下一週就是守村或武鬥大會，不冒急報（方絢 12/24「可以」）
   // v22.01 突發事件重排（開發者 12/15）：撿錢包搬到偶發好事（併掉路邊撿錢、改成頭上泡泡）、可疑神藥拿掉（留阿可假祕藥）
   { const rv = npc('rival'); if (h.lv >= 5 && rv && rv.alive && !rv.gone) opts.push('duel'); }
   const lover = !h.partner && !famNoLove(h) && h.age >= 20 && alive.find(n => dateable(n) && n.aff >= (dw(h, 'romance') ? 50 : 60));
@@ -1026,7 +1028,7 @@ const QH = {
     if (c === -1) c = (h.trait === 'careful' && h.stress > 50 || dw(h, 'tranquility') && !dw(h, 'idealism')) ? 2 : 0;   // 自己的意思：通常會去救
     if (i >= 0 && c !== i) say(c === 0 ? `不行，我不能丟下${n.name}！` : '……對不起，我真的不敢去');
     if (c === 1 && S.gold < d.cost) { sys('錢不夠請傭兵'); c = h.trait === 'careful' ? 2 : 0; }
-    if (c === 0) { h.act = 'mission'; h.mission = { n:'救出' + n.name, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, rescue:n.id, tmk:'timed', d0:dk() }; h.actDays = 1; preRoll(h); h.zone = -1; h.target = null;
+    if (c === 0) { if (h.mission) { misPark(h); parkSay(); }   /* 手上的委託（守村也算）先放著，救完下一週接著做，不蓋掉（方絢 12/24「可以」） */ h.act = 'mission'; h.mission = { n:'救出' + n.name, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, rescue:n.id, tmk:'timed', d0:dk() }; h.actDays = 1; preRoll(h); h.zone = -1; h.target = null;
       h.tx = ZONES[d.z].rect[0] + 10; h.ty = ZONES[d.z].rect[1] + 10; sys(`${h.name}衝去${ZONES[d.z].n}救${n.name}了`); adj('stress', 10); }
     else if (c === 1) { S.gold -= d.cost; if (chance(.7)) rescued(n, false); else npcDies(n, '沒能被傭兵救回來'); }
     else { if (chance(.6)) npcDies(n, `在${ZONES[d.z].n}遇害`); else { ev('warn', '脫困', `${n.name}自己逃了回來，但不太想理${h.name}`); n.aff = clamp(n.aff - 25, 0, 100); } adj('trust', -6); } },
@@ -1953,7 +1955,7 @@ function tourPop(y, log, place, champ, fame){
     `第 ${y} 年武鬥大會`, '戰力');
 }
 function runTour(st){
-  const h = H(), P = power(h), P0 = powerS(h), y = curY(), T0 = S.tour, late = !offline && !!MTURN, on = !offline && !late, ms0 = late ? new Set(S.msgs) : null; S.tour = null;   // late：年底換月時自己比完的，結果先收著，等你看完重播才寫進訊息列
+  const h = H(), P = power(h), P0 = powerS(h), y = curY(), T0 = S.tour, late = !offline && (!!MTURN || !!S.agOut /* 你出門：結果收著，回來看重播 */), on = !offline && !late, ms0 = late ? new Set(S.msgs) : null; S.tour = null;   // late：年底換月時自己比完的，結果先收著，等你看完重播才寫進訊息列
   const ppl = [{ n:h.name, me:1, P }];
   [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);

@@ -683,7 +683,7 @@ function defenseTick(h){
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
   if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', DEF_OPTS, {}, 1); }
   if (S.day >= S.defNext && !S.defPend && defTour()) { S.defWait = dk(); return; }   // §D6-4 §名-2：這一週要去武鬥大會，怪物潮下一週才來
-  if (S.day >= S.defNext && !S.defPend && h.campOut && !(typeof campCall === 'function' && campCall(h, '怪物潮來了'))) {   // v21.05（野-4）：派人叫他沒趕上 → 問你要不要花錢派人騎馬去接
+  if (S.day >= S.defNext && !S.defPend && h.campOut && h.act !== 'bed' && !(h.bedDays > 0) /* 在外面受傷、已經躺著的不問要不要去接（方絢 12/24） */ && !(typeof campCall === 'function' && campCall(h, '怪物潮來了'))) {   // v21.05（野-4）：派人叫他沒趕上 → 問你要不要花錢派人騎馬去接
     if (S.q && S.q.key === 'campFetch') return; const fee = campFee(h);
     if (!offline && S.gold >= fee) { ask('campFetch', `（怪物潮來了！${h.name}在${CELL_N[h.campZ][h.campC || 0]}紮營，走回來來不及。要花 ${fmt(fee)} 金派人騎快馬去接他嗎？）`, [`派人去接（${fmt(fee)} 金）`, '讓村子自己守'], { fee }, 1); return; }
     defenseRun(h); return; }
@@ -691,7 +691,7 @@ function defenseTick(h){
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
 const defAway = h => busyAway(h) || h.bedDays > 0 /* 傷還沒好，今天要去躺 */ || !!h.jailed || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
-const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在養傷' : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
+const defWhy = h => h.campOut && h.act !== 'bed' && !(h.bedDays > 0) ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在養傷' : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
