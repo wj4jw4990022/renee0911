@@ -300,6 +300,7 @@ function slowMul(){
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q || mtStop() /* §J5-序 */) return 0;
+    if (dfEnding(h)) return .05;   // §D6-4：守村打完，演完結果才往下走
     { const g = typeof taSlow === 'function' ? taSlow() : null; if (g != null) return g; }   // §D4-4：性格動作演的時候時鐘停住
     { const g = typeof gwSlow === 'function' ? gwSlow() : null; if (g != null) return g; }   // v22.48：打倒守門那一下頓格 0.3 秒，演完前放慢
     { const g = typeof hmSlow === 'function' ? hmSlow() : null; if (g != null) return g; }   // §D4-5：受重傷後的回憶演的時候時鐘停住
@@ -359,7 +360,7 @@ function catchUp(base){
   try { if (typeof STP !== 'undefined') STP.close(); } catch (e) { console.error(e); }   // §故-2-3-演：演到一半離開很久，先收掉，回來再演
   try { if (typeof dunOff === 'function') dunOff(); } catch (e) { console.error(e); }   // §F3-洞：坑洞下到一半離開很久，先收好、送他回村
   const g0 = S.gold, lv0 = h.lv, snap = snapOf(); offline = true; S.featOff = 0; S.offSp = {}; S.offIn = {}; S.offFin = {};
-  try { if (h.act === 'mission' && wqOff(h)) {} /* §演-7：正帶著人，剩下的路直接算完 */ else if (h.act === 'mission' && h.mission && h.mission.story && h.mission.lv && h.mission.lv.done) resolveMission(); /* §故-2-3-演：打完停在現場時離線：算做完，回來由他開口補問 */ else if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）
+  try { if (h.act === 'mission' && wqOff(h)) {} /* §演-7：正帶著人，剩下的路直接算完 */ else if (h.act === 'mission' && h.mission && (h.mission.story || h.mission.defW /* §D6-4 */) && h.mission.lv && h.mission.lv.done) resolveMission(); /* §故-2-3-演：打完停在現場時離線：算做完，回來由他開口補問 */ else if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）
   const wasPaused = S.paused; S.paused = false; let err = null;
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
   try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }

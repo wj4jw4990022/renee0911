@@ -1814,7 +1814,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   else c.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
   if (limp && h.hw.k === 'heavy' && typeof haSpr === 'function') { const CR = hwCrutch(), dr = left ? -1 : 1, st = kind === 'walk' && f % 2 ? 1 : 0;   // 樹枝撐在前面那隻手，走路時跟著往前點一下地
     c.drawImage(CR, sx + dr * (6 + st) * p - 3 * p, sy - dip * p - 14 * p, CR.width * p, CR.height * p); }
-  if (!(opt && opt.noEmo) && !(c === ctx && S && h === S.hero && BQ_R && performance.now() - BQ_R.at < 250) && !(typeof BUB !== 'undefined' && BUB.h === h && BUB.cur && BUB.cur.until > now)) { const ph = sprHash(sprSeed(h)) % 997,   // v20.36：他在說話（白色對話泡泡）時，頭上不冒表情泡泡，免得兩個疊在一起
+  if (!(opt && opt.noEmo) && !(lying && SCN && SCN.down && S && h === S.hero) /* §D6-4：倒在地上不冒開心的泡泡 */ && !(c === ctx && S && h === S.hero && BQ_R && performance.now() - BQ_R.at < 250) && !(typeof BUB !== 'undefined' && BUB.h === h && BUB.cur && BUB.cur.until > now)) { const ph = sprHash(sprSeed(h)) % 997,   // v20.36：他在說話（白色對話泡泡）時，頭上不冒表情泡泡，免得兩個疊在一起
     ek = emoKey(h, expr, lying, now + ph), nm = ek && EMO_OF[ek];
     if (nm) { const dr = () => drawEmo(c, nm, sx + (lying ? -4 * p : 0), sy - (lying ? 16 : KEN_TAG + 8) * t.a, now + ph, Math.max(1, Math.round(sc * .8 * t.a))); if (c === ctx && typeof rmLater === 'function' && rmLater(now, dr)) {} else dr(); } }   // 晚上在屋裡：泡泡等燈光畫完再畫，才不會變灰
   c.restore();
@@ -3846,6 +3846,7 @@ function stageDraw(s, now){ const h = H(), o = h && h.mission, L = o && o.lv; if
 // v21.99：任務收工、紮營時，那層剩下的怪淡出，同時原本擺著的怪淡入
 //   （函式名不要跟換場景用的 scnFade 撞名）
 function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; if (s.w) { wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; return; }   /* §演-7：剩下的怪留在原地 */ mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, hd:m.hd, left:m.ph > 3 })), now);
+  if (H() && H().mission && dfOn(H().mission)) { s.mobs = []; s.built = 0; s.tg = null; }   // §D6-4：隔天重新從右邊走進來
   if (zoneOpen(s.z) && cellOf(s.z) === (s.c || 0)) { try { mons.filter(m => m.z === s.z).forEach(m => respawn(m, 1)); } catch (e) {} } else AMB_IN = { z:s.z, c:s.c || 0, t:now }; }
 function scnTick(dt, now){
   try {

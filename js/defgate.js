@@ -30,16 +30,17 @@ const dfArrow = () => akArt('dfarrow', 9, 1, r => { r(0, 0, 7, 1, '#bd6c4a'); r(
 
 // ---------- 站位（map.js stagePlace、stageMove、stageGoal 遇到怪物潮改走這裡） ----------
 function dfPlace(s, h, o, now){ const L = o.lv, X = dfX();
-  if (!s.built) { s.R[0] = Math.min(s.R[0], ENTX() + 10); if (L.dir == null) L.dir = 1; L.mx = L.mx || []; s.mobs = []; s.built = 1; const R = ZONES[s.z];   // 原本在草原入口走來走去的怪先淡出，讓位給怪物潮
+  if (!s.built) { s.R[0] = Math.min(s.R[0], ENTX() + 10); if (L.dir == null) L.dir = 1; L.mx = L.mx || []; s.mobs = []; s.built = 1; DFB = null;   // 原本在草原入口走來走去的怪先淡出，讓位給怪物潮
     try { mobFade(mons.filter(m => m.z === s.z && !m.amb && cellOf(s.z) === (s.c || 0)).map(m => ({ x:m.x, y:m.y, type:zoneMon(s.z), ph:m.ph, left:m.ph > 3 })), now); } catch (e) {} }
   if (L.done) return; const has = new Set(s.mobs.map(m => m.fi)), up = s.mobs.some(m => m.kt && now < m.kt + 700);
   for (let fi = L.fi; fi < L.q.length; fi++) { if (has.has(fi)) continue; const q = L.q[fi], k = fi - L.fi; if (q.hd && (k || up)) break;   // §D6-2：前面的都倒了，帶頭的才上來
-    const x = q.hd ? X + 125 : X + scnGap(s) + DF_GAP * k + 40;
+    const x = X + (q.hd ? 125 : 100 + DF_GAP * k);   // 都從畫面外走進來
+   
     s.mobs.push({ x, home:x, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q), vx:0, fi, hd:q.hd, born:now }); has.add(fi);
     if (q.hd && !L.hdS) { L.hdS = 1; ev('warn', '防衛戰', `最後一隻是${q.nm}，比前面的都強`); if (((o.prep || {}).merc)) DFS = { t:now + 500, x:'帶頭的來了！' }; } } }
 // 正在打的走到他面前，其他的在後面排隊；弓手、法師：還沒射第一下之前怪停在射程，射了才衝過來（跟委託一樣）
 function dfMove(s, h, o, now, sdt, run){ const L = o.lv, X = dfX(), gap = scnGap(s), mv = run && !ELX ? sdt : 0, far = scnRanged(h, o) && scnRgWait(L), near = Math.abs(h.x - X) < 6;
-  s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const k = Math.max(0, m.fi - L.fi); let w = X + gap + DF_GAP * k, sp = 16; m.bite = 0;
+  s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const k = Math.max(0, m.fi - L.fi); let w = X + gap + DF_GAP * k, sp = scnRanged(h, o) ? 14 : 30;   /* 走路的快慢調過：一天打得到 65～69 下，跟 §D6-2 量勝率時一樣 */ m.bite = 0;
     if (!near && !k) w += 30;   // 他還沒走到，怪先不貼上來
     else if (!k && far) w = X + gap + RANGE_FAR; else if (!k && scnRanged(h, o)) sp = 36; else if (k && scnRanged(h, o)) w += far ? RANGE_FAR : 0;
     if (typeof otMealPh === 'function' && otMealPh(h)) w = m.x;
@@ -47,9 +48,15 @@ function dfMove(s, h, o, now, sdt, run){ const L = o.lv, X = dfX(), gap = scnGap
 const dfGoal = (s, h) => h.mission.lv.done ? [h.x, h.y, 0] : [dfX(), s.tg ? s.tg.y + 4 : s.sy + 4, 1];
 // 打完：停一下把結果演完才收工（main.js escortHold）。贏＝傭兵高興；輸＝剩下的怪衝過柵欄往村子裡跑，柵欄被撞破
 function dfHold(h){ const o = h.mission, L = o && o.lv; if (!dfOn(o) || !L.done || offline) return null; const s = SCN; if (!s || s.off) return null; const now = now0();
-  if (!L.holdT || L.holdT > now) { L.holdT = now; if (!o.win) { const A = s.mobs.filter(m => !m.kt); A.forEach((m, i) => { m.fl = now + 700 + i * 350; m.fd = -1; m.far = 1; m.born = 0; }); DFB = { t:now, d:1500 }; } }
+  if (L.holdT && L.holdL && now - L.holdL > 300 && now >= L.holdL) { const g = now - L.holdL; L.holdT += g; if (DFB) DFB.t += g; s.mobs.forEach(m => { if (m.fl) m.fl += g; }); }   // 按了暫停、跳出問題：從停下的地方接著演
+  L.holdL = now; if (!L.holdT || L.holdT > now) { L.holdT = now; L.holdN = 0; if (!o.win) { const A = s.mobs.filter(m => !m.kt); A.forEach((m, i) => { L.holdN++; m.fl = now + 700 + i * 350; m.fd = -1; m.far = 1; m.born = 0; }); DFB = { t:now, d:1500 }; } }
   if (DFB && !o.win && now - DFB.t > DFB.d && !DFB.hit) { DFB.hit = 1; if (dfState() && dfState().fence) { ffDust(ENTX() + DF_WALL + 9, 139, 18, now, 1.6); ffShake(3, now); SFX('gate_hit', {}); } }
-  return now - L.holdT < (o.win ? 1800 : 3400); }
+  return now - L.holdT < (o.win ? 1800 : 3000 + 350 * (L.holdN || 0)); }   // 剩幾隻就等幾隻跑完
+const dfEnding = h => { const o = h && h.act === 'mission' && h.mission; return !!(o && dfOn(o) && o.lv.done && !offline && SCN && !SCN.off); };   // 打完、還在演結果：時鐘放很慢（main.js slowMul），加速也照正常速度（wild.js defLive）
+// 演到一半切走：當場結算，不然離線補算會先照常過日子
+document.addEventListener('visibilitychange', () => { if (!document.hidden || !S) return; try { const h = H(); if (dfEnding(h)) resolveMission(); } catch (e) { console.error(e); } });
+// 打的時候，大門外草藥田的採集工先躲回村子（wild.js gath）
+let DFG = null; const dfGath = z => { if (z) return 1; const D = dfState(), now = now0(); DFG = dfFade(DFG, !(D && D.day && !D.end), now); return dfA(DFG, now); };
 // 結算時（events10.js ev10After）記下：柵欄留到這週結束
 function dfEnd(o, win){ const P = o.prep || (S.defPend && S.defPend.P) || {}; S.defEnd = P.fence ? { wk:dk(), fence:1, broke:win ? 0 : 1 } : null; }
 

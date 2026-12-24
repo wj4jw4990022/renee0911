@@ -177,7 +177,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
 // §D6-3（方絢 12/24 選「守村戰一律用正常速度演」）：怪物潮、魔王攻村，他人在村口打的那段照 ×1 跑。
 //   開加速時一天打不了那麼多下，容易拖到隔天，他回家補滿血就幾乎一定贏（試跑 v23.38：不準備 ×1 贏 48%、×3 67%、×10 97%）；吃早餐、走進村子以後照你開的速度
-function defLive(){ if (offline || !S) return false; const h = H(), o = h && h.act === 'mission' && h.mission; return !!(o && (o.defW || o.defB) && o.lv && !o.lv.done && heroMap(h) !== 'vil'); }
+function defLive(){ if (offline || !S) return false; const h = H(), o = h && h.act === 'mission' && h.mission; return !!(o && (o.defW || o.defB) && o.lv && (!o.lv.done || dfEnding(h) /* §D6-4 */) && heroMap(h) !== 'vil'); }
 // 打倒守門（step2 打到守門沒血時叫）
 let GDIE = null;   // 倒下的演出（只在記憶裡）
 // v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上看完新的地方、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
@@ -493,8 +493,8 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
   const gb = WROAD() + 1, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
-  const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0; if (!n) return;   // 採集工分地區（開發者 12/15 選乙）：各區請當地人，換當地衣服顏色，不再借村民的臉   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
-    for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
+  const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0, ga = dfGath(z); /* §D6-4 */ if (!n || !ga) return;   // 採集工分地區（開發者 12/15 選乙）：各區請當地人，換當地衣服顏色，不再借村民的臉   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
+    for (let i = 0; i < n; i++) { try { ctx.save(); ctx.globalAlpha *= ga; ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { if (akSafe(z, x, gb)) { gath(x); return; }   /* §美-1 v23.09（第 24 條）：草原還是草藥田；其他區換成香菇木、仙人掌、礦石箱、曬魚架、雪堆、骨頭堆 */ const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) { postLit(z, x, gb); x += put(OUTPOST[z], x) + 8; } herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); } }   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
