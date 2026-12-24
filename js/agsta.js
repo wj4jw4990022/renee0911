@@ -23,7 +23,7 @@ const astNo = () => `再 ${astLeft()} 分鐘可以談`;
 function astUse(){ const A = ast(); if (!A || A.n < 1) return; if (A.n >= AST_NUM.max) A.t = Math.max(A.t, tNow()); A.n--; }   // 滿的時候用掉才開始等
 
 // ================= 用鑽石買：先留位置，ready 回 false，按鈕不出現 =================
-// 之後接鑽石：ready＝鑽石做好了沒；pay(n)＝扣 n 顆，扣成功回 true。價錢和次數是暫定的，等收入那邊算好（方絢還沒定）
+// 之後接鑽石：ready＝鑽石做好了沒；pay(n)＝扣 n 顆，扣成功回 true。5 顆補滿、一天最多 2 次（方絢 12/24「可以」）
 const AST_BUY = { gem:5, max:2, hour:6, ready:() => false, pay:() => false };
 const astBuyD = () => { const t = tNow(); return Math.floor((t - new Date(t).getTimezoneOffset() * 6e4 - AST_BUY.hour * 36e5) / 864e5); };   // 現實一天，早上 6 點換（跟副本入場券一樣）
 const astBuyN = () => { const b = S.ast && S.ast.b, d = astBuyD(); return Math.max(0, AST_BUY.max - (b && b.d >= d ? b.n : 0)); };   // 今天還能買幾次；時間往回調不會多
