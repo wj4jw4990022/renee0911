@@ -396,7 +396,7 @@ function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
   const P = 17000, p = ((now - LZ_W.t0) % P) / 1000, W = 28; let dx, mv = true, left = false;
   if (p < 3.5) dx = W * p / 3.5; else if (p < 6) { dx = W; mv = false; left = true; } else if (p < 13) { dx = W - 2 * W * (p - 6) / 7; left = true; } else if (p < 14.5) { dx = -W; mv = false; } else dx = -W + W * (p - 14.5) / 2.5;
   LZ_W.dx = dx; LZ_W.mv = mv; LZ_W.left = left; LZ_W.rest = !mv; return dx; }
-const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && !lzByed(z) && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
+const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && !lzByed(z) && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4 && !(LZ[k].g[0][0] === 'y' && !V.st && (V.t || 0) !== VT[LZ[k].g[0]] /* §錢-5：鐵匠鋪剛好在小工坊正下面那條街 */); };
 // §I2-3c（方絢 12/22「勇者動作跟經紀人動作，對不起來」）：躺下、蹲下只在這裡判斷，大畫面的他、陪他的你、左上那格都照這裡畫，不要各寫各的
 //   你陪他去的話，等你也走到他旁邊，兩個人才一起躺、一起蹲；「到了問一題」也等你到（life.js lzTalk）
 function lzMeHere(h){ const z = lzOn(h); if (!z || !z.with || S.agOut || (typeof ME_HM !== 'undefined' && ME_HM)) return true;   // 他自己去的、你已經走了：不用等你
