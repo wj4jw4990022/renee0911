@@ -19,10 +19,10 @@ function careQ(k, o = {}){ const h = H(); if (!h) return; S.careN = (S.careN || 
   if (offline) { it.me = 0; try { CARE_FX[k] && CARE_FX[k](h, it); } catch (e) { console.error(e); } return; }   // 你不在（離線補算）：不演，照實算
   S.careP = S.careP || []; S.careP.push(it); S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ at:dk() }, it)); }
 // 沒去成：錢退回事務所，寫一行
-function careRefund(h, it, why){ if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); } if (it.wallet > 0 && h) h.wallet += it.wallet; sys(`${why}${it.paid > 0 ? `，${fmt(it.paid)} 金退回事務所` : ''}`); }
+function careRefund(h, it, why){ if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); } if (it.wallet > 0 && h) { h.wallet += it.wallet; if (typeof wlAdd === 'function') wlAdd(h, 'other', it.wallet, '看醫生沒去成，退回'); } sys(`${why}${it.paid > 0 ? `，${fmt(it.paid)} 金退回事務所` : it.wallet > 0 ? `，${fmt(it.wallet)} 金退回他的錢包` : ''}`); }
 const CARE_FX = {
-  cdoc(h, it){ if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return careRefund(h, it, `${h.name}${['gone', 'private', 'visit'].includes(h.act) ? '不在，' : ''}沒有去看醫生`); if (it.bed) h.docBedWk = dk(); h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', it.wallet ? 1 : it.me && it.played ? 5 : 3); adj('mood', 3);
-    sys(h.act === 'bed' ? `醫生${bedPlace(h) === 'home' ? '到家裡' : '到病床邊'}幫${h.name}看了傷` : it.out ? `${h.name}身體太虛弱，收工後先去看了醫生` : it.me && it.played ? `你陪${h.name}去診所看了醫生` : `${h.name}去診所看了醫生`); },
+  cdoc(h, it){ if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return careRefund(h, it, `${h.name}${['gone', 'private', 'visit'].includes(h.act) ? '不在，' : ''}沒有去看醫生`); if (it.bed || h.act === 'bed') h.docBedWk = dk(); h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', it.wallet ? 1 : it.me && it.played ? 5 : 3); adj('mood', 3);
+    sys(h.act === 'bed' && h.hw /* 還在走回來的路上你就離線了 */ ? `${h.name}受了傷，回到村子先看了醫生` : h.act === 'bed' && h.capBed /* 王都醫生走進分部那段已經演過，不再講一次「看了傷」 */ ? `你先付的診金，王都的醫生幫${h.name}多開了藥` : h.act === 'bed' ? `醫生${bedPlace(h) === 'home' ? '到家裡' : '到病床邊'}幫${h.name}看了傷` : it.out ? `${h.name}身體太虛弱，收工後先去看了醫生` : it.me && it.played ? `你陪${h.name}去診所看了醫生` : `${h.name}去診所看了醫生`); },
   crehab(h, it){ const what = hasP(h, 'scar') ? 'scar' : hasP(h, 'side') ? 'side' : null; if (!what) return careRefund(h, it, '傷已經好了，不用做復健');
     if (!careFree(h)) return careRefund(h, it, `${h.name}不在，復健沒做成`);
     h.perks = h.perks.filter(x => x !== what); h.bedDays = Math.max(h.bedDays || 0, 3); setAct('bed'); adj('trust', 6); adj('mood', 8);
@@ -38,7 +38,7 @@ const CARE_FX = {
     if (!it.played) sys(`你給了${h.name} 100 金零用錢`);
     if (h.allowM !== S.day) { h.allowM = S.day; adj('trust', 4); adj('mood', 5); if (low && typeof keep === 'function') keep('allow', 1); } },
   // 12/24（方絢「我按便宜的拐杖，拿給他變成魔導義足」→「照表修」）：給的一定是你付錢的那一種（it.a），不看他現在有什麼再往上加；他已經有了就退錢
-  caid(h, it){ const a = it.a ?? (h.aid || 0), n = ['拐杖', '魔導義足'][a]; if (['dead', 'retired', 'left'].includes(h.act)) return careRefund(h, it, `${n}沒有送到${h.name}手上`);
+  caid(h, it){ const a = it.a ?? (h.aid || 0), n = ['拐杖', '魔導義足'][a]; if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return careRefund(h, it, `${n}沒有送到${h.name}手上`);
     if ((h.aid || 0) > a) return careRefund(h, it, `${h.name}已經自己買了${n}`); h.aid = a + 1; adj('trust', 5); adj('mood', 6); ev('good', '輔具', `你幫${h.name}買了${['', '拐杖', '魔導義足'][h.aid]}`); },
   chorse(h, it){ if (h.horse) return careRefund(h, it, `${h.name}已經有馬了，準備的馬退回馬販`);
     h.horse = hsFix(Object.assign(newHorse('you'), it.hs || {})); h.horse.since = S.day; h.horse.born = S.day; adj('trust', 8 + (dw(h, 'independence') || dw(h, 'curiosity') ? 5 : 0)); adj('mood', 10);
@@ -46,13 +46,13 @@ const CARE_FX = {
   cmove(){}, cback(){},
 };
 // v23.13（方絢 12/23，細跑：你在外面談案子，錢袋自己飄過去）：親手拿給他的，等你在場才演；一直碰不到面（兩週，馬四週）就不演，照樣給他
-{ const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (it.k === 'caid' && (h.aid || 0) > it.a) return false;   /* 他已經有了：不演，careTick 退錢 */ if (['callow', 'caid', 'chorse'].includes(it.k)) it.hr = lfeMe() ? 0 : 99; return true; }; }
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (it.k === 'caid' && (h.aid || 0) > it.a) return false;   /* 他已經有了：不演，careTick 退錢 */ if (['callow', 'caid', 'chorse'].includes(it.k)) it.hr = lfeMe() && !(typeof meAway === 'function' && meAway()) /* 你還在床邊、還在走回事務所的路上：先不演 */ ? 0 : 99; return true; }; }
 // 排著的看醫生不等演出、馬上算（why：bed 躺床了、out 人在外面回不來）。演到一半的不動
 function careDocNow(why){ const L = LFE && LFE.it && LFE.it.cid, P = (S.careP || []).filter(x => x.k === 'cdoc' && x.cid !== L); if (!P.length) return; P.forEach(x => { x[why] = 1; }); const ids = P.map(x => x.cid); S.lfeQ = (S.lfeQ || []).filter(x => !ids.includes(x.cid)); }
 // 每半秒看一次：排著的那件已經不在隊伍裡、也沒在演 → 算效果（演完、被打斷、過期、離線補算清掉，都走這裡）
 function careTick(){ if (!S || !S.careP || !S.careP.length) return; const h = H(); if (!h) return; S.careP.forEach(x => { if (x.k === 'caid' && x.paid == null) x.paid = [300, 2000][x.a || 0]; });   // 舊存檔：以前沒記付了多少，補上才退得了
   if (h.bedDays > 0 && !h.hw && !offline) { (S.lfeQ || []).forEach(x => { if (x.k === 'caid' || x.k === 'cdoc') x.at = dk(); });   // 躺床的週數不算進等待：下床了才開始等，才演得到「你在門口拿給他」
-    if (h.act === 'bed' && (h.capBed ? capBedIn(h) : V.inside === bedPlace(h) && !carryOn())) careDocNow('bed'); }   // 排好要去看醫生、還沒去又躺床了：等他真的躺進去，醫生到床邊看，不要乾等
+    if (h.act === 'bed' && (h.capBed ? capBedIn(h) && h.capDoc && !CBS /* 等王都醫生走進分部那段演完 */ : V.inside === bedPlace(h) && !carryOn())) careDocNow('bed'); }   // 排好要去看醫生、還沒去又躺床了：等他真的躺進去，醫生到床邊看，不要乾等
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => !(x.cid != null && x.hid && x.hid !== careHid(h)));   // 換代：上一代排著的不演
   if (LFE && LFE.it && LFE.it.cid != null) { const P = S.careP.find(x => x.cid === LFE.it.cid); if (P) P.played = 1; }
   const live = new Set((S.lfeQ || []).map(x => x.cid).filter(x => x != null)); if (LFE && LFE.it && LFE.it.cid != null) live.add(LFE.it.cid);
