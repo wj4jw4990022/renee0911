@@ -2521,7 +2521,7 @@ function chatter(){
 function lifeTarget(h){
   if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
   if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1800 + h.lv * 50 };
-  if (!h.house && h.lv >= 10) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };
+  if (!h.house && (h.lv >= 10 || h.goal === 'etf')) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };
   return null; }
 function saveTarget(h){
   // v21.21（錢-2 ⑧）：存大錢金額調高、不只存錢型的人會想買房子
@@ -2587,7 +2587,7 @@ function heroShop(){
   if (!(h.act === 'bed' || h.bedDays > 0) && aidBuy(h)) return;   // §A2-5-1 庚（方絢 12/23「修」）：還躺著下不了床就先不買；養好下床那天才買、才說（下面 dayStart）
   // 孝順拉扯：今天賺的錢先寄三成回家
   if (h.goal === 'filial' && (h.earnToday || 0) > 0 && !(famGone(famOf(h).mom) && famGone(famOf(h).dad))) { const g = Math.round(h.earnToday * (1 - S.cut / 100) * .3); if (g > 0 && h.wallet >= g) { h.wallet -= g; h.sentHome = (h.sentHome || 0) + g; adj('mood', 1); if (chance(.1)) clue(famTxt('每次都偷偷把錢寄回老家')); } }
-  const reserve = tgt ? Math.min(h.wallet, tgt.t) : 0;
+  const reserve = tgt && tgt.k !== 'yard' /* §錢-5：加蓋要存很久，平常的裝備、嗜好照買，剩下的才存 */ ? Math.min(h.wallet, tgt.t) : 0;
   const spare = () => h.wallet - reserve;
   const fac = ({ seiko:1.6, etf:3, slash:1.4, cert:1.05, health:1.4, filial:1.4, shop:2.6 }[h.goal] || 1.4) * (1 + dw(h, 'saving') * .5) * (1.2 - hx(h, 'C') * .4);
   const talk = t => { if (!offline) say(t); };

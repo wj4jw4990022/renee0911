@@ -127,7 +127,7 @@ let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
-    const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
+    const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg && tg.k !== 'yard' ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
     if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; mlRent(h, P, tg); return false; }
     h.err = { day:dk(), hb, box:P.bn > 0 ? 1 : 0 }; return true; }
   if (E.done) return false;
