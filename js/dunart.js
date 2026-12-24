@@ -126,7 +126,7 @@ function snail(pose, f){
  g.rect(hx+3,hy+1,2,1,'#f28a7a');
  return g.out().cv();}
 
-// 副本票：右上角、小卡、按鈕用；sp＝特殊票券（紫色）
+// 副本入場券：右上角、小卡、按鈕用；sp＝特殊票券（紫色）
 const ticket = sp => { const g = grid(22, 14), B = sp ? '#b58be0' : '#f2c14e', L = sp ? '#ead6ff' : '#fff3a0', K = sp ? '#7a55a8' : '#c98f2c'; g.rect(2, 2, 18, 10, B); g.rect(2, 2, 18, 1, L); g.rect(2, 11, 18, 1, K); [[2, 6], [2, 7], [19, 6], [19, 7]].forEach(([x, y]) => g.set(x, y, null)); for (let y = 3; y < 11; y += 2) g.set(14, y, K); g.rect(5, 5, 7, 4, L); g.rect(6, 6, 5, 2, K); return g.out().cv(); };
 const hat = () => { const g = grid(36, 16), cx = 18, hy = 8; g.ell(cx, hy + 3, 15, 2.8, '#c98f2c'); g.ell(cx, hy + 2, 14.6, 2.2, '#f2c14e'); g.ell(cx, hy - 1, 8, 5, '#f2c14e'); g.ell(cx - 2, hy - 3, 4, 2, '#ffe08a'); g.rect(cx - 8, hy + 1, 17, 1, '#d5463a'); return g.out().cv(); };
 // 小地鼠（提議）

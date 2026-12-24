@@ -36,8 +36,8 @@ function reset(){
 const icon = c => { const o = A.mkCv(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; };
 function loots(){ const r = D.row; r.textContent = ''; const add = (c, n, t) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = t; s.setAttribute('aria-label', n + t); s.append(icon(c), b); r.append(s); };
   tkt(); if (kind !== 'run') { r.hidden = true; return; } const K = run ? run.k : tkK; r.hidden = false; if (K !== 2) add(SP.coin, '金幣 ', fmt(loot.gold)); if (!K) add(SP.shard, '碎片 ', loot.sh); add(SP.potion, '血量藥水 ', potTot(H())); const s = document.createElement('span'); s.className = 'sp'; r.append(s); const d = document.createElement('span'); d.textContent = KD[K].n + (run ? '・' + (K === 1 ? `第 ${dgUp(run.w, run.z) + 1} 階` : DUN_N[run.d]) : ''); r.append(d); }
-// 右上「副本票 2」：用掉、多一張時跳一下；頭目的血條出來時收起來
-function tkt(j){ const b = D.tk; b.hidden = kind !== 'run' || D.boss.style.display === 'block'; if (b.hidden) return; b.textContent = ''; b.append(icon(SP.ticket)); const s = document.createElement('span'); s.textContent = '副本票 '; const n = document.createElement('b'); n.textContent = dtkN(tkK); b.append(s, n); if (j) { n.className = 'dtj'; SFX('chest_drop', { v:.4 }); } }
+// 右上「副本入場券 2」：用掉、多一張時跳一下；頭目的血條出來時收起來
+function tkt(j){ const b = D.tk; b.hidden = kind !== 'run' || D.boss.style.display === 'block'; if (b.hidden) return; b.textContent = ''; b.append(icon(SP.ticket)); const s = document.createElement('span'); s.textContent = '副本入場券 '; const n = document.createElement('b'); n.textContent = dtkN(tkK); b.append(s, n); if (j) { n.className = 'dtj'; SFX('chest_drop', { v:.4 }); } }
 const say = t => { D.say.textContent = t; };   // 這裡蓋掉外面的 say：洞裡的話都寫在下面那格，他說的用 bub
 function btn(L, cols){ const o = D.btns; o.textContent = ''; o.className = 'dbtns' + (cols ? ' c' + cols : ''); return L.map(b => { const e = document.createElement('button'); e.type = 'button'; e.className = 'dbtn ' + (b.c || ''); e.textContent = b.t; e.disabled = !!b.off;
   if (b.s) { const s = document.createElement('small'); s.textContent = b.s; e.append(s); } if (b.sw) { const w = document.createElement('span'); w.className = 'swl'; b.sw.forEach(i => { const k = document.createElement('i'); k.style.background = ICOL[i].c; w.append(k); }); e.append(w); } o.append(e); return e; }); }
@@ -97,8 +97,8 @@ function breakGround(){ holeOpen = true; crack = 0; for (let i = 0; i < 6; i++) 
 // ================= 洞口：選難度、走進洞；從打到一半的那一關接著打 =================
 async function sRun(again){ const d0 = dun(), h = H(); tkK = d0.run ? d0.run.k || 0 : d0.gk || 0; const K = tkK; reset(); holeOpen = true;
   if (!d0.run) { hero.x = 176; agent.x = 156; cam.x = 190; cam.y = 30; look(190, 34); if (again) await sRest(again);
-    if (!dtkN(K) && !(d0.gsp && dtkSp(K))) { if (!dtkSp(K)) { await choose('今天的副本票用完了。', [{ t:'回村子', c:'au' }]); return sBye(); }   // 平常不會走到這裡（沒票排不進來）
-      if (await choose('副本票用完了。要用 1 張特殊票券嗎？', [{ t:'用 1 張', s:`還有 ${d0.sp} 張`, c:'au' }, { t:'先不要' }], 2)) return sBye(); d0.gsp = 1; }
+    if (!dtkN(K) && !(d0.gsp && dtkSp(K))) { if (!dtkSp(K)) { await choose('今天的副本入場券用完了。', [{ t:'回村子', c:'au' }]); return sBye(); }   // 平常不會走到這裡（沒票排不進來）
+      if (await choose('副本入場券用完了。要用 1 張特殊票券嗎？', [{ t:'用 1 張', s:`還有 ${d0.sp} 張`, c:'au' }, { t:'先不要' }], 2)) return sBye(); d0.gsp = 1; }
     let i = 0; if (K === 1) { bub(hero, '我準備好了。', 1e9); await choose(`${dunGet(1)}。`, [{ t:'下去', s:'用 1 張票', c:'au' }]); }
     else { bub(hero, '我準備好了。這次走哪一種？', 1e9); const best = K ? d0.mb ?? -1 : d0.best, sub = K ? DUN_NUM.mat.n.map(n => `強怪素材各 ${n} 個`) : ['第一次先來這', '打得比較辛苦', '很容易被打退'];
       i = await choose(K ? '要他挑戰哪一種？越難，拿到的素材越多。' : '要他挑戰哪一種？方塊是頭目會掉的套裝顏色。', DUN_N.map((n, k) => ({ t:n, s:k > best + 1 ? `先打贏${DUN_N[k - 1]}` : sub[k], sw:K ? null : DUN_COL[k].map((p, c) => [p, c]).filter(q => q[0] > 0).map(q => Math.min(q[1], DUN_CMAX)).filter((c, j, L) => L.indexOf(c) === j), off:k > best + 1, c:k ? '' : 'au' })), 3); }
@@ -123,9 +123,9 @@ async function sBye(){ clearBub(); dun().go = null; dun().gsp = 0; D.fade.style.
 async function after(K, txt, home){ const h = H(); let note = '';
   for (;;) { const fit = dunFit(h, Math.min(1, h.hp + DUN_NUM.rest)), n = dtkN(K), sp = dtkSp(K), ad = dtkAdOk(K), H1 = { t:home, c:'' };
     let j = 1, use = 0; if (!fit) { clearBub(); bub(hero, h.sta < DUN_NUM.needSta ? '今天先到這裡，我有點累了。' : '今天先到這裡，傷要先養好。', 1e9, 0, K ? 26 : 54); await choose(txt, [{ ...H1, c:'au' }]); }
-    else if (n || sp) { use = !n; j = await choose(txt, [{ t:n ? '再打一次' : '用特殊票券再打一次', s:n ? `副本票還有 ${n} 張` : `還有 ${dun().sp} 張，每個副本一天最多用 ${DUN_NUM.spMax} 張`, c:'au' }, H1], 2); }
+    else if (n || sp) { use = !n; j = await choose(txt, [{ t:n ? '再打一次' : '用特殊票券再打一次', s:n ? `副本入場券還有 ${n} 張` : `還有 ${dun().sp} 張，每個副本一天最多用 ${DUN_NUM.spMax} 張`, c:'au' }, H1], 2); }
     else if (ad) { j = await choose(txt + note, [{ t:dtkAdT(K).split('\n')[0], s:dtkAdT(K).split('\n')[1], c:'au' }, H1]); if (!j) { const ok = await dtkAd(K); note = '這次沒有拿到。'; if (!ok) continue; tkt(1); await wait(600); /* 看完直接接著打，不用再按 */ } }
-    else await choose(`${txt}今天的副本票用完了，${dtkWhen()}。`, [{ ...H1, c:'au' }]);
+    else await choose(`${txt}今天的副本入場券用完了，${dtkWhen()}。`, [{ ...H1, c:'au' }]);
     if (j) return 0; const b = hero.hp; clearBub(); D.fade.style.opacity = 1; dunAgain(K, use); await wait(500); follow(null); await sRun(Math.max(1, Math.round(h.hp * hero.max) - b)); return 1; } }
 async function sFlee(auto){ clearBub(); btn([{ t:'他往上爬…', off:1 }]); D.boss.style.display = 'none'; tkt(); say(auto ? '血太少，他自己決定先出來。' : '你叫他先回來。'); bub(hero, auto ? '不行了……我先上去！' : '好，先回去！', 1500); sync(); const got = { ...loot }; dunFled(); await wait(900); hero.atk = null; D.fade.style.opacity = 1; await wait(450); follow(null); hero.x = 176; hero.y = 0; hero.jy = 0; mobs = []; boss = null; cam.x = 180; cam.y = 14; look(180, 14); hero.armed = 0; agent.x = 146; agent.dir = 1; hero.dir = -1; clearBub(); D.fade.style.opacity = 0; await wait(300);
   hero.emo = ['累', T + 1e9]; await choose(`${auto ? '他撐不住，先出來了。' : '他先出來了。'}沒受重傷，但下週要休息。${got.gold || got.sh ? `撿到的金幣${got.sh ? '和碎片' : ''}都帶出來了。` : ''}${dunBags().length ? '前面贏的套裝，回村子再打開。' : ''}`, [{ t:'回去休息', s:'下下週可以再下洞', c:'au' }]); close(); dunHome(0); }
