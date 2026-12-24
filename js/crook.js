@@ -98,7 +98,9 @@ const OPN = {
 // ================= 這週輪到誰 =================
 const okH = h => !(h.bedDays > 0) && !h.hw && !(h.visit > 0) && !(h.goneDays > 0) && !(h.privDays > 0) && !famGrief(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'gone', 'visit', 'private'].includes(h.act) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k)) && h.wedMsg == null;
 const rainOk = () => S.weather !== 'snow';   // 冬天下雪：那三段等不下雪的月份
-function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h)) return null; const k = ckOf(h);
+// 今晚已經有別的安排：怪物潮那週（§D6-5）、去酒館、請客、洗碗、套圈圈（§I2-10）、出發打魔王前一晚去故事館坐（§村-3）→ 這週先不演，下週再說
+const ckLater = h => typeof defWeek === 'function' && defWeek() || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
+function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; const k = ckOf(h);
   if (S.ugPr && !S.underworld) S.ugPr = null;   // 已經跟他們斷了往來
   if (S.ugPr && S.ugPr.w <= dk() && !S.ugPr.off) return 'u1';
   const b = h.hb; if (b && !b.end) { if (b.s === 1) return 'h1'; if (b.s === 2 && dk() >= b.rw && (h.act === 'rest' || dk() >= b.rw + 2)) return 'h2'; if (b.s === 3 && b.hurt) return 'h3'; if (b.s === 0) return 'h0'; }
@@ -118,7 +120,7 @@ function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ |
 CKB.due = () => { try { return due(H()); } catch (e) { return null; } };
 // 早上才演的那幾段（阿柯、太早到、摺棉被）：他那天晚一點出門；修橋的早上也是（map.js huntWake）
 let MW = { w:-1, v:0 };
-CKB.wake = h => { if (offline || h !== H()) return 0; if ((CKB.work(h) || h.sweep === dk()) && okH(h)) return 10; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()); if (MW.w !== t) { const d = CKB.due(); MW = { w:t, v:d && OPN[d].m ? 9.5 : 0 }; } return MW.v; };
+CKB.wake = h => { if (offline || h !== H() || typeof defWeek === 'function' && defWeek()) return 0; if ((CKB.work(h) || h.sweep === dk()) && okH(h)) return 10; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()); if (MW.w !== t) { const d = CKB.due(); MW = { w:t, v:d && OPN[d].m ? 9.5 : 0 }; } return MW.v; };
 CKB.fight = h => !!(h && h.qr && h.qr.s != null);   // 跟伴侶吵架到和好之間：不約會、不送便當、不送行、不問生日禮物
 CKB.eve = () => { if (offline || hourOf() < 12 || S.agOut || heroMap(H()) !== 'vil') return false; const O = OPN[CKB.due()]; return !!O && O.h[1] > 18 && hourOf() < O.h[1]; };   // 今天下午到晚上輪到一段：晚上的「？」先不問（bubq.js）
 // ================= 每週（只算你在的時候） =================
@@ -156,6 +158,7 @@ function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function') retur
   if (S.ckDrop) { delete S.ckDrop; if (CKB.ban(h)) { CKB.dropJobs(S); S.qKey = S.queue.map(x => x.id).join(','); } }
   if (S.ckW !== dk()) { const one = S.ckW != null && dk() - S.ckW === 1 && !S.ckOff; S.ckOff = 0; S.ckW = dk(); if (S.ckWx && S.ckWx[0] !== dk()) { if (S.weather === 'rain' && S.ckWx[2] === S.day) S.weather = S.ckWx[1]; S.ckWx = null; } if (h.sweep && !h.swD && h.sweep < dk()) h.sweep = dk();   // 那週他不在、受傷、你離線：延到這週
     if (one) ckWeek(h); save(); }
+  if (typeof cpyHold === 'function' && cpyHold()) return;   // §I2-11「今天先到這裡」停著：什麼都先不開
   if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(), O = OPN[id]; WAITG = !!O && inHr(O) && !O.br && hourOf() >= 17.5; if (WAITG && CKB.wait(h) && WAITH.w !== dk()) WAITH = { w:dk(), h:hourOf() }; if (!O || !inHr(O)) return; if (O.br && !CKB.atBr() && !(H().ck && H().ck.wt >= 4)) return; if (typeof BUB !== 'undefined' && BUB.cur) { CKB.hold = performance.now() + 1500; return; }   // 他正在說話，這句說完再來（排在後面的話先等，map.js）
   if (O.rain) rainOn();   // 他說「下雨了」的時候地圖真的在下；下週天氣照舊
   hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : ['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0, no:O.w ? '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); }); }
@@ -177,8 +180,9 @@ CKB.sofa = h => !!(h && h.qr && h.partner && npc(h.partner) && npc(h.partner).al
 PIP_DRAW.cksofa = function(h, now){ PIP_DRAW.office(h, now, { k:'office', bare:1 }); const A = CKART; ctx.drawImage(A.sofa(), 26, 26); ctx.drawImage(A.pillow(), 29, 27); clwNoBack(() => { ctx.save(); ctx.beginPath(); ctx.rect(28, 14, 22, 26); ctx.clip(); drawSprite(ctx, h, 39, 45, false, now, { moving:false, noEmo:true, expr:'sleep' }); ctx.restore(); }); ctx.drawImage(A.quilt(), 38, 32); if (Math.floor(now / 1600) % 2) emoAt('想睡', 40, 20, now); };
 { const i0 = insideEmo; insideEmo = function(h){ return V.inside === 'office' && CKB.sofa(h) ? '想睡' : i0.apply(this, arguments); }; }
 // ================= 村口的小溪和石橋（一直都在那裡，中間缺一段；修好以後就是通的） =================　§惡-7-1
+const ckLaterD = () => typeof defWeek === 'function' && defWeek();   // 怪物潮那週先守村，橋和廣場下週再去
 const okA = ['hunt', 'idle', 'home', 'rest', 'train'];
-CKB.brOn = h => !!h && h === H() && !offline && CKB.work(h) && okH(h) && okA.includes(h.act) && !h.mission && !h.campOut && !h.leg && hourOf() >= 7 && hourOf() < 10;
+CKB.brOn = h => !!h && h === H() && !offline && !ckLaterD() && CKB.work(h) && okH(h) && okA.includes(h.act) && !h.mission && !h.campOut && !h.leg && hourOf() >= 7 && hourOf() < 10;
 CKB.atBr = () => { const h = H(); return CKB.brOn(h) && V.x != null && !V.inside && !V.st && Math.abs(V.x - CK_BRX) < 1 && Math.abs(V.y - CK_BRY) < 1; };
 let BR = { t0:0, dx:0, k:0 };
 // 9 秒一趟：在石堆旁邊抱起一顆 → 走到橋邊 → 放下 → 走回來
@@ -199,7 +203,7 @@ CKB.brFront = now => { const h = H(); if (!CKB.atBr() || !BR.k || heroHidden(h))
 { const l0 = legTxt; legTxt = function(h){ if (h === H() && CKB.brOn(h)) return CKB.atBr() ? '在村口的橋邊搬石頭' : '走去村口的小橋'; return l0.apply(this, arguments); }; }
 // ================= 檯面下的案子出包：公會叫他掃一週廣場 =================　§惡-3
 //   h.sweep＝那一週（ui.js resolveUg 定的）；早上 7～10 點在廣場掃地，掃完才出門
-CKB.swOn = h => !!h && h === H() && !offline && h.sweep === dk() && okH(h) && okA.includes(h.act) && !h.mission && !h.campOut && !h.leg && !CKB.brOn(h) && hourOf() >= 7 && hourOf() < 10;
+CKB.swOn = h => !!h && h === H() && !offline && !ckLaterD() && h.sweep === dk() && okH(h) && okA.includes(h.act) && !h.mission && !h.campOut && !h.leg && !CKB.brOn(h) && hourOf() >= 7 && hourOf() < 10;
 CKB.atSw = () => CKB.swOn(H()) && V.x != null && !V.inside && !V.st && !V.pk && Math.abs(V.x - VD.stage) < 1;
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); return CKB.swOn(h) && !(g && (g[0] === 'office' && !g[1] || g[0] === 'arena' && !g[1])) ? ['stage', 0] : g; }; }   // 有事要跟你談的時候先去找你
 { const d0 = CKB.brDx, p0 = CKB.brPose, f0 = CKB.brFront; let S0 = 0, X = 0, P = null, SL = 0;
