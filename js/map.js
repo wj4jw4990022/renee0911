@@ -211,7 +211,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   // v19.3：走階梯：一階一階往上／往下，走完換到那一層
   if (V.st) { const q = V.st; q.p += dt * V_SPD / Math.max(20, Math.hypot(q.x1 - q.x0, VOFF[q.to] - VOFF[q.from])); V.mv = true; V.left = q.x1 < q.x0; V.inside = null;
     if (q.p >= 1) { V.t = q.to; V.x = q.x1; V.y = V_WALK; V.st = null; } return; }
-  V.gk = goal ? goal[0] : ''; if (llStay() || typeof cpyStill === 'function' && cpyStill() /* §I2-10 轉過來跟你說話 */ || typeof ydHold === 'function' && ydHold() /* §錢-5：先從塔上下來、從溫泉起來 */) { V.mv = false; return; }   // §I7-12：停下來跟村民聊
+  V.gk = goal ? goal[0] : ''; if (llStay() || typeof cpyStill === 'function' && cpyStill() /* §I2-11 轉過來跟你說話 */ || typeof ydHold === 'function' && ydHold() /* §錢-5：先從塔上下來、從溫泉起來 */) { V.mv = false; return; }   // §I7-12：停下來跟村民聊
   if (goal) { tx = VD[goal[0]]; V.wander = null; }
   else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0)), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), Math.max(a0, tl.length ? Math.min(...tl.map(b => b.x)) - 20 : a0) + 20, a1 - 20); } tx = V.wander; }
   if (V.x == null) { V.x = tx; if (goal) V.t = VT[goal[0]] || 0; }

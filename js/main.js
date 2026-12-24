@@ -79,7 +79,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); E.day = dk(); E.at = hr + .15; }
-const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-10「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -116,7 +116,7 @@ async function pushSub(){ try { const r = await navigator.serviceWorker.ready; r
 async function pushSync(away){
   if (!pref.push || !pushOK()) return; const sub = await pushSub(); if (!sub) return;
   const h = S && S.hero, alive = h && !['dead', 'retired', 'left'].includes(h.act);
-  const body = JSON.stringify({ sub:sub.toJSON(), name:h ? h.name : '勇者', ok:typeof cpyFine === 'function' && cpyFine() ? 1 : 0 /* §I2-10 他真的沒事，才報平安 */, tz:-new Date().getTimezoneOffset(), daily:pref.daily ?? '20:00',
+  const body = JSON.stringify({ sub:sub.toJSON(), name:h ? h.name : '勇者', ok:typeof cpyFine === 'function' && cpyFine() ? 1 : 0 /* §I2-11 他真的沒事，才報平安 */, tz:-new Date().getTimezoneOffset(), daily:pref.daily ?? '20:00',
     capAt:away && alive && !S.paused ? Date.now() + OFF_MAX_DAYS * OFF_MIN_PER_DAY * 60000 : null });
   try { await fetch(PUSH_URL + '/sub', { method:'POST', body, keepalive:true, headers:{ 'Content-Type':'text/plain' } }); } catch (e) {} }
 async function pushEnable(){
@@ -321,7 +321,7 @@ function slowMul(){
     if (typeof armHold === 'function' && armHold(h)) return .05;   // §I2-10：比腕力分出勝負，甩完手、吃完燉肉再往下走
     if (gateSign(h)) return .05;   // §F3-守：等「委託完成！」看板收掉再去打守門
     if (turnStay()) return .05;   // §F4-序：有人在村口迎接，他站著聽
-    if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-10：傍晚他站著等你點「？」，晚餐不會被站掉
+    if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-11：傍晚他站著等你點「？」，晚餐不會被站掉
     if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
     if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
