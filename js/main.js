@@ -25,7 +25,7 @@ function fixHero(h){
   h.st = Object.assign({ self:0, forced:0, dgr:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 }, h.st || {});
 }
 function migrate(o){
-  try { crookMig(o); } catch (e) { console.error(e); }   // §惡-7 舊存檔的惡行、入獄、改過接到新故事（ui.js）
+  try { crookMig(o); } catch (e) { console.error(e); }   // §惡-7-4 舊存檔的惡行、入獄、改過接到新故事（ui.js）
   if (o.q && o.q.key === 'lzOT') o.q = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !q || q.key !== 'lzOT');   // §I2-3g：加班那題拿掉了，舊存檔剛好停在那題就安靜收掉
   [o.hero, ...(o.wall || [])].forEach(x => x && Array.isArray(x.log) && x.log.forEach(e => { if (e && typeof e.t === 'string') e.t = e.t.replace('舊傷突然復發，舊傷復發', '舊傷突然復發'); }));   // v23.14：舊存檔裡講兩次的那句
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉

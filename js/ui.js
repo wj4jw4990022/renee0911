@@ -106,7 +106,7 @@ function chipsOf(h){
   if (h.bedDays > 0) c.push(['o', '受傷']);
   h.perks.filter(p => PERKS[p].bad).forEach(p => c.push(['o', PERKS[p].n + (p === 'lame' && h.aid ? `（${['', '拐杖', '義足'][h.aid]}）` : '')]));
   if (h.wallet < 10) c.push(['o', '沒錢了']);
-  if (typeof CKB !== 'undefined' && CKB.banTxt(h)) c.push(['o', CKB.banTxt(h)]);   // §惡-1
+  if (typeof CKB !== 'undefined' && CKB.banTxt(h)) c.push(['o', CKB.banTxt(h)]);   // §惡-7-1
   c.push(['', `${TRAITS[h.trait].n}・${TRAITS[h.trait2].n}`]);
   return c;
 }
@@ -587,7 +587,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
 }
 // 大事件：整頁劇情
 const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
-// ================= 惡名、走歪、檯面下的案子、稽查、抽身＋名聲的好處 =================　§H5 §惡-1 §惡-3 §惡-5 §惡-7
+// ================= 惡名、走歪、檯面下的案子、稽查、抽身＋名聲的好處 =================　§H5 §惡-3 §惡-5 §惡-7
 // 口碑＝雇主風評（你怎麼對待勇者）；惡名＝事務所對外做了多少不光彩的事，20 以下不顯示
 // 勇者走歪（「歪掉的徽章」）在 crook.js；這裡每月只算惡名、檯面下的案子、名聲的感受（方絢 12/24：原本的犯罪、入獄整套拿掉）
 function infamyAdd(v, why, accomp){
@@ -619,7 +619,7 @@ function viceTick(){
     if (hx(h, 'X') < .35 || dw(h, 'tranquility')) adj('stress', .7 * st);
   }
 }
-// §惡-7 舊存檔：原本的惡行、入獄、改過、前科、成癮，接到新故事的哪一段（main.js migrate 讀檔時叫一次）
+// §惡-7-4 舊存檔：原本的惡行、入獄、改過、前科、成癮，接到新故事的哪一段（main.js migrate 讀檔時叫一次）
 const CK_WORD = t => t.replace(/入獄服刑 (\d+) 個月/, '公會停權').replace(/出獄，回到村子/, '停權結束').replace(/^犯下：.*$/, '做了對不起別人的事').replace(/在衝突中失手殺了人/, '跟人起了很大的衝突').replace(/在神殿戒掉魔藥/, '在神殿休養').replace(/^浪子回頭$/, '重新開始').replace('在茵祭司陪伴下戒掉魔藥', '在神殿休養').replace(/包庇了?.*(罪行|通緝).*/, '替勇者把事情瞞下來').replace(/.*(銷毀|燒掉).*帳本.*/, '跟稽查官說帳本還沒整理好').replace(/讓(.+?)(替事務所)?頂罪.*/, '請$1出來替事務所說明').replace(/完成「.*(除掉|暗殺).*」/, '完成一件不能說的案子').replace(/地下委託：/g, '檯面下：').replace(/入獄/g, '停權').replace(/出獄/g, '停權結束').replace(/接了一件沒有人會說出口的委託/, '接了一件不能說的案子').replace(/對經紀人說出真話，想改過/, '對經紀人說出真話').replace(/改過失敗，又回到老路/, '又把話藏在心裡').replace(/做了一些見不得人的事/, '做了一些對不起別人的事');
 function crookMig(o){ if (o.ckMig) return; o.ckMig = 1; const h = o.hero, Q = [o.q, ...(o.qq || [])].filter(Boolean), has = k => Q.some(q => q.key === k), bad = q => q && ['vCrime', 'vWanted'].includes(q.key);
   if (h) { const v = h.vice || 0, c = ['debt', 'family', 'betray', 'burn'].includes(h.cause) ? h.cause : h.wallet < 40 ? 'debt' : h.trust < 30 ? 'betray' : 'burn'; let s = 0, x = {};

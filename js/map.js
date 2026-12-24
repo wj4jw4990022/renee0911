@@ -76,7 +76,7 @@ function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEa
 const pondCx = b => b.x + b.w - 22;   // 池水的中心：靠這格右邊
 { const cx = pondCx(VSLOTS.find(b => b.k === 'pond')); VD.pond = cx - 14;   // 池塘前面的路上（告白、求婚、約會在這裡演；池塘中心在 VD.pond + 14）
   Object.defineProperty(VD, 'bank', { value:cx - 29, enumerable:false }); Object.defineProperty(VT, 'bank', { value:VT.pond || 0, enumerable:false }); }   // §A3-9 池塘左邊的草地：釣魚、看星星在這裡
-const CK_BRX = VD.gate - 104, CK_BRY = 160; Object.defineProperty(VD, 'ckbr', { value:CK_BRX, enumerable:false }); Object.defineProperty(VT, 'ckbr', { value:0, enumerable:false });   // §惡-1 村口小橋的左岸（路下面的草地）
+const CK_BRX = VD.gate - 104, CK_BRY = 160; Object.defineProperty(VD, 'ckbr', { value:CK_BRX, enumerable:false }); Object.defineProperty(VT, 'ckbr', { value:0, enumerable:false });   // §惡-7-1 村口小橋的左岸（路下面的草地）
 const V_BANK = V_BASE - 1;   // 草地上腳踩的高度（goal 的第三格：到了那裡再從路上走上去）
 
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================　§A2-1 §A3
@@ -106,7 +106,7 @@ const vilPos = new Map();
 let vilHits = [];
 // 原本的判斷（照模擬座標）；外面包一層：勇者要出村子時，畫面上先讓他走到村口
 // §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
-const huntWake = h => h && h.noBf === dk() ? 0 : Math.max(7, typeof CKB !== 'undefined' && CKB.wake ? CKB.wake(h) : 0);   // §惡-1：早上要修橋、有事要演的那天晚一點出門
+const huntWake = h => h && h.noBf === dk() ? 0 : Math.max(7, typeof CKB !== 'undefined' && CKB.wake ? CKB.wake(h) : 0);   // §惡-7-1：早上要修橋、有事要演的那天晚一點出門
 function heroMapRaw(h){
   if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
@@ -141,7 +141,7 @@ function vilGoal(h){
   if (gjOn(h)) return ['smith', 0];   // v22.24：他自己做裝備、強化，走去鐵匠鋪拿
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
-  if (typeof CKB !== 'undefined' && CKB.brOn && CKB.brOn(h)) return ['ckbr', 0, CK_BRY];   // §惡-1 停權時早上去村口修橋
+  if (typeof CKB !== 'undefined' && CKB.brOn && CKB.brOn(h)) return ['ckbr', 0, CK_BRY];   // §惡-7-1 停權時早上去村口修橋
   if (h.act === 'slack') return ['home', 1];
   if (h.act === 'home') return ['home', hr >= 20 || gateHm(h) && hr < 17.5 ? 1 : 0];   // 打贏守門提早回來：進屋休息，傍晚再去慶功
   if (h.act === 'drink') return ['tavern', hr >= 19 ? 1 : 0];
@@ -223,7 +223,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   if (turnStay()) { V.mv = false; V.left = false; return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
   if (V.exiting && bqStay(dt0)) { V.mv = false; return; }   // §I2-7：早上有事想問你，站著等你點
-  if (V.pk || V.st || Math.abs(V.y - V_WALK) < .5) V.gr = 0; else if (V.y < V_DOOR - 1 || V.y > V_WALK + 6 /* §惡-1 橋邊在路的下面 */) V.gr = 1;
+  if (V.pk || V.st || Math.abs(V.y - V_WALK) < .5) V.gr = 0; else if (V.y < V_DOOR - 1 || V.y > V_WALK + 6 /* §惡-7-1 橋邊在路的下面 */) V.gr = 1;
   const down = V.gr && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = down ? 0 : sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
   V.mv = far > (goal && goal[2] && onT ? .01 : 1.5) /* 要走上草地、進後院的：左右要走到剛好，才往上走 */; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
@@ -390,7 +390,7 @@ function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? 
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
-function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h); if (typeof CKB !== 'undefined' && CKB.brDx) { const d = CKB.brDx(h, now); if (d != null) return d; }   /* §惡-1 在橋邊來回搬石頭 */
+function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h); if (typeof CKB !== 'undefined' && CKB.brDx) { const d = CKB.brDx(h, now); if (d != null) return d; }   /* §惡-7-1 在橋邊來回搬石頭 */
   const on = lzWalkK(z) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && Math.abs(V.x - VD.stage) < 4;
   if (!on) { if (LZ_W) { if (V.x != null && !V.inside && !V.st) V.x += LZ_W.dx; LZ_W = null; } return 0; }   // 散完：從他走到的地方接著走，不跳回中間
   if (!LZ_W) LZ_W = { t0:now, dx:0 };
@@ -699,7 +699,7 @@ function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil
   pR2(x - 2, y - 3, 5, 7, '#3f2631'); pR2(x - 1, y - 2, 3, 5, '#fadc6e'); pR2(x - 1, y - 4, 3, 1, '#8b9bb4'); }
 // 釣魚：池塘（12/16 搬到廣場右後方，池水 pondBack 跟房子一起畫在人後面；釣竿浮標 pondDraw 畫在人前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 // v19.42（定案草圖 02-01 村莊三層第四版）：瀑布（山丘流下來、穿過台地、落進大街前面的池塘）、公會門口的委託板、診所右邊往大街的階梯式草坡、大街上的柵欄小樹乾草、最前面一排圓樹叢
-function vilExtras(now){ if (typeof CKB !== 'undefined' && CKB.brBack) CKB.brBack(now); }   // §惡-1 村口路邊的小溪和石橋（crook.js）
+function vilExtras(now){ if (typeof CKB !== 'undefined' && CKB.brBack) CKB.brBack(now); }   // §惡-7-1 村口路邊的小溪和石橋（crook.js）
 function vilHedge(now){}   // v19.49：大街前面的圓樹叢拿掉（開發者 02:51）
 // 12/16：池塘搬到廣場右後方（路後面的草地上，跟房子同一排、畫在人後面），外框兩格粗、水面會閃、兩邊蘆葦會晃；小窗（agwalk.js）也用這個畫
 function pondBack(g, cx, gy, now){ const cy = gy - 6, sw = Math.round(Math.sin(now / 700)), gl = Math.floor(now / 900) % 3;
@@ -1641,7 +1641,7 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
   if (r() < .12 && h.cls !== 'thief' && !(h.look && h.look.me)) { for (let x = 5; x <= 10; x++) G[7][x] = KEN_COL['#']; G[8][5] = G[8][10] = '#78c8e6'; }
   if ((h.perks && h.perks.includes('scar')) || h.scar) { G[5][10] = G[6][10] = G[7][11] = '#aa4646'; }
   { const ry = h.cls === 'mage' ? 13 : 12; if (famRing(h) && G[ry][12]) G[ry][12] = '#f2c14e'; }   // 法師袖子長，手在下面一格
-  { const pn = typeof CKB !== 'undefined' && h.ck ? CKB.pin(h) : 0, P = { straight:[[9, 11, '#ffe07a'], [10, 11, '#f2b52e'], [9, 12, '#f2b52e'], [10, 12, '#c8862a']], tilt:[[10, 11, '#ffe07a'], [9, 12, '#f2b52e'], [10, 12, '#c8862a'], [11, 11, '#f2b52e']], dull:[[10, 11, '#a89a6a'], [9, 12, '#8a7c50'], [10, 12, '#6e6240']] }[pn]; if (P) P.forEach(([x, y, c]) => { if (G[y][x] && G[y][x] !== KEN_COL['#']) G[y][x] = c; }); }   // §惡-1 胸口的勇者徽章：蒙灰又歪／擦亮別正／故意別歪一點點
+  { const pn = typeof CKB !== 'undefined' && h.ck ? CKB.pin(h) : 0, P = { straight:[[9, 11, '#ffe07a'], [10, 11, '#f2b52e'], [9, 12, '#f2b52e'], [10, 12, '#c8862a']], tilt:[[10, 11, '#ffe07a'], [9, 12, '#f2b52e'], [10, 12, '#c8862a'], [11, 11, '#f2b52e']], dull:[[10, 11, '#a89a6a'], [9, 12, '#8a7c50'], [10, 12, '#6e6240']] }[pn]; if (P) P.forEach(([x, y, c]) => { if (G[y][x] && G[y][x] !== KEN_COL['#']) G[y][x] = c; }); }   // §惡-7-1 胸口的勇者徽章：蒙灰又歪／擦亮別正／故意別歪一點點
   if (typeof alMe === 'function' && alMe(h)) alGrid(G, h, hc, cl);   // §H1-3 經紀人的眼睛、衣服、配件、頭髮亮光
   return G;
 }

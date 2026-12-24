@@ -578,7 +578,7 @@ function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
 function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
-  if (typeof CKB !== 'undefined') CKB.hurt(kind);   // §惡-6 硬撐：說開以後，再受傷他自己來說
+  if (typeof CKB !== 'undefined') CKB.hurt(kind);   // §惡-7-3 硬撐：說開以後，再受傷他自己來說
   h.lastHurt = S.day; h.hurtWk = dk(); h.lastHurtK = kind; /* v23.06：記最近一次是輕傷還是重傷（擡不擡擔架看這個） */ adj('mood', (kind === 'light' ? -6 : -15) * loseMood(h)); adj('stress', kind === 'light' ? 4 : 12);
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
@@ -1021,7 +1021,7 @@ const QH = {
     else if (i === 1) { adj('trust', -8); say('……對不起'); }
     else if (i === 2) { h.st.forced += 20; adj('mood', -10); adj('stress', 8); say('……好，我盡量'); } },
   mateKid(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive || n.id !== h.partner) return; h.kidTalk = n.id;
-    if (i === 0 || i < 0) { adj('trust', i === 0 ? 4 : 0); affAdd(n.id, -10); say(i === 0 ? '謝謝你懂我' : '……'); if (n.aff < 40 && !(h.qr && h.qr.s != null) /* §惡-4 吵架睡沙發那幾天不會分開 */ && chance(.3)) { ev('bad', '分開', `${h.name}和${n.name}因為想法不同分開了`); logLife(`和${n.name}分開`); h.partner = null; h.married = 0; adj('mood', -25); } }
+    if (i === 0 || i < 0) { adj('trust', i === 0 ? 4 : 0); affAdd(n.id, -10); say(i === 0 ? '謝謝你懂我' : '……'); if (n.aff < 40 && !(h.qr && h.qr.s != null) /* §惡-7-2 吵架睡沙發那幾天不會分開 */ && chance(.3)) { ev('bad', '分開', `${h.name}和${n.name}因為想法不同分開了`); logLife(`和${n.name}分開`); h.partner = null; h.married = 0; adj('mood', -25); } }
     else if (i === 1) { if (heeds()) { h.kidWish = 'want'; adj('mood', 5); say('……好吧，也許是時候了'); logLife('決定要孩子'); } else { adj('trust', -6); say('這是我的人生，讓我自己決定'); } }
     else { if (chance(.5)) { h.kidWish = 'want'; ev('good', '共識', `${h.name}和${n.name}談了一整晚，決定要孩子`); } else { ev('warn', '共識', `${h.name}和${n.name}決定維持兩個人的生活`); affAdd(n.id, -3); } } },
   kidnap(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
@@ -1304,7 +1304,7 @@ function prepComp(h, it){
 function compAfter(o, ok, di){ { const h0 = H(); h0.streak = ok ? (h0.streak || 0) + 1 : 0; whyMis(ok, 15);   /* §B5-3-1 */ if (!ok && hasT(h0, 'hot')) adj('mood', -8); if (!ok && hasT(h0, 'proud') && (o.boss || o.boss2 || o.ag === 'exam')) adj('stress', 8); }   // v19.0：熱血連勝、輸了心情掉很多；好勝大場面輸了壓力大
   const h = H(), n = o.comp && npc(o.comp); if (!n || !n.alive) return;
   if (ok) {
-    affAdd(n.id, 5 + di * 3); remember('fought', { n:n.name }); if (typeof CKB !== 'undefined') CKB.won(n);   // §惡-1 歪掉的徽章第 3 段要「跟同伴打贏過」
+    affAdd(n.id, 5 + di * 3); remember('fought', { n:n.name }); if (typeof CKB !== 'undefined') CKB.won(n);   // §惡-7-1 歪掉的徽章第 3 段要「跟同伴打贏過」
     if (n.role === 'reporter') addFame(5 + di * 5);
     if (di >= 1 && chance(.1 * di)) { n.sick = dk() + ri(2, 4); news('warn', `${n.name}在「${o.n}」受了點傷，要休養幾週`, true); }
     else if (chance(.5)) ev('good', '並肩作戰', `${h.name}和${n.name}一起完成了「${o.n}」`);
@@ -1343,7 +1343,7 @@ const qOld = it => !it.until && !it.zg && it.kind !== 'rest' && it.kind !== 'gat
 const qRank = (h, it) => qUrg(it) ? [-1, it.until || 0] : it.pin ? [0, -it.pin] : it.kind === 'dun' ? [1, 2] /* §F3-洞：第一件森林委託後面、其他的前面 */ : it.zg ? [1, 1] /* §K0-3 v23.09（第三階段重跑：排了好幾個月都沒去）：帶你接的第一件森林委託沒有期限，排在你按「排到最前面」的、他很累時的休息後面，其他的前面；舊存檔卡著的也算 */ : it.kind === 'rest' && it.after ? ((t => t && t !== it ? qRank(h, t) : [1, 0])(S.queue.find(x => x.id === it.after))) /* 談好「做完放一週假」的，緊接在那件後面 */ : it.kind === 'rest' && it.wk != null ? (it.wk <= dk() ? [-.5, 0] : [9, it.wk]) /* v22.88：到了你指定的那週最先休 */ : it.kind === 'rest' ? [qTired(h) ? 1 : it.by === 'hero' ? 4 : 3, 0]   /* v22.53（弓手試跑、開發者 12/17 第 6 件甲）：你排的休息照你排的順序，不會被他自己接的委託擠到後面 */ : it.until && it.until - S.day <= Q_URG ? [2, it.until] : qOld(it) ? [2, S.day + Q_URG] : [3, 0];
 function qSort(){ if (!S.queue || !S.queue.length) return; const h = H(); S.queue.forEach(it => { if (it.qs == null) { it.qs = S.qSeq = (S.qSeq || 0) + 1; it.qw = dk(); } if (it.qw == null) it.qw = dk(); });   /* qw＝第幾週排進來的；舊存檔沒有的從現在算 */   // qs＝接案先後
   if (!h || S.queue.length < 2) return; S.queue.sort((a, b) => { const A = qRank(h, a), B = qRank(h, b); return A[0] - B[0] || A[1] - B[1] || a.qs - b.qs; }); }
-const qCan = (it, hr) => !(typeof CKB !== 'undefined' && CKB.noJob(it)) /* §惡-1 公會停權：公會的案子不做 */ && !(it.cap && typeof cnGigOk === 'function' && !cnGigOk(hr)) && !(it.kind === 'rest' && it.wk != null && it.wk > dk()) /* v22.88：指定週的休假，還沒到那週先做別的 */ && !(it.kind === 'gate' && (H().hp < .7 || H().sta < 40 || H().bedDays > 0)) /* v22.44：打守門要血量七成、體力 40 以上（跟他自己上一樣），不夠先做下一件 */ && !(it.kind === 'dun' && !dunCan(it)) && !(typeof g5Wait === 'function' && g5Wait(it)) /* §F3-守（方絢 12/22）：草原守門第一次挑戰，排進去的那週不去、下週才去（grass5.js） */ && !(it.until && S.day > it.until) && !(it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) && (hr == null || qFits(it, hr));
+const qCan = (it, hr) => !(typeof CKB !== 'undefined' && CKB.noJob(it)) /* §惡-7-1 公會停權：公會的案子不做 */ && !(it.cap && typeof cnGigOk === 'function' && !cnGigOk(hr)) && !(it.kind === 'rest' && it.wk != null && it.wk > dk()) /* v22.88：指定週的休假，還沒到那週先做別的 */ && !(it.kind === 'gate' && (H().hp < .7 || H().sta < 40 || H().bedDays > 0)) /* v22.44：打守門要血量七成、體力 40 以上（跟他自己上一樣），不夠先做下一件 */ && !(it.kind === 'dun' && !dunCan(it)) && !(typeof g5Wait === 'function' && g5Wait(it)) /* §F3-守（方絢 12/22）：草原守門第一次挑戰，排進去的那週不去、下週才去（grass5.js） */ && !(it.until && S.day > it.until) && !(it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) && (hr == null || qFits(it, hr));
 const qShort = n => String(n || '').replace(/^[^：]*：/, '');
 function qWhy(h, it){ const sk = it.qSkip; delete it.qSkip; if (offline || it.pin || it.zg || it.kind === 'dun' || it.kind === 'rest' || H() !== h) return;
   const older = S.queue.filter(x => x.kind !== 'rest' && !x.pin && x.qs < it.qs).sort((a, b) => a.qs - b.qs)[0]; if (!older) return;

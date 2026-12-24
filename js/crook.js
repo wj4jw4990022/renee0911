@@ -1,4 +1,4 @@
-// §惡-1 §惡-4 §惡-5 §惡-7 §B5　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §惡-3 §惡-7 §I4-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · crook.js：「歪掉的徽章」（走歪但不犯罪，14 段）、吵架睡沙發、受傷硬撐（方絢 12/24 看過事件順序表「照做，三項一起放進來」「照這份做」）
 //   場景 crookroom.js、整頁怎麼播 crookplay.js、話 crook_lines.js；修橋的小橋和他搬石頭畫在 map.js vilExtras
 //   h.ck＝{ s:看完第幾段（1～9，8 之後 r＝慢慢變好看了幾小段）, wt:看完上一段過了幾週, c:原因, ch:{ 段:選了第幾個 }, ban:停權還剩幾週, ban0:本來幾週, br:橋補到幾成, m:同伴, end:'ok'｜'A'｜'B', pin:徽章怎麼戴 0 正 1 歪 }
@@ -168,7 +168,7 @@ CKB.sofa = h => !!(h && h.qr && h.partner && npc(h.partner) && npc(h.partner).al
 { const c0 = pipCap; pipCap = function(h, c){ return c && c.k === 'cksofa' ? `${h.name}睡在事務所的沙發上` : c0.apply(this, arguments); }; }
 PIP_DRAW.cksofa = function(h, now){ PIP_DRAW.office(h, now, { k:'office', bare:1 }); const A = CKART; ctx.drawImage(A.sofa(), 26, 26); ctx.drawImage(A.pillow(), 29, 27); clwNoBack(() => { ctx.save(); ctx.beginPath(); ctx.rect(28, 14, 22, 26); ctx.clip(); drawSprite(ctx, h, 39, 45, false, now, { moving:false, noEmo:true, expr:'sleep' }); ctx.restore(); }); ctx.drawImage(A.quilt(), 38, 32); if (Math.floor(now / 1600) % 2) emoAt('想睡', 40, 20, now); };
 { const i0 = insideEmo; insideEmo = function(h){ return V.inside === 'office' && CKB.sofa(h) ? '想睡' : i0.apply(this, arguments); }; }
-// ================= 村口的小溪和石橋（一直都在那裡，中間缺一段；修好以後就是通的） =================　§惡-1
+// ================= 村口的小溪和石橋（一直都在那裡，中間缺一段；修好以後就是通的） =================　§惡-7-1
 const okA = ['hunt', 'idle', 'home', 'rest', 'train'];
 CKB.brOn = h => !!h && h === H() && !offline && CKB.work(h) && okH(h) && okA.includes(h.act) && !h.mission && !h.campOut && !h.leg && hourOf() >= 7 && hourOf() < 10;
 CKB.atBr = () => { const h = H(); return CKB.brOn(h) && V.x != null && !V.inside && !V.st && Math.abs(V.x - CK_BRX) < 1 && Math.abs(V.y - CK_BRY) < 1; };
