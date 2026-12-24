@@ -205,12 +205,15 @@ function stTick(){ if (!S) return; const h = H(); if (!h || ['dead', 'retired', 
 }
 const stHas = (k, ch) => { const h = H(), y = o => !!(o && o.story && o.story.k === k && o.story.ch === ch); return y(h.mission) || y(h.offMis && h.offMis.o) || (S.offers || []).some(y) || (S.queue || []).some(y) || (S.wantQ || []).some(x => y(x.o)); };   // 這章的委託還在不在
 function stOffer(k, ch){ const D = STORY[k], c = D.ch[ch], o = bzOffer(k, 1, c.z, c.c, 1.1, 1.3, `${D.n}・第 ${ch + 1} 章：${c.n}`, { story:{ k, ch }, until:S.day + 9999 }); S.offers.push(o); return o; }
-// 這題有哪些選項：最後一章的最後一題，看前面累積的走向
-function stIdx(s, c, si){ const n = i => (s.ans || []).concat(s.cur || []).filter(a => a === i).length; return [0, 1, 2].filter(i => !(si && c.last && !c.final) || i === 1 || n(i) >= 2); }
+// 這題有哪些選項：三個都看得到。最後一章的最後一題，前面同一類選過兩次以上才能選，不能選的變灰寫原因（方絢 12/24；原本不能選的整個不見，只剩一顆按鈕）
+const stIdx = () => [0, 1, 2], ST_LOCK = '前面查到的還不夠';
+function stLock(s, c, si){ const no = {}, all = (s.ans || []).concat(s.cur || []); if (!(si && c.last && !c.final)) return no;
+  [0, 2].forEach(i => { if (all.filter(a => a === i).length < 2 && !(i === 2 && c === STORY.mer.ch[3] && (s.cur || [])[0] === 2) /* 商隊：剛剛在車上做了記號，就一定能追蹤 */) no[i] = ST_LOCK; }); return no; }
+// 不能選的：查到的不夠＋他個性不肯的；中間那個一定留一條路
+function stNo(h, k, s, c, si){ const no = stLock(s, c, si); if (!stTalk(k, s.ch)) stIdx().forEach(i => { const r = !no[i] && stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= 3) delete no[1]; return no; }
 // 現場停下來傳訊息問你（每章 1 次，最後一章 2 次）
 function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? c.q2 : c.q, h = H(); if (!Q) return; if (typeof stvHas === 'function' && stvHas(k, s.ch)) { stvNest(k); return; }   // §故-2-3-演
-  const idx = stIdx(s, c, si);
-  const no = {}; if (!stTalk(k, s.ch)) idx.forEach(i => { const r = stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= idx.length) delete no[1];
+  const idx = stIdx(), no = stNo(h, k, s, c, si);
   ask('story', stTxt(Q.t), idx.map(i => Q.o[i]), { k, ch:s.ch, si, idx, no, st:`${D.n}・第 ${s.ch + 1} 章` }, 1); }
 // 個性強的勇者會拒絕他討厭的選項（故-4-3）
 const stTalk = (k, ch) => k === 'guild' && ch >= 3;   // §故-2-3-演公：那兩章是在回答他的話，勇者不擋、也不會受傷
@@ -241,8 +244,7 @@ function stAfter(h, o, win){ const st = o.story; if (!st) return; const k = st.k
   if (!win) { s.on = 0; s.cur = []; s.next = S.day + 1; stQq(); ev('warn', '故事', `「${STORY[k].n}」這章沒有完成，下個月${STORY[k].who}會再找你`); return; }
   // 離線或沒來得及問：他照個性自己決定
   const need = c.last ? 2 : 1; s.cur = s.cur || []; if (s.cur.length < need && typeof stvHas === 'function' && stvHas(k, s.ch)) { s.dq = 1; s.off = offline ? 1 : 0; return; }   // §故-2-3-演：還沒問到（離線、打太快），等你在的時候演給你看、讓你選
-  while (s.cur.length < need) { const j = s.cur.length, all = s.ans.concat(s.cur), n = x => all.filter(v => v === x).length;
-    const av = j === 1 && c.last && !c.final ? [0, 1, 2].filter(x => x === 1 || n(x) >= 2) : [0, 1, 2]; s.cur.push(stAuto(h, av, {})); }
+  while (s.cur.length < need) s.cur.push(stAuto(h, stIdx(), stLock(s, c, s.cur.length)));
   stDone(k, true); }
 const stWt = (k, ch) => STORY[k].ch[ch] ? Math.ceil(STORY[k].ch[ch].wait * ((S.office.intel || 0) >= 4 ? .5 : 1)) : 0;   // 下一章要等幾個月
 function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch], cur = s.cur || [];
@@ -267,9 +269,11 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   if (c.final && e === 1 && !b) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }
 // 打到一半停下來（每 1.5 秒看一次）：一般章打到一半問 1 次；最後一章三分之一、三分之二各問 1 次
-setInterval(() => { try { if (!S || offline) return; stS('noble'); stS('guild');   /* 舊存檔的問題框先換成「！」 */ stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
+setInterval(() => { try { if (!S || offline) return; stS('noble'); stS('guild');   /* 舊存檔的問題框先換成「！」 */ stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv) return; if (o.lv.done) { if (stHold(h)) stvNest(o.story.k); return; }   // 打完了還沒問到：他停在現場，現在就演（方絢 12/24）
   const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.w ? wqFrac(h) : o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
   if (n === 0 && f >= (c.last ? .34 : .5)) stAsk(k, 0); else if (c.last && n === 1 && f >= .67) stAsk(k, 1); } catch (e) { console.error(e); } }, 1500);
+// §故-2-3-演 打完了、現場那段還沒問：他停在現場，問完委託才算完成（方絢 12/24；原本先走回村子才演他在現場問你）。你出門、等到晚上 11 點、換週或離線還沒演到，就先收工，回村子再補問（stAfter 的 dq）
+const stHold = h => { const o = h && h.mission; if (offline || S.agOut /* 你出門談案子：不讓他站一整天 */ || !o || !o.story || !o.lv || !o.lv.done || !o.win || h.act !== 'mission' || hourOf() >= 23 || !stvOn(o)) return false; const s = stS(o.story.k); return s.ch === o.story.ch && ((s.cur || []).length < stvNeed(o.story.k, s.ch) || STP.on === 'nest'); };
 const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story) || typeof stvPause === 'function' && stvPause(h);   // 問的時候他停在原地等你回
 
 // ---------- 案件簿（故-3-3 甲：上面證物格、下面各章一行） ----------

@@ -399,6 +399,7 @@ function dayStart(){
   if (offline && h.mission && h.mission.lv && h.mission.lv.done && skPet(h.mission)) h.mission.lv.dlvDone = 1;   // §F4-找：剛找到牛、還沒開始走就離線，也直接算送到
   if (offline && h.act === 'mission') wqOff(h);   // §演-7：正帶著人（牛、羊），剩下的路直接算完
   if (offline && (h.dlv || h.dlv2) && typeof dlvOff === 'function') dlvOff(h);   // v22.05：離線補算前，帶路那段直接算完
+  if (offline && h.act === 'mission' && h.mission && h.mission.story && h.mission.lv && h.mission.lv.done) { resolveMission(); if (H() !== h || ['dead', 'retired', 'left'].includes(h.act)) return; }   // §故-2-3-演：打完停在現場等著問你時就離線：這件算做完，回來再補問
   if (h.act === 'mission' && offline && isFight(h.mission)) offMisHold(h);   // v21.32（開發者 12/11「離線＝勇者自己種田」，清單 118）：要打的委託先放下（進度留著），他回家照平常過日子，你回來再接著打
   if (!offline && offMisBack(h)) return;   // v21.92：接回來的這一週從頭算，不先扣一週（原本剩 1 週的救援、採集會當場結案，人還沒出門）
   if (!offline && h.act === 'mission' && typeof gateBub === 'function') gateBub(h);   // v22.69（試跑 v22.68，開發者 12/19「錢以外的都修」）：守門出來滿一個月的泡泡，他出任務中也問（原本排程一直有委託，他一直沒空、泡泡一直沒冒）
@@ -493,13 +494,14 @@ let PARKN = null;
 // 出門打守門那天家裡來信要他回去：守門排回排程，回來再去（合成一版 12/22）
 function gateKeep(h){ const z = h.gateGo; h.gateGo = null; S.gateCh = null; if (h.target && h.target.gate) { h.target = null; h.fighting = false; } if (!offline && gateOn(z) && S.queue.length < Q_MAX) gateQAdd(z, 'hero', false); }
 function parkPin(o){ o.agreed = 1; o.pin = S.qPin = (S.qPin || 0) + 1; if (o.until) o.until = Math.max(o.until, S.day + 3); S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件釘在排程最前面、期限往後延
-function misPark(h){ const o = h.mission; if (!o) return; if (wqPark(h)) return;   /* §演-7 */ if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay;
+function misPark(h){ const o = h.mission; if (!o) return; if (wqPark(h)) return;   /* §演-7 */ if (o.story && o.lv && o.lv.done) { resolveMission(); return; }   /* §故-2-3-演：打完在現場等著問你，急事要走：算做完，回村子再補問 */ if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay;
   if (h.offMis) parkPin(o);
   else h.offMis = { o, days:h.actDays || 1, at:dk() };
   h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; PARKN = o.n; queueMicrotask(parkSay); }
 function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}${H().act === 'bed' ? '養好' : '回來'}再接著做`); }   // 緊接在「連夜趕回老家」那句後面
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
+  if (m.o.story && m.o.lv && m.o.lv.done) { delete h.offMis; h.mission = m.o; h.act = 'mission'; resolveMission(); return false; }   // §故-2-3-演：早就打完的故事委託（舊存檔）不再出門，直接結算、回村子補問
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   const h = H(); h.restStreak = 0; h.gateHome = null;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
@@ -815,7 +817,7 @@ function socialTick(){
   const lover = !h.partner && !famNoLove(h) && h.age >= 20 && alive.find(n => dateable(n) && n.aff >= (dw(h, 'romance') ? 50 : 60));
   if (lover && !S.cf) opts.push('love', 'love', 'love');
   const pa = h.partner && npc(h.partner);
-  if (pa && pa.alive && !h.married && !h.wedGo && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
+  if (pa && pa.alive && !h.married && !h.wedGo && !h.wedOn && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
   if (pa && pa.alive && h.married && h.kidWish === 'no' && !h.child && h.kidTalk !== h.partner /* 跟這一位談過一次就不再問 */ && S.day - h.married > 15) opts.push('kid');
   if (!famFar(h) || famGone(famOf(h).dad) || famHold(h) || famQuiet(h)) ;   /* §B7 爸媽住村子裡，不會寫信來；§I2-5b 家裡來信出事那段時間也不會又叫他回去 */ else if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents');
   if (!h.partner && !famNoLove(h) && h.age >= 22 && (dw(h, 'romance') || dw(h, 'family') || h.kidWish === 'want' || h.age >= 27)) opts.push('meetcute', 'meetcute');
@@ -2523,7 +2525,7 @@ function chatter(){
 function saveTarget(h){
   // v21.21（錢-2 ⑧）：存大錢金額調高、不只存錢型的人會想買房子
   if (h.goal === 'etf' && !h.house) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };   // v21.99（開發者 12/15）：買房 5,000 → 8,000 起，比馬（5,000）貴
-  if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
+  if (h.partner && !h.married && !h.wedOn && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
   if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1800 + h.lv * 50 };
   if (!h.house && h.lv >= 10 && h.goal !== 'seiko' && (h.married || dw(h, 'family') || dw(h, 'saving'))) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };
   if (h.goal === 'etf') return { k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)) };
@@ -2572,7 +2574,7 @@ function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
   if (tgt && h.wallet >= tgt.t) {   // §F5-婚 v23.13（方絢 12/23）：在一起滿 3 個月才求婚；錢先不扣，等他在村子、沒受傷、你也在，才真的去（下面 wedTick）
-    if (tgt.k !== 'wedding') { reachTarget(tgt); return; } if (wedOld(h) && !h.wedGo) h.wedGo = { id:h.partner, fund:1 }; }
+    if (tgt.k !== 'wedding') { reachTarget(tgt); return; } if (wedOld(h) && !h.wedGo && !h.wedOn) h.wedGo = { id:h.partner, fund:1 }; }
   if (tgt && tgt.k === 'house' && h.wallet > tgt.t * .5) clue('什麼都捨不得買，偷偷把錢存起來');
   // 跛腳：自己買輔具
   if (!(h.act === 'bed' || h.bedDays > 0) && aidBuy(h)) return;   // §A2-5-1 庚（方絢 12/23「修」）：還躺著下不了床就先不買；養好下床那天才買、才說（下面 dayStart）
@@ -2626,7 +2628,7 @@ function reachTarget(t){
   if (t.k === 'house') {
     h.wallet -= t.t; h.house = 1; adj('mood', 20); adj('stress', -15); whyDrop('home'); whyAdd('home', 35); addFame(3);
     ev('good', '買房', `${h.name}終於買下了自己的房子`); logLife('買下自己的房子'); clue('一口氣付了房子頭期款');
-{ const l = famNoLove(h) ? '老闆！我有自己的房子了！' : '老闆！我有自己的房子了！接下來……可以考慮結婚了', q = (S.lfeQ || []).find(x => x.k === 'house');   // §F6-演：排了買房那段，這句在演出裡講
+{ const l = famNoLove(h) || h.married || h.wedOn ? '老闆！我有自己的房子了！' : '老闆！我有自己的房子了！接下來……可以考慮結婚了', q = (S.lfeQ || []).find(x => x.k === 'house');   // §F6-演：排了買房那段，這句在演出裡講
       if (!offline) { if (q) { q.say = flVoice(l); flSayLater('house', l); } else say(l); } }
   } else if (t.k === 'wedding') {
     const n = npc(h.partner); if (!n || !n.alive) return;
@@ -2642,20 +2644,31 @@ function reachTarget(t){
   }
 }
 // §F5-婚 v23.13（方絢 12/23 選「在一起滿 3 個月才結婚」；細跑 12/22：剛告白就結婚、他受傷時整段不見）
-//   順序：他說要去求婚 → 求婚 → 教堂 → 訊息列寫「結婚了」→ 當晚喝喜酒。要等他在村子、沒受傷、你也在場；等不到就往後延，不會演一半、也不會不見。離線時不結
-const WED_M = 3, wedOld = h => S.day - (h.together ?? -99) >= WED_M;
-function wedding(n){ const h = H(); h.wedGo = { id:n.id }; }   // 已經說好了（你出 500、他自己付、你撮合），等大家都在才辦
+//   順序：他說要去求婚 → 求婚，演完寫「○○答應了，兩人開始準備婚禮」→ 隔兩週（方絢 12/24）→ 教堂 → 訊息列寫「結婚了」→ 當晚喝喜酒。求婚和教堂都要等他在村子、沒受傷、你也在場；等不到就往後延，不會演一半、也不會不見。離線時不結
+//   h.wedGo＝要去求婚；h.wedOn＝對方答應了、正在準備婚禮 { id, w 對方不在了要還他的錢, wk 第幾週可以結（0＝求婚還沒演完） }
+const WED_M = 3, WED_W = 2, wedOld = h => S.day - (h.together ?? -99) >= WED_M;
+function wedding(n){ const h = H(); if (h.wedOn || h.married) return; h.wedGo = { id:n.id }; }   // 已經說好了（你出 500、他自己付、你撮合），等大家都在才辦
 let WED_T = 0;
 function wedTick(){ if (!S || offline) return; const h = H(), g = h && h.wedGo; if (!h) return;
   if (h.wedMsg != null && !(LFE && ['propose', 'wed'].includes(LFE.k)) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k))) { const n = npc(h.wedMsg); delete h.wedMsg; if (n) wedMsg(n); }
-  if (!g) return; const n = npc(g.id); if (!n || !n.alive || h.partner !== g.id || h.married) { if (g.w && !h.married) { h.wallet += g.w; if (typeof wlAdd === 'function') wlAdd(h, 'big', g.w, '婚禮基金'); ev('warn', '婚禮', `婚禮沒辦成，${fmt(g.w)} 金的婚禮基金還給${h.name}`); } delete h.wedGo; WED_T = 0; return; }   // 還沒求婚對方就走了：錢還他
+  if (h.wedOn) return wedOnTick(h);
+  if (!g) return; const n = npc(g.id); if (wedOff(h, g, n)) { delete h.wedGo; WED_T = 0; return; }
   if (WED_T && performance.now() - WED_T < 4200 / Math.min(S.speed || 1, 3)) return;   // 那句話先讓你看完
-  const T = WED_T, hr = hourOf(); WED_T = 0; if (hr < 7 || hr >= 21 || !lfeCanShow(h) || !lfeRun() || !lfeMe() || isAsleep() || bagFxOn() || h.bedDays > 0 || h.hw || famGrief(h) || lfeDue()) return;   // 話說完他剛好出門了：等下次大家都在，從那句話重來
-  if (T) { delete h.wedGo; wedDo(n); return; }
+  const T = WED_T, hr = hourOf(); WED_T = 0; if (!wedCan(h, hr)) return;   // 話說完他剛好出門了：等下次大家都在，從那句話重來
+  if (T) { delete h.wedGo; wedAsk(n, g.w); return; }
   if (g.fund) { const t = saveTarget(h); if (!t || t.k !== 'wedding' || h.wallet < t.t) { delete h.wedGo; return; } reachTarget(t); } else { WED_T = performance.now(); say(g.said ? `婚禮基金存好了！我要跟${n.name}求婚！` : `我準備好了！我要跟${n.name}求婚！`); } }
 setInterval(() => { try { wedTick(); } catch (e) { console.error(e); } }, 500);
-function wedDo(n){ const h = H(); h.married = S.day + 1; adj('mood', 30); whyDrop('reject'); whyAdd('love', 30, 'wed'); addFame(5); wishHook('married');
-  lfeAdd('propose', { id:n.id, yes:1 }); lfeAdd('wed', { id:n.id }); h.wedMsg = n.id; save(); }
+const wedCan = (h, hr) => hr >= 7 && hr < 21 && lfeCanShow(h) && lfeRun() && lfeMe() && !isAsleep() && !bagFxOn() && !(h.bedDays > 0) && !h.hw && !famGrief(h) && !lfeDue();   // 大家都在、畫面空著
+// 對方過世、分手了：辦不成，存的錢還他
+function wedOff(h, g, n){ if (n && n.alive && h.partner === g.id && !h.married) return false;
+  if (g.w && !h.married) { h.wallet += g.w; if (typeof wlAdd === 'function') wlAdd(h, 'big', g.w, '婚禮基金'); ev('warn', '婚禮', `婚禮沒辦成，${fmt(g.w)} 金的婚禮基金還給${h.name}`); } else if (g.wk != null && !h.married) ev('warn', '婚禮', `${h.name}的婚禮沒辦成`); return true; }
+function wedAsk(n, w){ const h = H(); h.wedOn = { id:n.id, w:w || 0, wk:0 }; whyDrop('reject'); lfeAdd('propose', { id:n.id, yes:1 }); save(); }   // 對方會答應：去池塘邊求婚
+function wedOnTick(h){ const g = h.wedOn, n = npc(g.id); if (wedOff(h, g, n)) { delete h.wedOn; save(); return; }
+  if (!g.wk) { if (LFE && LFE.k === 'propose' || (S.lfeQ || []).some(x => x.k === 'propose')) return;   // 求婚演完（跳過也算）才寫、才開始算兩週
+    g.wk = dk() + WED_W; ev('good', '求婚', `${n.name}答應了，兩人開始準備婚禮`); logLife(`向${n.name}求婚，對方答應了`); save(); return; }
+  if (dk() < g.wk || !wedCan(h, hourOf())) return; delete h.wedOn; wedDo(n); }
+function wedDo(n){ const h = H(); h.married = S.day + 1; adj('mood', 30); whyAdd('love', 30, 'wed'); addFame(5); wishHook('married');
+  lfeAdd('wed', { id:n.id }); h.wedMsg = n.id; save(); }
 function wedMsg(n){ const h = H();   // 教堂那段演完（跳過也算）才寫
   ev('good', '婚禮', `${h.name}和${n.name}結婚了，全村都來喝喜酒`); logLife(`和${n.name}結婚`);
   if (h.kidWish === 'maybe' && chance(.4)) { h.kidWish = 'want'; ev('good', '改變', `結婚後，${h.name}開始想要一個孩子`); logLife('婚後想要孩子'); }
@@ -3211,7 +3224,7 @@ function misPg(h){ const o = h.mission; if (!o) return '';
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
   if (o.lv && o.lv.done && !o.lv.w && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
   return pg; }
-function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o), pg = misPg(h);
+function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o), pg = stHold(h) ? '有事要問你' : misPg(h);
   return [typeof withPerson === 'function' && withPerson(o) ? '做到完' : k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }   // v22.05：有人跟著的任務沒有時間限制、也不中途回家
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
   if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmShow(o)}）`;
