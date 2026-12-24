@@ -252,7 +252,7 @@ function ev10After(h, o, win){
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）
 const tourHome = h => (heroMapRaw(h) === 'vil' || cbAt(h) && !h.capBed) /* 在村子裡或分部裡；在更遠的地方打怪、住據點不算 */ && !busyAway(h) && !h.leg;
-const tourBusy = () => S.q || S.paused || document.hidden || S.needPick || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || AB_ON || defLive() || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv');
+const tourBusy = () => S.q || S.paused || document.hidden || S.needPick || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || AB_ON || defLive() || LFE || DR || CBS || ROADV || TS || typeof TRIP !== 'undefined' && !!TRIP /* 他坐車回來演完再說 */ || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv');
 function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.delayed) return;
   if (T.y !== curY()) { if (!tourBusy()) runTour(1); return; }   // 舊存檔拖過年的：直接比完
   if (S.agOut) { T.due = null; T.aw = 0; return; }
@@ -266,7 +266,7 @@ function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.dela
   T.delayed = 0; T.due = null; T.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
 setInterval(() => { try { if (!S || offline || OFFP || performance.now() < 8000 || !lifeOk(H())) return;
   if (S.tourMs && !S.tourRep && !document.querySelector('#mission.on, #pop.on')) { S.msgs.push(...S.tourMs); S.tourMs = null; if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80); renderFeed(true); save(); }   // 年底自己比完的：結果看完才寫進訊息列
-  if (S.tourRep && !S.agOut) { if (tourBusy() || MTURN) return; const r = S.tourRep; S.tourRep = null; if (r.my && r.my.length) tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); save(); return; }
+  if (S.tourRep && !S.agOut) { if (tourBusy() || MTURN) return; const r = S.tourRep; S.tourRep = null; if (r.nw) news('good', r.nw); if (r.my && r.my.length) tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); save(); return; }
   tourLate(); } catch (e) { console.error(e); } }, 700);
 // ================= 每天 =================
 function ev10Tick(){ if (!S || !H()) return;

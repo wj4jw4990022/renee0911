@@ -275,7 +275,7 @@ const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放�
   pray:['去神殿走走', '想去神殿祈禱一下'], horse:['去看看我的馬', '該幫牠刷毛了'], kids:['廣場的小孩找我玩', '答應小孩要陪他們玩'], guild:['去公會看看有什麼消息', '找公會的人聊聊'], stars:['今晚天氣好，想看星星', '晚上去池塘邊躺一下'], arm:['今天去酒館比腕力！', '上次輸了，今天要贏回來'] };   // v18.33
 // 現在是不是收工後的空檔（人在村子裡、22:30 前）
 function lzFree(h){ const hr = hourOf();
-  if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || h.jailed || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
+  if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || typeof cnAway === 'function' && cnAway(h) /* 去王都比賽了 */ || h.jailed || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
   if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== dk();   // v18.7：夜間任務的白天也自己找事做
   if (hr >= 22.5 || hr < 12) return false;
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
@@ -2435,6 +2435,8 @@ function tourFin(pl){ while (pl.done < 3) tourCalc(pl);
   pl.place = pl.my.filter(x => x.win).length; pl.hurt = null; pl.my.forEach(x => { if (x.hurt && (!pl.hurt || !x.win)) pl.hurt = x.hurt; });
   const c = pl.rnd[0]; pl.champ = { n:c.n, ag:c.ag || '', ai:c.ai ?? null, me:!!c.me }; }
 function tourStart(st){ const h = H(), hr = hourOf();
+  if (!offline && h.mission && h.mission.rescue) { S.tour = { ...S.tour, wait:0, waitMe:1, delayed:1, due:null, aw:1, back:1 }; ev('warn', '武鬥大會', `${h.name}先去救人，大會等他回來才開打`); save(); return; }   // 舊存檔或「晚點再回答」撞在一起：不當場算完，走 events10.js tourLate 重排
+  if (!offline && hr < 15 && h.mission && h.act === 'mission') { misPark(h); parkSay(); if (!h.mission) setAct('rest'); }   // 手上有每天回村的委託：先放著去比，比完下一週接著做（原本一答完就當場算完）
   if (offline || hr >= 15 || busyAway(h) || h.act === 'mission') { runTour(st); return; }   // 來不及演就照舊直接算
   S.tourShow = { day:dk(), pl:tourPlan(st), said:0, start:Math.max(10, Math.ceil(hr + .5)) };
   if (h.act === 'hunt') goHome();
@@ -2443,10 +2445,10 @@ const tR = k => S.tourShow.start + k * 2.5;   // 第 k 場開始的時間，每�
 function tourRound(){ const T = S.tourShow; if (!T || T.day !== dk() || T.cap) return -1;   /* §A2-5-2：在王都大競技場比，不在村子裡演（capnew.js） */ const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
 function tourTick(hr){ const T = S.tourShow; if (!T) return;
   if (T.day !== dk() || offline) { tourApply(T.pl); return; } if (T.cap === 1) return;   // 一場一場演：capnew.js
-  while (T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
+  while (T.cap !== 2 && T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
   if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
-    if (mm && !S.agOut) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[k]}要對上${mm.ag ? mm.ag + '的' : ''}${mm.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k }, 1); } }
+    if (mm && !S.agOut && T.cap !== 2) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[k]}要對上${mm.ag ? mm.ag + '的' : ''}${mm.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k }, 1); } }
   if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (hr >= T.start + 7) { tourApply(T.pl); save(); renderAll(); } }
 function tourTxt(){ const T = S.tourShow, k = tourRound(), hr = hourOf(), mm = T.pl.my[k];
@@ -2589,20 +2591,23 @@ const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){
   if (pl.rnd) tourFin(pl);   // v19.19：一場一場算的，收尾時補完沒打的場次
-  const h = H(), y = curY(), place = pl.place, hurt = pl.hurt, champ = pl.champ, log = pl.log; S.tour = null; S.tourShow = null;
+  const h = H(), y = curY(), place = pl.place, hurt = pl.hurt, champ = pl.champ, log = pl.log; S.tour = null;
+  const c2 = !!S.tourShow && S.tourShow.cap === 2, solo = !offline && c2, went = solo && !!S.tourShow.at, ms0 = solo ? new Set(S.msgs) : null, bn = solo ? BUB.q.length : 0; S.tourShow = null;   // solo：你出門時他自己去比，結果先收著，你回來看重播（方絢 12/24「可以」）
   if (hurt) { if (h.mission) misPark(h); /* §名-2：手上的委託先放著，好了再接著做 */ injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); parkSay(); }
-  const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
+  let g2 = 0; const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
     if (S.tourBet) { S.gold += S.tourBet * 4; finEv(S.tourBet * 4, '武鬥大會押注'); ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
-    ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline) say(L('tChamp')); }
-  else { if (place === 2) { const g = 200 + rkx() * 120; S.gold += g; finEv(g, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
+    ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline && !solo) say(L('tChamp')); }
+  else { if (place === 2) { const g = 200 + rkx() * 120; g2 = g; S.gold += g; finEv(g, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
     ev(place >= 2 ? 'good' : 'warn', '武鬥大會', `${h.name}${['首輪就被淘汰', '止步四強', '拿下亞軍'][place]}，名聲 +${fame}。冠軍是${champ.ag ? champ.ag + '的' : ''}${champ.n}`); }
   S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
-  news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
-  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame };
+  const nw = `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`, rep = { y, log, place, champ, fame, ...(c2 ? { my:pl.my.map(x => ({ r:x.r, n:x.n, ag:x.ag || '', win:x.win })), gold:place === 3 ? TOUR_G : Math.round(g2) } : {}) };
+  if (!solo) news('good', nw); else { rep.nw = nw; BUB.q.length = Math.min(BUB.q.length, bn); }   // solo：看完重播才上週報、他也不先喊出來
+  if (solo) { S.tourMs = (S.tourMs || []).concat(S.msgs.filter(m => !ms0.has(m))); S.msgs = S.msgs.filter(m => ms0.has(m)); S.tourRep = rep; if (went && typeof trTourBack === 'function') trTourBack(h); return; }
+  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = rep;
 }
 
 // ---- v17.11：長路的畫法 ----　§A2 §A2-6

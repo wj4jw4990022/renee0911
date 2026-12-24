@@ -316,7 +316,7 @@ function g5After(h){ const G = g5(), hr = hourOf(); if (offline || (S.gen || 1) 
 // 今晚輪到他演一段（傳聞、比腕力、想吃的、打亮武器）：傍晚的「要不要一起」「今天的小事」先不冒泡泡，免得每次都被擠掉
 function g5Hold(){ try { const h = H(), hr = hourOf(); if (hr >= 15 && hr < 22 && tvNight(h)) return true; /* §I2-10：今晚要請客、洗碗、套圈圈、去酒館比賽 */ if (!g5G1() || !g5Kid() || hr < 15 || hr >= 21 || h.act === 'mission' && heroMapRaw(h) !== 'vil') return false; return g5On() && g5RumorDue() || g5UpDue(h) || g5ArmDue(h) || g5DishDue(h); } catch (e) { return false; } }
 { const j0 = lzJoinAsk; lzJoinAsk = function(){ if (g5Hold()) return; return j0.apply(this, arguments); };
-  const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
+  const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { if (data && data.id === 'diceY') return; /* 套圈圈要演一段：那晚有別的就不問 */ bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
 
 // 輪到演的那晚，他打完怪就回村，不在外面紮營
 { const c0 = campWant; campWant = function(h){ if (h === H() && g5Hold()) return false; return c0.apply(this, arguments); }; }

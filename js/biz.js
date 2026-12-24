@@ -12,6 +12,7 @@ const BIZ = {
   noble:{ n:'貴族王室', at:'王都（搭驛站去）', go:1, t:[1, 1.5, 3], cost:[200, 600], fare:60, img:'chief', rv:'金獅事務所', gives:'指名・王室・跨國・魔王城調查', a0:0 },
   under:{ n:'地下勢力', at:'晚上，酒館後面', go:0, t:[.5, .5, 2], cost:[100, 300], fare:0, img:'tavern', rv:null, gives:'臥底・運貨（惡名會漲）', a0:0 },
 };
+const bizWho = k => /[人民]$/.test(BIZ[k].n) ? BIZ[k].n : BIZ[k].n + '的人';   // 「據點的人」「村民」本來就是人，不再多加「的人」
 const BIZ_ACT = { talk:'談案子', wine:'應酬', help:'免費幫忙' }, TIER_N = ['一般', '內部', '機密'], TIER_C = ['k', 'b', 'y'];
 const FAM_N = ['生疏', '熟面孔', '熟悉', '老交情'], FAM_C = ['k', 'b', 'g', 'y'], FAM_B = [0, 3, 6, 10];
 const ASK = { r:['報酬', '報酬 +三成'], s:['安全', '受傷的醫藥費客戶出'], f:['名聲', '做完多拿名聲'], d:['期限', '期限多一半'] };
@@ -51,7 +52,7 @@ function bizGo(k, a, g){ const h = H(); if (S.dun && S.dun.go === dk()) { toast(
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
   BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
-  if (S.agOut.host) { S.gStay = { until:dk(), k, rich:['noble', 'mer'].includes(k) ? 1 : 0 }; sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
+  if (S.agOut.host) { S.gStay = { until:dk(), k, rich:['noble', 'mer'].includes(k) ? 1 : 0 }; sys(`你請${bizWho(k)}來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
   addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${bzAt(S.agOut.back)} 回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && !(typeof OW_ON !== 'undefined' && OW_ON) /* §H9-1a：他正要來找你，等一下會說「老闆出門了」 */ && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
   closeMission(); renderAll(); }

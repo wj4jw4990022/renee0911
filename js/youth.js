@@ -50,7 +50,7 @@ function ringShow(h){ const win = chance(RING.hit) ? 1 : 0, wm = h.ring.w, X0 = 
       if (win) { if (p > TE + 200 && p < TE + 2200) g5Say(x, Y - 30, '套中了！'); else if (p > TE + 2600) g5Say(x, Y - 30, wm ? '這顆給你！' : '留一顆給老闆！'); }
       else if (p > TE + 200 && p < TE + 1400) g5Say(x, Y - 30, '啊……差一點！'); else if (p >= TE + 1400 && p < TE + 3000) g5Say(X0 + 56, Y - 30, '這顆送你，再來玩。'); else if (p >= TE + 3000) g5Say(x, Y - 30, '哇，謝謝！'); } }); }
 function ringTick(h, hr){ const C = RING, O = h.ring; if (h.bedDays > 0) { O.wk = dk(); return; }   // 躺在診所：等他好了那天再去
-  if (heroMapRaw(h) !== 'vil') { O.wk = dk(); return; }   // 還在外面：回村那天再去
+  if (dk() < O.wk) return; if ((dk() > O.wk || hr >= C.till) && tvLater(O)) { save(); return; }   // 那晚輪不到演：下一週再去
   if (dk() > O.wk || hr >= C.till) { ringPay(h, chance(C.hit) ? 1 : 0); save(); return; }   // 那晚你沒在看：照樣算，只是不演
   if (hr < C.from || hr >= 21.2 || S.q || S.bq || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, C.from))) return; ringShow(h); }
 Object.assign(DQV, {
