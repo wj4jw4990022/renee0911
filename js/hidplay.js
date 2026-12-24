@@ -16,7 +16,7 @@ const nowH = () => dk() * 24 + hourOf();
 // ---------- 能不能演 ----------
 // 教學還在帶他做某一步就先等；第 2 個月起「出門談案子、加班」那兩步一直掛著的不擋（跟 ui.js featTick 一樣）
 const tutAsk = () => typeof tutCur !== 'undefined' && !!tutCur && !(tutCur.n >= 4 && tutCur.n <= 5 && !(typeof t1On === 'function' && t1On()));
-const free = h => !!S && !!h && !offline && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !(typeof popHold === 'function' && popHold()) /* 頒獎、月結卡先看完 */ && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !bigAny() && !DR
+const free = h => !!S && !!h && !offline && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !(typeof popHold === 'function' && popHold()) /* 頒獎、月結卡先看完 */ && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !(typeof GWIN !== 'undefined' && GWIN) /* 打贏守門、打開新區域的畫面 */ && !bigAny() && !DR
   && !$('thea') && !$('opCv') && !$q('#mission.on, #evp.on, #end.on, #dying.on') && !(S.tut && (S.tut.line || S.tut.fk)) && !tutAsk() && !famGrief(h) && !bigWait(h) && !(BUB.cur && BUB.cur.until > performance.now()) && !(typeof WR !== 'undefined' && WR) && !(typeof CBS !== 'undefined' && CBS);
 const inTav = () => V.inside === 'tavern' && PIP.shown && !!PIPF.c && PIPF.c.k === 'tavern' && PIPF.out == null;
 function canOpen(h, O){ if (!free(h) || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return false;
@@ -40,6 +40,7 @@ const mark = (x, y) => { if (!HO) return; const t = ctx.getTransform(); HO.at = 
 const kid = (i, x, y, now, mv, left) => { sh(x, y, 5); sprSmall(KID_P[i], x, y, now, { moving:mv, left, noEmo:true, expr:'happy' }, .58); };
 const bank = (k, r) => rideCanvas(k, r);
 const top = f => f3Top(f);
+const um = (n, x, y, now, mv, left) => typeof f9UmbIf === 'function' ? f9UmbIf(n, x, y, now, mv, left) : 0;   // 下雨時走過來的人撐自己那把傘；回傳話要抬高幾格
 // 走過來的人：在畫面上就從原地走，不在就從畫面外走進來
 function path(T, n, near, side){ const p = n && vilPos.get(n.id), on = p && !p.in && tfOnScr(n) && (p.t || 0) === (V.t || 0); const s = side || (on && Math.abs(p.x - T.x) > 8 ? Math.sign(p.x - T.x) : chance(.5) ? 1 : -1);
   const x1 = T.x + s * near, x0 = on && Math.sign(p.x - T.x) === s && Math.abs(p.x - T.x) > near ? p.x : T.x + s * T.far; return { s, x0, x1, w:Math.max(500, Math.abs(x0 - x1) / TF_V) }; }
@@ -91,10 +92,10 @@ function poseOf(p, now){ const T = TS, O = T.O, s = ks(T, p), gd = (T.R ? T.R.s 
 function drawOut(p, now){ const T = TS, O = T.O, h = H(), s = ks(T, p), y = T.y; let m;
   if (T.R) { let w; if (T.L) { const a = T.R0.w, b = a + T.L; w = p < a ? at(T.R0, p) : p < b ? { x:T.R0.x1, mv:false, left:T.R.s > 0 } : { x:T.R0.x1 + (T.R.x1 - T.R0.x1) * clamp((p - b) / (T.A - b), 0, 1), mv:p < T.A, left:T.R.s > 0 }; if (p > a + 200 && p < b - 200) top(() => emoAt('想到了', w.x, y - 24, now)); } else w = at(T.R, p);
     if (s.go > 0) w = { x:T.R.x1 + T.R.s * 40 * s.go, mv:s.go < 1, left:T.R.s < 0 }; if (p >= T.tn + 1900) w = { x:T.R.x1 + T.R.s * (p - T.tn - 1900) * TF_V * 1.4, mv:true, left:T.R.s < 0 };
-    if (O.kid) { kid(0, w.x, y, now, w.mv, w.left); kid(1, w.x + T.R.s * 12, y, now + 90, w.mv, w.left); } else tfDraw(T.n, w.x, y, now, { moving:w.mv || (O.run && p > T.tl && p < T.tp && Math.floor(now / 260) % 2 === 1), left:w.left, expr:O.run ? 'happy' : undefined });
-    m = [w.x, y - (O.kid ? 15 : 21)]; }
+    if (O.kid) { kid(0, w.x, y, now, w.mv, w.left); kid(1, w.x + T.R.s * 12, y, now + 90, w.mv, w.left); } else { tfDraw(T.n, w.x, y, now, { moving:w.mv || (O.run && p > T.tl && p < T.tp && Math.floor(now / 260) % 2 === 1), left:w.left, expr:O.run ? 'happy' : undefined }); T.um = um(T.n, w.x, y, now, w.mv, w.left); }
+    m = [w.x, y - (O.kid ? 15 : 21 + (T.um || 0))]; }
   else m = O.draw(T, p, now, s) || [T.x, y - 24];
-  mark(m[0], m[1]); const L = p >= T.tl && p < T.tp ? O.line : p >= T.tn && p < T.tn + 1900 ? T.nl : ''; if (L) { const hx = O.hero || (!T.R && !O.say), x = hx ? T.x : T.R ? m[0] : T.x + O.say[0]; top(() => tfSay(x, y - (hx ? 33 : O.say ? O.say[1] : O.kid ? 24 : 33), L)); }
+  mark(m[0], m[1]); const L = p >= T.tl && p < T.tp ? O.line : p >= T.tn && p < T.tn + 1900 ? T.nl : ''; if (L) { const hx = O.hero || (!T.R && !O.say), x = hx ? T.x : T.R ? m[0] : T.x + O.say[0]; top(() => tfSay(x, y - (hx ? 33 : O.say ? O.say[1] : O.kid ? 24 : 33 + (T.um || 0)), L)); }
   if (O.hero && s.a > .35 && p < T.tl) top(() => emoAt(O.shake ? '驚訝' : '疑惑', T.x, y - 24, now)); if (O.armed && s.a > .5 && p < T.tl) top(() => emoAt('驚訝', T.x, y - 24, now)); }
 // 酒館裡（屋內畫面 100×54）
 function drawInn(now){ const T = TS; if (!T || T.k !== 'hid' || !T.inn) return; const p = T.p, s = ks(T, p), O = T.O, L = p >= T.tl && p < T.tp ? O.line : p >= T.tn && p < T.tn + 1900 ? T.nl : '';
@@ -126,7 +127,7 @@ function enter(E){ const h = H(), D = hidS(); TS = null; HO = null; S.hidM = S.d
 const HEAR = ['真的假的？我會留意的。', '聽起來怪怪的……我記下來了。', '……有這種事？我會去看看。', '好，我記住了。'];
 function tell(E){ const h = H(), n = folk(E.who); if (!n) return false; const L = typeof ntFill === 'function' ? ntFill(hidNm(pick(E.clue)), n) : hidNm(pick(E.clue)), A = pick(HEAR);
   tfScene({ k:'hidTell', stop:1, ids:[n.id], mk:T => { T.R = path(T, n, 20); const a = T.R.w + 250, b = a + V_LINE(L), c = b + 200 + V_LINE(A); T.tt = [a, b, b + 200, c]; T.dur = c + 300 + (T.far + 20) / TF_V * .8; T.cues = [[b + 100, () => { if (TS && TS.k === 'hidTell') heard(E, n); }]]; },
-    draw:(p, now) => { const T = TS, [a, b, c, d] = T.tt; let w = at(T.R, p); if (p > d + 200) w = { x:T.R.x1 + T.R.s * (p - d - 200) * TF_V * 1.25, mv:true, left:T.R.s < 0 }; tfDraw(n, w.x, T.y, now, { moving:w.mv, left:w.left }); top(() => { if (p >= a && p < b) tfSay(w.x, T.y - 33, L); else if (p >= c && p < d) tfSay(T.x, T.y - 33, A); }); },
+    draw:(p, now) => { const T = TS, [a, b, c, d] = T.tt; let w = at(T.R, p); if (p > d + 200) w = { x:T.R.x1 + T.R.s * (p - d - 200) * TF_V * 1.25, mv:true, left:T.R.s < 0 }; tfDraw(n, w.x, T.y, now, { moving:w.mv, left:w.left }); const u = um(n, w.x, T.y, now, w.mv, w.left); top(() => { if (p >= a && p < b) tfSay(w.x, T.y - 33 - u, L); else if (p >= c && p < d) tfSay(T.x, T.y - 33, A); }); },
     pose:() => ({ opt:{ moving:false, left:TS.R.s < 0, noEmo:true, crouch:false }, lie:false }) });
   return true; }
 function heard(E, n){ const D = hidS(), d = D[E.id] = D[E.id] || {}; if (d.k != null) return; d.k = S.day; d.kw = dk(); d.by = n.name; ev('good', '傳聞', featOn('book') ? `${n.name}說了一件怪事，記在案件簿的「傳聞」` : `${n.name}說了一件怪事，我先記下來了`); hidOpenBook(); save(); renderAll(); }
@@ -177,7 +178,7 @@ function shut(done){ const P = PG; if (!P || P.step === 'bye') return; P.step = 
 function kill(){ const P = PG; if (!P) return; PG = null; P.d.remove(); $('app').classList.remove('drama'); S.paused = P.paused; popMark(); save(); }
 // 回到村子：帶他去的人揮揮手走開
 function back(id){ const h = H(), O = OP[id]; if (!O.back || !h || heroMap(h) !== 'vil' || !tfCanShow(h) || !free0()) return; const n = O.who ? npc((folk(O.who) || {}).id) : null; if (O.who && !n) return;
-  tfScene({ k:'hidBack', ids:n ? [n.id] : [], mk:T => { T.s = O.side || 1; T.dur = 700 + (T.far + 20) / TF_V * .8; }, draw:(p, now) => { const T = TS, g = Math.max(0, p - 700), x = T.x + T.s * (20 + g * TF_V * 1.25), mv = g > 0, l = mv ? T.s < 0 : T.s > 0; if (O.kid) { kid(0, x, T.y, now, mv, l); kid(1, x + T.s * 12, T.y, now + 90, mv, l); } else tfDraw(n, x, T.y, now, { moving:mv, left:l }); if (p < 1500) top(() => emoAt('開心', x, T.y - (O.kid ? 15 : 24), now)); }, pose:p => p < 1600 ? { opt:{ moving:false, left:TS.s < 0, noEmo:true }, lie:false } : null }); }
+  tfScene({ k:'hidBack', ids:n ? [n.id] : [], mk:T => { T.s = O.side || 1; T.dur = 700 + (T.far + 20) / TF_V * .8; }, draw:(p, now) => { const T = TS, g = Math.max(0, p - 700), x = T.x + T.s * (20 + g * TF_V * 1.25), mv = g > 0, l = mv ? T.s < 0 : T.s > 0; if (O.kid) { kid(0, x, T.y, now, mv, l); kid(1, x + T.s * 12, T.y, now + 90, mv, l); } else { tfDraw(n, x, T.y, now, { moving:mv, left:l }); um(n, x, T.y, now, mv, l); } if (p < 1500) top(() => emoAt('開心', x, T.y - (O.kid ? 15 : 24), now)); }, pose:p => p < 1600 ? { opt:{ moving:false, left:TS.s < 0, noEmo:true }, lie:false } : null }); }
 const free0 = () => !offline && !S.q && !S.agOut && !sheetT && !document.hidden;
 
 // ---------- 離線回來：演到一半先收掉，回來看完報告再開 ----------
