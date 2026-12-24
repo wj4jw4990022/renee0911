@@ -48,7 +48,7 @@ const PG = {
       pick:i => { done(h, 6); jail(h); b.ch6 = i; adj('trust', i === 2 ? -2 : 3); return (i === 1 ? [np('d6', { p:2, ch:1 }, '衛兵', 'n衛兵_外套', { min:1500 }), me('d6', { p:2, ch:1 }, '乙6外套', { r0:1600, min:1500 })] : [me('d6', { p:2, ch:i }, i ? '乙6不說話' : '乙6陪到村口', { min:3000 })]).concat([nar('d6', { p:2, ch:i }, '他被關 1 個月。每週可以去看他一次。', { r0:5600 })]); },
       end:() => ev('bad', '被帶走了', `衛兵把${h.name}帶走了，要關 1 個月。每週可以去看他一次`) }); },
   // 第 4 次做完，下一週早上
-  dkp:h => { const b = B(h), g = Math.min(FAKE, Math.max(0, Math.floor(S.gold))); return { n:'壞掉的鍋子', at:'早上・事務所門口', seq:[nar('d4', { m:'in' }, '阿婆拿著一個壞掉的鍋子，站在門口。', { min:1900 }), me('d4', {}, '乙4看到'), np('d4', {}, '阿婆', 'n阿婆_問')], ask:{ sc:'d4', c:{}, t:'她沒有罵人，只是看著他。', o:[opt('hand', g ? `賠她一個新的（花 ${g} 金）` : '賠她一個新的'), opt('say', '陪他一起道歉'), opt('back', '說不知道')] },
+  dkp:h => { const b = B(h), g = Math.min(FAKE, Math.max(0, Math.floor(S.gold))); return { n:'壞掉的鍋子', at:'早上・事務所門口', seq:[nar('d4', { m:'in' }, '阿婆拿著一個壞掉的鍋子，站在門口。', { min:1900 }), me('d4', {}, '乙4看到'), np('d4', {}, '阿婆', 'n阿婆_問')], ask:{ sc:'d4', c:{}, t:'她沒有罵人，只是看著他。', o:[opt('hand', g ? `賠她一個新的・${g} 金` : '賠她一個新的'), opt('say', '陪他一起道歉'), opt('back', '說不知道')] },
       pick:i => { b.pot = 0; b.oma = i === 2 ? 'no' : 'ok'; if (i === 0) { S.gold -= g; if (g) finEv(-g, '賠阿婆一個鍋子'); } omaAff(i === 2 ? -100 : 14); adj('trust', i === 2 ? -4 : 5); if (i < 2) { b.cold = 0; } logLife(['賠了阿婆一個新的鍋子', '為了假的鍋子跟阿婆道歉', '跟阿婆說不知道鍋子的事'][i]);
         return i === 0 ? [np('d4', { ch:0 }, '阿婆', 'n阿婆_賠了', { min:1500 }), me('d4', { ch:0 }, '乙4賠', { r0:1500 })] : i === 1 ? [me('d4', { ch:1 }, '乙4道歉', { min:1200 }), np('d4', { ch:1 }, '阿婆', 'n阿婆_聽道歉', { r0:1200 })] : [np('d4', { ch:2 }, '阿婆', 'n阿婆_不知道'), nar('d4', { ch:2, off:1 }, '她抱著鍋子，慢慢走回去了。', { min:3600 }), me('d4', { ch:2, off:1 }, '乙4不知道', { r0:5000 })]; },
       end:() => ev(b.oma === 'no' ? 'warn' : 'good', '壞掉的鍋子', b.oma === 'no' ? '阿婆之後都不跟他說話了' : '阿婆願意再相信他一次') }; },
@@ -73,8 +73,10 @@ Object.assign(CKB.OPN, {
   dko:{ h:[20, 23], l:'……酒館後面好像有人。', e:'緊張' }, dkj:{ h:[20.5, 23.2], l:'……我出去一下。', e:'無言' }, dkp:{ h:[6.3, 10], m:1, l:'老闆……阿婆在門口。', e:'緊張' },
   dkh:{ h:[8, 20], l:'老闆，你陪我去一個地方好不好？', e:'想到了' }, dkc:{ h:[16, 20], l:'……阿婆家怎麼沒有開燈？', e:'疑惑' }, dkg:{ h:[8, 20], l:'老闆，廣場那邊好像在說我。', e:'緊張' } });
 // 這週輪到哪一件（別的都沒有才輪到）
+// 他被帶走以前，先等這些大事過去：怪物潮、報名了的武鬥大會、正要演的大事、約好的婚事
+const busy = () => !!(S.defPend || S.defAsk === dk() || S.defWait != null || S.tour || S.tourShow || (S.f4P || []).length || (S.lfeQ || []).length || S.cb && S.cb.st === 'yes');
 const more = h => { const b = h.dkb; if (gone(h) || h.jl) return null;
-  if (b) { if (b.pot && dk() >= b.pot) return 'dkp'; if (b.job && dk() >= b.job.w) return b.n < 5 || wkOf() <= 2 ? 'dkj' : null; }   // 第 6 次只在第 1、2、3 週的前面做：關滿 4 週，出來那天不碰到換月
+  if (b) { if (b.pot && dk() >= b.pot) return 'dkp'; if (b.job && dk() >= b.job.w) return b.n < 5 || wkOf() <= 2 && !busy() ? 'dkj' : null; }   // 第 6 次只在第 1、2、3 週的前面做：關滿 4 週，出來那天不碰到換月
   if (DKB.ok(h) && DKB.gap(h)) { if (S.dkAsk != null) { if (DKR.poor() && dk() - S.dkAsk <= 3) return 'dko'; S.dkAsk = null; } if (b && b.ugO && S.underworld && !DKR.poor()) return 'dko'; }
   if (b && b.chair && dk() >= b.chair) return 'dkc'; if (h.tag && !h.tag.ok && S.day - h.tag.d >= 12 && h.tag.help >= 3) return 'dkg';
   if (b && b.help && !b.job) { if (dk() > b.help.e) b.help = null; else if (dk() >= b.help.w) return 'dkh'; } return null; };
@@ -91,12 +93,14 @@ function omaOut(h){ const n = CKB.oma(); S.dkChair = n ? n.id : 1; if (n && n.id
 // 時間到：先記著，等你回來、換月那週過了才演
 { const g0 = goneReturn; goneReturn = function(){ const h = H(); if (h && h.jl) { h.jl.out = 1; h.goneDays = 1; if (h.act !== 'gone') setAct('gone'); h.alpha = 0; return; } return g0.apply(this, arguments); }; }
 // 關著的時候不會受傷、不會生病，也不會被別的事帶走；還要關幾週照被帶走那週算
-const hold = () => { const h = S && H(); if (!h || !h.jl || gone(h)) return; h.bedDays = h.visit = h.privDays = h.strikeDays = h.slackDays = h.trainDays = 0; h.hw = null; h.mission = null; h.campOut = null; const n = 5 - (dk() - h.jl.d0); if (n <= 0) h.jl.out = 1; h.goneDays = Math.max(1, n); if (h.act !== 'gone') setAct('gone'); h.alpha = 0; h.x = h.tx = GX; h.y = h.ty = GY; };
-{ const f0 = dayStart; dayStart = function(){ hold(); const r = f0.apply(this, arguments); hold(); return r; }; }
+const hold = p => { const h = S && H(); if (!h || !h.jl || gone(h)) return; h.bedDays = h.visit = h.privDays = h.strikeDays = h.slackDays = h.trainDays = 0; h.hw = null; h.mission = null; h.campOut = null; const n = 5 - (dk() - h.jl.d0); if (n <= 0) h.jl.out = 1; h.goneDays = Math.max(1, n) + (p || 0); if (h.act !== 'gone') setAct('gone'); h.alpha = 0; h.x = h.tx = GX; h.y = h.ty = GY; };
+{ const f0 = dayStart; dayStart = function(){ hold(9); const r = f0.apply(this, arguments); hold(); return r; }; }
+// 他不在，村子的大事（怪物潮預告、流行病、每月的安排、大事對話、分部的人來問）等他回來再說
+{ const w = f => function(h){ if (H() && H().jl) return; return f.apply(this, arguments); }; lifeTick = w(lifeTick); lateTick = w(lateTick); defenseTick = w(defenseTick); defWaitTick = w(defWaitTick); viceTick = w(viceTick); bigQueue = w(bigQueue); cbAsk = w(cbAsk); }
 { const f0 = injure; injure = function(){ if (H() && H().jl) return; return f0.apply(this, arguments); }; }
 { const f0 = plagueHit; plagueHit = function(h){ if (h && h.jl) return; return f0.apply(this, arguments); }; }
 function free(h){ const v = h.jl.v; h.jl = null; h.goneDays = 0; h.gNote = null; h.alpha = 1; h.x = h.tx = GX; h.y = h.ty = GY; h.awayLast = S.day; setAct('idle'); trReset(VD.office); h.tag = { d:S.day, help:0 }; if (h.dkb.oma !== 'no') omaAff(4); h.dkb.cold = v >= 2 ? 0 : dk() + (v ? 2 : 4); h.dkb.help = { w:dk() + 2, e:dk() + 30 }; h.dkb.eye = 0; adj('trust', v ? 2 + v * 2 : -6); logLife('關了一個月，出來了'); ev('warn', '出來那天', `你接${h.name}回到村子。村民開始叫他「${TAG}」`); refreshOffers(); }
-const left = h => { const n = Math.max(0, h.goneDays - 1); return n ? `再 ${n} 週就出來了` : '他就快出來了'; };
+const left = h => { return `再 ${Math.max(1, Math.min(4, h.goneDays))} 週就出來了`; };
 DKB.left = left;
 DKB.canSee = h => !!h && !!h.jl && !h.jl.out && dk() > h.jl.d0 && h.jl.vw !== dk() && h.jl.v < 4;
 DKB.see = () => { const h = H(); if (!DKB.canSee(h) || offline) return; closeMission(); setTimeout(() => { if (DKB.canSee(H())) run('jv'); }, 80); };
