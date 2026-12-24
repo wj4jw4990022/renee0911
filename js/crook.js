@@ -81,7 +81,7 @@ const PG = {
   h2:h => ({ n:'曬太陽', at:'事務所門口', seq:[nar('h2', {}, '你陪他坐在門口曬太陽。'), me('h2', {}, '傷_太陽')], end:() => { h.hb.s = 3; h.sta = Math.min(100, h.sta + 20); adj('trust', 4); adj('mood', 6); } }),
   h3:h => ({ n:'這次他說了', at:'事務所門口', seq:[me('h2', { pain:1 }, '傷_說了'), nar('h2', { pain:1 }, '這次，他自己來跟你說。')], end:() => { h.hb.end = 1; h.hb.d = S.day; delete h.hb.hurt; adj('trust', 4); logLife('受傷了，第一次自己說出來'); } }),
   // ----- 檯面下的案子：他們來煩人（只看） -----
-  u1:h => { const k = S.ugPr.k; return { n:{ face:'滿牆的鬼臉', sign:'倒過來的招牌', pot:'不見的花盆', walk:'學他走路的人' }[k], at:'事務所門口', seq:[nar('u1', { k }, { face:'門口畫滿了鬼臉。', sign:'招牌被倒過來掛了。', pot:'門口的花盆全部不見了。', walk:'有人跟在他後面，學他走路。' }[k], { min:1000 }), nar('u1', { k }, S.ugPr.g ? `你請人來處理，花了 ${fmt(S.ugPr.g)} 金。` : '他走快，後面的人也走快。')], end:() => { const P = S.ugPr; S.ugPr = null; if (P) ugPrank(P); } }; },
+  u1:h => { const k = S.ugPr.k; return { n:{ face:'滿牆的鬼臉', sign:'倒過來的招牌', pot:'不見的花盆', walk:'學他走路的人' }[k], at:'事務所門口', seq:[nar('u1', { k }, { face:'門口畫滿了鬼臉。', sign:'招牌被倒過來掛了。', pot:'門口的花盆全部不見了。', walk:'有人跟在他後面，學他走路。' }[k], { min:1000 }), nar('u1', { k }, S.ugPr.g ? `你請人來處理，花了 ${fmt(S.ugPr.g)} 金。` : k === 'walk' ? '他走快，後面的人也走快。' : '沒有錢請人，你們自己慢慢弄好了。')], end:() => { const P = S.ugPr; S.ugPr = null; if (P) ugPrank(P); } }; },
 };
 CKB.L = L; CKB.T = { me, np, nar, opt, omaAff };   // §G2-缺 §惡-8 dark.js 用同一套
 function rDone(h){ h.ck.r = (h.ck.r || 0) + 1; h.ck.wt = 0; adj('mood', 4); }

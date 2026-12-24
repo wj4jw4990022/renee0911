@@ -115,11 +115,12 @@ function renderAlerts(){
   if (cloud.remote && (cloud.remote.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cloud.remote.gen !== S.gen || cloud.remote.day !== S.day)) a.push(['r', '雲端有比較新的存檔', 'set', 'set']);
   if (S.gold < 0) a.push(['r', `事務所的錢不夠 ${fmt(S.gold)}`, 'office', 'main']);
   if (typeof payAll === 'function' && typeof DKR !== 'undefined') { const n = payNeed(), ow = Math.round((S.pay && S.pay.g === S.gen && S.pay.owe) || 0), gp = DKR.gap(); if (monEnd() && gp > 0 && !h.jl) a.push(['r', `月底會差 ${fmt(gp)} 金`, 'pay', '', '金幣']); else if (ow > 0 && !['dead', 'retired', 'left'].includes(h.act)) a.push(['r', `還欠${h.name}薪酬 ${fmt(ow)}，${bedM(h) ? '養好傷再補' : h.jl ? '等他回來再補' : `還差 ${fmt(Math.max(1, Math.ceil(ow + upkeep() - S.gold)))} 金就補得上`}`, 'pay', '', '金幣']); }   /* 89-7：欠著就一直留一條，補完才不見 */   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
+  if (typeof DKB !== 'undefined' && DKB.canSee(h) && !S.agOut) a.push(['', `這週可以去看${h.name}`, 'jail', '']);   // §惡-8
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
   if (typeof stvWait === 'function') stvList().forEach(k => a.push(['', `${stvWho(k)}有事找你`, stvAt(k) === 'office' ? 'stvO' : 'stv', '', stvWho(k) === h.name ? '說話' : k === 'mer' ? '商隊' : k === 'under' ? '情報站' : k === 'out' ? '月亮' : k === 'noble' ? '金牌' : k === 'guild' ? '任務' : '鐵匠'])); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
-  if (typeof CKB !== 'undefined' && CKB.ban(h) && !S.queue.length) a.push(['', `${CKB.banTxt(h)}${CKB.work(h) ? '，早上會去修橋' : ''}`, 'hero', 'state']); else if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
+  if (typeof CKB !== 'undefined' && CKB.ban(h) && !S.queue.length) a.push(['', `${CKB.banTxt(h)}${CKB.work(h) ? '，早上會去修橋' : ''}`, 'hero', 'state']); else if (!S.queue.length && !h.jl && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
@@ -153,7 +154,7 @@ function renderAlerts(){
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
   if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
@@ -681,7 +682,7 @@ function ugSkipped(it){
   if (offline) ugPrank(P); else { if (S.ugPr) { P.g = typeof DKB !== 'undefined' ? DKB.cap(P.g + S.ugPr.g) : P.g + S.ugPr.g; P.st = Math.min(25, P.st + S.ugPr.st); } S.ugPr = P; }   // 上一次的還沒演：錢併在一起
   if (n >= 5 && !offline && !S.q) quitUnderworld();   // 對方直接「請你出面談談」
 }
-function ugPrank(P){ if (P.g) { S.gold -= P.g; finEv(-P.g, '地下商會的惡作劇'); } adj('stress', P.st); const h = H(); ev('warn', '地下', { face:`門口被畫滿了鬼臉，請人擦掉花了 ${fmt(P.g)} 金`, sign:`招牌被倒過來掛，請人掛好花了 ${fmt(P.g)} 金`, pot:`門口的花盆全部不見了，重買花了 ${fmt(P.g)} 金`, walk:`有人一整天跟在${h.name}後面學他走路${P.g ? `，前幾天門口被弄亂，也花了 ${fmt(P.g)} 金整理` : ''}` }[P.k]); }
+function ugPrank(P){ if (P.g) { S.gold -= P.g; finEv(-P.g, '地下商會的惡作劇'); } adj('stress', P.st); const h = H(); ev('warn', '地下', { face:`${P.g ? `門口被畫滿了鬼臉，請人擦掉花了 ${fmt(P.g)} 金` : '門口被畫滿了鬼臉，你們自己擦乾淨了'}`, sign:`${P.g ? `招牌被倒過來掛，請人掛好花了 ${fmt(P.g)} 金` : '招牌被倒過來掛，你們自己掛好了'}`, pot:`門口的花盆全部不見了${P.g ? `，重買花了 ${fmt(P.g)} 金` : ''}`, walk:`有人一整天跟在${h.name}後面學他走路${P.g ? `，前幾天門口被弄亂，也花了 ${fmt(P.g)} 金整理` : ''}` }[P.k]); }
 function enterUnderworld(why){ if (S.underworld) return; S.underworld = 1; S.uwSince = S.day; infamyAdd(5, why, true); pushUg(); }
 function quitUnderworld(){
   if (!S.underworld || S.q) return false;

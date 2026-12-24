@@ -382,7 +382,7 @@ function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
   const n = Math.min(due, payCan()); S.gold -= n; finAdd('pay', -n); h.wallet += n;   /* 89-6：先留維護費 */ if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
   const lack = due - n, keep1 = Math.min(held, lack); P.held = keep1;   // 錢不夠時，記著的那筆最後才發，不算欠薪
   P.last = { d:S.day, n, due, held:keep1, owe:lack - keep1, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0), avg:Math.round(P.avg || 0) }; P.avg = P.avg ? P.avg * .7 + n * .3 : n; /* v22.96：avg＝之前幾個月平均拿多少，月結卡挑「特別多／很少」那句 */ /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = lack - keep1;
-  if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
+  if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，錢補上就馬上發給他`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
   if (P.owe > 0) { const mo = P.last.mo = Math.min(3, (S.debtDays || 0) + 1); adj('trust', mo > 1 ? -5 : -4); adj('mood', mo > 1 ? -5 : -4);   // §G2-缺（方絢 12/24）：第幾個月發不出來（dark.js 接著演）。不罷工、別家也不來挖角
     ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，錢補上就馬上發給他`); }
   else { P.oweN = 0; ev('good', '勇者薪酬', keep1 > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}，養傷時記著的還有 ${fmt(keep1)} 金，之後再發` : n > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}` : `${h.name}這個月的勇者薪酬都拿去還你了`); } }
@@ -1759,7 +1759,7 @@ function dayEnd(){
   // 人際與兩難
   if (ME && !offline && !S.q && !retWait() /* 退休那題還在排：不再擲別的大事 */ && !(S.f4P || []).length /* 流行病等一下就要問了 */ && !S.plgAsk && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
   // 偶發好壞事
-  if (ME && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
+  if (ME && !h.jl && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託
   if (S.day - S.offerDay >= 5) refreshOffers();   // v19.9：情報站不再多委託
   // 太安逸也會出事：一直很舒服，會開始無聊、想冒險
