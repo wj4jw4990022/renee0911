@@ -1755,7 +1755,7 @@ function dayEnd(){
     repCold(h); repBandTick(h); }
   // 事務所任務：逾期與刷新
   if (offline && ME) { S.queue.forEach(it => { if (it.until && isFight(it)) it.until++; }); const m = h.offMis; if (m && m.o && m.o.until) m.o.until++; }   // v21.32（清單 120）：放著等你的打怪委託，離線時期限跟著往後延，不會在你不在的時候過期
-  const exp = ME ? S.queue.filter(it => it.until && S.day >= it.until) : [];
+  const exp = ME ? S.queue.filter(it => it.until && S.day >= it.until && !(typeof CKB !== 'undefined' && CKB.noJob(it)) /* 公會在找他，先留在村子：不算你逾期 */) : [];
   exp.filter(it => it.ug).forEach(ugSkipped);   // v17.99：排了卻沒做的檯面下的案子也算放鴿子
   if (exp.length) { exp.forEach(it => addFame(-Math.round((it.fame || 0) * .3))); if (!offline) ev('warn', '逾期', `${exp.map(it => `「${it.n}」`).join('、')}過了期限沒做，委託方很不滿`); S.queue = S.queue.filter(it => !exp.includes(it)); }
   if (ME) { S.agTasks.filter(it => it.ug && S.day >= it.until).forEach(ugSkipped);   // v17.99：檯面下的案子放著不接 → 地下商會越來越不耐煩
