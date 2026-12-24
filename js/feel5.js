@@ -43,17 +43,17 @@ LFED.rank = { x:() => VD.office, dur:() => 15500, leg:'在事務所門口', crow
     if (el >= 4400 && el < 13200) { const q = flBack(flK(el, 4400, 4800)), out = flK(el, 12700, 13200), lh = Y - A.y + 12; flA(1 - out, () => ctx.drawImage(f5Lad(), Math.round(LX - 5), Math.round(Y - lh * q), 13, Math.round(lh * q))); }
     // 公會兩個人擡著蓋布的新招牌從右邊走過來
     const g = lfeW(el, 200, 2700, X + 118, X + 38), gone = lfeW(el, 13000, 15300, 0, 90), gx = g.x + gone.x, gm = g.mv || gone.mv, carry = el < 6300;
-    flMan(F5_GUY[1], gx + 27, Y + 1, now, { left:!gone.mv, moving:gm, armF:carry ? 3 : 0, armB:done && !gm ? (Math.floor(now / 180) % 2 ? 4 : 0) : 0, expr:'happy' });
-    flMan(F5_GUY[0], gx, Y + 1, now, { left:!gone.mv, moving:gm, armF:carry ? 3 : 0, expr:'happy' });
+    flMan(F5_GUY[1], gx + 27, Y + 1, now, { left:!gone.mv, moving:gm, armF:carry ? 'up' : 0, armB:carry ? 'up' : done && !gm ? (Math.floor(now / 180) % 2 ? 4 : 0) : 0, expr:'happy' });
+    flMan(F5_GUY[0], gx, Y + 1, now, { left:!gone.mv, moving:gm, armF:carry ? 'up' : 0, armB:carry ? 'up' : 0, expr:'happy' });
     if (el < 6300) { const bob = g.mv ? Math.round(Math.abs(Math.sin(now / 130)) * 1.5) : 0, sy = Y - 14 - bob; akPut(ctx, f5Sign(st), gx + 13, sy); if (el < 4300) f5Cloth(gx + 13 - 17, sy - 14, 33, 15, now, flK(el, 3500, 4250), 1); if (el >= 3700) { flBurst(gx + 13, sy - 8, el, 3700, 14, ['#ffffff', '#ffe14d', '#f7c94a'], 4, 34, 620); for (let i = 0; i < 3; i++) flTwk(gx - 2 + i * 15, sy - 12 + (i % 2) * 7, ((el - 3700 + i * 300) % 1000) / 600); } }
     // 你和他：從門口走出來 → 他爬上梯子、你在下面拉繩子
     const cl = flIO(flK(el, 5300, 6300)), dn = flIO(flK(el, 10700, 11500)), hy = Y - (Y - A.y - 9) * (cl - dn), hx = X - 6 + (LX - X + 6) * flIO(flK(el, 4500, 5200)), hmv = lfeIn(el, 4500, 5200), kn = KN.findIndex(t => el >= t - 260 && el < t + 200), hit = kn >= 0 && el >= KN[kn], out = flK(el, 300, 900), cheer = el >= 11700;
     if (me) { const mx = X - 30 + 14 * flIO(flK(el, 4500, 5300)), pull = lfeIn(el, 6300, 8100); flA(out, () => flMan(me, mx, Y + 2, now, { moving:lfeIn(el, 4500, 5300), left:false, armF:pull ? (Math.floor(el / 170) % 2 ? 5 : 1) : cheer ? 4 : 0, armB:cheer ? 4 : 0, sq:pull && Math.floor(el / 170) % 2 ? 1 : 0, hop:cheer ? flHop(flLoop(el, 11700, 900), 5) : null, expr:el >= 3700 ? 'happy' : 'normal' }));
       if (pull) { for (let y = 0; y < Y - 10 - (A.y - 18); y++) flPx(mx + 7 + (A.x - 10 - mx - 7) * (1 - y / (Y - 10 - A.y + 18)), A.y - 18 + y, 1, 1, '#6a4028'); } }
-    flA(out, () => flMan(h, hx, cl > 0 && dn < 1 ? hy : Y, now, { moving:hmv, left:false, sq:hit ? 1 : 0, armF:lfeIn(el, 6300, 8300) ? 4 : cheer ? 4 : 0, armB:cheer ? 4 : 0, hop:cheer ? flHop(flLoop(el, 11900, 900), 6) : null, expr:el >= 3700 ? 'happy' : 'normal' }));
+    flA(out, () => flMan(h, hx, cl > 0 && dn < 1 ? hy : Y, now, { moving:hmv, left:false, sq:hit ? 1 : 0, armF:lfeIn(el, 6300, 8300) ? 4 : cheer ? 4 : 0, armB:cheer ? 4 : hung && !done ? (hit ? 'diag' : 'up') : 0, hop:cheer ? flHop(flLoop(el, 11900, 900), 6) : null, expr:el >= 3700 ? 'happy' : 'normal' }));
     // 新招牌：拉上去 → 敲三下 → 亮
     if (el >= 6300) { const sh = hit && !flCalm ? Math.round(Math.sin(el / 22)) : 0, tl = hung ? 0 : Math.sin(el / 200) * 2; if (hung) f5Hang(A.x + sh, A.y, st); else akPut(ctx, f5Sign(st), A.x + tl, A.y + 2 + (Y - 14 - A.y) * (1 - up));
-      if (hung && !done) { f5Ham(hx - 13, hy - 12, hit); if (hit) flBurst(hx - 12, hy - 9, el, KN[kn], 8, ['#ffe14d', '#ffffff', '#ff9d3e'], kn + 2, 16, 200); }
+      if (hung && !done) { f5Ham(hx - 15, hy - (hit ? 8 : 4), hit); flGrip(h, hx, hy, hit ? 'diag' : 'up', -1); if (hit) flBurst(hx - 12, hy - 9, el, KN[kn], 8, ['#ffe14d', '#ffffff', '#ff9d3e'], kn + 2, 16, 200); }
       if (done) { flBurst(A.x, A.y - 6, el, 9900, 22, ['#ffe14d', '#ffffff', '#ff8fa8', '#8fc4f0'], 6, 62, 900); for (let i = 0; i < 4; i++) flTwk(A.x - 20 + i * 13, A.y - 14 + (i % 2) * 11, ((el + i * 330) % 1500) / 700); } }
     // 村民圍過來拍手
     [[-62, 0], [-46, 1], [74, 2], [60, 3], [-78, 4]].forEach(([d, i]) => { const w = lfeW(el, 3300 + i * 380, 5600 + i * 380, X + d + (d < 0 ? -56 : 56), X + d); if (el < 3300 + i * 380) return; const o = lfeWho(L, i), y = Y + (i % 2 ? 5 : 1); flA(flK(el, 3300 + i * 380, 3700 + i * 380), () => { const yy = flMan(o, w.x, y, now, { left:d > 0, moving:w.mv, hop:done ? flHop(flLoop(el, 9900 + i * 130, 1100), 5) : null, expr:done ? 'happy' : 'normal' }); if (done && !w.mv) flClap(o, w.x, yy, now, i); }); });
@@ -86,9 +86,9 @@ function f5Site(k, lv0, now, O){ const [x, w, h] = f5Spot(k, O), gy = O.gy, Y = 
   if (wk < 1) flA(1 - wk, () => { flPx(cx - 1, lift - 9, 2, 3, FL_C.k); lfeArt(cx - 2, lift - 6, [[0, 0, 4, 4, '#ffd27a']]); }); if (wk <= 0) return;   // 上工、收工：人慢慢出現、慢慢不見
   flA(wk, () => f5Crew(x, w, cx, lift, Y, now)); }
 function f5Crew(x, w, cx, lift, Y, now){
-  const T = 620, p = (now % T) / T, dn = p > .5; flMan(F5_WK[0], cx + 3, lift, now, { left:true, sq:dn ? 1 : 0 }); f5Hat(cx + 3, lift + (dn ? 1 : 0), true); f5Ham(cx - 11, lift - 11, dn); if (dn) { flBurst(cx - 10, lift - 9, p * T, T * .5, 6, ['#ffe14d', '#ffffff'], Math.floor(now / T) % 9, 11, 190); }
+  const T = 620, p = (now % T) / T, dn = p > .5; flMan(F5_WK[0], cx + 3, lift, now, { left:true, sq:dn ? 1 : 0, armF:dn ? 'diag' : 'up' }); f5Hat(cx + 3, lift + (dn ? 1 : 0), true); f5Ham(cx - 12, lift - (dn ? 8 : 4), dn); flGrip(F5_WK[0], cx + 3, lift, dn ? 'diag' : 'up', -1); if (dn) { flBurst(cx - 10, lift - 9, p * T, T * .5, 6, ['#ffe14d', '#ffffff'], Math.floor(now / T) % 9, 11, 190); }
   { const s = Math.sin(now / 150) * 3, a = x - 20; lfeArt(a - 8, Y - 5, [[0, 0, 15, 2, '#d8a468'], [1, 2, 2, 5, '#8a5a34'], [12, 2, 2, 5, '#8a5a34']]); flMan(F5_WK[1], a + 11, Y + 2, now, { left:true, lean:1, armF:1 }); f5Hat(a + 12, Y + 2, true); lfeArt(a - 1 + s, Y - 9, [[0, 0, 9, 3, '#c8d0da'], [8, 0, 3, 3, '#8a5a34']]); for (let i = 0; i < 4; i++) { const q = f3Lp(now, 700, i * 175); flA(1 - q, () => flPx(a - 2 - i, Y - 3 + q * 7, 1, 1, '#ffe2b0')); } }
-  { const q = f3Lp(now, 7000), go = q < .5, k = go ? q * 2 : 2 - q * 2, a = x + w + 14 + k * 26, y = flMan(F5_WK[2], a, Y + 4, now, { left:go === false, moving:true, armF:3, armB:3 }); f5Hat(a, y, !go); if (!go) f5Plank(a - 11, y - 25, 22); } }
+  { const q = f3Lp(now, 7000), go = q < .5, k = go ? q * 2 : 2 - q * 2, a = x + w + 14 + k * 26, y = flMan(F5_WK[2], a, Y + 4, now, { left:go === false, moving:true, armF:go ? 0 : 'up', armB:go ? 0 : 'up' }); f5Hat(a, y, !go); if (!go) f5Plank(a - 11, y - 23, 22); } }
 const f5SiteDraw = now => { const b = S && S.build, O = b && f5Of(); if (!b || !O || O.x - 90 > cam.x + 200 / cam.z || O.x + O.w + 90 < cam.x - 200 / cam.z) return; f5Site(b.k, b.was, now, O); };
 
 // 蓋好那天：布蓋著，你和他一人拉一邊繩子，數三二一拉下來

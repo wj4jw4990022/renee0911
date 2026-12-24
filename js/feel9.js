@@ -32,7 +32,6 @@ function f9UmbAt(o, x, y, now, k, ci, mv, left, z = 1){ if (k <= 0) return; cons
   const u = f9Umb(c, st); ctx.drawImage(u, Math.round(6 - u.width / 2), -14 - (st > 1 ? 13 : 12));
   if (st > 1) for (let j = 0; j < 2; j++) { const w = ((now + j * 430 + ci * 170) % 860) / 860; if (w < .8) { q(j ? 15 : -7, -13 + Math.round(w * w * 12), 1, 2, '#cfe8fb'); } }   // 雨水從傘的兩邊滴下來
   ctx.restore(); }
-// 手舉到頭上時，把身體旁邊原本的手收掉，不然會多出手。m＝1 只收前面那隻、2 兩隻都收
 // 真的村民（map.js drawVillage 叫）：下雨了一個一個把傘打開，雨停了再收起來。回傳傘撐開多少，名牌和泡泡照這個往上抬
 const f9UmbN = n => { let v = 0; for (const c of String(n.id || n.seed || '')) v = (v * 31 + c.charCodeAt(0)) % 9973; return n.kidh ? 2 : v; };   // 每個人固定拿自己那把（照他自己的編號，不照現在第幾個）
 const F9_US = new Map();   // 每個人的傘現在開多少（照編號記，只在記憶體裡）：從街上換成迎接、來找他時接著同一把，不會突然不見

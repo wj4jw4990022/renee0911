@@ -1795,6 +1795,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
+  if (typeof FL !== 'undefined') { FL.lf = !!left; if (S && h === S.hero) FL.hlf = !!left; }   // 最後真的朝哪邊（feel.js 舉手看這個決定換哪一隻）
   const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
@@ -2513,7 +2514,7 @@ function plazaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == nu
   return h.act === 'mission' && h.mission && ['endorse', 'variety', 'meet', 'charity'].includes(h.mission.ag) && mPhase(h) === 'slot' ? h.mission.ag : null; }
 // 勇者的姿勢：代言每 1.2 秒換一個（右、左、比讚）；綜藝每 2 秒轉圈＋跳；見粉絲面向右，握手、遞簽名
 function plazaPose(h, now){ const k = plazaMode(h); if (!k) return null;
-  if (k === 'strike') return { left:false, expr:'angry', hop:Math.floor(now / 500) % 2, arm:now % 1000 < 500 ? 'up' : 'diag', hand:(x, y) => { const cv = rideCanvas('placard', 'room'), up = now % 1000 < 500; ctx.drawImage(cv, x - 6, y - 37 - (up ? 2 : 0)); flGrip(h, x, y, up ? 'up' : 'diag');   // 舉抗議牌一上一下、跺腳、頭上生氣
+  if (k === 'strike') return { left:false, expr:'angry', hop:Math.floor(now / 500) % 2, arm:now % 1000 < 500 ? 'up' : 'diag', hand:(x, y) => { const cv = rideCanvas('placard', 'room'), up = now % 1000 < 500; y -= up ? 0 : 1; ctx.drawImage(cv, x - 6, y - 37 - (up ? 2 : 0)); flGrip(h, x, y, up ? 'up' : 'diag');   // 舉抗議牌一上一下、跺腳、頭上生氣
     if (Math.floor(now / 1500) % 2 === 0) emoAt('生氣', x - 10, y - 16, now % 1500); } };
   if (k === 'side' || k === 'charity') return { left:false, hop:5, hand:(x, y) => { const cv = rideCanvas('stall', 'room'); ctx.drawImage(cv, x - Math.floor(cv.width / 2), y + 4 - cv.height); } };   // 站在攤子後面露出上半身
   if (k === 'endorse') { const pose = Math.floor(now / 1200) % 3, p = now % 1200;

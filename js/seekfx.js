@@ -210,7 +210,7 @@ function skFront(now, view){ const h = H(), s = skOn(h) || (SCN && SCN.t === 'se
     if (r.hit && K.g === 'gather') { const k = ffK(t, .45); if (k < 1) skPut(skImg(K), p.x - 5 + (h.x + (s.bsk ?? r.sd) * 13 - p.x + 5) * k, y - Math.sin(Math.PI * k) * 24 - k * 8); }
     else if (r.hit && K.g === 'lost') { const im = skImg(K), k = ffOut2(ffK(t - .3, .45)), q = ffK(t - 1.8, .4); if (t > .3 && q < 1) { const x = p.x + (h.x - p.x) * k, yy = y - 4 - (17 * k) * (1 - q) - Math.sin(Math.PI * Math.min(1, k)) * 6 - q * 6;
         if (k >= 1 && !q && im) for (let i = 0; i < 8; i++) { const a = i * .785 + now / 900, l = 15 + (Math.floor(now / 160 + i) % 2) * 3; pR2(Math.round(h.x + Math.cos(a) * l) - 1, Math.round(yy - 6 + Math.sin(a) * l) - 1, 2, 2, i % 2 ? '#fff3a0' : '#f2c14e'); }
-        if (k >= 1 && !q) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); }   // 舉過頭頂的時候兩隻手都舉起來
+        if (k >= 1 && !q) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); }   // 舉過頭頂：兩隻手都舉；手上拿著武器就只舉另一隻
         skPut(im, x, yy); } }
     else if (r.hit && K.g === 'pet') { const k = (t - 1.9) / 1.1; if (k > 0 && k < 1) { const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - ffK(k - .6, .4)); haHeart(ctx, p.x + r.sd * 12, y - 32 - k * 7); ctx.globalAlpha = al; } }
     else if (r.m === 'clue') { const im = skSpr(K.g === 'pet' ? (K.k === 'cow' ? 'bell' : 'wool') : 'boot'), k = ffOut2(ffK(t, .3)), q = ffK(t - .8, .3); if (q < 1) { if (K.g === 'pet') skPut(im, p.x + (h.x - p.x) * k, y - 4 - 20 * k + q * 12); else skPut(im, p.x + r.sd * q * -26, y - 4 - 16 * k * (1 - q) - Math.sin(Math.PI * q) * 12); } } }   // 鈴鐺收起來；舊靴子往旁邊丟

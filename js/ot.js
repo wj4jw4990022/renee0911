@@ -96,8 +96,8 @@ function otMealLight(now){ const s = OTM_SCR; if (!s || performance.now() - s.at
 let OT_POT_IMG = null, POT_FX = null;
 function drawPotSip(h, x, y, now){ const t0 = POT_FX && POT_FX.t; if (!t0 || h !== H()) return; const e = performance.now() - t0; if (e < 0 || e > 1400) { if (e > 1400) POT_FX = null; return; }
   if (!OT_POT_IMG && typeof ART !== 'undefined' && ART.ui && ART.ui['體力藥水']) { OT_POT_IMG = new Image(); OT_POT_IMG.src = ART.ui['體力藥水'][2]; }
-  x = Math.round(x); y = Math.round(y); if (e < 1000) flArm(h, 1, 'face');
-  if (OT_POT_IMG && OT_POT_IMG.complete && e < 1000) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x - 2, y - 12); ctx.rotate(e < 350 ? -.4 * e / 350 : -1.3); ctx.drawImage(OT_POT_IMG, -5, -7, 10, 13); ctx.restore(); }
+  x = Math.round(x); y = Math.round(y); const d = (FL.hlf ? -1 : 1) * (myWpn(h) ? -1 : 1); if (e < 1000) flArm(h, d, 'cheek');   // 拿武器的手不放開，用另一隻喝
+  if (OT_POT_IMG && OT_POT_IMG.complete && e < 1000) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x + d * 9, y - 7); ctx.scale(d, 1); ctx.rotate(e < 350 ? -.4 * e / 350 : -1.3); ctx.drawImage(OT_POT_IMG, -5, -7, 10, 13); ctx.restore(); flGrip(h, x, y, 'cheek', d); }
   const up = Math.min(10, e / 90), a = e > 1000 ? 1 - (e - 1000) / 400 : 1; ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = '8px Cubic11'; const s = `+${POT_FX.v || 30} 體力`;
   ctx.fillStyle = '#3f2631'; ctx.fillText(s, x + 9, y - 15 - up); ctx.fillStyle = '#7ee07e'; ctx.fillText(s, x + 8, y - 16 - up); ctx.restore(); }
 // ---------- 藥水傷身（開發者 12/16「喝體力藥水會傷身體，這樣才符合過勞的狀態」→「做」）----------
