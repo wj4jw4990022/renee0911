@@ -52,7 +52,7 @@ const fName = (k, i, st, hm) => k === 'office' ? 'office_' + clamp(st || 1, 1, 4
 const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['office_' + j][0])) : k === 'home' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['home_' + j][0])) : BFRONT[fName(k, i)][0];
 const VLAY = [
   [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 50], ['lot', '空地'], ['house', '民宅', 2], ['gapH', '', 0, 54] /* §錢-5：家左邊的院子（花圃，之後蓋小工坊） */, ['home', '勇者的家'], ['gapL', '', 0, 60]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
-  [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
+  [2, [['gapU', '', 0, 88] /* §村-3 歷代故事館 */, ['grave', '墓園'], ['gapV', '', 0, 80] /* §村-1 大樹和長椅 */, ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
   [0, [['gapW', '', 0, 64], ['tailor', '裁縫店'], ['stage', '廣場'], ['pond', '池塘', 0, 78], ['office', '你的事務所'], ['gapY', '', 0, 56], ['gapM', '', 0, 48], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['shop', '商店'], ['gapS', '', 0, 48], ['tavern', '酒館'], ['inn', '旅館'], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],   // 12/16（開發者「依照目前的玩法，重新規劃村莊房屋位置」→ 草圖 村子重新排 選甲）：酒館、旅館、商店搬到村口那頭，裁縫店搬最左；池塘不占街位，畫在廣場右後方的草地上（開發者「池塘做在廣場的右後方，就像事務所的後院訓練室一樣」）；gapY＝原本池塘那格，留給事務所後院；12/23（方絢「釣魚時的站位不對，應該是在池塘旁」）：池塘那格加寬，池水靠右、左邊空出一塊草地給他坐，左邊的廣場、裁縫店、階梯一起往左挪
 ];
 // v21.89（開發者 12/14「各個房屋距離有點太遠，是否可以重繪房屋大小？」→ 看過草圖「可以」）：房子換成窄版，房子之間的空地也縮小
@@ -62,14 +62,14 @@ const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開�
   let x = 150, gT = 0, gL = 0;
   VLAY[0][1].forEach(e => { const b = put(1, e, x); if (e[0] === 'gapT') gT = x + b.w / 2; if (e[0] === 'gapL') gL = x + b.w / 2; x += b.w + 5; });
   const midEnd = x;
-  let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 5; });
+  let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = e[3] || fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 5; });
   VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
   VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
   VSTAIRS[1].push(VSTAIR[1]); VSTAIRS[0].push(VSTAIR[0]);
   x = -14; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; } if (e[0] === 'gapM') VSTAIRS[0].push({ lo:x + b.w / 2, hi:x + b.w / 2 - 46 }); if (e[0] === 'gapW') VSTAIRS[0].push({ lo:x + 27, hi:x + 73 });   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地（12/16 重排後＝商店和酒館中間） */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
 }
 let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
-VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL', 'gapH'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
+VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL', 'gapH', 'gapU', 'gapV'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
 VSLOTS.splice(0, VSLOTS.length, ...VSLOTS.filter(b => !b.k.startsWith('gap')));
 // 要上下層時走哪一座：從 x 走到階梯、爬上（下）去、再走到 tx，加起來最短的那座
 function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEach(s => { const c = Math.abs(x - (up ? s.lo : s.hi)) + Math.abs((up ? s.hi : s.lo) - (tx ?? x)); if (c < bc) { bc = c; best = s; } }); return best; }
@@ -105,7 +105,7 @@ const vilPos = new Map();
 let vilHits = [];
 // 原本的判斷（照模擬座標）；外面包一層：勇者要出村子時，畫面上先讓他走到村口
 // §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
-const huntWake = h => h && h.noBf === dk() ? 0 : 7;
+let huntWake = h => h && h.noBf === dk() ? 0 : 7;
 function heroMapRaw(h){
   if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
@@ -213,7 +213,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
     if (q.p >= 1) { V.t = q.to; V.x = q.x1; V.y = V_WALK; V.st = null; } return; }
   V.gk = goal ? goal[0] : ''; if (llStay() || typeof cpyStill === 'function' && cpyStill() /* §I2-10 轉過來跟你說話 */ || typeof ydHold === 'function' && ydHold() /* §錢-5：先從塔上下來、從溫泉起來 */) { V.mv = false; return; }   // §I7-12：停下來跟村民聊
   if (goal) { tx = VD[goal[0]]; V.wander = null; }
-  else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0)), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), Math.max(a0, tl.length ? Math.min(...tl.map(b => b.x)) - 20 : a0) + 20, a1 - 20); } tx = V.wander; }
+  else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0) && (b.k !== 'gapU' || vbGot('hall'))), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), Math.max(a0, tl.length ? Math.min(...tl.map(b => b.x)) - 20 : a0) + 20, a1 - 20); } tx = V.wander; }
   if (V.x == null) { V.x = tx; if (goal) V.t = VT[goal[0]] || 0; }
   let onT = true;   // 12/19（開發者「走到半路瞬移到家，隔天起床就走在空中」，住馬廄）：還不在目的地那一層時，走向的是階梯口、不是門口。原本走到階梯口也算到了門口，時間跑快時來不及爬階梯就走進門前小路，人瞬移到那棟門口、高度還留在上面那層
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
@@ -813,7 +813,7 @@ function drawVillage(now){
   const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = ofStage(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   if (typeof ydSync === 'function') ydSync(); vilSky(now);
-  [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 1 && typeof ydBack === 'function') ydBack(ctx, now); if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住
+  [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 1 && typeof ydBack === 'function') { vbBack(ctx, now); ydBack(ctx, now); } if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住
     VSLOTS.forEach(b => { if (b.t !== t) return; const sh = b.k === 'house' ? shops[b.i] : null, gy = V_BASE + VOFF[t] + 2;
       if (!inV(b.x, b.w)) { if (b.k !== 'house' && BFRONT[fName(b.k, b.i, st, hmS)]) vilHits.push({ r:b.r, k:b.k }); return; }
       if (b.k === 'garden' || b.k === 'well' || b.k === 'laundry' || b.k === 'pond') { vilProp(b, gy, now); return; }
@@ -1108,7 +1108,7 @@ function camTarget(h, view, hm){
 //   村子、草原、每條路線、王都各自一個場景；鏡頭停在場景邊上（勇者走到兩端會偏離中間），場景外面不露出別的地方；
 //   換場景＝走進村口大門／草原的岔路／路線入口的路牌，畫面暗一下，從另一頭出來
 const SCENE0 = () => ZONES[0].rect0[0] - 10;
-function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [0, VW, 'v']; const z0 = ZONES[0].rect0;
+function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [vbLeft() /* §村-3：墓園、故事館在更左邊，鏡頭到得了 */, VW, 'v']; const z0 = ZONES[0].rect0;
   if (x < z0[2] + 14) return [SCENE0(), z0[2] + 14, 'z0'];
   if (x >= CAP.x0 - 8 && x <= CAP.x1 + 14) return [CAP.x0, CAP.x1 + 14, 'cap'];
   for (let z = 1; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (x < r[2] + 14) return [r[0], r[2] + 14, 'z' + z]; }
@@ -1249,7 +1249,7 @@ function mapClick(x, y){
        gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
        stable:() => toast(S.oldH ? `「${S.oldH.name}」在這裡養老` : `馬一匹 ${HORSE_PRICE} 金。${h.horse ? `${h.name}的「${h.horse.name}」拴在住的地方門口` : `${h.name}存夠錢會自己來買`}`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
-       tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
+       tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'), vb:() => vbTap(o.i), /* §村 村子建設 */
        telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? (famNoLove(h) ? '，和孩子一起住' : '，一家人住在這裡') : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }
@@ -4067,7 +4067,9 @@ Object.assign(BLD_ART, {
   sign(P){ const { W, H } = P; P.rect(2, 0, W - 3, H - 6, '#f2e2b0'); P.rect(2, 0, W - 3, 1, '#c89a5a'); P.ell(W / 2 - .5, (H - 6) / 2, 3, 3, '#f2c14e'); P.set(W / 2 - 1, (H - 6) / 2 - 1, '#fff6d0'); P.rect(4, H - 6, 4, H - 1, '#6a4428'); P.rect(W - 5, H - 6, W - 5, H - 1, '#6a4428'); },
 });
 // v17.110：泡泡貼在頭頂正上方（y＝尖角的底），長句換兩行，不再截斷
+let BUB_MAX = 2;   // 平常最多兩行；村子建設屋裡唸信、講故事時開到四行（vblife.js vbTop）
 function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return [t];
+  if (BUB_MAX > 2 && ctx.measureText(t).width > MW * 1.9) { const L = ['']; for (const c of t) { const i = L.length - 1; if (ctx.measureText(L[i] + c).width > MW && !'，。！？、…」'.includes(c) && L.length < BUB_MAX) L.push(c); else L[i] += c; } return L; }
   const ch = [...t]; let a = '', k = 0; for (; k < ch.length; k++) { if (ctx.measureText(a + ch[k]).width > Math.max(MW, ctx.measureText(t).width / 2 + 6)) break; a += ch[k]; }
   while (k < ch.length && '，。！？、…）」'.includes(ch[k])) a += ch[k++];   // 標點不放第二行開頭
   let b = ch.slice(k).join(''); if (ctx.measureText(b).width > MW + 8) { while (b.length > 1 && ctx.measureText(b + '…').width > MW + 8) b = [...b].slice(0, -1).join(''); b += '…'; }

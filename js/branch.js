@@ -102,7 +102,7 @@ cv.addEventListener('click', e => { if (!(CBS && !CB_OWN.includes(CBS.k)) && !(R
 { const c0 = campPos; campPos = function(z){ return z === 2 && cbOpen() ? [cbDoorX() - 9, CB_Y() - 1] : c0.apply(this, arguments); }; }
 function cbStay(h, quiet){ h.act = 'post'; h.postZ = 2; h.postD = S.day; h.zone = -1; h.target = null; h.fighting = false; h.tx = cbDoorX(); h.ty = CB_Y(); h.leg = null; if (!quiet && !offline && h.capS !== dk()) { h.capS = dk(); say(pickS(['今晚住分部，明天直接從這裡出發', '收工！回分部睡覺', '走幾步就到家了，真好'])); } }
 const cbNearJob = () => { const q = S.queue && S.queue[0]; return !!q && q.kind !== 'rest' && (qInVil(q) || (q.z != null && q.z >= 0 && q.z < 2)); };   // 下一件在村子、草原或森林：先回村
-const cbMust = h => h.capUrg === dk() || h.capHeal === dk() || h.dlv || famGrief(h) || (h.date && h.date.day === dk()) || (cbS().on !== dk() /* 開張那天一定住樓上，隔天早上再回去 */ && !cnBusy() && cbNearJob()), cbHomeNow = h => ((h.capN || 0) >= 2 && !cnBusy()) || cbMust(h);   // 睡滿兩晚、帶著人、家裡有事、今晚跟你約好了：回村
+const cbMust = h => h.capUrg === dk() || h.capHeal === dk() || h.dlv || famGrief(h) || (h.date && h.date.day === dk()) || vbEveIn() /* §村-3：打魔王前一晚回村 */ || (cbS().on !== dk() /* 開張那天一定住樓上，隔天早上再回去 */ && !cnBusy() && cbNearJob()), cbHomeNow = h => ((h.capN || 0) >= 2 && !cnBusy()) || cbMust(h);   // 睡滿兩晚、帶著人、家裡有事、今晚跟你約好了：回村
 { const s0 = postStayOk; postStayOk = function(h){ if (cbS().st === 'yes' && !cbS().go) return false;   // 付了開張費：收工先回村，隔天早上一起出發
     if (cbOpen() && h.zone > 2 && cbHomeNow(h)) return false;   // 礦坑以後照住據點，在外面睡滿兩晚也回村一趟
     return h.zone === 2 && cbOpen() ? !cbHomeNow(h) : s0.apply(this, arguments); };
