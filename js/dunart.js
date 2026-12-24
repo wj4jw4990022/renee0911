@@ -99,6 +99,7 @@ function caveCv(open) {
       else { const n = hsh((X + ((Y >> 3) & 1) * 6) >> 3, (Y >> 3) + r * 40); if (n > .8) k = mix(k, '#2a1a22', .16); else if (n < .12) k = mix(k, '#ffd9a8', .08); if (Y > fl - 12) k = mix(k, '#2a1a22', .18); }
       px(i, j, k); }
   }
+  { const solid = (x, y, a, b) => { x = Math.round(x - C.x0); y = Math.round(y - C.y0); for (let j = -b; j <= b; j += 2) for (let i = -a; i <= a; i += 2) { const R = air[y + j]; if (!R || R[x + i] === undefined || R[x + i] >= 0) return false; } return true; }; SBG.soil(g, C, solid, open, mix); if (open) SBG.walls(g, C, (x, y, n) => { const R = air[Math.round(y - C.y0)]; return !!R && R[Math.round(x - C.x0)] === n; }); }
   if (open) { // 垂下來的樹根、木架
     const P = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(Math.round(x - C.x0), Math.round(y - C.y0), w, h); };
     const R = C.rooms; [[165, 0, 14], [178, 0, 9], [232, 0, 18], [262, 0, 10], [300, 0, 15], [186, 1, 9], [282, 1, 12], [216, 2, 12], [330, 2, 16]].forEach(([x, r, n]) => { const y0 = R[r].top + 1; for (let i = 0; i < n; i++) { const X = x + Math.round(Math.sin(i / 3 + x) * 2); P(X - 2, y0 + i, 6, 2, OL); } for (let i = 0; i < n - 1; i++) { const X = x + Math.round(Math.sin(i / 3 + x) * 2); P(X, y0 + i, 2, 1, i % 4 ? '#a87850' : '#c99a6a'); } });
