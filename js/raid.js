@@ -301,7 +301,7 @@ function rdMon(m, now, R){ const F = m.F, dead = m.die != null; if (m.a <= 0 || 
   const out = !dead && m.rk >= 2 && R.ph === 'fight', walk = !dead && Math.abs(m.x - rdSlot(m.rk || 0, F)) > 1, up = rdFly(F);
   const p = dead ? ffDeath(R.c - m.die, 1, up) : ffHitPose(m.hs, R.c, 1), f = Math.floor(now / (walk ? 140 : 240) + F.i) % 4; if (dead && !p) return;
   const at = (m.at || []).filter(q => R.c - q > -140 && R.c - q < 170).pop(), dx = p ? p.dx : at != null ? ffPounce(R.c - at, 1) : out && !walk ? rdBang(now, m.rk) : 0;   // 被擋在外面的：一陣一陣撞柵欄
-  ctx.save(); ctx.globalAlpha = m.a * (p && p.a != null ? p.a : 1); drawMonster(ctx, F.type, m.x + dx, V_WALK, p ? p.kind : 'idle', p ? p.f : f, !!F.el, true, F.i, p && p.sq, p && p.lift); ctx.restore();
+  ctx.save(); ctx.globalAlpha = m.a * (p && p.a != null ? p.a : 1); drawMonster(ctx, F.type, m.x + dx, V_WALK, p ? p.kind : 'idle', p ? p.f : f, !!F.el, !(R.ph === 'down' && F.hp > 0) /* §C1-5：他倒下，怪轉身往右離開 */, F.i, p && p.sq, p && p.lift); ctx.restore();
   if (!dead && m.a > .8 && (F.hp < F.max || m.rk < 2)) rdBar(m.x + dx, V_WALK - (F.el ? 30 : 22) - (up ? 4 : 0), F.el ? 18 : 14, F.hp / F.max, '#e84537'); }
 // v22.46：村口柵欄（6 根，兩格粗的深色外框）；gap＝中間兩根被撞斷，缺口一次擠得進 2 隻
 function rdFenceGap(x, gap, now, shake){ akFence(x, 6, gap ? [2, 3] : [], now, shake); }

@@ -153,10 +153,10 @@ const HSA = {
     if (st === 1) { haPut(g, gh, sx, gy - 1 + bob - Math.min(14, rt * 4), .8 - Math.min(.6, rt * .15)); haSpark(g, sx, gy - 12, now, 5); haHero(g, 30, gy + 1, now); haNpc(g, 'priest', 52, gy + 1, now); }
     if (st === 2) { haPut(g, gh, sx, gy - 1 + bob, .78); haQues(g, sx, gy - 20 + bob); haHero(g, 30 - Math.min(50, rt * 30), gy + 1, now, { moving:true, left:true }); }
     haFog(g, W, now, gy); } },
-  slime:{ bg:'plainRain', draw(g, W, Hh, now, gy, st, rt){ const hop = Math.abs(Math.sin(now / 260)) * 3, sc = monCanvas('z0a', 'n', 0);
-    if (st < 0) { haHero(g, 36, gy + 1, now); g.drawImage(sc, 70, Math.round(gy - 16 - hop)); haBang(g, 77, gy - 34 - Math.round(hop)); }
+  slime:{ bg:'plainRain', draw(g, W, Hh, now, gy, st, rt){ const hop = Math.abs(Math.sin(now / 260)) * 3, sc = monCanvas('z0a', 'n', 0), fl = (c, x, y) => { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); };   // §C1：圖臉朝右，面對他時翻過來
+    if (st < 0) { haHero(g, 36, gy + 1, now); fl(sc, 70, Math.round(gy - 16 - hop)); haBang(g, 77, gy - 34 - Math.round(hop)); }
     if (st === 0) { haPut(g, haSpr('chest', HA_P.chest, HA_C.chest), 100, gy + 2); haSpark(g, 100, gy - 12, now); g.drawImage(sc, 70, Math.round(gy - 16 - hop)); haHero(g, 50, gy + 1, now, { moving:true }); haArrow(g, 90, gy - 22); }
-    if (st === 1) { haHero(g, 40, gy + 1, now); g.drawImage(monCanvas('z0a', 'down', 0), 70, gy - 16); haDots(g, 74, gy - 16, '#dfe8ff'); }
+    if (st === 1) { haHero(g, 40, gy + 1, now); fl(monCanvas('z0a', 'down', 0), 70, gy - 16); haDots(g, 74, gy - 16, '#dfe8ff'); }
     if (st === 2) { haHero(g, 56, gy + 1, now); const y = gy - 27 - Math.round(hop * 1.5); g.drawImage(sc, 48, y); haHeart(g, 72, y + 2); }
     haRain(g, W, Hh, now); } },
   oldsword:{ bg:'arena', draw(g, W, Hh, now, gy, st, rt){ const sw = haSpr('sword', HA_P.sword, HA_C.sword);

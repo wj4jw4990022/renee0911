@@ -23,7 +23,7 @@ const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z5e', 'z6a', 'z6c']);   // �
 const monHiC = (z, c) => { if (c !== 0 || ![0, 1, 2, 4, 5].includes(z) || typeof VINEX !== 'function') return null; const r = ZONES[z].rect0, lo = typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120, v = VINEX(z, 0) - 26; return v - lo >= MON_N * 28 ? v : null; };   // 12/15（檢查員：怪變 6 隻後）：安全區到藤蔓中間放不下一格 28 時（森林、荒地、海岸、雪山入口層），怪就站到藤蔓後面那段，不再全擠在同一點
 const monHi = z => monHiC(z, cellOf(z));   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
 const monSlot = m => { const R = ZONES[m.z].rect, lo = monLo(m.z), end = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
-function respawn(m, fade){ m.mMet = 0;   /* v22.39：重生＝新的一隻，怪物出手的計時重算 */ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
+function respawn(m, fade){ m.wl = null; m.mMet = 0;   /* v22.39：重生＝新的一隻，怪物出手的計時重算 */ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
   try { const h = S && H(), D = 80, here = h && !['dead', 'retired', 'left'].includes(h.act) && (h.zone === m.z || (h.act === 'mission' && h.mission && h.mission.z === m.z) || (h.act === 'camp' && h.campZ === m.z) || (typeof SCN !== 'undefined' && SCN && SCN.z === m.z)), near = x => here && Math.abs(x - h.x) < D;   /* v18.6：重生離勇者至少 80（約他走 2 秒）；v22.39（開發者 12/16「怪物復活不能是在勇者身邊」「維持 2 秒」）：委託打完、紮營時那一層的怪重生也照這條 */
     for (let k = 0; k < 8 && near(m.x); k++) m.x = rand(a, b);
     if (near(m.x)) { const lo = monLo(m.z), hi = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), rL = h.x - D - lo, rR = hi - (h.x + D);   /* 12/15（檢查員）：找不到時只在怪能站的那段裡挑 */
@@ -1005,16 +1005,16 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
   mons.forEach(m => { if (m.amb && m.amb.ph === 'run') return; if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     if (RAID) { a *= crFade(m); if (a <= 0) return; }   // 紮營夜襲：旁邊的怪先淡掉
-    let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
+    let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.wl ?? m.ph > 3 /* §C1 v23.43：晃完、打完停下來，臉還是朝剛剛那邊，不轉回去 */, dx = 0;
     if (m === tg && h.fighting) {
-      left = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
+      left = m.wl = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
       if (Math.abs(h.x - m.x) > gap + 4 && !frz && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 36 * Math.max(1, Math.min(G_MUL || 1, 10)) /* v22.39：衝過來約 MON_WALK 秒（36 格），跟著遊戲速度 */ : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
     }   // §D1-5：挨打、還手的樣子在下面 ffMon
     else if (away && away.has(m)) {   // §任-1a-2：打守門一對一，旁邊的怪往兩邊退開，站好了轉過來看
-      const to = away.get(m), d = to - m.x; m.mob = 0; left = h.x < m.x; if (!frz && Math.abs(d) > .5) { m.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt); left = d < 0; f = Math.floor(now / 120 + m.ph) % 4; } m.wx = m.x; }
+      const to = away.get(m), d = to - m.x; m.mob = 0; left = m.wl = h.x < m.x; if (!frz && Math.abs(d) > .5) { m.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt); left = d < 0; f = Math.floor(now / 120 + m.ph) % 4; } m.wx = m.x; }
     else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && MOB_ON(m.z) && Math.hypot(m.x - h.x, m.y + 4 - h.y) < AGGRO_R * 1.4) {   // v18.3：附近的怪主動圍上來打勇者（不再繞開）
       const sd = m.x >= h.x ? 1 : -1, gap = monHalf(type) + 13 + (tg && Math.sign(tg.x - h.x) === sd && !(RANGED(h) && Math.abs(tg.x - h.x) > monHalf(type) + 20) ? 12 : 0);   // v20.43：遠程對著遠處的目標射時，已經走到面前的其他怪不再被往後推
-      left = h.x < m.x; m.mob = 1;
+      left = m.wl = h.x < m.x; m.mob = 1;
       if (Math.abs(h.x - m.x) > gap + 3 && !frz) { m.x += Math.sign(h.x - m.x) * 10 * dt; }
       else if (Math.abs(h.x - m.x) < gap - 3 && !frz) { m.x += sd * 10 * dt; }
       m.wx = m.x; }
@@ -1024,7 +1024,7 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
       const lim = monHalf(type) + 12;   // v17.107：讓開的距離照怪的大小，而且要快（原本 22 格內、每秒 5 格，勇者走過去常穿過怪）
       if (false && h && h.act === 'hunt' && m !== h.target && h.zone === m.z && Math.abs(m.x - h.x) < lim && !m.dodge) { const [a, b] = monSlot(m); let w = m.x + (m.x >= h.x ? 1 : -1) * (lim + 10); if (w < a || w > b) w = m.x + (m.x >= h.x ? -1 : 1) * (lim + 10) * 2; m.wx = clamp(w, a, b); m.dodge = 1; }   // 別擋在勇者身上
       if (Math.abs(m.wx - m.x) < .5) { if (Math.random() < dt * .25) { const [sa, sb] = monSlot(m), w = clamp(m.x + rand(-18, 18), sa, sb); if (!(h && h.act === 'hunt' && h.zone === m.z && Math.abs(w - h.x) < 22)) m.wx = w; } }
-      else { m.x += Math.sign(m.wx - m.x) * Math.min(Math.abs(m.wx - m.x), (m.dodge ? 26 : 5) * dt); left = m.wx < m.x; if (Math.abs(m.wx - m.x) < .5) m.dodge = 0; } }
+      else { m.x += Math.sign(m.wx - m.x) * Math.min(Math.abs(m.wx - m.x), (m.dodge ? 26 : 5) * dt); left = m.wl = m.wx < m.x; if (Math.abs(m.wx - m.x) < .5) m.dodge = 0; } }
     // v17.107：勇者走過去時，旁邊的怪往後退一步（站到路的後面，勇者從前面經過），走遠了再回來
     const pass = h && m !== tg && !m.mob && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < monHalf(type) + 22 && Math.abs(m.y + 4 - h.y) < 9;
     m.oy = 0; m.pa = (m.pa ?? 1) + ((pass ? .4 : 1) - (m.pa ?? 1)) * Math.min(1, dt * 10);   // v21.02（開發者 12/8「勇者經過怪會往上移」）：原本把怪往上推到勇者後面，看起來浮在半空 → 怪留在地上，勇者經過時變半透明
@@ -1835,17 +1835,17 @@ const zoneMon = z => 'z' + Math.max(0, Math.min(6, z));
 // v17.107：這隻怪畫出來是哪一種（0～3，照 MON_NAMES 的順序）；狀態列、圖鑑都照畫面上的種類
 const monIdx = m => m && m.ph != null ? Math.max(0, 'acbd'.indexOf(monKey('z0', m.ph).slice(-1))) : ((m && m.s) || 0) % 4;
 const MON_OUT = '#3f2631';
-function monKey(type, seed, elite){ if (!/^z\d$/.test(type)) return ART.mon[type] ? type : 'z0a';
+function monKey(type, seed, elite){ if (!/^z\d$/.test(type)) return ART.mon[type] || BOSSART.has(type) ? type : 'z0a';
   if (elite) return type + 'e';
   const r = ((Math.sin((seed || 0) * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1;
   return type + (r < .4 ? 'a' : r < .7 ? 'c' : r < (type === 'z2' ? .8 : .9) ? 'b' : 'd'); }   // v18：出現率照強弱 40／30／20／10（荒地的 b 是強敵木乃伊）
 const MON_CACHE = new Map();
 function monCanvas(key, kind, f){
+  if (BOSSART.has(key)) return BOSSART.canvas(key, kind, f);   // §C3 魔王：bossart.js
   const nz = /^z[0-2][a-d]$/.test(key) && kind !== 'glow' && kind !== 'pic' /* 圖鑑、小卡的圖一律白天的樣子 */ && typeof nightMonOn === 'function' && nightMonOn(+key[1]) && S && S.hero && heroMap(S.hero) === 'wild' ? +key[1] : -1;   // v21.17 夜-1：草原森林荒地晚上換成夜行怪的樣子
   const ck = key + '|' + (kind === 'hurt' ? 'hurt' + (f % 2) : kind === 'down' ? 'down' : kind === 'glow' ? 'glow' : 'n') + (nz >= 0 ? '|nt' : ''); let cv = MON_CACHE.get(ck); if (cv) return cv;
   const M = ART.mon[key], W = M.w, H = M.h; let G = [];
   for (let y = 0; y < H; y++) { const row = []; for (let x = 0; x < W; x++) { const ch = M.px[y * W + x]; row.push(ch === ' ' ? null : M.pal[ART.mch.indexOf(ch)]); } G.push(row); }
-  if (kind === 'glow') G = G.map(r => r.map(c => !c || c === MON_OUT ? c : monMix(c, key === 'abyss' ? '#c0302a' : '#be5aff', .35)));   // v17.45：魔王蓄力
   if (kind === 'hurt') G = G.map(r => r.map(c => !c || c === MON_OUT ? c : f % 2 ? '#ffffff' : monMix(c, '#ff4a4a', .45)));
   if (kind === 'down') { const R = Array.from({ length:H }, () => Array(W).fill(null)), sq = .45;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (G[y][x]) { const ny = H - 1 - Math.floor((H - 1 - y) * sq); R[ny][x] = monMix(G[y][x], '#262230', .35); } G = R; }
@@ -1856,10 +1856,11 @@ function monCanvas(key, kind, f){
   G.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
   MON_CACHE.set(ck, cv); return cv;
 }
-const monHalf = type => (/^z\d/.test(type) ? 16 : ART.mon[type] ? ART.mon[type].w : 16) / 2;
-const monH = type => /^z\d/.test(type) ? 16 : ART.mon[type] ? ART.mon[type].h : 16;
+const monHalf = type => BOSSART.has(type) ? BOSSART.HALF : (/^z\d/.test(type) ? 16 : ART.mon[type] ? ART.mon[type].w : 16) / 2;
+const monH = type => BOSSART.has(type) ? BOSSART.H : /^z\d/.test(type) ? 16 : ART.mon[type] ? ART.mon[type].h : 16;
 // seed：同一隻怪每次都畫成同一種（例如 m.ph）；elite：用菁英圖
 function drawMonster(c, type, x, y, kind, f, elite, left, seed, sq, lift){   // lift：離地幾格（§D1-5 被打飛）；飛的怪給負的＝往下掉
+  if (BOSSART.has(type)) { BOSSART.draw(c, type, x, y, kind, f, left, sq, lift); return; }   // §C3
   const key = monKey(type, seed, elite), cv = monCanvas(key, kind, f), t = c.getTransform(), p = Math.max(1, Math.round(t.a));
   const dx = kind === 'attack' ? [1, 3, 1][f % 3] * (left ? -1 : 1) : 0, dy = kind === 'idle' && (f % 4 === 1 || f % 4 === 2) ? -1 : 0;
   const air = Math.max(0, (MFLY.has(key) ? 7 + Math.round(Math.sin(performance.now() / 320 + x) * 1.5) : 0) + (lift || 0)), sx = Math.round(t.a * x + t.e) + dx * p, sy = Math.round(t.d * (y - air) + t.f) + dy * p, w = cv.width * p, hh = Math.round(cv.height * p * (sq || 1));
@@ -2736,8 +2737,9 @@ function drawWild(now){
     if (open && z) { ctx.fillStyle = '#6a4428'; ctx.fillRect(x0 + 6, 104, 2, 16); nameTag(ctx, Z.n, x0 + 7, 102, 'npc'); }   /* 草原的入口是村口大門，不另外立路牌 */
     // 魔王在區域盡頭（任務演出中會另外畫）
     const bossScn = SCN && !SCN.off && SCN.t === 'boss' && SCN.z === z;
-    if (z === 2 && !h.bossKill && !bossScn) drawMonster(ctx, 'boneking', x1 - 90, 146 + 3 * DH, 'idle', Math.floor(now / 260) % 4, false, true);
-    if (z === 6 && zoneOpen(6) && !S.boss2Done && !bossScn) drawMonster(ctx, 'abyss', x1 - 44, 147 + 3 * DH, 'idle', Math.floor(now / 260) % 4, false, true);
+    const bk = BOSSART.rest(now);   // §C3：平常站著，每 9 秒大笑一下
+    if (z === 2 && (S.rv || !h.bossKill) /* 復活期間，打倒過牠的那位也看得到 */ && !bossScn) drawMonster(ctx, S.rv ? 'bonekingrv' : 'boneking', x1 - 78, 146 + 3 * DH, bk.kind, bk.f, false, true);
+    if (z === 6 && zoneOpen(6) && !S.boss2Done && !bossScn) drawMonster(ctx, 'abyss', x1 - 56, 147 + 3 * DH, bk.kind, bk.f, false, true);
     // v17.44：還沒開放：Kenney 木柵欄兩排擋路、紅叉木牌、盔甲守衛；柵欄後面漸層變暗
     if (typeof gwBlock === 'function') gwSeam(z, x0), gwBlock(z, x0, x1, now);   // §D1-5-開路：剛打贏守門，把擋路的撤掉
     if (!open) { const FX = x0 + 4, gr = ctx.createLinearGradient(FX - 2, 0, FX + 12, 0);
@@ -3674,7 +3676,7 @@ const SCN_Y0 = WY1 - 9, SCN_Y1 = WY1 - 5;   // 怪物腳底的範圍（路面中
 function scnMake(h){
   const o = h.mission, z = o.z, [xr0, y0, x1, y1] = ZONES[z].rect, x0 = typeof safeEnd === 'function' ? Math.max(xr0, safeEnd(z) + 34) : xr0, t = scnType(o),   /* v19.85（開發者 12/6「門口到農田末端的地區屬於安全區域，不會有怪物出現，也不會有怪物進入」）：任務的怪、演出範圍都從安全區後面開始 */ a = hash01(o.n), b = hash01(o.n + 'y');
   const sx = x0 + (x1 - x0) * (.3 + .4 * a), sy = SCN_Y0 + (SCN_Y1 - SCN_Y0) * b, d = Math.max(1, o.days || 1);
-  const s = { key:(o.id || 0) + '|' + o.n, t, z, mz:misMZ(o) /* §D6-1 */, sx, sy, mob:o.boss ? 'boneking' : o.boss2 ? 'abyss' : zoneMon(misMZ(o)), mobs:[], kills:0, found:0, pts:[], R:[x0, y0, x1, y1], side:1, rt:0 };
+  const s = { key:(o.id || 0) + '|' + o.n, t, z, mz:misMZ(o) /* §D6-1 */, sx, sy, mob:o.boss ? (o.rv ? 'bonekingrv' : 'boneking') : o.boss2 ? 'abyss' : zoneMon(misMZ(o)), mobs:[], kills:0, found:0, pts:[], R:[x0, y0, x1, y1], side:1, rt:0 };
   s.only = t === 'boss' ? null : scnOnly(o); s.trash = !s.only && (t === 'escort' || t === 'rescue');
   s.total = { slay:Math.min(14, 3 * d + 2), guard:Math.min(16, 3 * d + 3), escort:2 * d, rescue:3, probe:d, search:0, boss:1 }[t];
   if (t === 'search' || t === 'probe') { const k = t === 'search' ? 2 * d + 1 : d + 1; for (let i = 0; i < k; i++) s.pts.push([clamp(sx + Math.cos(i * 2.3 + a * 6) * (18 + i * 6), x0 + 10, x1 - 10), clamp(sy + Math.sin(i * 2.3 + a * 6) * 6, WY0, WY1)]); }
@@ -3736,7 +3738,7 @@ function stagePlace(s, h, o, now, gm, run){ if (dfOn(o)) { dfPlace(s, h, o, now)
   if (s.t === 'guard') stageWave(s, h, o, now, gm, run);
   if (!first && (!run || now - (s.spT || 0) < 1500 / gm)) return;   // 補怪：一次一隻，隔 1.5 秒
   // 一開始：原本站在這層的那幾隻接過來（位置不變；擺設怪種類一樣就直接接，不一樣、或原本是野外會打的怪，就原地淡出淡入），不夠的再補
-  const c0 = s.c || 0, real = first && zoneOpen(s.z) && cellOf(s.z) === c0, amb = !first ? [] : real ? mons.filter(m => m.z === s.z && !m.amb).map(m => ({ x:m.x, y:m.y, t:zoneMon(s.z), ph:m.ph, sd:m.ph, left:m.ph > 3, real:1 }))
+  const c0 = s.c || 0, real = first && zoneOpen(s.z) && cellOf(s.z) === c0, amb = !first ? [] : real ? mons.filter(m => m.z === s.z && !m.amb).map(m => ({ x:m.x, y:m.y, t:zoneMon(s.z), ph:m.ph, sd:m.ph, left:m.wl ?? m.ph > 3, real:1 }))
     : AMB_ROW[c0].map((k, i, A) => ({ x:ambRowX(s.z, c0, i, A.length, now), y:WY1 + c0 * DH - 5, t:'z' + s.z + ambKey(s.z, k), ph:i + c0, sd:i + c0 * 3, left:Math.cos(now / 2400 + i * 1.7 + c0 + s.z) < 0 }));
   for (let fi = L.fi; fi < L.q.length; fi++) { const q = L.q[fi]; if (!q.hid || has.has(fi) || (L.clue || 0) < 3) continue; const F = stageArr(s, o)[1];   // 調查：躲著的強怪查滿 3 個線索才在最裡面現身
     s.mobs.push({ x:F, home:F, born:now, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * Math.random() + (s.dy || 0), ph:Math.random() * 6, type:stageType(s, q), vx:0, fi }); has.add(fi); }
@@ -3844,7 +3846,7 @@ function stageDraw(s, now){ const h = H(), o = h && h.mission, L = o && o.lv; if
   if (s.pop && now - s.pop.t < 1500) { const k = (now - s.pop.t) / 1500; ctx.globalAlpha = 1 - Math.max(0, k - .6) / .4; lab(s.pop.txt, s.pop.x, SCN_Y1 - 16 - k * 8); ctx.globalAlpha = 1; } }
 // v21.99：任務收工、紮營時，那層剩下的怪淡出，同時原本擺著的怪淡入
 //   （函式名不要跟換場景用的 scnFade 撞名）
-function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; if (s.w) { wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; return; }   /* §演-7：剩下的怪留在原地 */ mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, hd:m.hd, left:m.ph > 3 })), now);
+function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; if (s.w) { wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; return; }   /* §演-7：剩下的怪留在原地 */ mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, hd:m.hd, left:H().x < m.x })), now);
   if (H() && H().mission && dfOn(H().mission)) { s.mobs = []; s.built = 0; s.tg = null; }   // §D6-4：隔天重新從右邊走進來
   if (zoneOpen(s.z) && cellOf(s.z) === (s.c || 0)) { try { mons.filter(m => m.z === s.z).forEach(m => respawn(m, 1)); } catch (e) {} } else AMB_IN = { z:s.z, c:s.c || 0, t:now }; }
 function scnTick(dt, now){
@@ -3923,9 +3925,12 @@ function scnTick(dt, now){
   } catch (e) { if (!scnErr++) console.error(e); SCN = null; }
 }
 const scnFxOn = (h, now, dur = 1.2) => SCN && !SCN.off && SCN.fx && h && h.act === 'mission' && now - SCN.fx.t < (SCN.fx.charge ? 2.3 : dur) * 1000 + (SCN.fx.hx ? fxDly(SCN.fx.hx) * 1000 : 0) ? SCN.fx : null;
+// §C3 魔王頭上的血條：跟著跳出來的傷害數字一格一格掉，不先掉完
+function scnBossBar(s, m, now){ const fx = HFX, end = clamp(s.bossHp, 0, 1), g = fx && fx.mis && fx.tg === m && fx.hits && fx.seg && fx.seg[0]; if (!g) return end;
+  const age = now - fx.t, tm = fxTm(fx); if (fx.hits.every((x, i) => age >= tm[i])) return end; let v = g.mhp0; fx.hits.forEach((x, i) => { if (x.d && age >= tm[i]) v -= x.d / g.mmax; }); return clamp(v, 0, 1); }
 // 任務中勇者要面向哪隻怪
 function scnFoe(h, now){ const s = SCN; if (!s || s.off || !h || h.act !== 'mission') return null; const fx = scnFxOn(h, now); if (fx) return fx.tg;
-  return s.tg && !s.tg.kt && Math.abs(s.tg.x - h.x) < 40 ? s.tg : null; }
+  return s.tg && !s.tg.kt && Math.abs(s.tg.x - h.x) < scnGap(s) + 20 ? s.tg : null; }
 // 給模擬用：勇者現在要往哪走（只影響畫面上的位置）
 // v22.39（開發者 12/16「現在勇者會直接穿到下一張地圖，改成勇者在終點等候，馬車穿越他走到目的地」）：護送時他走到終點前一點停下，篷車從他身邊經過走到終點才結算
 const escWaitX = s => s.p1[0] - 20, escWaitOn = (s, h) => !!(s && s.p1 && !s.back && h && h.x >= escWaitX(s) - 3);   // 他站到等的位置後，篷車可以越過他
@@ -3992,23 +3997,24 @@ function drawScene(now, view){
       if (m.fl && now > m.fl) a = Math.max(0, 1 - Math.max(0, now - m.fl - (m.far ? 1400 : 0)) / 800);   // far＝§D6-4 衝進村子的怪跑遠一點才淡出
          // v17.107：逃走：轉身跑開、淡出
       let sq = 1, lift = 0;
-      if (m.kt && m.boss) { const p = (now - m.kt) / 1000;   // v17.45：魔王倒下：閃三下＋抖 → 慢慢跪下 → 壓扁淡出
+      if (m.kt && m.boss) { const p = (now - m.kt) / 1000;   // v17.45：魔王倒下：閃三下＋抖 → 坐倒（眼睛打叉、吐舌頭）→ 淡出
         if (p > .3 && p < 1) { kind = Math.floor((p - .3) / .117) % 2 ? 'idle' : 'hurt'; f = 1; dx = d * 2 + (Math.floor(now / 50) % 2 ? 1 : -1); }
-        else if (p >= 1 && p < 1.6) { dx = d * 2; sq = 1 - (p - 1) / .6 * .45; }
-        else if (p >= 1.6) { kind = 'down'; f = 0; dx = d * 2; a = Math.max(0, 1 - (p - 1.6) / .9); } }
+        else if (!BOSSART.has(m.type || s.mob)) { if (p >= 1 && p < 1.6) { dx = d * 2; sq = 1 - (p - 1) / .6 * .45; } else if (p >= 1.6) { kind = 'down'; f = 0; dx = d * 2; a = Math.max(0, 1 - (p - 1.6) / .9); } }   // 不是魔王的照舊
+        else if (p >= 1 && p < 1.25) { kind = 'down'; f = 0; dx = d * 2; sq = 1.12 - (p - 1) / .25 * .24; }   // §C3：砰一聲坐倒，再躺一會才淡出
+        else if (p >= 1.25) { kind = 'down'; f = 0; dx = d * 2; sq = p < 1.4 ? .88 + (p - 1.25) / .15 * .12 : 1; a = Math.max(0, 1 - (p - 2.1) / .5); } }
       else if (m.kt) { const p = (now - m.kt) / 1000;   // 被打倒：命中閃白、擊退、壓扁淡出（和野外打怪一樣）
         const q = ffKt(m, now, d);   // §D1-5
         if (q !== undefined) { if (!q) a = 0; else { kind = q.kind; f = q.f; dx = q.dx; lift = q.lift || 0; sq = q.sq ?? 1; a = q.a ?? 1; } }
         else if (p > .3 && p < .45) { kind = 'hurt'; f = 1; dx = d * 2; } else if (p >= .45) { kind = 'down'; f = 0; dx = d * 3; a = Math.max(0, 1 - (p - .45) / .65); } }
       else if (fx && fx.tg === m && fx.charge) { const p = Math.max(0, now - fx.t) / 1000;   // v17.45：蓄力 → 反擊
-        if (p < 1.3) { dx = d * Math.round(2 * Math.min(1, p * 3)); kind = Math.floor(now / 100) % 2 ? 'glow' : 'idle'; f = Math.floor(now / 125) % 2 ? 1 : 0;
+        if (p < 1.3) { dx = d * Math.round(2 * Math.min(1, p * 3)); kind = Math.floor(now / 100) % 2 ? 'glow' : 'wind'; f = Math.floor(now / 125) % 2 ? 1 : 0;
           const gc = m.type === 'abyss' || s.mob === 'abyss' ? '192,48,42' : '170,80,255', r = monHalf(m.type || s.mob) + 4 + Math.sin(now / 70) * 2;
           ctx.fillStyle = `rgba(${gc},${.25 + .3 * p})`; ctx.beginPath(); ctx.ellipse(m.x + dx, m.y + 4, r, 4.5, 0, 0, 7); ctx.fill();
           ctx.fillStyle = m.type === 'abyss' || s.mob === 'abyss' ? '#ff9a8a' : '#dcaaff';
           for (let i = 0; i < 6; i++) { const ang = i * 1.05 + now / 330, rr = 20 * (1 - ((p * 3 + i / 6) % 1)); ctx.fillRect(m.x + dx + Math.cos(ang) * rr - .5, m.y - 8 + Math.sin(ang) * rr * .6 - .5, 1, 1); }
         }
-        else if (p < 2.2) { dx = -d * [0, 6, 10, 10, 8, 5, 3, 1, 0][Math.min(8, Math.floor((p - 1.3) / .1))]; } }
-      else if (s.mobs.length && h.mission && h.mission.lv && (!fx || fx.hx)) { const q = ffMon(m, now, left); if (q) { kind = q.kind; f = q.f; dx = q.dx; } }   // §D1-5
+        else if (p < 2.2) { kind = 'attack'; f = Math.floor((p - 1.3) / .1) % 4; dx = -d * [0, 6, 10, 10, 8, 5, 3, 1, 0][Math.min(8, Math.floor((p - 1.3) / .1))]; } }
+      else if (s.mobs.length && h.mission && h.mission.lv && (!fx || fx.hx)) { const q = ffMon(m, now, left); if (q) { kind = q.kind; f = q.f; dx = q.dx; } else if (m.boss && BOSSART.has(m.type) && (ffWind(m, now) ?? BOSSART.winding(h))) { kind = Math.floor(now / 140) % 2 ? 'glow' : 'wind'; f = Math.floor(now / 160) % 4; } }   // §D1-5、§C3
       else if (fx && fx.tg === m) { const hx2 = fx.hx, p = Math.max(0, now - fx.t) / 1000 - (hx2 ? fxDly(hx2) : 0), ha = hx2 ? fxHitAge(hx2, now) / 1000 : p;   // v18.12：當場打的任務，跟著每一下閃
         if (hx2 ? ha > .18 && ha < .43 : p > .3 && p < .55) { kind = 'hurt'; f = (hx2 ? ha < .3 : p < .42) ? 1 : 0; dx = d * 2; }
         else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
@@ -4017,9 +4023,10 @@ function drawScene(now, view){
       if (m.hd) hdDraw(m, m.x + dx, a, kind, f, left, sq, lift);   // §D6-2
       else { ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss), left, m.ph, sq, lift); } ctx.globalAlpha = 1; });
     if (s.t === 'guard' && (s.prop === 'field' || s.farm)) s.mobs.forEach(m => { if (m.lureT && !m.kt && now - m.lureT < 1600) emoAt('戀愛', m.x, m.y + 4 - monH(m.type || s.mob) - 2, now - m.lureT); });   // v22.46：被農田吸引的那隻頭上冒愛心
-    if (s.t === 'boss' && s.mobs[0] && !s.mobs[0].kt) { const m = s.mobs[0], w = 28, by = m.y + 4 - monH(s.mob) - 5; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m.x - w / 2, by, w, 3); ctx.fillStyle = '#ff7b7b'; ctx.fillRect(m.x - w / 2, by, w * clamp(s.bossHp, 0, 1), 3);   // v17.45：血條在頭上，寬 28
+    if (s.t === 'boss' && s.mobs[0] && (!s.mobs[0].kt || now < s.mobs[0].kt + 500)) { const m = s.mobs[0], w = BOSSART.has(s.mob) ? 44 : 28, by = m.y + 4 - monH(s.mob) - 5, v = scnBossBar(s, m, now); s.barW = Math.max(v, (s.barW ?? v) - Math.max(.003, ((s.barW ?? v) - v) * .08));
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m.x - w / 2, by, w, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(m.x - w / 2, by, w * s.barW, 3); ctx.fillStyle = '#ff7b7b'; ctx.fillRect(m.x - w / 2, by, w * v, 3);   // v17.45：血條在頭上，寬 28
       if (fx && fx.charge && fx.tg === m && now - fx.t < 1300) { ctx.font = fz(10) + 'px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(16,20,30,.8)'; ctx.fillText('!', m.x - 1, by - 2); ctx.fillStyle = '#ff5a5a'; ctx.fillText('!', m.x - 2, by - 3); } }   // 蓄力時頭上的「！」
-    if (s.bossKt && s.mobs[0] && s.mobs[0].kt) { const p = (now - s.bossKt) / 1000, m = s.mobs[0]; if (p > 1.6 && p < 2.7) { ctx.globalAlpha = Math.min(1, (2.7 - p) / .3); nameTag(ctx, '打倒了！', m.x, m.y - 14 - Math.min(4, (p - 1.6) * 10), 'hero'); ctx.globalAlpha = 1; } }
+    if (s.bossKt && s.mobs[0] && s.mobs[0].kt) { const p = (now - s.bossKt) / 1000, m = s.mobs[0]; if (p > 1.6 && p < 2.7) { ctx.globalAlpha = Math.min(1, (2.7 - p) / .3); nameTag(ctx, '打倒了！', m.x, m.y - (BOSSART.has(s.mob) ? 56 : 14) - Math.min(4, (p - 1.6) * 10), 'hero'); ctx.globalAlpha = 1; } }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // 勇者腳下的血條、被打中的傷害數字（進度數字在下方狀態列）

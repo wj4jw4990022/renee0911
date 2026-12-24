@@ -224,6 +224,7 @@ const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF
 const bigOpenSet = new Set(); const evOpen = new Set(), evKey = m => m.d + '|' + (m.w != null ? m.w : '') + '|' + m.hr + '|' + (m.t || '');   // 動態頁（草圖甲）點開的那幾筆
 // v19.36（定案草圖 07-03 甲、07-04 甲）：動態一件一格，左邊圖示照是什麼事
 function evIcon(m){ const g = (m.g || '') + (m.t || ''), h = H();
+  if (/魔王/.test(m.g || '') && !/魔王城/.test(m.g || '') && typeof BOSSART !== 'undefined') return BOSSART.pic(/深淵/.test(g) ? 'abyss' : /復活|攻村|再臨|破壞/.test(g) ? 'bonekingrv' : 'boneking');   // §C3
   if (/強敵|魔王|精英|打倒/.test(m.g || '') && typeof monPic === 'function') { const z = h && h.zone >= 0 ? h.zone : 0; return monPic(z, 0, true, 28); }
   const k = /改變|心裡話|個性|謹慎|好勝/.test(g) ? '心情' : /金|錢|收入|報酬|醫藥費|收支|薪水/.test(m.g || '') ? '金幣' : /朋友|交情|人際|戀|婚/.test(m.g || '') ? '人際' : /助理|加工|鐵匠|素材|打造|強化/.test(m.g || '') ? '鐵匠'
     : /前代|歷代|祝賀|坐坐/.test(m.g || '') ? '歷代' : /名聲|口碑|醜聞/.test(m.g || '') ? '名聲' : /寶|禮物/.test(m.g || '') ? '寶物' : /受傷|生病|病|傷/.test(m.g || '') ? '生病' : /good/.test(m.k) ? '打勾' : '驚嘆';

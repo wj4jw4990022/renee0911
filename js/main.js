@@ -244,7 +244,6 @@ function simulate(dt){
     if (heroHidden(h)) h.alpha = Math.max(0, h.alpha - dt);
     else if (h.alpha < 1) h.alpha = Math.min(1, h.alpha + dt);
     if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
-    mons.forEach(m => { if (Math.random() < dt * .3) { const R = ZONES[m.z].rect; m.x = clamp(m.x + rand(-6, 6), monLo(m.z), monHi(m.z) ?? (R[2] - 10)); m.y = monGY(m.z);   /* v19.64：只左右走、站在路面上 */ } });
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
   { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗

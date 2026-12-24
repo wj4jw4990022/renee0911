@@ -32,7 +32,7 @@ const dfArrow = () => akArt('dfarrow', 9, 1, r => { r(0, 0, 7, 1, '#bd6c4a'); r(
 // ---------- 站位（map.js stagePlace、stageMove、stageGoal 遇到怪物潮改走這裡） ----------
 function dfPlace(s, h, o, now){ const L = o.lv, X = dfX();
   if (!s.built) { s.R[0] = Math.min(s.R[0], ENTX() + 10); if (L.dir == null) L.dir = 1; L.mx = L.mx || []; s.mobs = []; s.built = 1; DFB = null;   // 原本在草原入口走來走去的怪先淡出，讓位給怪物潮
-    try { mobFade(mons.filter(m => m.z === s.z && !m.amb && cellOf(s.z) === (s.c || 0)).map(m => ({ x:m.x, y:m.y, type:zoneMon(s.z), ph:m.ph, left:m.ph > 3 })), now); } catch (e) {} }
+    try { mobFade(mons.filter(m => m.z === s.z && !m.amb && cellOf(s.z) === (s.c || 0)).map(m => ({ x:m.x, y:m.y, type:zoneMon(s.z), ph:m.ph, left:m.wl ?? m.ph > 3 })), now); } catch (e) {} }
   if (L.done) return; const has = new Set(s.mobs.map(m => m.fi)), up = s.mobs.some(m => m.kt && now < m.kt + 700);
   for (let fi = L.fi; fi < L.q.length; fi++) { if (has.has(fi)) continue; const q = L.q[fi], k = fi - L.fi; if (q.hd && (k || up)) break;   // §D6-2：前面的都倒了，帶頭的才上來
     const x = X + (q.hd ? 125 : 100 + DF_GAP * k);   // 都從畫面外走進來
