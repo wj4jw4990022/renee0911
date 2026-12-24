@@ -64,7 +64,7 @@ function wqHold(s, now){ const hx = H() ? H().x : 0, c = s.c || 0, L = s.mobs.fi
 // 委託做完，「他在哪一層」變回第 1 層：平常那幾隻接到那一層原本擺著的怪的位置，不整排換掉
 function wqLive(z, now){ if (!zoneOpen(z)) return; const c = cellOf(z); if (!wqHeld(z, c)) WQH.push({ z, c, t:now, L:AMB_ROW[c].map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 1, type:'z' + z + ambKey(z, k), ph:i + c * 3, left:Math.cos(now / 2400 + i * 1.7 + c + z) < 0 })) }); wqMons(z, c); WQH = WQH.filter(w => w.z !== z || w.c !== c); }
 // 平常會打的那幾隻（mons）站到同樣的位置、變成同樣的種類，接著給他平常打怪用
-function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.born = 0; m.mMet = 0; }); }
+function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.wl = null; m.born = 0; m.mMet = 0; }); }
 const wqHeld = (z, c) => WQH.find(w => w.z === z && w.c === c);
 // 其他層原地晃的怪（map.js ambMons 叫）：有留下來的就畫留下來的
 function wqHoldDraw(z, c, now, view){ const w = wqHeld(z, c); if (!w) return false; const y = WY1 + c * DH, [a, b, t, u] = view;
