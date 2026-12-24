@@ -57,7 +57,21 @@ function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o 
   if (h.act === 'mission' && o && mKind(o) === 'commute' && !o.stay && ((o.z >= 1 && OUTPOST[o.z]) || (typeof mcFar === 'function' && mcFar(h, o))) && typeof stayTick === 'function' && o.lv && !o.lv.done) { h.otPitch = 1; stayTick(h, 18); h.otPitch = 0; }   // 有獵人小屋的地方住小屋，不半夜走回村
 }
 // 做完一件：同一晚接著出下一件（sim.js qFits）
-const otChain = (h, it, hr) => !!h && otDays(h) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && !(typeof tmKind === 'function' && tmKind(it) === 'timed') /* 檢查員：限時的晚上才出發，02:00 一收工就算到期，不接 */ && heroMap(h) !== 'vil';
+const otChain = (h, it, hr) => !!h && (otDays(h) || otDay(h, hr)) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && !(typeof tmKind === 'function' && tmKind(it) === 'timed') /* 檢查員：限時的晚上才出發，02:00 一收工就算到期，不接 */ && heroMap(h) !== 'vil';
+// ---------- 委託提早做完（方絢 12/24「13：00就打完一個委託，卻直接收工了？」「我有開加班」，看過順序表選「接下一件，沒有就打怪」） ----------　§夜-3a
+// 今天還能不能繼續待在外面：受傷、累了、約好見面、家裡有事、帶著旅人、等你談退休的都直接回村
+const outOk = h => !!h && !offline && h === H() && !(h.bedDays > 0) && !h.hw && h.hp >= .5 && h.sta >= 35 && !h.dlv && !h.dlv2 && !h.offMis && !(h.date && h.date.day === dk()) && h.capUrg !== dk() && !famGrief(h) && !retWait() && !(typeof sitOn === 'function' && sitOn(h)) && !(typeof dunHold === 'function' && dunHold());
+// 開著加班、17:30 以前做完：不管幾點都接下一件（原本加班要等到 17:30 手上還有委託才開始，中午以後做完就回村）；謹慎型身體不好時不接，跟不肯加班一樣
+const otDay = (h, hr) => hr < 17.5 && otWant(h) && outOk(h) && !(h.trait === 'careful' && ((h.health ?? 100) < 60 || (h.potLog || []).length >= 4));
+// 做完牌子收掉後說的那句（main.js eveSay）：還要繼續做事，換掉「打完收工」「晚餐吃什麼」那些感想
+function earlySay(L){ S.evening = { day:dk(), hid:H().gen, lines:[pickS(L)], at:hourOf(), early:hourOf() }; }
+// 沒有下一件可以接、還不到 15:00：留在那一區、那一層打怪到 17:30（照平常打怪收工）。你把「沒排程時」設成休息的，不多打
+const EARLY_TO = 15;
+function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zoneOpen(o.z) || MSPOT[o.ag] || o.boss || o.boss2 || o.defW || hr < 7 || hr >= EARLY_TO || h.act !== 'idle' || h.mission || !outOk(h) || !(S.plan > 0) || S.weather === 'storm' || (h.goal === 'health' && h.sta < 55) || (typeof t1On === 'function' && t1On()) || inVil(h)) return false;
+  if (danger(ratio(h, zD(o.z))).i > 1) return false; const c = wqCell(o), ld = h.lostDay; h.lostDay = dk();   /* 人已經在那裡，不會走錯路 */ const gc = S.gateCh ?? h.gateGo ?? null; S.gateCh = null; startHunt(o.z); h.gateGo = null; S.gateCh = gc;   /* 說好要去打守門的留到下次出門，這半天只打附近的怪 */ h.lostDay = ld; if (h.act !== 'hunt') return false;
+  if (h.zone === o.z && c <= cellOpen(o.z) && danger(ratio(h, cellD(o.z, c))).i < 2) h.cell = c;
+  h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone, e0:h.earnToday || 0, c0:h.cutToday || 0 };   // 收工的牌子只寫多打的這一段
+  earlySay(['時間還早，我在附近再打一下', '還早嘛，順便多打幾隻再回去', '天還亮著，再打一會兒']); return true; }
 // §夜-3 v23.07 排程頁「加班」開關：按了他說一句、記一行；加班中關掉＝今晚收工
 function otSet(v){ v = v ? 1 : 0; if (otAllOn() === !!v) return; S.otAll = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話
   addMsg('me', v ? '委託打不完的話，就留下來加班吧' : '之後不用加班了，照常收工');   // 檢查員 9：跟旁邊的方針一樣，記成你說的話
