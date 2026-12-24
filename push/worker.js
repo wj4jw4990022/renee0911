@@ -30,7 +30,9 @@ async function push(env, sub){
   return r.status;
 }
 const subs = async env => (await env.KV.get('subs', 'json')) || {};
-const DAILY = n => [`${n}今天也在努力，回來看看${n}吧`, `${n}在村子裡等你的指示`, `老闆，${n}有事想跟你說`, `今天要幫${n}安排什麼工作？`];
+// §I2-10（方絢 12/24）：不說「再不回來」「有事想跟你說」這種讓人著急的；報平安的幾句，他離開時真的沒事（s.ok）才說
+const DAILY = (n, ok) => [`${n}今天也在努力，回來看看${n}吧`, `${n}在村子裡等你的指示`, `今天要幫${n}安排什麼工作？`, ...(ok ? [`${n}報平安：這邊好好的。`, `老闆，${n}說他很好，你也照顧好自己。`, `${n}要我轉告：你那邊也要好好吃飯。`] : [])];
+const CAP = n => [`${n}自己過了 1 個月，吃得飽，睡得好。`, `${n}這 1 個月過得不錯，報個平安。`, `1 個月了，${n}一切照常，你忙你的就好。`], one = L => L[Math.floor(Math.random() * L.length)];
 
 export default {
   async fetch(req, env){
@@ -42,7 +44,7 @@ export default {
       if (!d.sub || !d.sub.endpoint) return J({ ok:false }, 400);
       const all = await subs(env), id = await sha(d.sub.endpoint), old = all[id] || {};
       if (d.off) { delete all[id]; await env.KV.put('subs', JSON.stringify(all)); return J({ ok:true }); }
-      all[id] = { sub:d.sub, name:String(d.name || '勇者').slice(0, 12), tz:+d.tz || 480, daily:d.daily || null,
+      all[id] = { sub:d.sub, name:String(d.name || '勇者').slice(0, 12), tz:+d.tz || 480, daily:d.daily || null, ok:d.ok ? 1 : 0,
         capAt:+d.capAt || null, capSent:old.capAt === +d.capAt ? !!old.capSent : false, seen:Date.now(), lastDaily:old.lastDaily || '', msg:old.msg || null };
       await env.KV.put('subs', JSON.stringify(all)); return J({ ok:true });
     }
@@ -59,8 +61,8 @@ export default {
       const loc = new Date(now + s.tz * 60000), day = loc.toISOString().slice(0, 10), hm = loc.toISOString().slice(11, 16);
       const seenDay = new Date(s.seen + s.tz * 60000).toISOString().slice(0, 10);
       let m = null;
-      if (s.capAt && !s.capSent && now >= s.capAt) { s.capSent = true; m = { title:'勇者經紀人', body:`${s.name}已經自己過了 1 個月，再不回來就不會往下算了` }; }
-      else if (s.daily && hm >= s.daily && s.lastDaily !== day && seenDay !== day) { s.lastDaily = day; const L = DAILY(s.name); m = { title:'勇者經紀人', body:L[Math.floor(Math.random() * L.length)] }; }
+      if (s.capAt && !s.capSent && now >= s.capAt) { s.capSent = true; dirty = true; if (s.ok) m = { title:'勇者經紀人', body:one(CAP(s.name)) }; }
+      else if (s.daily && hm >= s.daily && s.lastDaily !== day && seenDay !== day) { s.lastDaily = day; m = { title:'勇者經紀人', body:one(DAILY(s.name, s.ok)) }; }
       else if (s.daily && s.lastDaily !== day && seenDay === day && hm >= s.daily) { s.lastDaily = day; dirty = true; }   // 今天已經玩過就不提醒
       if (!m) continue;
       s.msg = m; dirty = true;

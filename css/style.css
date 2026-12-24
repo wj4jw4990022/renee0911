@@ -3570,3 +3570,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox #mGo.smb { gap:8px; font-size:18px; } #mBox #mGo.smb img { height:24px; width:auto; }
 #mBox.ckmv.ckbkL > .mbd { animation:none; } #mBox.ckmv.ckbkL .mbd > * { animation-name:ckFromL; }
 #mBox .smno.cr { color:#c0392b; }
+/* §I2-10「今天先到這裡」（js/stay.js） */
+#tmenu .cpyt { width:100%; min-height:48px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:16px; }
+#app .hmb.cpyo { transform:translateX(-50%); }
+#cpyb { position:absolute; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center; padding:0 16px 32px; background:rgba(40,28,40,.28); }
+#cpyb .cpyc { width:100%; max-width:340px; padding:16px; display:flex; flex-direction:column; align-items:center; gap:12px; font-size:18px; background:var(--panel, #fdf3dc); color:var(--text); }
+#cpyb .cpyc button { min-height:48px; width:100%; font-size:16px; }
