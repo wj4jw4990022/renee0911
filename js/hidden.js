@@ -49,7 +49,7 @@ const HID = [
     cond:h => atLz(h, 'train'),   // v22.08：交情門檻跟傳聞一樣（can 的 30），原本 35，中間聽得到傳聞卻怎麼樣都不會演
     text:h => `（${nName('smith') || '老葛'}站在鬥技場邊看了很久，最後走過來，手上拿著一把用布包著的劍。「你出手的角度，跟我年輕的時候一模一樣。……一樣爛。」）`,
     opts:['問他這把劍的故事', '請他教一招', '說「我不需要舊東西」'],
-    res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老葛的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老葛以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。'; },
+    res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老葛的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老葛以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。' + ({ archer:'我用弓，他就敲了一整晚，把劍改成了一把弓。', mage:'我用法杖，他就敲了一整晚，把劍改成了一把法杖。', thief:'我用匕首，他就敲了一整晚，把劍改成了一把匕首。' }[h.cls] || ''); },
       h => { gainExp(expNeed(h.lv) * .25); affR('smith', 5); return '他教了我一招。叫「先活下來」。……我以為是劍招，結果是人生建議。不過真的有用。'; },
       h => { affR('smith', -10); adj('mood', -3); return '他沒說什麼，把劍包回去了。……我是不是說錯話了。'; }] },
   { id:'gamble', n:'酒館的賭局', who:'tavern', hint:'晚上去酒館喝酒、比腕力的時候', can:h => S.day >= 3,

@@ -242,17 +242,22 @@ LFED.house = { x:() => { FL.mv = 1; homeSync(H()); return VD.home; }, dur:() => 
 //   轉職、買房：照寫進訊息的那一行（ev）排隊，他在村子、沒事的時候演；新勇者第一天：sim.js nextGen 叫 flFirst；慶功宴：當晚他（和你）走到酒館門口時演，演完再進酒館，22:00 照原本的算
 //   離線不演、過期就不演；數值、花費、機率一概不改
 Object.assign(LFE_ME, { jobup:n => `陪${n}去神殿轉職`, fete:n => `在酒館替${n}慶功`, first:n => `在事務所門口接${n}`, house:n => `去看${n}的新家` });
+// 轉職：答應的當下先排神殿那段，「成為○○」等演完才寫（戰士細跑第 5 條：原本先寫，兩三週後才演）
+let FL_JEV = 0;
+function jobShow(h){ if (!S || !(h.job > 0)) return false; S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'jobup'); lfeAdd('jobup', { hid:h.gen, j:h.job, name:jobName(h) }); return S.lfeQ.some(x => x.k === 'jobup'); }
+const flEv = x => { if (!x.ev) return; const t = x.ev; x.ev = null; FL_JEV = 1; try { ev('good', '轉職', t); } finally { FL_JEV = 0; } };
 { const l0 = lifeEv; lifeEv = function(kind, tag, text){ try { if (!offline && S && H()) { const h = H();
-  if (tag === '轉職' && h.job > 0) { S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'jobup'); lfeAdd('jobup', { hid:h.gen, j:h.job, name:jobName(h) }); }
+  if (tag === '轉職' && h.job > 0 && !FL_JEV) { S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'jobup'); lfeAdd('jobup', { hid:h.gen, j:h.job, name:jobName(h) }); }
   else if (tag === '買房' && h.house) lfeAdd('house', { hid:h.gen, wed:famNoLove(h) ? 0 : 1 }); } } catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
 const FL_OWN = ['confess', 'meet', 'propose', 'wed', 'feast', 'born', 'reun', 'jobup', 'house', 'first'];   // 只跟那一位勇者有關的：換代就不演了
 function flFirst(home, hi){ if (offline || !S) return; S.lfeQ = (S.lfeQ || []).filter(x => !FL_OWN.includes(x.k)); S.lfeQ.unshift({ k:'first', at:dk(), hid:S.gen, home:home ? 1 : 0, say:hi }); }
 // 他的話照他的個性換說法（跟 say 同一套），寫進對話和演出裡講的是同一句
 const flVoice = t => { try { return justLess(byeNm(heroSay(t))); } catch (e) { return t; } };
 // 留到演出裡（或演完）才講的話先記著：不管是演完、跳過、過期、離線補算、中途住院，都會講出來，不會不見
-function flSayLater(k, t){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk() }); }
-function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
-  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
+function flSayLater(k, t, ev){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk(), ev:ev || null }); }
+function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay.forEach(x => { if (x.hid === h.gen && dk() - x.at > 8) flEv(x); });   /* 離開太久：話不說了，那一行還是要寫 */ S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
+  if (['dead', 'retired', 'left'].includes(h.act)) S.flSay.forEach(flEv);   // 神殿那段沒演成就離開了：那一行還是要寫
+  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; flEv(x); TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
   if (it.k === 'first') { it.hr = 0; return heroMapRaw(h) === 'vil' || !!V.exiting; }
   if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(['house', 'jobup'].includes(it.k) && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演

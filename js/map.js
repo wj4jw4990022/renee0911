@@ -466,7 +466,7 @@ function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z =
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
-  if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
+  if (z.with && ME_F && ME_F.at && !t) emoAt(k === 'grave' ? '難過' : '開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
 }
 // v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）　§E3
 // 12/20（開發者「鐵匠敲鐵的畫面還是舊的，要跟現在的風格一致」）：鐵砧、木墩、鎚子、燒紅的料重畫成像素圖（haSpr，外框兩格粗）；鎚子分四格姿勢（舉高 → 揮下 → 砸到），鐵匠砸下去身體往下沉一格；
@@ -518,7 +518,7 @@ function gjDraw(h, J, x, y, now){
     pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
     if (e >= 1) for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 12), Math.round(y - 24 - bob + Math.sin(an) * 12), 1, 1, i % 2 ? col : '#fff3c4'); }
     if (e >= 1 && !J.sq) { J.sq = 1; if (typeof SFX === 'function') SFX('quench'); }   // 飛到他手上那一刻響一次
-    if (e >= 1) emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
+    if (e >= 1) emoAt(J.no ? '無言' : '開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt(J.no ? '沮喪' : '開心', sx, y - 22, now); }
 }
 // §錢-2 ② 87-17（開發者 12/20「他要藥水先用事務所櫃子裡的」「要有動畫」）：他走到事務所門口，藥水櫃在門邊；櫃門打開 → 架上的藥水一瓶一瓶飛進他手裡 → 抱著藥水、櫃門關上（wallet.js errTick 算時間、BOX_FX）
 // 新畫的圖外框一律 2 格粗（#3f2631）
@@ -1074,7 +1074,10 @@ function drawThings(now, view){
     const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
     drawSprite(ctx, P, Math.round(l.x - 6 + 12 * k), l.y, false, now, { moving:mv, left:ph >= 4 && ph < 8, scale:1, noEmo:true }); emoAt('疑惑', Math.round(l.x - 6 + 12 * k), l.y - 20, now); }
 }
-function drawWeather(now){
+// 野外的雨、雪、季節的顏色只到地面，地底下沒有。回傳地面在畫面上的高度，村子裡、王都＝整個畫面
+const wxH = () => cam.x > VW + 60 && !(cam.x >= CAP.x0 - 8 && cam.x <= CAP.x1 + 14) ? clamp(SH / 2 + (RY1 - 2 - cam.y) * cam.z, 0, SH) : SH;
+function drawWeather(now){ const cut = wxH(); if (cut >= SH) return drawWeather0(now); if (cut <= 0) return; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 360, cut); ctx.clip(); try { drawWeather0(now); } finally { ctx.restore(); } }
+function drawWeather0(now){
   const W = 360, Hh = SH, w = S.weather, mo = S.day % 12;
   if ([11, 0, 1].includes(mo)) { ctx.fillStyle = 'rgba(240,246,255,.12)'; ctx.fillRect(0, 0, W, Hh); }
   else if ([8, 9, 10].includes(mo)) { ctx.fillStyle = 'rgba(210,130,40,.08)'; ctx.fillRect(0, 0, W, Hh); }
@@ -1114,7 +1117,7 @@ function drawMap(now){
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (FGT.cd) { if (hm !== 'vil' && !V.look && V.pan == null && !GWIN) cam.x += FGT.cd; FGT.cd = 0; }
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look); if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const SCN_ = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look), sVil = SCN_[2] === 'v';   /* 看場景，不看鏡頭多靠左：草原最左邊的地底會被當成村子，下面鋪成一整塊草地 */ const MW = WW, MY0 = sVil ? VTOP : 0, MH = sVil ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = !V.look && SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
@@ -1123,7 +1126,7 @@ function drawMap(now){
   let bub = null;
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !gwFree() && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
-  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); if (typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
+  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !/^z/.test(SCN_[2]) /* 野外最下面由 wild.js underDeep 畫土層 */ && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); if (sVil && typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
   if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   skScene(now, 'wild'); drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
@@ -2513,11 +2516,28 @@ function plazaPose(h, now){ const k = plazaMode(h); if (!k) return null;
   if (k === 'endorse') { const pose = Math.floor(now / 1200) % 3, p = now % 1200;
     return { left:pose === 1, hop:p < 120 ? 2 : 0, hand:pose === 2 ? (x, y) => { pR2(x + 7, y - 18, 2, 5, '#f7c282'); pR2(x + 7, y - 19, 1, 1, '#3f2631'); } : null }; }
   if (k === 'variety') { const p = (now % 2000) / 1000; return { left:p < .5 && Math.floor(p / .12) % 2 === 1, hop:p >= .5 && p < .8 ? [0, 3, 5, 5, 3, 0][Math.min(5, Math.floor((p - .5) / .05))] : 0 }; }
+  if (h.mission && h.mission.intro) { const p = (now % 3600) / 3600; return { left:p < .75, hop:p > .5 && p < .58 ? 2 : 0 }; }   // 人脈介紹：轉過去跟上前的人打招呼、點頭
   const p = (now % 1800) / 1800;
   return { left:false, hop:0, hand:p > .4 && p < .8 ? (x, y) => { pR2(x + 7, y - 8, 3, 2, '#f7c282'); pR2(x + 9, y - 15, 6, 6, '#3f2631'); pR2(x + 10, y - 14, 4, 4, '#ffffff'); pR2(x + 10, y - 12, 3, 1, '#3f2631'); } : null }; }
 const pR2 = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
 function plazaCrowd(now, cx, xs, y, emo){ xs.forEach((dx, i) => { const x = cx + dx, k = Math.floor(now / 200 + i * 1.7) % 6; rPerson('cw' + (i % 5), x, y, dx > 0, null, k === 0 ? 2 : k === 1 ? 1 : 0);
   if (emo && (Math.floor(now / 900) + i * 2) % 7 === 0) emoAt(emo, x + 2, y - 17, now % 900); }); }
+// 人脈介紹（§K4 村民介紹的聚會）：不是粉絲見面會，照名字擺場面——晚餐會一張長桌、商人聚會堆貨和秤、祭典掛燈籠；大家圍著他，輪流有人上前打招呼
+const introNm = o => String(o && o.n || '').replace(/^人脈介紹：/, '') || '朋友的聚會';
+function introProp(k, hx, y){ const O = '#3f2631', box = (x, b, w, h, c, c2) => { pR2(x, b - h, w, h, O); pR2(x + 2, b - h + 2, w - 4, h - 4, c); pR2(x + 2, b - h + 2, w - 4, 2, c2); };
+  if (k === 0) { const L = hx + 20, T = y - 14; pR2(L + 4, T + 8, 4, 10, O); pR2(L + 52, T + 8, 4, 10, O); box(L, T + 12, 60, 12, '#f4eee0', '#ffffff');   // 長桌：白桌布、麵包、一鍋湯、兩個杯子
+    [6, 18, 30, 42].forEach(d => pR2(L + d, T + 6, 6, 2, '#e8846a')); box(L + 6, T + 2, 14, 8, '#d8964a', '#f0bc74'); box(L + 25, T + 2, 14, 10, '#7a8a9a', '#aab8c4'); pR2(L + 28, T - 6, 8, 2, '#e8a850'); [43, 51].forEach(d => { box(L + d, T + 2, 7, 8, '#f7c94a', '#ffe68a'); }); }
+  else if (k === 1) { const L = hx + 20; box(L, y + 1, 18, 16, '#b07a4a', '#d09a62'); pR2(L + 2, y - 8, 14, 2, '#8a5a36'); box(L + 17, y + 1, 18, 16, '#9a6a42', '#c08a56'); pR2(L + 19, y - 8, 14, 2, '#7a4e30'); box(L + 9, y - 13, 18, 12, '#5a8ac8', '#8fb4e4'); pR2(L + 16, y - 23, 4, 8, '#f7c94a');   // 木箱、一捆藍布、天秤
+    const X = L + 48; box(X - 6, y + 1, 14, 6, '#c98f2c', '#f7c94a'); pR2(X, y - 24, 2, 20, O); pR2(X - 11, y - 25, 24, 2, O); [-13, 9].forEach(d => { pR2(X + d + 2, y - 23, 2, 6, O); box(X + d - 2, y - 12, 10, 6, '#f7c94a', '#ffe68a'); }); } }
+function introShow(now, h, hx, y){ const nm = introNm(h.mission), k = /晚餐/.test(nm) ? 0 : /商人/.test(nm) ? 1 : 2, F = V_ROAD_B + 12, P = 3600, n = Math.floor(now / P), p = (now % P) / P;
+  if (k === 2 && typeof flLans === 'function') flLans(hx, y, now, 0); else introProp(k, hx, y);
+  nameTag(ctx, nm, hx + 8, 66, 'hero');
+  const who = i => 'cw' + ((i % 5 + 5) % 5), pr = k === 2 && typeof lfePriestN === 'function' ? lfePriestN() : null;
+  [[-62, 2, 0], [-46, 3, 0], [40, 1, k === 2 ? 0 : 10], [58, 4, k === 2 ? 0 : 10]].forEach(([d, i, f]) => { const q = Math.floor(now / 260 + i * 2.3) % 9; rPerson(who(i), hx + d, y + f, d > 0, null, q === 0 ? 1 : 0); if ((Math.floor(now / 1300) + i) % 6 === 0) emoAt(['開心', '想到了'][i % 2], hx + d + 2, y + f - 17, now % 1300); });   // 旁邊站著聊天的
+  const my = k === 0 && npc('mayor'); if (my && my.alive && !my.gone) { drawSprite(ctx, my, hx - 28, y, false, now, { moving:false, left:false, noEmo:true }); if (Math.floor(now / 1700) % 3 === 0) emoAt('開心', hx - 26, y - 22, now % 1700); }   // 村長在自己的晚餐會上招呼他
+  if (pr) drawSprite(ctx, pr, hx + 24, y, false, now, { moving:false, left:true, noEmo:true });
+  // 一個一個上前打招呼：從左邊前面走過來 → 停下來點頭 → 換下一個
+  const cx = p < .3 ? hx - 70 + p / .3 * 50 : p < .72 ? hx - 20 : hx - 20 - (p - .72) / .28 * 50; rPerson(who(n), cx, F, p >= .72, null, p > .36 && p < .5 ? Math.floor(now / 120) % 2 : 0); if (p > .42 && p < .7) emoAt('開心', cx + 2, F - 17, (p - .42) * P); }
 function plazaShow(now, ag){
   try { const h = H(), k = plazaMode(h); if (k !== ag) return; const hx = V.x, y = V_WALK, F = V_ROAD_B + 12;
     if (ag === 'strike') { const q = (now / 3600) % 1; let px = hx - 80 + q * 160; if (Math.abs(px - hx) < 22) px = px < hx ? hx - 22 : hx + 22; rPerson('cw2', px, y + 6, px > hx); return; }   // 路人經過，繞開勇者
@@ -2535,6 +2555,7 @@ function plazaShow(now, ag){
       if (now % 1200 < 150) { const fx = cx + 8, fy = y - 5; ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - 1, fy - 1, 3, 3); ctx.fillRect(fx - 5, fy, 11, 1); ctx.fillRect(fx, fy - 5, 1, 11); }
       plazaCrowd(now, hx - 30, [-70, -56, -42, 52, 66, 80], F); return; }
     if (ag === 'variety') { rPerson('host', hx + 24, y, true); plazaCrowd(now, hx - 4, [-66, -52, -38, -24, 30, 44, 58, 72], F, '開心'); return; }
+    if (h.mission && h.mission.intro) return introShow(now, h, hx, y);
     // 見粉絲：右邊排隊，排第一的走上前；見完的往前（畫面下方）走開、冒愛心
     nameTag(ctx, '粉絲見面會', hx + 8, 66, 'hero');
     const P = 1800, n = Math.floor(now / P), p = (now % P) / P;

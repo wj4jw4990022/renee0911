@@ -203,7 +203,7 @@ const dlySlip = T => !!(T.pre && T.pre.slip && !T.pre.home);   // 滑倒：跌�
 { const d0 = drawWeather; drawWeather = function(now){ const on = dlyRainOn(); if (!on) return d0.apply(this, arguments);
   const w0 = S.weather; S.weather = 'storm'; try { d0.apply(this, arguments); } finally { S.weather = w0; }
   const t = performance.now(), auto = (Math.floor(t / 7000) % 2 === 0) && (t % 7000) < 120, fl = auto || (t - DLY_FL < 140);
-  if (fl) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 0, 360, SH); ctx.restore(); } }; }
+  if (fl) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 0, 360, wxH() /* 閃電照不到地底 */); ctx.restore(); } }; }
 const dlyRainOn = () => !!S && !!S.dlyRain && S.dlyRain.wk === dk() && hourOf() < S.dlyRain.to && !offline;
 // 宿醉（甲）：一早就回屋裡躺著，快中午才出門；那天去打怪也等到 11 點才出門（main.js）
 { const g0 = vilGoal; vilGoal = function(h){ try { if (S && h === H() && !offline) { const hr = hourOf();
