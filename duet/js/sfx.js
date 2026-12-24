@@ -175,7 +175,7 @@ sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G
 // 事件那行的標籤 → 聲音（人生大事、魔王、武鬥大會、馬、捐款；離線補算時 SFX 自己會擋掉）
 // 標籤只放「每一個用法都是同一件事」的（檢查員 12/20：求婚、記者、退休、捐款、噩耗這幾個標籤好事壞事提醒共用，改接在畫面真的演出那一刻）
 const SFX_TAG = { 守住了:'gate_win', 狗仔:'scandal', 輿論:'scandal', 證據曝光:'scandal', 罷工:'door_slam', 出走:'door_slam', 不告而別:'door_slam',
-  入獄:'jail', 魔王攻村:'boss_start', 魔王復活:'boss_start', 魔王再臨:'boss_start', 買馬:'horse', 送馬:'horse', 賣馬:'horse', 你的馬:'horse' };
+  魔王攻村:'boss_start', 魔王復活:'boss_start', 魔王再臨:'boss_start', 買馬:'horse', 送馬:'horse', 賣馬:'horse', 你的馬:'horse' };
 sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */
   else if (tag === '武鬥大會') { if (kind === 'good') SFX('tourney', { gap:1500 }); }   // 活動-2：拿下冠軍、亞軍、四強才響（提醒、棄權、淘汰不響）
   else if (tag === '鐵匠鋪') { if (/^你捐了/.test(String(text || ''))) SFX('anvil', { gap:1500 }); }   // 鐵匠-8 捐錢給鐵匠鋪：新鐵砧鏘一聲

@@ -43,15 +43,6 @@ f7Care('crehab', {
   under(L, el){ if (el < 5600 || L.X !== VD.clinic) return; const X = L.X, Y = L.Y; [-46, -26, -6].forEach(d => lfeArt(X + d, Y - 10, [[0, 0, 1, 10, '#8a5a34']])); lfeArt(X - 48, Y - 12, [[0, 0, 46, 1, '#e2b880']]); },
   over(L, el, now, h, at){ const [x, y] = at.h || [L.X, L.Y]; if (el < 5600) return; f7Board(L.X + 13, L.Y - 5, now, lfeIn(el, 8600, 11600)); if (el < 11600) f7Sweat(x, y, now); if (el >= 11600) { flTwk(x - 7, y - 20, flK(el, 11700, 12200)); flTwk(x + 8, y - 16, flK(el, 12000, 12500)); f7Plus(x, y - 12, el, 11700, 3); } } });
 
-// ③ 戒癮：手抖、把魔藥瓶交給你；神殿裡祭司舉手、金光灑下來，身上的紫煙一縷一縷散掉
-f7Care('cquit', {
-  pose(w, el, L, o){ if (w === 'h') { if (el < 5600) return { dx:lfeIn(el, 1800, 3900) ? Math.floor(el / 70) % 2 : 0, lean:1, armF:lfeIn(el, 3300, 4200) ? 1 : 0 }; return { sq:o.moving ? 0 : el < 11000 ? 1 : 0, dx:lfeIn(el, 8600, 9800) ? Math.floor(el / 80) % 2 : 0, expr:lfeIn(el, 11000, 12800) ? 'serious' : null }; }
-    if (el < 5600) return lfeIn(el, 3600, 4300) ? { armF:1 } : f7Pat(el, 4300, 5200) ? { lean:1 } : null; return lfeIn(el, 13000, 15200) ? { armF:f7Wave(el, 3) } : null; },
-  under(L, el, now){ if (el < 5600 || L.X !== VD.temple) return; const X = L.X, Y = L.Y, a = flK(el, 7600, 9000) * (1 - flK(el, 14600, 15600)); f6Glow(X + 2, Y - 14, 40 + Math.sin(now / 400) * 2, .2 * a, '255,226,130'); [-34, 30, 38].forEach((d, i) => { lfeArt(X + d, Y - 6 - i % 2 * 2, [[0, 0, 3, 6 + i % 2 * 2, '#fff6e8']]); const f = Math.floor(now / 140 + i) % 2; flPx(X + d, Y - 11 - i % 2 * 2 - f, 3, 3 + f, '#f0953a'); flPx(X + d + 1, Y - 10 - i % 2 * 2, 1, 2, '#fff3a0'); }); },
-  over(L, el, now, h, at){ const [x, y] = at.h || [L.X, L.Y]; if (el < 5600) { const m = at.me; if (lfeIn(el, 1800, 5200)) { const k = flIO(flK(el, 3600, 4100)), mx = m ? m[0] + 6 : x - 14; f7Vial(x - 9 + (mx - x + 9) * k, y - 9 - Math.sin(k * Math.PI) * 4); } return; }
-    if (lfeIn(el, 8600, 12500)) { f7Smoke(x, y, el, 9000, 11000); for (let i = 0; i < 12; i++) { const k = ((el - 8600) / 1500 + flR(i)) % 1; flA(Math.min(1, (el - 8600) / 500, (12500 - el) / 500) * (1 - k * .5), () => flPx(x + 4 + (flR(i + 20) - .5) * 34, y - 42 + k * 40, 2, 2, i % 3 ? '#ffe68a' : '#ffffff')); } flArm(carePriest(), -1, 'up'); flTwk(L.X + 6, L.Y - 12, (el % 900) / 900); }
-    if (lfeIn(el, 11000, 12500)) flTwk(x, y - 24, flK(el, 11100, 11700)); } });
-
 // ④ 去接他：他揹著小包站在門口張望，看到你就揮手、跳起來；你把一束花交給他，醫生在門口揮手
 f7Care('cpick', {
   pose(w, el, L, o){ if (w === 'h') { if (el < 1300) return { left:Math.floor(el / 650) % 2 === 0 }; if (el < 3000) return { armF:f7Wave(el, 3), expr:'happy' }; if (el < 5000) return { hop:f7Bob(el, 3000, 700, 7), expr:'happy' }; return { lean:lfeIn(el, 6200, 7400) ? 1 : 0, sq:lfeIn(el, 6200, 7400) ? 1 : 0, hop:lfeIn(el, 7600, 9000) ? f7Bob(el, 7600, 700, 5) : [0, 0] }; }

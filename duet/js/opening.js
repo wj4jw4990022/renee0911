@@ -75,7 +75,7 @@
     return o; }
   // 人：遊戲裡真的走路動作（kenCanvas），原大小
   const boss = () => { try { return bossP(); } catch (e) { return typeof ME_LOOK !== 'undefined' ? ME_LOOK : null; } }, me = () => S.needPick ? null : H();   // bossP：先套上你捏的樣子
-  const away = h => !!h && (['dead', 'retired', 'left', 'dying', 'gone', 'bed'].includes(h.act) || h.bedDays > 0 || h.goneDays > 0 || !!h.jailed || !!h.dlv || !!h.hw);   // 他瀕死、過世、離開、住院、被關：不演團圓，只有你在門口等
+  const away = h => !!h && (['dead', 'retired', 'left', 'dying', 'gone', 'bed'].includes(h.act) || h.bedDays > 0 || h.goneDays > 0 || !!h.dlv || !!h.hw);   // 他瀕死、過世、離開、住院、被關：不演團圓，只有你在門口等
   function man(who, x, y, kind, f, o = {}){ try { const k0 = kenCanvas(who, kind, f, o.expr || 'happy'), k = o.arm && typeof flArmCv === 'function' ? flArmCv(k0, who, Math.round(o.arm), 0, kind === 'walk' && f % 2 ? -1 : 0) : k0, X = Math.round(x), Y = Math.round(y), u = o.up || 0; g.fillStyle = 'rgba(30,20,40,.28)'; g.fillRect(X - 6 + (u > 3 ? 1 : 0), Y - 1, 12 - (u > 3 ? 2 : 0), 2); g.save(); if (o.left) { g.translate(X * 2, 0); g.scale(-1, 1); } g.drawImage(k, X - 24, Y - u - KEN_FOOT, KEN_W, KEN_H); g.restore(); } catch (e) {} }
   const spr = (M, C, x, y) => M.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') R(x + i, y + j, 1, 1, C[ch]); }));
   const fat = (M, C, x, y) => { M.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') { R(x + i - 1, y + j, 3, 1, OL); R(x + i, y + j - 1, 1, 3, OL); } })); spr(M, C, x, y); };   // 圖裡的框是一格，外面再描一格＝兩格粗

@@ -32,7 +32,7 @@ function dunHold(){ if (!S || offline || dunOpened() || !gateWon(0)) return fals
 // 打贏的下一週他留在村裡，早上就能走進事務所談（出門打怪要傍晚才回來，地震就得再等一週）
 function dunTalk(h){ const Z = S.zg, B = Z && Z.big; if (offline || !gateWon(0) || !B || B.z !== 1 || B.d >= dk() || B.t != null || !dunHold()) return false; if (!(h.bedDays > 0)) say('今天先不出門，我有事想跟你說。'); return true; }
 const DUN_AWAY = ['mission', 'visit', 'bed', 'gone', 'private', 'camp', 'post', 'dying', 'dead', 'retired', 'left'];
-const dunDay = h => !DUN_AWAY.includes(h.act) && !(h.bedDays > 0) && !(h.goneDays > 0) && !h.jailed && !h.campOut && !h.offMis && h.gateGo == null && !(h.target && (h.target.gate || h.target.elite)) && !(typeof ELX !== 'undefined' && ELX) && !(typeof GWIN !== 'undefined' && GWIN) && !S.agOut && !(h.date && h.date.day === dk());
+const dunDay = h => !DUN_AWAY.includes(h.act) && !(h.bedDays > 0) && !(h.goneDays > 0) && !h.campOut && !h.offMis && h.gateGo == null && !(h.target && (h.target.gate || h.target.elite)) && !(typeof ELX !== 'undefined' && ELX) && !(typeof GWIN !== 'undefined' && GWIN) && !S.agOut && !(h.date && h.date.day === dk());
 // §A2-5-1：荒地開了的存檔，先等商會的人問完分部、搬完、開張那週過了才地震（一次只開一個新東西）；人在王都那天也不震（畫面演的是草原）
 const dunCb = h => { if (typeof cbFar !== 'function' || !zoneOpen(2)) return false; const c = S.cb; return !c || c.a === dk() || c.st === 'yes' || c.on === dk() || cbOpen() && cbFar(h); };
 // 有分部的話，等地震那週他人在村子就改去草原打怪，不然天天在王都、永遠震不到（branch.js startHunt）

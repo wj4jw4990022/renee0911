@@ -27,7 +27,7 @@ const vcSleepT = () => { const x = hourOf(); return x >= 22.5 || x < 6.5; };
 const vcDay = () => { const x = hourOf(); return x >= 9 && x < 18; };
 const vcWet = () => ['rain', 'storm', 'snow'].includes(S.weather);
 // 今晚收工後能不能約他：他會真的走過去（借 map.js LZ 休閒），22 點結束才有結果
-function vcTonight(){ const h = H(), z = S.lz && S.lz.day === dk() ? S.lz : null; try { return !!h && !S.agOut && hourOf() < 20.5 && ['idle', 'home', 'rest', 'hunt'].includes(h.act) && !h.campOut && !h.jailed && !(h.bedDays > 0) && !(h.date && h.date.day === dk()) && !(h.lzWant && h.lzWant.day === dk()) && !bigAny() && !(S.bq) && tourRound() < 0 && !(z && (z.done || z.with || z.dm || z.k === 'boss' || z.k === 'date')); } catch (e) { return false; } }
+function vcTonight(){ const h = H(), z = S.lz && S.lz.day === dk() ? S.lz : null; try { return !!h && !S.agOut && hourOf() < 20.5 && ['idle', 'home', 'rest', 'hunt'].includes(h.act) && !h.campOut && !(h.bedDays > 0) && !(h.date && h.date.day === dk()) && !(h.lzWant && h.lzWant.day === dk()) && !bigAny() && !(S.bq) && tourRound() < 0 && !(z && (z.done || z.with || z.dm || z.k === 'boss' || z.k === 'date')); } catch (e) { return false; } }
 function vcGo(o){ const h = H(), w = { day:dk(), asked:1, ...o }; if (S.lz && S.lz.day === dk() && !S.lz.done) { S.lz = { ...w }; } else h.lzWant = w; }
 const vcSlot = i => VSLOTS.find(b => b.k === 'house' && b.i === i) || VSLOTS.find(b => b.k === 'house');
 function vcEatDoor(){ const b = vcSlot(S.lz ? S.lz.hs : 0); VD.house = b.door; VT.house = b.t; return ['house', 1]; }
