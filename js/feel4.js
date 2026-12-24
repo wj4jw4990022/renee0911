@@ -62,7 +62,7 @@ function f4Eyes(src, key = ''){ let c = F4_EYE.get(src); if (c) return c; const 
   const bat = /^z3c/.test(key), gol = /^z3d/.test(key); if (bat || gol) { L.length = 0; for (let y = 0; y < H * .6; y++) for (let x = 0; x < W; x++) { const i = at(x, y); if (d[i + 3] > 100 && (bat ? d[i] > 190 && d[i + 1] > 150 && d[i + 2] < 130 : d[i + 1] > 170 && d[i + 1] > d[i] + 40 && y < H * .4)) L.push([[x, y]]); } }   // 蝙蝠、石魔像的眼睛本來就是亮的
   L.sort((a, b) => a[0][1] - b[0][1]); const top = L.length ? L[0][0][1] : 0; L.filter(P => P[0][1] <= top + 1).slice(0, 2).forEach(P => P.forEach(([x, y]) => { const i = at(x, y); d[i] = 255; d[i + 1] = 52; d[i + 2] = 40; })); g.putImageData(D, 0, 0); F4_EYE.set(src, c); return c; }
 
-{ const m0 = monCanvas; monCanvas = function(key, kind){ const c = m0.apply(this, arguments); return c && kind !== 'hurt' && /^z/.test(key) && f4On() ? f4Eyes(c, key) : c; }; }
+{ const m0 = monCanvas; monCanvas = function(key, kind){ const c = m0.apply(this, arguments); return c && kind !== 'hurt' && kind !== 'pic' /* 圖鑑的圖照平常 */ && /^z\da?[a-d]?$/.test(key) /* 精英圖（z0e）眼睛本來就紅 */ && f4On() ? f4Eyes(c, key) : c; }; }
 
 // ---------- 三、魔王復活 ----------
 const f4King = (x, y, z, now, o = {}) => { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(z, z); ctx.translate(-Math.round(x), -Math.round(y)); drawMonster(ctx, 'boneking', Math.round(x), Math.round(y), o.kind || 'idle', o.f ?? Math.floor(now / 240) % 4, false, o.left !== false, undefined, o.sq, o.lift); ctx.restore(); };

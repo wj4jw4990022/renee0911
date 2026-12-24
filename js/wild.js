@@ -101,10 +101,10 @@ let CELL_CK = 0; setInterval(() => { try { if (!S || offline || !H() || S.q || S
   const z = ZONES.findIndex((_, i) => zoneOpen(i) && cellLeft(i, cellOpen(i)) <= 0 && (cellOpen(i) < 3 || i < 6 && !(S.gateUp || {})[i] && !gateWon(i))); if (z < 0) return;
   CELL_CK = performance.now(); cellCheck(z); renderAll(); } catch (e) { console.error(e); } }, 2000);
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 3～4 個月、之後各區照細跑另外調（見下面幾行）；前代走過的層七成、好奇的人八成
-const CELL_NEED_Z = [8, 3.75, 13.75, 20, 17.5, 25, 52.5];   // v23.09：委託打倒的怪原本算兩次，改成只算一次，所有地區需要的隻數一起減半（做委託的速度不變；平常打怪、離線打的以前只算一次，會變快；舊存檔的進度也減半，main.js migrate 的 ck2）。草原自己打怪比較多，照試跑存檔的比例不減到一半，每層 32 隻，守住「大約 8 個月」。下面寫的是減半前的數字。v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+const CELL_NEED_Z = [8, 7.5, 13.75, 20, 17.5, 25, 52.5];   // v23.09：委託打倒的怪原本算兩次，改成只算一次，所有地區需要的隻數一起減半（做委託的速度不變；平常打怪、離線打的以前只算一次，會變快；舊存檔的進度也減半，main.js migrate 的 ck2）。草原自己打怪比較多，照試跑存檔的比例不減到一半，每層 32 隻，守住「大約 8 個月」。下面寫的是減半前的數字。v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
 // §任-4（方絢 12/22「三個都改」）：荒地每層 134 → 55 隻，四層 220 隻出守門，約 18 個月（55 是照 30、50 隻跑的結果估的）
 // §任-4（方絢 12/23 選「先修第 1 到 8 件」）：礦坑每層 134 → 80 隻，四層 320 隻出守門，約 24 個月（試跑八局進礦坑滿 24 個月時平均打倒 320 隻）
-// §任-4（方絢 12/22「可以」）：森林每層 15 隻，四層加起來 60 隻出守門（減半前 30／120，更早 544）。舊存檔打過的照算：已經夠的，畫面空下來就開，一次開一層
+// §任-4（方絢 12/24 先說 180 隻，看過估的月數後選「森林改 120 隻」）：森林每層 30 隻，四層加起來 120 隻出守門（12/22 是 15／60，更早 544）。守門已經出來的舊存檔不收回。舊存檔打過的照算：已經夠的，畫面空下來就開，一次開一層
 // §任-4（方絢 12/24 選「每層 100 隻」）：雪山每層 194 → 100 隻，四層 400 隻出守門，約 2 年 4 個月（照法師兩局細跑估的，194 隻兩局到退休都打不完；專案資料夾 試玩紀錄 雪山隻數_改法）
 // §任-4（方絢 12/23 選「每層 70 隻」）：海岸每層 180 → 70 隻，四層 280 隻出守門，約 22 個月（四局細跑有三局到退休都打不完 720 隻）
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
@@ -134,7 +134,7 @@ function gateQAdd(z, by, now = true){ if (!gateOn(z) || gateQ(z)) return false; 
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day; (S.gateUpK = S.gateUpK || {})[z] = dk();
   if (typeof gateTipRise === 'function' && gateTipRise(z)) return;   // v22.51：草原第一隻守門——多說一句「你點牠就能叫我去打」、頭上掛手指（tip51.js）
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${gwGo(z) ? `${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}` : `${ZONES[z + 1].n}才會開放`}`);
-  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，${gwGo(z) ? '出口' : ZONES[z + 1].n}才會開`])); }
+  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][topI(z)][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，${gwGo(z) ? '出口' : ZONES[z + 1].n}才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = gateHint(z, r, Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
   const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
@@ -143,7 +143,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
     ${q ? `<div class="f14 mu gtw">已經排進排程（第 ${qi + 1} 個），${qi ? '輪到那週' : '下週'}${esc(h.name)}就去</div>` : going ? `<div class="f14 mu gtw">${esc(h.name)}正在過去</div>` : S.gateCh === z ? `<div class="f14 mu gtw">${esc(h.name)}下次出門打怪會先去${full ? '' : '，也可以排進排程'}</div>` : ''}
     ${tipN}<div class="gtbt"><button class="pb au${tipN ? ' gtfl' : ''}" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button class="pb" id="gtNo">先不要</button></div>${away && !wait ? `<div class="f14 mu gtw">${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : '在養傷'}，排進去等${pron(h)}空下來再去</div>` : ''}`, '守門', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
-  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}   // 跟地圖上站的同一隻
+  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, topI(z)), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}   // 跟地圖上站的同一隻
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); const ch = S.gateCh, gy = S.gateYes; if (S.gateCh === z) { S.gateCh = null; S.gateYes = 0; }   /* 舊的「下次出門先去」改成照排程去 */
     const ok = gateQAdd(z, 'you'); if (!ok && ch === z && S.gateCh == null) { S.gateCh = ch; S.gateYes = gy; }
     if (ok && tipN && typeof gateTipDone === 'function' && gateTipDone(z, gateQ(z))) { renderAll(); return; }   // v22.51：提示過的那次，他回「我帶上藥水」、排程那格閃
@@ -155,7 +155,7 @@ function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z
     <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
-  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}
+  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, zoneMon(z), 13, MFLY.has(zoneMon(z) + 'e') ? 28 : 24 /* 飄著的加王冠會頂到框 */, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); if (typeof taCut === 'function') taCut(); /* §D4-4 */ S.pinCell = { z, c:3, day:dk() }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; if (typeof taCut === 'function') taCut(); /* §D4-4：性格動作演到一半先照算，他改說「下次」 */ S.gateCh = z;
   if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
@@ -218,7 +218,7 @@ function gateAuto(h){ try { if (offline || S.gateCh != null || gateQ() || h.bedD
 const gateNeed = h => hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1;   // v22.51：他自己覺得打得過的門檻（守門提示也要寫）
 // v22.53（戰士試跑、開發者 12/17 第 4 件）：草原守門剛出來、手指還掛著的頭 2 天，他先不開口問、也不自己衝去打，留給你點守門（點過、或過了 2 天就照舊）
 const gateHold = z => z === 0 && S.gateTip === 1 && S.gateUpK && S.gateUpK[0] != null && dk() - S.gateUpK[0] < 2;
-function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target || gateHold(z) || h.ambDk === dk() /* §D4-3（方絢 12/22「打守門那天不會被偷襲」）：今天才被偷襲過，守門改天再打 */) return;
+function gateThink(h){ const z = h.zone; if (offline || h.earlyD === dk() /* §夜-3a：做完委託順便多打的那天，不臨時去打守門，也不說打不過 */ || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target || gateHold(z) || h.ambDk === dk() /* §D4-3（方絢 12/22「打守門那天不會被偷襲」）：今天才被偷襲過，守門改天再打 */) return;
   const r = power(h) / gateD(z), need = gateNeed(h), gx = gateX(z);
   if (r >= need && !gateRest(h, z) && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = dk();   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS(gateHard(h, z) ? [`${GATE_N[z]}……有點難，但我想試試看`, '不好打……可是我想試一次'] : [`${GATE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${GATE_N[z]}打倒`])); return; }
   if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(r >= need && gateRest(h, z) ? [`上次輸給${GATE_N[z]}……我再準備一下`, `等我再強一點，再來找${GATE_N[z]}`] : ['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
@@ -633,7 +633,7 @@ function cellGo(z, c){ const h = H(); { if (typeof taCut === 'function') taCut()
     else say(`好，下次去${CELL_N[z][c]}`); renderAll(); } }
 // v19.25（K4-5a 小地圖與怪物圖鑑）：怪的小圖、一層的小卡、圖鑑、一種怪的小卡
 const MONPIC = {};
-function monPic(z, j, el, px = 40){ const key = 'z' + z + (el ? 'e' : 'acbd'[j]), k2 = key + px; if (!MONPIC[k2]) { try { const cv = monCanvas(ART.mon[key] ? key : 'z0a', 'idle', 0); MONPIC[k2] = cv.toDataURL(); } catch (e) { MONPIC[k2] = ''; } }
+function monPic(z, j, el, px = 40){ const key = 'z' + z + (el ? 'e' : 'acbd'[j]), k2 = key + px; if (!MONPIC[k2]) { try { const cv = monCanvas(ART.mon[key] ? key : 'z0a', 'pic', 0); MONPIC[k2] = cv.toDataURL(); } catch (e) { MONPIC[k2] = ''; } }
   return MONPIC[k2] ? `<img src="${MONPIC[k2]}" height="${px}" style="image-rendering:pixelated;max-width:${px * 1.4}px" alt="">` : IC('危險', 2); }
 const monJ = (z, i) => Math.max(0, MON_NAMES[z].indexOf(MON2[z][i][0]));   // MON2 的順序 → 圖鑑（MON_NAMES）的順序
 const dexN = (z, j) => (S.dex || {})[z + '_' + j] || 0;
@@ -649,11 +649,11 @@ function layerCard(z, c){ const h = H(), D = cellD(z, c), d = danger(ratio(h, D)
   o.querySelector('[data-go]').onclick = () => cellGo(z, c); o.querySelector('[data-dx]').onclick = () => { o.remove(); dexCard(z); };
   o.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => monCard(z, +b.dataset.dm)); }
 function dexCard(z){ const L = [0, 1, 2, 3].map(j => [j, dexN(z, j)]), en = (S.dex || {})[z + '_e'] || 0, seen = L.filter(x => x[1]).length + (en ? 1 : 0);
-  const where = j => { const i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]); return [0, 1, 2, 3].filter(c => i >= 0 && CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i] > 0).map(c => CELL_N[z][c]).join('、'); };
+  const where = j => { const i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]); return [0, 1, 2, 3].filter(c => i >= 0 && CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i] > 0).map(c => `<i>${CELL_N[z][c]}</i>`).join('、'); };
   const o = smallCard(`<b class="f18 mzh dexh">怪物圖鑑</b><div class="mzts">${ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-dz="${i}">${Z.n}</button>`).join('')}</div>
     <div class="pb ns mzsum">${ZONES[z].n}：見過 ${seen}／5 種・紅框＝強敵</div><div class="mzdg">${L.map(([j, n]) => { const i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]);
       return `<button class="pb ns mzd${n ? '' : ' no'}" data-dm="${j}"><span class="mzdi">${n ? monPic(z, j) : '<b class="f22">？</b>'}</span><span class="mzdt"><b class="f14">${n ? MON_NAMES[z][j] : '？？？'}</b><small>${n ? `打倒 ${fmt(n)} 隻` : '還沒見過'}</small>${n && i >= 0 && typeof matImgTag === 'function' ? matImgTag(z + '_' + i, 20) : ''}</span><small class="mzdw">出沒：${where(j)}</small></button>`; }).join('')}
-      <button class="pb ns mzd el${en ? '' : ' no'}" data-de="1"><span class="mzdi">${en ? monPic(z, 0, true) : '<b class="f22">？</b>'}</span><span class="mzdt"><b class="f14">${en ? ELITE_N[z] : '？？？'}</b><small>${en ? `打倒 ${fmt(en)} 隻` : '還沒見過'}</small></span><small class="mzdw">出沒：${CELL_N[z][3]}</small></button></div>`);
+      <button class="pb ns mzd el${en ? '' : ' no'}" data-de="1"><span class="mzdi">${en ? monPic(z, 0, true) : '<b class="f22">？</b>'}</span><span class="mzdt"><b class="f14">${en ? ELITE_N[z].replace('精英', '精英<wbr>') : '？？？'}</b><small>${en ? `打倒 ${fmt(en)} 隻` : '還沒見過'}</small></span><small class="mzdw">出沒：${CELL_N[z][3]}</small></button></div>`);
   o.querySelectorAll('[data-dz]').forEach(b => b.onclick = () => { if (!zoneOpen(+b.dataset.dz)) { toast('還沒開'); return; } o.remove(); dexCard(+b.dataset.dz); });
   o.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { if (!dexN(z, +b.dataset.dm)) { toast('還沒見過'); return; } monCard(z, +b.dataset.dm); }); }
 function monCard(z, j){ const h = H(), i = MON2[z].findIndex(r => r[0] === MON_NAMES[z][j]), n = dexN(z, j), k = z + '_' + i;

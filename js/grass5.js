@@ -16,7 +16,7 @@ const g5Wait = it => it.kind === 'gate' && it.z === 0 && g5First() && (offline |
 const g5Full = () => S.queue.length >= Q_MAX;
 const G5_NEXT = () => pickS([`我想去打${GATE_N[0]}。下週就去！`, `老闆，${GATE_N[0]}我排進行程了，下週去`]);
 // 他打怪打到一半想自己去：改成排進排程、下週去
-{ const t0 = gateThink; gateThink = function(h){ if (offline || h.zone !== 0 || !gateOn(0) || !g5First()) return t0.apply(this, arguments);
+{ const t0 = gateThink; gateThink = function(h){ if (offline || h.earlyD === dk() || h.zone !== 0 || !gateOn(0) || !g5First()) return t0.apply(this, arguments);
   if (h.act !== 'hunt' || h.gateGo === 0 || h.target || gateHold(0) || gateQ(0)) return;
   if (power(h) / gateD(0) < gateNeed(h)) return t0.apply(this, arguments);   // 打不過：照舊繞開、說一聲
   if (S.gateCh === 0) S.gateCh = null;
