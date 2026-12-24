@@ -24,7 +24,7 @@ DQ.push(
 // h.ring＝{ wk 哪一週, w 你有沒有一起去 }；數字都在這一格
 const RING = { from:17.5, till:21.9, hit:.45, mood:6, miss:2, dur:12200 };
 function ringSet(h, w){ h.ring = { wk:dk(), w }; h.lzWant = { day:dk(), k:'shop', paid:1 }; }
-function ringPay(h, win, seen){ const w = h.ring && h.ring.w; h.ring = null; adj('mood', win ? RING.mood : RING.miss); if (w) adj('trust', 1);
+function ringPay(h, win, seen){ const w = h.ring && h.ring.w; h.ring = null; tav().aw = dk(); /* 今晚演過一段了，酒館那題改天再問 */ adj('mood', win ? RING.mood : RING.miss); if (w) adj('trust', 1);
   ev(win ? 'good' : '', '套圈圈', win ? `${h.name}在市集套中一大包糖，分了你一顆` : `${h.name}在市集沒套中，攤子老闆送了一顆安慰糖`); if (!seen && !offline) say(win ? '套中了！我留了一顆給你。' : '沒套中。可是攤子老闆送我一顆糖！'); }
 const RG = { bag:() => haSpr('rgBag', ['..rr..rr..', '...rrrr...', '..pppppp..', '.ppywwppp.', '.pppwwppy.', '.pyppppgp.', '..pppppp..'], { r:'#e8404a', p:'#f7b8d0', y:'#f7c94a', w:'#ffffff', g:'#6fcf97' }), sweet:() => haSpr('rgSweet', ['y.pp.y', 'yppwpy', 'y.pp.y'], { y:'#f7c94a', p:'#f07aa0', w:'#ffffff' }),
   ring:() => haSpr('rgRing', ['..oooooo..', 'oo......oo', 'oo......oo', '..oooooo..'], { o:'#f7c94a' }), peg:() => haSpr('rgPeg', ['.rr.', '.ww.', '.rr.', '.ww.', 'bbbb'], { r:'#e8404a', w:'#fff6e8', b:'#8a5a36' }),
