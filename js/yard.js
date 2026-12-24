@@ -52,10 +52,10 @@ function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H();
   if (h.hcSay && !h.hcOk && dk() > h.hcSay && hr >= 7 && hr < 20 && !BUB.cur && !sleeping() && lfeRun() && !popHold() && !heroHidden(h) && !V.inside && !h.fighting && h.act !== 'bed') { h.hcOk = 1; say('錢賺得多，家裡要花的也變多了。'); return; }
   const y = h.yard, b = ydB(h);
   if (b) { const w = dk() - b.at - YD_WK; if (w < 0) return; if (w >= YD_TTL) { ydFin(h, 1); return; }
-    if (hr >= 6.7 && hr < (w >= 2 ? 20 : 12) && ydCan(h) && lfeMe() && !f4Wait() && S.f4Wk !== dk() && !(S.f4P || []).length && !(S.f5P || []).length && (!h.leg || !V.exiting)) { flOut(); lfeStart({ k:'yard', i:b.i, at:dk() }, 0); } return; }
+    if (hr >= 6.7 && hr < 22 /* 試跑 12/24：他天天出門、八點多才到家，只等白天會等到過期都沒演 */ && ydCan(h) && lfeMe() && !f4Wait() && S.f4Wk !== dk() && !(S.f4P || []).length && !(S.f5P || []).length && (!h.leg || !V.exiting)) { flOut(); lfeStart({ k:'yard', i:b.i, at:dk() }, 0); } return; }
   const t = saveTarget(h); if (!t || t.k !== 'yard' || h.wallet < t.t || (y && y.last != null && dk() - y.last < YD_GAP)) { h.ydW = null; return; }
-  if (h.ydW == null) h.ydW = dk(); const late = dk() - h.ydW >= WK;   // 錢夠了、但早上一直有事（或一直在外地）：等滿一個月，白天、傍晚回村也說
-  if (hr >= 6.7 && hr < (late ? 20 : 12) && (late || !bigAny() && !(S.lfeQ || []).some(x => x.k === 'house') /* 新家還沒帶你看過 */) && !BUB.cur && !V.inside && ydCan(h)) { const w = `錢存夠了！${YD[t.i].say}。`; YD_SAID = { h:h.gen, i:t.i, at:now, t:w }; say(w); } }
+  if (h.ydW == null) h.ydW = dk(); const late = dk() - h.ydW >= WK;   // 錢夠了、但早上一直有事（或一直在外地）：等滿一個月，白天、晚上回村也說
+  if (hr >= 6.7 && hr < (late ? 22 : 12) && (late || !bigAny() && !(S.lfeQ || []).some(x => x.k === 'house') /* 新家還沒帶你看過 */) && !BUB.cur && !V.inside && ydCan(h)) { const w = `錢存夠了！${YD[t.i].say}。`; YD_SAID = { h:h.gen, i:t.i, at:now, t:w }; say(w); } }
 setInterval(() => { try { ydTick(); } catch (e) { console.error(e); } }, 500);
 { const t0 = tfFlushOff; tfFlushOff = function(){ t0.apply(this, arguments); const h = S && H(), b = h && ydB(h); if (b && dk() >= b.at + YD_WK) ydFin(h, 1); }; }   // 離線要補算之前：已經蓋好、還沒演的先寫掉
 
@@ -137,6 +137,7 @@ LFED.yard = { x:it => ydMid(it.i), t:YDG.t, dur:() => 10400, leg:L => L.it.i ===
   draw(L, el, now, h){ const X = L.X, Y = L.Y, i = L.it.i, [x, w, hh] = ydSpot(i), gy = YDG.gy, me = lfeMe(), rv = el >= YD_RV + 700, H1 = hh + 6, dn = flK(el, 2300, 3700), O = { x, w, h:hh, gy }, sd = w / 2 + 14;
     // 架子：木板一片一片掉下來、柱子往下收
     if (el < YD_RV) { ydHalf(i, 1); if (dn <= 0) f5Scaf(x, gy, w, H1); else { [x - 5, x + w + 2].forEach(a => { const p = H1 * (1 - flIO(flK(dn, .45, 1))); if (p > 2) lfeArt(a, gy - p, [[0, 0, 3, p, '#c08a54'], [0, 0, 1, p, '#e2b679']]); }); [.42, .82].forEach((q, j) => { const f = flK(dn, .1 + (1 - j) * .25, .55 + (1 - j) * .25), y = gy - H1 * q * (1 - f * f); if (f < 1) f5Plank(x - 8, y, w + 16); else flBurst(X, gy, dn * 1400, (.55 + (1 - j) * .25) * 1400, 10, ['#e9dcc0', '#c9b090', '#fff4d8'], j + 3, 30, 420); }); } }
+    if (ydNt()) ydLamps(L).forEach(([lx, ly]) => { lfeArt(lx - 1, ly + 8, [[0, 0, 2, gy - ly - 6, '#8a5a34']]); lfeArt(lx - 3, ly, [[0, 0, 6, 2, '#b07a48'], [0, 2, 6, 6, '#ffd27a'], [1, 3, 3, 3, '#fff3c0'], [0, 8, 6, 1, '#b07a48']]); });   // 晚上：兩邊立燈籠
     f5Cloud(O, el);
     const f = lfeW(el, 0, 1300, X + sd + 44, X + sd + 4); { const y = flMan(F5_WK[0], f.x, Y + 1, now, { left:true, moving:f.mv, armF:rv ? 4 : lfeIn(el, 1400, 2300) ? 3 : 0, expr:'happy', hop:rv ? flHop(flLoop(el, YD_RV + 700, 950), 5) : null }); f5Hat(f.x, y, true); }
     const a = lfeW(el, 100, 1900, X - sd - 56, X - sd + 3), b = lfeW(el, 300, 2200, X - sd - 76, X - sd - 13), wow = lfeIn(el, YD_RV, YD_RV + 700), cheer = rv && el < 9600, up = [4, 4];
@@ -148,6 +149,10 @@ LFED.yard = { x:it => ydMid(it.i), t:YDG.t, dur:() => 10400, leg:L => L.it.i ===
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, on = L && L.k === 'yard', ex = V.exiting; if (on) S.f4Wk = dk(); const r = e0.apply(this, arguments);
   if (on) { const h = H(); if (h && ydB(h)) ydFin(h, LFE_CU);   // 離線補算時被收掉：不說話
     if (!offline) { if (ex) V.lastRaw = 'vil'; if (h && hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } } return r; }; }   // 跳過也照樣蓋好
+// 晚上看的時候：兩盞燈籠把院子和人照亮（夜色蓋上去以後才加光，跟提燈巡邏同一種）
+const ydLamps = L => { const [x, w] = ydSpot(L.it.i), gy = YDG.gy; return [[x - 9, gy - 34], [x + w + 9, gy - 34]]; };
+{ const p0 = patrolLight; patrolLight = function(now){ p0(now); const L = ydShow(); if (!L || !ydNt()) return; const z = cam.z, sx = v => 180 + (v - cam.x) * z, sy = v => SH / 2 + (v - cam.y) * z, lit = (wx, wy, r, a) => { const x = sx(wx), y = sy(wy), R = r * z, g = ctx.createRadialGradient(x, y, 2, x, y, R); g.addColorStop(0, `rgba(255,200,110,${a})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ydLamps(L).forEach(([x, y], i) => { const f = .94 + .06 * Math.sin(now / 260 + i * 2); lit(x, y + 5, 62, .28 * f); lit(x, y + 5, 12, .4 * f); }); ctx.restore(); }; }
 LFE_ME.yard = n => LFE && LFE.it.i === 6 ? `跟${n}一起看新屋頂` : `跟${n}一起看${LFE ? YD[LFE.it.i].n : '院子'}`;   // 左上經紀人小卡：畫大畫面那一塊
 { const s0 = lfeStart; lfeStart = function(){ YD_U.k = null; YD_U.p = 0; return s0.apply(this, arguments); }; }   // 他在塔上、溫泉裡時突然演別的：先當作下來了，演完不會浮在半空
 FS_Q.yard = [[400, 'nail', .6], [820, 'nail', .6], [2900, 'pick_mat', .8], [3500, 'pick_mat', .8, .9], [YD_RV - 100, 'poof', .7], [YD_RV + 700, 'built', 1], [YD_RV + 1000, 'clap', .8], [YD_RV + 1900, 'cheers', .6]];
