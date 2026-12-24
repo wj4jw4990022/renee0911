@@ -3551,3 +3551,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 @keyframes qkPop { 0% { transform:scale(0); } 60% { transform:scale(1.25); } 100% { transform:none; } }
 @media (prefers-reduced-motion:reduce) { #app .qkcol .qkb.pop { animation:none; } }
 #app.drama .qkcol, #app.shOn .qkcol, #app.chatx .qkcol, #app:has(#alerts.open) .qkcol, #app .qkcol.off { visibility:hidden; }
+/* §I7-13 隱藏事件：進整頁、回村子時的淡暗淡亮（js/hidplay.js） */
+#hidFade { position:absolute; inset:0; z-index:70; background:#2c1c2e; opacity:0; pointer-events:none; display:none; transition:opacity .6s; }
+#hidFade.st { display:block; } #hidFade.on { opacity:1; pointer-events:auto; }

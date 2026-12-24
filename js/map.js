@@ -986,7 +986,7 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
   if (AMB_IN && now - AMB_IN.t > 1000) AMB_IN = null;
   if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { if (m.hd) return hdDraw(m, m.x, 1 - (now - m.t) / 600, 'idle', Math.floor(now / 240 + m.ph) % 4, m.left); ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
 // §任-1a-2 打森林以後的守門：旁邊的怪各退到哪（離他和守門 66 以上、彼此隔 14、不出這一區；那一邊站不下的走去另一邊）
-function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target.x, a = Math.min(h.x, g) - 66, b = Math.max(h.x, g) + 66, mid = (h.x + g) / 2, lo = Math.max(monLo(z), R[0] + 14), hi = R[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
+function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target ? h.target.x : h.x /* §I7-13：隱藏事件開場時手上沒有怪 */, a = Math.min(h.x, g) - 66, b = Math.max(h.x, g) + 66, mid = (h.x + g) / 2, lo = Math.max(monLo(z), R[0] + 14), hi = R[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
   const L = mons.filter(m => m.z === z && !m.born && !(m.amb && m.amb.ph === 'run')).sort((p, q) => p.x - q.x), nL = Math.max(0, Math.floor((a - lo) / 14) + 1), nR = Math.max(0, Math.floor((hi - b) / 14) + 1);
   let k = L.filter(m => m.x < mid).length; if (L.length - k > nR) k = L.length - nR; if (k > nL) k = Math.max(nL, L.length - nR);
   const M = new Map(); let x = a; for (let i = k - 1; i >= 0; i--) { x = Math.min(x, L[i].x); M.set(L[i], Math.max(lo, x)); x -= 14; }
@@ -995,7 +995,7 @@ function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target.x, a = 
 function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function' && hmOn());   // §D4-5：受重傷後的回憶演的時候，怪站在原地
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
-  const away = tg && h.fighting && gateSolo(h) ? gateAway(h) : null;
+  const away = tg && h.fighting && gateSolo(h) || (h && h.act === 'hunt' && h.zone >= 0 && typeof hidClear === 'function' && hidClear()) /* §I7-13：野外的隱藏事件要開場，旁邊的怪先讓開 */ ? gateAway(h) : null;
   mons.forEach(m => { if (m.amb && m.amb.ph === 'run') return; if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     if (RAID) { a *= crFade(m); if (a <= 0) return; }   // 紮營夜襲：旁邊的怪先淡掉

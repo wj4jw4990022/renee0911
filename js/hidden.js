@@ -1,10 +1,11 @@
 // §I7-13 §I4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · hidden.js：v20.56 隱藏事件 15 個（開發者 12/7 選丙：先做一批單次隱藏事件，再寫故事線）
-// 規則：每個月村子裡會流傳一則傳聞，由對應的 NPC 說出來（NPC 說話時順口提）→ 案件簿・線索板記下「？？？」和提示
-//       條件對上（時間、地點、天氣、他在做什麼）就開演；沒聽過傳聞也可能撞見，只是機會小很多。一個月最多一件，每件一生一次
+// 規則：每個月村子裡會流傳一則傳聞，由對應的 NPC 走過來跟他說（hidplay.js tell）→ 案件簿・傳聞記下「？？？」和提示
+//       聽過至少隔一週、條件對上（時間、地點、天氣、他在做什麼）才開場：對方走過來或他自己發現，頭上冒「！」，你點了才進整頁（hidplay.js、hidroom.js）；沒聽過的不演。一個月最多一件，每件一生一次
 'use strict';
 const hz = (h, z) => h.act === 'hunt' && h.zone === z;
 const atLz = (h, k) => typeof lzAt === 'function' && lzAt(h, k) && (k !== 'stars' || lzLie(h));   // §I2-3c：看星星等躺好了才算
+const inTv = (h, ks) => V.inside === 'tavern' && ks.some(k => lzAt2(h, k)) && !lzByed(lzOn(h));   // 12/24：酒館的兩件要等他走進酒館坐下（原本只有站在門口那一下算，幾乎碰不到）
 const mon = () => S.day % 12, inSea = (...ms) => ms.includes(mon());
 const vName = () => { const v = (S.npcs || []).find(n => n.role === 'villager' && n.alive); return v ? v.name : '麵包店的小蜜'; };
 const nName = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive); return n ? n.name : ''; };
@@ -27,6 +28,7 @@ function hidNm(t, keepH){ if (typeof t !== 'string' || !S || !S.npcs) return t; 
     t = t.split(k).join(w || g); }
   return hn ? t.split('\u0001').join(hn) : t; }
 const hidShort = nm => String(nm || '').replace(/祭司$/, '').replace(/^[老小阿](?=..?$)/, '');   // 茵祭司→茵、老霍→霍（情書署名用）
+let hidWin = null;   // 賭輸贏、猜對猜錯那幾個選項這次成不成（整頁結尾照這個演）
 const HID = [
   { id:'grave', n:'墓園的哭聲', who:'priest', hint:'晚上在村子裡散步、看星星的時候', can:h => S.day >= 2,
     clue:['最近半夜，墓園那邊有哭聲……我不敢去看。女神原諒我。', '墓園的花，每天早上都被人整理過。可是沒人承認。'],
@@ -54,10 +56,10 @@ const HID = [
       h => { affR('smith', -10); adj('mood', -3); return '他沒說什麼，把劍包回去了。……我是不是說錯話了。'; }] },
   { id:'gamble', n:'酒館的賭局', who:'tavern', hint:'晚上去酒館喝酒、比腕力的時候', can:h => S.day >= 3,
     clue:['最近有個戴帽子的客人，在角落開賭局。贏的人很少，輸的人很多。……我只負責賣酒。', '那個帽子客人每次都贏。我覺得他的骰子很誠實，誠實地站在他那邊。'],
-    cond:h => (atLz(h, 'drink') || atLz(h, 'arm') || atLz(h, 'tchat')) && hourOf() >= 19,
+    cond:h => inTv(h, ['drink', 'arm', 'tchat']) && hourOf() >= 19,
     text:h => `（酒館角落，戴帽子的男人對${h.name}招手：「勇者大人，玩一把？一百金，贏了翻倍。」桌上的骰子看起來很正常。太正常了。）`,
     opts:['賭一把', '不賭，喝完就走', '當場檢查他的骰子'],
-    res:[h => { const w = chance(.35); gold(w ? 100 : -100); adj('mood', w ? 8 : -6); return w ? '我贏了！一百金！……他好像很驚訝。驚訝到骰子掉了一顆，裡面有東西在響。' : '輸了一百。……我覺得那顆骰子剛剛對我眨眼。'; },
+    res:[h => { const w = hidWin = chance(.35); gold(w ? 100 : -100); adj('mood', w ? 8 : -6); return w ? '我贏了！一百金！……他好像很驚訝。驚訝到骰子掉了一顆，裡面有東西在響。' : '輸了一百。……我覺得那顆骰子剛剛對我眨眼。'; },
       h => { adj('mood', 1); return '我喝完就走了。走的時候聽到後面有人在哭，大概又輸了。'; },
       h => { affR('tavern', 10); addFame(8); gold(60); logLife('在酒館拆穿了作弊的賭徒'); return '骰子裡灌了鉛！他跑了，留下一袋錢。小莎說，這些錢拿去請大家喝一杯。……我們真的喝了。'; }] },
   { id:'fishking', n:'池塘的金魚王', who:'v', hint:'夏天在池塘邊釣魚的時候', can:h => S.day >= 2,
@@ -73,7 +75,7 @@ const HID = [
     cond:h => hz(h, 1) && hourOf() >= 15,
     text:h => `（森林裡飄來燉湯的香味。一間歪歪的小屋，門口坐著一個老婆婆：「迷路的孩子，猜對我的謎語，我就送你一瓶藥。猜錯——留下來幫我劈柴。」）`,
     opts:['猜謎語', '先幫她劈柴', '說自己在趕路'],
-    res:[h => { const ok = chance(.5 + hx(h, 'O') * .3); if (ok) { h.health = Math.min(100, h.health + 30); adj('mood', 6); } else { adj('stress', 6); h.sta = Math.max(0, h.sta - 20); } return ok ? '謎底是「影子」！她送我一瓶藥，喝了以後全身都很輕。……她說我是第三個猜對的人，前兩個都是她自己。' : '我猜錯了，劈了一下午的柴。……她的湯真的很好喝。'; },
+    res:[h => { const ok = hidWin = chance(.5 + hx(h, 'O') * .3); if (ok) { h.health = Math.min(100, h.health + 30); adj('mood', 6); } else { adj('stress', 6); h.sta = Math.max(0, h.sta - 20); } return ok ? '謎底是「影子」！她送我一瓶藥，喝了以後全身都很輕。……她說我是第三個猜對的人，前兩個都是她自己。' : '我猜錯了，劈了一下午的柴。……她的湯真的很好喝。'; },
       h => { h.sta = Math.max(0, h.sta - 15); adj('trust', 2); gift(h, 'acc', '森林婆婆的護身符'); return '我劈完柴，她把脖子上的護身符掛到我身上。她說：「不猜謎就幫忙的孩子，比猜對的更少。」……護身符有湯的味道。'; },
       h => { return '她說「年輕人總是在趕路」，然後繼續攪她的湯。……走遠了我才想到，我其實沒在趕。'; }] },
   { id:'mirage', n:'荒地的海市蜃樓', who:'reporter', hint:'晴天在荒地打怪的時候', can:h => zoneOpen ? zoneOpen(2) : true,
@@ -81,7 +83,7 @@ const HID = [
     cond:h => hz(h, 2) && S.weather === 'clear' && hourOf() >= 11 && hourOf() <= 15,
     text:h => `（荒地的熱氣裡，浮出一座白色的城。城門開著，裡面有噴泉的聲音。${h.name}揉了揉眼睛，城還在。）`,
     opts:['走進去看看', '畫下來給記者', '喝口水，繼續打怪'],
-    res:[h => { const ok = chance(.55); if (ok) { gift(h, 'body', '幻之城的鎧甲'); } else { h.health = Math.max(5, h.health - 20); adj('mood', -5); } return ok ? '城是真的！只是很舊很舊了。噴泉旁邊立著一副鎧甲，我一碰，它就自己穿到我身上。……我出來以後回頭看，城不見了。鎧甲還在。' : '我走了一個小時，城一直在前面。最後我中暑了。……城好像在笑我。'; },
+    res:[h => { const ok = hidWin = chance(.55); if (ok) { gift(h, 'body', '幻之城的鎧甲'); } else { h.health = Math.max(5, h.health - 20); adj('mood', -5); } return ok ? '城是真的！只是很舊很舊了。噴泉旁邊立著一副鎧甲，我一碰，它就自己穿到我身上。……我出來以後回頭看，城不見了。鎧甲還在。' : '我走了一個小時，城一直在前面。最後我中暑了。……城好像在笑我。'; },
       h => { affR('reporter', 10); addFame(12); return '阿柯把我的畫登在頭版！標題是「勇者目擊幻之城」。……畫得很醜，可是大家都在討論。'; },
       h => { adj('mood', 1); return '大概是太熱了吧。……可是我剛剛真的聽到噴泉的聲音。'; }] },
   { id:'base', n:'小皮的秘密基地', who:'fan', hint:'在廣場陪小孩玩的時候', can:h => nAff('fan') >= 15,
@@ -126,11 +128,11 @@ const HID = [
       h => { if (h.partner) affAdd(h.partner, 15); else adj('trust', 8); adj('mood', 8); return h.partner ? '我把它送出去了。對方說這是收過最好的禮物。……我說這是天上掉下來的，不用錢。說完我就後悔了。' : '我把它放在你桌上了。……不要問為什麼。你就是最重要的。工作上的。'; }] },
   { id:'debt', n:'傭兵的債', who:'merc', hint:'跟傭兵有點交情，晚上去酒館的時候', can:h => nAff('merc') >= 25,
     clue:['……沒事。別問。（鐵牙今天特別安靜）', '最近有幾個生面孔在找鐵牙。看起來不像來雇他的。'],
-    cond:h => atLz(h, 'drink') || atLz(h, 'arm'),   // v22.08：交情門檻跟傳聞一樣（can 的 25），原本 30
+    cond:h => inTv(h, ['drink', 'arm']),   // v22.08：交情門檻跟傳聞一樣（can 的 25），原本 30
     text:h => `（酒館門被踢開，三個大漢圍住${nName('merc') || '鐵牙'}：「欠的錢，今天還。」${nName('merc') || '鐵牙'}沒動，只是看了${h.name}一眼。）`,
     opts:['替他還錢', '一起把人打出去', '假裝沒看到'],
     res:[h => { const c = Math.round(200 + rkx() * 150); gold(-c); affR('merc', 20); logLife('替傭兵還了一筆債'); return `我付了 ${c} 金。鐵牙說他會還。……然後他說：「以後你出任務，我不收錢。」這比錢還貴。`; },
-      h => { const w = chance(.6 + hx(h, 'X') * .2); if (w) { affR('merc', 12); addFame(5); } else { h.health = Math.max(5, h.health - 15); affR('merc', 6); } return w ? '打出去了！鐵牙說我出拳太慢。……可是他在笑。' : '我們兩個都被打得很慘。鐵牙說：「下次你別插手。」然後他請我喝了一杯。'; },
+      h => { const w = hidWin = chance(.6 + hx(h, 'X') * .2); if (w) { affR('merc', 12); addFame(5); } else { h.health = Math.max(5, h.health - 15); affR('merc', 6); } return w ? '打出去了！鐵牙說我出拳太慢。……可是他在笑。' : '我們兩個都被打得很慘。鐵牙說：「下次你別插手。」然後他請我喝了一杯。'; },
       h => { affR('merc', -12); adj('mood', -5); return '鐵牙自己解決了。……隔天他經過我旁邊，沒看我。'; }] },
   { id:'snowman', n:'雪人勇者', who:'fan', hint:'下雪天在廣場陪小孩玩、散步的時候', can:h => S.day >= 1,
     clue:['等下雪，我要堆一個全世界最帥的雪人！……是勇者的樣子！', '小孩們在練習堆雪人，說要堆一個「會打怪的」。'],
@@ -146,10 +148,10 @@ const HID = [
     text:h => `（礦坑深處傳來低低的歌聲。${h.name}循著聲音走，看到一個石頭做的小人，坐在礦車上，對著一顆發光的寶石唱歌。它看到人，歌聲停了。）`,
     opts:['坐下來聽它唱完', '問它寶石能不能給我', '悄悄離開'],
     res:[h => { adj('mood', 10); adj('stress', -10); gainKey(1); return '它唱的是一首很老的歌，說一個礦工跟一顆石頭當朋友。唱完它送我一把鑰匙。……它說歌是那個礦工教的。'; },
-      h => { const ok = chance(.5); if (ok) { gift(h, 'acc', '會唱歌的寶石'); } else { h.health = Math.max(5, h.health - 15); } return ok ? '它想了很久，把寶石給我了。它說：「反正我唱給它聽，它也沒回過。」……我把它做成墜子戴著。偶爾會聽到很小聲的歌。' : '它不肯，還叫來了它的朋友。很多很多朋友。……我跑得很快。'; },
+      h => { const ok = hidWin = chance(.5); if (ok) { gift(h, 'acc', '會唱歌的寶石'); } else { h.health = Math.max(5, h.health - 15); } return ok ? '它想了很久，把寶石給我了。它說：「反正我唱給它聽，它也沒回過。」……我把它做成墜子戴著。偶爾會聽到很小聲的歌。' : '它不肯，還叫來了它的朋友。很多很多朋友。……我跑得很快。'; },
       h => { return '我走的時候，歌聲又開始了。……我在礦坑口站了一下，才離開。'; }] },
 ];
-// ---------- 傳聞：每個月挑一則，NPC 說話時順口提 ----------
+// ---------- 傳聞：每個月挑一則，說的人走過來講 ----------
 function hidS(){ S.hid = S.hid || {}; return S.hid; }
 // v22.08：講這則傳聞的人還在村子裡嗎（不在了就沒人講，不要挑它）
 function hidTeller(E){ return (S.npcs || []).some(n => n.alive && !n.gone && (E.who === 'v' ? n.role === 'villager' : n.role === E.who)); }
@@ -157,27 +159,23 @@ const hidCan = (E, h) => { try { return E.can(h); } catch (e) { return false; } 
 function hidMonth(){ const D = hidS(), h = H(); if (S.hidRM === S.day) return; S.hidRM = S.day;
   const cur = S.hidR && HID.find(x => x.id === S.hidR);
   if (cur && !(D[cur.id] && D[cur.id].done) && hidTeller(cur) && hidCan(cur, h) && chance(.6)) return;   // 上一則還沒解，多半還在傳（v22.08：講的人不在了、條件不成立了就換一則）
-  const ok = HID.filter(E => !(D[E.id] && (D[E.id].k || D[E.id].done)) && hidTeller(E) && hidCan(E, h));   // v22.08：已經演過的（沒聽過傳聞就撞見的）不再當傳聞
+  const ok = HID.filter(E => !(D[E.id] && (D[E.id].k || D[E.id].done)) && hidTeller(E) && hidCan(E, h));   // 演過的不再當傳聞
   S.hidR = ok.length ? pick(ok).id : null; }
-// NPC 說話時：有傳聞、說話的人對得上，就說傳聞（npctalk.js 呼叫）
-function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === S.hidR); if (!E) return null;
-  const ok = E.who === 'v' ? n.role === 'villager' : n.role === E.who; if (!ok || !chance(.35)) return null;
-  const D = hidS(); if (!D[E.id]) D[E.id] = {}; if (!D[E.id].k) { D[E.id].k = S.day; D[E.id].by = n.name; if (!offline) ev('good', '傳聞', typeof featOn === 'function' && !featOn('book') ? `${n.name}說了一件怪事，我先記下來了` : `${n.name}說了一件怪事，記在案件簿的「傳聞」`);   /* v22.84：案件簿還沒開，不提案件簿 */ hidOpenBook(); }
-  return hidNm(pick(E.clue)); }
-// ---------- 條件對上就開演（一個月最多一件） ----------
+// NPC 頭上平常的話：這則傳聞已經有人當面跟他說過，講的人之後閒聊才會再提（npctalk.js 呼叫）；第一次一定是走過來說（hidplay.js）
+function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === S.hidR), d = E && hidS()[E.id]; if (!d || d.k == null) return null;
+  const ok = E.who === 'v' ? n.role === 'villager' : n.role === E.who; return ok && chance(.35) ? hidNm(pick(E.clue)) : null; }
+// ---------- 半小時看一次輪不輪得到：說傳聞、或開場（怎麼演在 hidplay.js） ----------
 let hidLastHr = -1;
 function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR) || S.paused || V.exiting /* 還在村子裡往外走：等走到了再演，不然人在村子卻說在野外 */) return; const hr = Math.floor(hourOf() * 2); if (hr === hidLastHr) return; hidLastHr = hr;
-  hidMonth(); if (S.hidM === S.day) return; if (typeof t1Safe === 'function' && t1Safe()) return;   /* v23.06（第一階段檢查 C，方絢選「擋隱藏事件和隨機泡泡」）：新手前兩個月（兩條路線）不出隱藏事件 */ const h = H(), D = hidS(); if (['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return;
-  for (const E of HID) { const d = D[E.id] || {}; if (d.done) continue; let c = false; try { c = E.can(h) && E.cond(h); } catch (e) {} if (!c) continue;
-    if (!chance(d.k ? .5 : .05)) continue;
-    S.hidM = S.day; D[E.id] = Object.assign(d, { seen:S.day }); ask('hid', hidNm(E.text(h), 1), E.opts.map(hidNm), { id:E.id }, 2);   /* v22.08：名字換成現在的人 */ return; } }
+  hidMonth(); if (typeof t1Safe === 'function' && t1Safe()) return;   /* v23.06（第一階段檢查 C，方絢選「擋隱藏事件和隨機泡泡」）：新手前兩個月（兩條路線）不出隱藏事件，也沒有人走過來說傳聞 */ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return;
+  if (typeof hidRoll === 'function') hidRoll(); }
 // v20.61：案件簿原本第 48 個月才開，傳聞第 1 個月就有 → 第一次聽到傳聞（或遇到隱藏事件）就開
 function hidOpenBook(){ if (S.hidOpen) return; S.hidOpen = 1; }   // v22.65（開發者 12/17「一次只開一個東西」）：新功能卡改由 ui.js featTick 排隊跳（一張一樣、帶你按進去）
 function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return; const h = H(), D = hidS(); if (i < 0) i = E.opts.length - 1;
   let line = ''; try { line = hidNm(E.res[i](h)); } catch (e) { console.error(e); }
-  D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; hidOpenBook();
-  ev('good', '隱藏事件', `「${E.n}」：你選了「${hidNm(E.opts[i])}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) say(line); }
-let hidLastLine = '';   // v20.97：選完寫在場景圖下面的那句（js/hidart.js）
+  D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; S.hidM = S.day; /* 晚點再談、跨月才答：這個月也算演過 */ hidOpenBook();
+  ev('good', '隱藏事件', `「${E.n}」：你選了「${hidNm(E.opts[i])}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) { if (typeof hidPageOn === 'function' && hidPageOn()) addMsg('hero', hidLastLine || line); /* 整頁下面已經寫了這句：只留紀錄，回到村子頭上不再講一次 */ else say(line); } }
+let hidLastLine = '';   // 選完寫在整頁下面的那句（js/hidplay.js）
 // ---------- 提一句（12/7 開發者「隱藏事件能不能靠技巧」→ 推薦案）：聽過傳聞，收工前可以建議他今晚做什麼；信任夠才照做 ----------
 const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword:['train', '去鬥技場練一下吧'], gamble:['drink', '晚上去酒館坐坐吧'], fishking:['fish', '去池塘釣個魚吧'],
   base:['kids', '去廣場陪小孩玩吧'], letter:['walk', '去廣場散散步吧'], ghostjob:['guild', '傍晚去公會晃晃吧'], bell:['pray', '去神殿走走吧'], star:['stars', '今晚去看星星吧'],
@@ -190,7 +188,7 @@ const HID_WAIT = { star:() => !inSea(8, 9, 10) ? '要等秋天才有流星，秋
   snowman:() => S.weather !== 'snow' ? '要下雪才會有雪人，下雪那天再提' : '', fishking:() => !inSea(5, 6, 7) ? '金魚王夏天才出來，夏天再提' : '',
   letter:() => !inSea(2, 3, 4) ? '要等春天，春天再提' : '', bell:() => !inSea(11, 0, 1) ? '要等冬天，冬天再提' : '',
   oldsword:() => nAff('smith') < 30 ? '跟鐵匠再熟一點再提' : '', debt:() => nAff('merc') < 25 ? '跟傭兵再熟一點再提' : '' };
-const hidWait = id => { try { return HID_WAIT[id] ? HID_WAIT[id]() : ''; } catch (e) { return ''; } };
+const hidWait = id => { try { const d = hidS()[id] || {}; if (S.hidM === S.day) return '這個月已經遇過一件了，下個月再提'; if (S.hidNo === dk()) return '他剛剛才錯過，下週再提'; if (d.kw != null && d.kw >= dk()) return '剛聽說，下週再提'; return HID_WAIT[id] ? HID_WAIT[id]() : ''; } catch (e) { return ''; } };
 function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && !hidWait(id)); }
 function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = dk();
   if (lzCost(h, { k:T[0] }) > (h.wallet || 0)) say('我也想……可是錢包空空的。等我有錢再說。');   // v21.88：去不了就先講，不要答應了又反悔
