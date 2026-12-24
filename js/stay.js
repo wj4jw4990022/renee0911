@@ -88,9 +88,11 @@ function cpyAct(k, txt, more){ CPA = { k, t0:performance.now(), hn:H().name, txt
 function cpyActTick(){ if (!CPA) return; const h = H(), t = performance.now() - CPA.t0, A = CPA; if (!h || h.name !== A.hn || !lifeOk(h) || S.q && S.q.key !== 'stay' || DR) { CPA = null; return; }
   if (t < CPY_LEN[A.k] && !h.fighting) return; CPA = null; if (A.txt) cpyTell(A.txt); if (A.more) cpyTell(A.more); }   // 怪衝過來：動作收掉，話照說
 // ---------- 他現在有空嗎 ----------
-const cpyBusy = h => abBusy(h) || !!S.bq || (typeof tutCur !== 'undefined' && !!tutCur) || !!(S.tut && S.tut.line) || BUB.cur || BUB.q.length > 0 || h.act === 'bed' || bqSleep(h) || heroHidden(h) || !!CPB || !!CPA || (S.bigQ || []).length > 0 || !!(S.ab && S.ab.def != null);   // 排著等談的大事、離線補問的怪物潮：讓它們先
+const cpyBusy = h => abBusy(h) || !!S.bq || (tNew() && !!tutCur) /* 過了新手期，一直沒做的教學框不擋（跟 askback.js 一樣） */ || !!(S.tut && S.tut.line) || BUB.cur || BUB.q.length > 0 || h.act === 'bed' || bqSleep(h) || heroHidden(h) || !!CPB || !!CPA || (S.bigQ || []).length > 0 || !!(S.ab && S.ab.def != null);   // 排著等談的大事、離線補問的怪物潮：讓它們先
 const cpyShow = () => performance.now() - cpySeen < 300 && !!HERO_SCR && performance.now() - HERO_SCR.at < 300 && HERO_SCR.x > 0 && HERO_SCR.x < cv.width && HERO_SCR.y > 0 && HERO_SCR.y < cv.height;
-const cpyFree = h => !cpyBusy(h) && cpyShow() && !(heroMapRaw(h) === 'vil' && (V.inside || V.pk || V.st)) /* 屋裡看不到頭上的泡泡，等他出來 */ && !h.fighting && !h.leg && !h.hw && !heroFx(h, performance.now()) && !(h.act === 'hunt' && h.target && Math.hypot(h.target.x - h.x, h.target.y - h.y) < 30);
+// 他說一句話：你的角色出門了也照說（在螢幕前面的是你，別的話那時候也照說）；「？」不行，要等你的角色回村子
+const cpyNoOut = f => { const o = S.agOut; S.agOut = null; try { return f(); } finally { S.agOut = o; } };
+const cpyFree = (h, walk) => !cpyNoOut(() => cpyBusy(h)) && cpyShow() && !(heroMapRaw(h) === 'vil' && (V.inside || V.pk || V.st)) /* 屋裡看不到頭上的泡泡，等他出來 */ && !h.fighting && (walk || !h.leg) && !h.hw && !heroFx(h, performance.now()) && !(h.act === 'hunt' && h.target && Math.hypot(h.target.x - h.x, h.target.y - h.y) < 30);
 // ---------- ①「你這次可以待多久？」：頭上冒「？」（bubq.js），點了才問 ----------
 BQ_KEYS.push('stay'); BQ_END.stay = 22;
 let cpyIdle = 0, cpyScr = 0, cpyAskT = 0;   // cpyScr：畫面上最後一次有卡片、選單、演出、說話是什麼時候
@@ -121,9 +123,10 @@ function cpyLines(h, C){ const s = C.sit, L = cpyList(h, C); if (!L.length) { C.
   L.forEach(x => { if (W[x.id] == null) W[x.id] = s.ms; if (sep && (x.k === 'late' || x.k === 'rest')) W[x.id] = s.ms; });   // 剛說過話的 20 分鐘不算等
   L.filter(x => x.k !== 'due' && s.ms - W[x.id] > CPY_WAIT).forEach(x => cpyDrop(C, x)); const x = L.find(x => W[x.id] != null); if (!x || sep) return;
   if (x.k !== 'late' && (C.n || 0) >= CPY_MAX) { cpyDrop(C, x); return; } if (x.k === 'hr' && (cpyNear('lone') || (S.bigQ || []).some(b => (b.no ?? b) === 12))) { cpyDrop(C, x); return; }   // 剛說過「很久沒陪他」：不說待好久了
-  if (!cpyFree(h)) return; L.forEach(y => cpyDrop(C, y)); C.said = tNow(); if (x.k !== 'late') C.n = (C.n || 0) + 1; if (x.k === 'hr') C.d9 = S.day;
+  const walk = s.ms - Math.min(...L.map(y => W[y.id])) > CPY_MIN;   // 先等他站住；等滿 1 分鐘還在趕路，就邊走邊說（不做動作，不然人會滑著走）
+  if (!cpyFree(h, walk)) return; L.forEach(y => cpyDrop(C, y)); C.said = tNow(); if (x.k !== 'late') C.n = (C.n || 0) + 1; if (x.k === 'hr') C.d9 = S.day;
   let more = ''; if (x.k === 'due' && !C.tip) { C.tip = 1; more = cpyBye1(); }
-  cpyAct(x.a, cpyLine(x.ln), more); save(); }
+  if (h.leg) { cpyTell(cpyLine(x.ln)); cpyTell(more); } else cpyAct(x.a, cpyLine(x.ln), more); save(); }
 // 跟「很久沒陪他」錯開（前後兩個遊戲月）
 { const q0 = bigQueue; bigQueue = function(no){ if (no === 12 && !offline && cpyNear('d9')) return; return q0.apply(this, arguments); }; }
 { const o0 = bigOpen; bigOpen = function(no){ if (no === 12 && S && S.cpy) S.cpy.lone = S.day; return o0.apply(this, arguments); }; }
@@ -131,13 +134,14 @@ function cpyLines(h, C){ const s = C.sit, L = cpyList(h, C); if (!L.length) { C.
 // ---------- 每 1/4 秒看一次 ----------
 let cpyAt = performance.now();
 function cpyTick(){ const now = performance.now(), dt = Math.min(2000, now - cpyAt); cpyAt = now; if (!S || offline || OFFP || S.needPick || document.hidden) return; const h = H(); if (!h) return;
-  cpyActTick(); cpyByeTick(); if (now - cpyTouch > CPY_GAP) return; if (document.getElementById('opCv')) return;
+  cpyActTick(); cpyByeTick(); if (now - cpyTouch > CPY_GAP) return; if (document.getElementById('opCv')) { cpyScr = cpyIdle = now; return; }
   const C = cpyRoll(), s = C.sit, t = tNow(); C.last = t; C.nd = cpyDay(t); if (!CPB) s.ms += dt; if (C.nk !== C.nd) { C.nk = C.nd; C.n = 0; }   // 過了早上 5 點：一天幾句重新數；C.day（這次是哪天打開的）不動，晚上再打開才算當天第一次
   if (cpyLateH(t) && s.ms >= CPY_WAIT) s.late = 1;
   if (S.bq && S.bq.q.key === 'stay') S.bq.q.sn = S.bq.seen;
   if (!cpyOn()) return;
   if (cpyAskStay() || CPA) return;
-  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide();
+  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
+      && !(V.exiting && GPM && !GPM.done) && !gpMornAsk(h) /* 早上要拿藥水、要跟你要藥水錢：那個先 */ && !(S.byeL || []).length && !(h.ltrDue && hr <= 20.5) /* 有信在等：今天還送得出去就信先 */ && !popHold() && !(S.bqBed || []).length && !S.tourRep;
     if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;   // 空下來 6 秒（剛關掉選單、剛答完題的 6 秒 abBusy 本來就會等）
     if (t - s.t0 > CPY_WAIT) C.askOn = 0; else if (!ok) cpyIdle = now; else if (now - cpyScr >= 6000 && now - cpyIdle >= 1000) { cpyAsk(h, C); return; } }
   cpyLines(h, C); }

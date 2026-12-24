@@ -319,6 +319,7 @@ function slowMul(){
     if (typeof gpMornAt === 'function' && (gpMornAt() || gpMornShop())) return .05;   // §D3-3a：早上在櫃子前拿藥水，時鐘幾乎停住（動畫照真實秒數，快轉也不會吃掉半天）
     if (gateSign(h)) return .05;   // §F3-守：等「委託完成！」看板收掉再去打守門
     if (turnStay()) return .05;   // §F4-序：有人在村口迎接，他站著聽
+    if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-10：傍晚他站著等你點「？」，晚餐不會被站掉
     if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
     if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
