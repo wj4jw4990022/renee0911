@@ -97,6 +97,8 @@ const cpyFree = (h, walk) => !cpyNoOut(() => cpyBusy(h)) && cpyShow() && !(heroM
 BQ_KEYS.push('stay'); BQ_END.stay = 22;
 let cpyIdle = 0, cpyScr = 0, cpyAskT = 0;   // cpyScr：畫面上最後一次有卡片、選單、演出、說話是什麼時候
 const cpyAskStay = () => { const b = S && S.bq; return !!b && b.q.key === 'stay' && !b.open && b.slot === 'pm' && !V.exiting && cpyAskT > 0 && performance.now() - cpyAskT < 8000; };   // 冒出來的頭 8 秒他站著等你（早上出門前的等法照 bubq.js）
+// 跟酒館小遊戲（tavgame.js）排開：昨晚請客今早要來問欠錢、自己去酒館的結果還沒講、今晚已經有安排（請客、洗碗、套圈圈、說好去酒館）、今天傍晚要邀你去 → 那件先，「？」不冒；已經掛著沒理的，到傍晚 5 點半安靜收掉
+const cpyTav = h => typeof tvNight === 'function' && (tvNight(h) || !!(h.treat && h.treat.st) || !!(S.tav && S.tav.self && dk() > S.tav.self.wk) || hourOf() >= 12 && hourOf() < TVN.to && g5Kid() && tvDue(h));
 function cpyAsk(h, C){ const k = cpyDay(tNow()); C.askOn = 0; C.askD = k; cpyAskT = performance.now();
   S.bq = { q:{ key:'stay', text:cpyLine(1), opts:CPY_OPT.slice(), data:{}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) }, hn:h.name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   S.qN = { d:dk(), n:qUsed() + 1 };   // 這個遊戲週不再問別的小問題
@@ -137,10 +139,10 @@ function cpyTick(){ const now = performance.now(), dt = Math.min(2000, now - cpy
   cpyActTick(); cpyByeTick(); if (now - cpyTouch > CPY_GAP) return; if (document.getElementById('opCv')) { cpyScr = cpyIdle = now; return; }
   const C = cpyRoll(), s = C.sit, t = tNow(); C.last = t; C.nd = cpyDay(t); if (!CPB) s.ms += dt; if (C.nk !== C.nd) { C.nk = C.nd; C.n = 0; }   // 過了早上 5 點：一天幾句重新數；C.day（這次是哪天打開的）不動，晚上再打開才算當天第一次
   if (cpyLateH(t) && s.ms >= CPY_WAIT) s.late = 1;
-  if (S.bq && S.bq.q.key === 'stay') S.bq.q.sn = S.bq.seen;
+  if (S.bq && S.bq.q.key === 'stay') { S.bq.q.sn = S.bq.seen; if (!S.bq.open && hourOf() >= 17.4 && cpyTav(h)) { S.bq = null; bqDraw(); } }
   if (!cpyOn()) return;
   if (cpyAskStay() || CPA) return;
-  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
+  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !cpyTav(h) && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
       && !(V.exiting && GPM && !GPM.done) && !gpMornAsk(h) /* 早上要拿藥水、要跟你要藥水錢：那個先 */ && !(S.byeL || []).length && !(h.ltrDue && hr <= 20.5) /* 有信在等：今天還送得出去就信先 */ && !popHold() && !(S.bqBed || []).length && !S.tourRep;
     if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;   // 空下來 6 秒（剛關掉選單、剛答完題的 6 秒 abBusy 本來就會等）
     if (t - s.t0 > CPY_WAIT) C.askOn = 0; else if (!ok) cpyIdle = now; else if (now - cpyScr >= 6000 && now - cpyIdle >= 1000) { cpyAsk(h, C); return; } }

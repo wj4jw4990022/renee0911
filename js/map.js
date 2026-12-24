@@ -2962,7 +2962,7 @@ let qLast = Date.now();
 function qTick(){
   const now = Date.now(), dt = Math.min(1000, now - qLast); qLast = now;
   try {
-    if (!S || !S.q || offline) return;
+    if (!S || !S.q || offline || typeof cpyHold === 'function' && cpyHold()) return;   // 「存好了，可以關掉了」開著：不倒數
     const q = S.q, big = BIG_Q.has(q.key), tot = qMs(q);
     if (q.rem == null) { q.rem = q.dl ? clamp(q.dl - now, 0, tot) : tot; delete q.dl; }   // 舊存檔的 dl（到期時刻）換成剩多少
     if (qWaits(q)) { q.rem = tot; ['evCd', 'qCd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = '等你回答'; }); ['evBar', 'qBar'].forEach(id => { const e = document.getElementById(id); if (e) e.style.width = '100%'; }); return; }

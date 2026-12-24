@@ -100,7 +100,7 @@ function treatShow(h, k, end){ const W0 = 2300; g5Play({ leg:'去酒館', x:VD.t
 // 那晚一直輪不到演（大事等著談、他還沒回村、你不在）：下一週再演，最多延兩次。照樣算錢卻沒演，會變成他明明在逛街、紀錄寫他在請客
 function tvLater(O){ if ((O.n || 0) >= 2) return false; O.n = (O.n || 0) + 1; O.wk = dk() + 1; return true; }
 function treatTick(h, hr){ const C = TVN.treat, k = h.treat ? 'treat' : 'wash', O = h[k];
-  if (k === 'treat' && O.st) { if (dk() > O.wk && hr >= 7.5 && !S.q && !S.bq && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { treatAsk(h); save(); } return; }
+  if (k === 'treat' && O.st) { if (dk() > O.wk && hr >= 7.5 && !S.q && !S.bq && !popBusy() /* 剛答完別題：隔 6 秒 */ && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { treatAsk(h); save(); } return; }
   if (h.bedDays > 0) { if (k === 'treat') h.treat = null; else O.wk = dk(); return; }   // 躺在診所：客不請了；碗等好了再洗
   if (dk() < O.wk) return;
   if (k === 'treat' && (g5LzBusy() || h.date && h.date.day === dk())) { h.treat = null; save(); return; }   // 你陪著他：不是一個人吃飯，就不請了
@@ -111,10 +111,10 @@ function treatTick(h, hr){ const C = TVN.treat, k = h.treat ? 'treat' : 'wash', 
 
 // ---------- 一直看著 ----------
 function tvTick(){ if (!S || offline || typeof OFFP !== 'undefined' && OFFP || !H() || S.needPick) return; const h = H(), hr = hourOf();
-  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (S.tav) S.tav.go = null; return; } if (TVG.on || LFE) return; const T = tav();
+  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (S.tav) S.tav.go = null; return; } if (TVG.on || LFE) return; if (typeof cpyHold === 'function' && cpyHold()) return;   /* 「今天先到這裡」停著：什麼都先不開 */ const T = tav();
   if (T.go) { if (T.go.wk !== dk() || hr >= 22.3 || h.bedDays > 0) { if (T.go.wk === dk() && !(h.bedDays > 0)) say('太晚了，下次再一起去。'); tvUndo(T); save(); return; } if (g5Tav(() => g5VilOk(h, true)) && !popBusy() && performance.now() - TVAT > 200) { tvWalk(h, T.go.k); TVAT = performance.now() + 3000; } return; }
   TVAT = performance.now();
-  if (T.self && dk() > T.self.wk) { const R = T.self; if (dk() > R.wk + 2) T.self = null; else if (hr >= 7.5 && hr < 12 && !S.q && !S.bq && h.act !== 'bed' && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { T.self = null; adj('mood', R.w ? 5 : 1); say(tvSelfTx(R)); ev(R.w ? 'good' : '', TV_N[R.k], `${h.name}自己去酒館${R.k === 'cup' ? `推杯子，推中 ${R.v} 杯` : `端盤子，端了 ${R.v} 個${R.w ? '' : '，後來全摔了'}`}`); save(); return; } }
+  if (T.self && dk() > T.self.wk) { const R = T.self; if (dk() > R.wk + 2) T.self = null; else if (hr >= 7.5 && hr < 12 && !S.q && !S.bq && !popBusy() && h.act !== 'bed' && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { T.self = null; adj('mood', R.w ? 5 : 1); say(tvSelfTx(R)); ev(R.w ? 'good' : '', TV_N[R.k], `${h.name}自己去酒館${R.k === 'cup' ? `推杯子，推中 ${R.v} 杯` : `端盤子，端了 ${R.v} 個${R.w ? '' : '，後來全摔了'}`}`); save(); return; } }
   if (h.treat || h.wash) { treatTick(h, hr); return; }
   if (h.ring) { ringTick(h, hr); return; }   // 少年套圈圈（youth.js）
   if (g5Kid()) tvAsk(h); }

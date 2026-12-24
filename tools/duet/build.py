@@ -23,6 +23,7 @@ for f in re.findall(r'src="(js/[^"?]+)', idx):
 shutil.copy(os.path.join(root, 'tools/duet/duet0.js'), os.path.join(out, 'js/duet0.js'))
 idx = idx.replace(f'?v={v}', f'?v={stamp}')
 idx = sub1(idx, f'<title>勇者經紀人 v{v}</title>', f'<title>勇者經紀人 試玩版 {ver}</title>\n<meta name="robots" content="noindex,nofollow">', '標題')
+idx = sub1(idx, 'name="apple-mobile-web-app-title" content="勇者經紀人"', 'name="apple-mobile-web-app-title" content="勇者經紀人 試玩版"', '主畫面名字')
 idx = sub1(idx, '<body>', f'<body>\n<script src="js/duet0.js?v={stamp}"></script>', 'body'); wr('index.html', idx)
 css = os.path.join(out, 'css/style.css'); s = open(css, encoding='utf-8').read(); open(css, 'w', encoding='utf-8').write(s.replace(f'?v={v}', f'?v={stamp}'))
 sw = sub1(rd('sw.js'), "const CACHE = 'guyongzhe-app';", "const CACHE = 'duet-app';", '快取名'); sw = re.sub(r'\bcaches\.match\(', 'dm(', sw)
