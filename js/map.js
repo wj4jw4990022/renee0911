@@ -3681,7 +3681,7 @@ function stageLay(s, h, o){ const L = o.lv; if (L.sp && (L.w || (L.mx && L.mx.le
   const E2 = F, E1 = s.t === 'rescue' ? A : (dir > 0 ? s.R[0] + 14 : s.R[2] - 14), L1 = Math.abs(E1 - A), Lt = L1 + Math.abs(E2 - E1);
   const xAt = t => t <= L1 ? A + Math.sign(E1 - A) * t : E1 + Math.sign(E2 - E1) * (t - L1);
   let a = Math.min(30, Lt * .2), b = Lt - (s.t === 'rescue' || s.t === 'probe' ? 40 : 0); if (s.t === 'escort') { a = 0; b = 1; }
-  const np = s.t === 'search' ? (s.work ? 2 * Math.max(1, o.days || 1) + 1 : 4) : s.t === 'probe' ? 3 : 0, seq = [];
+  const np = s.t === 'search' ? (s.work ? 2 * Math.max(1, o.days || 1) + 1 : skGath(o) ? skGathN() : 4) : s.t === 'probe' ? 3 : 0, seq = [];
   for (let i = 0; i < nm; i++) seq.push('m');
   for (let j = 0; j < np; j++) { const at = s.t === 'probe' && j === np - 1 ? seq.length : Math.round((j + 1) * (nm + j) / (np + (s.t === 'probe' ? 0 : 1))); seq.splice(Math.min(at, seq.length), 0, 'p'); }   // 怪和翻找點交錯；調查的第 3 個線索在最裡面
   const tAt = i => a + (b - a) * (seq.length < 2 ? .5 : i / (seq.length - 1)), pos = i => Math.round(s.t === 'escort' ? s.R[0] + 74 + (s.R[2] - 84 - s.R[0] - 74) * tAt(i) : xAt(tAt(i))), mfi = [];
@@ -3689,7 +3689,7 @@ function stageLay(s, h, o){ const L = o.lv; if (L.sp && (L.w || (L.mx && L.mx.le
   L.mx = []; L.mt = []; L.sp = []; let mi = 0; seq.forEach((k, i) => { if (k === 'm') { const fi = mfi[mi++]; L.mx[fi] = pos(i); L.mt[fi] = i; } else L.sp.push({ x:pos(i), d:0, t:i }); });   // t＝沿路的順序
   for (let fi = 0; fi < n; fi++) if (hid[fi]) { L.mx[fi] = F; L.mt[fi] = seq.length; }
   if (L.w) L.mx = L.mt = null;   // §演-7：怪站哪裡不用排
-  L.hit = s.t === 'search' && !s.work && np ? Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
+  L.hit = s.t === 'search' && !s.work && np ? skGath(o) ? np - 1 : Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
 const stageType = (s, q) => q.hid || q.ext ? lvType(s.mz, q.i) :   /* v22.46：路上別種的怪照牠自己的樣子 */ s.only || (q.i != null ? lvType(s.mz, q.i) : zoneMon(s.mz));
 // v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 MON_N 格、一格一隻；12/15 起 6 格），
 //   他打最近的那隻，打倒算一隻、空出來的格子過一下再冒一隻（離他 80 以外、淡入），直到任務要打的數量都出完；原本是接任務就把整批怪排滿路上
