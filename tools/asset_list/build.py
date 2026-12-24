@@ -224,7 +224,7 @@ LIVE = [
  ('hidart.js', '隱藏事件和大事畫面的背景（山、雨、雪、霧、牆、地板）'),
  ('gwin.js', '打倒守門的勝利畫面（白閃、橫幅、柵門拉開）'),
  ('mcamp.js', '野外帳篷、營火'), ('ot.js', '加班野外晚餐（柴堆、串肉、便當盒）、喝藥水'),
- ('tufa2.js', '突發事件的小道具'), ('lifev.js', '婚禮、喜酒、道別等人生大事'), ('trip.js', '出門回來、搭馬車'), ('raid.js', '半夜魔物闖村'),
+ ('tufa2.js', '突發事件的小道具'), ('lifev.js', '婚禮、喜酒、道別等人生大事'), ('trip.js', '出門回來、搭馬車'), ('raid.js', '半夜魔物闖村'), ('defgate.js', '怪物潮：柵欄、拒馬、傭兵的箭'),
  ('daily.js', '每天固定時間的小事'), ('care.js', '照顧頁陪他做的動畫'), ('craftfx.js', '做藥水、強化的動畫'), ('smith.js', '打造敲鐵砧'),
  ('tset.js', '套裝蓋章、湊齊演出'), ('office5.js', '事務所剖面五間'), ('bye.js', '過世的信、墓園'), ('letter_home.js', '寫給家裡的信（牛皮紙）'),
  ('potrun.js', '緊急送藥'), ('vcard.js', '旅館廣場民宅小卡上的小畫面'), ('agwalk.js', '你跑業務走在路上'), ('tip51.js', '守門「點牠」手指、驚嘆號'),
@@ -343,6 +343,7 @@ EX_ART = """## 程式直接畫的小東西（`js/artkit.js`，§美-1，12/22，
 | `akHall、akChand、akTable、akCandle、akFood` | 晚宴的房間、吊燈、長桌、燭台、菜 | 貴族晚宴 |
 | `akOldHome、akTree` | 老家的房子、蘋果樹 | 回老家 |
 | `akFence、akStall` | 柵欄、攤子（好的、壞的） | 魔物闖村 |
+| `dfWall、dfSpike、dfPlank、dfArrow` | 削尖的木柵欄（好的、撞破的）、拒馬、掉在地上的木板、箭 | 怪物潮（`js/defgate.js`） |
 | `akBaby、akTowel、akStar、akBox` | 寶寶、毛巾、星星、搬家箱子 | 演出 |
 | `akThink、akSay、akSign` | 小泡泡、台詞泡泡、橫幅牌子 | 演出、屋裡 |
 | `圖示：馬、喇叭、音符、音量` | 選單圖示 | 照顧、設定、賽馬 |

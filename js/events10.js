@@ -239,7 +239,7 @@ function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 
   const P = S.defPrep || {}; S.defPrep = null; const mz = clamp(caseTop(), 0, 6) /* §D6-1：來的是開到最遠那一區的怪；他戰力不到那區一半（剛接班的新人）就退到他應付得來的區 */, str = defD(mz) * rand(.8, 1.2) * (1 + curY() * .02) * elderHelp();
   const wp = defWin(P);   // §D6-2：目標勝率；怪的強弱等他出發去村口時才照他的實力調（combat.js defReady）
   S.defNext = S.day + ri(24, 36); S.defPend = { until:S.day + 2, P };
-  S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, mz /* 站在村口打，怪是這一區的 */, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), wp, pD:Math.round(power(h) * (wp < .5 ? 1.25 : wp < .8 ? 1 : .75)) /* 卡片上寫的建議戰力：照勝率（困難／普通／簡單） */, days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
+  S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, mz /* 站在村口打，怪是這一區的 */, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), wp, pD:Math.round(power(h) * (wp < .5 ? 1.25 : wp < .8 ? 1 : .75)) /* 卡片上寫的建議戰力：照勝率（困難／普通／簡單） */, days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, prep:{ fence:P.fence ? 1 : 0, merc:P.merc || 0 } /* §D6-4：畫柵欄和傭兵 */, kind:'offer', share:.1, until:S.day + 2 });
   ev('bad', '防衛戰', `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
 function ev10After(h, o, win){
   if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：/, '') };   // v20.74：對手的決鬥打完才算
@@ -247,7 +247,7 @@ function ev10After(h, o, win){
     else { adj('mood', -15 * loseMood(h)); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); injure('light', '決鬥時被打傷'); } }
   if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3) && !S.pupil) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學本事`); } }
     else { addFame(-40); const r = pick(S.rivals); if (r) { r.fame += 30; S.rvRookies = (S.rvRookies || []).concat(o.rookie); } ev('bad', '新秀挑戰', `${h.name}輸給了新人${o.rookie}，${o.rookie}被${r ? r.n : '別家'}簽走了`); logLife(`輸給新人${o.rookie}`); } }
-  if (o.defW) { S.defPend = null; if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
+  if (o.defW) { dfEnd(o, win); S.defPend = null; if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 每天 =================
 function ev10Tick(){ if (!S || !H()) return;

@@ -229,6 +229,7 @@ function simulate(dt){
     if (h.act === 'mission' && h.mission && !heroHidden(h)) {
       const m = h.mission, sp0 = MSPOT[m.ag], ph = mPhase(h);
       if (['prep', 'back', 'home', 'free', 'nout'].includes(ph)) { h.tx = GX; h.ty = GY; }   // v17.7：在村子／收工回村
+      else if (ph === 'go' && m.defW) { h.tx = dfX(); h.ty = WY1 - 3; }   /* §D6-4：直接走到柵欄前面，不走過頭 */
       else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect; h.tx = (R[0] + R[2]) / 2; h.ty = (R[1] + R[3]) / 2; }   // 往任務地點走
       else if (ph === 'camp') { const T = typeof mcTent === 'function' && mcTent(h), c = T ? [T.x - 9, T.y - 1] : campPos(m.z);   /* v22.48：帳篷搭在收工的地方 */ h.tx = c[0] + 9; h.ty = c[1] + 1; }
       else if (sp0) { h.tx = GX; h.ty = GY; }   // v18.7：村子裡的事務所任務，勇者在村子畫面裡走（V），世界座標留在村口；原本走向舊座標，狀態一直寫「走路回村子，預計 1:24 到」
@@ -288,7 +289,7 @@ function simulate(dt){
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
 const SLOW_MUL = 1 / 3, TRAIN_FAST = 3, FIXED_FAST = 5;   // v18.28 開發者：畫面固定時一個月約 20 秒（輕傷約 30 秒）
 // v18.29 開發者：護送打完之後，等篷車走到終點才收工（不會丟下篷車就跑；最多等 20 秒）
-function escortHold(h){ const o = h.mission, L = o && o.lv; { const d = typeof dlvHold === 'function' ? dlvHold(h) : null; if (d != null) return d; }   // v22.05（開發者 12/15）：救到人之後帶他走到村子大門／王都，送到才收工
+function escortHold(h){ const o = h.mission, L = o && o.lv; { const d = typeof dlvHold === 'function' ? dlvHold(h) : null; if (d != null) return d; } { const d = dfHold(h); if (d != null) return d; } /* §D6-4 */   // v22.05（開發者 12/15）：救到人之後帶他走到村子大門／王都，送到才收工
   if (L && L.done && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'rescue') { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return o.win ? w < 15000 && !SCN.vicHome : !(o.res && o.res.nd) && w < (SCN.saved ? 5000 : 2500); }   // v18.32：救援成功等人質走回入口；失敗停 2.5 秒
   if (L && L.done && !o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && !(o.res && o.res.nd)) { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return w < 6000 && (w < 500 || SCN.cartMv); }   // 撤退：護著篷車往回跑一段（最多 6 秒）
   if (L && L.done && o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && (SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5)) { SCN.fadeT = SCN.fadeT || performance.now(); return performance.now() - SCN.fadeT < 900; }   // v22.39（開發者規則：不省動畫）：篷車到終點後慢慢淡出（0.9 秒）再收工，不再一下子消失
