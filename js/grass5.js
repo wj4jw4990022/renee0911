@@ -205,7 +205,7 @@ const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; t
 const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home' && hourOf() >= from);
 const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
 const g5ArmWk = () => S.day >= 4 && S.day <= 8 && wkOf() === 2 /* 那週沒演到，之後每個月第 3 週也留，最多留到第 9 個月 */ && (S.gen || 1) === 1 && (g5().arm === dk() || g5().arm == null && g5().m !== S.day /* 這個月演過別的就不會比了，不用留 */);   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
-function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
+function g5ArmDue(h){ const G = g5(); return G.arm == null && !tvNight(h) && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
 function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
   G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:g5H('老葛今晚要跟我比腕力。來幫我加油？'), opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
 function g5ArmSelf(h){ const G = g5(), w = chance(g5ArmP(h)) ? 1 : 0; adj('mood', w ? 5 : -2); G.armR = { w, wk:G.arm }; G.armD = 1; G5GO = 0;   // 他自己去：今晚休閒改成比腕力
@@ -222,11 +222,12 @@ function g5ArmA(h, now){ const A = G5A; if (!A || !A.in) return armShow(h, now);
 function g5ArmTap(){ const A = G5A; if (!A || !A.in || A.res != null || A.t < 1900 || A.n >= 3 || A.t - A.lt < 180) return; A.pv = A.v; A.n++; A.lt = A.t; if (typeof SFX === 'function') SFX('ui_pick'); g5Btn(); }
 // §I2-10（方絢 12/24 順序表「二、跟老葛比腕力」）：不賭錢了。贏＝小莎端一碗燉肉，他坐下來吃；你說過要請宵夜就再推一碗過去，兩個人一起吃；輸＝甩甩手，不扣錢
 const ARM_SNACK = 20;   // 宵夜一碗多少金
-function armRes(h, z){ const w = chance(clamp(g5ArmP(h) + (z.cheer ? .2 : 0), 0, 1)) ? 1 : 0, me = !!z.with, two = w && z.snack && me; z.res = w; adj('mood', w ? 5 : -2);
+function armRes(h, z){ const w = chance(clamp(g5ArmP(h) + (z.cheer ? .2 : 0), 0, 1)) ? 1 : 0, me = !!z.with, two = w && z.snack && me && S.gold >= ARM_SNACK; if (w && z.snack && !two) { z.snack = 0; if (me) ev('', '比腕力', '事務所的錢不夠，說好的宵夜下次再請'); } z.res = w; adj('mood', w ? 5 : -2);
   if (w) (me ? say : gladSay)(me ? `贏了！${z.cheer ? '都是你幫我加油' : '你有看到嗎'}！` : '比腕力贏了，小莎請我吃燉肉！'); else say(pickS(['……輸了，手好痠', '下次一定贏回來！']));
-  if (two) { const c = Math.min(ARM_SNACK, Math.max(0, S.gold)); S.gold -= c; if (c) finAdd('treat', -c); adj('trust', 1); adj('mood', 2); ev('good', '比腕力', `${h.name}比腕力贏了老葛，你請他吃宵夜（-${c} 金）`); } }
+  if (two) { const c = ARM_SNACK; S.gold -= c; finAdd('treat', -c); adj('trust', 1); adj('mood', 2); ev('good', '比腕力', `${h.name}比腕力贏了老葛，你請他吃宵夜（-${c} 金）`); } }
 let ARM_T = null;   // 只在這個頁面：看到結果多久了
-function armAt(h, now){ const z = S && S.lz; if (!z || z.k !== 'arm' || z.res == null || z.day !== dk()) return null; if (!ARM_T || ARM_T.z !== z) ARM_T = { z, t:0, l:now }; ARM_T.t += clamp(now - ARM_T.l, 0, 100); ARM_T.l = now; return ARM_T.t; }
+function armAt(h, now){ const z = S && S.lz; if (!z || z.k !== 'arm' || z.res == null || z.day !== dk()) return null; if (!ARM_T || ARM_T.z !== z) ARM_T = { z, t:0, l:now, r0:now }; ARM_T.t += clamp(now - ARM_T.l, 0, 100); ARM_T.l = now; return ARM_T.t; }
+const armHold = h => { const z = S.lz, A = ARM_T; return !!A && A.z === z && z.k === 'arm' && !z.done && V.inside === 'tavern' && A.t < (z.res ? 2700 + 13000 : 3600) && performance.now() - A.r0 < 20000; };   // 結局還沒演完：時鐘幾乎停住（main.js slowMul）
 function armShow(h, now){ const z = S && S.lz; if (!ARM_T || ARM_T.z !== z || z.k !== 'arm' || z.res == null) return null; const t = ARM_T.t, q = 1 - (1 - clamp(t / 300, 0, 1)) ** 3; return { v:.5 + ((z.res ? 1 : 0) - .5) * q, end:t < 200 ? 0 : z.res ? 1 : -1, fl:z.res && t < 1500 && Math.floor(now / 150) % 2, sp:t / 700, op:g5Smith(), crowd:[], solo:!z.with }; }
 function armShake(h, t){ if (t > 500 && t < 3400) flArm(h, 1, Math.floor(t / 110) % 2 ? 'up' : 'diag'); }   // 甩甩手
 const G5_STEW = [['..mm.cc.mm..', '.mmmgccmmmg.', 'bbbbbbbbbbbb', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ssssss...'], ['............', '....mm.cc...', 'wbbbbbbbbbbw', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ssssss...'], ['............', '............', 'wddddddddddw', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ssssss...']], G5_STP = { m:'#b5653a', c:'#f08a3c', g:'#7ac058', b:'#8a4a2a', w:'#f4e6d0', s:'#c9b08a', d:'#d8c4a0' };
@@ -313,7 +314,7 @@ function g5After(h){ const G = g5(), hr = hourOf(); if (offline || (S.gen || 1) 
   if (G.eve >= 0 && !G.tried && !G.slow && G.go == null && dk() === G.eve + 1 && hr >= 8 && hr < 20 && gateQ(0) && h.act !== 'bed' && !heroHidden(h)) { G.slow = 1; say('今天先緩一緩。養好精神，我就去打那個大傢伙。'); } }
 
 // 今晚輪到他演一段（傳聞、比腕力、想吃的、打亮武器）：傍晚的「要不要一起」「今天的小事」先不冒泡泡，免得每次都被擠掉
-function g5Hold(){ try { const h = H(), hr = hourOf(); if (!g5G1() || !g5Kid() || hr < 15 || hr >= 21 || h.act === 'mission' && heroMapRaw(h) !== 'vil') return false; return g5On() && g5RumorDue() || g5UpDue(h) || g5ArmDue(h) || g5DishDue(h); } catch (e) { return false; } }
+function g5Hold(){ try { const h = H(), hr = hourOf(); if (hr >= 15 && hr < 22 && tvNight(h)) return true; /* §I2-10：今晚要請客、洗碗、套圈圈、去酒館比賽 */ if (!g5G1() || !g5Kid() || hr < 15 || hr >= 21 || h.act === 'mission' && heroMapRaw(h) !== 'vil') return false; return g5On() && g5RumorDue() || g5UpDue(h) || g5ArmDue(h) || g5DishDue(h); } catch (e) { return false; } }
 { const j0 = lzJoinAsk; lzJoinAsk = function(){ if (g5Hold()) return; return j0.apply(this, arguments); };
   const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
 

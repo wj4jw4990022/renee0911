@@ -35,10 +35,14 @@ const TVN = {
 };
 const TV_N = { cup:'推杯子', dish:'端盤子賽跑', treat:'今天我請', wash:'洗碗' }, TV_SC = { treat:1, wash:1 };   // TV_SC：只看、不用動手的
 // S.tav＝{ tut:{ cup、dish：教過了 }, pl:[牆上的木牌 { n 名字, v 幾個, d 第幾個月, g 第幾代 }], g:這些紀錄是第幾代的,
+//   go：說好要去了 { k, wk }（存起來，重新整理也記得；真的開始玩才拿掉，去不成就退回，這個月還能再約）
 //   cup／dish:{ n 玩過幾次, ls 連輸幾次, b 最好成績 }, m:這個月玩過或說好了（存月份）, last:上一次玩哪個, c0:第一次玩推杯子的月份, aw 問過的週, ak:[月份, 問了幾次], self:他自己去的結果 }
-function tav(){ const T = S.tav || (S.tav = { tut:{}, pl:[] }), h = H(), g = (h && h.gen) || S.gen || 1; if (T.g !== g) { T.g = g; T.cup = { n:0, ls:0, b:0 }; T.dish = { n:0, ls:0, b:0 }; T.last = null; T.self = null; T.h0 = S.day; } return T; }
+function tav(){ const T = S.tav || (S.tav = { tut:{}, pl:[] }), h = H(), g = (h && h.gen) || S.gen || 1; if (T.g !== g) { T.g = g; T.cup = { n:0, ls:0, b:0 }; T.dish = { n:0, ls:0, b:0 }; T.last = null; T.self = null; T.go = null; T.h0 = S.day; } return T; }
 const tvLv = k => Math.min(3, tav()[k].n);   // 難度：0～3
-let TVGO = null, TVAT = 0;   // 只在這個頁面：說好要去了 { k, wk }
+let TVAT = 0;
+// 今晚已經有安排了（請客、洗碗、套圈圈、說好去酒館）：每日小事、要不要陪他、比腕力都讓路（grass5.js g5Hold）
+const tvNight = h => !!h && !(h.bedDays > 0) && !!(h.treat && !h.treat.st && h.treat.wk === dk() || h.wash && dk() >= h.wash.wk || h.ring && h.ring.wk === dk() || S.tav && S.tav.go && S.tav.go.wk === dk());
+function tvUndo(T){ T.go = null; T.m = null; }   // 說好了卻沒去成：不算這個月玩過
 
 // ---------- 什麼時候輪到、輪到哪一個 ----------
 const tvTao = () => { const n = npc('tao'); return n && n.alive && !((n.sick || 0) > dk()) ? n : null; };
@@ -49,17 +53,17 @@ const tvTaught = () => { if ((S.gen || 1) !== 1) return true; if (S.day < TVN.mo
 function tvDue(h){ const T = tav(); if (!tvTaught() || S.day - (T.h0 ?? S.day) < ((S.gen || 1) === 1 ? 0 : TVN.newMo) || T.m === S.day || T.aw === dk() || wkOf() < 1 || T.ak && T.ak[0] === S.day && T.ak[1] >= TVN.asks) return false;
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || S.lfeWk === dk()) return false;   // 這週有新東西：跳過
   if ((S.gen || 1) === 1 && (g5Hold() || g5().arm === dk() || g5().eve === dk())) return false;   // 比腕力、打亮武器那些先
-  return !!tvNext() && !!tvTao() && !!tvChen() && !(h.date && h.date.day === dk()) && !S.agOut && !g5Nite(h) && !famGrief(h) && !(h.bedDays > 0) && h.hp > .4 && !h.treat && !h.wash && !h.ring; }
+  return !!tvNext() && !!tvTao() && !!tvChen() && !(h.date && h.date.day === dk()) && !S.agOut && !g5Nite(h) && !famGrief(h) && !(h.bedDays > 0) && h.hp > .4 && !h.treat && !h.wash && !h.ring && !(h.lzWant && h.lzWant.day === dk() && h.lzWant.k === 'sleep') && !(S.lz && S.lz.day === dk() && (S.lz.bye || S.lz.k === 'sleep')); }
 function tvAsk(h){ const hr = hourOf(); if (hr < TVN.from || hr >= TVN.to || S.bq || S.q || !tvDue(h) || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, TVN.from))) return;
   const k = tvNext(), T = tav(); T.aw = dk(); T.ak = T.ak && T.ak[0] === S.day ? [S.day, T.ak[1] + 1] : [S.day, 1];
   S.bq = { q:{ key:'tavgo', text:g5H(k === 'cup' ? `${tvTao().name}忙不過來，要不要一起去幫忙？` : '今晚酒館比端盤子，我想參加！'), opts:[k === 'cup' ? '走，一起' : '走，我幫你', '你自己去', '今晚先休息'], data:{ k }, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
 QH.tavgo = function(i, d){ const h = H(), T = tav(), k = d && d.k || tvNext() || 'cup'; if (i < 0) return;   // 你沒看到、沒回：不玩也不算輸，改天再問
-  if (i === 0) { if (dk() !== T.aw || hourOf() >= 21.9 || !tvTao() || !tvChen()) { say('太晚了，下次再一起去。'); return; } TVGO = { k, wk:dk() }; T.m = S.day; say('走吧！'); return; }
+  if (i === 0) { if (dk() !== T.aw || hourOf() >= 21.9 || !tvTao() || !tvChen()) { say('太晚了，下次再一起去。'); return; } T.go = { k, wk:dk() }; T.m = S.day; save(); say('走吧！'); return; }
   T.m = S.day; if (i === 2) { say('好，那我早點睡。'); h.lzWant = { day:dk(), k:'sleep' }; if (typeof bqLzSwap === 'function') bqLzSwap({ key:'daily' }); return; }
   tvSelf(h, k); say('好，那我自己去。明天跟你說！'); };
 // 你讓他自己去：照他自己的本事比，隔天早上說結果
 function tvSelf(h, k){ const T = tav(), p = clamp(.42 + Math.min(.2, h.lv * .006) + (hasT(h, 'calm') || hasT(h, 'careful') ? .1 : 0) - (h.stress > 70 ? .1 : 0), 0, 1), w = chance(p) ? 1 : 0;
-  T.self = { k, w, wk:dk(), v:k === 'cup' ? (w ? ri(3, 5) : ri(0, 2)) : w ? ri(7, 9) : ri(4, 9) }; adj('mood', w ? 5 : 1);
+  T.self = { k, w, wk:dk(), v:k === 'cup' ? (w ? ri(3, 5) : ri(0, 2)) : w ? ri(7, 9) : ri(4, 9) }; T.last = k;   // 心情等隔天說結果時才加，不先洩漏輸贏
   const z = S.lz; if (!(z && z.day === dk() && (z.with || z.bye || z.k === 'boss'))) S.lz = { day:dk(), k:'drink', t0:hourOf(), asked:1, talk:1, g5:1 }; }
 const TV_NUM = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五'];
 const tvSelfTx = R => R.k === 'cup' ? (R.w ? `昨天推中${R.v === 2 ? '兩' : TV_NUM[R.v]}杯！${(tvTao() || { name:'小莎' }).name}說我可以去上班了。` : R.v ? `昨天只推中${TV_NUM[R.v]}杯……其他的，都在地板上。` : '昨天一杯都沒推中……地板很甜。') : R.w ? `昨天端了${TV_NUM[R.v]}個盤子！大家都在拍桌！` : `昨天端了${TV_NUM[R.v]}個盤子！……後來都摔了。`;
@@ -70,11 +74,11 @@ function tvWalk(h, k){ const W0 = 2300; g5Play({ leg:k === 'cup' ? '去酒館幫
     end(){ if (offline || !S || H() !== h) return; tvOpen(k); },
     draw(T, p, now, h){ const X = T.x, Y = T.y, q = dlyK(p, 0, 1700), x = X - 54 * (1 - q), f = 1 - dlyK(p, 1750, 2150), mv = p < 1700; T.me = { x:x - 15, y:Y, mv, left:false }; T.hp = { x, y:Y, moving:mv, left:false };
       dlyFade(Math.min(q * 4, f), () => { dlySp(bossP(), x - 15, Y, now, { moving:mv }); dlySp(h, x, Y, now, { moving:mv, expr:'happy' }); }); } }); }
-function tvOpen(k){ const h = H(), T = tav(), R = T[k], lv = tvLv(k); if (!TVG.open(k, { h, lv, tut:!T.tut[k], ease:R.ls >= TVN.easy, tao:tvTao(), chen:tvChen(), pl:T.pl, done:r => tvDone(h, k, r) })) { if (!T.tut[k]) T.m = null; } save(); }
+function tvOpen(k){ const h = H(), T = tav(), R = T[k], lv = tvLv(k); if (!TVG.open(k, { h, lv, tut:!T.tut[k], ease:R.ls >= TVN.easy, tao:tvTao(), chen:tvChen(), pl:T.pl, done:r => tvDone(h, k, r) })) tvUndo(T); save(); }
 // 玩完：r＝{ quit 中途離開, w 贏了沒, v 成績 }
 function tvDone(h, k, r){ if (!S || H() !== h) return; const T = tav(), R = T[k], tao = tvTao(), chen = tvChen(), t = (TVN.home - 6) / 24 * DAY_SEC;
-  if (r.quit) { if (r.away) return; V.inside = 'home'; V.x = VD.home; V.t = VT.home || 0; say('那下次再一起玩！'); save(); return; }   // 不算輸，也不記成績
-  const first = !R.n, best = r.v > R.b; T.tut[k] = 1; if (k === 'cup' && T.c0 == null) T.c0 = S.day; T.last = k; R.n++; R.ls = r.w ? 0 : R.ls + 1; if (best) R.b = r.v;
+  if (r.quit) { if (r.away) { tvUndo(T); return; } T.go = null; V.inside = 'home'; V.x = VD.home; V.t = VT.home || 0; say('那下次再一起玩！'); save(); return; }   // 不算輸，也不記成績
+  T.go = null; const first = !R.n, best = r.v > R.b; T.tut[k] = 1; if (k === 'cup' && T.c0 == null) T.c0 = S.day; T.last = k; R.n++; R.ls = r.w ? 0 : R.ls + 1; if (best) R.b = r.v;
   adj('mood', r.w ? 8 : 4); adj('trust', r.w ? 3 : 2); adj('stress', -8); if (tao) affAdd('tao', 2);
   if (k === 'dish' && r.w && best) { const p = T.pl.find(x => x.g === T.g && x.n === h.name); if (p) { p.v = r.v; p.d = S.day; } else T.pl.push({ n:h.name, v:r.v, d:S.day, g:T.g }); }
   const cn = chen ? chen.name : '老葛', tn = tao ? tao.name : '小莎', num = TV_NUM[r.v];
@@ -84,31 +88,33 @@ function tvDone(h, k, r){ if (!S || H() !== h) return; const T = tav(), R = T[k]
 
 // ---------- 今天我請：心情差 → 晚上請全酒館 → 隔天早上來找你 → 自己想辦法的話洗兩晚的碗（方絢 12/24 順序表） ----------
 // h.treat＝{ wk 哪一週, st:0 還沒請／1 請完了等早上 }；h.wash＝{ wk }
-const treatOk = h => !h.treat && !h.wash && !h.debt && S.day - (h.treatD ?? -99) >= TVN.treat.gap;
+const treatOk = h => S.day >= 2 /* 前兩個月不出 */ && !h.treat && !h.wash && !h.ring && !h.debt && !(S.tav && S.tav.go) && !(h.date && h.date.day === dk()) && !g5LzBusy() && S.day - (h.treatD ?? -99) >= TVN.treat.gap;
 function treatStart(h){ h.treat = { wk:dk(), st:0 }; h.treatD = S.day; setAct('rest'); if (offline) { treatPay(h); treatAsk(h); } }
 function treatPay(h){ const g0 = Math.round(h.wallet || 0), y = youth(h), D = y ? TVN.treat.debtY : TVN.treat.debt; if (!h.treat || h.treat.st) return; h.treat.st = 1; h.wallet = 0; h.debt = ri(D[0], D[1]); adj('stress', -15); adj('mood', -5); ev('warn', '今天我請', `${h.name}請${y ? '朋友吃點心' : '全酒館吃飯'}，花光了 ${fmt(g0)} 金，還差 ${h.debt} 金`); logLife(y ? '心情很差的晚上，請了一大群朋友吃點心' : '心情很差的晚上，請了全酒館吃飯'); }
 function treatAsk(h){ h.treat = null; ask('debt', youth(h) ? '老闆……我欠小莎點心錢。我只是不想一個人吃點心。' : '老闆……我欠小莎錢。我只是不想一個人吃飯。', [`我幫你還（${h.debt} 金）`, '自己想辦法', '從薪酬裡扣'], {}); }
-function washPay(h){ h.wash = null; h.sta = Math.max(0, (h.sta ?? 60) - TVN.treat.sta); ev('', '洗碗', `${h.name}在酒館洗了兩晚的碗，欠的錢還清了`); logLife('在酒館洗了兩晚的碗還債'); }
+function washPay(h){ h.wash = null; h.sta = Math.max(0, (h.sta ?? 60) - TVN.treat.sta); ev('', '洗碗', `${h.name}這週在酒館洗了兩晚的碗，欠的錢還清了`); logLife('在酒館洗了兩晚的碗還債'); }
 function treatShow(h, k, end){ const W0 = 2300; g5Play({ leg:'去酒館', x:VD.tavern, t:VT.tavern || 0, dur:W0, endX:VD.tavern, start(){ soloZero(h); S.lz = { day:dk(), k:'drink', t0:hourOf(), asked:1, talk:1, done:1, g5:1 }; },
     end(){ if (offline || !S || H() !== h || !h[k]) return; const fin = () => { if (!S || H() !== h || !h[k]) return; end(h); const t = (TVN.home - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; V.inside = 'home'; V.x = VD.home; V.t = VT.home || 0; renderAll(); save(); }; if (!TVG.open(k, { h, lv:0, tao:tvTao(), chen:tvChen(), done:r => { if (!r.away) fin(); } })) fin(); },
     draw(T, p, now, h){ const X = T.x, Y = T.y, q = dlyK(p, 0, 1700), x = X - 54 * (1 - q), f = 1 - dlyK(p, 1750, 2150), mv = p < 1700; T.hp = { x, y:Y, moving:mv, left:false }; dlyFade(Math.min(q * 4, f), () => dlySp(h, x, Y, now, { moving:mv, expr:'sad' })); } }); }
 function treatTick(h, hr){ const C = TVN.treat, k = h.treat ? 'treat' : 'wash', O = h[k];
   if (k === 'treat' && O.st) { if (dk() > O.wk && hr >= 7.5 && !S.q && !S.bq && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { treatAsk(h); save(); } return; }
-  const end = k === 'treat' ? treatPay : washPay, late = dk() > O.wk + (k === 'wash' ? 1 : 0) || dk() === O.wk + (k === 'wash' ? 1 : 0) && hr >= C.till; if (late || h.bedDays > 0 && k === 'treat') { end(h); save(); return; }   // 那晚你沒在看、或他出不了門：照樣算，只是不演
+  if (h.bedDays > 0) { if (k === 'treat') h.treat = null; else O.wk = dk(); return; }   // 躺在診所：客不請了；碗等好了再洗
+  if (k === 'treat' && (g5LzBusy() || h.date && h.date.day === dk())) { h.treat = null; save(); return; }   // 你陪著他：不是一個人吃飯，就不請了
+  const end = k === 'treat' ? treatPay : washPay, late = dk() > O.wk + (k === 'wash' ? 1 : 0) || dk() === O.wk + (k === 'wash' ? 1 : 0) && hr >= C.till; if (late) { end(h); save(); return; }   // 那晚你沒在看：照樣算，只是不演
   if (hr < C.from || hr >= 21 || S.q || S.bq || !tvTao() || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, C.from))) return; treatShow(h, k, end); }
 
 // ---------- 一直看著 ----------
 function tvTick(){ if (!S || offline || typeof OFFP !== 'undefined' && OFFP || !H() || S.needPick) return; const h = H(), hr = hourOf();
-  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { TVGO = null; return; } if (TVG.on || LFE) return; const T = tav();
-  if (TVGO) { if (TVGO.wk !== dk() || hr >= 22.3) { TVGO = null; return; } if (g5Tav(() => g5VilOk(h, true)) && !popBusy() && performance.now() - TVAT > 200) { const k = TVGO.k; TVGO = null; tvWalk(h, k); } return; }
+  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (S.tav) S.tav.go = null; return; } if (TVG.on || LFE) return; const T = tav();
+  if (T.go) { if (T.go.wk !== dk() || hr >= 22.3 || h.bedDays > 0) { if (T.go.wk === dk() && !(h.bedDays > 0)) say('太晚了，下次再一起去。'); tvUndo(T); save(); return; } if (g5Tav(() => g5VilOk(h, true)) && !popBusy() && performance.now() - TVAT > 200) { tvWalk(h, T.go.k); TVAT = performance.now() + 3000; } return; }
   TVAT = performance.now();
-  if (T.self && dk() > T.self.wk) { const R = T.self; if (dk() > R.wk + 2) T.self = null; else if (hr >= 7.5 && hr < 12 && !S.q && !S.bq && h.act !== 'bed' && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { T.self = null; say(tvSelfTx(R)); ev(R.w ? 'good' : '', TV_N[R.k], `${h.name}自己去酒館${R.k === 'cup' ? `推杯子，推中 ${R.v} 杯` : `端盤子，端了 ${R.v} 個${R.w ? '' : '，後來全摔了'}`}`); save(); } return; }
+  if (T.self && dk() > T.self.wk) { const R = T.self; if (dk() > R.wk + 2) T.self = null; else if (hr >= 7.5 && hr < 12 && !S.q && !S.bq && h.act !== 'bed' && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { T.self = null; adj('mood', R.w ? 5 : 1); say(tvSelfTx(R)); ev(R.w ? 'good' : '', TV_N[R.k], `${h.name}自己去酒館${R.k === 'cup' ? `推杯子，推中 ${R.v} 杯` : `端盤子，端了 ${R.v} 個${R.w ? '' : '，後來全摔了'}`}`); save(); return; } }
   if (h.treat || h.wash) { treatTick(h, hr); return; }
   if (h.ring) { ringTick(h, hr); return; }   // 少年套圈圈（youth.js）
   if (g5Kid()) tvAsk(h); }
 setInterval(() => { try { tvTick(); } catch (e) { if (!scnErr++) console.error(e); } }, 150);
 // 離線回來：正在玩的先收掉（不算輸、不記成績）
-{ const go = () => { const c0 = catchUp; catchUp = function(base){ try { if (typeof tfWillCatch === 'function' && tfWillCatch(base)) { TVGO = null; if (TVG.on) TVG.close(1); } } catch (e) { console.error(e); } return c0.apply(this, arguments); }; }; if (typeof catchUp === 'function') go(); }
+{ const go = () => { const c0 = catchUp; catchUp = function(base){ try { if (typeof tfWillCatch === 'function' && tfWillCatch(base)) { if (TVG.on) TVG.close(1); if (S.tav && S.tav.go) tvUndo(S.tav); } } catch (e) { console.error(e); } return c0.apply(this, arguments); }; }; if (typeof catchUp === 'function') go(); }
 
 // ---------- 牆上的木牌：平常進酒館也看得到，換了勇者還在 ----------
 function tvPlaque(c, x, y, p){ const q = (a, b, w, h, k) => { c.fillStyle = k; c.fillRect(x + a, y + b, w, h); }; q(-2, -1, 30, 11, '#3f2631'); q(-1, -2, 28, 13, '#3f2631'); q(0, 0, 26, 9, '#e0a55c'); q(0, 0, 26, 1, '#f7cf8c'); q(0, 8, 26, 1, '#b8783a'); q(1, 1, 1, 1, '#8a5236'); q(24, 1, 1, 1, '#8a5236');

@@ -16,7 +16,7 @@ DQ.push(
     r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友' }; adj('mood', 2); },
        h => { const n = dqFriend(h); adj('mood', 5); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友', treat:'chat' }; },
        h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
-  { id:'diceY', pm:1, c:h => youth(h) && (h.wallet || 0) >= 30 && hx(h, 'C') < .45, t:() => '市集有套圈圈，套中有糖果。我可以去玩嗎？', o:['去玩吧', '一起去', '今天先回家'], def:0,   // 方絢 12/24：不花錢也不賺錢；套中抱糖回來分你一顆，沒套中老闆送一顆（ringTick）
+  { id:'diceY', pm:1, c:h => youth(h) && !tvNight(h) && hx(h, 'C') < .45, t:() => '市集有套圈圈，套中有糖果。我可以去玩嗎？', o:['去玩吧', '一起去', '今天先回家'], def:0,   // 方絢 12/24：不花錢也不賺錢；套中抱糖回來分你一顆，沒套中老闆送一顆（ringTick）
     r:[h => ringSet(h, 0), h => ringSet(h, 1), h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
   { id:'baddayY', pm:1, heart:1, c:h => youth(h) && h.mood < 40, t:() => '今天什麼都不順……', o:['說來聽聽', '吃點甜的就好了（20 金）', '明天會更好'], def:0,
     r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { const p = S.gold >= 20 ? 1 : 0; if (p) { S.gold -= 20; finAdd('treat', -20); adj('mood', 4); } h.lzWant = { day:dk(), k:'shop', paid:p }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] });
@@ -49,7 +49,8 @@ function ringShow(h){ const win = chance(RING.hit) ? 1 : 0, wm = h.ring.w, X0 = 
       if (p > 1650 && p < 2950) g5Say(X0 + 58, Y - 30, '三個圈，套中就送！');
       if (win) { if (p > TE + 200 && p < TE + 2200) g5Say(x, Y - 30, '套中了！'); else if (p > TE + 2600) g5Say(x, Y - 30, wm ? '這顆給你！' : '留一顆給老闆！'); }
       else if (p > TE + 200 && p < TE + 1400) g5Say(x, Y - 30, '啊……差一點！'); else if (p >= TE + 1400 && p < TE + 3000) g5Say(X0 + 56, Y - 30, '這顆送你，再來玩。'); else if (p >= TE + 3000) g5Say(x, Y - 30, '哇，謝謝！'); } }); }
-function ringTick(h, hr){ const C = RING, O = h.ring; if (dk() > O.wk || hr >= C.till || h.bedDays > 0) { ringPay(h, chance(C.hit) ? 1 : 0); save(); return; }   // 那晚你沒在看：照樣算，只是不演
+function ringTick(h, hr){ const C = RING, O = h.ring; if (h.bedDays > 0) { O.wk = dk(); return; }   // 躺在診所：等他好了那天再去
+  if (dk() > O.wk || hr >= C.till) { ringPay(h, chance(C.hit) ? 1 : 0); save(); return; }   // 那晚你沒在看：照樣算，只是不演
   if (hr < C.from || hr >= 21.2 || S.q || S.bq || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, C.from))) return; ringShow(h); }
 Object.assign(DQV, {
   pubY:() => ({ just:['朋友約我去廣場玩！我會注意安全的！……大概。', '朋友說廣場晚上有螢火蟲！正義也要看螢火蟲！'],

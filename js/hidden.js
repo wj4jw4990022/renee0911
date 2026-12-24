@@ -54,9 +54,9 @@ const HID = [
     res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老葛的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老葛以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。' + ({ archer:'我用弓，他就敲了一整晚，把劍改成了一把弓。', mage:'我用法杖，他就敲了一整晚，把劍改成了一把法杖。', thief:'我用匕首，他就敲了一整晚，把劍改成了一把匕首。' }[h.cls] || ''); },
       h => { gainExp(expNeed(h.lv) * .25); affR('smith', 5); return '他教了我一招。叫「先活下來」。……我以為是劍招，結果是人生建議。不過真的有用。'; },
       h => { affR('smith', -10); adj('mood', -3); return '他沒說什麼，把劍包回去了。……我是不是說錯話了。'; }] },
-  { id:'gamble', n:'盤子不會動的人', who:'tavern', hint:'晚上去酒館坐坐、比腕力的時候', can:h => S.day >= 3 && !!(S.tav && S.tav.tut && S.tav.tut.dish),   // 方絢 12/24：賭骰子改成盤子黏在一起作弊；端盤子賽跑教過才會遇到。少年版盤子換成點心盤（youth.js）
+  { id:'gamble', n:'盤子不會動的人', who:'tavern', hint:'晚上去酒館坐坐的時候', can:h => S.day >= 3 && !!(S.tav && S.tav.tut && S.tav.tut.dish),   // 方絢 12/24：賭骰子改成盤子黏在一起作弊；端盤子賽跑教過才會遇到。少年版盤子換成點心盤（youth.js）
     clue:['最近有個戴帽子的客人，頂二十個盤子都不會晃。大家都輸給他。……我只負責端菜。', '那個帽子客人每次都贏。我洗過他的盤子，怎麼洗都洗不開。'],
-    cond:h => inTv(h, ['drink', 'arm', 'tchat']) && hourOf() >= 19,
+    cond:h => inTv(h, ['drink', 'tchat']) && hourOf() >= 19,
     text:h => `（酒館角落，戴帽子的男人頂著二十個盤子走來走去，盤子一點都不晃。他對${h.name}招招手。）`,
     opts:['跟他比一場', '不理他', '把他的盤子倒過來'],
     res:[h => { const w = hidWin = chance(.15); adj('mood', w ? 8 : -2); return w ? '他自己跌倒了！整疊盤子黏成一根，滾到門口去了！……原來是黏的！' : '我跑得好喘，他還有空喝湯。……他的盤子，真的一個都沒晃。'; },
