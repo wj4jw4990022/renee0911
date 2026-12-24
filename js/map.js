@@ -632,7 +632,7 @@ const TAV_LZ = ['drink', 'chat', 'tchat', 'date'];
 const dnLate = h => { const hr = hourOf(); return !!(errDay(h) && h.err.end) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7); };   // 下班先去買東西那天，晚餐延後
 function routineNow(h){ try {
   if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
-  if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
+  if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h)) || (typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
   if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ && h.gbDk !== dk() /* 打守門那天出門前在村口吃過了（daily.js gbento） */ ? 'lunch' : null;
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }

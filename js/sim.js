@@ -2489,7 +2489,7 @@ function chatter(){
   if (VOICE[h.goal] && chance(.22)) { say(pickS(VOICE[h.goal])); return; }
   if (h.mem.length && chance(.3)) { for (let k = 0; k < 4; k++) { const l = memLine(); if (l && !(S.recentL || []).includes(l)) { say(l); return; } } }
   const pa = h.partner && npc(h.partner);
-  if (pa && chance(.3)) { say(pickS([`${pa.name}今天做了便當給我`, `${pa.name}叫我別太拚`, `等存夠錢，想帶${pa.name}去王都玩`, `${pa.name}說我打呼很大聲`, `昨天跟${pa.name}吵架了，為了誰洗碗`, `${pa.name}幫我把披風補好了`, `出門前${pa.name}一直叮嚀我要小心`, `${pa.name}說想養一隻狗`,
+  if (pa && !(typeof CKB !== 'undefined' && CKB.fight(h)) && chance(.3)) { say(pickS([`${pa.name}今天做了便當給我`, `${pa.name}叫我別太拚`, `等存夠錢，想帶${pa.name}去王都玩`, `${pa.name}說我打呼很大聲`, `昨天跟${pa.name}吵架了，為了誰洗碗`, `${pa.name}幫我把披風補好了`, `出門前${pa.name}一直叮嚀我要小心`, `${pa.name}說想養一隻狗`,
     ...(kidBaby(h) ? [`${h.child.name}今天會叫我了！`, `${h.child.name}說長大要當勇者，我不太想`, `${h.child.name}發燒了，昨晚都沒睡`, `${h.child.name}畫了一張我打怪的圖`] : kidHere(h) ? [`${h.child.name}最近長好快`, `${h.child.name}說想跟我學怎麼打怪`, `${h.child.name}昨天幫家裡做了晚飯`] : [])])); return; }
   if (chance(.55) && chatterV8()) return;
   say(moodLine(h)); return;
