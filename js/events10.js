@@ -93,8 +93,8 @@ function aucWin(L, p){
 // ================= 賽馬（K4-6c 甲：一條一條跑道看他們跑，跑完再跳名次） =================
 let RACE_T = null;
 // 舊存檔（main.js migrate）：押過大會的錢已經退回，這裡補一行紀錄；停在「要下注嗎？」的，直接開始跑
-setInterval(() => { try { if (!S || offline) return; if (S.betBack) { const g = S.betBack; S.betBack = 0; finAdd('other', g); ev('', '武鬥大會', `武鬥大會不再收押注，押的 ${fmt(g)} 金退回來了`); save(); }
-  if (S.raceGo && !S.q && !document.querySelector('#mission.on') && !popBusy()) { const m = S.raceGo.mode; S.raceGo = null; raceRun(m); save(); } } catch (e) { if (!scnErr++) console.error(e); } }, 1000);
+setInterval(() => { try { if (!S || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; if (S.betBack) { const g = S.betBack; S.betBack = 0; finAdd('other', g); ev('', '武鬥大會', `武鬥大會不再收押注，押的 ${fmt(g)} 金退回來了`); save(); }
+  if (S.raceGo && !tourBusy()) { const m = S.raceGo.mode, h = H(); S.raceGo = null; if (h && lifeOk(h) && moNow() === 4 && (!m || horseOk(h))) raceRun(m); save(); }   // 開場、離線補算、別的卡都過了才跑；已經不是 5 月、換了人、沒有馬就算了 } catch (e) { if (!scnErr++) console.error(e); } }, 1000);
 function raceRun(mode){
   const h = H(), sp = x => 40 + (x.horse.bond || 0) * .45 + (x.sta || 60) * .15, ents = [];
   if (mode) ents.push({ me:1, n:h.name, hn:h.horse.name, ex:sp(h) * (mode === 'full' ? 1.1 : 1), who:h });
