@@ -6,7 +6,8 @@ const DFM = [{ seed:'sk-merc-a', name:'', sex:'m', age:36, cls:'warrior', wpn:2,
 const dfOn = o => !!(o && o.defW && o.lv && !o.lv.w);
 // 花錢準備了什麼：打之前那個月 S.defPrep（只有柵欄，傭兵當天才來）、怪物潮來了 S.defPend.P、打完那一週 S.defEnd
 function dfState(){ if (!S) return null; const h = H(), o = h && h.mission && h.mission.defW ? h.mission : null;
-  if (S.defPend) { const P = (o && o.prep) || S.defPend.P || {}; return { fence:P.fence, merc:o && o.lv && o.lv.done && !o.win && DFB && now0() - DFB.t > 600 ? 0 : P.merc /* 輸了，傭兵退回村子 */, day:1, broke:!!(o && o.lv && o.lv.done && !o.win && DFB && now0() - DFB.t > DFB.d) }; }
+  if (S.defPend && !o) return (S.defPend.P || {}).fence ? { fence:1, merc:0, day:0, broke:false } : null;   // 他還沒出門（受傷、生病）：只看得到柵欄
+  if (S.defPend) { const P = o.prep || S.defPend.P || {}; return { fence:P.fence, merc:o && o.lv && o.lv.done && !o.win && DFB && now0() - DFB.t > 600 ? 0 : P.merc /* 輸了，傭兵退回村子 */, day:1, broke:!!(o && o.lv && o.lv.done && !o.win && DFB && now0() - DFB.t > DFB.d) }; }
   const E = S.defEnd; if (E && dk() <= E.wk) return { fence:E.fence, merc:0, day:1, broke:E.broke, end:1 };
   return S.defPrep && S.defPrep.fence ? { fence:1, merc:0, day:0, broke:false } : null; }
 const now0 = () => performance.now();

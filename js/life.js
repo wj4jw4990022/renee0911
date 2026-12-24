@@ -674,10 +674,14 @@ function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log
 // =====================================================================
 const DEF_OPTS = ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'];
 // §D6 §I4-7
+const defTour = () => !offline && (!!S.tour && !S.agOut && (!!S.tour.wait || S.tour.due === dk()) || !!S.tourShow && S.tourShow.day === dk());
+// 等大會的怪物潮：每週早上看一次（sim.js dayStart；新的月份由 defenseTick 自己看）
+function defWaitTick(h){ if (S.defWait == null || S.defWait === dk() || !lifeOk(h)) return; S.defWait = null; defenseTick(h); }
 function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
   if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', DEF_OPTS, {}, 1); }
+  if (S.day >= S.defNext && !S.defPend && defTour()) { S.defWait = dk(); return; }   // §D6-4 §名-2：這一週要去武鬥大會，怪物潮下一週才來
   if (S.day >= S.defNext && !S.defPend && h.campOut && !(typeof campCall === 'function' && campCall(h, '怪物潮來了'))) {   // v21.05（野-4）：派人叫他沒趕上 → 問你要不要花錢派人騎馬去接
     if (S.q && S.q.key === 'campFetch') return; const fee = campFee(h);
     if (!offline && S.gold >= fee) { ask('campFetch', `（怪物潮來了！${h.name}在${CELL_N[h.campZ][h.campC || 0]}紮營，走回來來不及。要花 ${fmt(fee)} 金派人騎快馬去接他嗎？）`, [`派人去接（${fmt(fee)} 金）`, '讓村子自己守'], { fee }, 1); return; }

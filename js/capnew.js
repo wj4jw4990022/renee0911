@@ -163,7 +163,7 @@ const cnGigOk = hr => offline || !!(cbOpen() && !S.agOut && !cnJob() && (hr ?? h
 
 // ================= 每一件：時候到了就演 =================
 // 早上要去的（特訓、大劇院的案子、武鬥大會）：那天先不出門打怪、不接別的
-const cnHold = h => { const T = S.tourShow, m = !(h.bedDays > 0) && !h.mission; return !offline && m && ((cnBusy() && hourOf() < 13) || (T && T.cap === 1 && T.day === dk()) || (S.tour && S.tour.due === dk() && !S.agOut && hourOf() < 13) /* §名-2：等你回來才開打的那天早上，先不出門 */); };
+const cnHold = h => { const T = S.tourShow, m = !(h.bedDays > 0) && !h.mission; return !offline && m && ((cnBusy() && hourOf() < 13) || (T && T.cap === 1 && T.day === dk()) || (S.tour && (S.tour.wait || S.tour.due === dk()) && !S.agOut && hourOf() < 13) /* §名-2：等著開打的那天早上（還在問怎麼打也算），先不出門 */); };
 { const q0 = runQueue0; runQueue0 = function(){ if (cnHold(H())) { if (!['rest', 'post'].includes(H().act)) setAct('rest'); return true; } return q0.apply(this, arguments); };
   const s0 = startHunt; startHunt = function(){ if (cnHold(H())) { if (H().act !== 'post') setAct('rest'); return; } return s0.apply(this, arguments); };
   const t0 = startTask; startTask = function(it){ if (it && it.cap && !offline && cbOpen() && !S.agOut && !cnJob()) { cnAdd({ k:'gig', o:it, on:dk() }); setAct('rest'); say(pickS(['今天要去大劇院！', '大劇院……我有點緊張'])); return; } return t0.apply(this, arguments); }; }

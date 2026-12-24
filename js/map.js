@@ -2593,7 +2593,7 @@ const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const 
 function tourApply(pl){
   if (pl.rnd) tourFin(pl);   // v19.19：一場一場算的，收尾時補完沒打的場次
   const h = H(), y = curY(), place = pl.place, hurt = pl.hurt, champ = pl.champ, log = pl.log; S.tour = null; S.tourShow = null;
-  if (hurt) { injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); }
+  if (hurt) { if (h.mission) misPark(h); /* §名-2：手上的委託先放著，好了再接著做 */ injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); }
   const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');

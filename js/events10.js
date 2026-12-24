@@ -44,7 +44,7 @@ function auctionTick(h){
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (MTURN === 2) S.aucW = dk(); else aucShow(); }
 // §J5-序：換月那一刻的拍賣會等月結卡看完；大會年等「該怎麼打」答完、比完。S.aucW＝哪一週開的；這一週都沒空開（關掉遊戲）就算了
 setInterval(() => { try { if (!S || !S.aucW || offline || OFFP) return; if (S.aucW !== dk() || !S.auc) { S.aucW = 0; S.auc = null; return; }
-  if (S.q || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || S.tourShow || S.tour && (S.tour.wait || S.tour.due === dk()) || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qBed(q) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
+  if (S.q || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || defLive() /* §D6-4 */ || S.tourShow || S.tour && (S.tour.wait || S.tour.due === dk()) || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qBed(q) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 let AUC_W = 0;   // 槌子還沒敲完：先不響付錢的聲音（sfx.js sfxGold）
 let AUC_GAP = -9999;   // 剛換下一頁的那一下（ui.js popWhenFree 不插進來）
@@ -252,7 +252,7 @@ function ev10After(h, o, win){
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）
 const tourHome = h => (heroMapRaw(h) === 'vil' || cbAt(h) && !h.capBed) /* 在村子裡或分部裡；在更遠的地方打怪、住據點不算 */ && !busyAway(h) && !h.leg;
-const tourBusy = () => S.q || S.paused || document.hidden || S.needPick || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || AB_ON || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv');
+const tourBusy = () => S.q || S.paused || document.hidden || S.needPick || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || AB_ON || defLive() || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv');
 function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.delayed) return;
   if (T.y !== curY()) { if (!tourBusy()) runTour(1); return; }   // 舊存檔拖過年的：直接比完
   if (S.agOut) { T.due = null; T.aw = 0; return; }
