@@ -109,7 +109,7 @@ sfxWrap('buyFx', (r, [items]) => { const h = H(); if (h && !heroHidden(h) && (it
 const sfxHitN = h => h.cls === 'archer' ? 'hit_arrow' : h.cls === 'mage' ? 'hit_magic' : 'hit_slash';
 sfxWrap('drawHuntFx', (r, [now]) => { const h = H(), fx = typeof HFX !== 'undefined' && HFX;
   if (!fx || !fx.hits || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || heroHidden(h) || heroMap(h) === 'vil') return;
-  const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120, fast = (S.speed || 1) >= 3;
+  const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120, fast = (S.speed || 1) >= 3 && !defLive() /* §D6-3 */;
   if (!fx._sx) { fx._sx = { h:0, t:0, k:{}, x:0, hl:0 }; if (age > 500) { fx._sx.h = tm.filter(t => t < age).length; fx._sx.t = 99; fx._sx.x = 1; fx._sx.hl = 1; fx.seg && fx.seg.forEach((g, i) => fx._sx.k[i] = 1); } }
   const X = fx._sx; if (X.lt && now - X.lt > 400) { X.h = tm.filter(t => t <= age).length; X.t = 99; X.x = 1; X.hl = 1; (fx.seg || []).forEach((g, i) => X.k[i] = 1); } X.lt = now;   // 太久沒畫（被整頁蓋住、切到別的分頁）：回來不補響
   while (X.h < fx.hits.length && age >= tm[X.h]) { const x = fx.hits[X.h++]; if (fast) continue;
