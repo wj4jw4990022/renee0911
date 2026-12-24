@@ -416,7 +416,8 @@ function matStar(x, y, r, col, a){ ctx.save(); ctx.globalAlpha = a; ctx.fillStyl
   for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.fill(); ctx.restore(); }
 function drawMatFx(now){
   if (!MATFX.length) return; const h = H();
-  if (!h || heroHidden(h) || heroMap(h) === 'vil' || (S.speed || 1) >= 3) { MATFX.length = 0; return; }   // 3 倍速、在村子裡不演（東西照樣拿到）
+  if (!h || heroHidden(h) || heroMap(h) === 'vil') { MATFX.length = 0; return; }   // 在村子裡不演（東西照樣拿到）
+  if ((S.speed || 1) >= 3 && !defLive()) { for (let i = MATFX.length; i--;) if (!MATFX[i].on) MATFX.splice(i, 1); if (!MATFX.length) return; } else MATFX.forEach(f => f.on = 1);   // 3 倍速不演；§D6-3 守村最後一隻掉的，打完變回加速也讓它演完
   const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z], [hx, hy] = S2(h.x, h.y);
   let tx = 0;
   for (let j = 0; j < MATFX.length; j++) { const f = MATFX[j], a = now - f.t0, hold = f.rare ? 1200 : 400, fly = 450, txtT = 1000;

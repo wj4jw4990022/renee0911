@@ -28,7 +28,7 @@ function bqGameDone(b){
 // v21.51（開發者 12/13 試玩抓到「泡泡 13 秒就不見」、說「修」）：這一段快結束時時鐘自己走慢一點（不停），剛好讓泡泡留滿 20 秒；快轉時也一樣
 function bqSlow(){ const b = S && S.bq; if (!b || offline || b.open || S.q || b.seen >= BQ_MIN + BQ_FADE || dk() !== b.wk || bqHide()) return Infinity;   // 不用放慢就回無限大：main.js 取小的那個，回 1 會把住院、特訓的快轉壓掉（檢查員 12/13）
   const z = S.lz, end = b.q.key === 'daily' ? (b.slot === 'am' ? 12 : 21.9) : BQ_END[b.q.key] != null ? BQ_END[b.q.key] + .9 : bqLzGone(b) ? 0 : lzEndH(z) - .1, left = (end - hourOf()) * DAY_SEC / 24; if (left <= 0) return Infinity;
-  return Math.max(.01, left / ((BQ_MIN + BQ_FADE + 500 - b.seen) / 1000 * (S.speed || 1))); }
+  return Math.max(.01, left / ((BQ_MIN + BQ_FADE + 500 - b.seen) / 1000 * (defLive() ? 1 : S.speed || 1) /* §D6-3：看真的跑幾倍 */)); }
 // 現在才問，離該收的時候還有幾小時（太晚就不冒泡泡，他自己決定）
 const bqLeft = key => { const hr = hourOf(); return key === 'daily' ? (hr < 12 ? 12 : 21.9) - hr : BQ_END[key] != null ? BQ_END[key] + .9 - hr : key === 'lzJoin' && S.lz ? lzEndH(S.lz) - hr : 9; };
 const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !== b.q.bid || !!z.done || (typeof lzByed === 'function' && lzByed(z)); };   // §I7-15：他已經跟朋友道別走了，「陪他去」的泡泡跟著收

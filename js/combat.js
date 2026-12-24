@@ -431,7 +431,7 @@ function drawHuntFx(now){
   if (typeof pref !== 'undefined' && !pref.fx) return;
   const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120; if (age < 0 || age > Math.max(2600, tEnd + 2000)) return;
   const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z];
-  const fast = (S.speed || 1) >= 3, segs = fx.seg || [], hx_hy = S2(h.x, h.y), hx = hx_hy[0], hy = hx_hy[1];
+  const fast = (S.speed || 1) >= 3 && !defLive() /* §D6-3 */, segs = fx.seg || [], hx_hy = S2(h.x, h.y), hx = hx_hy[0], hy = hx_hy[1];
   const endT = tEnd + HIT_GAP, shownN = fx.hits.filter((x, i) => age >= tm[i]).length;
   // 怪物血條：目前打到哪一隻就畫哪一隻，跟著數字一格一格掉（打倒後留一下再消失）
   segs.forEach((g, si) => { const nxt = segs[si + 1], lastI = (nxt ? nxt.from : fx.hits.length) - 1, endG = (tm[lastI] ?? 120) + HIT_GAP;

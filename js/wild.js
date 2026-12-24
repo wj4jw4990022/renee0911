@@ -175,6 +175,9 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
+// §D6-3（方絢 12/24 選「守村戰一律用正常速度演」）：怪物潮、魔王攻村，他人在村口打的那段照 ×1 跑。
+//   開加速時一天打不了那麼多下，容易拖到隔天，他回家補滿血就幾乎一定贏（試跑 v23.38：不準備 ×1 贏 48%、×3 67%、×10 97%）；吃早餐、走進村子以後照你開的速度
+function defLive(){ if (offline || !S) return false; const h = H(), o = h && h.act === 'mission' && h.mission; return !!(o && (o.defW || o.defB) && o.lv && !o.lv.done && heroMap(h) !== 'vil'); }
 // 打倒守門（step2 打到守門沒血時叫）
 let GDIE = null;   // 倒下的演出（只在記憶裡）
 // v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上看完新的地方、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
