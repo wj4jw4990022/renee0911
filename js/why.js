@@ -62,7 +62,7 @@ function whyNow(h){ const L = [], a = (k, v) => { if (v > 0) L.push({ k, v, w:dk
   if ((h.wallet || 0) < 20) a('broke', 7);
   // 他沒跟你說過的事：只算進「他沒有說」，不寫是什麼
   const fr = 1 - hx(h, 'X');
-  a('secret', Math.max(!h.reform && ((h.vice || 0) >= 1 || h.ledAstray) ? 13 : 0, !h.revealed && h.said && h.said !== h.goal ? 3 : 0, (S.infamy || 0) > 30 ? hx(h, 'H') * S.infamy / 100 * 12 : 0, fr > .6 && S.fame > 200 ? 5 : 0));
+  a('secret', Math.max(h.ck && h.ck.s >= 1 && h.ck.s < 7 && !h.ck.end ? 13 : 0, !h.revealed && h.said && h.said !== h.goal ? 3 : 0, (S.infamy || 0) > 30 ? hx(h, 'H') * S.infamy / 100 * 12 : 0, fr > .6 && S.fame > 200 ? 5 : 0));
   return L; }
 const moodBad = h => h.stress >= 40 || h.mood < 50;   // 跟 moodNow 寫的那句話同一條線：不好的話只挑不好的原因
 function whyPick(h){ if (famMood(h)) return null;   // 上一行已經寫「很擔心家裡」「還在想媽媽」，不再另外寫原因（§I2-5b）
@@ -74,7 +74,7 @@ function whyPick(h){ if (famMood(h)) return null;   // 上一行已經寫「很�
   whyLog(h).forEach(see); if (bad) whyNow(h).forEach(see);
   const nw = dk() - (h.whyD ?? -99) < WHY_WK;   // 剛開始記，還不知道是什麼事
   if (best && !(nw && best.x.k === 'secret' && best.s < 8)) return best.x;
-  if (nw || bad && h.reform) return null;   // 正在改過的，他已經跟你說了，不寫「他沒有說」
+  if (nw || bad && h.ck && h.ck.s >= 7) return null;   // 歪掉的徽章已經跟你說開了，不寫「他沒有說」
   return { k:bad ? 'secret' : 'calm', v:0, w:dk() }; }
 
 // ---------- 點了去哪 ----------

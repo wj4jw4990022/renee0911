@@ -130,7 +130,7 @@ function bizMake(k, t){ if (typeof cnGigMake === 'function') { const g = cnGigMa
   if (k === 'out') { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);
     return bzOffer(k, t, z, c, 1.3, 1.2, pick(['清掉附近的強敵', '守住據點一陣子', '探勘最深處'])); }
   if (topZ() >= 2 && chance(.35)) return bzAg(k, t, 'graveWatch', AGT.graveWatch.n);   // v21.17（夜-2）：墓園守夜（荒地開了才有）
-  const ty = t === 2 ? pick(['運禁忌的東西', '除掉某個人']) : t === 1 ? pick(['臥底：混進商隊', '偷回某樣東西', '打假賽']) : pick(['走私運貨', '替人討債', '巡場子']);
+  const ty = t === 2 ? pick(['送一箱不能打開的貨', '搶在別人前面打倒他要的怪']) : t === 1 ? pick(['扮成商隊的人去打聽', '把輸掉的東西贏回來', '表演賽放水']) : pick(['半夜送一箱貨', '幫兩家說和', '站門口撐場面']);
   return bzOffer(k, t, zs, cs, t === 2 ? 1.2 : .9, 2.5, ty.replace('：', '・'), { inf:[4, 7, 16][t] + ri(0, 2) }); }
 // ---------- 談條件（業-4、經-3）：口才為底，交情、名聲、案子等級、熟悉、拿手的爭取加減 ----------
 function askP(k, t, a){ const b = bzS(k); let p = 35 + (agLv('kou') - 2) * 6 + (b.a >= 70 ? 10 : 0) + (rankOf() >= 3 ? 5 : 0) + ((S.agDone || 0) >= 10 ? 5 : 0) - [0, 10, 25][t] + FAM_B[famLv(b.v)] + Math.min(5, (agS(), S.agAsk[a] || 0) * .5);
@@ -138,7 +138,7 @@ function askP(k, t, a){ const b = bzS(k); let p = 35 + (agLv('kou') - 2) * 6 + (
 const bestAsk = () => { agS(); const a = Object.keys(ASK).sort((x, y) => (S.agAsk[y] || 0) - (S.agAsk[x] || 0))[0]; return (S.agAsk[a] || 0) ? a : null; };
 // v21.71（草圖甲）：他自己講適不適合；眼光 4 級以上才說得出原因，7 級以上講兩個
 function fitSay(c){ const h = H(), y = agLv('yan'), bad = [], ok = [], d = c.D ? danger(ratio(h, misD(c))).i : -1;
-  if (d >= 2) bad.push('這件對我來說太危險了。'); else if (d === 1) bad.push('有點硬，不過可以試試。'); else if (d === 0) ok.push(/清掉|討伐|除掉|趕走/.test(c.n) ? '這個我打得過。' : '這件我應付得來。');
+  if (d >= 2) bad.push('這件對我來說太危險了。'); else if (d === 1) bad.push('有點硬，不過可以試試。'); else if (d === 0) ok.push(/清掉|討伐|打倒|趕走/.test(c.n) ? '這個我打得過。' : '這件我應付得來。');
   if (c.inf && hx(h, 'H') > .6) bad.push('這種事……我做了會很難受。');
   if (c.ag === 'endorse' && dw(h, 'independence')) bad.push('代言喔……有點丟臉。');
   if (c.ag === 'trial') bad.push('試新藥……會傷身體吧。');
@@ -204,7 +204,7 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'a') { BZSEL.a = p[1]; bzWho(); return; }
   if (p[0] === 'gift') { BZSEL.g = BZSEL.g ? 0 : 1; bzWho(); return; }
   if (p[0] === 'ugdone') { ugDonePop(); return; }
-  if (p[0] === 'ugquit') { openPop(`<div class="bzqt">他們不會白白放你走，要從三種裡選一種：<br>・付 ${fmt(quitCost())} 金<br>・再做最後一件地下委託<br>・直接翻臉：名聲少 100、惡名多 10</div><button class="smb" data-bz="ugquit2">去跟他們說</button><button class="sml" data-bz="k_under"><b>‹ 先不要</b></button>`, '跟他們斷絕往來', IC('任務', 2), true, 1); bzPopB(); return; }   // 說出口就要選一種，先講清楚代價
+  if (p[0] === 'ugquit') { openPop(`<div class="bzqt">他們不會白白放你走，要從三種裡選一種：<br>・付 ${fmt(quitCost())} 金<br>・再做最後一件檯面下的案子<br>・直接翻臉：名聲少 100、惡名多 10</div><button class="smb" data-bz="ugquit2">去跟他們說</button><button class="sml" data-bz="k_under"><b>‹ 先不要</b></button>`, '跟他們斷絕往來', IC('任務', 2), true, 1); bzPopB(); return; }   // 說出口就要選一種，先講清楚代價
   if (p[0] === 'ugquit2') { closeMission(); if (!quitUnderworld()) toast('現在不行，先回覆其他事'); renderAll(); return; }
   if (p[0] === 'go') { bizGo(BZSEL.k, BZSEL.a, BZSEL.g); return; }
   if (p[0] === 'case') { bizCasePop(+p[1]); return; }
@@ -246,7 +246,7 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
   if (k === 'under' && ugKnown()) { const v = Math.round(S.infamy || 0), n = ugList().length;
     h += `<div class="bzug"><div><span>惡名 ${v}／100</span><em class="${v >= 60 ? 'cr' : ''}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</em></div><span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i></span>${v >= 70 ? '<small>貴族不跟你往來，王國可能來查帳</small>' : v >= 60 ? '<small>事務所稱號變成地下版本了。到 70，貴族就不跟你往來</small>' : v >= 45 ? '<small>到 60，事務所稱號會變成地下版本</small>' : v ? '<small>不再做壞事，惡名會慢慢降</small>' : ''}</div>
       <button class="sml" data-bz="ugdone"><b>做過的地下案子</b><span>${n ? `${n} 件 ›` : '還沒有 ›'}</span></button>
-      ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '›'}</span></button>${S.ugSkip ? '<div class="smno bzwn">一直不接地下委託，他們會上門找麻煩</div>' : ''}` : ''}`; }
+      ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '›'}</span></button>${S.ugSkip ? '<div class="smno bzwn">一直不接，他們會來門口搗蛋</div>' : ''}` : ''}`; }
   if (l) h += `<div class="smno">${l}${k === 'noble' && (S.infamy || 0) >= 70 ? '<br>惡名會慢慢降，降到 70 以下就會再理你' : ''}</div>`;
   else if (o) h += '<div class="smno">你現在在外面，回來才能再出門</div>';
   else { const gf = Math.round(B.cost[1] / 2), tot = bzCost(k, BZSEL.a, BZSEL.g), host = bzHost(k, BZSEL.a), txt = { talk:`帶 ${bzBring(k)}回來`, wine:'交情漲最多', help:`交情變好${['under', 'mer'].includes(k) ? '' : '、惡名變少'}` };
@@ -256,7 +256,7 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
   openPop(h, `去找${B.n}`, ic, true, 1); bzPopB(); }
 const ugList = () => (S.qDone || []).filter(x => x.ug || x.bz === 'under').slice().reverse();
 function ugDonePop(){ const ug = ugList(), ac = (S.accomp || []).slice().reverse();
-  openPop(`<div class="bzscr">${ug.length ? ug.map(t8Done).join('') : t8Empty('還沒有')}${ac.length ? t8Sec('共犯紀錄') + `<div class="pb ofc t8l">${ac.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : ''}</div><button class="sml" data-bz="k_under"><b>‹ 回上一頁</b></button>`, '做過的地下案子', IC('任務', 2), true, 1); bzPopB(); }
+  openPop(`<div class="bzscr">${ug.length ? ug.map(t8Done).join('') : t8Empty('還沒有')}${ac.length ? t8Sec('做過的事') + `<div class="pb ofc t8l">${ac.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : ''}</div><button class="sml" data-bz="k_under"><b>‹ 回上一頁</b></button>`, '做過的地下案子', IC('任務', 2), true, 1); bzPopB(); }
 const bzPopB = () => $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); });
 // ---------- 經紀人資料（點左上你的小頭像；經-4 第一張） ----------
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;

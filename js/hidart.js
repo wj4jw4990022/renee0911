@@ -262,8 +262,8 @@ function hidArtReact(i, line){ if (!HA) return false; HA.st = i; HA.t0 = perform
 // ---- v22.41（試跑 12/16，開發者「大事畫面太空了」）：大事頁的圖拉高後，背後畫和事件有關的場景，他的大圖站在前面 ----
 // 場景沿用隱藏事件的背景；再疊一層氣氛（夜裡的火光、黃昏、病氣、雨、愛心……），會動
 const EVB = { raid:['plaza', 'raid'], kidnap:['forest', 'dusk'], plague:['plaza', 'sick'], love:['pond', 'heart'], propose:['pondNight', 'heart'],
-  scandal:['tavern', 'dark'], vCrime:['tavern', 'dark'], vWhistle:['tavern', 'dark'], vQuit:['tavern', 'dark'], aPoach:['tavern'], aScandal:['tavern', 'dark'],
-  vWanted:['plaza', 'dark'], vAudit:['guild'], draft:['guild'], draft2:['guild', 'dusk'], crisis:['guild', 'dark'], aReport:['guild'], aLeave:['guild', 'dusk'],
+  scandal:['tavern', 'dark'], vWhistle:['tavern', 'dark'], vQuit:['tavern', 'dark'], aPoach:['tavern'], aScandal:['tavern', 'dark'],
+  vAudit:['guild'], draft:['guild'], draft2:['guild', 'dusk'], crisis:['guild', 'dark'], aReport:['guild'], aLeave:['guild', 'dusk'],
   retire:['plaza', 'dusk'], family:['shack'], reveal:['tower'], tStrat:['arena'], tAdv:['arena'], aBreak:['plaza', 'rain'], aBully:['shack', 'dark'] };
 // 大事場景自己的小圖（和其他場景一樣用 haSpr 描 2 格粗的深色邊）
 const EVB_PAL = { a:'#6a4430', b:'#8a5a3c', r:'#e8542a', o:'#f39a30', y:'#ffe070', p:'#ff6f9e', w:'#ffd0e0' };

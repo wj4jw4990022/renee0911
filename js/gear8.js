@@ -48,7 +48,7 @@ const smPick = (h = H()) => smNb() || !SM.on ? null : SM.ab === 1 && abyOk(SM.sl
 const smReset = () => { SM.on = SM.ab = SM.abq = 0; };
 // 缺零件：叫他去打那種怪（一層一種主要的怪，任-2：第幾強就在第幾層）；那層還沒開就先去最深的那層把路打開
 function smFoe(k){ const [z, i] = matZI(k), t = matTier(z, i), top = cellOpen(z); return { z, c:Math.min(t, top), n:MON2[z][i][0], lock:t > top, deep:t }; }
-const smAway = h => !!(h.jailed || h.bedDays > 0 || h.visit > 0 || h.goneDays > 0 || h.privDays > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || !['hunt', 'idle', 'rest', 'home'].includes(h.act));
+const smAway = h => !!(h.bedDays > 0 || h.visit > 0 || h.goneDays > 0 || h.privDays > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || !['hunt', 'idle', 'rest', 'home'].includes(h.act));
 const smPinned = F => { const p = S.pinCell, h = H(); return !(p && p.mat && p.z === F.z && p.c === F.c) ? '' : h.act === 'hunt' && h.zone === F.z && (h.cell || 0) === F.c && !isAsleep() ? 'now' : 'next'; };
 // 叫他去打零件：打到夠為止（身上帶著的也算），真的去了那區的才算一週，最多 4 週；夠了說一聲，之後照原本的安排
 const PIN_WK = 4;

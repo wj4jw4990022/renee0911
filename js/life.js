@@ -436,7 +436,7 @@ function heartHook(){   // 換掉「聊心事」：特殊情況（要坦白壞�
   const t = TALK.find(x => x.k === 'heart'); if (!t || t.f0) return;
   t.f0 = t.f;
   t.f = function(){ const h = H();
-    if (((h.vice || 0) >= 2 && h.trust >= 70 && !h.reform && !h.jailed) || offline) return t.f0();
+    if (offline) return t.f0();
     return heartOpen(h); };
 }
 heartHook();
@@ -459,7 +459,6 @@ QH.hlmsg = function(i, d){ const h = H(), T = (HL_T[d.L] || [])[d.ti]; if (!h ||
   hlNote(h, { T, L:d.L }); h.heartD = Math.max(h.heartD || 0, d.L); h.heartN = (h.heartN || 0) + 1; };
 function heartDate(h, k){
   if (offline || k === 'party' || S.q || $('hlbox') || (typeof DR !== 'undefined' && DR)) return;
-  if ((h.vice || 0) >= 2 && h.trust >= 70 && !h.reform && !h.jailed) { startReform(h); TALKN++; try { say(pickS([`老闆……其實我最近一直在做不好的事。${{ debt:'我真的很缺錢', family:'家裡一直要錢', addict:'我戒不掉那個藥', betray:'我以為你不在乎我', burn:'我已經什麼都感覺不到了', astray:'我跟錯人了' }[h.cause] || ''}`, '我想重新開始，你會幫我嗎？'])); } finally { TALKN--; } return; }
   const cap = hlCap(h), d = h.heartD || 0; if (cap < 3 || d < 2 || dk() - (h.heartWk ?? -99) < 2) return;   // v21.49（開發者 12/12 選丙）：深的心裡話隔 2 週（原本 2 個月）
   h.heartWk = dk(); h.talked.heart = S.day;
   heartOpen(h, { L:d < cap ? d + 1 : ri(3, cap), loc:k === 'walk' ? { n:'廣場', ic:'村子' } : { n:'酒館', ic:'酒窖' }, re:`${h.name}放慢了動作，好像有話想說` }); }
@@ -690,8 +689,8 @@ function defenseTick(h){
   if (S.day >= S.defNext && !S.defPend) { if (!defAway(h) && typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打；v21.04：他不能出戰就村子自己守
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
-const defAway = h => busyAway(h) || h.bedDays > 0 /* 傷還沒好，今天要去躺 */ || !!h.jailed || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
-const defWhy = h => h.campOut && h.act !== 'bed' && !(h.bedDays > 0) ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在養傷' : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
+const defAway = h => busyAway(h) || h.bedDays > 0 /* 傷還沒好，今天要去躺 */ || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
+const defWhy = h => h.campOut && h.act !== 'bed' && !(h.bedDays > 0) ? '在野外紮營趕不回來' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在養傷' : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
@@ -823,7 +822,7 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
   { k:'party', n:'慶功宴', need:70, cost:300, pix:'金牌', me:'今晚辦慶功宴，大家都來！', f(h){
       const intro = hx(h, 'X') < .35;
       adj('mood', intro ? 8 : 20); adj('trust', 5); if (intro) adj('stress', 3);
-      const ppl = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'victim' && n.aff >= 40).sort((a, b) => b.aff - a.aff).slice(0, 6);
+      const ppl = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.aff >= 40).sort((a, b) => b.aff - a.aff).slice(0, 6);
       ppl.forEach(n => affAdd(n.id, 3));
       repAdd(1, '慶功宴');
       ev('good', '慶功宴', `你在酒館替${h.name}辦了慶功宴${ppl.length ? `，${ppl.slice(0, 3).map(n => n.name).join('、')}${ppl.length > 3 ? '等人' : ''}都來了` : ''}`);
@@ -892,7 +891,7 @@ function bondState(h, b){
   if (b.once && h[b.k]) return { off:1, t:'已經託付' };
   if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };
-  if (b.k === 'home' && (h.act === 'mission' || h.bedDays > 0 || h.jailed || !['idle', 'rest', 'home', 'train', 'hunt'].includes(h.act))) return { off:1, t:'走不開' };
+  if (b.k === 'home' && (h.act === 'mission' || h.bedDays > 0 || !['idle', 'rest', 'home', 'train', 'hunt'].includes(h.act))) return { off:1, t:'走不開' };
   if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (h.wedGo || h.wedOn) return { off:1, t:'正在準備婚禮' }; if (n && !wedOld(h)) return { off:1, t:`在一起滿 ${WED_M} 個月再說` }; if (famNoLove(h)) return { off:1, t:`他還想著${famWid(h).n || '另一半'}` }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
   if (typeof dateState === 'function') { const ds = dateState(h, b.k); if (ds) return ds; }
   const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };

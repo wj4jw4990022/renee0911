@@ -74,7 +74,7 @@ function llBack(n, x){ const p = vilPos.get(n.id); if (p && (p.t || 0) === (V.t 
 // ---------- 找人 ----------
 const llSide = z => z.with ? (z.k === 'stars' ? 1 : -lzSide(z.k)) : ['horse', 'fish'].includes(z.k) || z.k === 'pray' ? -1 : 0;   // 從哪一邊來：不站到你、馬、池塘那邊；0＝都可以
 function llFolk(h, s, ok){ const hr = hourOf(), g = guestIds(), hw = 180 / cam.z, [hx0, hy0] = villagePos(h), BW = byeWait(), tav = hr >= 17.5;
-  return S.npcs.filter(n => { if (!n.alive || n.gone || n.dark || n.ret || n.kidh || ['rival', 'rival2', 'victim'].includes(n.role) || (n.sick || 0) > dk() || g.includes(n.id) || n === BW || (h.partner && n.id === h.partner && famGrief(h)) || (n.role === 'tavern' && tav) || (ok && !ok(n))) return false;
+  return S.npcs.filter(n => { if (!n.alive || n.gone || n.dark || n.ret || n.kidh || ['rival', 'rival2'].includes(n.role) || (n.sick || 0) > dk() || g.includes(n.id) || n === BW || (h.partner && n.id === h.partner && famGrief(h)) || (n.role === 'tavern' && tav) || (ok && !ok(n))) return false;
     if (n.role === 'fan' && hr >= 20.5) return false;
     const p = vilPos.get(n.id); if (!p || p.in || (p.t || 0) !== (V.t || 0)) return !(p && p.cl); if (p.cl) return false;
     const d = p.x - hx0; if (Math.abs(p.x - cam.x) > hw + 14) return true; return Math.abs(d) > 26 && (!s || Math.sign(d) === s); }); }   // 看得到的人：要在那一邊、有一小段路可以走過來
@@ -249,7 +249,7 @@ function llTavGuest(now){ const z = S.lz, n = z && z.day === dk() && z.k === 'tc
 // 同一位一週最多聊一次、全部一週最多三次（S.ll.wk，換週歸零，算開始的那週）；滿了村民就只自言自語
 const LL_WK = 3, LL_POPT = 2100; let LL_PP = null, LL_TV = null, LL_NR = { id:null, at:0, rep:null };   // LL_PP：聊天以外單獨跳的（道別、離開酒館）；LL_TV：在酒館聊天的那晚；都不存檔
 const llWk = () => { const m = llMem(); return m.wk && m.wk.d === dk() ? m.wk : (m.wk = { d:dk(), ids:[] }); }, llCount = id => { llWk().ids.push(id); };
-const llFresh = n => { const w = llWk(); return w.ids.length < LL_WK && !w.ids.includes(n.id) && !['rival', 'rival2', 'victim'].includes(n.role) && !n.dark && !n.kidh; };
+const llFresh = n => { const w = llWk(); return w.ids.length < LL_WK && !w.ids.includes(n.id) && !['rival', 'rival2'].includes(n.role) && !n.dark && !n.kidh; };
 // 聊不來的機會：合得來一成、普通兩成、不合三成半，心情很差或壓力很大多一成半；另一半、徒弟、小孩、第一個月不會；朋友不會因為閒聊掉回去
 const llLow = h => (h.mood ?? 50) < 30 || (h.stress || 0) >= 70;
 function llBadP(h, n){ if ((S.day < 1 && (S.gen || 1) === 1) || n.id === h.partner || n.role === 'pupil' || n.kid || n.kidh || n.aff < 1 || (n.aff >= 40 && n.aff < 41) || (n.aff >= 50 && n.aff < 51)) return 0; const c = compat(h, n); return (c > .95 ? .1 : c < .62 ? .35 : .2) + (llLow(h) ? .15 : 0); }
@@ -299,7 +299,7 @@ function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) r
   if (R.rep) { if (now < R.rep.at && !V.pk) return;   /* 臨時改去別的地方、正要進門：馬上回 */ const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil' && !llHold()) say(t); return; }
   if (!near) { R.id = null; return; } if (hr < 7 || hr > 21 || now - R.at < 15000 || NTS.id && now < NTS.until || BUB.cur) return;   /* 有人正在說話：等說完再看，這次不算看過（試跑：原本旁邊有人自言自語就整段錯過，走一上午都遇不到） */ if (R.id === near && now < R.next) return; const first = R.id !== near; R.id = near; R.next = now + 12000;   // 剛走到誰旁邊看一次，一直站在旁邊就 12 秒再看一次
   if (first && !chance(.6)) return; const e = list.find(([n]) => n.id === near), k = e && llFree(h); if (!k) return; const [n, p] = e;
-  if (n.kidh || n.ret || (p.t || 0) !== (V.t || 0) || p.cl || p.in || (n.sick || 0) > dk() || ['rival', 'rival2', 'victim'].includes(n.role) || byeWait() === n) return;
+  if (n.kidh || n.ret || (p.t || 0) !== (V.t || 0) || p.cl || p.in || (n.sick || 0) > dk() || ['rival', 'rival2'].includes(n.role) || byeWait() === n) return;
   if (!llFresh(n)) return;   /* 這週聊滿了：村民不再對他開口 */
   if (k === 2 && llSoon(h)) return;
   if (k === 2) { const C = LT_HI.filter(r => hwOn(h) ? r[2] === 2 : !r[2] || r[2] === 1 && hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:r[1][llVi(h)], at:now + 2000, h:h.name }; return; }

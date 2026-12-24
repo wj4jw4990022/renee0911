@@ -112,7 +112,7 @@ const G5_RES = [['你說得對，我真的行！', '還沒做到……下次一�
 function g5EveDue(h){ const G = g5(); if (!g5On() || G.eve != null || !g5First() || !g5Kid() || h.offMis /* 有一件先放著的，下週先接回那件，還不去打守門 */) return false; const it = gateQ(0); if (!it) return false; qSort();
   if (S.queue.some(x => x.kind === 'rest' && x.wk != null && x.wk <= dk() + 1)) return false;   // 你指定下週休息：下週先休，前夜等到真的要去的前一晚
   if (S.queue.find(x => !(x.kind === 'rest' && x.wk != null)) !== it) return false;
-  if (h.act === 'mission' && !(h.mission && h.mission.lv && h.mission.lv.done)) return false; if (h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.jailed || h.campOut) return false;
+  if (h.act === 'mission' && !(h.mission && h.mission.lv && h.mission.lv.done)) return false; if (h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.campOut) return false;
   return h.hp >= .6 && (h.sta == null || h.sta >= 30); }
 // 前夜那天，心願這類大事先等一天（drama.js bigNext；12/22 第二階段重跑：同一晚 20:50 談心願、22:00 又演前夜）
 const g5EveDay = h => { try { return !offline && !!h && (g5().eve === dk() || (hourOf() >= 15 && g5EveDue(h))); } catch (e) { return false; } };

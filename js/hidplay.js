@@ -75,28 +75,29 @@ const haNoteC = () => haSpr('nt', ['..yy', '..y.', '..y.', 'yyy.', 'yyy.'], { y:
 const NO_ME = ['……算了，下次再看。', '……大概看錯了吧。'];
 
 // ---------- 開場 ----------
-function start(E){ const h = H(), O = OP[E.id]; let n = null; if (O.who) { n = folk(O.who); if (!n) return false; } if (E.id === 'debt') { n = folk('merc'); if (!n) return false; }
-  HO = { id:E.id, go:0, no:0, seen:0, all:0, hl:0, at:null, O, n };
+// C：別的故事借用同一套開場（crook.js）：{ O 開場, go 點了以後, no 沒點 }
+function start(E, C){ const h = H(), O = C ? C.O : OP[E.id]; let n = null; if (O.who) { n = folk(O.who); if (!n) return false; } if (E.id === 'debt') { n = folk('merc'); if (!n) return false; }
+  HO = { id:E.id, C, go:0, no:0, seen:0, all:0, hl:0, at:null, O, n };
   tfScene({ k:'hid', stop:1, inn:!!O.inn, ids:n ? [n.id] : [], O, n, mk:T => {
       if (O.who || O.kid) { T.R = path(T, n, O.kid ? 17 : 20, O.side); T.L = O.look || 0; if (T.L) T.R0 = Object.assign({}, T.R, { x1:T.x + T.R.s * 62, w:Math.max(400, Math.abs(T.R.x0 - T.x - T.R.s * 62) / TF_V) }); T.A = T.L ? T.R0.w + T.L + 42 / TF_V : T.R.w; } else T.A = O.A;
       T.tl = T.A + 250; T.tp = T.tl + V_LINE(O.line) + 150; T.tn = T.tp + 5000; T.nl = O.no || pick(NO_ME); T.dur = T.tn + 2300 + (O.who || O.kid ? (T.far + 40) / TF_V * .6 : 900);
-      T.cues = [...(O.sfx || []).map(([t, k, v]) => [t, () => { if (TS) SFX(k, { v:v || .7 }); }]), [T.tp, () => { if (TS) SFX('ui_ask'); }], [T.tp + 1500, () => { if (TS && HO && HO.go) enter(E); }]];
+      T.cues = [...(O.sfx || []).map(([t, k, v]) => [t, () => { if (TS) SFX(k, { v:v || .7 }); }]), [T.tp, () => { if (TS) SFX('ui_ask'); }], [T.tp + 1500, () => { if (TS && HO && HO.go) { if (C) { TS = null; HO = null; try { C.go(); } catch (e) { console.error(e); } setTimeout(fadeOff, 250); } else enter(E); } }]];
       T.hold = p => { if (!HO || p < T.tp || p >= T.tn || HO.go) return false; const now = performance.now(), dt = Math.min(100, HO.hl ? now - HO.hl : 0); HO.hl = now; HO.ask = 1; HO.all += dt; if (O.inn ? inTav() : seenH(H())) HO.seen += dt;
-        if (HO.seen >= WAIT || HO.all >= WAIT_ALL) { HO.no = 1; S.hidNo = dk(); T.p = T.tn; return false; } return true; }; },
+        if (HO.seen >= WAIT || HO.all >= WAIT_ALL) { HO.no = 1; if (C) C.no(); else S.hidNo = dk(); T.p = T.tn; return false; } return true; }; },
     draw:(p, now) => { if (!TS.inn) drawOut(p, now); }, pose:(p, now) => poseOf(p, now) });
   return true; }
 const ks = (T, p) => ({ a:clamp(p / T.A, 0, 1), go:HO && HO.go ? HV.e((p - T.tp) / 1500) : 0, no:p >= T.tn + 1700 ? HV.e((p - T.tn - 1700) / 900) : 0 });
-function poseOf(p, now){ const T = TS, O = T.O, s = ks(T, p), gd = (T.R ? T.R.s : O.left ? -1 : 1), g = s.go > 0 && s.go < 1, o = { moving:g && !O.inn, left:T.R ? T.R.s < 0 : !!O.left, noEmo:true, crouch:false };
+function poseOf(p, now){ const T = TS, O = T.O, s = ks(T, p), gd = (T.R ? T.R.s : O.left ? -1 : 1), g = s.go > 0 && s.go < 1, o = { moving:g && !O.inn && !O.still, left:T.R ? T.R.s < 0 : !!O.left, noEmo:true, crouch:false };
   if (O.inn) { o.left = true; return { opt:o }; } const sk = O.shake && p > 300 && !s.no && !g ? Math.round(Math.sin(now / 45)) : 0; if (O.shake && !g) o.crouch = true;
-  return { opt:o, lie:false, dx:gd * 40 * s.go + sk }; }
+  return { opt:o, lie:false, dx:O.still ? 0 : gd * 40 * s.go + sk }; }
 function drawOut(p, now){ const T = TS, O = T.O, h = H(), s = ks(T, p), y = T.y; let m;
   if (T.R) { let w; if (T.L) { const a = T.R0.w, b = a + T.L; w = p < a ? at(T.R0, p) : p < b ? { x:T.R0.x1, mv:false, left:T.R.s > 0 } : { x:T.R0.x1 + (T.R.x1 - T.R0.x1) * clamp((p - b) / (T.A - b), 0, 1), mv:p < T.A, left:T.R.s > 0 }; if (p > a + 200 && p < b - 200) top(() => emoAt('想到了', w.x, y - 24, now)); } else w = at(T.R, p);
     if (s.go > 0) w = { x:T.R.x1 + T.R.s * 40 * s.go, mv:s.go < 1, left:T.R.s < 0 }; if (p >= T.tn + 1900) w = { x:T.R.x1 + T.R.s * (p - T.tn - 1900) * TF_V * 1.4, mv:true, left:T.R.s < 0 };
     if (O.kid) { kid(0, w.x, y, now, w.mv, w.left); kid(1, w.x + T.R.s * 12, y, now + 90, w.mv, w.left); } else { tfDraw(T.n, w.x, y, now, { moving:w.mv || (O.run && p > T.tl && p < T.tp && Math.floor(now / 260) % 2 === 1), left:w.left, expr:O.run ? 'happy' : undefined }); T.um = um(T.n, w.x, y, now, w.mv, w.left); }
     m = [w.x, y - (O.kid ? 15 : 21 + (T.um || 0))]; }
-  else m = O.draw(T, p, now, s) || [T.x, y - 24];
+  else m = O.draw && O.draw(T, p, now, s) || [T.x, y - 24];
   mark(m[0], m[1]); const L = p >= T.tl && p < T.tp ? O.line : p >= T.tn && p < T.tn + 1900 ? T.nl : ''; if (L) { const hx = O.hero || (!T.R && !O.say), x = hx ? T.x : T.R ? m[0] : T.x + O.say[0]; top(() => tfSay(x, y - (hx ? 33 : O.say ? O.say[1] : O.kid ? 24 : 33 + (T.um || 0)), L)); }
-  if (O.hero && s.a > .35 && p < T.tl) top(() => emoAt(O.shake ? '驚訝' : '疑惑', T.x, y - 24, now)); if (O.armed && s.a > .5 && p < T.tl) top(() => emoAt('驚訝', T.x, y - 24, now)); }
+  if (O.hero && s.a > .35 && p < T.tl) top(() => emoAt(O.emo || (O.shake ? '驚訝' : '疑惑'), T.x, y - 24, now)); if (O.armed && s.a > .5 && p < T.tl) top(() => emoAt('驚訝', T.x, y - 24, now)); }
 // 酒館裡（屋內畫面 100×54）
 function drawInn(now){ const T = TS; if (!T || T.k !== 'hid' || !T.inn) return; const p = T.p, s = ks(T, p), O = T.O, L = p >= T.tl && p < T.tp ? O.line : p >= T.tn && p < T.tn + 1900 ? T.nl : '';
   const man = (c, x, y, fl) => { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(Math.round(x) - 6, y - 1, 12, 2); put(c, x, y + 1, 1, fl); }, out = p >= T.tn + 1900 ? (p - T.tn - 1900) * .04 : 0;
@@ -141,6 +142,7 @@ window.hidRoll = () => { const h = H(), D = hidS(); if (HO || (TS && String(TS.k
 const condOk = (E, h) => { try { return E.can(h) && E.cond(h); } catch (e) { return false; } };
 function tryWant(){ if (!WANT) return; const h = H(), W = WANT, E = HID.find(x => x.id === W.id), d = hidS()[W.id] || {}; if (!h || offline || !E || d.done || t1Safe() || (nowH() > W.until && performance.now() > (W.real || 0)) /* 開 ×10 時一個半小時不到 1 秒：至少等現實 20 秒 */ || (W.k === 'open' ? S.hidM === S.day || S.hidNo === dk() || !condOk(E, h) : d.k != null || S.hidR !== E.id)) { WANT = null; return; }
   if (W.k === 'open' ? !canOpen(h, OP[E.id]) : !(free(h) && heroMap(h) === 'vil' && tfCanShow(h))) return; if (W.k === 'open' ? start(E) : tell(E)) WANT = null; }   // 要走過來的人正在忙：等到時間過了才算了
+window.hidCustom = (O, go, no) => { const h = H(); if (HO || WANT || TS || PG || !canOpen(h, O)) return false; return start({ id:'ck' }, { O, go, no }); };
 window.hidOpening = () => !!HO || !!(TS && TS.k === 'hidTell');
 
 // ================= 整頁 =================

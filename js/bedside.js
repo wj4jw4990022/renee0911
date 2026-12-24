@@ -10,7 +10,7 @@ const BS = { st:'boot', x:0, y:0, left:false, mv:false, P:null, d0:0, g:'', from
 const bsOn = () => !!S && !offline && BS.st !== 'boot' && BS.st !== 'off';
 const bsHeavy = h => h.lastHurtK === 'heavy' && h.hurtEnd != null && dk() <= h.hurtEnd;   // 這次躺床是因為重傷
 const bsFresh = h => bsHeavy(h) && h.hurtWk === dk();   // 受重傷的第一天（到隔天早上 6 點）：守夜
-const BS_LFE = ['plague', 'cdoc', 'crehab', 'cquit', 'cpick', 'elder', 'f9news'];   // 這幾段演出裡自己會畫你
+const BS_LFE = ['plague', 'cdoc', 'crehab', 'cpick', 'elder', 'f9news'];   // 這幾段演出裡自己會畫你
 const bsBusyMe = () => (typeof LFE !== 'undefined' && LFE && (LFE_ME[LFE.k] || BS_LFE.includes(LFE.k))) || (typeof TRIP !== 'undefined' && TRIP && TRIP.me) || cbMe();   // 你人在別的演出裡、或住在王都
 // 這時候你該在哪：'gate' 村口、'clinic'／'home' 他躺的地方；不用去就 null（不看你有沒有出門跑業務）
 function bsGoal(h){ if (!h || h.act !== 'bed' || h.capBed || S.needPick || bsBusyMe() || performance.now() - BS.call < 2500 /* 事務所有事，你先回去一趟 */) return null; const raw = heroMapRaw(h), pl = bedPlace(h), H0 = hourOf();
@@ -47,7 +47,7 @@ function bsTick(now){ const h = S && H(); if (!S || !h || offline) { BS.st = 'bo
   { const d = Math.min(100, Math.max(0, now - (BS.kt || now))) / 700; BS.kt = now; BS.k = clamp(BS.k + (BS.st === 'in' ? d : -d), 0, 1); }   // 你在床邊出現、離開的淡入淡出，醫生跟著讓位、站回來
   BS.offLog = 0; if (h.act !== 'bed' && h.bsSaid) delete h.bsSaid;
   // 剛剛是你陪他去診所的（看醫生、復健、戒癮、流行病）：演完你就在診所門口，跟著他進去，不從事務所重走
-  if (LFE && ['plague', 'cdoc', 'crehab', 'cquit'].includes(LFE.k)) BS.care = lfeMe() ? now : 0; else if (BS.care && now - BS.care > (h.act !== 'bed' ? 1500 /* 演完要等一下他才真的躺床（care.js 每半秒看一次） */ : 8000)) BS.care = 0;
+  if (LFE && ['plague', 'cdoc', 'crehab'].includes(LFE.k)) BS.care = lfeMe() ? now : 0; else if (BS.care && now - BS.care > (h.act !== 'bed' ? 1500 /* 演完要等一下他才真的躺床（care.js 每半秒看一次） */ : 8000)) BS.care = 0;
   bsVisTick(now);
   if ((bsOn() || meHmOn()) && !meNight()) ME.bed = false;   // 你醒著、在外面：回到事務所不再演一次「起床」
   // 你辦完事正走回村子裡：不先回事務所，從走到的地方直接去看他
