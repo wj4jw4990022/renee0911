@@ -1392,7 +1392,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.42</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.43</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1462,7 +1462,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-fz]').forEach(b => b.onclick = () => { prefSet('fz', +b.dataset.fz); renderSheet(); });
   B.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { prefSet('sl', +b.dataset.sl); renderSheet(); renderTop(); });
   B.querySelectorAll('[data-tut]').forEach(b => b.onclick = () => { if (typeof tutToggle === 'function') tutToggle(); renderSheet(); });   // v20.66 新手教學
-  B.querySelectorAll('[data-care]').forEach(b => b.onclick = () => { prefSet('care', pref.care !== 0 ? 0 : 1); renderSheet(); });   // §I2-10
+  B.querySelectorAll('[data-care]').forEach(b => b.onclick = () => { prefSet('care', pref.care !== 0 ? 0 : 1); renderSheet(); });   // §I2-11
   B.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { prefSet('fx', pref.fx ? 0 : 1); renderSheet(); });
   B.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { prefSet('snd', pref.snd !== 0 ? 0 : 1); if (typeof sfxLoop === 'function' && pref.snd === 0) sfxLoop('rain', false); renderSheet(); });   // §K總-10 v22.91 音效開關、大小聲
   B.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { prefSet('mus', pref.mus !== 0 ? 0 : 1); if (typeof bgmTick === 'function') bgmTick(); renderSheet(); });   // §K總-10-8 背景音樂開關
