@@ -121,8 +121,8 @@ const DLYD = {
     apply:(T, h) => { DLY_F0.sendoff(h); if (S) S.dlySend = dk(); },
     draw(T, p, now){ const X = T.x, Y = T.y, sp = [-54, -42, -30, 30, 42, 54];
       sp.forEach((d, i) => { const n = (T.L && T.L.crowd[i]) || lfeGen(i + 1), wave = Math.floor(now / 320 + i) % 2 === 0;
-        dlySp(n, X + d, Y - (p > 2600 && wave ? 2 : 0), now, { left:d > 0, moving:false, expr:'happy' }); if (p > 2600 && (i === 1 || i === 4)) emoAt(i === 1 ? '開心' : '緊張', X + d, Y - 24, now); });
-      if (dlyIn(p, 2600, 4800)) dlySay(X - 42, Y - 36, '一路小心！'); if (dlyIn(p, 4800, 6800)) dlySay(X + 42, Y - 36, '早點回來喔！'); },
+        dlySp(n, X + d, Y - (p > 2600 && wave ? 2 : 0), now, { left:d > 0, moving:false, expr:'happy' }); const um = f9UmbIf(n, X + d, Y, now, false, d < 0) /* §I4-10-雨：下雨時送行的人撐傘，外側那隻手拿 */; if (p > 2600 && (i === 1 || i === 4)) emoAt(i === 1 ? '開心' : '緊張', X + d, Y - 24 - um, now); });
+      if (dlyIn(p, 2600, 4800)) dlySay(X - 42, Y - 36 - (f9Wet() ? 10 : 0), '一路小心！'); if (dlyIn(p, 4800, 6800)) dlySay(X + 42, Y - 36 - (f9Wet() ? 10 : 0), '早點回來喔！'); },
     pose(T, p, now){ const k = dlyK(p, 0, 7600), dx = -110 + 130 * k;
       return { dx, opt:{ moving:p < 7600, left:false, expr:'happy' }, prop:(x, y, l, n) => { dlyPack(x + (l ? 6 : -7), y - 5); if (p > 5000) { emoAt('開心', x, y - 24, n); if (p > 6600) dlySay(x, y - 40, dlyHS('大家，我出發了！')); } } }; } },
   // ④ 送便當：伴侶提著便當從村子那邊走過來，兩人蹲在路邊吃、冒愛心，吃完伴侶走回村子
@@ -178,7 +178,7 @@ const DLYD = {
       dlySp(n, x, T.y, now, { moving:!stop, left:stop, expr:'happy' });
       if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 34, '今天的夕陽好漂亮'); if (stop) lfeHearts(x - 6, T.y - 26, p, now, 3); },
     pose(T, p, now){ const k = dlyK(p, 0, 6000), stop = p >= 6000;
-      return { dx:-70 + 80 * k, opt:{ moving:!stop, left:false, expr:'happy' }, prop:(x, y, l, n) => { if (dlyIn(p, 4400, 6400)) dlySay(x, y - 34, dlyHS('嗯，跟你一起看更漂亮')); if (stop) emoAt('戀愛', x, y - 24, n); } }; } },
+      return { dx:-70 + 80 * k, opt:{ moving:!stop, left:false, expr:'happy' }, prop:(x, y, l, n) => { if (dlyIn(p, 4400, 6400)) dlySay(x, y - 34 - (f9Wet() ? 10 : 0), dlyHS(f9Wet() ? '嗯，雨聲也很好聽' : '嗯，跟你一起看更漂亮')); if (stop) emoAt('戀愛', x, y - 24, n); } }; } },
   // ⑧ 失眠：大家都睡了，他坐在家門口發呆，頭上「難過」，說一句，過一陣子才回去睡
   insomnia:{ leg:'睡不著，坐在家門口發呆', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = V.inside === 'home'; T.keepIn = T.wasIn ? 'home' : null; T.x = dlyHomeX() + 12; T.t = dlyHomeT(); T.dur = 9600; T.cue = 2600; T.endX = T.x; },

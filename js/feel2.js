@@ -64,8 +64,8 @@ function flSunset(T, p, now){ ctx.save(); ctx.fillStyle = `rgba(255,140,60,${.1 
   cam:el => { const a = flIO(flK(el, 4600, 6800)); return [4 * a, 4 * a, 1 + .26 * a]; },
   draw(T, p, now){ const n = npc(T.pid); flSunset(T, p, now); if (!n) return; const k = dlyK(p, 0, 6000), stop = p >= 6000, x = T.x - 70 + 80 * k + 13 - 2 * flIO(flK(p, 6200, 7000)), sw = stop ? 0 : Math.sin(now / 280);
     flA(.13, () => { ctx.fillStyle = '#3f2631'; [x - 13, x].forEach(v => { ctx.beginPath(); ctx.ellipse(v - 13, T.y + 3, 15, 2.6, 0, 0, 7); ctx.fill(); }); });   // 長長的影子
-    flMan(n, x, T.y, now, { moving:!stop, left:stop, lean:p >= 7000 ? 1 : 0, shut:p >= 7400 && p < 9200, expr:'happy' }); T.hand = [x - 7, T.y - 6 + sw];
-    if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 36, '今天的夕陽好漂亮'); if (stop) { flHearts(x - 7, T.y - 25, p, 6200, 4); flFlies(T.x + 4, T.y, now, flK(p, 6000, 7600), 8); } if (p > 1200) flPetals(T.x - 80, T.x + 90, T.y - 70, T.y + 3, p, 1200, 7); },
+    flMan(n, x, T.y, now, { moving:!stop, left:stop, lean:p >= 7000 ? 1 : 0, shut:p >= 7400 && p < 9200, expr:'happy' }); const um = f9UmbIf(n, x, T.y, now, !stop, false) /* §I4-10-雨：傘拿在沒牽手的那邊 */; T.hand = [x - 7, T.y - 6 + sw];
+    if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 36 - um, f9Wet() ? '下雨也沒關係，跟你一起就好' : '今天的夕陽好漂亮'); if (stop) { flHearts(x - 7, T.y - 25 - um, p, 6200, 4); flFlies(T.x + 4, T.y, now, flK(p, 6000, 7600), 8); } if (p > 1200) flPetals(T.x - 80, T.x + 90, T.y - 70, T.y + 3, p, 1200, 7); },
   pose(T, p, now){ const r = pos0.apply(this, arguments), pr = r.prop, stop = p >= 6000; r.opt = Object.assign({}, r.opt, { lean:p >= 7000 ? 1 : 0, shut:p >= 7400 && p < 9200 }); flSh(T.x + r.dx, T.y);
     r.prop = (x, y, l, n) => { if (T.hand && !(stop && p > 7000)) lfeArt(Math.round(x + 5), Math.round(T.hand[1]), [[0, 0, 3, 2, flSkin(H())]]); pr(x, y, l, n); }; return r; } }); }   // 牽著手走，手跟著晃
 

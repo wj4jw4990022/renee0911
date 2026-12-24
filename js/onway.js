@@ -91,10 +91,10 @@ let RW_G = { d:0, s:0, at:0, dx:null, n:null, L:null };
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0.apply(this, arguments); try { const h = H(), dt = Math.min(100, now - (RW_G.at || now)); RW_G.at = now; const dn = !LFE && rwDateGo(h) && rwDateN(rwP('date')), sd = rwSendOn(h);
   const pt = VT.pond || 0, py = V_WALK + VOFF[pt];
   if (dn) { const tx = rwPondX() + 13; if (RW_G.dx == null || RW_G.n !== dn) { const p = vilPos.get(dn.id), nr = p && !p.in && (p.t || 0) === pt && Math.abs(p.x - tx) < 150; RW_G.n = dn; RW_G.dx = nr ? p.x : tx + 60; RW_G.d = nr ? 1 : 0; }
-    const d = tx - RW_G.dx, mv = Math.abs(d) > .5; RW_G.dx += Math.sign(d) * Math.min(Math.abs(d), .05 * dt); RW_G.d = Math.min(1, RW_G.d + dt / 400); flA(RW_G.d, () => { flMan(dn, RW_G.dx, py, now, { moving:mv, left:mv ? d < 0 : V.x != null && V.x < tx, expr:'happy' }); if (!mv && now % 4200 < 1400) emoAt('開心', RW_G.dx, py - 24, now); }); }
+    const d = tx - RW_G.dx, mv = Math.abs(d) > .5; RW_G.dx += Math.sign(d) * Math.min(Math.abs(d), .05 * dt); RW_G.d = Math.min(1, RW_G.d + dt / 400); flA(RW_G.d, () => { flMan(dn, RW_G.dx, py, now, { moving:mv, left:mv ? d < 0 : V.x != null && V.x < tx, expr:'happy' }); const um = f9UmbIf(dn, RW_G.dx, py, now, mv, mv && d < 0); if (!mv && now % 4200 < 1400) emoAt('開心', RW_G.dx, py - 24 - um, now); }); }
   else if (LFE) { RW_G.dx = null; RW_G.d = 0; }
   else if (RW_G.dx != null) { const p = vilPos.get(RW_G.n.id); if (p && !p.in && (p.t || 0) === pt) { p.x = RW_G.dx; RW_G.dx = null; RW_G.d = 0; }   // 今晚沒約成：從他等的地方走開
-    else { RW_G.d -= dt / 500; if (RW_G.d <= 0) { RW_G.dx = null; RW_G.d = 0; } else flA(RW_G.d, () => flMan(RW_G.n, RW_G.dx, py, now, { moving:false, expr:'normal' })); } }
+    else { RW_G.d -= dt / 500; if (RW_G.d <= 0) { RW_G.dx = null; RW_G.d = 0; } else flA(RW_G.d, () => { flMan(RW_G.n, RW_G.dx, py, now, { moving:false, expr:'normal' }); f9UmbIf(RW_G.n, RW_G.dx, py, now, false, false); }); } }
   if (LFE) RW_G.s = 0; else if (sd) { RW_G.L = { crowd:rwCrowd() }; RW_G.s = Math.min(1, RW_G.s + dt / 500); } else RW_G.s = Math.max(0, RW_G.s - dt / 700);   // 散場也是慢慢淡掉
   if (RW_G.s > 0) { const X = VD.gate - 40, Y = V_WALK + VOFF[0]; flA(RW_G.s, () => { DLYD.sendoff.draw({ x:X, y:Y, L:RW_G.L, pre:null }, 0, now, h); flMan({ seed:'f6-kid', name:'', sex:'m', age:7, _cloth:'#f0953a' }, X - 146, Y + 7, now, { moving:false, expr:'happy' }); }); }
 } catch (e) { if (!scnErr++) console.error(e); } }; }
