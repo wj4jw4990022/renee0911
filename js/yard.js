@@ -1,7 +1,7 @@
 // §錢-5 §錢-6　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · yard.js：勇者自己的錢包調緊（方絢 12/24 選「中：房子加蓋＋每月生活開銷」，看過草圖和順序表說可以）
 //   §錢-5 房子加蓋：院子 → 練功角 → 涼亭 → 小工坊（各 4 萬，走到礦坑起）→ 溫泉池 → 觀星塔（各 8 萬，走到海岸起）→ 之後每次 8 萬換屋頂顏色
-//     錢夠了 → 早上他說要蓋 → 扣他自己的錢、搭架子 → 蓋兩週 → 早上演「蓋好了」→ 之後他真的會去用
+//     錢夠了 → 早上他說要蓋 → 扣他自己的錢、搭架子 → 蓋兩週 → 他在村子時演「蓋好了」（晚上立燈籠）→ 之後他真的會去用
 //   §錢-6 家裡開銷：走到礦坑起，每月領完薪酬、付完房租，扣他當月進帳的四分之一
 //   只加一點心情，不加戰力。要接在 finev.js 後面
 'use strict';
@@ -43,7 +43,7 @@ function ydFin(h, quiet){ const y = h && h.yard, b = y && y.b; if (!b) return; c
 function ydWeek(h){ const b = ydB(h); if (offline && b && dk() + 1 >= b.at + YD_WK) ydFin(h, 1); }
 const ydGone = h => !h || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 // 早上他人在村子、沒受傷、沒別的事
-const ydCan = h => !ydGone(h) && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done) && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
+const ydCan = h => !ydGone(h) && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done) && !ydUp() /* 在塔上、泡湯 */ && !llOn() && !WR && !sitOn(h) && !lzAt(h, 'chat') && !lzAt(h, 'date') /* 跟人聊到一半、道別、顧小孩、約會 */ && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
 let YD_SAID = null;   // 說了要蓋，等那句話看完才扣錢
 function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H(); if (!h || ydGone(h)) { YD_SAID = null; return; } const now = performance.now(), hr = hourOf();
   if (YD_SAID) { const t = saveTarget(h); if (YD_SAID.h !== h.gen || !t || t.k !== 'yard' || t.i !== YD_SAID.i || h.wallet < t.t || ydB(h) || h.bedDays > 0 || h.hw || famGrief(h) || retWait() || heroHidden(h)) { YD_SAID = null; return; }   // 說完到付錢之間出了事：這次不蓋，改天再說
@@ -52,12 +52,12 @@ function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H();
   if (h.hcSay && !h.hcOk && dk() > h.hcSay && hr >= 7 && hr < 20 && !BUB.cur && !sleeping() && lfeRun() && !popHold() && !heroHidden(h) && !V.inside && !h.fighting && h.act !== 'bed') { h.hcOk = 1; say('錢賺得多，家裡要花的也變多了。'); return; }
   const y = h.yard, b = ydB(h);
   if (b) { const w = dk() - b.at - YD_WK; if (w < 0) return; if (w >= YD_TTL) { ydFin(h, 1); return; }
-    if (hr >= 6.7 && hr < 22 /* 試跑 12/24：他天天出門、八點多才到家，只等白天會等到過期都沒演 */ && ydCan(h) && lfeMe() && !f4Wait() && S.f4Wk !== dk() && !(S.f4P || []).length && !(S.f5P || []).length && (!h.leg || !V.exiting)) { flOut(); lfeStart({ k:'yard', i:b.i, at:dk() }, 0); } return; }
+    if (hr >= 6.7 && hr < 22 /* 試跑 12/24：他天天出門、八點多才到家，只等白天會等到過期都沒演 */ && ydCan(h) && (hr < 12 || lfeCanShow(h)) /* 中午以後不把他從屋裡拉出來，等他走在外面 */ && !(S.f9P || []).some(e => e.k === 'f9bday') /* 生日晚會先 */ && lfeMe() && !f4Wait() && S.f4Wk !== dk() && !(S.f4P || []).length && !(S.f5P || []).length && (!h.leg || !V.exiting)) { flOut(); lfeStart({ k:'yard', i:b.i, at:dk() }, 0); } return; }
   const t = saveTarget(h); if (!t || t.k !== 'yard' || h.wallet < t.t || (y && y.last != null && dk() - y.last < YD_GAP)) { h.ydW = null; return; }
   if (h.ydW == null) h.ydW = dk(); const late = dk() - h.ydW >= WK;   // 錢夠了、但早上一直有事（或一直在外地）：等滿一個月，白天、晚上回村也說
   if (hr >= 6.7 && hr < (late ? 22 : 12) && (late || !bigAny() && !(S.lfeQ || []).some(x => x.k === 'house') /* 新家還沒帶你看過 */) && !BUB.cur && !V.inside && ydCan(h)) { const w = `錢存夠了！${YD[t.i].say}。`; YD_SAID = { h:h.gen, i:t.i, at:now, t:w }; say(w); } }
 setInterval(() => { try { ydTick(); } catch (e) { console.error(e); } }, 500);
-{ const t0 = tfFlushOff; tfFlushOff = function(){ t0.apply(this, arguments); const h = S && H(), b = h && ydB(h); if (b && dk() >= b.at + YD_WK) ydFin(h, 1); }; }   // 離線要補算之前：已經蓋好、還沒演的先寫掉
+{ const t0 = tfFlushOff; tfFlushOff = function(){ t0.apply(this, arguments); YD_U.k = null; YD_U.p = 0; /* 回來時不會還浮在塔上 */ const h = S && H(), b = h && ydB(h); if (b && dk() >= b.at + YD_WK) ydFin(h, 1); }; }   // 離線要補算之前：已經蓋好、還沒演的先寫掉
 
 // ---------- 位置：都從他家那一格算（中層） ----------
 const YDG = (() => { const b = VSLOTS.find(q => q.k === 'home'), t = VT.home0 != null ? VT.home0 : b.t, gy = V_BASE + VOFF[t] + 2, R = b.x + b.w, L = b.x - 57; return { t, gy, Y:V_WALK + VOFF[t], R, L, hx:b.x, hw:b.w, end:R + 254 }; })();
@@ -137,7 +137,7 @@ LFED.yard = { x:it => ydMid(it.i), t:YDG.t, dur:() => 10400, leg:L => L.it.i ===
   draw(L, el, now, h){ const X = L.X, Y = L.Y, i = L.it.i, [x, w, hh] = ydSpot(i), gy = YDG.gy, me = lfeMe(), rv = el >= YD_RV + 700, H1 = hh + 6, dn = flK(el, 2300, 3700), O = { x, w, h:hh, gy }, sd = w / 2 + 14;
     // 架子：木板一片一片掉下來、柱子往下收
     if (el < YD_RV) { ydHalf(i, 1); if (dn <= 0) f5Scaf(x, gy, w, H1); else { [x - 5, x + w + 2].forEach(a => { const p = H1 * (1 - flIO(flK(dn, .45, 1))); if (p > 2) lfeArt(a, gy - p, [[0, 0, 3, p, '#c08a54'], [0, 0, 1, p, '#e2b679']]); }); [.42, .82].forEach((q, j) => { const f = flK(dn, .1 + (1 - j) * .25, .55 + (1 - j) * .25), y = gy - H1 * q * (1 - f * f); if (f < 1) f5Plank(x - 8, y, w + 16); else flBurst(X, gy, dn * 1400, (.55 + (1 - j) * .25) * 1400, 10, ['#e9dcc0', '#c9b090', '#fff4d8'], j + 3, 30, 420); }); } }
-    if (ydNt()) ydLamps(L).forEach(([lx, ly]) => { lfeArt(lx - 1, ly + 8, [[0, 0, 2, gy - ly - 6, '#8a5a34']]); lfeArt(lx - 3, ly, [[0, 0, 6, 2, '#b07a48'], [0, 2, 6, 6, '#ffd27a'], [1, 3, 3, 3, '#fff3c0'], [0, 8, 6, 1, '#b07a48']]); });   // 晚上：兩邊立燈籠
+    if (ydNt()) flA(flK(el, 150, 650), () => ydLamps(L).forEach(([lx, ly, p]) => { if (!p) return; lfeArt(lx - 1, ly + 8, [[0, 0, 2, gy - ly - 6, '#8a5a34']]); lfeArt(lx - 3, ly, [[0, 0, 6, 2, '#b07a48'], [0, 2, 6, 6, '#ffd27a'], [1, 3, 3, 3, '#fff3c0'], [0, 8, 6, 1, '#b07a48']]); }));   // 晚上：兩邊立燈籠
     f5Cloud(O, el);
     const f = lfeW(el, 0, 1300, X + sd + 44, X + sd + 4); { const y = flMan(F5_WK[0], f.x, Y + 1, now, { left:true, moving:f.mv, armF:rv ? 4 : lfeIn(el, 1400, 2300) ? 3 : 0, expr:'happy', hop:rv ? flHop(flLoop(el, YD_RV + 700, 950), 5) : null }); f5Hat(f.x, y, true); }
     const a = lfeW(el, 100, 1900, X - sd - 56, X - sd + 3), b = lfeW(el, 300, 2200, X - sd - 76, X - sd - 13), wow = lfeIn(el, YD_RV, YD_RV + 700), cheer = rv && el < 9600, up = [4, 4];
@@ -150,9 +150,9 @@ LFED.yard = { x:it => ydMid(it.i), t:YDG.t, dur:() => 10400, leg:L => L.it.i ===
   if (on) { const h = H(); if (h && ydB(h)) ydFin(h, LFE_CU);   // 離線補算時被收掉：不說話
     if (!offline) { if (ex) V.lastRaw = 'vil'; if (h && hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } } return r; }; }   // 跳過也照樣蓋好
 // 晚上看的時候：兩盞燈籠把院子和人照亮（夜色蓋上去以後才加光，跟提燈巡邏同一種）
-const ydLamps = L => { const [x, w] = ydSpot(L.it.i), gy = YDG.gy; return [[x - 9, gy - 34], [x + w + 9, gy - 34]]; };
+const ydLamps = L => { const i = L.it.i, [x, w] = ydSpot(i), y = YDG.gy - 36, o = [[x + w + 5, y, 1]]; if (i < 4 || i === 5) o.push([x - 42, y, 1]); else o.push([i === 4 ? YDX.gaz : x - 16, y, 0]); if (i === 5) o.push([x + w / 2, YDG.gy - YD_TH + 34, 0]); return o; };   // [x, 上緣, 有沒有燈籠]：右邊在工頭旁邊、左邊在你後面；溫泉池左邊用涼亭那盞、換屋頂左邊只加光（小工坊在那裡）、觀星塔上面多一盞
 { const p0 = patrolLight; patrolLight = function(now){ p0(now); const L = ydShow(); if (!L || !ydNt()) return; const z = cam.z, sx = v => 180 + (v - cam.x) * z, sy = v => SH / 2 + (v - cam.y) * z, lit = (wx, wy, r, a) => { const x = sx(wx), y = sy(wy), R = r * z, g = ctx.createRadialGradient(x, y, 2, x, y, R); g.addColorStop(0, `rgba(255,200,110,${a})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); };
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ydLamps(L).forEach(([x, y], i) => { const f = .94 + .06 * Math.sin(now / 260 + i * 2); lit(x, y + 5, 62, .28 * f); lit(x, y + 5, 12, .4 * f); }); ctx.restore(); }; }
+  ctx.save(); sceKeep(); /* 光不蓋在台詞上 */ ctx.globalCompositeOperation = 'lighter'; ydLamps(L).forEach(([x, y, p], i) => { const f = (.94 + .06 * Math.sin(now / 260 + i * 2)) * flK(L.c, 150, 650); lit(x, y + 5, 62, .28 * f); if (p) lit(x, y + 5, 12, .4 * f); }); ctx.restore(); }; }
 LFE_ME.yard = n => LFE && LFE.it.i === 6 ? `跟${n}一起看新屋頂` : `跟${n}一起看${LFE ? YD[LFE.it.i].n : '院子'}`;   // 左上經紀人小卡：畫大畫面那一塊
 { const s0 = lfeStart; lfeStart = function(){ YD_U.k = null; YD_U.p = 0; return s0.apply(this, arguments); }; }   // 他在塔上、溫泉裡時突然演別的：先當作下來了，演完不會浮在半空
 FS_Q.yard = [[400, 'nail', .6], [820, 'nail', .6], [2900, 'pick_mat', .8], [3500, 'pick_mat', .8, .9], [YD_RV - 100, 'poof', .7], [YD_RV + 700, 'built', 1], [YD_RV + 1000, 'clap', .8], [YD_RV + 1900, 'cheers', .6]];
@@ -162,10 +162,11 @@ FS_Q.yard = [[400, 'nail', .6], [820, 'nail', .6], [2900, 'pick_mat', .8], [3500
 function ydLz(h, W){ const nt = hourOf() >= 17; if (ydHas('gaz')) W.ytea = .7; if (ydHas('shop') && clearSky()) W.yshop = .4 + hx(h, 'C') * .4; if (ydHas('spa')) W.yspring = nt && clearSky() ? .9 : 0; if (ydHas('star')) W.ystar = nt && clearSky() ? .8 : 0; }
 // 上塔、下水、坐上凳子的過程：YD_U.p 從 0 到 1；要走了再倒回 0（這時先不走，ydHold）
 let YD_U = { k:null, p:0, at:0 }; const YD_UT = { ystar:1500, yspring:650, ytea:320 };
-const ydUp = () => (YD_U.k === 'ystar' || YD_U.k === 'yspring') && YD_U.p > 0;
-const ydLift = () => YD_U.k === 'ystar' && YD_U.p >= .5 ? YD_DECK : 0;   // 他站在塔上：名字、泡泡、點他的範圍一起上去
+const ydIn = () => { const h = S && H(); return !!h && heroMap(h) === 'vil' && !V.inside; };   // 他不在村子外面的路上、也不在屋裡：下面幾個記號才算數
+const ydUp = () => (YD_U.k === 'ystar' || YD_U.k === 'yspring') && YD_U.p > 0 && ydIn();
+const ydLift = () => YD_U.k === 'ystar' && YD_U.p >= .5 && ydIn() ? YD_DECK : 0;   // 他站在塔上：名字、泡泡、點他的範圍一起上去
 const ydMidUp = () => YD_U.k === 'ystar' && YD_U.p > .25 && YD_U.p < .75;   // 正在塔裡爬樓梯：看不到他，名字、泡泡也先不畫
-function ydHold(){ return !!YD_U.k && YD_U.p > 0 && !(H() && lzAt(H(), YD_U.k)); }
+function ydHold(){ return !!YD_U.k && YD_U.p > 0 && ydIn() && !(H() && lzAt(H(), YD_U.k)); }
 function ydMove(h, now){ const dt = Math.min(100, Math.max(0, now - (YD_U.at || now))); YD_U.at = now; const k = Object.keys(YD_UT).find(q => lzAt(h, q)) || null;
   if (heroMap(h) !== 'vil' || V.inside || V.st || LFE || offline) { YD_U.k = null; YD_U.p = 0; return; }
   if (k && YD_U.k !== k) { if (YD_U.k && YD_U.p > 0) { YD_U.p = Math.max(0, YD_U.p - dt / YD_UT[YD_U.k]); return; } YD_U.k = k; YD_U.p = 0; }
