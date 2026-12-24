@@ -1,0 +1,107 @@
+// §D3 §D3-1 §E2 §K4-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// 勇者經紀人 · ware.js：v19.7 倉庫的藥水、寶箱、商店（E2、D3、K4-4b 甲、K4-4c 甲、K4-4f 甲）
+'use strict';
+// ---------- 藥水小中大（D3）：血量、體力、魔力 × 小中大；小級商店買，小、中、大級都能用草藥 3 個＋工錢請診所做（v21.43 起小級也行）；事務所的藥水櫃，給阿雷帶 ----------
+const PT = [['h', '血量', 'pots', 'potM', 'potL'], ['s', '體力', 'staPots', 'staM', 'staL'], ['m', '魔力', 'mpPots', 'mpM', 'mpL']], PSZ = ['小', '中', '大'];
+const PV = { h:[50, 150, 400], s:[30, 50, 80], m:[15, 40, 100] },   // v21.96（開發者 12/15 選乙「血量與魔力補的數量不要用幾成，改成數字」）：血、魔力改成固定數字（原本回 4／7／10 成、5／7.5／10 成）
+  PSHOP = { h:30, s:30, m:30 }, PFEE = [5, 50, 150];   // v21.99（開發者 12/15 選甲「藥水照回多少訂」）：小瓶 30；診所做中瓶工錢 20 → 50、大瓶 60 → 150（一樣 3 個草藥）   // v21.43（開發者 12/11 選甲）：小藥水也能用草藥做（工錢 5，暫定），離線種田的收成一開始就有用
+const potKey = (k, i) => 'pot_' + k + i, potName = (k, i) => `${PT.find(p => p[0] === k)[1]}藥水（${PSZ[i]}）`;
+const potOpen = i => i === 0 || (S && S.hero && S.hero.zonesSeen && (i === 1 ? S.hero.zonesSeen[2] : S.hero.zonesSeen[4]));   // 中＝荒地去過、大＝海岸去過
+const carry = (h, k, i) => h[PT.find(p => p[0] === k)[2 + i]] || 0;
+const potBox = () => (S.potBox = S.potBox || {});
+const potTot = h => (h.pots || 0) + (h.potM || 0) + (h.potL || 0);
+// 喝血量藥水：先喝最小夠用的
+function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), need = (1 - h.hp) * M, i = need >= PV.h[2] * .8 && h.potL ? 2 : need >= PV.h[1] * .8 && h.potM ? 1 : h.pots ? 0 : h.potM ? 1 : 2; const f = PT[0][2 + i]; h[f]--; const b0 = h.hp; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); if (typeof potNum === 'function' && h === H()) potNum('hp', Math.round((h.hp - b0) * M)); return true; }   /* v22.83：喝了跳紅字（野外、委託、偷襲都走這裡） */   // v21.96：少的血夠多才喝大瓶，不浪費
+function potSync(h, after){ let used = potTot(h) - after; if (typeof statPot === 'function') statPot('puH', used); for (const f of ['pots', 'potM', 'potL']) { const u = Math.min(used, h[f] || 0); h[f] = (h[f] || 0) - u; used -= u; } }
+function potGive(k, i){ const h = H(), f = PT.find(p => p[0] === k)[2 + i], bk = potKey(k, i); if (!(potBox()[bk] > 0) || potAll(h, k) >= POT_MAX) return; potBox()[bk]--; h[f] = (h[f] || 0) + 1; toast(`給${h.name} 1 瓶${potName(k, i)}`); renderAll(); }
+const HERBS = i => Object.keys(S.mat || {}).filter(k => /^g\d_1$/.test(k) && S.mat[k] > 0 && (i < 2 || +k[1] >= 4));
+function potBrew(k, i){ const fee = Math.round(PFEE[i] * potDisc()); let need = 3; const hs = HERBS(i); if (hs.reduce((a, x) => a + S.mat[x], 0) < 3 || S.gold < fee || !potOpen(i)) return;
+  hs.forEach(x => { const u = Math.min(need, S.mat[x]); S.mat[x] -= u; need -= u; if (!(S.mat[x] > 0)) delete S.mat[x]; }); S.gold -= fee; finAdd('svc', -fee, '診所做藥水'); /* 12/20（開發者「依建議」）：不是在商店買的工錢、跑腿費記「工錢、跑腿」 */ potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + 1; toast(`診所做好 1 瓶${potName(k, i)}`); renderAll(); }
+// v21.81（開發者 12/13「可以，改」，草圖_藥水頁簡化）：一種藥水一行；櫃子有就給他、沒有就買；做藥水點了才出來；沒開放的大小不顯示；買給他的價錢跟商店一樣
+let PBREW = 0;
+const shopPotP = k => Math.round(PSHOP[k] * potDisc()), potAll = (h, k) => [0, 1, 2].reduce((a, i) => a + carry(h, k, i), 0);
+function potRow(h, k, n){ const c = potAll(h, k), bx = [0, 1, 2].map(i => potBox()[potKey(k, i)] || 0), tot = bx[0] + bx[1] + bx[2], g = [2, 1, 0].find(i => bx[i] > 0), big = !!potOpen(1) || bx[1] + bx[2] > 0, p = shopPotP(k);
+  const box = tot ? `・櫃子 ${big ? bx.map((x, i) => x ? PSZ[i] + x : '').filter(Boolean).join(' ') : tot + ' 瓶'}` : '';
+  const bt = c >= POT_MAX ? '<button class="pb ns ptg" disabled>帶滿了</button>' : g !== undefined ? `<button class="pb ns ptg" data-b="po_g_${k}_${g}">給他${big ? PSZ[g] + '瓶' : ' 1 瓶'}</button>` : `<button class="pb ns ptg" data-b="${{ h:'p', s:'sp', m:'mp' }[k]}" ${S.gold < p ? 'disabled' : ''}>買 ${gIC(p)}</button>`;
+  return `<div class="ptr"><button class="ptd" data-b="po_c_${k}_0"><span class="pti">${matImgTag(potKey(k, 0), 32)}</span><span class="ptm">${n}藥水<small>身上 ${c}/${POT_MAX}${box}</small></span></button>${bt}</div>`; }
+const herbN = i => HERBS(i).reduce((a, x) => a + S.mat[x], 0);
+function potView(h){ return PT.map(([k, n]) => potRow(h, k, n)).join('') + (typeof gpPayRow === 'function' ? gpPayRow() : '') + `<button class="ptr ptb" data-b="po_mk"><span class="pti">${matImgTag('g0_1', 32)}</span><span class="ptm">做藥水<small>草藥 ${herbN(0)} 個</small></span><b>›</b></button>`; }
+const potSizes = (sel, at) => potOpen(1) ? `<div class="pts">${[0, 1, 2].filter(i => potOpen(i)).map(i => `<button class="${sel === i ? 'on' : ''}" ${at}="${i}">${PSZ[i]}瓶</button>`).join('')}</div>` : '';
+function potMake(){ if (!potOpen(PBREW)) PBREW = 0; const i = PBREW, n = herbN(i), fee = Math.round(PFEE[i] * potDisc()), no = n < 3 ? '草藥不夠，要 3 個' : S.gold < fee ? '事務所的錢不夠付工錢' : '';
+  openPop(potSizes(i, 'data-pz') + PT.map(([k, nm]) => `<div class="ptr"><span class="pti">${matImgTag(potKey(k, i), 32)}</span><span class="ptm">${nm}藥水（${PSZ[i]}）<small>草藥 3 個＋工錢 ${gIC(fee)}</small></span><button class="ptg" data-pm="${k}" ${no ? 'disabled' : ''}>做 1 瓶</button></div>`).join('') + `<div class="ptf">${i === 2 ? '海岸以後的草藥' : '草藥'}有 ${n} 個・${no || '做好放進櫃子'}</div>`, '做藥水', '醫務室', true);
+  $('popOk').style.display = 'none'; const B = $('mBox');
+  B.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => { PBREW = +b.dataset.pz; potMake(); });
+  B.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { potBrew(b.dataset.pm, PBREW); potMake(); }); }
+function potCard(k, i){ const h = H(), n = potBox()[potKey(k, i)] || 0;
+  openPop(`${potSizes(i, 'data-pz')}<div class="mcd pcd"><span class="pb ns mci">${matImgTag(potKey(k, i), 64)}</span><div><b class="f16">櫃子裡 ${n} 瓶</b><div class="f14 mu">${esc(h.name)}身上 ${carry(h, k, i)} 瓶</div></div></div>
+    <div class="pb ns ofc mtb pctb"><div><span>效果</span><b>${k === 's' ? `體力 +${PV.s[i]}` : `${k === 'h' ? '血量' : '魔力'} +${PV[k][i]}`}</b></div><div><span>怎麼來</span><b>${i ? `草藥 3 個＋工錢 ${Math.round(PFEE[i] * potDisc())} 金，請診所做` : `商店買，或草藥 3 個＋工錢 ${Math.round(PFEE[0] * potDisc())} 金請診所做`}</b></div><div><span>商店</span><b>${i ? '買不到（只能請診所做）' : `${shopPotP(k)} 金一瓶`}</b></div><div><span>${esc(h.name)}怎麼喝</span><b>${k === 'h' ? '先喝最小夠用的' : k === 's' ? '體力快沒了才喝' : '要放技能沒魔力時喝'}</b></div></div>
+    <div class="mcb"><button class="pb ns au" id="pcG" ${n && potAll(h, k) < POT_MAX ? '' : 'disabled'}>${potAll(h, k) >= POT_MAX ? '他帶滿了' : `現在給${esc(h.name)} 1 瓶`}</button><button class="pb ns" id="pcN">先不要</button></div>`, potName(k, i), '照顧', true);
+  $('popOk').style.display = 'none'; $('mBox').querySelectorAll('[data-pz]').forEach(b => b.onclick = () => potCard(k, +b.dataset.pz)); $('pcN').onclick = closeMission; $('pcG').onclick = () => { potGive(k, i); potCard(k, i); }; }
+function potBtn(c){ const [a, k, i] = c.split('_'); if (a === 'c') { potCard(k, +i); return; } if (a === 'g') { potGive(k, +i); return; } if (a === 'mk') { potMake(); return; } if (a === 'gp') { if (typeof gpPaySet === 'function') gpPaySet(); return; } renderAll(); }
+// ---------- 寶箱（E2）：木箱不用鑰匙；銀箱鑰匙斷一成、金箱兩成半，斷了就沒了（不能修）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
+const KEY_BREAK = [0, .1, .25];
+const ckNext = ch => ch.t > 0 && (S.keys || 0) < 1 ? null : S.ware.find(c => c.t === ch.t && c.z === ch.z) || S.ware.find(c => c.t === ch.t) || null;   // v21.80：「再開一個」開同一種、先同一區的
+function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
+  if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
+  let broke = false; if (ch.t > 0) { S.keys--; broke = chance(KEY_BREAK[ch.t]); if (!broke) S.keys++; }   // 用了沒斷，鑰匙還在
+  S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = [], M = new Map(), flies = []; let fly = '', trNew = null, trBefore = 0, goldGot = 0; const tkHad = () => new Set(Object.keys(vault()));   // v21.38（開發者 12/11 晚，清單 138、139）：開到幾樣就飛出幾樣（同一種合成一個、寫數量）；視窗高度固定   // v21.11（開發者 12/9「寶箱動畫沒看到」）：真正的開箱在這裡，飛出來的是開到的第一樣東西
+  const addM = (k, n) => { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; M.set(k, (M.get(k) || 0) + n); };
+  if (ch.t === 0) { const x = Math.random(); if (x < .4) { const g = Math.round(ZONES[z].gold * 25 * rand(.8, 1.2)); S.gold += g; finAdd('mat', g); goldGot = g; got.push(`${fmt(g)} 金`); fly = IC('金幣', 3); }
+    else if (x < .8) { for (let t = 0, n = ri(3, 5); t < n; t++) addM(matKey(z, ri(0, 3)), 1); addM('g' + z + '_' + ri(0, 1), ri(1, 2)); if (chance(.2)) addM('r' + matKey(z, ri(0, 3)), 1); got.unshift('素材包：'); }
+    else addM('s0', 1); }
+  else if (ch.t === 1) { const x = Math.random(); if (x < .35) addM('s1', 1); else if (x < .65) addM('e' + z, 1); else addM('cube', 1); }
+  else { const before = h.charms.length; trBefore = before; const had = tkHad(), lv0 = k => vault()[k] ? vault()[k].lv : 0, L0 = {}; Object.keys(vault()).forEach(k => { L0[k] = lv0(k); }); if (typeof CX_SAY !== 'undefined') CX_SAY = []; const tk = findTreasure(z); trNew = tk ? { k:tk, isNew:!had.has(tk), carry:h.charms.length > before, max:L0[tk] >= 5, up:had.has(tk) && lv0(tk) > (L0[tk] || 0) } : null; fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); if (chance(.6)) addM('cube', 1); else addM('s2', 1); }
+  if (fly) flies.push(fly); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
+  // v22.31（開發者 12/16「開寶箱的介面可以換嗎」→ 草圖_開寶箱改成小卡「可以」）：結果改成業務頁那種一行小卡；動畫照舊，落地後小卡一張一張滑進來
+  const row = (ic, n, sm, r, on) => `<div class="sml bzac ckrw${on ? ' on' : ''}"><i class="ckcf">${ic}</i><b>${esc(n)}<small>${esc(sm)}</small></b><span>${r}</span></div>`;
+  const mDesc = k => /^s\d/.test(k) ? '鐵匠「貼卷軸」用，讓一行詞條變強' : k === 'cube' ? '裝備的附帶能力重擲一次' : /^e\d/.test(k) ? '精英素材・打造時的好料' : '放進倉庫了';
+  let body = '';
+  if (ch.t === 2) { const tk = trNew && trNew.k; body += tk && TREASURES[tk] ? row(treIc(tk, 2), TREASURES[tk].n, trNew.max ? `已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[tk].z) + 1))} 金` : `${TREASURES[tk].d}・${trNew.isNew ? '放進寶物庫' : trNew.up ? `升到 ${vault()[tk].lv} 級` : '重複了，存著升級'}`, trNew.isNew ? '<em class="cknew">新！</em>' : trNew.max ? '滿級' : `${vault()[tk] ? vault()[tk].lv : 1} 級`, 1) : ''; }
+  if (ch.t === 0 && goldGot) body += row(IC('金幣', 2), `${fmt(goldGot)} 金`, '放進事務所的錢', '');
+  const pack = ch.t === 0 && M.size > 1;
+  if (pack) body += `<div class="ckhh">素材包：放進倉庫了</div><div class="ckmat">${[...M].map(([k, n]) => `<div>${matImgTag(k, 28)}<span>${esc(matName(k))}</span><b>×${n}</b></div>`).join('')}</div>`;
+  else M.forEach((n, k) => { body += row(matImgTag(k, 32), matName(k), mDesc(k), `×${n}`); });
+  const left = S.keys || 0, nx = ckNext(ch), more = nx ? S.ware.filter(c => c.t === ch.t).length : 0;
+  body += `<div class="ckkey${ch.t && broke ? '' : ' ok'}">${pxImg(MAT_IMG.key, 24, 24)}<span>${ch.t ? (broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷') : '木箱不用鑰匙'}</span><b>${ch.t && broke ? '還有' : '鑰匙'} ${left} 把</b></div>`;
+  body += `<div class="ckbt"><button class="sml" id="ckMore" ${nx ? '' : 'disabled'}><b>再開一個<small>${nx ? `${CHEST[ch.t].n}還有 ${more} 個` : S.ware.some(c => c.t === ch.t) ? '沒有鑰匙了' : `${CHEST[ch.t].n}開完了`}</small></b><span>›</span></button><button class="smb" id="ckOk">好</button></div>`;
+  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:ch.t === 2 ? (trNew && trNew.isNew ? 3 : 2) : [...M.keys()].some(k => /^(s\d|e\d|r|cube)/.test(k)) ? 1 : 0, key:ch.t > 0, broke, cont, isNew:!!(trNew && trNew.isNew), coin:goldGot > 0 || !!(trNew && trNew.max) };   // §E2-3-1：光的顏色照開到的東西
+  if (typeof CX_LOG !== 'undefined') CX_LOG = `打開${ZONES[z].n}的${CHEST[ch.t].n}：` + [trNew && TREASURES[trNew.k] ? TREASURES[trNew.k].n + (trNew.max ? `（已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[trNew.k].z) + 1))} 金）` : '') : '', goldGot ? `${fmt(goldGot)} 金` : '', ...[...M].map(([k, n]) => `${matName(k)} ×${n}`)].filter(Boolean).join('、') + (broke ? '。鑰匙斷了' : '');
+  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>${ZONES[z].n}的${CHEST[ch.t].n}</b></span></div>${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1);
+  $('mBox').querySelectorAll('.ckres3 > *, .ckres3 .ckmat > *').forEach((e, i) => { e.style.animationDelay = (i * 70) + 'ms'; });
+  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const n2 = ckNext(ch); if (n2) openChest2(n2.id, 1); }; renderAll(); save(); }
+// v21.79（開發者 12/13「寶箱的畫面太複雜了」→ 草圖_寶箱頁簡化 選甲）：木、銀、金三格圖，按「打開」就開；同一種箱子有好幾區的，先問開哪一區
+const ckZs = t => [...new Set((S.ware || []).filter(c => c.t === t).map(c => c.z))].sort((a, b) => b - a);   // 這種箱子有哪幾區（遠的在前）
+function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, key = S.keys || 0;   // v22.31：三格改成業務頁那種一行小卡（草圖_開寶箱改成小卡，開發者 12/16「可以」）
+  const card = t => { const L = S.ware.filter(c => c.t === t), zs = ckZs(t), no = t > 0 && key < 1, need = t ? '要 1 把鑰匙' : '直接開，不用鑰匙';
+    const zt = zs.map(z => `${ZONES[z].n}${zs.length > 1 ? ` ${L.filter(c => c.z === z).length}` : ''}`).join('・');
+    const ic = `<span class="ckci">${chestSvg(t, 4, false, zs.length ? zs[0] : 0)}</span>`;
+    const r = ckRow(ic, `${CHEST[t].n}${L.length ? ` ×${L.length}` : ''}`, L.length ? `${zt}・${no ? '沒有鑰匙了' : need}` : `還沒有・${need}`, !L.length ? '—' : no ? '缺鑰匙' : '打開', !L.length || no ? 0 : t === 2 ? 3 : 2, L.length && !no ? `data-b="ck3_${t}"` : '');
+    return L.length && !no ? r : r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"'); };
+  return `<div class="pb ns ofc ckt ck3t">${pxImg(MAT_IMG.key, 32, 32)}<b>鑰匙 ${key} 把</b><span>寶箱 ${S.ware.length}／${WARE_MAX}</span></div>
+    ${[0, 1, 2].map(card).join('')}
+    ${bag ? `<div class="f14 mu bzmr">${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? '倉庫放不下，先開幾個' : '回到村子就會放進來'}</div>` : ''}`; }   // v22.33：「打怪會撿寶箱」「鑰匙偶爾會斷」搬進右上「？」
+function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t && c.z === z); if (!zs.length) return; if (zs.length === 1) { openChest2(f(zs[0]).id); return; }
+  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>開哪一區的${CHEST[t].n}</b></span></div>${zs.map(z => `<button class="sml bzac ckzr" id="ck4_${z}"><i class="ckcf">${chestSvg(t, 3, false, z)}</i><b>${ZONES[z].n}的${CHEST[t].n}<small>開到${ZONES[z].n}的東西</small></b><span>×${S.ware.filter(c => c.t === t && c.z === z).length}</span></button>`).join('')}${t ? `<div class="f14 mu bznt">鑰匙 ${S.keys || 0} 把・${CHEST[t].n}開的時候${t === 2 ? '兩成半' : '一成'}會斷</div>` : ''}`, '開箱', IC('寶物', 2), true, 1);
+  $('ckBack').onclick = () => { closeMission(); renderAll(); };
+    zs.forEach(z => { $('ck4_' + z).onclick = () => { const c = f(z); if (c) openChest2(c.id); }; }); }
+// ---------- 方塊：一件裝備的附帶能力重新擲一次（條數、範圍照稀有度） ----------
+function useCube(sl){ const h = H(), it = gearOf(h)[sl]; S.mat = S.mat || {}; if (!it || !(S.mat.cube > 0)) return; S.mat.cube--; if (!(S.mat.cube > 0)) delete S.mat.cube;
+  const nw = mkItem(h, it.slot, it.z, it.c); it.x = nw.x; toast('附帶能力重新擲了一次'); renderAll(); save(); }
+// ---------- 商店（K4-4f 甲）：小級藥水、初階和中階強化卷軸；事務所付錢，買的東西放倉庫 ----------
+const SHOP = [['藥水', [['pot_h0', 20], ['pot_s0', 20], ['pot_m0', 25]]], ['強化卷軸', [['s0', 40], ['s1', 120]]]];   // v21.18（開發者 12/10「全部拿掉」）：商店不賣禮物、便當
+const GIFT_N = { gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' };
+const shopImg = k => k === 'gift_wine' ? (typeof ART !== 'undefined' && ART.room && ART.room.mug ? `<canvas class="shw" data-room="mug" width="32" height="32"></canvas>` : '') : matImgTag(k, 32);
+const shP = (k, p) => k.startsWith('pot_') ? shopPotP(k[4]) : p;   // v21.81：採藥草的七折，商店和藥水頁一起算
+function storeView(h){ const tao = typeof npc === 'function' ? S.npcs.find(n => n.alive && n.shop) : null;
+  return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${tao ? pimg(tao) : (typeof faceOf === 'function' ? faceOf(null, '瑪莎') : IC('金幣', 2))}</span><b class="f14">${tao ? esc(tao.name) : '瑪莎'}：「今天要買什麼呀？」</b><small>事務所付錢<br>放倉庫</small></div>
+    ${SHOP.map(([n, L]) => `<div class="shh2">${n}</div><div class="shg">${L.map(([k, p0]) => [k, shP(k, p0)]).map(([k, p]) => `<button class="pb ns shc2" data-b="sh_${k}" ${S.gold < p ? 'disabled' : ''}>${shopImg(k)}<small>${k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)]}</small><b>${gIC(p)}</b></button>`).join('')}</div>`).join('')}`; }
+let shopT = 0;
+const shopNm = k => k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)];
+// v21.28（清單 77）：買之前先問一次（東西、價錢、買完剩多少），按「買」才扣錢
+function shopBuy(k){ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k), e = e0 && [k, shP(k, e0[1])]; if (!e || S.gold < e[1]) return;
+  openPop(`<div style="text-align:center"><b class="f22">買「${esc(shopNm(k))}」？</b><div class="f16" style="margin:10px 0 4px">${gIC(e[1])}　買完事務所剩 ${fmt(S.gold - e[1])} 金</div></div><div class="gtbt"><button class="pb au" id="shY">買</button><button class="pb" id="shN">不要</button></div>`, '商店・確認', '金幣', 0, 1);
+  $('shN').onclick = closeMission; $('shY').onclick = () => { closeMission(); shopBuy2(k); }; }
+function shopBuy2(k){ { const now = Date.now(); if (now - shopT < 500) return; shopT = now; }   /* v21.26（試玩報告）：半秒內連點只算一次，不會手滑買兩個 */ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k), e = e0 && [k, shP(k, e0[1])]; if (!e || S.gold < e[1]) return; S.gold -= e[1]; finAdd('shop', -e[1]);
+  if (k.startsWith('pot_')) potBox()[k] = (potBox()[k] || 0) + 1; else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + 1; }
+  toast(`買了 ${k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)]}`); renderAll(); }
+function shopDrawCanvas(){ document.querySelectorAll('canvas.shw').forEach(c => { if (c._d) return; c._d = 1; try { const src = rideCanvas(c.dataset.room, 'room'), g = c.getContext('2d'), s = Math.min(32 / src.width, 32 / src.height); g.imageSmoothingEnabled = false; g.drawImage(src, (32 - src.width * s) / 2, (32 - src.height * s) / 2, src.width * s, src.height * s); } catch (e) {} }); }
