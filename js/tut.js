@@ -23,9 +23,11 @@ const TUT = [
       return [tutHero(), out ? '點我一下。' : '點我一下。']; } },
   { n:3, when:() => (tutHas('d', 2) || tutHas('k', 2)) && !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
+      if (document.querySelector('#mission.on #mGo, #mission.on #mBox [data-ckm="back"]')) {   /* 出發前那張開著：從委託頁或跑業務打開都指 */
+        if (document.querySelector('#mission.on #mBox [data-ckm="back"]')) return [null, ''];   /* 正在挑帶誰一起去：不指 */
+        if (document.querySelector('#mission.on #mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。' : '排進排程，下週出發。'];
+      }
       if (sheetT === 'quest' && SS('q')) {
-        { const nx = document.querySelector('#mission.on #mBox [data-ckm="next"]'); if (nx) return [nx, '按「下一步」。']; }   /* 12/16 試跑：出發前第一張小卡沒有「排進排程」，黃框原本消失，新手不知道按哪裡 */
-        if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。' : '排進排程，下週出發。'];
         return [document.querySelector('#shB .qk[data-o]'), '挑一件我打得贏的。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按「委託」。'];
@@ -123,7 +125,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
-  if (document.querySelector('#mission.on #mBox :is([data-ckm="next"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「下一步」「排進排程」都沒框到
+  if (document.querySelector('#mission.on #mBox :is([data-ckm="back"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「排進排程」沒框到
   { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡
     if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
     if (document.querySelector('#mission.on #mBox [data-sm="go"]') && ok(8)) return ok(8); }
@@ -149,7 +151,7 @@ function tutDraw(){
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let d, x, y, z = 48;   // §K0-1-4：箭頭 16 格，平常放大 3 倍；放在按鈕裡、或 48 會蓋到旁邊按鈕時縮成 2 倍（32）
-    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.ckm === 'next' || el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; z = 32; x = r.left + 14; y = cy - 16; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
+    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; z = 32; x = r.left + 14; y = cy - 16; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
     else if (r.width > ap.width * .6) { d = 'd'; x = cx - 24; y = r.top - 60; }   // 寬的（回話）：箭頭在上面往下指
     else if (cy < innerHeight * .4) { d = 'u'; x = cx - 24; y = r.bottom + 8; }
     else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 24; }

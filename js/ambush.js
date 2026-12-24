@@ -1,9 +1,10 @@
 // §D4 §D1　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // v21.23（開發者 12/10「沒有差點死掉的刺激感」，草圖 桌面 草圖_野外突然很危險.png，開發者「做進遊戲」）
-// 野外偶爾被強很多的怪偷襲：一下子掉五到六成半的血；照個性決定逃、硬撐、還是先喝藥；打贏多一份素材和經驗；倒下接原本的瀕死
+// 野外偶爾被強很多的怪偷襲：撞上來固定掉三成五的血（AMB_HIT）；照個性決定逃、硬撐、還是先喝藥；打贏多一份素材和經驗；倒下接原本的瀕死
 const AMB_SAY = '這隻……不對勁！';
 const AMB_P = .8;                  // 有出門打怪的月份八成會遇上一次（他不是每個月都出門打怪，算下來約一兩個月一次）
 const AMB_HP = 1.8, AMB_ATK = 2;   // 照那一區最強那隻的血、攻擊再放大
+const AMB_HIT = .35;               // §D4-3b：衝過來撞那一下掉滿血的三成五（方絢 12/24「發狂的怪 那一撞改3.5成」），最少留 4%，不會一撞就倒
 const AMB_FIGHT = ['rash', 'hot', 'proud', 'brave'];   // 這幾種個性會硬撐
 
 // monOf 用：偷襲的怪照那區最強那隻的數值放大，名字是「發狂的○○」
@@ -42,7 +43,7 @@ function ambBang(h, t){ const k = Math.min(1, t / 160), x = Math.round(h.x), y =
 function ambHit(h, m){
   BUB.q = []; BUB.cur = null;   // 撞上來了：「不對勁」收掉，換成他的反應
   m.amb.ph = 'fight'; m.amb.t = performance.now(); m.x = m.wx = ambX(h, m); const z = m.z, M = monOf(z, m);
-  const s = hStats(h), hit = rand(.5, .65), hp0 = h.hp; h.hp = Math.max(.04, h.hp - hit);
+  const s = hStats(h), hp0 = h.hp; h.hp = Math.max(.04, h.hp - AMB_HIT);
   HFX = { t:performance.now(), tg:m, kill:0, hurt:1, hp0, hits:[], took:[{ d:Math.max(1, Math.round((hp0 - h.hp) * s.hp)), blk:0, crit:1 }], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:1, mmax:m.mmax, from:0 }], skill:null }; m.atkT = HFX.t;
   ev('warn', '被偷襲', `${h.name}在${ZONES[z].n}被${M.nm}偷襲了！`);
   if (hasT(h, 'careful')) { say('打不過，快逃！'); ambFlee(h, M); }
@@ -56,7 +57,7 @@ function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.n
 function ambWin(h, m, M){
   BUB.q = []; BUB.cur = null; matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
   ev('good', '打倒偷襲的怪', `${h.name}打倒了${M.nm}！`); logLife(`在${ZONES[h.zone].n}打倒偷襲的${M.nm}`);
-  say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
+  say(pickS([...(h.hp < .35 ? ['呼……差點就完了'] : []) /* 血還多就不說差點就完了 */, '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
 
 // 每一格畫面：衝進來的那隻（邊跑邊變大、揚起塵土）、紅框＋警示條；他不在那區打怪了就讓牠離開
 function ambUI(){
