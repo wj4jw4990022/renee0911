@@ -79,7 +79,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
 const BZ_TM = [1, 1.4, 2.5];
 const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
 function bzOffer(k, t, z, c, Dk, rk, name, more){ if (/護送|出巡|使節/.test(name)) c = 0;   /* v21.99（編-3 甲）：護送一律走這區第一層大路，到岔路口／下一區入口 */ const Z = ZONES[z], D = Math.round(cellD0(z, c));   /* v22.46：建議戰力照那一層；難的案子報酬照舊高（Dk 只算錢） */
-  return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * Dk * 1.5 * BZ_TM[t] * rk * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
+  return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * qUp(z, Dk * BZ_TM[t] * rk) * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
 // v21.99（開發者 12/15 選甲「跟著地區漲，比打怪少」）：不用打的案子不再是固定價，照他現在打的那區「第 1 層一件委託」算倍率（一定比打怪少）
 const AG_K = { endorse:.8, smith:.8, coach:.8, variety:.8, banquet:.8, patrol:.6, bouncer:.6, guardWh:.8, graveWatch:.8, meet:.5, trial:.9, charity:.3 };
 const agBase = k => layerGold(k === 'mer' || k === 'noble' ? Math.max(1, bestSafeZone()) : bestSafeZone(), 0);

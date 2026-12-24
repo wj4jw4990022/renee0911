@@ -1158,7 +1158,7 @@ function deepSafe(h){ let b = [0, 0]; openCells().forEach(([z, c]) => { if (rati
 const Q_KPM = BAL_KPM;   // v20.47：委託報酬照實測一個月打倒的隻數算
 // 升格考核地點：要升到第幾級 → [路線, 層]
 const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
-function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM * QPAY * QPAY_Z[z]; }   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬乘 QPAY（草原第 1 層一天 150）
+function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM * QPAY * QPAY_Z[z] * (z > 0 ? QPAY_C[c] : 1); }   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬乘 QPAY（草原第 1 層一天 150）
 // 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
 // §F-區（方絢 12/22「可以」）：公會板、談公會、談村民的案子出在哪一區，照目前最高區分——只開草原全草原；開到森林 6 成森林、4 成草原；荒地以後最高區 6 成、次高區 3 成、其他區 1 成
 // 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
@@ -1180,7 +1180,7 @@ function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) 
 // §F1 87-43（試玩：布告欄和帶回來的案子同名，排程和紀錄分不出是哪件）：排好的、正在做的、帶回來還沒決定的同名也先避開；都用過了才只避開板上的
 const nmBare = x => String((x && x.n) || '').replace(/^[^：]*：/, '');
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), busy = new Set([...S.offers, ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), H() && H().mission].map(nmBare)), L = layerNames(z, c).map(qSeasonN), fr0 = L.filter(x => !nmUsed.includes(x)), fr1 = fr0.filter(x => !busy.has(x)), fr = fr1.length ? fr1 : fr0, nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
-  return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
+  return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }; }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
@@ -1201,7 +1201,7 @@ function refreshOffers(){
   for (let i = 0; i < nHi; i++) { const [z, c] = boardCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
   { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = 1, days = ri(4, 6);   /* v22.46：怪跟那層一樣強，困難改成要打的多（週數加倍、每週報酬減半，總數照舊） */   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
-    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 1.3 * rk), hard:1 }); } }   // v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
+    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerGold(z, c) * qWk(z, days) * 1.3 * rk * qRk(z)), hard:1 }); } }   // v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）

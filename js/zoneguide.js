@@ -15,7 +15,7 @@
 
 // 第一件森林委託：固定森林入口最好打的一件，沒接之前不會不見
 const zgD = () => Math.round(cellD0(1, 0)), zgStrong = h => Math.round(power(h)) >= zgD();
-function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg)) return; const o = layerOffer(1, 0, S.day * 10 + 6.6, 'safe', 1 + rkx() * .25); o.reward = Math.round(o.reward / o.days); o.days = 1; o.n = Q_LAYER[1][0][1]; o.zg = 1; (S.offers = S.offers || []).unshift(o); Z.g = 1; $('dQuest').classList.add('on'); }
+function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg)) return; const o = layerOffer(1, 0, S.day * 10 + 6.6, 'safe', 1 + rkx() * .25); o.reward = Math.round(o.reward / qWk(1, o.days)); o.days = 1; o.n = Q_LAYER[1][0][1]; o.zg = 1; (S.offers = S.offers || []).unshift(o); Z.g = 1; $('dQuest').classList.add('on'); }
 { const r0 = refreshOffers; refreshOffers = function(){ const k = (S.offers || []).filter(o => o.zg), r = r0.apply(this, arguments); if (k.length) S.offers = [...k, ...S.offers.filter(o => !k.some(x => x.n === o.n))]; return r; }; }
 function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); Z.lt = zgNow(); Z.l2 = 0; } }
 
