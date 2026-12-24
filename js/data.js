@@ -38,9 +38,9 @@ const TEV = [
   { k:'storm', at:[13.5, 16], cond:h => h.act === 'hunt',
     fire:h => { adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');
       if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
-  { k:'robbed', at:[18.6, 19.4], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
+  { k:'robbed', at:[16, 16.2], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
     fire:h => { if (power(h) > zD(0) * 3 && chance(.6)) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },
+      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）
   { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}在河邊散步看夕陽`); } },
   { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩
