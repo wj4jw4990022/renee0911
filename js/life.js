@@ -118,7 +118,7 @@ function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['riv
 const DQ_POST = ['zone', 'tired', 'trick', 'lucky', 'rival', 'rain'];   // §A3-4：在據點、營地醒來的早上，只問跟打怪有關的（剪頭髮、小孩發燒那些要在村子裡才問）
 const DQ_GAP = 6 * WK;   // §I2-3：同一題隔半年（24 週）
 function dqAsk(h, slot){
-  if (S.q || offline || h.bedDays > 0 || h.act === 'bed' || S.bqBed || (S.bq && S.bq.bk) /* 89-21：住院前那題還等著問，先不出新的 */) return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
+  if (S.q || offline || cnTourDay() || h.bedDays > 0 || h.act === 'bed' || S.bqBed || (S.bq && S.bq.bk) /* 89-21：住院前那題還等著問，先不出新的 */) return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問（方絢 12/23：原本寫 6，改成一格一週以後只剩 6 週）
   const pool = DQ.filter(q => q[slot] && !(q.id === 'meal' && slot === 'am' && hourOf() >= 9) && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());

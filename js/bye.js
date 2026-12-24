@@ -61,6 +61,9 @@ function byeLetter(id){ S.byeL = S.byeL || []; if (!S.byeL.some(x => x.id === id
 
 // ---------- 現在能不能打斷：沒有別的畫面、沒有問題在等 ----------
 const byeFree = pz => !!S && !offline && !S.agOut && (pz || !S.paused) && !DR && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !sheetT && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #tmenu') && !$('app').classList.contains('chatx') && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);
+// 過世的信要等的（方絢 12/24 選「照順序表改」）：武鬥大會比完、看完結果卡；拍賣會結束；王都的演出、趕路、人生大事演完；剛關掉卡片、剛答完題隔 6 秒。信留在 S.byeL，等到下一個早上 8 點～下午 4 點再來
+const byeFar = L => cbOpen() && cbFar(H()) && !cbMe() && dk() - (L.w = L.w ?? dk()) < 2;   // 他還在王都：等他回村子，最多等兩週（你們一起住王都時不用等）
+const byeHold = () => !!(S.tourShow || S.tourRep /* 離線時比完，結果還沒看 */ || S.tour && S.tour.y === curY() && (S.tour.wait || S.tour.due != null) || S.aucW === dk() || CBS || ROADV || LFE || TS || AB_ON || cnBusy() && hourOf() < 13 || dfEnding(H()) /* §D6-4：守村打完，結果演完再來 */) || popHold() || popBusy() || !!S.byeL[0] && byeFar(S.byeL[0]);
 // 來道別的那位：8:30～20:30 走到事務所門口等你
 const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id];
 function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(typeof cbMe === 'function' && cbMe()) && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
@@ -182,7 +185,7 @@ function byeGraveShow(){ const G = S.graveGo, h = H(), r = S.npcs.find(x => x.id
 setInterval(() => { try { if (!S || offline || !H()) return; VC_Q = BYS ? VC_Q : 0; const hr = hourOf(); byeWeek(); if (S.byeO && byeFree()) return byeAgain();
     { const T = hr >= 9 && hr < 21 && (S.byeT || []).find(T => T.th != null && T.th <= dk()); if (T && byeFree()) byeThx(T); }
     if (S.graveGo) { if (byeFree() && lzAt(H(), 'grave')) return byeGraveShow(); if (hr >= 12) byeGo(); }
-    if (S.byeL && S.byeL.length && !S.graveGo && hr >= 8 && hr < 16 && byeFree() && !sleeping()) byeMail(); } catch (e) { console.error(e); } }, 700);
+    if (S.byeL && S.byeL.length && !S.graveGo && hr >= 8 && hr < 16 && byeFree() && !byeHold() && !sleeping()) byeMail(); } catch (e) { console.error(e); } }, 700);
 
 // v21.99（任務重排 編-4b 甲，開發者 12/15）：託付的事在「委託 › 可接的」怎麼寫、點了去哪
 const BYE_TN = { chen:'誇新來的鐵匠一句', tao:'帶{h}去酒館吃一次飯', guild:'新櫃台排錯時，別罵他', priest:'每年幫{n}點一盞燈', mayor:'慶典幫{n}留一個位子', reporter:'把第一篇報導拿給新記者看' };

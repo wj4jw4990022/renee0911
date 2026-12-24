@@ -60,7 +60,8 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   const q = { key, text, opts, data:data || {}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) };
   if (typeof qSkip === 'function' && qSkip(q)) return;   // 一週一題的額度用完：他自己決定（v20.82、v21.49 照舊）
   if (bqLeft(key) < .8) { bqAuto(q, false); return; }   // v21.51：太晚了，泡泡剛冒出來就要收，不問
-  if (S.bq || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
+  if (cnTourDay() && !/^lz/.test(key)) { bqKeep(q, H()); return; }   // §名-2：比賽那天不冒新的，該問的改天早上再問
+  if (S.bq || cnTourOn() || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
   S.bq = { q, hn:H().name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   if ((key === 'lzJoin' || key === 'lzTalk') && S.lz) S.lz.bid = q.bid;   // 綁住這一段休閒
   if (!Q_FOLLOW.includes(key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 照舊算進一週一題
@@ -111,14 +112,16 @@ function bqHide(sc){ const h = H(); if (S.agOut && !sc /* 演出照演（tufa2.j
 // §I2-7 89-21（方絢 12/23「五件都照表改」）：他受重傷躺上床，頭上的「？」先收進 S.bqBed，不替你選；出院後第一個早上再冒，重新留滿 20 秒
 //   當天才有意義的（早餐、今晚去哪、累不累、比腕力、守夜、撿到錢包……）安靜收掉，不選、不扣錢、不寫紀錄；寫給家裡的信收回去，好了再拿來（letter_home.js）
 const BQ_BEDK = ['kid', 'gateBub'], BQ_BEDD = ['stage', 'sharpen', 'hair', 'home', 'rival', 'fanmail', 'lonely', 'broke', 'doubt', 'thanks', 'bday', 'pickles', 'book'];
-function bqBedIn(b){ const h = H(), k = b.q.key, id = (b.q.data || {}).id;
-  if (!h || h.act !== 'bed' || (b.hn && h.name !== b.hn) || dk() !== b.wk /* 隔週才回來（離線）：照舊他自己決定 */ || k === 'tutHi' || id === 't1eat' /* 這兩題有自己的收法（下面） */) return false;
-  if (k === 'letter') h.ltrDue = { t:b.q.data.t, d:S.day };
-  else if (BQ_BEDK.includes(k) || (k === 'daily' && BQ_BEDD.includes(id))) (S.bqBed = S.bqBed || []).push({ q:b.q, hn:h.name });
+// 先收起來、不替你選（住院、武鬥大會那天共用）
+function bqKeep(q, h){ const k = q.key;
+  if (k === 'letter') h.ltrDue = { t:q.data.t, d:S.day };
+  else if (BQ_BEDK.includes(k) || (k === 'daily' && BQ_BEDD.includes((q.data || {}).id))) (S.bqBed = S.bqBed || []).push({ q, hn:h.name });
   else if (k === 'g5arm') g5().armD = 1;   // 今晚不比了，不會自己跑去比完
   else if (k === 'purse') h.purseWho = null;
-  else if (!b.q.vis) dqUnseen(b.q);   // 還沒冒出來就躺下了：不算問過半年
-  S.bq = null; bqDraw(); save(); renderAll(); return true; }
+  else if (!q.vis) dqUnseen(q); }   // 還沒冒出來就收了：不算問過半年
+function bqBedIn(b){ const h = H(), k = b.q.key, id = (b.q.data || {}).id;
+  if (!h || h.act !== 'bed' || (b.hn && h.name !== b.hn) || dk() !== b.wk /* 隔週才回來（離線）：照舊他自己決定 */ || k === 'tutHi' || id === 't1eat' /* 這兩題有自己的收法（下面） */) return false;
+  bqKeep(b.q, h); S.bq = null; bqDraw(); save(); renderAll(); return true; }
 // 隔了一陣子，還說得通嗎（有對象了就不問「我是不是很差勁」、守門打掉了就不問要不要打）；條件裡有抽籤的多試幾次
 function bqBedOk(q){ try { const h = H(), d = q.data || {}; if (q.key !== 'daily' || d.id === 'stage' || d.id === 'hair' /* 原本只在不接委託的早上問，出院後不挑 */) return true;
   const e = DQ.find(x => x.id === d.id); if (!e) return false; for (let i = 0; i < 40; i++) if (e.c(h)) return true; return false; } catch (e) { return false; } }
@@ -127,7 +130,7 @@ const bqHair3 = q => { if (q && q.key === 'daily' && (q.data || {}).id === 'hair
 function bqBedTick(){ const w = S && S.bqBed && S.bqBed[0], h = S && H(); if (!w || offline || OFFP || !h) return;
   if (h.name !== w.hn || ['dead', 'retired', 'left', 'dying'].includes(h.act)) { S.bqBed = null; return; }   // 換代、過世：丟掉
   if ((typeof tutCur !== 'undefined' && tutCur) || (S.tut && S.tut.line)) return;   // 教學框、教學那句還在：先等
-  const hr = hourOf(); if (h.act === 'bed' || h.bedDays > 0 || hr < 7 || hr >= 11 || S.bq || S.q || S.agOut || popBusy() || uiBusy() || bqHide()) return;
+  const hr = hourOf(); if (h.act === 'bed' || h.bedDays > 0 || hr < 7 || hr >= 11 || S.bq || S.q || S.agOut || cnTourDay() || popBusy() || uiBusy() || bqHide()) return;
   const q = w.q; S.bqBed.shift(); if (!S.bqBed.length) S.bqBed = null;
   if (q.key === 'gateBub') { if (S.gateBubDone) delete S.gateBubDone[q.data.z]; gateBub(h); save(); return; }   // 守門那題重新算過現在的戰力再問；已經排進排程、已經打掉的就不問
   if (!bqBedOk(q)) { if (!q.vis) dqUnseen(q); save(); return; }

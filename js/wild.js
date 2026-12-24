@@ -505,7 +505,7 @@ const postSleep = h => { if (!postIn(h)) return false; const hr = hourOf(); retu
 // v20.37（開發者「跟進到野外房屋，卻沒有進房子，也沒有像在家裡一樣的動畫」）：住據點時走到門口就進屋（畫面上藏起來，小窗格演屋裡）
 const postIn = h => { const z = postZ(h); if (!z || !(h.act === 'post' || (h.act === 'mission' && mPhase(h) === 'camp'))) return false; if (offline) return true; const [x, y] = campPos(z); return Math.hypot(h.x - x - 9, h.y - y - 1) < 4; };
 // v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
-function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; return z >= 3 || h.sta < 30 || h.hp < .45; }
+function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; if (S.tour && S.tour.delayed && !S.agOut) return false;   /* §名-2：大會在等，你回來了：收工回村，不住據點 */ return z >= 3 || h.sta < 30 || h.hp < .45; }
 function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;
   const fee = Math.min(8, h.wallet); h.wallet -= fee; if (typeof outAdd === 'function') outAdd(z, 1);   // 採集工分地區（12/15）：他住那區據點，那區交情加一點
   if (!offline) say(pickS(z >= 3 ? [`今晚住${OUTPOST_N[z]}，明天直接從這裡出發`, `回村太遠了，在${OUTPOST_N[z]}睡一晚`] : [`走不動了……今晚住${OUTPOST_N[z]}`, `腳在抖，先在${OUTPOST_N[z]}睡一晚，明天再回去`])); }

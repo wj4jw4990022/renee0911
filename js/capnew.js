@@ -163,7 +163,7 @@ const cnGigOk = hr => offline || !!(cbOpen() && !S.agOut && !cnJob() && (hr ?? h
 
 // ================= 每一件：時候到了就演 =================
 // 早上要去的（特訓、大劇院的案子、武鬥大會）：那天先不出門打怪、不接別的
-const cnHold = h => { const T = S.tourShow, m = !(h.bedDays > 0) && !h.mission; return !offline && m && ((cnBusy() && hourOf() < 13) || (T && T.cap === 1 && T.day === dk())); };
+const cnHold = h => { const T = S.tourShow, m = !(h.bedDays > 0) && !h.mission; return !offline && m && ((cnBusy() && hourOf() < 13) || (T && T.cap === 1 && T.day === dk()) || (S.tour && S.tour.due === dk() && !S.agOut && hourOf() < 13) /* §名-2：等你回來才開打的那天早上，先不出門 */); };
 { const q0 = runQueue0; runQueue0 = function(){ if (cnHold(H())) { if (!['rest', 'post'].includes(H().act)) setAct('rest'); return true; } return q0.apply(this, arguments); };
   const s0 = startHunt; startHunt = function(){ if (cnHold(H())) { if (H().act !== 'post') setAct('rest'); return; } return s0.apply(this, arguments); };
   const t0 = startTask; startTask = function(it){ if (it && it.cap && !offline && cbOpen() && !S.agOut && !cnJob()) { cnAdd({ k:'gig', o:it, on:dk() }); setAct('rest'); say(pickS(['今天要去大劇院！', '大劇院……我有點緊張'])); return; } return t0.apply(this, arguments); }; }
@@ -202,7 +202,11 @@ function cnAucView(h){ if (cnShut()) return '<div class="pb ns ofc cnwhy f16">�
 // S.tourShow.cap：1＝你們一起去（一場一場演）、2＝你不在，他自己去（照時間算，村子裡看不到他）；at：到王都了；r：下一場；ask：等你回答
 const cnAway = h => { const T = S && S.tourShow; return !offline && h === H() && !!T && !!T.cap && T.day === dk() && (T.cap === 1 ? !!T.at && !cbOpen() : hourOf() >= T.start - 1 && hourOf() < T.start + 7 && !(cbOpen() && cbFar(h))); };
 { const t0 = tourStart; tourStart = function(){ const r = t0.apply(this, arguments), T = S.tourShow; if (T && !offline) { T.cap = S.agOut ? 2 : 1; T.r = 0; const h = H(); if (T.cap === 1 && !cbFar(h) && ['hunt', 'idle', 'home'].includes(h.act)) setAct('rest'); } return r; }; }
-function cnTour(){ const T = S.tourShow, h = H(); if (!T || T.cap !== 1 || T.day !== dk() || offline) return; if (S.agOut) { T.cap = 2; return; } if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
+// 一起去比的那天：頭上掛著的「？」先收掉（信留著改天再拿來），不然兩場之間會一直等它，等到天黑比賽就看不到了
+const cnTourOn = () => { const T = S && S.tourShow; return !offline && !!T && T.cap === 1 && T.day === dk(); };
+const cnTourDay = () => cnTourOn() || !!(!offline && S && S.tour && S.tour.due === dk() && !S.agOut);   // 比賽那天（含等著開打的早上）：不冒新的「？」、不拿信來
+function cnTourBq(){ const b = S.bq; if (!b || b.open) return; S.bq = null; if (/^lz/.test(b.q.key)) bqAuto(b.q, true); else bqKeep(b.q, H()); bqDraw(); save(); }   // 跟住院那套一樣：該問的留到改天早上再問，當天才有意義的安靜收掉，不替你選
+function cnTour(){ const T = S.tourShow, h = H(); if (!T || T.cap !== 1 || T.day !== dk() || offline) return; if (S.agOut) { T.cap = 2; return; } cnTourBq(); if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (!cnFree() || hourOf() < 6.7) return; if (!T.at) { if (cbAt(h)) { T.at = 1; return; } if (heroMapRaw(h) !== 'vil') { if (hourOf() > 14) { T.cap = 2; } return; } cnTrip(h, () => { T.at = 1; cnTourGo(T); }); return; } cnTourGo(T); }
 function cnTourGo(T){ const h = H(), pl = T.pl, r = T.r || 0; if (r >= 3) { cnTourEnd(T); return; } while (pl.done <= r) tourCalc(pl); const mm = pl.my.find(x => x.r === r), lost = !mm;
   const next = () => { T.r = lost ? 3 : r + 1; if (mm) { if (mm.win && r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
