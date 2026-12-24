@@ -302,7 +302,7 @@ function bizTick(){ if (!S || !H()) return;
   if (rankOf() >= 4 && bzS('mer').a >= 30 && (S.po || []).length < 3 && chance(.06)) { const c = bzPO('mer', 0); c.until = S.day + 4; S.po = S.po || []; S.po.push(c); ev('good', '採購單', `商會派人送來採購單：${matName(c.mat)} ×${c.cnt}（${fmt(c.price)} 金）`); }
   if (!S.ugKnow) { if (S.underworld) S.ugKnow = 1;
     else { const t = npc('tao'); if (t && t.alive && t.aff >= 70 && chance(.04)) { S.ugKnow = 1; ev('warn', '門路', `酒館的${t.name}壓低聲音說：「晚上要找人辦事，就敲後面那扇門。」`); }
-      else if ((S.office.intel || 0) >= 1 && chance(.02 + .01 * S.office.intel)) { S.ugKnow = 1; ev('warn', '門路', '情報站打聽到：晚上酒館後面有人在接不乾淨的案子'); }   // v22.10（開發者 12/15「依建議」）：助理去酒館打聽改由情報站，有蓋就有機會，越高越容易
+      else if ((S.office.intel || 0) >= 1 && chance(.02 + .01 * facEf('intel'))) { S.ugKnow = 1; ev('warn', '門路', '情報站打聽到：晚上酒館後面有人在接不乾淨的案子'); }   // v22.10（開發者 12/15「依建議」）：助理去酒館打聽改由情報站，有蓋就有機會，越高越容易
       else if (!offline && h && hx(h, 'H') < .35 && h.wallet < 100 && chance(.03) && !$('mission').classList.contains('on')) bzPop(`${pSay(h, '老闆，我認識一些人……錢很好賺，就是不太乾淨。要我幫你牽線嗎？')}<div class="bzbt"><button class="pb" data-bz="ugk_n">當作沒聽到</button><button class="pb au" data-bz="ugk_y">先知道也好</button></div>`, '門路', '問號'); } } }
 // 案子做完（map.js resolveMission 呼叫）
 function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '').replace(/^[^：]*：/, '');

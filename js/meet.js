@@ -17,7 +17,7 @@ function qWho(q){
   if (!q) return null; const h = H(), k = q.key;
   if (!q.text.startsWith('（')) return { p:h, n:h.name, hero:1 };
   const N = id => { const n = npc(id); return n && n.alive && !n.gone ? { p:n, n:n.name, t:n.title === '村長' ? '村長' : '', id } : null; };
-  if (k === 'donate') return N('mayor');
+  if (k === 'donate' || k === 'vbuild' /* §村 */) return N('mayor');
   if (k === 'vCrime') return N('reporter');
   if (k === 'vAudit') return { p:qSeed('audit'), n:'王國稽查官', s:'audit' };
   if (k === 'uwDebt') return { p:qSeed('debt'), n:'討債的人', s:'debt' };

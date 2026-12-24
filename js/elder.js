@@ -80,9 +80,9 @@ function elvPose(P, X, Y, now){ const y = Y + 3, me = bossP(), o = { expr:'happy
   lfeSp(me, X + 19, y, now, { left:true, expr:'happy' }); }
 function elvPic(e, y, h){ const keep = document.createElement('canvas'); keep.width = cv.width; keep.height = cv.height; keep.getContext('2d').drawImage(cv, 0, 0);
   const c0 = { x:cam.x, y:cam.y, z:cam.z }, a0 = H().alpha, vt = V.vt, pos = new Map(), hits = vilHits.slice(), L0 = LFE, scr = HERO_SCR; let url = null;
-  try { const X = VD.office, z = Math.min(cv.width / 94, cv.height / 53), now = performance.now(); vilPos.forEach((p, id) => { pos.set(id, { ...p }); p.x = 1e6; });
-    H().alpha = 0; LFE = null; ELV_POSE = { e, y, h }; cam.x = X; cam.y = V_WALK - 15; cam.z = 2.18; ctx.save(); ctx.setTransform(z, 0, 0, z, -(X - 47) * z, -(V_WALK - 42) * z); ctx.imageSmoothingEnabled = false;
-    try { drawVillage(now); elvPose(ELV_POSE, X, V_WALK, now); } finally { ctx.restore(); }
+  try { const tr = L0 && L0.k === 'elder' && (L0.B || []).some(b => b.tr), X = tr ? VBG.tree.X : VD.office, W0 = tr ? vbY('tree') : V_WALK, z = Math.min(cv.width / 94, cv.height / 53), now = performance.now(); vilPos.forEach((p, id) => { pos.set(id, { ...p }); p.x = 1e6; });
+    H().alpha = 0; LFE = null; ELV_POSE = { e, y, h }; cam.x = X; cam.y = W0 - 15; cam.z = 2.18; ctx.save(); ctx.setTransform(z, 0, 0, z, -(X - 47) * z, -(W0 - 42) * z); ctx.imageSmoothingEnabled = false;
+    try { drawVillage(now); elvPose(ELV_POSE, X, W0, now); } finally { ctx.restore(); }
     const o = document.createElement('canvas'); o.width = 360; o.height = 203; const g = o.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, 94 * z, 53 * z, 0, 0, 360, 203); url = o.toDataURL('image/jpeg', .82); }
   catch (er) { console.error(er); }
   finally { ELV_POSE = null; LFE = L0; H().alpha = a0; V.vt = vt; Object.assign(cam, c0); HERO_SCR = scr; vilPos.forEach((p, id) => { const q = pos.get(id); if (q) Object.assign(p, q); else vilPos.delete(id); }); vilHits.length = 0; vilHits.push(...hits);
@@ -149,6 +149,7 @@ function elvGo(Q, e, h, here, near){ const k = Q.k === 'vis' && !here ? 'duo' : 
     add('photo', 4200, { shot:1 }); if (k === 'vis') { add('bye', 3600, { w:'e', t:ELV_BYE[n - 1] }); add('leave', 3200); } else add('last', 3800, { w:'e', t:ELV_BYE[n - 1] }); }
   else if (k === 'mail') { add('mail', 3000, { veil:1 }); add('mail', 5200, { w:'g', t:`${e.name}的信：路太遠，今年用寄的。` }); }
   else { add('cup', 3200, { veil:1 }); add('cup', 4600, { w:here ? 'h' : 'm', t:here ? '這杯是他的。' : '這杯是你的。' }); add('cup', 2600); }
+  if (typeof vbElv === 'function') vbElv(L);   // §村-1 有大樹、沒下雨：喝完茶走到樹下講、在樹前合照
   const lp = k === 'cup' && albLoad().filter(p => p.kp && p.g === elvGen(e)).pop(); if (lp) L.im = elvImg(lp.img); if (L.T && L.T.pic) L.im = elvImg(L.T.pic); }
 const elvImg = src => { const i = new Image(); i.src = src; return i; };
 // 結果只寫一次：照片、心情、書櫃上的小東西、紀錄。演完或跳過都走這裡
@@ -174,7 +175,7 @@ setInterval(() => { try { if (S) elvPend(); } catch (e) { console.error(e); } },
 // ---------- 畫：門口（村子座標） ----------
 const elvB = L => L.B[L.b] || L.B[L.B.length - 1], elvEl = L => Math.max(0, L.c - L.bt);
 const elvOutS = s => ['walk', 'hi', 'join', 'pose', 'bye', 'leave'].includes(s);
-function elvOut(L, now, h){ const b = elvB(L), s = b.s, el = elvEl(L), X = L.X, Y = L.Y + 3, e = L.P, y = L.it.y, me = bossP(); if (!elvOutS(s) && s !== 'photo') return;
+function elvOut(L, now, h){ const b = elvB(L), s = b.s, el = elvEl(L), X = L.X, Y = L.Y + 3, e = L.P, y = L.it.y, me = bossP(); if (b.tr && vbElvOut(L, b, el, now)) return; if (!elvOutS(s) && s !== 'photo') return;
   const gf = (x, yb) => { if (ELV_GN[L.it.g]) FD(ELV_F[L.it.g](), x, yb); };
   if (s === 'walk') { const w = lfeW(el, 0, 3200, X - 84, X - 14); elvE(e, y, w.x, Y, now, { moving:w.mv }); gf(Math.round(w.x) + 4, Y + 1); }
   if (s === 'hi' || s === 'join') { const j = s === 'join', w = lfeW(el, 0, 2000, X + 84, X + 30); elvE(e, y, X - 14, Y, now, { expr:'happy' }); gf(X - 10, Y + 1);
@@ -205,13 +206,14 @@ function elvBig(im, y0, w, cap){ const x = Math.round((360 - w) / 2), hh = Math.
 let ELV_SK = null;   // 右上「跳過」的位置（360 寬的畫面座標）
 function elvTop(now){ ELV_SK = null; const L = LFE; if (!L || L.k !== 'elder' || !L.B || offline) return; const b = elvB(L), el = elvEl(L), d = cv.width / 360, { top:t0, bot } = houseBox();
   ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; const say = (x, y) => { if (b.t) drawBubble(b.t, x, y, b.w === 'e' ? L.P : b.w === 'h' ? L.h : b.w === 'm' ? bossP() : null); };
-  const inn = !elvOutS(b.s) && !(b.s === 'photo' && L.it.here && L.it.m === 'vis');
+  const inn = !b.tr && !elvOutS(b.s) && !(b.s === 'photo' && L.it.here && L.it.m === 'vis');
   if (inn) { const k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
     ctx.fillStyle = '#ecdebe'; ctx.fillRect(0, 0, 360, top + 1); ctx.fillStyle = '#bd6c4a'; ctx.fillRect(0, top + 1, 360, SH);
     if (x0 > 0) { ctx.fillStyle = '#ecdebe'; ctx.fillRect(0, 0, 360, top + 44 * k); }
     ctx.save(); ctx.beginPath(); ctx.rect(x0, top, 100 * k, 54 * k); ctx.clip(); ctx.translate(x0, top); ctx.scale(k, k); elvRoom(L, now); ctx.restore();
     if (b.s === 'pic') elvBig(L.im, Math.max(t0 + 14, top - 40), 190); else if (b.s !== 'photo') say(x0 + L.rx[b.w || 'e'] * k, top + 25 * k); }
-  else if (b.t && L.tr) say((L.tr.a * L.sx.e + L.tr.e) / d, (L.tr.d * L.ty + L.tr.f) / d);
+  else if (b.tr && b.s === 'pic') elvBig(L.im, t0 + 34, 190);
+  else if (b.t && L.tr) say((L.tr.a * (L.sx[b.w] || L.sx.e) + L.tr.e) / d, (L.tr.d * L.ty + L.tr.f) / d);
   if (b.s === 'photo') { if (el > 500) elvBig(L.ph, Math.round((t0 + bot) / 2 - 90), 250, `${L.P.name}回來坐坐，第 ${L.it.y} 年`); if (el < 900) { ctx.globalAlpha = 1 - el / 900; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 360, SH); ctx.globalAlpha = 1; } }
   if (b.veil && el < 450) { ctx.globalAlpha = 1 - el / 450; ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, 360, SH); ctx.globalAlpha = 1; }
   { const nx = L.B[L.b + 1]; if (nx && nx.veil && b.ms - el < 350) { ctx.globalAlpha = 1 - (b.ms - el) / 350; ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, 360, SH); ctx.globalAlpha = 1; } }

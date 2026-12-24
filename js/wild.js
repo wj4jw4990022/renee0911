@@ -608,7 +608,7 @@ function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ 
   const vTab = `<button class="pb mzt${MAPZ === 'v' ? ' g' : ''}" data-mz="v">村子</button>`;   // v21.60（開發者 12/13 選甲）：多一頁「村子」
   if (MAPZ === 'v') { openPop(`<div class="mzts">${vTab}${ZONES.map((Z, i) => `<button class="pb mzt${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('')}</div>${vlkPage(h)}`, '小地圖', '往上', 1, 1); $('mBox').classList.remove('gosheet');
     $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = b.dataset.mz === 'v' ? 'v' : +b.dataset.mz; cellCard(mode); });
-    $('mBox').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => vlkGo(VSLOTS[+b.dataset.vl])); $('popX').onclick = () => { MAPZ = null; closeMission(); }; return; }
+    $('mBox').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => vlkGo(vlkAll()[+b.dataset.vl])); $('popX').onclick = () => { MAPZ = null; closeMission(); }; return; }
   if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;
   const z = MAPZ, top = cellOpen(z), here = (h.act === 'hunt' && h.zone === z) || (h.act === 'mission' && h.mission && h.mission.z === z) ? cellOf(z) : -1;
   const tabs = ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('');

@@ -5,7 +5,8 @@
 const VLK_T = [[2, '山坡上', ['grave', 'mayor', 'temple', 'arena']], [1, '民宅區', ['house', 'home']], [0, '大街', ['inn', 'tavern', 'stage', 'office', 'guild', 'smith', 'tailor', 'shop', 'clinic', 'stable', 'station', 'gate']]];
 const VLK_N = { office:'事務所', guild:'公會', station:'驛站' };
 const vlkMid = b => b.x + b.w / 2;
-const vlkSlots = t => VSLOTS.filter(b => b.t === t && VLK_T.find(r => r[0] === t)[2].includes(b.k));
+const vlkAll = () => [...VSLOTS, ...VBLK];   // §村-1～3：揭幕過的大樹、學堂、故事館也能點過去看（VBLK 在 vbuild.js）
+const vlkSlots = t => [...VSLOTS.filter(b => b.t === t && VLK_T.find(r => r[0] === t)[2].includes(b.k)), ...VBLK.filter(b => b.t === t && vbGot(b.vb))];
 const vlkNear = (t, x) => vlkSlots(t).sort((a, b) => Math.abs(vlkMid(a) - x) - Math.abs(vlkMid(b) - x))[0] || null;
 // 他現在在哪一棟（在屋裡時他的位置就在門口，一樣算得出來）；人在野外＝null
 function vlkHere(h){ if (heroMap(h) !== 'vil' || V.x == null || heroHidden(h)) return null; return vlkNear(V.st ? V.st.to : V.t || 0, villagePos(h)[0]); }
@@ -19,10 +20,10 @@ function vlkName(b, h){ if (b.k === 'home') return HOME_B !== 'home' ? '出租�
   if (b.k === 'house') { const n = S.npcs.filter(n => n.alive && n.shop).slice(0, 4)[b.i]; return n ? n.shop.slice(0, 4) : '民宅'; }   // 跟地圖上的門牌同一套
   return VLK_N[b.k] || b.n; }
 function vlkPage(h){ const D = vlkDots(), me = vlkHere(h), hm = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
-  return `<div class="vlt">點一棟，鏡頭就過去・黃點＝那裡有事</div>` + VLK_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${vlkSlots(t).map(b => { const F = BFRONT[fName(b.k, b.i, stageOf(), hm)], on = D.has(b), is = b === me;
-    return `<button class="vlb${is ? ' h' : ''}" data-vl="${VSLOTS.indexOf(b)}">${F ? `<img class="b" src="${F[2]}" alt="">` : ''}<span class="n">${esc(vlkName(b, h))}</span><i class="d" role="img" aria-label="有事"${on ? '' : ' hidden'}></i>${is ? `<span class="f">${pimg(h)}</span>` : ''}</button>`; }).join('')}</div>`).join(''); }
+  return `<div class="vlt">點一棟，鏡頭就過去・黃點＝那裡有事</div>` + VLK_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${vlkSlots(t).map(b => { const F = b.vb ? [0, 0, vbPic(b.vb)] : BFRONT[fName(b.k, b.i, stageOf(), hm)], on = D.has(b), is = b === me;
+    return `<button class="vlb${is ? ' h' : ''}" data-vl="${vlkAll().indexOf(b)}">${F ? `<img class="b" src="${F[2]}" alt="">` : ''}<span class="n">${esc(vlkName(b, h))}</span><i class="d" role="img" aria-label="有事"${on ? '' : ' hidden'}></i>${is ? `<span class="f">${pimg(h)}</span>` : ''}</button>`; }).join('')}</div>`).join(''); }
 // 他在野外時村子沒在更新，打開這頁後才補上「現在誰在哪」，黃點跟著重看
-setInterval(() => { try { if (MAPZ !== 'v' || !$('mission').classList.contains('on')) return; const D = vlkDots(); $('mBox').querySelectorAll('[data-vl]').forEach(b => { b.querySelector('.d').hidden = !D.has(VSLOTS[+b.dataset.vl]); }); } catch (e) {} }, 250);
+setInterval(() => { try { if (MAPZ !== 'v' || !$('mission').classList.contains('on')) return; const D = vlkDots(); $('mBox').querySelectorAll('[data-vl]').forEach(b => { b.querySelector('.d').hidden = !D.has(vlkAll()[+b.dataset.vl]); }); } catch (e) {} }, 250);
 function vlkGo(b){ closeMission(); MAPZ = null; V.pan = null; V.drag = null; if (PIP.shown) { cam.snap = 1; scnFade(); } V.look = { b, hn:H().name, gen:S.gen }; }
 function vlkBack(){ if (V.look) V.look = null; }
 // 鏡頭還要不要停在那裡：換代、他不在了、演到大場面（劇場、大事）時自動回去

@@ -9,11 +9,12 @@ const facLv = k => S.build && S.build.k === k ? S.build.was : S.office[k] || 0;
 const buildDays = to => to <= 1 ? 1 : to === 2 ? 2 : 3;
 const facLock = k => officeMax(k) ? '' : k === 'dorm' ? '第 4 級開放' : '第 5 級開放';   // v21.49（開發者 12/12 選甲）：徒弟的房間第 4、7、11 級各開一級
 // v22.16：設施頁的剖面圖、診所捐錢在 js/office5.js（facView）
+const facTop = k => facSix(k) ? 6 : OFFICE[k].max || 5;   // §H3-6：還沒到條件的，照舊寫最高 5 級
 function facPop(k){ const l = facLv(k), O = OFFICE[k], mx = officeMax(k), c = officeCost(k, l), bd = S.build && S.build.k === k, lk = facLock(k);
-  const nx = l < mx && l < (O.max || 5), busy = S.build && !bd;
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC(FAC_IC[k], 4)}</span><div><b class="f16">${l} 級（${l < (O.max || 5) && mx < (O.max || 5) && mx ? `現在最高 ${mx} 級` : mx ? `最高 ${O.max || mx} 級` : '還沒開放'}）</b>${sqN(Math.max(O.max || 3, mx), l)}</div></div>
-    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 週（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= (O.max || 5) ? '已經最高' : k === 'dorm' ? `事務所再升級才能${l ? '升' : '蓋'}` : facWait())}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
-    ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - dk())} 週</div>` : ''}${nx && !bd && !busy ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${l >= (O.max || 5) ? '已經最高' : !nx && l && !bd ? '還不能升' : busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
+  const nx = l < mx && l < facTop(k), busy = S.build && !bd;
+  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC(FAC_IC[k], 4)}</span><div><b class="f16">${l} 級（${l < facTop(k) && mx < facTop(k) && mx ? `現在最高 ${mx} 級` : mx ? `最高 ${facTop(k)} 級` : '還沒開放'}）</b>${sqN(Math.max(O.max || 3, mx), l)}</div></div>
+    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 週（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= facTop(k) ? '已經最高' : k === 'dorm' ? `事務所再升級才能${l ? '升' : '蓋'}` : facWait())}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
+    ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - dk())} 週</div>` : ''}${nx && !bd && !busy ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${l >= facTop(k) ? '已經最高' : !nx && l && !bd ? '還不能升' : busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
 function facBuild(k){ const l = facLv(k), c = officeCost(k, l); if (S.build || S.gold < c || l >= officeMax(k)) return;
   f5Flush('built', k); S.gold -= c; finAdd('office', -c); S.build = { k, was:l, to:l + 1, until:dk() + buildDays(l + 1) }; S.office[k] = 0;
   ev('good', '施工', `${OFFICE[k].n}開工了（${buildDays(l + 1)} 週），這段時間不能用`); closeMission(); renderAll(); }
