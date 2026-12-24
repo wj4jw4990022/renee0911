@@ -211,16 +211,30 @@ const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'
 const qUsed = () => S.qN && S.qN.d === dk() ? S.qN.n : 0;   // v21.49（開發者 12/12 選甲）：小事額度照週，一週 1 題
 const Q_FOLLOW = ['lzTalk', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
-function qSkip(q){ if (q.pk /* 問過一次、收回來等卡片看完的：額度算過了 */ || !Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
+function qSkip(q){ if (q.mt /* 換月排著的：一定問得到 */ || q.pk /* 問過一次、收回來等卡片看完的：額度算過了 */ || !Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
 // §K0-1-1（方絢 12/24 看過順序表選「照順序表改，一起推上線」）：頒獎、月結卡、年終卡還沒看完，或剛關掉 6 秒內，他的問題先排著（原本會在卡片底下問，看不到）
 let HOLD_AT = -1e9, AW_END = -1e9;
 const awBusy = () => !offline && !!S && typeof AW_ON !== 'undefined' && (AW_ON || S.awM ? (AW_END = performance.now(), true) : performance.now() - AW_END < 6000);
-const popHold0 = () => !offline && !!S && !!(MC_W || S.f9Yr || AW_ON || S.awM || mcOpen()), popHold = () => popHold0() ? (HOLD_AT = performance.now(), true) : !offline && performance.now() - HOLD_AT < 6000;
+const popHold0 = () => !offline && !!S && !!(MC_W || mcAgain() || S.f9Yr || AW_ON || S.awM || mcOpen()), popHold = () => popHold0() ? (HOLD_AT = performance.now(), true) : !offline && performance.now() - HOLD_AT < 6000;
 setInterval(() => { try { popHold(); awBusy(); } catch (e) {} }, 300);
 let MTURN = 0;   // 正在換月那一刻：會演成整頁劇情的問題（退休、家裡來信、醜聞……）先排著，等這個月的卡片和頒獎排好再問，不會搶先開起來
+// §J5-序（方絢 12/24 看過順序表選「照順序表改」）：換月一律先跳月結卡。MTURN 是 2＝這次換月會跳月結卡或年終卡：這一刻冒出來的問題照樣佔著「正在問」的位子（別的事才不會多擲），
+//   只是先不畫出來；換完月收回隊伍（mtEnd），卡片看完隔 6 秒再一個一個問。順序：急報、武鬥大會、拍賣會、其他
+const mtCard = () => { if ((S.day + 1) % 12 === 0) return true; const a = S.mSnap; return !S.mcQuiet && !!a && a.d === S.day && (a.gen == null || a.gen === S.gen); };   // 條件跟 monthcard.js monthTurn 一樣；過年那次是年終卡
+const MT_ORD = { kidnap:0, tStrat:1 }, mtRank = q => q.mt && MT_ORD[q.key] != null ? MT_ORD[q.key] : 2;
+function mtEnd(){ const m = MTURN; MTURN = 0; if (m !== 2) return; const h = H(), gone = !h || ['dead', 'retired', 'left', 'dying'].includes(h.act); S.qq = S.qq || [];
+  if (S.q && S.q.mt) { const q = S.q; S.q = null; q.pk = 1; S.qq.unshift(q); } if (gone) S.qq = S.qq.filter(q => !q.mt);   // 他過世、離開了：這一刻冒出來的都不問了
+  S.qq = S.qq.map((q, i) => [q, i]).sort((a, b) => mtRank(a[0]) - mtRank(b[0]) || a[1] - b[1]).map(x => x[0]); renderReplies(); }
+// 報名單、拍賣會排在他的其他問題前面：還沒輪到它們之前，其他問題先等（只等這一週；他不在村裡、你出門時報名單先讓開）
+const mtHold = () => { try { if (offline || !S) return false; if (AB_ON || S.auc && $('mission').classList.contains('on')) return true; if (S.aucW === dk()) return true; const A = S.ab; return !!(A && A.tour && A.wk === dk() && abHere(H()) && !S.agOut && abTourOk()); } catch (e) { return false; } };
+const MT_GO = ['kidnap', 'tStrat', 'tAdv', 'retLast'];
+// 卡片剛關掉、下一題還沒問的那幾秒：時鐘停住，他不會自己先出門（最多停 15 秒，等不到就照走）
+const mtStop = () => mcAgain() && performance.now() < 20000 /* 重新整理後等著補跳月結卡 */ || !offline && !!S && (mtHold() || (S.qq || []).some(q => q.mt && !qAway(q) && !(H().act === 'bed' && Q_OUT.includes(q.key)))) && !popHold0() && performance.now() - HOLD_AT < 15000;
+// 排隊時離開好幾個月：過去的事他自己決定，不等你回來才問
+function mtOld(){ (S.qq || []).filter(q => q.mt && S.day + 1 > q.until && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(q.key))).forEach(q => { if (S.q) return; S.qq = S.qq.filter(x => x !== q); S.q = q; answer(-1); }); }
 const HOLD_NO = ['tAdv', 't1Ask', 'retLast'];   // 遊戲停著等你回的、答應退休後馬上接著問的：不等
 function qPark(ks){ const q = S.q; if (!q || q.bub || offline || typeof DR !== 'undefined' && DR || HOLD_NO.includes(q.key) || ks && !ks.includes(q.key)) return; q.pk = 1; (S.qq = S.qq || []).unshift(q); S.q = null; renderReplies(); }   // 同一刻已經問出口的：收回去排第一個，卡片看完再問
 // §J5-1：他說想退休、還沒做完最後一件事的時候，留在村子等你回答，不接委託、不出門
@@ -228,10 +242,11 @@ const retWait = () => !offline && [S.q, ...(S.qq || [])].some(q => q && (q.key =
 const scFirst = () => (S.qq || []).some(q => q.key === 'scandal') || (S.f9P || []).some(x => x.k === 'f9news');   // 醜聞還沒問完（報紙還沒跳出來也算）：退休那題排它後面
 function qNext(){ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key === 'tAdv')) return false; if (S.q || (typeof hidPageOn === 'function' && hidPageOn()) /* §I7-13：整頁還在演結尾 */ || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
+  const mh = mtHold();   // 報名單、拍賣會先
   const cd = !offline && $('mission').classList.contains('on');   // 小卡還開著：排在前面的小問題也等，只放大事
-  for (;;) { const ix = S.qq.findIndex(q => !(cd && !HOLD_NO.includes(q.key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && (!(fstPend() || hd) || q.key === 'tAdv') && !(q.key === 'retire' && scFirst()) && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
+  for (;;) { const ix = S.qq.findIndex(q => !(mh && !MT_GO.includes(q.key)) && !(cd && !HOLD_NO.includes(q.key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && (!(fstPend() || hd) || q.key === 'tAdv') && !(q.key === 'retire' && scFirst()) && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
-    n.until = S.day + 2; S.q = n; if (n.pk) delete n.pk; else qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
+    n.until = S.day + 2; S.q = n; delete n.mt; if (n.pk) delete n.pk; else qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && (!$('mission').classList.contains('on') || S.qq.some(q => HOLD_NO.includes(q.key) || typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 // §K0-1-1 v23.07（Duet v23.06 第 1、2 局：新功能卡、他的問題蓋在開著的選單、待辦、紀錄上）：你開著選單／任何一頁、待辦、紀錄、點他跳出的按鈕時算「在看東西」，新功能卡和他的問題先排著，關掉隔 6 秒才出來
@@ -242,6 +257,7 @@ let USER_AT = -1e9; ['click', 'keydown'].forEach(t => document.addEventListener(
 function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
+  if (MTURN === 2 && !HOLD_NO.includes(key)) q.mt = 1;
   if (typeof gwHold === 'function' && gwHold()) { S.qq.push(q); return; }   // §F3-守：打贏守門的慶祝還在演，先排著（gwin.js）
   if (!offline && !HOLD_NO.includes(key) && (MTURN && typeof TALK_OF !== 'undefined' && TALK_OF[key] || popHold0() || popHold() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }
   const cardQ = !offline && !HOLD_NO.includes(key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && $('mission').classList.contains('on') && performance.now() - USER_AT > 400;   // 小卡開著：平常的問題先排著，關掉再問，不壓在卡片底下
@@ -374,7 +390,7 @@ const CRIS_MO = 3, CRIS_GAP = 8;
 let CRIS_T = 0;   // 畫面空下來多久了（毫秒）
 const crisOwe = () => !!S.pay && S.pay.g === S.gen && S.pay.owe > 0 && S.gold < S.pay.owe;   // 還欠他薪酬、而且錢不夠補（他養傷時沒發薪，錢夠就不算）
 const crisTut = () => S.wk < 1 && S.day <= S.crisDue && !!(tutCur || S.tut && S.tut.on && (S.tut.line || S.tut.fk));   // 教學在帶路就先讓它講；過了第一週還放著不理就不再等。教學關掉時帶路的記號會留著，所以要連有沒有開一起看
-function crisFree(){ const h = H(); return !!h && !offline && !OFFP && !S.needPick && !S.q && !MC_W && !S.f9Yr && !['dead', 'retired', 'left', 'dying'].includes(h.act) && !LFE && !DR && !S.awM && !AW_ON && !CBS && !ROADV && !TS && !(typeof gwHold === 'function' && gwHold()) && !RAID && !TA && !hmOn() && !S.tourShow && !crisTut() && !fstPend() && !uiBusy() && !popBusy() && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv'); }
+function crisFree(){ const h = H(); return !!h && !offline && !OFFP && !S.needPick && !S.q && !MC_W && !mcAgain() && !mtHold() && !S.f9Yr && !['dead', 'retired', 'left', 'dying'].includes(h.act) && !LFE && !DR && !S.awM && !AW_ON && !CBS && !ROADV && !TS && !(typeof gwHold === 'function' && gwHold()) && !RAID && !TA && !hmOn() && !S.tourShow && !crisTut() && !fstPend() && !uiBusy() && !popBusy() && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv'); }
 function crisTick(){ if (!S || !S.crisDue) { CRIS_T = 0; return; } if (!offline && !OFFP && S.gold >= 0 && !crisOwe()) { S.crisDue = 0; return; }   /* 等的時候錢已經補上：不問了 */ if (performance.now() < 8000 /* 剛打開先等離線補算 */ || !crisFree()) { CRIS_T = 0; return; } CRIS_T += 500; if (CRIS_T < 1500) return;
   CRIS_T = 0; S.crisAt = S.crisDue - 1; S.crisDue = 0; S.debtDays = 0;
   ask('crisis', '（事務所周轉不靈，錢不夠用好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); popMark(); renderAll(); save(); }
@@ -1779,7 +1795,7 @@ function dayEnd(){
   h.carefulNext = 0; h.ownToday = 0; h.earnToday = 0; h.cutToday = 0;
   S.coach = S.coachUntil > S.day + 1;
   // 問題過期
-  if (ME && S.q && S.day + 1 > S.q.until && offline && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(S.q.key))) answer(-1);   // v17.58：開著遊戲時改成限時 15 秒（map.js qTick），只有離線補跑時才照天數過期
+  if (ME && S.q && S.day + 1 > S.q.until && offline && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(S.q.key))) answer(-1); if (ME && offline) mtOld();   // v17.58：開著遊戲時改成限時 15 秒（map.js qTick），只有離線補跑時才照天數過期
 }
 // ================= v8：配角的人生 =================　§A4 §A1-3
 // 有職位的人過世或退休後，會有人接手（同一個 id，功能不中斷）
@@ -1903,7 +1919,7 @@ function seasonTick(){
   if (mo === 7 && tourYear(curY()) && h.lv >= 3 && !offline) {
     const fee = tourFee(), bet = Math.max(100, Math.min(1000, Math.round(S.gold * .2 / 100) * 100));
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
-    if (typeof tourRegPop === 'function') tourAsk(); else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
+    if (MTURN === 2 && typeof abLive === 'function') abLive(); /* 月結卡看完再演報名單（askback.js） */ else if (typeof tourRegPop === 'function') tourAsk(); else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {

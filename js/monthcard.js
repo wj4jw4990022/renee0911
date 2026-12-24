@@ -83,7 +83,13 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
   const show = () => { MC_W = 0; try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
-  MC_Q = MC_W = 1; qPark(['retire']); if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+  MC_Q = MC_W = 1; S.mcW = S.day; qPark(['retire']); if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+// §J5-序（方絢 12/24）：月結卡還沒看完就關掉、重新整理：同一個月回來補跳一次，排著的問題等它看完。S.mcW＝還沒看完的是哪個月跳的
+const mcAgain = () => !!S && !offline && S.mcW != null && !MC_Q && S.mcW === S.day && !S.mcQuiet && !!S.mcData && S.day !== 1 /* 新手第一張 tut1.js 自己補 */;
+{ let on = 0, wait = 0; setInterval(() => { try { if (!S || offline || OFFP || S.mcW == null) return;
+  if (mcOpen()) { on = 1; return; } if (on) { on = 0; S.mcW = null; save(); return; }
+  if (S.mcW !== S.day || S.mcQuiet) { S.mcW = null; return; } if (wait || !mcAgain() || performance.now() < 8000 /* 剛打開先等離線補算、招呼 */) return;
+  wait = 1; popCalm(() => { wait = 0; if (!mcAgain()) return; MC_Q = 1; monthCardAgain(); }); } catch (e) {} }, 400); }
 function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・第 ' + ym(d.m), '金幣', 0, 1); }
 
 // ---------- 年終（每年第 12 個月第 4 週結束）----------
@@ -132,7 +138,7 @@ function careerHTML(h){ if (h.act !== 'retired') return ''; const c = careerSum(
   return `<div class="esec"><span>生涯總結</span><span class="num s mu"><b>當了 ${c.yrs} 年勇者</b></span></div>
     <div class="pb erows">${[['危險', c.boss], ['金幣', `存了 ${fmt(c.money)} 金`], ['寶物', '帶過的：' + c.tre], ['心願', c.stay], c.last ? ['生平', c.last] : null].filter(Boolean).map(([ic, t]) => `<div>${IC(ic, 2)}<span class="f14">${esc(t)}</span></div>`).join('')}</div>`; }
 // 12/16 試跑第一階段（開發者選甲「卡片關掉才浮出來」）：月結卡、年終卡開著時，「信任 +1」「放棄，沒報酬」這類浮字會蓋住卡片上的數字 → 先排著，卡片關掉再一個一個浮出來
-const mcOpen = () => !!document.querySelector('#mission.on #mBox :is(.mcP, .mcS, .mcT, .yeSnow)');
+const mcOpen = () => !!document.querySelector('#mission.on #mBox :is(.mcMe, .mcG, .mcP, .mcS, .mcT, .yeSnow)');
 { const t0 = toast, Q = []; let tm = null;
   const flush = () => { if (mcOpen()) return; clearInterval(tm); tm = null; Q.splice(0).forEach((x, i) => setTimeout(() => t0(x), i * 1700)); };
   toast = function(t){ if (!mcOpen()) return t0(t); if (!Q.includes(t)) Q.push(t); if (!tm) tm = setInterval(flush, 400); }; }

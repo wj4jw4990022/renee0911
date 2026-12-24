@@ -41,7 +41,10 @@ function auctionTick(h){
   if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; const pre = typeof cnAucLots === 'function' ? cnAucLots(h) : null; S.aucY = curY();
   const lots = pre || aucLots(h);
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
-  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
+  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (MTURN === 2) S.aucW = dk(); else aucShow(); }
+// §J5-序：換月那一刻的拍賣會等月結卡看完；大會年等「該怎麼打」答完、比完。S.aucW＝哪一週開的；這一週都沒空開（關掉遊戲）就算了
+setInterval(() => { try { if (!S || !S.aucW || offline || OFFP) return; if (S.aucW !== dk() || !S.auc) { S.aucW = 0; S.auc = null; return; }
+  if (S.q || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || S.tourShow || S.tour && S.tour.wait || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 let AUC_W = 0;   // 槌子還沒敲完：先不響付錢的聲音（sfx.js sfxGold）
 let AUC_GAP = -9999;   // 剛換下一頁的那一下（ui.js popWhenFree 不插進來）

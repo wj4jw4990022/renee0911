@@ -305,6 +305,7 @@ function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); 
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
 const qIntro = q => !!q && QI.q === q && performance.now() - QI.t < QI_MS;
 function renderReplies(){
+  if (MTURN === 2 && S.q && S.q.mt) return;   // §J5-序：換月那一刻先不畫，月結卡看完再問
   const r = $('replies'), bx = $('qbox'), h = H();
   r.className = ''; r.innerHTML = '';   // v20.85（開發者 12/8「現在的對話選項太佔畫面」選甲）：選項不再從訊息列上面浮起，改放進說話框
   if (S.q) {
@@ -827,6 +828,7 @@ function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.i
   g.drawImage(kenCrop(h, e), KEN_OX, KEN_OY + 1, 16, 16, 2, 30, 48, 48);
   const nm = e !== 'normal' && EMO_OF[e]; if (nm) { const s = emoStrip(nm); if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, 90 - s.e.w * 2, 0, s.e.w * 2, s.e.h * 2); } } }
 function evPage(){
+  if (MTURN === 2 && S.q && S.q.mt) return;   // §J5-序
   if (BYS || $('evp').classList.contains('bylt')) return;   // v21.56：道別、信、墓園演到一半，先等
   { const q0 = S.q; if (q0 && evShown !== q0 && typeof bigAsk === 'function' && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on') && bigAsk(q0)) { evShown = q0; return; } }   // v19.15：對得到大事台詞的問答，改成劇場演
   if (S.q && S.q.key === 'hid' && evShown !== S.q) { if (!offline && typeof hidPage === 'function') hidPage(S.q); return; }   // §I7-13：隱藏事件開自己的整頁（hidplay.js）；現在開不了（剛開遊戲、有小卡）的它會再試
