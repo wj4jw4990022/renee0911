@@ -68,9 +68,10 @@ function showTip(el){
   const [n, nm, d] = el.dataset.tip.split('|'), bx = $('tipbox'), app = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
   bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${esc(d)}</div>` : ''}<i class="tar"></i>`;
   bx.classList.toggle('wd', el.dataset.tipup === '2'); bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
-  const x = clamp(cx - w / 2, 8, app.width - w - 8), below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
+  const x = clamp(cx - w / 2, 8, app.width - w - 8); let below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去
-  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .ckng'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) bx.style.top = b / UIZ + 'px'; } }   /* 89-25：不蓋住「談成了」那行 */
+  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .dpl'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) { if (b + h + 4 < r.top - app.top) bx.style.top = b / UIZ + 'px'; else { below = true; bx.style.top = (r.bottom - app.top + 10) / UIZ + 'px'; } } } }   // 中間放不下：改放到這一格下面，不蓋住自己
+   /* 89-25：不蓋住「談成了」那行 */
   bx.classList.toggle('up', !below); bx.querySelector('.tar').style.left = clamp(cx - x, 12, w - 12) / UIZ + 'px';
 }
 document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看說明；點別的地方＝關掉
@@ -959,7 +960,7 @@ const FEAT = [
   { id:15, m:99, k:['shop'],  c:() => !(typeof t1On === 'function' && t1On()), t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['藥水、素材不夠時，可以在「商店」買。', '選單裡多了「商店」，想看再點。'] },
   { id:16, m:99, k:['care'],  c:() => !(typeof t1On === 'function' && t1On()), t:'照顧', d:'他累了、受傷了，在這裡照顧他', p:'我累了、受傷了，可以在這裡照顧我。', pg:['他累了、受傷了，可以在「照顧」幫他。', '選單裡多了「照顧」，想看再點。'] },
   { id:17, m:99, k:['me'],    c:() => !(typeof t1On === 'function' && t1On()), t:'經紀人', d:'你自己的資料', p:'這是你自己的資料，說話的口氣也在這裡改。', pg:['這是你自己的資料。', '說話的口氣，也在這裡改。', '你也能去上課，變得更會談案子。', '選單裡多了「經紀人」，想看再點。'] } ];
-FEAT.push({ id:19, m:99, k:['comp'], ic:'盾牌', c:() => !(typeof t1On === 'function' && t1On()), t:'出發前多兩樣', d:'建議戰力、帶誰一起去', p:'', pg:['接委託的「出發前」，多了「建議戰力」。', '跟他現在的戰力比一比，就知道打不打得贏。', '打不贏的，下一頁可以花錢找人一起去。'] });   // v22.70（12/19 選「教學期間收成一頁」）：出發前的建議戰力、帶誰一起去，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:19, m:99, k:['comp'], ic:'盾牌', c:() => !(typeof t1On === 'function' && t1On()), t:'出發前多兩樣', d:'建議戰力、帶誰一起去', p:'', pg:['接委託的「出發前」，多了「建議戰力」。', '跟他現在的戰力比一比，就知道打不打得贏。', '打不贏的，按「找人一起去」，可以花錢請人幫忙。'] });   // v22.70（12/19 選「教學期間收成一頁」）：出發前的建議戰力、帶誰一起去，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:20, m:99, k:['smx', 'mreq'], ic:'素材堆', c:() => !(typeof t1On === 'function' && t1On()) && featOn('craft'), t:'素材還能怎麼用', d:'加工、加好料、交給公會', p:'', pg:['「加工」可以把素材做成更好的材料。', '打造時打開「加好料」，比較容易做出好東西。', '公會也收素材，在「委託」頁最下面按「交出」就有錢拿。'] });   // §K0（方絢 12/22）：原本兩張（鐵匠還能做更多、交出素材）合成一張；「強化」拆出去第 7 個月才開（FEAT id 24）；捐錢不另外講，那一列有問號
 //   v22.70（12/19 選「教學期間只留要做的那件」）：打造頁的加工、捐錢、加好料，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:21, m:99, k:['tlk'], ic:'聊天心', c:() => !(typeof t1On === 'function' && t1On()), t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
@@ -1115,7 +1116,7 @@ function fixH(){ const sh = $('sheet'), mx = parseFloat(sh.style.maxHeight), mn 
 // 高度「只長不縮」（換分頁時不跳）只在同一顆選單按鈕、同一層裡算：從點進去的那張「‹ 回上一步」回到小卡清單時，面板縮回清單的高度
 const shTK = () => (mbK || sheetT) + '|' + (typeof CK !== 'undefined' && typeof ckKey === 'function' && CK.step[ckKey()] ? CK.step[ckKey()] : '');
 let archArm = false;
-function closeSheet(){ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
@@ -1213,8 +1214,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
       return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>' + liveBar;
     if (gone.length) html += `<div class="f14 mu" style="margin:4px 2px 8px">已經不在：${gone.map(n => `${esc(n.name)}（${relWord(n)}）`).join('、')}</div>`;
   }
-  if (typeof mIn !== 'undefined' && mIn && !(sheetT === 'quest' && SS('q') && (S.offers.includes(mIn) || S.agTasks.includes(mIn)))) mIn = null;   // v20.30：離開可接的、或委託被搶走了，就回列表
-  if (sheetT === 'quest' && SS('q')) html += typeof mIn !== 'undefined' && mIn ? `<div id="mIn" class="mIn"></div>` : questListView(h);   // v20.30：出發前直接在這頁打開   // v19.8（K4-2a）
+  if (sheetT === 'quest' && SS('q')) html += questListView(h);   // v19.8（K4-2a）
   if (sheetT === 'quest' && SS('biz')) html += bizView(h);   // v19.9（K4-2c 甲）
   if (sheetT === 'quest' && SS('book')) html += clueView();
   if (sheetT === 'quest' && SS('hid')) html += hidView();   // v21.02：傳聞自己一頁
@@ -1388,7 +1388,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.36</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.37</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1435,7 +1435,6 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-crc]').forEach(b => b.onclick = () => careCard(b.dataset.crc)); B.querySelectorAll('[data-prc]').forEach(b => b.onclick = () => procCard(b.dataset.prc));   // v22.33：照顧、加工的一行小卡，點了跳第二張
   if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }
   if (typeof tabs8Bind === 'function') tabs8Bind(B);
-  if (typeof mIn !== 'undefined' && mIn && $('mIn')) openMission(mIn, true);   // v20.30   // v19.9
   if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });
