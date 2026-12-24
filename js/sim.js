@@ -1365,7 +1365,7 @@ function runQueue0(hr){
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
     if (r === 'go' && riskAsk(h, it)) continue;   // v22.60：危險的案子先擱著等他來找你談，先看下一件
     if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
-    if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}睡過頭，沒去「${it.n}」`); return true; }
+    if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}${hr >= 12 ? '說累了' : '睡過頭'}，沒去「${it.n}」`); return true; }
     if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
       setAct('rest'); it.offNego = (it.offNego || 0) + 1;
       if (it.offNego >= 3) { S.queue.shift(); if (it.kind === 'ag' && S.day <= it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); ev('warn', '排程', `你不在的時候，${h.name}一直不想做「${it.n}」，把它退回去了`); }
@@ -1644,7 +1644,8 @@ function dayEnd(){
   const was = h.act, ME = monEnd();   // v21.28：ME＝這一輪是這個月的最後一週。體力、壓力、心情、倦怠每週算；房租、開銷、薪水、每月事件、年紀只在月底算
   // 體力、壓力、心情
   // v17.94：體力改成照時數每小時加減（map.js `staRate`），這裡只算壓力、心情
-  if (was === 'hunt' || was === 'home') { const r = h.zone >= 0 ? ratio(h, zD(h.zone)) : 1.2; adj('stress', 3 + Math.max(0, 1 - r) * 25); adj('mood', h.huntKills > 6 ? 4 : h.huntKills < 2 ? -6 : 0); }
+  const eH = h.earlyD === dk();   /* §夜-3a：做完委託順便多打的，照做委託的那天算，不當成打了一整天怪 */
+  if (!eH && (was === 'hunt' || was === 'home')) { const r = h.zone >= 0 ? ratio(h, zD(h.zone)) : 1.2; adj('stress', 3 + Math.max(0, 1 - r) * 25); adj('mood', h.huntKills > 6 ? 4 : h.huntKills < 2 ? -6 : 0); }
   const fw = !!h.wkFaint && (was === 'rest' || was === 'bed');   // v21.63：這週是累倒才躺下的，不是休假——照有工作的一週算（倦怠 +8、疲勞 +1、壓力不減）
   if (!fw && (was === 'rest' || was === 'bed' || was === 'slack' || was === 'strike')) { adj('stress', -12); if (was === 'rest' && h.whyMw !== dk()) whyAdd('rest', 12);   /* 這週出過委託、回來才躺的不算休假 */ }
   if (was === 'train') { gainExp(expNeed(h.lv) * .45 * WK_Y * 2); adj('stress', 4); }   // v21.28：訓練一週的經驗（暫定原本一個月的一半）
@@ -1652,7 +1653,7 @@ function dayEnd(){
   // 倦怠：v21.30（開發者 12/11「過勞依照體力值決定」、依推薦）看這一週體力最低掉到多少，不再看連續工作幾週。數字暫定：
   // 有工作的週：最低還有 75 以上 −3（排得剛好）、55～75 不動、55 以下 +4、這週累倒過 +8；壓力很高再 +3；這週硬撐過（pushMark）再 +6。休假那週 −9，其他沒工作的週 −5（照舊）
   // v21.34：線從 50／25 收緊到 75／55（兩批快跑數據：硬排時約 8% 的週最低點在 55 以下，放著不管約 1%）
-  const working = fw || ['hunt', 'home', 'mission', 'train', 'side'].includes(was);
+  const working = fw || !(eH && ['hunt', 'home'].includes(was)) && ['hunt', 'home', 'mission', 'train', 'side'].includes(was);
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）

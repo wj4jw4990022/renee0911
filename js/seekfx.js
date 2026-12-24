@@ -122,7 +122,7 @@ function skWork(s, h, o, now, dt, run){ const K = skOf(o), d = run && G_MUL > 0 
   if (s.found > s.fd0) { const i = s.fd0++, p = P[i]; if (Math.abs(h.x - p.x) < 24 && Math.abs(h.y - (s.sy + 4)) < 12) s.rv = { i, t:0, hit:1, end:0, dur:SK_DUR.gather, sd:h.x < p.x ? -1 : 1 }; return; }
   const p = P.find(q => !q.d); if (!p || Math.abs(h.x - skX(s, h, o, p)) > 4 || Math.abs(h.y - (s.sy + 4)) > 12) return; const b = s.rumT || 0; s.rumT = (b + d) % 60; s.rum = 1; skDig(K, p, h, now, b, s.rumT, y); }
 function skGot(s, h, o, K, p){ const L = o.lv; if (p) p.d = 1; s.found = L.sp.filter(q => q.d).length; L.got = 1;
-  if (K.g === 'gather') skSay(['採夠了，回去吧', '這些應該夠了']);
+  if (K.g === 'gather') skSay(['採夠了！', '這些應該夠了']);
   if (K.g === 'pet' && L.w) { wqPet(s, h, o); say(pickS(['走吧，帶你回家', '乖，跟我回村子'])); return; }   // §演-7：牽到大門才算完成，路上擋路的怪照打
   if (K.g === 'pet') s.mobs.forEach((m, i) => { if (!m.kt && !m.fl) { m.fl = performance.now() + i * 60; m.fd = m.x >= h.x ? 1 : -1; } });   // 牽著牛走回去的路上不打怪：還站著的怪跑開淡掉
   lvEnd(o, true); }
