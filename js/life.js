@@ -98,10 +98,6 @@ const DQ = [
     r:[h => { h.lzWant = { day:dk(), k:'read' }; h.kidPlay = dk(); adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
   { id:'groom', pm:1, c:h => typeof horseOk === 'function' && horseOk(h), t:h => `${h.horse.name}今天好像有點累，我想幫牠刷刷毛`, o:['去吧', '早點睡'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); h.lzWant = { day:dk(), k:'horse' }; }, h => { h.lzWant = { day:dk(), k:'sleep' }; }] },   // v18.33：答應就去馬廄照顧馬
-  { id:'dice', pm:1, c:h => !youth(h) && (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || hx(h, 'C') < .3), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
-    r:[h => { const w = chance(.45) ? 30 : -30; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:dk(), k:'drink' }; },
-       h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
-       h => { const w = chance(.45) ? 60 : -60; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:dk(), k:'drink' }; say(w > 0 ? '贏了！今天手氣真好' : '……輸光了，下次不玩了'); }] },
   { id:'stars', pm:1, c:h => clearSky() && hx(h, 'O') > .45 && chance(.3), t:() => '今晚天氣好，等天黑想去看星星', o:['去吧', '明天還要早起'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'stars' }; adj('mood', 4); adj('stress', -4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
   { id:'autograph', pm:1, c:() => S.fame >= 200 && chance(.4), t:() => '回村的路上被粉絲認出來了，一直要我簽名……', o:['簽吧', '趕快走'], def:h => hx(h, 'X') > .5 ? 0 : 1,
@@ -124,7 +120,7 @@ function dqAsk(h, slot){
   const pool = DQ.filter(q => q[slot] && !(q.id === 'meal' && slot === 'am' && hourOf() >= 9) && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)], prev = S.dqLast[q.id]; S.dqLast[q.id] = dk();
-  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev, v:2, wk:dk() }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
+  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev, v:3, wk:dk() }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
 }
 // §I2-3 v23.06 第二輪第 3 條：早餐那題沒回＝當作沒這回事；沒問成（太晚、有別的泡泡、這週額度用完）不算問過，隔天傍晚可以再問
 const mealQ = q => !!(q && q.key === 'daily' && (q.data || {}).id === 'meal');
@@ -137,10 +133,11 @@ QH.daily = function(i, d){
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   if (i >= 0 && !d.v) i = ({ pub:[0, 0, 2], pubY:[0, 0, 2], rain:[0, 2, 0], trick:[0, 1, 0] }[d.id] || [])[i] ?? i;   // 舊存檔還掛著的舊題目：選項換過，照舊按鈕上的意思算
+  if (i >= 0 && d.id === 'diceY' && !(d.v >= 3)) i = [0, 2, 0][i] ?? i;   // 舊存檔還掛著的套圈圈：第二個按鈕那時候是「不准玩」
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
-  if (i >= 0 && i < 2 && (d.id === 'pub' || d.id === 'pubY') && !dqCanGo(h)) { say(S.lz && S.lz.day === dk() && S.lz.k === 'sleep' ? '……我好像太累了，今晚先睡，下次再去' : '啊，我今晚已經有別的事了，下次再去'); return; }   // 檢查員 12/23：泡泡掛著時今晚已經定了，不能答應了卻沒去
-  const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || pub && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
-  if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
+  if (i >= 0 && i < 2 && (d.id === 'pub' || d.id === 'pubY' || d.id === 'diceY') && !dqCanGo(h)) { say(S.lz && S.lz.day === dk() && S.lz.k === 'sleep' ? '……我好像太累了，今晚先睡，下次再去' : '啊，我今晚已經有別的事了，下次再去'); return; }   // 檢查員 12/23：泡泡掛著時今晚已經定了，不能答應了卻沒去
+  const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || (pub || d.id === 'diceY') && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
+  if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair' || d.id === 'diceY'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
   if (typeof dqReact === 'function') dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };
@@ -288,8 +285,8 @@ const LZ_TALK = {
     r:[h => { adj('trust', 3); adj('mood', 3); say('……謝謝你'); }, h => { adj('mood', 1); }, h => { adj('mood', -4); adj('trust', -1); say('……喔'); }] },
   stars:{ t:'欸，你當初為什麼想開事務所？', o:['想讓勇者過好日子', '為了賺錢啊', '因為遇到你'],
     r:[h => { adj('trust', 4); adj('mood', 2); say('……原來是這樣'); }, h => { if (hx(h, 'H') < .3) { adj('mood', 2); say('哈哈，我也是'); } else { adj('mood', -3); say('……喔，這樣啊'); } }, h => { adj('mood', 5); adj('trust', 2); say('突、突然講這個幹嘛啦'); }] },
-  arm:{ t:'你在旁邊幫我加油的話，我一定贏！', o:['加油！你最強！', '輸了也沒關係', '我賭你贏 20 金'],
-    r:[(h, z) => { z.cheer = 1; say('好！看我的！'); }, (h, z) => { adj('stress', -2); say('嗯，放輕鬆打'); }, (h, z) => { z.cheer = 1; if (S.gold >= 20) z.bet = 20; say('你都賭了，我不能輸！'); }] },
+  arm:{ t:'你在旁邊幫我加油的話，我一定贏！', o:['加油！你最強！', '輸了也沒關係', '贏了我請宵夜'],
+    r:[(h, z) => { z.cheer = 1; say('好！看我的！'); }, (h, z) => { adj('stress', -2); say('嗯，放輕鬆打'); }, (h, z) => { z.cheer = 1; z.snack = 1; say('有宵夜？那我不能輸！'); }] },
   horse:{ t:h => `${(h.horse || {}).name || '牠'}的毛好亂，一起幫牠刷吧？`, o:['好，我刷這邊', '你刷就好，我看著'],
     r:[h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 5); adj('mood', 3); say('兩個人刷快多了！'); }, h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 1); }] },
   pray:{ t:'你都祈禱什麼？', o:['祈禱你平安回來', '生意興隆', '不告訴你'],

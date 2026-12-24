@@ -3570,7 +3570,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox #mGo.smb { gap:8px; font-size:18px; } #mBox #mGo.smb img { height:24px; width:auto; }
 #mBox.ckmv.ckbkL > .mbd { animation:none; } #mBox.ckmv.ckbkL .mbd > * { animation-name:ckFromL; }
 #mBox .smno.cr { color:#c0392b; }
-/* §I2-9 酒館小遊戲：推杯子、端盤子賽跑（方絢 12/24）：上面紫色標題、下面米色那格放手指滑的長條 */
+/* §I2-10 酒館小遊戲：推杯子、端盤子賽跑（方絢 12/24）：上面紫色標題、下面米色那格放手指滑的長條 */
 #thea.tvg { background:#2a1722; touch-action:none; } #thea.tvg::after, #thea.tvg::before { content:none; }
 .tvg .tvt { position:absolute; left:0; right:0; top:0; z-index:5; zoom:var(--z, 1); display:flex; align-items:center; justify-content:space-between; padding:calc(8px + env(safe-area-inset-top)) 12px 8px; background:#8d6bd0; border-bottom:4px solid #3f2631; box-shadow:inset 0 4px 0 #a98ae4; }
 .tvg .tvt b { font:24px/1.3 Cubic11, GenSen, sans-serif; color:#fff; text-shadow:2px 2px 0 #3f2631; }

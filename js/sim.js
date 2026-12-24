@@ -84,7 +84,7 @@ const KEEP = {
   forced: { c:'life',  b:'他說太危險，你還是叫他去，結果受了重傷' },
   allow:  { c:'money', g:'他錢包快見底的時候，你塞了零用錢給他' },
   room:   { c:'money', g:'你出錢讓他住好一點的房間' },
-  debt:   { c:'money', g:'他欠了賭債，你幫他還清', b:'他欠了賭債，你叫他自己想辦法' },
+  debt:   { c:'money', g:'他請客欠了錢，你幫他還清', b:'他請客欠了錢，你叫他自己想辦法' },
   gear:   { c:'money', g:'他想換裝備，你整套出錢', b:'他想換裝備，你叫他自己出' },
   cut:    { c:'money', g:'他來談抽成，你答應了', b:'他來談抽成，你拿合約壓他' },
   priv:   { c:'money', g:'他私下賺了點錢，你讓他全部留著', b:'他私下賺了點錢，你抽走一半' },
@@ -118,7 +118,7 @@ const KEEP_E = {
   forced: { at:['hunt', 'hurt'], b:['……這次讓我自己看情況，好嗎。上次的傷我還記得', '那次我說太危險，你還是叫我去。疤還在', '我學會了一件事：危不危險，我得自己判斷'] },
   allow:  { at:['money'], g:['月底了……上次錢包見底，是你塞錢給我的', '那次的零用錢我沒亂花，買了吃的，吃得很飽', '我最窮的時候，是你先伸手的'] },
   room:   { at:['money'], g:['有床睡真好。這是你幫我換的，我知道', '那三個月我睡得很好。打怪都比較有力氣', '你讓我住過好房間。那時候我才覺得，自己是被當一回事的'] },
-  debt:   { at:['money'], g:['月底我都會算一下錢……我沒再賭了，真的', '那筆債是你還的。我一直想著要賺回來給你', '我欠過你一大筆。不只是錢'],
+  debt:   { at:['money'], g:['月底我都會算一下錢……我沒再亂花了，真的', '那筆債是你還的。我一直想著要賺回來給你', '我欠過你一大筆。不只是錢'],
             b:['月底了。上次那筆債，我是自己扛的', '那陣子被追債，我每天繞路回家', '最難的時候我是一個人過的。所以現在我也不太敢靠誰'] },
   gear:   { at:['hunt'], g:['這身裝備是你出的錢，我每天都有擦', '穿著你買的裝備，我比較敢往前站', '我的第一套好裝備是你給的。它救過我不只一次'],
             b:['這身是我自己存錢買的。穿起來特別重', '那次你叫我自己出。我存了很久', '我的東西都是自己掙的。這樣也好，不欠誰'] },
@@ -756,19 +756,13 @@ function humanEvent(){
     logLife('陷入低潮，擺爛了好幾天');
     return go();
   }
-  // 喝酒賭博
+  // 心情差：請大家吃飯（少年請朋友吃點心），或自己喝悶酒（少年吃悶點心）
   if (h.mood < 40 && h.wallet > 60 && chance(hasP(h, 'drinker') || hx(h, 'H') < .3 ? .5 : .25)) {
-    const lose = Math.round(h.wallet * rand(.5, 1)); h.wallet -= lose;
-    if (youth(h)) { const toy = hx(h, 'H') < .3 || chance(.4); if (!toy) setAct('drink'); adj('stress', -15); adj('mood', toy ? -5 : 5);   // v21.50 少年：套圈圈花光零用錢、吃悶點心；欠的是雜貨店的帳
-      ev('warn', toy ? '亂花錢' : '吃悶點心', toy ? `${h.name}跑去市集的套圈圈攤，花掉了 ${fmt(lose)} 金` : `${h.name}跑去酒館點了一桌點心，花掉了 ${fmt(lose)} 金`);
-      say(toy ? '本來想套中那個大獎的……零用錢全花光了' : '再一塊……再吃一塊蛋糕就好');
-      if (h.wallet < 10 && toy) { h.debt = ri(30, 80); ask('debt', `老闆……我跟雜貨店賒了 ${h.debt} 金的帳，雜貨店老闆說要來找你`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從薪酬裡扣'], {}); }
-      return go(); }
-    const gamble = hx(h, 'H') < .3 || chance(.4);
-    setAct('drink'); adj('stress', -15); adj('mood', gamble ? -5 : 5);
-    ev('warn', gamble ? '賭博' : '喝悶酒', `${h.name}跑去${gamble ? '賭場' : '酒館'}，花掉了 ${fmt(lose)} 金`);
-    say(gamble ? '本來想翻本的……全輸光了' : '再一杯……再一杯就好');
-    if (h.wallet < 10 && gamble) { h.debt = ri(100, 300); ask('debt', `老闆……我欠了賭場 ${h.debt} 金，他們說不還就要我好看`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從薪酬裡扣'], {}); }
+    const lose = Math.round(h.wallet * rand(.5, 1));
+    if (treatOk(h) && chance(.4)) { treatStart(h); return go(); }   // §I2-10 方絢 12/24：賭場欠債改成「今天我請！」（tavgame.js）；錢晚上結帳才扣
+    h.wallet -= lose; setAct('drink'); adj('stress', -15); adj('mood', 5); const yt = youth(h);   // v21.50 少年：吃悶點心
+    ev('warn', yt ? '吃悶點心' : '喝悶酒', yt ? `${h.name}跑去酒館點了一桌點心，花掉了 ${fmt(lose)} 金` : `${h.name}跑去酒館，花掉了 ${fmt(lose)} 金`);
+    say(yt ? '再一塊……再吃一塊蛋糕就好' : '再一杯……再一杯就好');
     return go();
   }
   // 接私活
@@ -1074,8 +1068,8 @@ const QH = {
     else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢'])); keep('cut', 0);
            if (h.trust < 15 && chance(.4)) { ev('bad', '解約', `${h.name}把合約撕了`); die('和經紀人鬧翻，撕毀合約離開', 'left'); } } },
   gone(i){ const h = H(); if (i === 0) { h.letter = 1; adj('trust', 8); sys('你寫了一封長長的信'); } else if (i === 1) { if (S.gold >= 300) { S.gold -= 300; h.search = 1; sys('你派人四處打聽'); } else sys('錢不夠，派不了人'); } },
-  debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say(youth(h) ? '……我不會再亂花零用錢了，真的' : '……我不會再賭了，真的'); keep('debt', 1); } else { sys('你的錢也不夠'); adj('stress', 15); } }
-    else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); if (!youth(h) && chance(.4)) { injure('light', '被賭場的人教訓'); } }   /* v21.50 少年：雜貨店不會打人 */
+  debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say('下次想找人陪，我先找你。'); keep('debt', 1); } else { sys('你的錢也不夠'); adj('stress', 15); } }
+    else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); h.wash = { wk:dk() }; }   /* 去酒館洗兩晚的碗（tavgame.js washTick） */
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
