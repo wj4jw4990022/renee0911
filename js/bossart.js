@@ -42,24 +42,37 @@ function cMouth(g,x,y,k,up){if(k==='wind'||k==='hit'){g.rect(x-9,y-2,19,1,OL);g.
  else if(k==='down'){g.rect(x-7,y,15,1,OL);g.rect(x+1,y+1,5,5,'#f0718a');}
  else{g.rect(x-9,y,19,1,OL);if(up)[-8,6].forEach(a=>{g.rect(x+a,y-4,3,4,'#fff');g.rect(x+a+1,y-5,1,1,'#fff');});else[-7,5].forEach(a=>{g.rect(x+a,y+1,3,3,'#fff');g.rect(x+a+1,y+4,1,1,'#fff');});}}
 // ---------- 深淵魔王：獨眼巨魔（方絢 12/24）----------
-function cCyc(k,f=0){const g=grid0(FW,FH),R=k==='wind',T=R?['#4a4478','#6a62a4']:['#2c5080','#4478ac'],S=R?'#b0a8d4':'#8cc0d8',c=cBody(g,k,f,T,S,{band:['#d29628','#fac846']}),{cx,by,x,y}=c;
- if(!c.front)c.arms();const q=k==='down'?2:0;if(!q)g.poly([[cx,by+1],[cx+5,by+6],[cx,by+11-q*2],[cx-5,by+6]],'#7a3ac0');if(!q)g.poly([[cx,by+3],[cx+3,by+6],[cx,by+9-q*2],[cx-3,by+6]],k==='down'?'#8a7aa6':'#c678ff');
- [-1,1].forEach(s=>{fhorn(g,x+s*16,y-6,s,HB,1.15);g.poly([[x+s*18,y+2],[x+s*18,y+9],[x+s*29,y+2+q]],T[0]);g.poly([[x+s*18,y+4],[x+s*18,y+8],[x+s*26,y+3+q]],'#c07a9c');});
- g.ell(x,y+1.6,22.2,19,T[0]);S2(g,x,y+1,21,18,T);g.ell(x,y+11,15.6,7.4,S);
- if(k==='laugh'||k==='hurt'){g.ell(x,y-1,10,7.6,T[0]);g.ell(x,y-2,9,6.4,mix(T[1],'#ffffff',.12));if(k==='laugh')for(let i=-8;i<=8;i++)g.rect(x+i,y-3+Math.round(i*i*.075),1,1,OL);else{for(let i=-8;i<=8;i++)g.rect(x+i,y+Math.abs(((i+8)%6)-3)-2,1,1,OL);g.rect(x+10,y+4+(f&3),2,3,'#8ce0ff');g.rect(x-11,y+3+(f+2&3),2,3,'#8ce0ff');}}
- else{const I=R?['#d84028','#ff8a4a']:['#e8a020','#ffd24a'],lx=k==='hit'?-2:k==='walk'?[-1,0,1,0][f&3]:0;g.ell(x,y-1,10.4,8.4,OL);g.ell(x,y-1,9.4,7.4,'#fff5dc');
-  if(k==='down'){for(let i=-4;i<=4;i++){g.rect(x+i,y-1+i,1,1,OL);g.rect(x+i,y-1-i,1,1,OL);}for(let i=-11;i<=11;i++)g.rect(x+i,y-11,1,5,T[1]);g.rect(x-7,y-6,15,1,OL);}
-  else{g.ell(x+lx,y,5.6,5.8,I[0]);g.ell(x+lx,y,4,4.4,I[1]);g.rect(x+lx-1,y-3,2,7,OL);g.rect(x+lx-1,y-3,1,7,'#7a3020');g.rect(x+lx+2,y-3,2,2,'#fff');for(let i=-12;i<=12;i++){const h=Math.round(Math.abs(i)*.42);g.rect(x+i,y-12,1,8-h,T[1]);if(Math.abs(i)<7)g.rect(x+i,y-4-h,1,1,OL);}}}
- if(k==='idle'||k==='walk'){cMouth(g,x,y+12,k,1);[-3,2].forEach(a=>g.rect(x+a,y+10,2,2,'#fff'));}else cMouth(g,x,y+11,k,1);
- if(c.front)c.arms();
- if(k==='hit'){g.nf=[0,FC-24,FG];for(let i=0;i<5;i++){const h=6+((i*3+f*2)%4),a=cx-42+i*11;g.rect(a,FG-h,4,h,'#7a3ac0');g.rect(a+1,FG-h-1,2,1,'#7a3ac0');g.rect(a+1,FG-h+2,2,h-2,'#c678ff');}}return finish(g);}
+// 側向（方絢 12/24「魔王可以」）：頭往左轉，臉往前移；前面的角和耳朵變短，後面的移到頭側面；前面的手在身體後，後面的手疊在前
+function tBody(g,k,f,T,S,o={}){const p=cp(k,f),H=k==='hit',cx=FC+Math.round(p.l*.3)+(o.dx||0),down=k==='down',b=down?6:Math.max(-1,Math.round(p.b*.5)),w=k==='walk',st=w?[2,0,-2,0][f&3]:0,up=w?[0,2,0,2][f&3]:0;
+ // [前面的手, 後面(靠近我們)的手]
+ let A={idle:[[-28,57+b],[21,61+b]],walk:[[-26+st,57-(st>0?2:0)],[21-st,61-(st<0?2:0)]],wind:[[-34,25+(f&1)],[29,29+(f&1)]],hit:[[-31,61],[3,62]],hurt:[[-29,46+(f&1)*2],[26,47-(f&1)*2]],laugh:[[-21,58+b],[10,60+b]],down:[[-32,61],[30,61]]}[k];if(o.dx)A=[[-19,61],[24,58+b]];
+ const feet=[[-14,w&&f===1?2:0,st],[7,w&&f===3?2:0,-st]];feet.forEach(([a,u,q])=>{const X=cx+(down?a*1.3:a)+q;S2(g,X,FG-4-u,8,4.6,T);nToes(g,X-3,FG-2-u);});
+ const arm=i=>{const[a,y]=A[i],s=i?1:-1,x=cx+a,sx=cx+(i?15:-17);if(H&&i&&!o.dx){g.line(cx+15,57,x,y,T[0],10);g.line(cx+15,56,x,y-1,T[1],7);}else if(!down){g.line(sx,47+b,x,y-3,T[0],i?14:11);g.line(sx,46+b,x,y-4,T[1],i?11:8);}cFist(g,x,y,T);const m=o.band;if(m&&!down&&k!=='laugh'){if(k==='wind'){g.rect(x-s-5,y+9,11,3,m[0]);g.rect(x-s-5,y+9,11,2,m[1]);}else if(!(H&&i&&!o.dx)){g.rect(x-s*2-5,y-10,11,3,m[0]);g.rect(x-s*2-5,y-10,11,2,m[1]);}}};
+ arm(0);
+ const ry=down?9:13;g.ell(cx,53+b,20,ry+1,T[0]);S2(g,cx,53+b,19,ry,T);g.ell(cx-6,57+b,10,down?5:8,S);
+ const late=(H&&!o.dx)||k==='laugh'||k==='wind';
+ return{p,cx,by:53+b,back:()=>{if(!late&&!(k==='hurt'))arm(1);},front:()=>{if(late)arm(1);else if(k==='hurt')arm(1);},x:cx+Math.round(p.l*.7)-2,y:29+p.b};}
+function cCyc(k,f=0){const g=grid0(FW,FH),R=k==='wind',T=R?['#4a4478','#6a62a4']:['#2c5080','#4478ac'],S=R?'#b0a8d4':'#8cc0d8',c=tBody(g,k,f,T,S,{band:['#d29628','#fac846']}),{cx,by,x,y}=c,q=k==='down'?2:0,F=x-6;
+ if(!q){g.poly([[cx-7,by+1],[cx-3,by+6],[cx-7,by+11],[cx-11,by+6]],'#7a3ac0');g.poly([[cx-7,by+3],[cx-5,by+6],[cx-7,by+9],[cx-9,by+6]],'#c678ff');}
+ c.back();
+ fhorn(g,x-15,y-7,-1,HB,.92);g.poly([[x-19,y+3],[x-19,y+8],[x-26,y+3+q]],T[0]);
+ g.ell(x,y+1.6,22.2,19,T[0]);S2(g,x,y+1,21,18,T);g.ell(x-7,y+11,14,7.4,S);
+ fhorn(g,x+11,y-7,1,HB,1.15);g.poly([[x+11,y+1],[x+12,y+10],[x+26,y+1+q]],T[0]);g.poly([[x+13,y+3],[x+13,y+8],[x+23,y+2+q]],'#c07a9c');
+ if(k==='laugh'||k==='hurt'){g.ell(F,y-1,9.4,7.6,T[0]);g.ell(F,y-2,8.4,6.4,mix(T[1],'#ffffff',.12));if(k==='laugh')for(let i=-7;i<=7;i++)g.rect(F+i,y-3+Math.round(i*i*.09),1,1,OL);else{for(let i=-7;i<=7;i++)g.rect(F+i,y+Math.abs(((i+8)%6)-3)-2,1,1,OL);g.rect(F+9,y+4+(f&3),2,3,'#8ce0ff');g.rect(F-10,y+3+(f+2&3),2,3,'#8ce0ff');}}
+ else{const I=R?['#d84028','#ff8a4a']:['#e8a020','#ffd24a'],L=F-3;g.ell(F,y-1,9.8,8.4,OL);g.ell(F,y-1,8.8,7.4,'#fff5dc');
+  if(k==='down'){for(let i=-4;i<=4;i++){g.rect(F+i,y-1+i,1,1,OL);g.rect(F+i,y-1-i,1,1,OL);}for(let i=-10;i<=10;i++)g.rect(F+i,y-11,1,5,T[1]);g.rect(F-6,y-6,13,1,OL);}
+  else{g.ell(L,y,4.8,5.8,I[0]);g.ell(L,y,3.4,4.4,I[1]);g.rect(L-1,y-3,2,7,OL);g.rect(L,y-3,1,7,'#7a3020');g.rect(L+2,y-3,2,2,'#fff');for(let i=-11;i<=12;i++){const h=Math.round(Math.abs(i+1)*.42);g.rect(F+i,y-12,1,8-h,T[1]);if(Math.abs(i)<7)g.rect(F+i,y-4-h,1,1,OL);}}}
+ if(k==='idle'||k==='walk'){cMouth(g,F-1,y+12,k,1);[-3,2].forEach(a=>g.rect(F-1+a,y+10,2,2,'#fff'));}else cMouth(g,F-1,y+11,k,1);
+ c.front();
+if(k==='hit'){g.nf=[0,FC-24,FG];for(let i=0;i<5;i++){const h=6+((i*3+f*2)%4),a=cx-42+i*11;g.rect(a,FG-h,4,h,'#7a3ac0');g.rect(a+1,FG-h-1,2,1,'#7a3ac0');g.rect(a+1,FG-h+2,2,h-2,'#c678ff');}}return finish(g);}
 // ---------- 骸骨魔王：大骨角犀牛（方絢 12/24）；RV＝1 是復活版：變紫、角上有發光裂痕 ----------
 let RV = 0;
 // 兩隻眼睛：眼白＋瞳孔，眉毛內低外高把眼睛上緣切掉
 function cEyes(g,x,y,d,T,I){[-1,1].forEach(s=>{const X=x+s*d;g.ell(X,y+1,6.4,6,OL);g.ell(X,y+1,5.4,5,'#fff5dc');g.ell(X-s,y+2,3.8,3.8,I[0]);g.ell(X-s,y+2.6,2.8,2.8,I[1]);g.rect(X-s-(s>0?1:0),y+1,2,3,I[2]);g.rect(X-s+(s>0?-1:1),y,1,1,'#fff');
  // 眉毛：內低外高，把眼睛上緣切掉
  for(let i=-7;i<=7;i++){const h=Math.round((7-i*s)*.45);g.rect(X+i,y-7,1,3+h,T[1]);if(Math.abs(i)<6)g.rect(X+i,y-4+h,1,1,OL);}});}
-function cRhino(k,f=0){const g=grid0(FW,FH),R=k==='wind',T=R?(RV?['#7a2c40','#a84656']:['#6a4a68','#94688c']):RV?['#4a3a5c','#6c567e']:['#48647a','#6c90a8'],S=RV?'#c8b4cc':R?'#dcc4d0':'#bcd4dc',H=k==='hit',c=cBody(g,H?'idle':k,f,T,S,{band:BN,dx:H?8:0}),{cx,x:x0}=c;
+// 攻擊：側著頭用大角往前頂（只有攻擊用這一支，其他動作在下面的 cRhino）
+function rhinoHit(k,f=0){const g=grid0(FW,FH),R=k==='wind',T=R?(RV?['#7a2c40','#a84656']:['#6a4a68','#94688c']):RV?['#4a3a5c','#6c567e']:['#48647a','#6c90a8'],S=RV?'#c8b4cc':R?'#dcc4d0':'#bcd4dc',H=k==='hit',c=cBody(g,H?'idle':k,f,T,S,{band:BN,dx:H?8:0}),{cx,x:x0}=c;
  const x=H?cx-7-[0,2,2,1][f&3]:x0,y=H?39+[0,1,1,0][f&3]:c.y+3,E=RV?['#c02838','#ff5a4a','#7a2030']:R?['#c82c28','#ff6a3a','#8a2a28']:['#d86020','#ffb03a','#8a4a20'],late=!H&&c.front;
  if(H)[[-43,13],[-31,20]].forEach(([a,h],i)=>{const q=Math.round(h*[.5,.9,1,.8][(f+i)&3])+2;g.nf=[0,FC-24,FG];g.poly([[FC+a-4,FG-1],[FC+a+4,FG-1],[FC+a-1,FG-1-q]],BN[1]);g.poly([[FC+a+1,FG-1],[FC+a+4,FG-1],[FC+a-1,FG-1-q]],BN[0]);});
  if(!late)c.arms();
@@ -71,6 +84,24 @@ function cRhino(k,f=0){const g=grid0(FW,FH),R=k==='wind',T=R?(RV?['#7a2c40','#a8
  if(H){g.poly([[x-11,y+7],[x+10,y+7],[x-2,y-9],[x-13,y-15],[x-33,y-19],[x-20,y-6]],BN[0]);g.poly([[x-10,y+6],[x+4,y+6],[x-6,y-8],[x-15,y-13],[x-31,y-18],[x-19,y-6]],BN[1]);[[-9,2,14],[-14,-3,14],[-18,-8,13]].forEach(([a,q,w])=>g.rect(x+a,y+q,w,1,BN[0]));}else{g.poly([[x-9,y+7],[x+10,y+7],[x+6+m,y-10],[x+1+tx,y+ty],[x-5+m,y-10]],BN[0]);g.poly([[x-8,y+6],[x+4,y+6],[x+2+m,y-10],[x+tx,y+ty+1],[x-4+m,y-10]],BN[1]);[[-7,2,14],[-5,-4,11],[-4,-10,9]].forEach(([a,q,w])=>g.rect(Math.round(x+a+tx*(7-q)/38),y+q,w,1,BN[0]));}
  if(RV)[[1,4],[2,3],[1,2],[2,1],[3,0],[2,-1],[3,-2],[0,-6],[1,-7],[0,-8],[1,-9]].forEach(([a,q])=>g.rect(Math.round(x+a+tx*(7-q)/38),y+q,1,1,'#ff5a3a'));
  [-1,1].forEach(s=>g.rect(x+s*12-1,y+7,2,1,OL));cMouth(g,x,y+(k==='idle'||k==='walk'?12:11),k,1);if(late)c.arms();return finish(g);}
+// 側向的兩隻眼睛：前面那隻被臉的邊緣擋住一點
+function tEye(g,X,y,r,s,T,I){g.ell(X,y+1,r+1,6,OL);g.ell(X,y+1,r,5,'#fff5dc');const L=X-(s<0?1:2);g.ell(L,y+2,Math.min(3.6,r-1),3.8,I[0]);g.ell(L,y+2.6,Math.min(2.6,r-2),2.8,I[1]);g.rect(L-1,y+1,2,3,I[2]);g.rect(L+1,y,1,1,'#fff');
+ const w=Math.ceil(r)+2;for(let i=-w;i<=w;i++){const h=Math.round((w-i*s)*.45);g.rect(X+i,y-7,1,3+h,T[1]);if(Math.abs(i)<w-1)g.rect(X+i,y-4+h,1,1,OL);}}
+function cRhino(k,f=0){const g=grid0(FW,FH),R=k==='wind',H=k==='hit',D=k==='down',T=R?(RV?['#7a2c40','#a84656']:['#6a4a68','#94688c']):RV?['#4a3a5c','#6c567e']:['#48647a','#6c90a8'],S=RV?'#c8b4cc':R?'#dcc4d0':'#bcd4dc',c=tBody(g,k,f,T,S,{band:BN,dx:H?8:0}),{cx}=c;
+ if(H)return rhinoHit(k,f);   // 攻擊本來就是側著頂，不用改
+ const x=c.x,y=c.y+3,E=RV?['#c02838','#ff5a4a','#7a2030']:R?['#c82c28','#ff6a3a','#8a2a28']:['#d86020','#ffb03a','#8a4a20'],F=x-6,e=D||k==='hurt'?2.4:0;c.back();
+ g.ell(x-13-e*1.6,y-15+e*1.8,4.4,5.8-e*.5,T[0]);
+ g.ell(x,y+1.6,22.2,18,T[0]);S2(g,x,y+1,21,17,T);
+ g.ell(x+13+e*1.6,y-14+e*1.8,6-e*.3,6.6-e*.7,T[0]);g.ell(x+12.4+e*1.6,y-13.2+e*1.8,4-e*.3,4.8-e*.7,'#d08a98');
+ g.ell(F-1,y+10,16.4,8.4,mix(T[0],S,.45));g.ell(F-1.6,y+9.4,15,7.2,S);
+ const ex=[D?F-9:F-11,F+13];
+ if(k==='hurt'||k==='laugh'||D)ex.forEach((X,j)=>{const s=j?1:-1,r=j?4:3;if(k==='laugh')for(let i=-r;i<=r;i++)g.rect(X+i,y-3+Math.round(i*i*.22),1,1,OL);else if(k==='hurt'){for(let i=-3;i<=3;i++)g.rect(X+s*(Math.abs(i)-1),y+i-1,1,1,OL);g.rect(X+s*4,y+2+(f&1)*2,2,3,'#8ce0ff');}else for(let i=-3;i<=3;i++){g.rect(X+i,y-1+i,1,1,OL);g.rect(X+i,y-1-i,1,1,OL);}});
+ else{const Z=g.G.map(r=>r.slice());tEye(g,ex[0],y-2,3.4,-1,T,E);for(let j=0;j<FH;j++)for(let i=1;i<FW;i++)if(!Z[j][i])g.G[j][i]=null;else if(g.G[j][i]===OL&&(!Z[j][i-1]||!Z[j][i-2]))g.G[j][i]=T[0];tEye(g,ex[1],y-2,5.4,1,T,E);}
+ // 大角：根部在臉的前面，角尖往前翹
+ const B=F+1,tx=D?-4:k==='hurt'?-7:-13,m=tx*.36,ty=-26;
+ g.poly([[B-9,y+7],[B+9,y+7],[B+6+m,y-9],[B+1+tx,y+ty],[B-6+m,y-8]],BN[0]);g.poly([[B-8,y+6],[B+4,y+6],[B+2+m,y-9],[B+tx,y+ty+1],[B-5+m,y-8]],BN[1]);[[-7,2,14],[-5,-4,11],[-4,-10,9]].forEach(([a,q,w])=>g.rect(Math.round(B+a+tx*(7-q)/38),y+q,w,1,BN[0]));
+ if(RV)[[1,4],[2,3],[1,2],[2,1],[3,0],[2,-1],[3,-2],[0,-6],[1,-7],[0,-8],[1,-9]].forEach(([a,q])=>g.rect(Math.round(B+a+tx*(7-q)/38),y+q,1,1,'#ff5a3a'));
+ [-11,9].forEach(a=>g.rect(B+a,y+7,2,1,OL));cMouth(g,F-2,y+(k==='idle'||k==='walk'?12:11),k,1);c.front();return finish(g);}
 // ---------- 給 map.js 用 ----------
 const KIND = { idle:'idle', walk:'walk', wind:'wind', glow:'wind', attack:'hit', hurt:'hurt', laugh:'laugh', down:'down' }, CACHE = new Map();
 const has = key => key === 'boneking' || key === 'bonekingrv' || key === 'abyss';
