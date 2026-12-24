@@ -60,7 +60,7 @@ function byeMonth(h){
 function byeLetter(id){ S.byeL = S.byeL || []; if (!S.byeL.some(x => x.id === id)) S.byeL.push({ id, d:S.day }); }
 
 // ---------- 現在能不能打斷：沒有別的畫面、沒有問題在等 ----------
-const byeFree = pz => !!S && !offline && !S.agOut && (pz || !S.paused) && !DR && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !sheetT && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #tmenu') && !$('app').classList.contains('chatx') && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);
+const byeFree = pz => !!S && !offline && !(typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著 */ && !S.agOut && (pz || !S.paused) && !DR && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !sheetT && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #tmenu') && !$('app').classList.contains('chatx') && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);
 // §J5-序 過世的信要等的（方絢 12/24 選「照順序表改」）：武鬥大會比完、看完結果卡；拍賣會結束；王都的演出、趕路、人生大事演完；剛關掉卡片、剛答完題隔 6 秒。信留在 S.byeL，等到下一個早上 8 點～下午 4 點再來
 const byeFar = L => cbOpen() && cbFar(H()) && !cbMe() && dk() - (L.w = L.w ?? dk()) < 2;   // 他還在王都：等他回村子，最多等兩週（你們一起住王都時不用等）
 const byeHold = () => !!(S.tourShow || S.tourRep /* 離線時比完，結果還沒看 */ || S.tour && S.tour.y === curY() && (S.tour.wait || S.tour.due != null) || S.aucW === dk() || CBS || ROADV || LFE || TS || AB_ON || document.querySelector('#mission.on .flipc, #pop.on') /* 新功能卡、小卡先看完（方絢 12/24）；關掉後內容還留在頁面上，要連 #mission.on 一起看 */ || cnBusy() && hourOf() < 13 || defLive() /* §D6-4：守村打完、結果演完再來 */) || popHold() || popBusy() || !!S.byeL[0] && byeFar(S.byeL[0]);

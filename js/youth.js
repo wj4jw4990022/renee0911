@@ -1,7 +1,7 @@
 // 勇者經紀人 · youth.js：v21.50（開發者 12/13 選乙「全部換成少年版事件」）
 // 少年勇者（12～19 歲，data.js youth()）碰到大人的事情，全部換成少年版：
-//   喝酒 → 果汁、點心（請喝一杯 → 請吃點心）　賭博 → 套圈圈、猜杯子賭糖果　緋聞 → 同齡的純純傳聞（crush）
-//   酒後鬧事 → 玩過頭（prank）　喝悶酒賭博欠債 → 吃悶點心、套圈圈花光零用錢、跟雜貨店賒帳
+//   喝酒 → 果汁、點心（請喝一杯 → 請吃點心）　套圈圈 → 不花錢，套中有糖果　緋聞 → 同齡的純純傳聞（crush）
+//   酒後鬧事 → 玩過頭（prank）　喝悶酒 → 吃悶點心；今天我請 → 請朋友吃點心、欠小莎點心錢
 //   地下門路 → 地下勢力不跟小孩談（不送檯面下的案子）　夜班 → 不派酒館顧場子
 // 長到青年（20 歲）就照原本的大人版。改的地方都標「v21.50 少年」。
 'use strict';
@@ -16,19 +16,51 @@ DQ.push(
     r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友' }; adj('mood', 2); },
        h => { const n = dqFriend(h); adj('mood', 5); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友', treat:'chat' }; },
        h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
-  { id:'diceY', pm:1, c:h => youth(h) && (h.wallet || 0) >= 30 && hx(h, 'C') < .45, t:() => '市集有人在擺套圈圈的攤子，我想玩兩把……', o:['玩一點點就好', '不准玩', '你自己的零用錢你決定'], def:2,
-    r:[h => { const w = chance(.45) ? 10 : -10; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:dk(), k:'shop' }; },
-       h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
-       h => { const w = chance(.45) ? 20 : -20; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:dk(), k:'shop' }; say(w > 0 ? '套中了！一大包糖！今天手氣真好' : '……零用錢花光了，一個都沒套中'); }] },
+  { id:'diceY', pm:1, c:h => youth(h) && !tvNight(h) && !h.treat && !h.wash && !h.ring && hx(h, 'C') < .45, t:() => '市集有套圈圈，套中有糖果。我可以去玩嗎？', o:['去玩吧', '一起去', '今天先回家'], def:0,   // 方絢 12/24：不花錢也不賺錢；套中抱糖回來分你一顆，沒套中老闆送一顆（ringTick）
+    r:[h => ringSet(h, 0), h => ringSet(h, 1), h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
   { id:'baddayY', pm:1, heart:1, c:h => youth(h) && h.mood < 40, t:() => '今天什麼都不順……', o:['說來聽聽', '吃點甜的就好了（20 金）', '明天會更好'], def:0,
     r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { const p = S.gold >= 20 ? 1 : 0; if (p) { S.gold -= 20; finAdd('treat', -20); adj('mood', 4); } h.lzWant = { day:dk(), k:'shop', paid:p }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] });
+// ---- 套圈圈（方絢 12/24 順序表「三」）：不花錢。套中抱一包糖回來、分你一顆；沒套中，攤子老闆送他一顆安慰糖 ----
+// h.ring＝{ wk 哪一週, w 你有沒有一起去 }；數字都在這一格
+const RING = { from:17.5, till:21.9, hit:.45, mood:6, miss:2, dur:12200 };
+function ringSet(h, w){ h.ring = { wk:dk(), w }; h.lzWant = { day:dk(), k:'shop', paid:1 }; }
+function ringPay(h, win, seen){ const w = h.ring && h.ring.w; h.ring = null; tav().aw = dk(); /* 今晚演過一段了，酒館那題改天再問 */ adj('mood', win ? RING.mood : RING.miss); if (w) adj('trust', 1);
+  ev(win ? 'good' : '', '套圈圈', win ? `${h.name}在市集套中一大包糖，分了你一顆` : `${h.name}在市集沒套中，攤子老闆送了一顆安慰糖`); if (!seen && !offline) say(win ? '套中了！我留了一顆給你。' : '沒套中。可是攤子老闆送我一顆糖！'); }
+const RG = { bag:() => haSpr('rgBag', ['..rr..rr..', '...rrrr...', '..pppppp..', '.ppywwppp.', '.pppwwppy.', '.pyppppgp.', '..pppppp..'], { r:'#e8404a', p:'#f7b8d0', y:'#f7c94a', w:'#ffffff', g:'#6fcf97' }), sweet:() => haSpr('rgSweet', ['y.pp.y', 'yppwpy', 'y.pp.y'], { y:'#f7c94a', p:'#f07aa0', w:'#ffffff' }),
+  ring:() => haSpr('rgRing', ['..oooooo..', 'oo......oo', 'oo......oo', '..oooooo..'], { o:'#f7c94a' }), peg:() => haSpr('rgPeg', ['.rr.', '.ww.', '.rr.', '.ww.', 'bbbb'], { r:'#e8404a', w:'#fff6e8', b:'#8a5a36' }),
+  tab:() => haSpr('rgTab', ['tttttttttttttttttttttttttttttttttttttttttt', 'dddddddddddddddddddddddddddddddddddddddddd', 'rrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrr', 'rrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrr', '.rr..ww..rr..ww..rr..ww..rr..ww..rr..ww..r', '.bb....................................bb.', '.bb....................................bb.'], { t:'#eaa56c', d:'#bd6c4a', r:'#e8404a', w:'#fff6e8', b:'#8a5a36' }) };
+const RING_P = { seed:'ring-man', name:'', sex:'m', age:52, _cloth:'#c0563f' };   // 攤子老闆
+function ringShow(h){ const win = chance(RING.hit) ? 1 : 0, wm = h.ring.w, X0 = VD.shop - 26, T0 = [3100, 4600, 6100], FL = 650, TE = T0[2] + FL + 250, put = (c, x, y) => c && ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); let sn = 0;
+  g5Play({ leg:'在市集套圈圈', x:VD.shop, t:VT.shop || 0, dur:RING.dur, endX:X0, meT:wm ? () => '你在旁邊看' : undefined,
+    start(){ soloZero(h); S.lz = { day:dk(), k:'shop', t0:hourOf(), asked:1, talk:1, done:1, g5:1, paid:1 }; },
+    end(){ if (!S || H() !== h || !h.ring) return; ringPay(h, win, 1); renderAll(); save(); },
+    draw(T, p, now, h){ const Y = T.y, k = dlyK(p, 0, 1600), x = X0 - 48 * (1 - k), mv = p < 1600, i = T0.reduce((a, t, j) => p >= t - 350 ? j : a, -1), q = i < 0 ? -1 : (p - T0[i]) / FL, up = i >= 0 && q < .25, jy = win && p > TE && p < TE + 1500 ? Math.abs(Math.sin((p - TE) / 130)) * 4 : 0, px = [X0 + 26, X0 + 38, X0 + 50], got = p > TE + 900;
+      if (typeof SFX === 'function') T0.forEach((t, j) => { if (p > t && sn < j * 2 + 1) { sn = j * 2 + 1; SFX('ui_pick', { r:1.4 }); } if (p > t + FL && sn < j * 2 + 2) { sn = j * 2 + 2; SFX(j === 2 && win ? 'party' : 'knock', { v:.5 }); } });
+      dlySp(RING_P, X0 + 62, Y - 5, now, { left:true, expr:p > TE ? 'happy' : undefined });
+      put(RG.tab(), X0 + 38, Y + 3); px.forEach((a, j) => { put(RG.peg(), a, Y - 5); }); if (!(win && got)) put(RG.bag(), X0 + 38, Y - 13);
+      // 套圈圈：第一個太近、第二個太遠，第三個才見真章
+      const to = [[X0 + 17, Y + 3], [X0 + 60, Y + 2], win ? [px[1], Y - 6] : [px[1] + 7, Y - 4]]; to.forEach(([a, b], j) => { const u = (p - T0[j]) / FL; if (u < 0) return; const e = Math.min(1, u), sx = X0 + 8, sy = Y - 16; put(RG.ring(), sx + (a - sx) * e, sy + (b - sy) * e - Math.sin(e * Math.PI) * 16 - (u > 1 && u < 1.5 ? Math.abs(Math.sin((u - 1) * Math.PI * 2)) * 3 : 0)); });
+      if (wm) dlySp(bossP(), x - 18, Y, now, { moving:mv, expr:p > TE ? 'happy' : undefined, armF:win && p > TE && p < TE + 1500 ? 'up' : undefined });
+      const hold = win ? got : p > TE + 2300, give = win && wm && p > TE + 2700; dlySp(h, x, Y - jy, now, { moving:mv, left:give && p < TE + 4300, expr:win ? p > TE ? 'happy' : undefined : p > TE + 2300 ? 'happy' : p > TE ? 'sad' : undefined, armF:up ? 'up' : hold ? 'chest' : p > TE && win ? 'up' : undefined });
+      if (i >= 0 && p < T0[i]) put(RG.ring(), x + 8, Y - 14);
+      if (win && hold) put(RG.bag(), x + (give && p < TE + 4300 ? -5 : 6), Y - 3 - jy);
+      if (give) { const u = clamp((p - TE - 2900) / 500, 0, 1); put(RG.sweet(), x - 6 - 7 * u, Y - 7 - Math.sin(u * Math.PI) * 6); }
+      if (!win && p > TE + 1500) { const u = clamp((p - TE - 1700) / 650, 0, 1); put(RG.sweet(), X0 + 55 - (X0 + 55 - x - 7) * u, Y - 8 - Math.sin(u * Math.PI) * 14); }
+      if (p > 1650 && p < 2950) g5Say(X0 + 58, Y - 30, '三個圈，套中就送！');
+      if (win) { if (p > TE + 200 && p < TE + 2200) g5Say(x, Y - 30, '套中了！'); else if (p > TE + 2600) g5Say(x, Y - 30, wm ? '這顆給你！' : '留一顆給老闆！'); }
+      else if (p > TE + 200 && p < TE + 1400) g5Say(x, Y - 30, '啊……差一點！'); else if (p >= TE + 1400 && p < TE + 3000) g5Say(X0 + 56, Y - 30, '這顆送你，再來玩。'); else if (p >= TE + 3000) g5Say(x, Y - 30, '哇，謝謝！'); } }); }
+function ringTick(h, hr){ const C = RING, O = h.ring; if (h.bedDays > 0) { O.wk = dk(); return; }   // 躺在診所：等他好了那天再去
+  if (dk() < O.wk) return; if ((dk() > O.wk || hr >= C.till) && tvLater(O)) { save(); return; }   // 那晚輪不到演：下一週再去
+  if (dk() > O.wk || hr >= C.till) { if (heroMapRaw(h) !== 'vil') h.ring = null; else { O.w = 0; ringPay(h, chance(C.hit) ? 1 : 0); } save(); return; }   // 延兩次還是輪不到：他自己去玩了；人不在村子就算了
+  if (h.date && h.date.day === dk()) { if (tvLater(O)) save(); return; }   // 今晚約好了：改天再去
+  if (hr < C.from || hr >= 21.2 || S.q || S.bq || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, C.from))) return; ringShow(h); }
 Object.assign(DQV, {
   pubY:() => ({ just:['朋友約我去廣場玩！我會注意安全的！……大概。', '朋友說廣場晚上有螢火蟲！正義也要看螢火蟲！'],
     vain:['朋友約我去廣場。大家都想聽我的冒險故事。', '廣場今晚很熱鬧。不去不給面子。'],
     big:['朋友約我去廣場！那邊有烤地瓜！', '廣場！吼！可以晚點回家嗎！'],
     lazy:['朋友約我去廣場。下班後的人生，我想要有一點。', '……朋友約我。去一下下就回來。真的。'] }),
-  diceY:() => ({ just:['市集有套圈圈的攤子……我只是想看看正義套不套得中。'], vain:['套圈圈的樣子很帥。我只玩兩把。'],
-    big:['套圈圈！套中就有一大包糖！套不中……就沒有。'], lazy:['想玩兩把套圈圈。套中大獎，就不用上班了。……開玩笑的。一半。'] }),
+  diceY:() => ({ just:['市集有套圈圈，套中有糖果！我可以去玩嗎？我會排隊的！'], vain:['市集有套圈圈。我套圈圈的樣子很帥，可以去嗎？'],
+    big:['市集有套圈圈！套中有一大包糖！可以去嗎可以去嗎！'], lazy:['市集有套圈圈……站著丟就好，不用跑。可以去嗎？'] }),
   baddayY:() => ({ just:['今天什麼都不順……連正義都對我很冷淡。'], vain:['今天好爛。頭髮爛、天氣爛、怪也爛。'],
     big:['今天好慘……肚子也好餓……'], lazy:['……今天什麼都不想做。可以吃甜的嗎。'] }),
 });
@@ -38,8 +70,8 @@ meV({   // 你按的少年版選項（[熱血, 溫柔, 冷酷, 呆滯]）
   '去，點心錢我出':['去！點心錢我出！', '去玩吧～點心錢我出喔，別吃太撐。', '去。點心錢我付。', '……去……點心錢我出……我錢放哪裡了……'],
   '去吧，請朋友吃點心':['去！請朋友吃點心！大家一起吃！', '去吧～也請朋友吃點心喔。', '去。請朋友吃。做人情划算。', '……去吧……請朋友吃點心……朋友有幾個……'],
   '別玩太晚':['去吧！天黑前回來！衝啊！', '去玩吧～別玩太晚喔，回來我幫你熱牛奶。', '可以。九點前回來。', '欸……去吧……別玩太晚……我會等你……應該會睡著……'],
-  '不准玩':['不准玩！省下來買新傢伙！', '那個先不要玩喔～錢留著買好吃的。', '不准。浪費錢。', '……不准……嗯……我也想玩……不行……'],
-  '你自己的零用錢你決定':['你的零用錢！你自己決定！', '零用錢是你的喔～你自己決定吧。', '你的零用錢。你決定。', '……零用錢……你的……你決定……我的呢？'],
+  '去玩吧':['去玩吧！套中最大的那個！', '去玩吧～慢慢丟，別急喔。', '去吧。八點前回來。', '……去玩吧……圈圈……要丟出去喔……'],
+  '一起去':['一起去！我也要丟！', '一起去吧～我在旁邊幫你看著。', '一起去。我幫你算角度。', '……一起去……我會不會套到自己……'],
   '吃點甜的就好了（20 金）':['吃甜的！吃完就忘掉！', '吃點甜的就好了喔～我請你。', '吃甜的。二十金。', '……吃點甜的……就好了……我也要一塊……'],
 });
 // ---- 請吃點心（交情 › 請喝一杯的少年版）：他說的話 ----
@@ -55,16 +87,9 @@ LINES.drinkCheersY = { all:['老闆請客！這塊蛋糕好好吃', '其實…�
   d.txt = z => yH() ? '在酒館喝果汁' : t0(z);
   Object.defineProperty(LZ_SAY, 'drink', { get:() => yH() ? ['今天想去酒館喝果汁', '喝一杯果汁就回家'] : s0, enumerable:true, configurable:true });
   LZ.boss.txt = z => { const t = b0(z); return yH() && t === '和老闆喝一杯' ? '和老闆吃點心' : t; }; })();
-// ---- 隱藏事件：酒館的賭局 → 騙小孩糖果的猜杯子；傭兵的債 → 最後請的是熱牛奶 ----
+// ---- 隱藏事件：盤子不會動的人（方絢 12/24：跟大人版一樣，盤子換成點心盤）；傭兵的債 → 最後請的是熱牛奶 ----
 (() => { const g = HID.find(e => e.id === 'gamble');
-  if (g) { const t0 = g.text, o0 = g.opts, r0 = g.res;
-    const oY = ['猜一把', '不玩，喝完果汁就走', '當場掀開他的杯子'];
-    const rY = [h => { const w = chance(.35); adj('mood', w ? 6 : -4); return w ? '我猜中了！兩包糖！……他好像很驚訝。驚訝到杯子翻了，底下黏著一顆豆子。' : '輸了一包糖。……我明明看到豆子在中間那個杯子。'; },
-      h => { adj('mood', 1); return '我喝完果汁就走了。走的時候聽到後面有小孩在哭，大概又輸了。'; },
-      h => { affR('tavern', 10); addFame(8); logLife('在酒館拆穿了騙小孩糖果的人'); return '每個杯子底下都黏了東西！他跑了，留下一大袋糖。小莎說，拿去分給被騙的小孩。……我們真的分了，我也吃了兩顆。'; }];
-    g.text = h => youth(h) ? `（酒館角落，戴帽子的男人在跟幾個孩子玩猜杯子，賭的是糖果。他對${h.name}招手：「小勇者，玩一把？一包糖，猜中了給你兩包。」杯子看起來很正常。太正常了。）` : t0(h);
-    Object.defineProperty(g, 'opts', { get:() => yH() ? oY : o0, configurable:true });
-    g.res = r0.map((f, i) => h => youth(h) ? rY[i](h) : f(h)); }
+  if (g) { const y = s => s.replace('二十個盤子', '二十個點心盤').replace('整疊盤子', '整疊點心盤').replace('請大家吃飯。……我吃了兩碗', '請大家吃點心。……我吃了兩份'), t0 = g.text, r0 = g.res; g.text = h => youth(h) ? y(t0(h)) : t0(h); g.res = r0.map(f => h => { const s = f(h); return youth(h) && typeof s === 'string' ? y(s) : s; }); }
   const d = HID.find(e => e.id === 'debt');
   if (d) { const r0 = d.res; d.res = r0.map(f => h => { const s = f(h); return youth(h) && typeof s === 'string' ? s.replace('請我喝了一杯', '請我喝了一杯熱牛奶') : s; }); } })();
 // ---- 醜聞：酒後鬧事 → 玩過頭（prank）、緋聞 → 少年緋聞（crush）；sim.js revealScandal 遇到少年會換 ----

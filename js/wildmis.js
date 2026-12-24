@@ -64,12 +64,12 @@ function wqHold(s, now){ const hx = H() ? H().x : 0, c = s.c || 0, L = s.mobs.fi
 // 委託做完，「他在哪一層」變回第 1 層：平常那幾隻接到那一層原本擺著的怪的位置，不整排換掉
 function wqLive(z, now){ if (!zoneOpen(z)) return; const c = cellOf(z); if (!wqHeld(z, c)) WQH.push({ z, c, t:now, L:AMB_ROW[c].map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 1, type:'z' + z + ambKey(z, k), ph:i + c * 3, left:Math.cos(now / 2400 + i * 1.7 + c + z) < 0 })) }); wqMons(z, c); WQH = WQH.filter(w => w.z !== z || w.c !== c); }
 // 平常會打的那幾隻（mons）站到同樣的位置、變成同樣的種類，接著給他平常打怪用
-function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.born = 0; m.mMet = 0; }); }
+function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.wl = !!e.left; m.born = 0; m.mMet = 0; }); }
 const wqHeld = (z, c) => WQH.find(w => w.z === z && w.c === c);
 // 其他層原地晃的怪（map.js ambMons 叫）：有留下來的就畫留下來的
 function wqHoldDraw(z, c, now, view){ const w = wqHeld(z, c); if (!w) return false; const y = WY1 + c * DH, [a, b, t, u] = view;
   if (now - w.t > 1500 && (y < t || y > u || !w.L.some(m => m.x > a && m.x < b))) { WQH = WQH.filter(q => q !== w); return false; }
-  w.L.forEach(m => drawMonster(ctx, m.type, m.x + Math.sin(now / 1800 + m.ph) * 3, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, !!m.left, m.ph)); return true; }
+  w.L.forEach(m => drawMonster(ctx, m.type, m.x + Math.sin(now / 1800 + m.ph) * 3, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, Math.cos(now / 1800 + m.ph) < 0 /* §C1-5：臉朝滑的那邊 */, m.ph)); return true; }
 // 一開始：這層原本站著的那幾隻全部接過來，位置、種類都不變
 function wqTake(s, now){ const z = s.z, c = s.c || 0, w = wqHeld(z, c); if (w) WQH = WQH.filter(q => q !== w);
   if (zoneOpen(z) && cellOf(z) === c) return mons.filter(m => m.z === z && !m.amb).map(m => { if (Math.abs(m.y - monGY(z)) > 2) respawn(m); return m; }).map(m => ({ x:m.x, y:m.y, type:monKey(zoneMon(z), m.ph), ph:m.ph }));

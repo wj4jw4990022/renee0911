@@ -79,10 +79,12 @@ const ffPounce = (a, d) => a < -140 || a > 170 ? 0 : -d * (a < -60 ? -2 * ffK(a 
 // 這隻怪現在該怎麼畫：{ kind, f, dx, lift }；沒在挨打、還手就回 null
 function ffMon(m, now, left){ const d = left ? 1 : -1;
   for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (E.dt && E.fx.tg === m && !m.elite && !m.gate) return null;   // 同一個記號已經換成新重生的那隻
-    for (let j = E.took.length - 1; j >= 0; j--) { const q = E.took[j]; if (q.m !== m) continue; const a = now - q.t; if (a < -140 || a > 170) continue;
-      return { kind:'idle', f:0, dx:ffPounce(a, d) }; }
+    for (let j = E.took.length - 1; j >= 0; j--) { const q = E.took[j]; if (q.m !== m) continue; const a = now - q.t, bs = BOSSART.has(m.type); if (a < -140 || a > (bs ? 420 : 170)) continue;
+      return { kind:bs && a > -60 ? 'attack' : bs && E.fx.bigHit ? 'glow' : 'idle', f:bs && a > 0 ? Math.floor(a / 110) % 4 : 0, dx:ffPounce(a, d) }; }   /* §C3：魔王出手停久一點，看得到大角頂、拳頭砸地 */
     const r = ffHitPose(E.hit.filter(q => q.m === m), now, d); if (r) return r; }
   return null; }
+// §C3 魔王舉拳預告：1＝重擊正要砸下來（一直舉到砸到為止）、0＝還有一下普通攻擊沒打出來（先不舉）、null＝沒有排著的攻擊
+function ffWind(m, now){ for (const E of FGT.L) for (const q of E.took) if (q.m === m && now < q.t - 60) return E.fx.bigHit ? 1 : 0; return null; }
 function ffHitPose(hs, now, d){ for (let j = hs.length - 1; j >= 0; j--) { const q = hs[j], a = now - q.t; if (a < 0 || a > 180 || q.miss) continue;
     const dx = d * (q.crit ? 6 : 4) * (1 - ffK(a, 180)); return a < 150 ? { kind:'hurt', f:a < 85 ? 1 : 0, dx } : { kind:'idle', f:0, dx }; } return null; }
 // 倒下：q＝最後一下打中後過了多久（毫秒）；演完回 null

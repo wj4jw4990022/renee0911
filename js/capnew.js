@@ -64,7 +64,7 @@ function cnGo(o){ const P = o.walk ? cnPath(o.b) : null, tw = P ? clamp(P.s / 95
   const t0 = S.t; CBS = Object.assign({ k:'new', c:0, lt:performance.now(), t0:performance.now(), P, tw, T0:t0 }, o, { dur:tw + ti + (o.walk ? tw : 200), end(){ cnPanelOff(); V.look = null; cam.snap = 1; scnFade(); if (o.hr != null) S.t = Math.max(S.t, Math.min((o.hr - 6) / 24, .99) * DAY_SEC); o.end && o.end(); renderAll(); save(); } }); }
 const cnTM = { weapon:'去大武具店', arena:'去大競技場', theater:'去大劇院', auction:'去拍賣場' };
 function cnMeTxt(){ const A = CBS; return A.me ? `和${H().name}一起${cnTM[A.b]}` : S.agOut ? '出門在外' : '在分部一樓看委託'; }
-{ const l0 = legTxt; legTxt = function(h){ if (h === H() && CBS && CBS.k === 'new') return CBS.st || cnTM[CBS.b]; if (h === H() && ((CBS && CBS.skip) || (ROADV && ROADV.skip))) return '去王都的路上'; return l0.apply(this, arguments); }; }
+{ const l0 = legTxt; legTxt = function(h){ if (h === H() && CBS && CBS.k === 'new') return CBS.st || cnTM[CBS.b]; if (h === H() && ((CBS && CBS.skip) || (ROADV && ROADV.skip))) return ROADV && ROADV.d === 'vil' ? '騎馬回村子的路上' /* §D6-5 */ : '去王都的路上'; return l0.apply(this, arguments); }; }
 { const d0 = cbDraw; cbDraw = function(now){ if (CBS && CBS.k === 'new') { try { cnDraw(now); } catch (e) { console.error(e); if (!scnErr++) CBS.c = CBS.dur; } } return d0.apply(this, arguments); }; }
 function cnDraw(now){ const A = CBS, h = H(), t = A.c, a = A.tw, b = A.tw + A.ti; if (A.hr != null && t >= a) S.t = A.T0 + Math.max(0, (A.hr - 6) / 24 * DAY_SEC - A.T0) * cbK(t, a, b);   // 屋裡那段天色慢慢過去
   if (t >= a && t < b) { cnPanel(A, t - a, now); return; } if (CNS) cnPanelOff(); if (!A.P) return;
@@ -101,10 +101,10 @@ function cCurt(g, k){ const w = 73 * (1 - k * .8); [[24, 1], [170 - w, -1]].forE
 function cAud(g, now, on){ for (let i = 0; i < 11; i++) { const y = 95 + i % 2 * 3 - (on ? cHop(now, i) : 0), x = 38 + i * 13; cR(g, x - 1, y - 1, 10, 9, AK_OL); cR(g, x, y, 8, 8, ['#6a4430', '#e8b878', '#3a3a4a', '#a8622e', '#8a5a9a'][i % 5]); cR(g, x - 3, y + 7, 14, 8, AK_OL); } }
 function cBox(g, now, me, ex){ cR(g, 0, 20, 32, 84, AK_OL); cR(g, 0, 22, 30, 80, '#5a2e4a'); cR(g, 0, 22, 30, 3, '#f2c14e'); cS(g, H(), me ? 21 : 15, 63, now, { left:false, expr:ex || 'happy' }); if (me) cS(g, bossP(), 7, 63, now, { left:false }); cR(g, 0, 60, 32, 20, AK_OL); cR(g, 0, 62, 30, 16, '#c83a3a'); cR(g, 0, 62, 30, 3, '#f2c14e'); for (let i = 4; i < 30; i += 7) cR(g, i, 66, 1, 12, '#8e2430'); }
 const CN_ROOM = {
-  // 看戲：騎士救公主、打倒骷髏王
-  play(g, t, now, A){ cStage(g, t, now); const k = cbK(t, 500, 1300) * (1 - cbK(t, A.ti - 1300, A.ti - 600)), f = t > 2600 && t < 5200, win = t >= 5200, kx = 66 + 26 * cbK(t, 1500, 2500) + (f && now % 700 < 200 ? 6 : 0);
-    if (!win || t < 5900) { g.save(); g.globalAlpha = 1 - cbK(t, 5200, 5900); drawMonster(g, 'boneking', 130 - (f && now % 700 > 420 ? 5 : 0), 80, win ? 'idle' : 'attack', Math.floor(now / 200) % 4, false, true); g.restore(); }
-    cP(g, 'foe_knight', win ? 92 + 30 * cbK(t, 5400, 6300) : kx, 80, false, win && t > 6300 ? cHop(now, 1) : 0); if (win) cP(g, 'cw1', 146, 80, true, cHop(now, 3)); if (f && now % 700 < 160) cStar(g, 112, 62); if (win && t > 6300) { cHeart(g, 131, 46 - (now / 60) % 8); cConf(g, now, 18); }
+  // 看戲：騎士救公主、打倒魔王
+  play(g, t, now, A){ cStage(g, t, now); const k = cbK(t, 500, 1300) * (1 - cbK(t, A.ti - 1300, A.ti - 600)), f = t > 2600 && t < 5200, win = t >= 5200, kx = 52 + 26 * cbK(t, 1500, 2500) + (f && now % 700 < 200 ? 6 : 0);
+    if (!win || t < 5900) { g.save(); g.globalAlpha = 1 - cbK(t, 5200, 5900); drawMonster(g, 'boneking', 130 - (f && now % 700 > 420 ? 5 : 0), 80, win ? 'down' : f ? 'attack' : 'laugh', Math.floor(now / 200) % 4, false, true); g.restore(); }
+    cP(g, 'foe_knight', win ? 78 + 44 * cbK(t, 5400, 6300) : kx, 80, false, win && t > 6300 ? cHop(now, 1) : 0); if (win && t > 5600) cP(g, 'cw1', 146 + 22 * (1 - cbK(t, 5600, 6300)), 80, true, cHop(now, 3)); if (f && now % 700 < 160) cStar(g, 94, 62); if (win && t > 6300) { cHeart(g, 131, 46 - (now / 60) % 8); cConf(g, now, 18); }
     cCurt(g, k); cAud(g, now, win); cBox(g, now, A.me, f ? 'shock' : 'happy'); if (win) cHeart(g, 12, 38 - (now / 90) % 6); },
   // 大型代言：大看板前擺姿勢，閃光燈一直閃
   endorse(g, t, now, A){ cStage(g, t, now); const bb = rideCanvas('billboard', 'room'), p = Math.floor(now / 1100) % 3; g.drawImage(bb, 110, 80 - bb.height * 1.4, bb.width * 1.4, bb.height * 1.4); cS(g, H(), 92, 80 - (now % 1100 < 130 ? 2 : 0), now, { left:p === 1 }); cP(g, 'cam_man', 52, 82, false); if (now % 1100 < 150) { cR(g, 58, 66, 9, 9, '#fff'); cR(g, 40, 12, 130, 72, 'rgba(255,255,255,.25)'); } cCurt(g, cbK(t, 400, 1200)); cAud(g, now, t > 1500); if (A.me) cBoss(g, now); },

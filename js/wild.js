@@ -118,7 +118,7 @@ function gatePos(z){ const R = ZONES[z].rect0, lo = R[0] + 60, hi = R[2] - 40; l
 const gateX = z => gatePos(z)[0].x;
 const gateY = z => ZONES[z].rect0[3] + 3 * DH - 5;   // 第 4 層路面（怪的腳底）
 function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e.gate && ELX.e.z === z) || S.paused) return g;
-  const h = H(); if (h && h.gateGo === z && h.zone === z && (h.cell || 0) === 3 && Math.abs(h.x - g.x) < 60) return g;   // 他走過來要打：站住等他
+  const h = H(); if (h && h.gateGo === z && h.zone === z && (h.cell || 0) === 3 && Math.abs(h.x - g.x) < 60) { g.left = h.x < g.x; return g; }   // 他走過來要打：站住，轉過來看著他
   if (g.tx == null || Math.abs(g.tx - g.x) < 1) { if (!g.t) g.t = now + 1500 + Math.random() * 3500; if (now < g.t) return g; g.t = 0; g.tx = clamp(g.x + (Math.random() < .5 ? -1 : 1) * (40 + Math.random() * 120), lo, hi); }
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
 const gateX2 = z => z === 0 ? 1.6 : z === 1 ? 1.35 : z === 2 ? 1.5 : 3;   // §C2 守門的血和攻擊是那區最強怪的幾倍：草原 1.6；森林 1.35（方絢 12/22「三個都改」，原本 1.5）；荒地 1.5；礦坑、海岸、雪山 3（方絢 12/23 選「強一倍」，原本 1.5；四局細跑他的戰力是建議的 3～5 倍，1～3 秒就倒）

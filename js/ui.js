@@ -223,6 +223,7 @@ const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF
 const bigOpenSet = new Set(); const evOpen = new Set(), evKey = m => m.d + '|' + (m.w != null ? m.w : '') + '|' + m.hr + '|' + (m.t || '');   // 動態頁（草圖甲）點開的那幾筆
 // v19.36（定案草圖 07-03 甲、07-04 甲）：動態一件一格，左邊圖示照是什麼事
 function evIcon(m){ const g = (m.g || '') + (m.t || ''), h = H();
+  if (/魔王/.test(m.g || '') && !/魔王城/.test(m.g || '') && typeof BOSSART !== 'undefined') return BOSSART.pic(/深淵/.test(g) ? 'abyss' : /復活|攻村|再臨|破壞/.test(g) ? 'bonekingrv' : 'boneking');   // §C3
   if (/強敵|魔王|精英|打倒/.test(m.g || '') && typeof monPic === 'function') { const z = h && h.zone >= 0 ? h.zone : 0; return monPic(z, 0, true, 28); }
   const k = /改變|心裡話|個性|謹慎|好勝/.test(g) ? '心情' : /金|錢|收入|報酬|醫藥費|收支|薪水/.test(m.g || '') ? '金幣' : /朋友|交情|人際|戀|婚/.test(m.g || '') ? '人際' : /助理|加工|鐵匠|素材|打造|強化/.test(m.g || '') ? '鐵匠'
     : /前代|歷代|祝賀|坐坐/.test(m.g || '') ? '歷代' : /名聲|口碑|醜聞/.test(m.g || '') ? '名聲' : /寶|禮物/.test(m.g || '') ? '寶物' : /受傷|生病|病|傷/.test(m.g || '') ? '生病' : /good/.test(m.k) ? '打勾' : '驚嘆';
@@ -1289,6 +1290,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
       ${li('設定', '看選單時', seg([[0, IC('播放', 2)], [1, '慢'], [2, IC('暫停', 2)]], pref.sl ?? 1, 'data-sl'), '打開下方選單時，時間照常走／放慢成 1/4／先停住')}
       ${li('說明書', '新手教學', tgl(S.tut && S.tut.on, 'data-tut'), `碰到新東西時${pron(h)}會教你按哪裡；關掉之後隨時可以再打開`)}
       ${li('金幣', '月結卡', tgl(!S.mcQuiet, 'data-mcq'), '每個月結束時跳一張小卡：錢的進出、他這個月做了什麼。關掉就只在「事務所 › 收支」看')}
+      ${li('時間', '他會關心你玩多久', tgl(pref.care !== 0, 'data-care'), `問你這次能待多久、玩久了勸你休息。關掉就都不說`)}
       ${li('暫停', '暫停', tgl(S.paused, 'data-stop'), `暫停時${pron(h)}不會過日子。離線時：每 ${OFF_MIN_PER_DAY} 分鐘＝1 個月，最多 ${OFF_MAX_DAYS} 個月（新手前兩個月離開不算時間）；你不在時${pron(h)}去田裡種田、不打架，要打的委託先放著，想接的任務等你回來決定`)}</div>`;
     if (stA) html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}${li('喇叭', '音效', tgl(pref.snd !== 0, 'data-snd'), '按按鈕、打怪、拿到錢時的聲音。手機切成靜音也會聽不到')}${li('音符', '音樂', tgl(pref.mus !== 0, 'data-mus'), '背景音樂：在村子一首、出門打怪一首')}${pref.snd !== 0 || pref.mus !== 0 ? li('音量', '音量', seg([[0, '小'], [1, '中'], [2, '大']], pref.sv ?? 1, 'data-sv'), '') : ''}</div>`;   /* §K總-10 v22.91 音效 */
     if (!stA) { let arch = null; try { arch = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null'); } catch (e) {}
@@ -1303,7 +1305,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.42</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.43</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1373,6 +1375,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-fz]').forEach(b => b.onclick = () => { prefSet('fz', +b.dataset.fz); renderSheet(); });
   B.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { prefSet('sl', +b.dataset.sl); renderSheet(); renderTop(); });
   B.querySelectorAll('[data-tut]').forEach(b => b.onclick = () => { if (typeof tutToggle === 'function') tutToggle(); renderSheet(); });   // v20.66 新手教學
+  B.querySelectorAll('[data-care]').forEach(b => b.onclick = () => { prefSet('care', pref.care !== 0 ? 0 : 1); renderSheet(); });   // §I2-11
   B.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { prefSet('fx', pref.fx ? 0 : 1); renderSheet(); });
   B.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { prefSet('snd', pref.snd !== 0 ? 0 : 1); if (typeof sfxLoop === 'function' && pref.snd === 0) sfxLoop('rain', false); renderSheet(); });   // §K總-10 v22.91 音效開關、大小聲
   B.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { prefSet('mus', pref.mus !== 0 ? 0 : 1); if (typeof bgmTick === 'function') bgmTick(); renderSheet(); });   // §K總-10-8 背景音樂開關

@@ -1,0 +1,252 @@
+// §F3-洞　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// 勇者經紀人 · dunplay.js：草原坑洞的整頁演出（照方絢看過的會動草圖搬進來）：地震塌洞、洞口選難度、兩關小怪、頭目、撤退、回村鑑定、碎片拼成
+//   只管「演」和「按」；規則、存檔、什麼時候開在 dungeon.js。打中、倒下、火花、塵土、金幣用 js/fightfx.js 那一套（方絢 12/22「打怪之後掉出金幣的感覺，我都非常喜歡」），不另寫一份
+//   座標：地面他的腳底是 y＝0，洞在 x＝200，三層的地面在 128、238、366（DGA.CAVE）
+'use strict';
+const DGN = (() => {
+const A = DGA, OL = A.OL, CAVE = A.CAVE, mix = A.mix, hsh = A.hsh, R = Math.random;
+const rnd = (a, b) => a + R() * (b - a), any = a => a[Math.floor(R() * a.length)], cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const EZ = { lin:t => t, out:t => 1 - (1 - t) ** 2, in:t => t * t, io:t => t * t * (3 - 2 * t) };
+const FL = CAVE.rooms.map(r => r.fl), SX = CAVE.shafts.map(s => s.x), TONE = ['n', 'h', 'm'];
+let box = null, cv, c2, D = {}, W, H0, P = 2, fcy = .5, UZ1 = 1, SP = {}, MK = null, CAVE1 = null, DIRT = null, kind = '', calm = false, raf = 0, last = 0;
+
+// ---------- 時鐘：全部照這個時間走，放慢、關掉都靠它 ----------
+let T = 0, slow = 1, gen = 0, tasks = [];
+const wait = ms => new Promise(r => tasks.push({ t:T + ms, r }));
+const tween = (ms, f, e = 'lin') => new Promise(r => tasks.push({ t0:T, t:T + ms, f:k => f(EZ[e](k)), r }));
+function tick(dt){ T += dt; const L = tasks; tasks = []; const done = []; for (const k of L) { if (k.f) k.f(cl((T - k.t0) / Math.max(1, k.t - k.t0), 0, 1)); if (T >= k.t) done.push(k); else tasks.push(k); } done.forEach(k => k.r()); }
+
+// ---------- 場上的東西 ----------
+let hero, agent, mobs, boss, parts, nums, chunks, drops, bubs, cam, fog, flash, shake, holeOpen, crack, scene, loot, run, bundleE, ident, shots, bag;
+function reset(){
+  tasks = []; gen++; slow = 1; if (bubs) bubs.forEach(b => b.el.remove()); FGT.P.length = FGT.C.length = 0;
+  const h = H(), M = Math.max(1, maxHp(h));
+  hero = { x:120, y:0, dir:1, hp:Math.round(h.hp * M), max:M, jy:0, fl:0, ghosts:[], emo:null }; agent = { x:96, y:0, dir:1, jy:0 };
+  mobs = []; boss = null; parts = []; nums = []; chunks = []; drops = []; bubs = []; shots = []; fog = [1, 1, 1]; flash = shake = crack = 0; bundleE = ident = null; scene = 'field';
+  cam = { x:130, y:0, z:1, fx:130, fy:0, fz:1 }; holeOpen = false; loot = { gold:0, sh:0 }; run = null;
+  D.boss.style.display = 'none'; D.ban.className = 'dban'; D.card.className = 'dbox dcard'; D.fade.style.opacity = 0; D.tm.style.display = 'none'; btn([]); loots(); }
+
+// ---------- 介面 ----------
+const icon = c => { const o = A.mkCv(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; };
+function loots(){ const r = D.row; r.textContent = ''; const add = (c, n, t) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = t; s.setAttribute('aria-label', n + t); s.append(icon(c), b); r.append(s); };
+  if (kind !== 'run') { r.hidden = true; return; } r.hidden = false; add(SP.coin, '金幣 ', fmt(loot.gold)); add(SP.shard, '碎片 ', loot.sh); add(SP.potion, '血量藥水 ', potTot(H())); const s = document.createElement('span'); s.className = 'sp'; r.append(s); const d = document.createElement('span'); d.textContent = '草原坑洞' + (run ? '・' + DUN_N[run.d] : ''); r.append(d); }
+const say = t => { D.say.textContent = t; };   // 這裡蓋掉外面的 say：洞裡的話都寫在下面那格，他說的用 bub
+function btn(L, cols){ const o = D.btns; o.textContent = ''; o.className = 'dbtns' + (cols ? ' c' + cols : ''); return L.map(b => { const e = document.createElement('button'); e.type = 'button'; e.className = 'dbtn ' + (b.c || ''); e.textContent = b.t; e.disabled = !!b.off;
+  if (b.s) { const s = document.createElement('small'); s.textContent = b.s; e.append(s); } if (b.sw) { const w = document.createElement('span'); w.className = 'swl'; b.sw.forEach(i => { const k = document.createElement('i'); k.style.background = ICOL[i].c; w.append(k); }); e.append(w); } o.append(e); return e; }); }
+const choose = (t, L, cols) => new Promise(r => { say(t); const g = gen, t0 = T; btn(L, cols).forEach((e, i) => e.onclick = () => { if (g !== gen || T - t0 < 250) return; btn([]); r(i); }); });   // 剛換一排按鈕的 0.25 秒內不收，免得連點按到下一題
+// 限時的喊話鈕：時間內按到回 true
+const shout = (label, sub, cls, ms) => new Promise(r => { let done = 0; const g = gen, e = btn([{ t:label, s:sub, c:cls }])[0], b = D.tm.firstChild; D.tm.style.display = 'block'; const end = v => { if (done || g !== gen) return; done = 1; D.tm.style.display = 'none'; btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); r(v); };
+  e.onpointerdown = () => end(true); e.onclick = () => end(true); tween(ms, k => { if (!done) b.style.width = (1 - k) * 100 + '%'; }).then(() => end(false)); });
+function bub(who, t, ms = 2200, big, dy = 26){ bubs.filter(b => b.who === who).forEach(b => b.el.remove()); bubs = bubs.filter(b => b.who !== who); const el = document.createElement('div'); el.className = 'dbub' + (big ? ' big' : ''); el.textContent = t; D.bubs.append(el); el.style.visibility = 'hidden';
+  const q = el.getBoundingClientRect(); el.style.width = q.width + 1 + 'px'; el.style.height = q.height + 'px'; bubs.push({ el, who, t, t0:T, end:T + ms, big, dy, w:q.width, h:q.height, n:0 }); return wait(ms); }
+function clearBub(){ bubs.forEach(b => b.el.remove()); bubs = []; }
+const num = (x, y, t, c = '#ffffff', s = 11) => { if (ffShow()) nums.push({ x, y, t, c, s, t0:T }); };
+const dust = (x, y, n, v = 1) => ffDust(x, y, n, T, v), spark = (x, y, n, cs = FF_GOLD) => ffSpark(x, y, n, cs, T);
+const banner = async (t, s, ms = 1700) => { const b = D.ban; b.textContent = t; const m = document.createElement('small'); m.textContent = s; b.append(m); b.className = 'dban in'; await wait(ms); b.className = 'dban'; };
+const look = (x, y, z = 1) => { cam.fx = x; cam.fy = y; cam.fz = z; }, follow = (o, dy = 0) => { cam.fo = o; cam.fdy = dy; };
+
+// ---------- 動作 ----------
+async function walk(o, x, sp = 48){ const x0 = o.x, d = Math.abs(x - x0); if (d < 1) return; o.dir = x > x0 ? 1 : -1; o.walk = 1; await tween(d / sp * 1000, k => o.x = lerp(x0, x, k)); o.walk = 0; }
+async function climb(o, x, y1){ await walk(o, x); o.climb = 1; o.walk = 1; const y0 = o.y; await tween(Math.abs(y1 - y0) * 15, k => o.y = lerp(y0, y1, k)); o.climb = 0; o.walk = 0; dust(o.x, o.y, 5); }
+async function hop(o, x, h = 14, ms = 320, y){ const x0 = o.x, y0 = o.y; await tween(ms, k => { o.x = lerp(x0, x, k); if (y != null) o.y = lerp(y0, y, k); o.jy = Math.sin(k * Math.PI) * h; }); o.jy = 0; }
+const far = () => RANGED(H()), gapOf = () => far() ? 62 : 32;
+// 他出手一次：打中那一刻數字、閃白、後退、火花一起（跟野外同一套）
+async function swing(m, mul = 1, force){ const h = H(), hs = run.hs, crit = force || R() < cl(.1 + hs.cri / 100, 0, .6), d = Math.max(1, Math.round(hs.atk * mul * rnd(.88, 1.12) * (crit ? 1.7 : 1)));
+  hero.dir = m.x >= hero.x ? 1 : -1; const FN = 6; tween(330, k => hero.atk = Math.min(FN - 1, Math.floor(k * FN))).then(() => hero.atk = null); hero.hit = T + 130; SFX(sfxHitN(h), { r:sfxR(), gap:30 });
+  if (far()) shots.push({ x0:hero.x + hero.dir * 10, x1:m.x, y:hero.y - 9, y1:m.y - m.h * .45, t:T + 20, d:hero.dir }); await wait(130); if (m.dead) return;
+  m.hp -= d; m.hs = [{ t:T, crit }]; spark(m.x - hero.dir * 4, m.y - m.h * .5, crit ? 9 : 4); num(m.x + rnd(-5, 5), m.y - m.h - 5, crit ? d + '！' : d, crit ? '#ffd23a' : '#ffffff', crit ? 14 : 11); if (crit) { shake = Math.max(shake, 2); SFX('hit_crit', { v:.8 }); } bossBar(); await wait(200); }
+// 他被打：f＝他全部血量的幾成（已經照戰力差算過）
+function hurt(f, big){ const d = Math.max(1, Math.round(hero.max * Math.min(.5, f) * rnd(.85, 1.15))); hero.hp = Math.max(1, hero.hp - d); hero.took = T; num(hero.x, hero.y - 26, '-' + d, '#ff6a5a', big ? 15 : 11); shake = Math.max(shake, big ? 6 : 1.2); spark(hero.x, hero.y - 9, big ? 8 : 4, FF_RED); SFX('hurt', { r:big ? .85 : sfxR() }); }
+const low = () => hero.hp / hero.max, sync = () => { H().hp = cl(hero.hp / hero.max, .02, 1); };
+async function drink(){ const h = H(); if (!potTot(h)) return false; sync(); drinkHp(h); const v = Math.max(1, Math.round(h.hp * hero.max) - hero.hp); loots(); hero.drink = T; SFX('potion'); await wait(900); hero.drink = null; hero.hp = Math.min(hero.max, hero.hp + v); num(hero.x, hero.y - 27, '+' + v, '#8ee08a', 13); spark(hero.x, hero.y - 10, 8, ['#8ee08a', '#dfffd8', '#ff9a8a']); await wait(350); return true; }
+// 掉錢：金幣噴出來、彈一下、飛進他身上（fightfx.js 同一套）；碎片自己畫
+function gain(x, y, g, sh){ if (g > 0) { ffMoney(x, y, g, T, hero.x > x ? -1 : 1); SFX('coin', { d:420 }); }
+  for (let i = 0; i < sh; i++) { const d = { x, y:y - 8, k:'shard', a:1 }; drops.push(d); const x1 = x + (hero.x > x ? 1 : -1) * (12 + i * 9); (async () => { const y0 = d.y; await tween(420, k => { d.x = lerp(x, x1, k); d.y = lerp(y0, y - 2, k) - Math.sin(k * Math.PI) * 18; }); await wait(700 + i * 120); const X = d.x, Y = d.y; SFX('pick_mat'); await tween(300, k => { d.x = lerp(X, hero.x, k); d.y = lerp(Y, hero.y - 9, k); }, 'in'); d.a = 0; })(); } }
+// [圖, 幾下打倒（戰力剛好時）, 打他一下掉幾成血, 高, 離地]
+const MOB = { z0a:[3, .05, 14], z0c:[3.2, .05, 14, 8], z3c:[3.5, .055, 13, 9], mini:[3.5, .06, 13], z1a:[4, .06, 15], z0b:[4.8, .085, 15] };
+function mob(k, x, y){ const [n, at, h, air] = MOB[k], m = { k, at:at / run.r, h, air:air || 0, x, y, ph:R() * 9 }; m.hp = m.max = Math.round(run.hs.atk * n / run.r); mobs.push(m); return m; }
+async function fight(L){
+  for (const m of L) { const side = m.x >= hero.x ? 1 : -1, g = gapOf(); hero.dir = side; if (Math.abs(m.x - hero.x) > g) await walk(hero, m.x - side * g, 66);
+    if (far()) { await swing(m); if (m.hp > 0) { const x0 = m.x; await tween(320, k => m.x = lerp(x0, hero.x + side * 21, k)); } } else { const x0 = m.x; await tween(240, k => m.x = lerp(x0, hero.x + side * 21, k)); }
+    let n = 0; while (m.hp > 0) { await swing(m); if (m.hp <= 0) break; await wait(100);
+      if (++n % 2 === 1) { m.att = T; await wait(140); if (R() < cl(.08 + run.hs.eva / 100, 0, .5)) { num(hero.x, hero.y - 26, '閃', '#a8f4ff'); SFX('miss'); hop(hero, hero.x - side * 3, 4, 160); } else hurt(m.at); await wait(200); if (low() < .3) await drink(); if (low() <= .13) return false; } }
+    m.dead = T; SFX('poof', { d:80 }); dust(m.x + side * 6, m.y, 7); const lastM = m === L[L.length - 1], v = dunKill(run.room, L.indexOf(m)); gain(m.x + side * 4, m.y, v, lastM ? run.sh[run.room] : 0); if (v) { loot.gold += v; loots(); } await wait(420); }
+  await wait(900); mobs = mobs.filter(m => !m.dead); return true; }
+function bossBar(){ if (boss) D.bhp.style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
+const mood = (t, c) => { D.bst.textContent = t; D.bst.className = 'dbst ' + (c || ''); };
+const guide = () => zgLead();   // 教學關掉：第一次也不放慢、不多寫一行
+
+// ================= 地震、塌洞 =================
+async function sQuake(end){ reset(); scene = 'field'; cam.x = 150; cam.y = -8; look(150, -8); agent.x = 104; hero.x = 128; agent.dir = 1; hero.dir = -1;
+  say('你和他在草原上。'); await bub(hero, '老闆，草原最近好安靜喔。', 2300); hero.dir = 1; shake = 1.2; SFX('thunder', { r:.55, v:1.2 });
+  tween(1500, k => { crack = k; shake = 1.2 + k * 4; if (R() < .4) dust(200 + rnd(-24, 24), rnd(-2, 10), 1); }); await wait(250); hero.emo = ['驚訝', T + 1800]; await wait(150); say('地面突然一陣劇烈震動！'); hero.crouch = agent.crouch = 1; await wait(1250);
+  shake = 9; SFX('door_slam', { r:.6, v:1.3 }); SFX('thunder', { r:.8, d:80 }); breakGround(); look(182, 20); await wait(1700); hero.crouch = agent.crouch = 0; await wait(300);
+  await bub(hero, '……草原，凹下去了？', 1900); await walk(hero, 176, 40); hero.lean = 1; hero.emo = ['疑惑', T + 1600]; look(190, 34); await wait(1000);
+  bub(hero, '下面有個洞，還有風吹上來。我想下去看看！', 1e9);
+  await choose('草原塌了一塊，露出一個坑洞。', [{ t:'走，去看看', c:'au' }]); clearBub(); hero.lean = 0; close(); end(); }
+function breakGround(){ holeOpen = true; crack = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) chunks.push({ sx:384 + i * 6, sy:140 + j * 10, w:6, h:10, x:184 + i * 6, y:j * 10, vx:(i - 2.5) * 5, vy:rnd(-46, -8), t0:T + Math.abs(i - 2.5) * 55 + j * 40, r:rnd(-5, 5) }); dust(200, 6, 46, 1.7); }
+
+// ================= 洞口：選難度、走進洞；從打到一半的那一關接著打 =================
+async function sRun(){ reset(); holeOpen = true; const d0 = dun(), h = H();
+  if (!d0.run) { hero.x = 176; agent.x = 156; cam.x = 190; cam.y = 30; look(190, 34); bub(hero, '我準備好了。這次走哪一種？', 1e9);
+    const i = await choose('要他挑戰哪一種？方塊是頭目會掉的套裝顏色。', DUN_N.map((n, k) => ({ t:n, s:k > d0.best + 1 ? `先打贏${DUN_N[k - 1]}` : ['第一次先來這', '打得比較辛苦', '很容易被打退'][k], sw:DUN_COL[k].map((p, c) => [p, c]).filter(q => q[0] > 0).map(q => Math.min(q[1], DUN_CMAX)).filter((c, j, L) => L.indexOf(c) === j), off:k > d0.best + 1, c:k ? '' : 'au' })), 3);
+    clearBub(); dunBegin(i); begin(); loots(); say('他自己下去打，你在洞口當軍師。'); btn([{ t:'他往下爬…', off:1 }]); bub(agent, ['小心點喔！', '這次的怪比較痛，小心！', '不行就上來，別硬撐！'][i], 1700); await wait(500); hero.armed = 1; tween(900, k => fog[0] = 1 - k); follow(hero, -4); agent.dir = 1; await climb(hero, SX[0], FL[0]); await wait(200); }
+  else { begin(); loots(); agent.x = 156; hero.armed = 1; const r = run.room; for (let k = 0; k <= r; k++) fog[k] = 0; hero.x = SX[r]; hero.y = FL[r]; cam.x = hero.x; cam.y = hero.y - 4; follow(hero, -4); if (r === 2) mkBoss(); bub(hero, '繼續！', 1200); await wait(900); }
+  while (run.room < 2) { const r = run.room; if (!mobs.length) spawn(r); say(r ? '第 2 關：這些是在底下挖地道的傢伙。' : '第 1 關：他自己打，你看著就好。'); btn([{ t:'他正在打…', off:1 }]); bub(hero, r ? '原來是牠們把草原挖空的！' : any(['有怪！我來！', '這裡交給我！']), 1500); await wait(800);
+    if (!await fight(mobs.slice())) return sFlee(1); hero.emo = ['開心', T + 1500]; sync(); const g = dunRoom(r); loot.gold += g.g; loot.sh += g.sh; loots();
+    if (g.first) bub(hero, '撿到亮亮的碎片。這個先收著。', 2600);
+    const n = potTot(h), full = hero.hp >= hero.max, c = await choose(`第 ${r + 1} 關過了！他的血剩 ${hero.hp}／${hero.max}。`, [{ t:'喝藥水再走', s:n ? full ? '血是滿的' : `還有 ${n} 瓶` : '喝完了', off:!n || full, c:!full && n && low() < .7 ? 'au' : '' }, { t:'直接衝', s:'藥水省下來', c:full || !n || low() >= .7 ? 'au' : '' }, { t:'先撤退', s:'撿到的都帶走' }], 3);
+    if (c === 2) return sFlee(0); if (c === 0) { btn([{ t:'他在喝藥水…', off:1 }]); await drink(); sync(); dunSnap(); }
+    if (r === 0) { say('他從牆邊的洞再往下爬。'); btn([{ t:'往第 2 關…', off:1 }]); spawn(1); tween(900, k => fog[1] = 1 - k); await climb(hero, SX[1], FL[1]); }
+    else { btn([{ t:'往最底下…', off:1 }]); say('下面傳來很大的呼嚕聲……'); mkBoss(); tween(900, k => fog[2] = 1 - k); await climb(hero, SX[2], FL[2]); } run.room = r + 1; }
+  return sBoss(); }
+function begin(){ const d = dun(), r = d.run; run = { d:r.d, room:r.r, sh:r.sh, m:r.m, r:cl(power(H()) / dunD(r.d), .35, 4), hs:hStats(H()) }; loot = { gold:r.g || 0, sh:r.s || 0 }; }
+function spawn(r){ const y = FL[r]; run.m[r].forEach((k, i) => mob(k, r ? 290 - i * 32 : 236 + i * 28, y)); }
+function mkBoss(){ mobs = []; boss = { x:286, y:FL[2], h:36, pose:'idle', jy:0, tone:TONE[run.d] }; boss.hp = boss.max = Math.round(run.hs.atk * 22 / run.r); }
+
+async function sFlee(auto){ clearBub(); btn([{ t:'他往上爬…', off:1 }]); D.boss.style.display = 'none'; say(auto ? '血太少，他自己決定先出來。' : '你叫他先回來。'); bub(hero, auto ? '不行了……我先上去！' : '好，先回去！', 1500); sync(); const got = { ...loot }; dunFled(); await wait(900); hero.atk = null; D.fade.style.opacity = 1; await wait(450); follow(null); hero.x = 176; hero.y = 0; hero.jy = 0; mobs = []; boss = null; cam.x = 180; cam.y = 14; look(180, 14); hero.armed = 0; agent.x = 146; agent.dir = 1; hero.dir = -1; clearBub(); D.fade.style.opacity = 0; await wait(300);
+  hero.emo = ['累', T + 1e9]; await choose(`${auto ? '他撐不住，先出來了。' : '他先出來了。'}沒受重傷，但下週要休息。${got.gold || got.sh ? `撿到的金幣${got.sh ? '和碎片' : ''}都帶出來了。` : ''}`, [{ t:'回去休息', s:'下下週可以再下洞', c:'au' }]); close(); dunHome(0); }
+
+// ================= 頭目：生氣要躲、累了能打 =================
+async function sBoss(){ const B = boss, gx = () => B.x - (far() ? 64 : 34), F = FL[2]; follow(null); look(236, F - 14);
+  say('第 3 關：這個洞是牠挖的。'); btn([]); await walk(hero, 200, 46); hero.dir = 1; hero.emo = ['緊張', T + 1500]; await hop(B, 286, 12, 420); shake = 5; SFX('gate_hit', { r:.7 }); dust(286, F + 2, 16); await wait(200); D.boss.style.display = 'block'; bossBar(); mood('正常'); SFX('boss_start'); await banner('草帽地鼠王', '這個洞的主人', 1900);
+  let round = 0; btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); const seen = dun().seen = dun().seen || {};
+  while (B.hp > 0) { round++; say('盯著牠的臉：生氣，還是累了？'); mood('正常'); B.pose = 'idle'; await walk(hero, gx(), 80); hero.dir = 1;
+    for (let i = 0; i < 2 && B.hp > 0; i++) { await swing(B); await wait(160); if (B.hp <= 0) break; if (i) { const x0 = B.x; tween(130, k => B.x = x0 - 9 * k, 'in').then(() => tween(200, k => B.x = x0 - 9 * (1 - k))); await wait(130); hurt(.07 / run.r); await wait(300); } }
+    if (B.hp <= 0) break; if (low() < .3 && potTot(H())) { say('血少了，他自己先喝一瓶。'); await drink(); } if (low() <= .13) return sFlee(1);
+    // 生氣：往後跳開 → 舉爪、變紅、發光
+    await hop(B, 292, 8, 300); dust(B.x, F + 2, 6); B.pose = 'wind'; B.glow = T; B.emo = ['生氣', T + 1e9]; mood('生氣了！', 'r'); shake = 2; SFX('ui_ask', { r:.7, v:1.2 }); look(238, F - 14, 1.02); const f1 = guide() && !seen.dodge; say(f1 ? '牠生氣了，要放大招！按下面喊他閃開。' : '牠生氣了！'); B.mark = hero.x;
+    if (f1) slow = .55; const ok = await shout('快躲！', f1 ? '按這裡，喊給他聽' : '', 'dodge', f1 ? 2600 : 1500); slow = 1; if (ok) seen.dodge = 1;
+    let safe = ok; if (ok) { bub('up', '快躲！', 900, 1); await wait(140); } else safe = R() < .5;
+    B.emo = null; const tx = hero.x + 16; if (safe) { hero.trail = 1; SFX('miss'); hop(hero, 178, 17, 380).then(() => { hero.trail = 0; hero.dir = 1; dust(hero.x, F + 2, 6); }); }
+    await tween(400, k => { B.x = lerp(292, tx, k); B.jy = Math.sin(k * Math.PI) * 44; }, 'io'); B.jy = 0; B.glow = B.mark = null; B.pose = 'slam'; shake = 9; flash = .35; SFX('gate_hit', { v:1.2 }); dust(B.x - 12, F + 2, 26, 1.8); rocks();
+    if (safe) { num(hero.x, hero.y - 28, ok ? '閃開！' : '好險', '#a8f4ff', 13); if (!ok) bub(hero, '呼……差點被打到。', 1300); } else { hurt(.22 / run.r, 1); hero.down = 1; await hop(hero, 178, 12, 340); await wait(500); hero.down = 0; bub(hero, '好痛！', 900); }
+    await wait(650); if (low() <= .13 && !await drink()) return sFlee(1);
+    // 累了：爪子卡住 → 坐下喘氣
+    B.pose = 'tired'; B.emo = ['累', T + 1e9]; mood('累了', 't'); look(233, F - 14, 1.1); const f2 = guide() && !seen.go; say(f2 ? '爪子卡在地裡，牠累了！按下面叫他多打幾下。' : '爪子卡住了，牠在喘氣！'); if (f2) slow = .6; const ok2 = await shout('趁現在！', f2 ? '按這裡，叫他衝上去' : '', 'go', f2 ? 2600 : 1600); slow = 1; if (ok2) seen.go = 1;
+    if (ok2) { bub('up', '趁現在！', 900, 1); await walk(hero, gx(), 170); for (let i = 0; i < 6 && B.hp > 0; i++) await swing(B, 1.15, i === 5); }
+    else { await walk(hero, gx(), 60); for (let i = 0; i < 2 && B.hp > 0; i++) await swing(B); }
+    B.emo = null; if (B.hp <= 0) break; await wait(200); look(238, F - 14, 1); B.pose = 'idle'; const hx = hero.x; tween(300, k => hero.x = lerp(hx, Math.min(hx, 216), k)); await hop(B, 286, 14, 380); shake = 3; dust(B.x, F + 2, 8); }
+  // 倒下：勝負和掉什麼先記好，再演
+  sync(); const g = dunWin(); loot.gold += g.g; loot.sh += g.sh; bag = dun().bag;
+  D.tm.style.display = 'none'; btn([]); say(''); B.pose = 'tired'; B.emo = null; slow = .12; flash = .8; shake = 8; SFX('hit_crit'); look(238, F - 14, 1.3); await wait(60); slow = .5; B.dying = T; await wait(500); B.gone = T; SFX('gate_win', { d:200 }); dust(B.x, F + 2, 34, 1.6); const hat = { x:B.x, y:B.y - 30, k:'hat', a:1, r:0 }; drops.push(hat); { const x0 = B.x; tween(900, k => { hat.x = lerp(x0, x0 + 30, k); hat.y = lerp(F - 30, F, k * k) - Math.sin(k * Math.PI) * 22; hat.r = k * 6.28; }); } slow = 1; D.boss.style.display = 'none';
+  await banner('打倒了！', '草原坑洞・' + DUN_N[run.d], 1600); gain(B.x, F, g.g, g.sh); loots(); bundleE = { x:B.x, y:F - 4, a:1, jy:0, ray:1 }; await hop(bundleE, B.x - 18, 26, 520); SFX('chest_drop'); dust(bundleE.x, F + 2, 6); spark(bundleE.x, F - 10, 14); look(230, F - 14, 1.25); say('牠身上掉下一件東西，用布包得緊緊的。'); await wait(900);
+  await walk(hero, bundleE.x - 14, 50); await wait(200); { const b = bundleE, x0 = b.x, y0 = b.y; await tween(380, k => { b.x = lerp(x0, hero.x, k); b.y = lerp(y0, F - 26, k); }, 'out'); } hero.emo = ['開心', T + 1800]; bub(hero, '包著布，看不出是什麼。帶回去給你看！', 1e9, 0, 54);
+  await choose('是一件套裝！要回村子鑑定，才知道是哪件、什麼顏色。', [{ t:'帶回村子', c:'au' }]); clearBub(); D.fade.style.opacity = 1; await wait(500); dunHome(1); return sIdent(); }
+function rocks(){ for (let i = 0; i < 9; i++) parts.push({ x:rnd(150, 330), y:284 + rnd(0, 10), g:210, s:Math.ceil(rnd(2, 5)), c:any(['#c99a82', '#b0806e', '#dcb296']), t0:T, l:1100, fl:FL[2] + 2 }); }
+
+// ================= 傍晚的事務所門口：鑑定 / 碎片拼成 =================
+async function sIdent(mk){ kind = mk ? 'make' : 'ident'; reset(); scene = 'vil'; const it = mk || dun().bag; if (!it) { close(); return; } hero.x = 50; agent.x = 121; agent.dir = -1; cam.x = 88; cam.y = -22; look(88, -22); btn([]);
+  const pop = () => { ident = { it, t0:T, col:ICOL[it.c].c }; flash = .7; spark(94, -24, 26, [ICOL[it.c].c, '#ffffff', '#fff8b0']); SFX('forge_star'); hero.emo = [it.c >= 3 ? '驚訝' : '開心', T + 2200]; look(94, -34, 1.1); };
+  if (mk) { hero.x = 67; say('三片碎片放在一起……'); const L = [0, 1, 2].map(i => ({ x:94, y:-30, k:'shard', a:1, i })); drops.push(...L); SFX('forge_up'); await tween(1900, k => L.forEach(o => { const a = o.i * 2.094 + k * k * 14, q = 30 * (1 - k * k); o.x = 94 + Math.cos(a) * q; o.y = -30 + Math.sin(a) * q * .7; })); drops = []; pop(); }
+  else { bundleE = { x:50, y:-22, a:1, jy:0 }; const b = bundleE; say('回到村子，事務所門口。'); const wk = walk(hero, 67, 14); tween(1300, () => b.x = hero.x); await wk; { const x0 = b.x; await tween(420, k => { b.x = lerp(x0, 94, k); b.y = lerp(-22, -13, k) - Math.sin(k * Math.PI) * 10; }); } dust(94, -10, 4); SFX('chest_drop', { v:.6 });
+    bub(hero, any(['快打開看看！', '會是什麼顏色呢……', '老闆，我手都在抖。']), 1e9); await choose('包著布的套裝，打開前誰都不知道。', [{ t:'鑑定', s:'把布掀開', c:'au' }]); clearBub(); say(''); look(94, -26, 1.35);
+    for (let i = 0; i < 3; i++) { b.glow = (i + 1) / 3; SFX('anvil_soft', { r:1 + i * .15 }); await tween(380, k => b.rot = Math.sin(k * 18.8) * (.08 + i * .07)); b.rot = 0; spark(94, -20, 3 + i * 4); await wait(300 - i * 60); }
+    b.a = 0; pop(); const c = { x:94, y:-22, k:'cloth', a:1, r:0 }; drops.push(c); tween(1400, k => { c.x = 94 + 46 * k + Math.sin(k * 9) * 6; c.y = -22 - 62 * EZ.out(k) + 26 * k * k; c.r = Math.sin(k * 7) * .5; c.a = k > .8 ? (1 - k) * 5 : 1; }).then(() => drops = drops.filter(d => d !== c)); }
+  await wait(1350); const h = H(), I = dunInfo(h, it); card(h, it, I); await wait(700 + (it.x || []).length * 260); const L = 3 - I.n;
+  const t = I.own ? (I.tut ? `${SLOT_N[it.slot]}已經有一件了。用不到的拆成碎片，存滿 ${DUN_SH} 個可以換缺的。` : `${SLOT_N[it.slot]}已經有一件了。`) : L > 0 ? `是${SLOT_N[it.slot]}！還缺 ${L} 件就湊齊了。` : `${SET_D[0].n}四件都湊齊了！`;
+  const o = I.own ? [{ t:'拆成碎片', s:'得到 1 個', c:I.dp > 0 ? '' : 'au' }, { t:'換成這件', s:`舊的（${ICOL[I.own.c].n}）拆掉`, c:I.dp > 0 ? 'au' : '' }] : [{ t:'給他穿上', s:I.back ? `身上那件回收 +${fmt(I.back)} 金` : '', c:I.dp >= 0 ? 'au' : '' }, { t:'放套裝櫃', s:'以後再穿', c:I.dp >= 0 ? '' : 'au' }];
+  let i = await choose(t, o, 2); const w = gearOf(h)[it.slot]; if (!I.own && i === 0 && w && w.set == null && w.c >= 6) i = await choose(`身上那件是${ICOL[w.c].n}，很難再做出來。真的要回收？`, [{ t:'回收，穿這件' }, { t:'放套裝櫃', s:'以後再穿', c:'au' }], 2);   // §E3-9：最上面兩級再問一次
+  D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
+  if (I.own) { if (i === 0) ident.brk = 1; const d = { x:94, y:-36, k:'shard', a:1 }; drops.push(d); spark(94, -36, 16); SFX('snip'); await tween(420, q => { d.x = lerp(94, 104, q); d.y = lerp(-36, -4, q) - Math.sin(q * Math.PI) * 14; }); await wait(250); d.a = 0; if (i === 0) ident = null; say(`拿到 1 個碎片，現在有 ${dun().sh} 個。`); }
+  else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, '穿起來剛剛好！', 1800); }
+  await wait(900); ident = null; look(88, -22); if (mk) { close(); renderAll(); return; }
+  const full = S.queue.length >= Q_MAX, q = !!dunQ(); if (q) { close(); renderAll(); return; }
+  const j = await choose('要再去一次嗎？一週可以下去一次。', [{ t:'下週再排一次', s:full ? '排程滿了' : '', off:full, c:full ? '' : 'au' }, { t:'先不用', c:full ? 'au' : '' }], 2); if (j === 0) dunAdd(); close(); renderAll(); }
+function card(h, it, I){ const c = D.card, col = ICOL[it.c]; c.style.setProperty('--rc', col.c);
+  const own = SET_SLOTS.map(s => I.have.includes(s) || s === it.slot);
+  c.innerHTML = `<div class="hd"><span class="ic">${gearImg(h, it.slot, it, 48)}</span><div>${esc(SET_D[0].n)}・${SLOT_N[it.slot]}<br><span class="rr">${col.n}</span></div></div>
+    <ul>${itemTxt(h, it).split('・').map((s, i) => { const k = s.lastIndexOf(' '); return `<li style="animation-delay:${(.35 + i * .26).toFixed(2)}s"><span>${k > 0 ? s.slice(0, k) : s}</span><b>${k > 0 ? s.slice(k + 1) : ''}</b></li>`; }).join('')}</ul>
+    <div class="set">${SET_SLOTS.map((s, i) => `<span class="${own[i] ? 'on' : ''}${s === it.slot ? ' nw' : ''}">${SLOT_N[s]}</span>`).join('')}</div>
+    <p>${I.own ? '換成這件' : '穿上'}的話，戰力 ${I.dp > 0 ? '▲' : I.dp < 0 ? '▼' : '不變'}${I.dp ? pwN(Math.abs(I.dp), 1) : ''}</p>`; c.className = 'dbox dcard in'; }
+
+// ================= 畫圖 =================
+const own = c => { const o = A.mkCv(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; };
+function spr(n){ if (SP[n]) return SP[n]; let c = null, f = +n.slice(-1); const h = H(), me = bossP(), k = n.slice(0, 2);
+  if (k === 'h_' || k === 'v_') { const a = k === 'h_', t = n.slice(2); c = t === 'idle' ? kenCanvas(h, 'idle', 0, 'normal', a) : t.startsWith('walk') ? kenCanvas(h, 'walk', f, 'normal', a) : t.startsWith('atk') ? kenCanvas(h, 'attack', f, 'normal') : kenCanvas(h, t, 0, 'normal'); }
+  else if (k === 'a_') { const t = n.slice(2); c = t.startsWith('walk') ? kenCanvas(me, 'walk', f, 'normal') : kenCanvas(me, t, 0, 'normal'); }
+  else if (k === 'w_') c = rideCanvas(n.slice(2), 'wild'); else if (k === 'e_') c = emoStrip(n.slice(2)).cv;
+  else if (k === 'g_') { const G = gearGrid(icKey(h, n.slice(2)), null, 0); c = A.mkCv(16, 16); const g = c.getContext('2d'); G.forEach((r, y) => r.forEach((q, x) => { if (q) { g.fillStyle = q; g.fillRect(x, y, 1, 1); } })); }
+  else if (k === 'b_') { const F = BFRONT[n.slice(2)], im = BFIMG[n.slice(2)]; if (!F || !im || !im.complete || !im.naturalWidth) return A.mkCv(1, 1); c = A.mkCv(F[0], F[1]); c.getContext('2d').drawImage(im, 0, 0, F[0], F[1]); }
+  return SP[n] = own(c); }
+const mobC = (k, kd, f) => { if (k !== 'mini') return monCanvas(k, kd, f); return kd !== 'hurt' ? MK.mini : tint('mini' + (f % 2), f % 2 ? '#ffffff' : '#ff4a4a', MK.mini, f % 2 ? 1 : .45, 1); };
+// 換色；ol＝外框照舊（跟遊戲被打的怪一樣）
+const tint = (n, c, k, al = 1, ol) => { const key = n + '|' + c + al; if (SP[key]) return SP[key]; const s = k || spr(n), o = A.mkCv(s.width, s.height), g = o.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = al; g.fillStyle = c; g.fillRect(0, 0, o.width, o.height); if (ol) { const a = s.getContext('2d').getImageData(0, 0, s.width, s.height), b = g.getImageData(0, 0, s.width, s.height); for (let i = 0; i < a.data.length; i += 4) if (a.data[i] === 63 && a.data[i + 1] === 38 && a.data[i + 2] === 49) for (let j = 0; j < 4; j++) b.data[i + j] = a.data[i + j]; g.putImageData(b, 0, 0); } return SP[key] = o; };
+const shad = (x, y, w) => { c2.fillStyle = 'rgba(30,14,20,.28)'; c2.beginPath(); c2.ellipse(x, y, Math.max(.1, w), 2.2, 0, 0, 7); c2.fill(); };
+const put = (c, x, y, flip, sq = 1, rot = 0) => { c2.save(); c2.translate(Math.round(x * P) / P, Math.round(y * P) / P); if (rot) c2.rotate(rot); if (flip) c2.scale(-1, 1); c2.drawImage(c, -Math.round(c.width / 2), -c.height * sq, c.width, c.height * sq); c2.restore(); };
+// 出手、被打的位移：照 fightfx.js ffHero 的算式
+function lunge(o){ const a = T - (o.took ?? -1e9), b = T - (o.hit ?? -1e9), d = o.dir, k = ffK; if (a >= 0 && a <= 190) return -d * 4 * (1 - k(a, 190)); if (b < -130 || b > 180) return 0; return far() ? (b > -40 && b < 120 ? -d * 2 * (1 - k(Math.abs(b), 120)) : 0) : d * (b < -50 ? -2 * k(b + 130, 80) : b < 0 ? -2 + 7 * k(b + 50, 50) : 5 * (1 - k(b, 180))); }
+function person(o){ const f = Math.floor(T / 130) % 4; let n; if (o === agent) n = o.crouch ? 'a_crouch' : o.walk ? 'a_walk' + f : 'a_idle'; else { const a = o.armed ? 'h' : 'v'; n = o.down ? 'h_down' : o.atk != null ? 'h_atk' + o.atk : o.crouch ? 'h_crouch' : o.climb ? 'v_walk' + f : o.walk ? a + '_walk' + f : a + '_idle'; }
+  let c = spr(n); const q = T - (o.took ?? -1e9); if (o === hero && q >= 0 && q < 150) c = tint(n, q < 60 ? '#ffffff' : '#ff4a4a', 0, .7); const y = o.y - (o.jy || 0), x = o.x + (o === hero ? lunge(o) : 0);
+  if (!o.climb) shad(o.x, o.y, 8 - (o.jy || 0) * .12);
+  if (o.trail && T - (o.gt || 0) > 45) { o.gt = T; o.ghosts.push({ x:o.x, y, n, t:T, d:o.dir }); } (o.ghosts || []).forEach(g => { const a = 1 - (T - g.t) / 260; if (a > 0) { c2.globalAlpha = a * .55; put(tint(g.n, '#bfe8ff', 0, .75), g.x, g.y + 9, g.d < 0); } }); c2.globalAlpha = 1; if (o.ghosts) o.ghosts = o.ghosts.filter(g => T - g.t < 260);
+  put(c, x, y + 9, o.dir < 0, 1, o.lean ? .12 : 0);
+  if (o.drink != null) { const k = cl((T - o.drink) / 900, 0, 1), up = Math.min(1, k * 4); put(SP.potion, o.x + 7 * o.dir * (1 - up * .45), y - 4 - up * 4, 0, 1, -o.dir * up * 1.9); }
+  if (o === hero && scene === 'field' && o.y > 40 && !o.climb) bar(o.x, o.y + 5, 26, o.hp / o.max, low() < .3 && Math.floor(T / 300) % 2 ? '#ffffff' : '#ff5a4a');
+  emo(o, y - 20); }
+function bar(x, y, w, k, c){ x = Math.round(x - w / 2); y = Math.round(y); c2.fillStyle = OL; c2.fillRect(x - 1, y - 1, w + 2, 5); c2.fillStyle = '#6b4a4a'; c2.fillRect(x, y, w, 3); c2.fillStyle = c; c2.fillRect(x, y, Math.max(0, Math.round(w * cl(k, 0, 1))), 3); }
+function emo(o, y){ if (!o.emo || T > o.emo[1] || bubs.some(b => b.who === o)) return; const r = emoFrame(o.emo[0], T); if (!r) return; const e = r.s.e; c2.drawImage(r.s.cv, r.i * e.w, 0, e.w, e.h, Math.round(o.x - e.w / 2), Math.round(y - e.h), e.w, e.h); }
+function mobDraw(m){ const side = hero.x < m.x ? 1 : -1, r = m.dead ? ffDeath(T - m.dead, side, m.air) : ffHitPose(m.hs || [], T, side); if (m.dead && !r) return; const f = Math.floor((T + m.ph * 100) / 220) % 4, bob = !r && (f === 1 || f === 2) ? 1 : 0, air = m.air ? m.air + Math.round(Math.sin(T / 300 + m.ph) * 1.5) : 0;
+  let dx = r ? r.dx : 0; const a = T - (m.att ?? -1e9) - 140; if (!r && a >= -140 && a <= 170) dx = -side * (a < -60 ? -2 * ffK(a + 140, 80) : a < 0 ? -2 + 10 * ffK(a + 60, 60) : 8 * (1 - ffK(a, 170)));
+  c2.globalAlpha = r && r.a != null ? r.a : 1; shad(m.x + dx, m.y, 6); put(mobC(m.k, r ? r.kind : 'idle', r ? r.f : f), m.x + dx, m.y - Math.max(0, air + (r && r.lift || 0)) + 1 - bob, side > 0 /* §C1-5：圖朝右，他在左邊才翻面 */, r && r.sq || 1); c2.globalAlpha = 1; if (!m.dead && m.hp < m.max) bar(m.x, m.y - m.h - air - 6, 16, m.hp / m.max, '#e84537'); }
+function bossDraw(){ const B = boss, f = Math.floor(T / (B.pose === 'wind' ? 110 : B.pose === 'tired' ? 420 : 300)) % 2, M = MK[B.tone][B.pose][f], y = B.y - B.jy; let x = B.x; if (B.gone) { const k = (T - B.gone) / 700; if (k > 1) return; c2.globalAlpha = 1 - k; shad(x, B.y, 18); put(M, x, y + 3, 0, 1 - k * .7); c2.globalAlpha = 1; return; }
+  if (B.dying) x += Math.sin(T / 12) * 2; shad(B.x, B.y, 19 - B.jy * .15);
+  if (B.mark) { const on = Math.floor(T / 130) % 2; for (let i = -3; i <= 3; i++) { c2.fillStyle = on ? '#ff5a3a' : '#ffd23a'; c2.fillRect(Math.round(B.mark + i * 6 - 2), B.y + 1 - Math.abs(i) % 2, 4, 2); } }
+  if (B.pose === 'wind') { x += Math.sin(T / 22); const r = 1 + Math.floor((T - B.glow) / 120) % 3, g = MK.glow[B.tone][f], s = 1 + r * .05; c2.globalAlpha = .9 - r * .22; c2.save(); c2.translate(x, y + 3); c2.scale(s, s); [[-1.6, 0], [1.6, 0], [0, -1.6]].forEach(([a, b]) => c2.drawImage(g, a - g.width / 2, b - g.height)); c2.restore(); c2.globalAlpha = 1; }
+  const r = ffHitPose(B.hs || [], T, 1), hit = r && r.kind === 'hurt'; put(hit ? tint('boss' + B.tone + B.pose + f, r.f ? '#ffffff' : '#ff4a4a', M, r.f ? .85 : .4) : M, x + (r ? r.dx * .5 : 0), y + 3, 0, B.pose === 'slam' ? .94 : B.pose === 'tired' && f ? .97 : 1); emo(B, y - 40); }
+function field(x0, x1){ if (cam.y < 190) SBG.back(c2, x0, x1, -62, T, { mill:60 }); c2.fillStyle = '#8a5a41'; c2.fillRect(-60, 28, 560, 4); c2.fillStyle = '#4d3340'; c2.fillRect(-60, 30, 600, 700); c2.drawImage(holeOpen ? CAVE1 : DIRT, CAVE.x0, CAVE.y0);
+  const G = zoneStrip(0), X = -200, top = -140; if (!holeOpen) c2.drawImage(G, X, top); else { const w = G.width - 416; c2.drawImage(G, 0, 0, 384, 170, X, top, 384, 170); c2.drawImage(G, 416, 0, w, 170, X + 416, top, w, 170); c2.drawImage(G, 384, 0, 32, 134, 184, top, 32, 134); hole(G); }
+  if (cam.y < 190) { SBG.lawn(c2, 'stgH', x0, x1, -24, -14, T, '#8bc96a'); SBG.puddles(c2, x0, x1, 4, T, x => holeOpen && Math.abs(x - 200) < 36); }
+  if (crack) { c2.fillStyle = OL; for (let i = 0; i < 46 * crack; i++) { const s = i % 2 ? 1 : -1, d = i >> 1; c2.fillRect(Math.round(200 + s * d), Math.round(4 + Math.sin(d * 1.7) * 3), 1, 2 + (d % 5 === 0 ? 3 : 0)); if (d % 6 === 3) c2.fillRect(Math.round(200 + s * d), 6, 1, Math.round(crack * 14)); } }
+  if (holeOpen) { rope(200, -2, 126); rope(322, 126, 236); rope(160, 236, 364); deco(); SBG.shrooms(c2, T, fog); SBG.drips(c2, CAVE, T, fog); fogDraw(); } }
+function fogDraw(){ CAVE.rooms.forEach((r, i) => { if (fog[i] <= 0) return; c2.globalAlpha = fog[i]; const t = i ? CAVE.rooms[i - 1].fl + 12 : 30, b = i === 2 ? CAVE.y0 + CAVE.h : r.fl + 12, sx = SX[i], C = CAVE, seg = (a, z, y0, y1) => c2.drawImage(DIRT, a - C.x0, y0 - C.y0, z - a, y1 - y0, a, y0, z - a, y1 - y0);
+  if (i) seg(C.x0, C.x0 + C.w, t, b); else { seg(C.x0, sx - 18, t, b); seg(sx + 18, C.x0 + C.w, t, b); c2.fillStyle = '#1d1119'; for (let y = 34; y < b; y += 2) { c2.globalAlpha = fog[0] * Math.min(.96, (y - 34) / 60); c2.fillRect(sx - 18, y, 36, 2); } } c2.globalAlpha = 1; }); }
+function hole(G){ // 塌掉的地方：洞口的弧形邊、剖開的路面、兩邊的碎石
+  const wd = y => 17 + Math.round(Math.sin(y * .8) * 1.4) + (y > 20 ? -1 : 0); c2.drawImage(G, 384, 124, 32, 46, 184, -16, 32, 46);
+  for (let y = -11; y < 30; y++) { const w = y < 2 ? Math.round(20 * Math.sqrt(Math.max(0, 1 - ((y - 2) / 13) ** 2))) + (y % 3 ? 0 : 1) : wd(y) + (y < 6 ? 3 : 0); if (w < 3) continue; c2.fillStyle = OL; c2.fillRect(200 - w - 2, y, w * 2 + 4, 1); if (y < -9) continue; c2.fillStyle = y < 2 ? '#8a5a41' : mix('#5a3a34', '#33232f', Math.min(1, y / 26)); c2.fillRect(200 - w, y, w * 2, 1); if (y > -7) { const q = Math.max(0, w - 4); c2.fillStyle = y < 4 ? '#4a2f30' : mix('#4a2f30', '#2a1a22', Math.min(1, y / 26)); c2.fillRect(200 - q, y, q * 2, 1); } }
+  [[172, 9, 1], [229, 6, 0], [225, 20, 1]].forEach(([x, y, f]) => put(spr('w_rock'), x, y, f)); c2.fillStyle = OL; [[-22, 0, -1], [-23, 13, -1], [23, -3, 1], [21, 14, 1]].forEach(([x, y, d]) => { for (let i = 0; i < 9; i++) c2.fillRect(200 + x + d * i, y + (i >> 2) - (i % 3 === 2 ? 1 : 0), 1, 2); }); }
+function rope(x, a, b){ c2.fillStyle = OL; c2.fillRect(x - 3, a, 6, b - a); c2.fillStyle = '#d9b06a'; c2.fillRect(x - 1, a, 2, b - a); c2.fillStyle = '#a87838'; for (let y = a; y < b; y += 4) c2.fillRect(x - 1, y, 1, 2); for (let y = a + 9; y < b - 4; y += 12) { c2.fillStyle = OL; c2.fillRect(x - 4, y - 1, 8, 5); c2.fillStyle = '#e8c88a'; c2.fillRect(x - 2, y + 1, 4, 1); } if (a < 0) { c2.fillStyle = OL; c2.fillRect(x - 5, a - 12, 10, 12); c2.fillStyle = '#a0683a'; c2.fillRect(x - 3, a - 10, 6, 8); c2.fillStyle = '#d9b06a'; c2.fillRect(x - 3, a - 6, 6, 2); } }
+function deco(){ [['w_rock', 158, 125], ['w_sprout', 296, 124], ['w_rock', 282, 125], ['w_rock', 268, 234], ['w_hay', 206, 234], ['carrot', 178, 235], ['carrot', 186, 236], ['w_hay', 318, 362], ['w_hay', 330, 364], ['w_hay', 306, 364], ['carrot', 296, 364], ['carrot', 341, 366], ['w_rock', 140, 362], ['w_log', 268, 361]].forEach(([n, x, y]) => put(spr(n), x, y)); }
+function light(){ // 洞裡的光：他身上、洞口照下來的光、發光的頭目、會發光的菇；一格一格混過去（stagebg.js）
+  if (scene !== 'field' || !holeOpen) return; const dk0 = cl(hero.y / 100, 0, 1); if (!dk0) return; const L = MK.light, g = L.getContext('2d'); if (L.width !== CAVE.w) { L.width = CAVE.w; L.height = CAVE.h; } g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, L.width, L.height); g.fillStyle = 'rgba(22,10,26,.62)'; g.fillRect(0, 0, L.width, L.height); g.globalCompositeOperation = 'destination-out';
+  const c = (x, y, r, a) => SBG.cut(g, x - CAVE.x0, y - CAVE.y0, r * 2, 1 - (1 - a) ** 3.5), fl = Math.floor(T / 180) % 3; if (hero.y > 20) c(hero.x, hero.y - 10, 74 + fl, .5); if (boss && !boss.gone) c(boss.x, boss.y - 16, boss.pose === 'wind' ? 74 + fl * 3 : 48, .42); if (bundleE && bundleE.a) c(bundleE.x, bundleE.y - 8, 46 + fl * 2, .5);
+  SBG.shroomLight(c, T, fog); SBG.beam(g, 200 - CAVE.x0, 0, 104, 28, 60, 0, .6, '#000'); c2.globalAlpha = dk0; c2.drawImage(L, CAVE.x0, CAVE.y0); c2.globalAlpha = 1;
+  SBG.shroomTint(c2, T, fog); const sun = SBG.sunny(); SBG.beam(c2, 200, 6, 128, 24, 52, 0, sun ? .16 : .1, sun ? '#fff0b4' : '#c8d8e8'); SBG.motes(c2, 200, 10, 122, 40, T, 14); }
+function village(x0, x1){ SBG.street(c2, x0, x1, T, { hr:17.6 });   // 跟大畫面的大街同一片，傍晚（stagebg.js）
+  const h = H(); [[-34, -34], [16, -36], [172, -34], [214, -33]].forEach(([x, y]) => put(spr('w_tree'), x, y)); put(spr('b_' + fName('office', 0, ofStage())), 72, -13); put(spr('b_' + fName('home', 0, 0, h.child ? 3 : h.married ? 2 : h.house ? 1 : 0)), -16, -13); put(spr('b_smith'), 152, -13); put(spr('w_bush'), 112, -11); put(spr('w_bush'), 28, -11); SBG.smoke(c2, 135, -76, T); SBG.lampP(c2, 27, -9, 1); SBG.lampP(c2, 107, -9, 1); put(SP.crate, 94, 3); c2.fillStyle = 'rgba(224,110,48,.13)'; c2.fillRect(x0, -340, x1 - x0, 760); }
+function identDraw(){ if (!ident || ident.brk) return; const k = cl((T - ident.t0) / 500, 0, 1), x = 94, y = -34 - EZ.out(k) * 6 + Math.sin(T / 300) * 1.5, n = 'g_' + ident.it.slot; c2.save(); c2.translate(x, y); for (let i = 0; i < 10; i++) { c2.save(); c2.rotate(i * .628 + T / 1800); c2.globalAlpha = (i % 2 ? .75 : .4) * k; c2.fillStyle = ident.col; c2.beginPath(); c2.moveTo(-2, 0); c2.lineTo(2, 0); c2.lineTo(9, 58 * k); c2.lineTo(-9, 58 * k); c2.fill(); c2.restore(); } c2.globalAlpha = 1; const s = 1 + EZ.out(k); c2.scale(s, s); const t = tint(n, ident.col); [[-9, -8], [-7, -8], [-8, -9], [-8, -7]].forEach(([a, b]) => c2.drawImage(t, a, b)); c2.drawImage(spr(n), -8, -8); c2.restore(); }
+function bundleDraw(){ const b = bundleE; if (!b || !b.a) return; const x = b.x, y = b.y - b.jy; if (b.ray || b.glow) { c2.save(); c2.translate(x, y - 9); for (let i = 0; i < 8; i++) { c2.save(); c2.rotate(i * .785 + T / 1500); c2.globalAlpha = .28 * (b.glow || 1); c2.fillStyle = '#ffe88a'; c2.beginPath(); c2.moveTo(-1, 0); c2.lineTo(1, 0); c2.lineTo(6, 34); c2.lineTo(-6, 34); c2.fill(); c2.restore(); } c2.restore(); c2.globalAlpha = 1; } put(MK.bundle[Math.floor(T / 260) % 2], x, y + 3, 0, 1, b.rot || 0); }
+function shotDraw(){ shots = shots.filter(s => { const k = (T - s.t) / 110; if (k >= 1) return false; if (k < 0) return true; const x = Math.round(lerp(s.x0, s.x1, k)), y = Math.round(lerp(s.y, s.y1, k)), h = H(); if (h.cls === 'archer') { c2.fillStyle = OL; c2.fillRect(x - 7, y - 1, 14, 3); c2.fillStyle = '#e8c88a'; c2.fillRect(x - 6, y, 12, 1); } else { c2.fillStyle = OL; c2.fillRect(x - 4, y - 4, 8, 8); c2.fillStyle = '#d8b0ff'; c2.fillRect(x - 3, y - 3, 6, 6); c2.fillStyle = '#ffffff'; c2.fillRect(x - 1, y - 1, 2, 2); } return true; }); }
+function frame(dt){
+  const z = cam.z, Z = P * z; c2.setTransform(1, 0, 0, 1, 0, 0); c2.imageSmoothingEnabled = false; c2.fillStyle = '#33232f'; c2.fillRect(0, 0, cv.width, cv.height);
+  if (cam.fo) { cam.fx = cam.fo.x + (cam.fo.x < 240 ? 14 : -6); cam.fy = cam.fo.y + cam.fdy; } const q = 1 - Math.exp(-dt / 230); cam.x += (cam.fx - cam.x) * q; cam.y += (cam.fy - cam.y) * q; cam.z += (cam.fz - cam.z) * q;
+  shake = Math.max(0, shake - dt / 95); const sx = calm ? 0 : Math.sin(T / 17) * shake * .7, sy = calm ? 0 : Math.cos(T / 13) * shake * .7, ox = Math.round(cv.width / 2 - (cam.x + sx) * Z), oy = Math.round(cv.height * fcy - (cam.y + sy) * Z); c2.setTransform(Z, 0, 0, Z, ox, oy); const x0 = -ox / Z - 2, x1 = x0 + cv.width / Z + 4;
+  if (scene === 'vil') village(x0, x1); else field(x0, x1);
+  chunks = chunks.filter(c => { const G = zoneStrip(0), t = (T - c.t0) / 1000; if (t < 0) { c2.drawImage(G, c.sx, c.sy, c.w, c.h, c.x, c.y, c.w, c.h); return true; } const y = c.y + c.vy * t + 210 * t * t; if (y > 118) { if (R() < .5) dust(c.x, 126, 2); return false; } c2.save(); c2.translate(c.x + c.vx * t + 3, y + 5); c2.rotate(c.r * t); c2.fillStyle = OL; c2.fillRect(-c.w / 2 - 1, -c.h / 2 - 1, c.w + 2, c.h + 2); c2.drawImage(G, c.sx, c.sy, c.w, c.h, -c.w / 2, -c.h / 2, c.w, c.h); c2.restore(); return true; });
+  if (scene === 'field') { mobs.forEach(mobDraw); if (boss) bossDraw(); }
+  ffDrawCoins(hero, T, c2);
+  drops.forEach(d => { if (d.a <= 0) return; c2.globalAlpha = Math.min(1, d.a); const c = SP[d.k]; c2.save(); c2.translate(d.x, d.y - c.height / 2 + 2); c2.rotate(d.r || 0); c2.drawImage(c, -c.width / 2, -c.height / 2); c2.restore(); c2.globalAlpha = 1; });
+  person(agent); if (scene === 'vil') { person(hero); identDraw(); bundleDraw(); } else { light(); if (boss && boss.pose === 'wind') bossDraw(); else if (boss && !boss.gone) emo(boss, boss.y - boss.jy - 40); shotDraw(); person(hero); bundleDraw(); }
+  { const y0 = -oy / Z, y1 = y0 + cv.height / Z; if (scene === 'vil') SBG.rain(c2, x0, x1, y0, y1, T); else { SBG.rain(c2, x0, x1, y0, Math.min(y1, 28), T); if (holeOpen) SBG.rainIn(c2, 200, 24, 26, 118, T); } }   // 下雨：地面以上才有，洞口掉一點進去
+  FGT.P = FGT.P.filter(p => T - p.t0 < p.l); ffDrawBits(T, c2);
+  parts = parts.filter(p => { const t = (T - p.t0) / 1000; if (T - p.t0 > p.l) return false; const y = Math.min(p.fl, p.y + p.g * t * t), x = Math.round(p.x); c2.fillStyle = OL; c2.fillRect(x - 2, Math.round(y) - 2, p.s + 4, p.s + 4); c2.fillStyle = p.c; c2.fillRect(x, Math.round(y), p.s, p.s); return true; });
+  c2.setTransform(1, 0, 0, 1, 0, 0); c2.textAlign = 'center'; c2.textBaseline = 'middle'; nums = nums.filter(n => { const a = T - n.t0, t = a / 850; if (t > 1) return false; const s = Math.round(n.s * P * ffPop(a)), X = ox + n.x * Z, Y = oy + (n.y - EZ.out(t) * 13) * Z; c2.globalAlpha = t > .75 ? (1 - t) * 4 : 1; c2.font = `${s}px Cubic11, GenSen, sans-serif`; c2.lineJoin = 'round'; c2.lineWidth = Math.max(3, P * 3); c2.strokeStyle = '#3b2616'; c2.strokeText(n.t, X, Y); c2.fillStyle = n.c; c2.fillText(n.t, X, Y); c2.globalAlpha = 1; return true; });
+  if (flash > 0) { c2.fillStyle = `rgba(255,255,255,${calm ? flash * .3 : flash})`; c2.fillRect(0, 0, cv.width, cv.height); flash = Math.max(0, flash - dt / 400); }
+  const Q = cv.width / W; bubs = bubs.filter(b => { if (T > b.end) { b.el.remove(); return false; } let X, Y; if (b.who === 'up') { X = W / 2; Y = 190 * UZ1; } else { X = (ox + b.who.x * Z) / Q; Y = (oy + (b.who.y - (b.who.jy || 0) - b.dy) * Z) / Q + 6; } const hw = b.w / 2 + 6, bx = cl(X, hw, W - hw); b.el.style.left = bx + 'px'; b.el.style.top = Math.max(Y, b.h + 26 * UZ1 + 44) + 'px'; b.el.style.setProperty('--t', cl(X - bx + b.w / 2, 16, b.w - 16) + 'px'); b.el.style.visibility = ''; const n = Math.ceil((T - b.t0) / 55); if (!b.big && n <= b.t.length + 1) { b.el.textContent = b.t.slice(0, Math.max(1, n)); if (n > b.n && n <= b.t.length) { b.n = n; if (b.who === hero && !/[，。！？…、]/.test(b.t[n - 1])) sfxTalk(H()); } } return true; });
+}
+function size(){ if (!box) return; const r = box.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); W = r.width; H0 = r.height; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } P = Math.max(1, Math.round(w / 158)); UZ1 = typeof UIZ === 'number' ? UIZ : 1; const pn = D.panel.getBoundingClientRect().height + 12; fcy = (44 + (H0 - pn - 44) * .64) / H0; }
+function loop(t){ if (!box) return; const dt = cl(t - last, 0, 50); last = t; try { tick(dt * slow); if (box) { size(); frame(dt); } } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
+
+// ================= 開、關 =================
+function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = { coin:A.coin(), shard:A.shard(), potion:A.potion(), carrot:A.carrot(), hat:A.hat(), cloth:A.cloth(), crate:A.crate() };
+  if (!MK) { MK = { mini:A.miniMole(), bundle:[A.bundle(0), A.bundle(1)], glow:{}, light:A.mkCv(1, 1) }; for (const t of TONE) { MK[t] = {}; for (const p of ['idle', 'wind', 'slam', 'tired']) MK[t][p] = [A.moleKing(p, t, 0), A.moleKing(p, t, 1)]; } DIRT = A.caveCv(false); CAVE1 = A.caveCv(true); }
+  for (const t of TONE) MK.glow[t] = MK[t].wind.map((c, i) => tint('glow' + t + i, '#ffc23a', c));
+  try { agApply(); } catch (e) {}
+  box = document.createElement('div'); box.id = 'thea'; box.className = 'dgn';   // 用劇場同一個代號：會跳出來的東西（新功能卡、問題、演出）全部認得，會先等
+  box.innerHTML = `<canvas class="dcv"></canvas><div class="dfade"></div><div class="dbox dboss"><div><span>草帽地鼠王</span><span class="dbst"></span></div><i><b></b></i></div><div class="dban"></div><div class="dbox dcard"></div><div class="dbubs"></div><div class="dbox dpanel"><div class="drow"></div><p class="dsay" aria-live="polite"></p><div class="dtm"><b></b></div><div class="dbtns"></div></div>`;
+  const q = s => box.querySelector(s); cv = q('.dcv'); c2 = cv.getContext('2d'); D = { fade:q('.dfade'), boss:q('.dboss'), bst:q('.dbst'), bhp:q('.dboss i b'), ban:q('.dban'), card:q('.dcard'), bubs:q('.dbubs'), panel:q('.dpanel'), row:q('.drow'), say:q('.dsay'), tm:q('.dtm'), btns:q('.dbtns') };
+  if (typeof sheetT !== 'undefined' && sheetT) closeSheet(); $('app').appendChild(box); kind = k; T = 0; last = performance.now(); size();
+  (k === 'quake' ? sQuake(arg) : k === 'run' ? sRun() : sIdent(k === 'make' ? arg : null)).catch(e => { console.error(e); close(); }); size(); raf = requestAnimationFrame(loop); return true; }
+function close(){ if (!box) return; tasks = []; gen++; cancelAnimationFrame(raf); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
+return { open, close, get on(){ return box ? kind : ''; }, get dbg(){ return { T, hero, boss, mobs, run, tick:ms => { for (let i = 0; i < ms / 16; i++) tick(16 * slow); } }; } };
+})();

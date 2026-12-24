@@ -35,7 +35,7 @@ function abTick(){
     if (S.q || S.agOut || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || abNow(h) || !!DR || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on, #opCv')) return;
     AB_ON = 1; AB_LINE = AB_SAY = ''; if (h.act === 'bed' || h.bedDays > 0) tourRegPop(tourFee()); /* 他躺著：不演走進來，直接開報名頁 */ else tourAsk(); return; }
   if (abBusy(h)) { AB_BUSY = now; return; } if (now - AB_BUSY < 6000 && !(abLast() && A.def == null)) return;   // 最後一週一有空檔就問（剛關掉小卡、剛答完題的 6 秒 popBusy 照樣等）
-  if (A.def != null) { A.def = null; popMark(); ask('defPrep', '（你不在的時候，村民說森林裡的魔物越來越多。怪物潮下個月就要來了，要怎麼準備？）', DEF_OPTS, { back:1 }, 1); renderAll(); save(); return; }   // back：不倒數（map.js qWaits）
+  if (A.def != null) { A.def = null; popMark(); ask('defPrep', '（你不在的時候，村民說森林裡的魔物越來越多。怪物潮下個月就要來了，到時候他最好在村子裡。要怎麼準備？）', DEF_OPTS, { back:1 }, 1); renderAll(); save(); return; }   // back：不倒數（map.js qWaits）
   if (!A.tour || h.lv < 3) return; const hr = hourOf(), last = abLast(); if ((hr < 8 || hr >= 21.5) && !last) return;
   const bed = h.act === 'bed' || h.bedDays > 0, far = ['gone', 'private', 'visit'].includes(h.act), vil = heroMapRaw(h) === 'vil', oct = S.day % 12 === 9, sad = famGrief(h), me = cbMe();
   // 走不過來的不等了，直接開報名頁：養傷；10 月出遠門、晚上還沒回村、手上的委託一直沒做完。家裡剛出事、你們一起住王都時再等等，10 月最後一週才開
@@ -49,5 +49,5 @@ function abTick(){
   return b0.call(this, no, Object.assign({}, ctx, tourCtx(), abIn() ? {} : { op1:abSay(H()) }, { pre:2, fin:{ page:() => { if (abTourOk()) tourRegPop(fee); } } })); }; }
 // 報名頁上是旁白的那幾次（他不在、家裡剛出事）：你替他決定，他不接話、不歡呼、不當場拒絕，心情也不動；只寫一行紀錄
 { const r0 = QH.tReg; QH.tReg = function(i, d){ if (!AB_LINE) return r0.apply(this, arguments); if (i !== 0 && i !== 1) return;
-  const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('事務所的錢不夠'); return; } S.gold -= c; S.tourBet = i === 1 ? d.bet : 0; S.tour = { y:curY() }; ev('good', '武鬥大會', `你幫${H().name}報名了武鬥大會，這個月底開打`); }; }
+  const c = d.fee; if (S.gold < c) { sys('事務所的錢不夠'); return; } S.gold -= c; S.tour = { y:curY() }; ev('good', '武鬥大會', `你幫${H().name}報名了武鬥大會，這個月底開打`); }; }
 setInterval(() => { try { abTick(); } catch (e) { console.error(e); } }, 1000);

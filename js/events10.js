@@ -5,14 +5,13 @@ const e10Pop = (html, t, ic = '代表作') => { openPop(html, t, ic, 1); const o
 const fakeLook = (seed, sex) => ({ id:'f' + seed, seed:'f' + seed, name:'', sex:sex || (seed.length % 2 ? 'm' : 'f'), role:'villager', age:26, hex:{ H:50, E:50, X:50, A:50, C:50, O:50 } });
 const faceOf = (x, seed) => x ? pimg(x) : `<img class="pimg" src="${faceURL(fakeLook(String(seed || 'x')))}" alt="">`;
 const boom = (who, big, small, c = 'y') => `<div class="boom ${c}"><small>${esc(who)}</small><b>${big}</b>${small ? `<small>${esc(small)}</small>` : ''}</div>`;
-// ================= 武鬥大會報名（K4-6a 合併版：阿雷說一句＋整頁對戰表＋押注＋三個鈕） =================
+// ================= 武鬥大會報名（K4-6a 合併版：阿雷說一句＋整頁對戰表＋三個鈕；方絢 12/24 拿掉押注） =================
 function tourMkPpl(){ const h = H(), L = [{ n:h.name, me:1, k:1, tag:'你家' }];
   [['rival', 0, '金獅'], ['rival2', 1, '銀月']].forEach(([id, i, tg]) => { const n = npc(id); if (n && n.alive) L.push({ n:n.name, ag:S.rivals[i].n, ai:i, k:rand(.85, 1.2), tag:tg, npc:id }); });
   if (S.exHero) L.push({ n:S.exHero.n, ag:S.exHero.r, k:rand(.9, 1.15), tag:'前任' });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5); while (L.length < 8) L.push({ n:pool.pop(), k:rand(.55, 1.15), tag:'外地' });
   return L.sort(() => Math.random() - .5); }
 function tourPpl(P){ const P0 = powerS(H()); return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })); }
-let TBET = 100;
 const tourFee = () => 100 + rkx() * 100;
 // 報名前先聊兩輪，再打開報名頁
 const tourCtx = () => { const n = npc('rival'), rv = n && n.alive ? n : null; return { flags:[rv ? '有勁敵' : '沒勁敵'], v:{ 勁敵:rv ? rv.name : '金獅的勇者' } }; };
@@ -22,13 +21,11 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
   const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}</small></div></div>`;
   e10Pop(`<div class="tbh">${AB_LINE ? `<div class="pb ns">${esc(AB_LINE)}</div>` : `<span class="pb ns">${pimg(h)}</span><div class="pb ns">${AB_SAY ? esc(AB_SAY) + '<br>' : ''}${line}</div>`}</div>
     <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
-    <div class="pb ns tbet">${IC('金幣', 2)}<div><b>押${esc(h.name)}贏</b><small>贏了拿 4 倍</small></div><button class="pb" data-tb="-">－</button><b class="pb ns">${gIC(fmt(TBET))}</b><button class="pb" data-tb="+">＋</button></div>
-    <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金${TBET ? `＋押 ${fmt(TBET)}` : ''}）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
+    <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
     <div class="f14 mu bzc">你不在時照樣比，全部錄下來，回來看重播</div>`, `武鬥大會・第 ${curY()} 年・${AB_ON ? '' : '8 月報名、'}10 月開打`, '對手');
   $('mBox').querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { const v = b.dataset.tb;
-    if (v === '-' || v === '+') { TBET = clamp(TBET + (v === '+' ? 100 : -100), 0, Math.max(0, Math.floor((S.gold - fee) / 100) * 100)); tourRegPop(fee); return; }
-    closeMission(); if (v === 'no') { QH.tReg(2, { fee, bet:0 }); S.tourPre = null; return; }
-    QH.tReg(TBET ? 1 : 0, { fee, bet:TBET }); if (S.tour) { S.tour.ppl = L; if (v === 'wait') S.tour.waitMe = 1; } S.tourPre = null; renderAll(); }); }
+    closeMission(); if (v === 'no') { QH.tReg(2, { fee }); S.tourPre = null; return; }
+    QH.tReg(0, { fee }); if (S.tour) { S.tour.ppl = L; if (v === 'wait') S.tour.waitMe = 1; } S.tourPre = null; renderAll(); }); }
 // ================= 拍賣會（K4-6b 甲＋主持人爆炸框三種顏色） =================
 function aucLots(h){   // 這次賣什麼（拍賣預告頁先看得到，capnew.js）
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
@@ -95,27 +92,25 @@ function aucWin(L, p){
   adj('mood', 6); }
 // ================= 賽馬（K4-6c 甲：一條一條跑道看他們跑，跑完再跳名次） =================
 let RACE_T = null;
-function raceRun(mode, bet = 2, amt = 300){
-  if (!(bet >= 0 && bet < 2) || !(amt > 0)) bet = 2;
+// 舊存檔（main.js migrate）：押過大會的錢已經退回，這裡補一行紀錄；停在「要下注嗎？」的，等開場、離線補算、別的卡都過了就開始跑；已經不是 5 月、換了人、沒有馬就算了
+setInterval(() => { try { if (!S || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; if (S.betBack) { const g = S.betBack; S.betBack = 0; finAdd('other', g); ev('', '武鬥大會', `武鬥大會不再收押注，押的 ${fmt(g)} 金退回來了`); save(); }
+  if (S.raceGo && !tourBusy()) { const m = S.raceGo.mode, h = H(); S.raceGo = null; if (h && lifeOk(h) && moNow() === 4 && (!m || horseOk(h))) raceRun(m); save(); } } catch (e) { if (!scnErr++) console.error(e); } }, 1000);
+function raceRun(mode){
   const h = H(), sp = x => 40 + (x.horse.bond || 0) * .45 + (x.sta || 60) * .15, ents = [];
   if (mode) ents.push({ me:1, n:h.name, hn:h.horse.name, ex:sp(h) * (mode === 'full' ? 1.1 : 1), who:h });
   const nms = HORSE_NAMES.filter(x => !h.horse || x !== h.horse.name).sort(() => Math.random() - .5), ppl = S.npcs.filter(n => n.alive && !['rival', 'rival2', 'elder'].includes(n.role) && n.age >= 16).sort(() => Math.random() - .5);
   while (ents.length < 5) { const p = ppl.pop(); ents.push({ n:p ? p.name : '路人', hn:nms.pop() || '無名馬', ex:rand(50, 85), npc:p }); }
-  const exRank = ents.slice().sort((a, b) => b.ex - a.ex);
-  ents.forEach(e => { e.v = e.ex + rand(0, 28); e.odds = clamp(1.5 + exRank.indexOf(e) * 1.3, 1.5, 8); });
+  ents.forEach(e => { e.v = e.ex + rand(0, 28); });
   const res = ents.slice().sort((a, b) => b.v - a.v), win = res[0]; res.forEach((e, k) => { e.T = 6 + k * .45 + rand(0, .2); e.w = rand(0, 6.28); });
-  let gold = 0; const lines = [];
-  if (bet === 0 && mode) { const me = ents.find(e => e.me); gold = win === me ? Math.round(amt * me.odds) - amt : -amt; }
-  if (bet === 1) { const cold = exRank[exRank.length - 1]; gold = win === cold ? Math.round(amt * cold.odds) - amt : -amt; }
-  if (bet < 2 && (bet === 1 || mode)) { S.gold += gold; finAdd('other', gold); lines.push(`下注${gold >= 0 ? '贏了 ' + fmt(gold) : '輸了 ' + fmt(-gold)} 金`); }
+  const lines = [];
   if (win.me) { h.horse.bond = Math.min(100, h.horse.bond + 10); addFame(20); S.gold += 500; finAdd('other', 500); adj('mood', 15); logLife(`和「${h.horse.name}」拿下賽馬大會冠軍`); } else if (mode) adj('mood', -3);
   if (mode === 'full' && chance(.1)) { h.horse.hurt = S.day + 1; lines.push(`「${h.horse.name}」跑太猛受了傷，一個月不能騎`); }
   let told = 0; const tell = () => { if (told) return; told = 1; ev(win.me ? 'good' : '', '賽馬大會', `冠軍是${win.n}和「${win.hn}」`); };   // v21.28（試跑回報 112）：跑完（或中途關掉）才寫進紀錄，原本動畫還沒跑完紀錄就先說出冠軍
   const fans = S.npcs.filter(n => n.alive && n.aff >= 20 && !['rival', 'rival2'].includes(n.role)).slice(0, 7), cheer = [pickS(['加油！', '衝啊！']), mode ? `${h.name}衝啊！` : '好快！', `${res[1].n}好快！`];
-  const betTxt = bet < 2 ? `你：${mode === 'full' ? '全力衝' : mode ? '穩穩跑' : '沒報名'}・押${bet === 0 ? h.name : '冷門'} ${fmt(amt)} 金` : `你：${mode === 'full' ? '全力衝' : mode ? '穩穩跑' : '沒報名'}・沒下注`;
+  const meTxt = `你：${mode === 'full' ? '全力衝' : mode ? '穩穩跑' : '沒報名'}`;
   e10Pop(`<div class="rch">${cheer.map(t => `<span class="pb ns">${esc(t)}</span>`).join('')}</div><div class="pb ns rcs">${fans.map(n => pimg(n)).join('')}</div>
     <div class="rct">${ents.map((e, i) => `<div class="rcl"><small>${i + 1}</small><span class="rcr" id="rcr${i}"><canvas width="32" height="30"></canvas>${e.me ? pimg(h) : faceOf(e.npc, e.n)}</span></div>`).join('')}<i class="rcf"></i></div>
-    <div class="pb ns rcn" id="rcNow"></div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns" id="rcSay">${mode ? `${esc(h.horse.name)}，我們上！` : '我在看台幫大家加油'}</div></div><div class="pb ns rcb">${esc(betTxt)}</div>
+    <div class="pb ns rcn" id="rcNow"></div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns" id="rcSay">${mode ? `${esc(h.horse.name)}，我們上！` : '我在看台幫大家加油'}</div></div><div class="pb ns rcb">${meTxt}</div>
     <button class="pb tgo" id="rcGo" disabled>看名次</button>`, `賽馬大會・5 月・村口外草原`, '馬');
   document.querySelectorAll('.rcr canvas').forEach((c, i) => { try { const e = ents[i]; hsWith(e && e.me ? hsFix(h.horse) : { coat:pick(HS_COAT), mane:pick(HS_MN) }, () => drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false)); } catch (e) {} });   // §I5：跑的就是他那匹
   const t0 = performance.now(); clearInterval(RACE_T);
@@ -125,7 +120,7 @@ function raceRun(mode, bet = 2, amt = 300){
     el.textContent = '現在：' + ents.map((e, i) => [e, pos[i]]).sort((a, b) => b[1] - a[1] || a[0].T - b[0].T).map(([e], k) => `${'①②③④⑤'[k]} ${e.n}`).join('　');
     if (mode && t > 3 && t < 3.3) $('rcSay').textContent = `${h.horse.name}，最後一段了，衝啊！`;
     if (t > Math.max(...ents.map(e => e.T)) + .3) { clearInterval(RACE_T); tell(); $('rcGo').disabled = false; } }, 120);
-  $('rcGo').onclick = () => { closeMission(); setTimeout(() => e10Pop(`${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}・${esc(e.hn)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}<button class="pb tgo" onclick="closeMission()">知道了</button>`, '賽馬大會', '馬'), 40); }; }
+  $('rcGo').onclick = () => { closeMission(); setTimeout(() => e10Pop(`${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}・${esc(e.hn)}</span></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}<button class="pb tgo" onclick="closeMission()">知道了</button>`, '賽馬大會', '馬'), 40); }; }
 // ================= 年度大賞（K4-6d 甲：舞台一個獎一個獎揭曉） =================
 // 畫面在 feel5.js（f5AwardShow：聚光燈、叫名字、上台領獎）
 function awardShow(aw){ f5AwardShow(aw); }
@@ -173,7 +168,7 @@ function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk(
     const k = W.includes('owe') ? 'owe' : W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我${youth(h) ? '吃飯' : '喝酒'}。」`);   /* v21.50 少年 */ if ((S.office.intel || 0) >= 3) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
-  if (P.st === 0 && dk() >= P.at && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
+  if (P.st === 0 && dk() >= P.at && !defWeek() /* §D6-5：怪物潮那週先守村，下週再談 */ && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
   if (P.st === 2 && dk() >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
     else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }
@@ -240,7 +235,7 @@ function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 
   const wp = defWin(P);   // §D6-2：目標勝率；怪的強弱等他出發去村口時才照他的實力調（combat.js defReady）
   S.defNext = S.day + ri(24, 36); S.defPend = { until:S.day + 2, P };
   S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, mz /* 站在村口打，怪是這一區的 */, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), wp, pD:Math.round(power(h) * (wp < .5 ? 1.25 : wp < .8 ? 1 : .75)) /* 卡片上寫的建議戰力：照勝率（困難／普通／簡單） */, days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, prep:{ fence:P.fence ? 1 : 0, merc:P.merc || 0 } /* §D6-4：畫柵欄和傭兵 */, kind:'offer', share:.1, until:S.day + 2 });
-  ev('bad', '防衛戰', `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
+  ev('bad', '防衛戰', h.strikeDays > 0 ? `怪物潮來了！${h.name}還在罷工` /* §D6-5：早上放下牌子才去 */ : `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
 function ev10After(h, o, win){
   if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：/, '') };   // v20.74：對手的決鬥打完才算
     if (win) { adj('mood', 15); remember('duelWin', { n:rv.name }); if (typeof wishHook === 'function') wishHook('duelWin'); ev('good', '決鬥', `${h.name}在鬥技場擊敗了${rv.name}`); logLife(`在決鬥中擊敗對手${rv.name}`); say('看到沒！'); }
