@@ -31,13 +31,13 @@ function wmWalk(){ let s = Math.max(0, (bzNow() - WM.d0) * 24 * AGW_VIL * agSpdM
 const wmHere = now => wmOn() || now - WM.t1 < 500 && !!V.inside && V.inside === WM.room;   // 在旁邊，或正要轉身走掉的那半秒
 // 屋裡把你畫出來（map.js PIP_DRAW 各場景叫）：剛進門時往前走一步、淡淡出現；陪完要走了，轉身淡淡走掉。沒有陪就不畫，回傳 false
 function wmMe(x, y, now, o){ if (!wmHere(now)) return false; const bye = !wmOn(); const k = bye ? 1 - (now - WM.t1) / 500 : wmTrip(H()) ? 1 : clamp((now - WM.t0) / 500, 0, 1), left = !!(o && o.left);
-  ctx.save(); ctx.globalAlpha *= k; drawSprite(ctx, bossP(), x + Math.round((1 - k) * 10) * (left ? 1 : -1), y, !!(o && o.lie), now, Object.assign({ moving:k < 1, noEmo:true }, o, { left:bye ? !left : left })); ctx.restore(); return k >= 1; }
+  ctx.save(); ctx.globalAlpha *= k; drawSprite(ctx, bossP(), x + Math.round((1 - k) * 10) * (left ? 1 : -1), y, !!(o && o.lie), now, Object.assign({ moving:k < 1, noEmo:true }, o, { left:bye ? !left : left }, k < 1 ? { armF:0 } : null));   /* 走進來、走掉時手上沒東西，不舉 */ ctx.restore(); return k >= 1; }
 // 你也拿一本書看（藍色封面，外框兩格粗），跟他輪流翻頁
 function wmRead(x, now, left){ if (!wmMe(x, 47, now, { left, expr:'happy' })) return; const bx = left ? x - 10 : x + 3, t = Math.floor((now + 1200) / 2500) % 4 === 3;
   hO(bx, 35, 7, 5, t ? '#f4eee0' : '#6eaadc'); pR(bx + 1, 35, 5, 5, '#f4eee0'); pR(bx + 3, 35, 1, 5, '#8b9bb4'); pR(bx + 1, 37, 1, 1, '#8b9bb4'); pR(bx + 5, 37, 1, 1, '#8b9bb4'); }
 // 陪他在家吃晚餐：你坐在桌子另一邊，喝一杯熱的
-function wmMeal(x, yb, now, left, seat){ if (!wmHere(now)) return; if (!seat) FD(MEAL_FS.mstool(), x - 6, yb); if (!wmMe(x, yb - 8, now, { left, expr:Math.floor(now / 2200) % 2 ? 'happy' : undefined })) return;
-  FD(MEAL_FS.mug(), left ? x - 9 : x + 6, yb - 8 - (Math.floor(now / 1100) % 4 === 0 ? 4 : 0)); }
+function wmMeal(x, yb, now, left, seat){ if (!wmHere(now)) return; if (!seat) FD(MEAL_FS.mstool(), x - 6, yb); if (!wmMe(x, yb - 8, now, { left, expr:Math.floor(now / 2200) % 2 ? 'happy' : undefined, armF:Math.floor(now / 1100) % 4 === 0 ? 'cheek' : 'out' })) return;
+  const sip = Math.floor(now / 1100) % 4 === 0, d = left ? -1 : 1; FD(MEAL_FS.mug(), sip ? (left ? x - 7 : x + 4) : left ? x - 9 : x + 6, yb - 8 - (sip ? 4 : 0)); flGrip(bossP(), x, yb - 8, sip ? 'cheek' : 'out', d); }
 // 事務所裡：約好的那晚、跟朋友打牌、睡沙發，都畫交誼廳（跟設施頁同一間，office5.js of5Lounge）；原本只畫他一個人站在辦公桌前面
 { const o0 = PIP_DRAW.office; PIP_DRAW.office = function(h, now, c){ const lv = facLv('lounge'), z = lzOn(h); let W = lv && z && V.inside === 'office' ? of5Who() : null;
     if (W && ['bar', 'cards', 'sofa'].includes(W.hero)) { W.me = W.hero === 'bar' && wmOn() ? 'bar' : ''; WM.W = W; WM.wt = now; } else W = lv && now - WM.wt < 600 ? WM.W : null;   // 剛結束、正要走出去的那一下，還是同一間房間（不閃成辦公桌）

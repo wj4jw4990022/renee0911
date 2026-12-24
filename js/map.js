@@ -1795,7 +1795,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
-  if (typeof FL !== 'undefined') { FL.lf = !!left; if (S && h === S.hero) FL.hlf = !!left; }   // 最後真的朝哪邊（feel.js 舉手看這個決定換哪一隻）
+  if (typeof FL !== 'undefined') { FL.lf = !!left; if (S && h === S.hero) { FL.hlf = !!left; FL.ha = ['idle', 'walk'].includes(kind) && (opt ? !!opt.armed : true) && !!myWpn(h); } }   // hlf、ha：他朝哪邊、手上有沒有武器； 最後真的朝哪邊（feel.js 舉手看這個決定換哪一隻）
   const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
@@ -3259,7 +3259,7 @@ const PIP_DRAW = {
     tavDim(now); armBar(end > 0 ? Math.max(v, .86) : v, fl && wob ? 1 : 0, fl); armFace(h, 4, 2, false, now, ex[0]); if (op) armFace(op, 84, 2, true, now, ex[1]);
     if (A && A.sp > 0 && A.sp < 1) for (let i = 0; i < 10; i++) { const an = -Math.PI * (.08 + i / 9 * .84), r = 3 + A.sp * (9 + (i % 3) * 4); pR(Math.round((end > 0 ? 80 : 20) + Math.cos(an) * r), Math.round(9 + Math.sin(an) * r + A.sp * A.sp * 8), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 2 ? (end > 0 ? '#9fd0f2' : '#f7b27a') : '#fff3c4'); } },
   tavern(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); RM('mug', 10, 32); if (!llMug()) RM('mug', 44, 32); RM('stool', 70, 48); RM('stool', 86, 48); const TH = llTavHero() || { x:74, y:43 };   /* §I2-3f 酒館的聊天和小事（lzlife.js）：小莎站在吧台後面 */
-    const up = Math.floor(now / 1750) % 2; const cup = youth(h) ? 'juice' : 'mug'; const uA = up ? 'up' : 'diag', uB = up ? 'diag' : 'up'; if (TH.nocup) RM(cup, 71, 40); else flArm(h, 1, uA); drawSprite(ctx, h, TH.x, TH.y, false, now, { moving:!!TH.mv, left:!!TH.left, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:llOn() }); if (!TH.nocup) { RM(cup, TH.x + 5, TH.y - 4 - up * 2); flGrip(h, TH.x, TH.y, uA, 1); } llTavGuest(now); if (wmHere(now)) flArm(bossP(), 1, uB); if (wmMe(58, 44, now)) { RM(cup, 63, 40 - (1 - up) * 2); flGrip(bossP(), 58, 44, uB, 1); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
+    const up = Math.floor(now / 1750) % 2; const cup = youth(h) ? 'juice' : 'mug'; const uA = up ? 'up' : 'diag', uB = up ? 'diag' : 'up'; if (TH.nocup) RM(cup, 71, 40); else flArm(h, 1, uA); drawSprite(ctx, h, TH.x, TH.y, false, now, { moving:!!TH.mv, left:!!TH.left, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:llOn() }); if (!TH.nocup) { RM(cup, TH.x + 5, TH.y - 4 - up * 2); flGrip(h, TH.x, TH.y, uA, 1); } llTavGuest(now); if (wmMe(58, 44, now, { armF:uB })) { RM(cup, 63, 40 - (1 - up) * 2); flGrip(bossP(), 58, 44, uB, 1); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
     llTavDraw(now); tavDim(now); llTavDraw(now, 1); if (up && !llOn()) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
@@ -3272,7 +3272,7 @@ const PIP_DRAW = {
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯啤酒（少年果汁）
-    const cup = youth(h) ? 'juice' : 'beer'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; flArm(bossP(), 1, uA); if (wmMe(56, 44, now)) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else RM('patron', 50, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
+    const cup = youth(h) ? 'juice' : 'beer'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else RM('patron', 50, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
   bath(h, now, c){ HROOM.bath(h, now, c && c.ep ? c : 'bath'); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮

@@ -103,7 +103,7 @@ function tfSceneDraw(now, vil){ if (!TS || TS.vil !== vil || !TS.draw) return; t
     const o = P.opt ? Object.assign({ moving:false, noEmo:false }, opt || { left:false }, P.opt) : opt, X = x + (P.dx || 0), Y = y + (P.dy || 0), r = d0(c, p, X, Y, P.lie != null ? P.lie : lying, now, o);
     if (P.prop) try { P.prop(X, Y, !!(o && o.left), now); } catch (e) {} return r; }; }
 // 撿到的錢包，泡泡還沒回答前拿在手上（打怪、趕路、躺著、看不到時不畫）
-function tfHeld(h){ const b = S.bq; if (!b || b.q.key !== 'purse' || offline || h.fighting || h.leg || heroHidden(h)) return null; return { prop:(x, y, l) => { const d = l ? -1 : 1; tfBag(x + d * 8, y - 9); flHold(h, x, y, d); } }; }
+function tfHeld(h){ const b = S.bq; if (!b || b.q.key !== 'purse' || offline || h.fighting || h.leg || heroHidden(h)) return null; return { prop:(x, y) => { const d = !!FL.hlf !== !!FL.ha ? -1 : 1; /* 拿武器時用另一隻手 */ tfBag(x + d * 8, y - 9); flHold(h, x, y, d); } }; }
 // 演出裡跑的結果：訊息裡寫到村民名字時，不要再叫那個村民另外走過來（他已經在演出裡了）
 { const e0 = epFromEv; epFromEv = function(tag, text){ if (TF_RUN || TF_MSGBUF) return; return e0(tag, text); }; }
 
@@ -133,7 +133,7 @@ const TF_SHOW = {
   master(h, vil, can){ if (!can) return tfLater(h, 'master'); const el = vil ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far && !(n.sick > dk())) : null, P = el || TFP.oldh; if (el && tfOnScr(el)) return tfLater(h, 'master');
     tfScene({ k:'master', ids:el ? [el.id] : [], mk:T => { const W = T.W; T.sw = [W + 400, W + 1400, W + 2400, W + 3400]; T.E = W + 6400; T.dur = T.E + W; T.cues = [[W + 4600, () => { TF_NPC = el; tfRunEv('master'); }]]; },
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 20, 1), i = TS.sw.findIndex(t => p >= t && p < t + 1000);
-        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv && i % 2 !== 1 /* 揮劍那一下手上已經有劍 */) { tfSword(w.x - 8, TS.y); flHold(P, w.x, TS.y, -1, 'up'); }
+        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv && i % 2 !== 1 /* 揮劍那一下手上已經有劍 */) { const [a, b] = flAt(P, w.x, TS.y); tfSword(a - 8, b); flHold(P, a, b, -1, 'up'); }
         if (p > TS.W + 4400 && p < TS.E) tfSay(w.x, TS.y - 34, el ? '腳步再穩一點！' : '年輕人，重心要放低一點'); },
       pose:(p, now) => { const i = TS.sw.findIndex(t => p >= t && p < t + 1000); return { opt:{ left:false, atkT:i % 2 === 0 ? now - (p - TS.sw[i]) : undefined }, prop:p > TS.W + 4800 && p < TS.E ? (x, y) => emoAt('想到了', x, y - 24, now) : null }; } });
     return true; },
@@ -199,7 +199,7 @@ function tfPurseAfter(h, w0, g0, n, B){ const thx = tfRole(TF_THX, n, h); const 
   if (keep) { tfScene({ k:'purse2', dur:2200, cues:[[1200, flush]], pose:(p, now) => ({ prop:(x, y) => { if (p < 1200) { tfBag(x + 8, y - 9); flHold(h, x, y, 1); } emoAt(split ? '開心' : '想要錢', x, y - 24, now); } }) }); return; }
   const P = n || TFP.owner;   // 失主：村子裡是掉錢包的那位村民，野外是旅人；從他剛剛走掉的那邊（左邊）走回來
   tfScene({ k:'purse3', ids:n ? [n.id] : [], mk:T => { const W = T.W; T.E = W + 4600; T.dur = T.E + W; T.cues = [[W + 1900, flush]]; },
-    draw:(p, now) => { const W = TS.W, w = tfWalk(p, W, TS.E, 18, -1); tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left }); if (p > W + 1100) { tfBag(w.x + 8, TS.y - 9); flHold(P, w.x, TS.y, 1); }
+    draw:(p, now) => { const W = TS.W, w = tfWalk(p, W, TS.E, 18, -1); tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left }); if (p > W + 1100) { const [a, b] = flAt(P, w.x, TS.y); tfBag(a + 8, b - 9); flHold(P, a, b, 1); }
       if (p > W + 1100 && p < W + 3400) tfSay(w.x, TS.y - 34, thx); if (p > W + 200 && p < W + 1100) tfBag(tfLerp(TS.x - 8, w.x + 8, tfK(p, W + 300, W + 1000)), TS.y - 9); },
     pose:(p, now) => { const W = TS.W; return { opt:{ left:true }, prop:(x, y) => { if (p < W + 300) { tfBag(x - 8, y - 9); flHold(h, x, y, -1); } if (p > W + 1900 && p < TS.E) emoAt('開心', x, y - 24, now); } }; } }); }
 
@@ -250,7 +250,7 @@ function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer;
   if (Hr && Hr.wk === dk() && hr >= 8 && hr < 17) { const y = V_WALK + VOFF[VT.stage || 0], bx = VD.stage + 34, far = tfFar(bx), x = hr < 8.6 ? bx + tfLerp(far, 0, (hr - 8) / .6) : hr < 16.4 ? bx : bx + tfLerp(0, far, (hr - 16.4) / .6);
     const up = hr >= 8.85 && hr < 16.2; if (up || (hr >= 8.6 && hr < 8.85)) tfBoard(bx + 2, y - (hr < 8.85 ? (8.85 - hr) / .25 * 10 : 0));
     tfDraw(TFP.her, x - 8, y, now, { moving:hr < 8.6 || hr >= 16.4, left:hr < 8.6, crouch:(hr >= 8.6 && hr < 8.85) || (hr >= 16.2 && hr < 16.4) });
-    if (hr < 8.6 || hr >= 16.4) { pR2(x - 10, y - 26, 14, 10, TFO); pR2(x - 8, y - 24, 10, 6, '#c8a070'); flArm(TFP.her, 1, 'up'); flArm(TFP.her, -1, 'up'); }   // 扛著的公告板
+    if (hr < 8.6 || hr >= 16.4) { pR2(x - 15, y - 25, 14, 10, TFO); pR2(x - 13, y - 23, 10, 6, '#c8a070'); flArm(TFP.her, 1, 'up'); flArm(TFP.her, -1, 'up'); }   // 扛著的公告板
     if (up && Math.floor(now / 1500) % 2) tfSay(x - 8, y - 34, '！'); }
   if (S.taxCol && S.taxCol.wk === dk() && hr >= 8 && hr < 10.05) bsBack();   // §D4-2d：你在床邊陪他，提早走回來交錢（走最慢也要快 1 小時）
   const C = S.taxCol || TF_TAXW; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, far = tfFar(dx + 14), x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
@@ -276,7 +276,7 @@ function tfAgentDraw(now){ const o = S.agOut, y = 141; if (!o || offline) { TF_S
     if (P.w === 'in' && P.q > .45 && P.q < .97) { const q = P.q, door = dx - 22, out = tfK(q, .45, .5), back = tfK(q, .92, .97), sit = out >= 1 && back <= 0;
       const a = Math.min(tfK(q, .45, .46), 1 - tfK(q, .96, .97)), bx = sit ? dx - 16 : back > 0 ? tfLerp(dx - 16, door, back) : tfLerp(door, dx - 16, out), mx = sit ? dx + 18 : back > 0 ? tfLerp(dx + 18, door + 4, back) : tfLerp(door + 4, dx + 18, out);
       tfFade(a, () => { tfDraw(bossP(), bx, y + (sit ? 2 : 0), now, { crouch:sit, moving:!sit, left:back > 0 }); tfDraw(TFP.mer, mx, y + (sit ? 2 : 0), now, { crouch:sit, moving:!sit, left:true }); });
-      if (sit) { tfCup(dx - 4, y - 11); tfCup(dx + 6, y - 11); if (q < .7) tfSay(dx + 18, y - 28, '有件小案子想拜託你'); else { tfScroll(dx - 8, y - 9); flHold(bossP(), bx, y + 2, 1); emoAt('開心', dx + 18, y - 22, now); } }
+      if (sit) { tfCup(dx - 4, y - 11); tfCup(dx + 6, y - 11); if (q < .7) tfSay(dx + 18, y - 28, '有件小案子想拜託你'); else { tfScroll(dx - 8, y - 7); flHold(bossP(), bx, y + 2, 1); emoAt('開心', dx + 18, y - 22, now); } }
       if (back > 0) { tfScroll(bx - 8, y - 9); flHold(bossP(), bx, y, -1); } } } }
 { const t0 = agPhaseTxt; agPhaseTxt = function(o){ if (o && o.tf === 'coach' && tfStuck(o) != null) return '馬車壞了，在路邊等修'; if (o && o.tf === 'tea') { const P = agPos(o); if (P && P.w === 'in' && P.q > .45 && P.q < .97) return '跟商會的人喝茶'; } return t0(o); }; }
 
