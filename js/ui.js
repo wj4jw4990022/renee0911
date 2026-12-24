@@ -260,7 +260,7 @@ function renderFeed(){
     let prevKey = null;
     html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = msgW(m) + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${wkLab(m)}${m.hr == null ? '' : ' ' + clock24(m.hr)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
-        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(m.t)}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
+        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(bigOld(m.t))}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
       return dv + sg.L.map(row).join(''); }).join('');
   } else if (FFk === 'ev') {
     // v22.00（開發者 12/15 選草圖甲，草圖/動態頁/草圖_動態頁_精簡甲乙.png）：照日期分段；左邊固定寬度的小籤，今天寫時間、以前寫種類；每筆一行，太長的結尾「…」，點了展開看完整的
@@ -407,10 +407,10 @@ function hexRadar(h, ok, km){
     <div class="hxi"><span class="num s">${IC('時間', 2)}<b class="f16">相處 ${km} 月</b></span><span class="f14 mu">越相處，看得越清楚</span></div></div>`;
 }
 function qCard(h, o, ag){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misD(o))) : null;   // v18.11：不再顯示成功率
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misShow(o))) : null;   // v18.11：不再顯示成功率
   return `<div class="qcard" role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`} style="${o.ug ? 'border:2px solid #9a3a3a;background:#26181c' : o.boss || o.boss2 ? 'border:2px solid #7a5ac8' : ag ? 'border-color:#6b5aa8' : ''}"><div class="qa" style="background:${o.ug ? '#3a2228' : Z ? Z.c : '#8a6a46'}"><span>${o.ug ? '地下 · ' : ''}${typeTag(o)}${Z ? Z.n : '村子'} · ${durTxt(H(), o)}</span></div>
     <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(o.reward)}</b> 金`}</div>
-    ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12px">${d.n} · 建議戰力 ${pwN(misD(o))}</div>` : '<div class="dg g" style="font-size:12px">不用打</div>'}
+    ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12px">${d.n} · 建議戰力 ${pwN(misShow(o))}</div>` : '<div class="dg g" style="font-size:12px">不用打</div>'}
     ${o.until ? `<div style="font-size:12px" class="${o.until - S.day <= 1 ? 'dg r' : 'k'}">${dueTxt(o.until)}</div>` : ''}</div></div>`;
 }
 // v17.68 事務所：升格條件（圖示、達到沒、進度、名稱）、預設 100 家事務所（線上排名開放前的暫時名單）
@@ -456,7 +456,7 @@ function npcPop(el, id){
 // v17.66 任務卡（新版）：標頭（事務所紫、委託棕）＋名稱＋名聲／報酬＋危險＋期限；右下加號＝排進去，排了變打勾
 let qSel = null;
 function qCard2(h, o, ag, inQ){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misD(o)) * compMul(o.comp)) : null;   // v18.11：不再顯示成功率
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misShow(o)) * compMul(o.comp)) : null;   // v18.11：不再顯示成功率
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?週/, '週').replace('約 ', '約');
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, tmN = Math.max(1, o.days || 1), wp = typeof withPerson === 'function' && withPerson(o);   // v22.05：有人跟著的任務寫「做到完」   // v18.52：限時／不限時（草圖 design-wip design/ui/timed/草圖_限時任務卡.png）
   const tip = `${typeTag(o)}${Z ? Z.n : '村子'}${o.comp && npc(o.comp) ? ` · 和${npc(o.comp).name}同行` : ''}${o.ug ? ` · 惡名 +${o.inf}` : ''}`;
@@ -464,7 +464,7 @@ function qCard2(h, o, ag, inQ){
     <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}${wp ? '<b class="cr">做到完</b>' : tk === 'timed' ? `<b class="cr">限時 ${tmN} 週</b>` : tk === 'open' ? '<b class="cg">不限時</b>' : `<b>${dur}</b>`}</div>
     <div class="qcb"><div class="qcn">${esc(o.n)}</div>
     <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag ? o.gold : o.ug ? o.gold : o.reward)}${tk === 'timed' ? ' <small class="cr">×1.3</small>' : ''}</b></span></div>
-    <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${pwN(misD(o))}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
+    <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${pwN(misShow(o))}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
     <div class="qcr f14${tk === 'timed' || (left != null && left <= 1) ? ' cr' : ' mu'}">${tk ? `${left != null ? `剩 ${Math.max(0, left)} 月接・` : ''}${wp ? '有人等他，做完才回家，報酬多三成' : tk === 'timed' ? `${tmN} 週內做完，報酬多三成` : `預計 ${tmN} 週・做到完為止`}` : left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
     <span class="qadd2 pb${inQ ? ' g' : ''}" aria-hidden="true">${IC(inQ ? '打勾' : '加號', 2)}</span></div></div>`;
 }
@@ -981,10 +981,10 @@ function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut &
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; featMig(); if (k === 'gens') return false; /* v22.84（Duet 五局第 3 局：案件簿沒有新功能卡就出現）：案件簿也等新功能卡跳了才開 */ if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } if (k === 'up' && (S.gen || 1) > 1) return true; /* 第二代起強化一律開著 */ if (k === 'mreq' && (S.featOpen || []).includes(18)) return true; /* 舊存檔：交出素材單獨開過 */ const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(fid(f)) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
-function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof hidOpening === 'function' && (hidOpening() || hidPageOn())) /* §I7-13：隱藏事件開場、整頁演完才跳 */ || document.getElementById('opCv') /* §K總-11 開場還沒點掉 */ || (typeof AW_ON !== 'undefined' && (AW_ON || S.awM)) || typeof AUC_GAP !== 'undefined' && performance.now() - AUC_GAP < 400 /* §名-3 §E4：頒獎、拍賣換下一頁的空檔不插進來 */ || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
+function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof hidOpening === 'function' && (hidOpening() || hidPageOn())) /* §I7-13：隱藏事件開場、整頁演完才跳 */ || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演完才跳 */ || document.getElementById('opCv') /* §K總-11 開場還沒點掉 */ || (typeof AW_ON !== 'undefined' && (AW_ON || S.awM)) || typeof AUC_GAP !== 'undefined' && performance.now() - AUC_GAP < 400 /* §名-3 §E4：頒獎、拍賣換下一頁的空檔不插進來 */ || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => turnBusy() /* §F4-序 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
@@ -1386,7 +1386,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.34</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.35</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

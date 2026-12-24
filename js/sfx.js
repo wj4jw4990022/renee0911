@@ -168,9 +168,9 @@ sfxWrap('poachPop', () => SFX('poach'));
 sfxWrap('bigOpen', (r, a, d0) => { if (typeof DR !== 'undefined' && DR && DR !== d0) SFX('drama'); }, () => typeof DR !== 'undefined' && DR);
 sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && (m.home || m.to)) SFX('letter'); });   // m.to：孩子寄回家的信（音效清單 事件-5，跟他的信同一聲）
 // ---------- 補齊（方絢 12/20「檢查每一個音效是否都做進遊戲」）----------
-// 戰鬥-13、14 打倒守門：最後一下重擊 → 白閃安靜半拍 → 小號角；出口柵門拉開時「開門了」（gwin.js 的時間軸：p＝最後一下之後幾秒；點一下跳過就不響）
+// 戰鬥-13、14 打倒守門：最後一下重擊 → 白閃安靜半拍 → 小號角；王都城門拉開時「開門了」、拔打叉的牌子、柵欄倒下、看到新的地方各一聲（gwin.js 的時間軸：p＝最後一下之後幾秒；點一下跳過就不響）
 sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G) return; const at = (p, n, o) => setTimeout(() => { if (GWIN === G) SFX(n, o); }, Math.max(0, G.tk + p * 1000 - performance.now()));
-  at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(GW_OPEN, 'gate_open'); else if (gwCap()) at(GW_CAP + 1.1, 'gate_open');   /* §K0-3：王都的城門 */ });
+  at(0, 'gate_hit'); at(.5, 'gate_win'); if (gwCap()) at(GW_CAP + 1.1, 'gate_open'); if (gwTm().off) { at(gwTm().off, 'chop'); [.5, .7, .9].forEach(t => at(gwTm().off + t + (gwCap() ? GW_LT : 0), 'nail')); } at(gwTm().ttl, 'arrive');   /* §K0-3：王都的城門 */ });
 // 戰鬥-16 轉職：升級的加長版；事件-7 闖村打贏：小號角
 // 事件那行的標籤 → 聲音（人生大事、魔王、武鬥大會、馬、捐款；離線補算時 SFX 自己會擋掉）
 // 標籤只放「每一個用法都是同一件事」的（檢查員 12/20：求婚、記者、退休、捐款、噩耗這幾個標籤好事壞事提醒共用，改接在畫面真的演出那一刻）

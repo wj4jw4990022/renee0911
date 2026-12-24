@@ -63,7 +63,7 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
   if (heroHidden(h) || heroMap(h) === 'vil') { FGT.L.length = FGT.P.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; return; }
   const late = now - FGT.at > 400; FGT.at = now; if (late) FGT.P.length = FGT.C.length = 0;   // 切走再回來：過去的不補放
   FGT.L = FGT.L.filter(E => now - E.fx.t < 5200);
-  FGT.L.forEach(E => { const fx = E.fx, d = E.left ? 1 : -1, K = fx.tg && fx.tg.gate ? GATE_K : 1;
+  FGT.L.forEach(E => { const fx = E.fx, d = E.left ? 1 : -1, K = fx.tg && (fx.tg.gate || fx.tg.hd) ? GATE_K : 1;
     while (E.n < E.hit.length && now >= E.hit[E.n].t) { const q = E.hit[E.n++]; if (late || q.miss) continue; const K2 = q.amb ? 2 : K, x = q.x - d * 4 * K2, y = q.y + 4 - (8 + q.up) * K2;
       ffSpark(x, y, q.crit ? 9 : 4, FF_GOLD, now); if (q.crit) ffShake(2, now); }
     while (E.k < E.took.length && now >= E.took[E.k].t) { const q = E.took[E.k++].x; if (late || q.eva) continue; const X = h.x + FGT.off, bl = q.blk || q.imm;

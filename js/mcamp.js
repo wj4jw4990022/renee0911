@@ -20,7 +20,7 @@ function mcPitch(h, o, first){ const c = layY(h.y);
 const MC_WAKE = { brave:['天亮了！今天一定打完！', '睡飽了，繼續！'], hot:['天亮了！今天一定打完！', '快點收一收，怪不等人！'], careful:['先看看四周……好，晚上沒有怪摸過來。收帳篷。', '帳篷收好，東西都在。出發。'],
   proud:['野外睡一晚算什麼，繼續！'], loyal:['今天做完就能回去跟你報告了。'], calm:['早安，草原。……收帳篷吧。'] };
 // 每一刻看一次（main.js simulate，放在決定往哪走之前）
-function mcTick(h, hr){ const T = mcTent(h); if (!T || offline) return; const o = h.mission;
+function mcTick(h, hr){ const T = mcTent(h); if (!T || offline || wqLead(h.mission)) return; const o = h.mission;
   if (hr >= 17.5 && hr < 22 && T.d !== dk() && routeOf(h.x) === o.z) { mcPitch(h, o, false); return; }   // 連住好幾晚：每天傍晚在收工的地方重新搭
   if (mPhase(h) !== 'camp') return;
   if (hr >= 19.1 && hr < 21 && T.eat !== dk()) { T.eat = dk(); say(pickS(['乾糧好硬……', '啃乾糧配營火，也還不錯', '好想吃酒館的燉菜……'])); }

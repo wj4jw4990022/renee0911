@@ -268,7 +268,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   renderAll(); }
 // 打到一半停下來（每 1.5 秒看一次）：一般章打到一半問 1 次；最後一章三分之一、三分之二各問 1 次
 setInterval(() => { try { if (!S || offline) return; stS('noble'); stS('guild');   /* 舊存檔的問題框先換成「！」 */ stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
-  const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
+  const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.w ? wqFrac(h) : o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
   if (n === 0 && f >= (c.last ? .34 : .5)) stAsk(k, 0); else if (c.last && n === 1 && f >= .67) stAsk(k, 1); } catch (e) { console.error(e); } }, 1500);
 const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story) || typeof stvPause === 'function' && stvPause(h);   // 問的時候他停在原地等你回
 

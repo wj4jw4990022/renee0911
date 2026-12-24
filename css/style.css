@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.34') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.34') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.35') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.35') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3541,6 +3541,16 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .tmc button.pb { min-height:40px; padding:4px 14px; font-size:16px; white-space:nowrap; flex:none; } #app .sb .tmc button.pb.r { --paper:#f4b8a8; }
 #app .tmc .tmcq { display:flex; flex-direction:column; gap:8px; font-size:14px; } #app .tmc .tmcq > div { display:flex; gap:10px; } #app .sb .tmc .tmcq button.pb { flex:1; }
 #app #shB .duty { clip-path:none; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; } #app #shB .duty.risk { background:#fdeae4; } #app #shB .duty.ok { background:#eef6e4; }   /* 代言合約、升格考核：同一種框 */
+/* §K2-9-1 右上「選單」下面那一直排快捷（方絢 12/24）：大小、底色跟鈴鐺、選單一樣，以後的往下接；待辦、選單、別的頁打開時先收起來 */
+#app .qkcol { position:absolute; right:8px; top:calc(62px + env(safe-area-inset-top) / var(--z, 1)); z-index:6; display:flex; flex-direction:column; gap:10px; zoom:var(--z, 1); }
+#app .qkcol .qkb { width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:3px solid transparent; border-image:var(--pb-dk) 3; border-radius:0; background:#ffec96; background-clip:padding-box; filter:drop-shadow(6px 6px 0 var(--shd)); }
+#app .qkcol .qkb:active { background-color:#fff1cf; }
+#app .qkcol .qkb img { display:block; image-rendering:pixelated; }
+#app .qkcol .qkb[hidden] { display:none; }
+#app .qkcol .qkb.pop { animation:qkPop .45s steps(6) both; }
+@keyframes qkPop { 0% { transform:scale(0); } 60% { transform:scale(1.25); } 100% { transform:none; } }
+@media (prefers-reduced-motion:reduce) { #app .qkcol .qkb.pop { animation:none; } }
+#app.drama .qkcol, #app.shOn .qkcol, #app.chatx .qkcol, #app:has(#alerts.open) .qkcol, #app .qkcol.off { visibility:hidden; }
 /* §I7-13 隱藏事件：進整頁、回村子時的淡暗淡亮（js/hidplay.js） */
 #hidFade { position:absolute; inset:0; z-index:70; background:#2c1c2e; opacity:0; pointer-events:none; display:none; transition:opacity .6s; }
 #hidFade.st { display:block; } #hidFade.on { opacity:1; pointer-events:auto; }
