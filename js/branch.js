@@ -18,9 +18,9 @@ const CB_OWN = ['mail', 'sick', 'new'];   // 自己收尾的段落：信差、�
 let CBS = null;   // 正在演的一段：{ k:'ask' 商會的人走進事務所／'go' 走出村口／'sign' 掛招牌, c:演了幾毫秒 }（不存檔）
 const cbLook = (x, wild) => { if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:{ x:x - 1, w:2, t:0, y:wild ? 128 : null }, hn:H().name, gen:S.gen, me:1, cb:1 }; };
 const cbFree = () => !(typeof dunWk === 'function' && dunWk()) /* 地震、第一次下洞那週不問 */ && zgFree(20) && hourOf() >= 10 && !S.agOut && !V.look && !ROADV && !CBS && !(typeof ME_F !== 'undefined' && ME_F) && !document.hidden;
-// 第 4、5 階段細跑第 6 條（方絢 12/23 看過順序表；改掉 12/22「不會再來問」裡錢不夠的那種）：當時錢不夠的，至少過 1 個月、金庫扣掉月底要付的（薪酬、開銷、高利貸）還夠開張費，商會的人再來問一次，只再一次
-const cbKeep = () => payNeed() + upkeep() + (S.loan > 0 ? Math.min(S.loan, LOAN_PAY) : 0);   // 月底一定要付的：薪酬、開銷、高利貸
-const cbRe = c => !S.crisDue && S.day - (S.crisAt ?? -99) >= 2 /* 剛周轉不靈，別馬上又來要他花錢 */ && c.st === 'no' && c.lack !== 0 && !c.re && dk() - (c.a ?? -9) >= 4 && S.gold - cbKeep() >= CB_OPEN && S.featWk !== dk() && S.featHd !== dk() && !(S.featNew && !S.featQ);
+// 第 4、5 階段細跑第 6 條（方絢 12/23 看過順序表；改掉 12/22「不會再來問」裡錢不夠的那種）：當時錢不夠的，至少過 1 個月、金庫扣掉月底要付的（薪酬、開銷）還夠開張費，商會的人再來問一次，只再一次
+const cbKeep = () => payNeed() + upkeep();   // 月底一定要付的：薪酬、開銷
+const cbRe = c => !(S.debtDays > 0) && S.day - (H().dkClr ?? -99) >= 2 /* 還沒錢、剛清債，別馬上又來要他花錢 */ && c.st === 'no' && c.lack !== 0 && !c.re && dk() - (c.a ?? -9) >= 4 && S.gold - cbKeep() >= CB_OPEN && S.featWk !== dk() && S.featHd !== dk() && !(S.featNew && !S.featQ);
 const cbDue = () => { const Z = zg(), c = S.cb; if (!zoneOpen(2)) return false; if (c) return cbRe(c); return Z.w && Z.w.m == null ? zgTalked() : S.featWk !== dk() && S.featHd !== dk() && !(S.featNew && !S.featQ); };   // 剛打開荒地：講完隔 2 小時；舊存檔荒地早就開了：找個早上來問
 function cbAsk(){ cbLook(VD.office); CBS = { k:'ask', c:0, lt:performance.now(), dur:4200, end(){ V.look = null; cam.snap = 1; scnFade(); const re = !!S.cb, lack = CB_OPEN - Math.floor(S.gold); S.cb = re ? Object.assign(S.cb, { a:dk(), re:1 }) : { st:'no', a:dk(), lack:lack > 0 ? 1 : 0 }; const Z = zg(); if (Z.w && !re) Z.w.m = S.day; S.featWk = S.featDay = dk();
   ask('cbrent', `（${re ? '那間空店面還在。現在要租嗎？' : '王都大街有間空店面，離荒地很近。要不要租來當分部？'}開張費 ${fmt(CB_OPEN)} 金，之後每個月房租 ${fmt(CB_RENT)} 金。${lack > 0 ? `你還差 ${fmt(lack)} 金。` : ''}）`, [`租下來（${fmt(CB_OPEN)} 金）`, '再等等'], {}, 2); renderAll(); save(); } }; }

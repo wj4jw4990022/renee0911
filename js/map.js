@@ -76,7 +76,7 @@ function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEa
 const pondCx = b => b.x + b.w - 22;   // 池水的中心：靠這格右邊
 { const cx = pondCx(VSLOTS.find(b => b.k === 'pond')); VD.pond = cx - 14;   // 池塘前面的路上（告白、求婚、約會在這裡演；池塘中心在 VD.pond + 14）
   Object.defineProperty(VD, 'bank', { value:cx - 29, enumerable:false }); Object.defineProperty(VT, 'bank', { value:VT.pond || 0, enumerable:false }); }   // §A3-9 池塘左邊的草地：釣魚、看星星在這裡
-const CK_BRX = VD.gate - 104, CK_BRY = 160; Object.defineProperty(VD, 'ckbr', { value:CK_BRX, enumerable:false }); Object.defineProperty(VT, 'ckbr', { value:0, enumerable:false });   // §惡-7-1 村口小橋的左岸（路下面的草地）
+const CK_BRX = VD.gate - 104, CK_BRY = 160; Object.defineProperty(VD, 'ckbr', { value:CK_BRX, enumerable:false }); Object.defineProperty(VT, 'ckbr', { value:0, enumerable:false }); const DK_FNX = VD.stable - 6; Object.defineProperty(VD, 'dkfn', { value:DK_FNX, enumerable:false }); Object.defineProperty(VT, 'dkfn', { value:0, enumerable:false });   /* §G2-缺 修柵欄的地方 */   // §惡-7-1 村口小橋的左岸（路下面的草地）
 const V_BANK = V_BASE - 1;   // 草地上腳踩的高度（goal 的第三格：到了那裡再從路上走上去）
 
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================　§A2-1 §A3
@@ -237,7 +237,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
 function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
-  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
+  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
 // ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================　§I2-3 §A3
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
@@ -890,7 +890,6 @@ function drawVillage(now){
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; } catch (e) { console.error(e); }   // v20.55：NPC 會說話
-  if (typeof CKB !== 'undefined' && CKB.debtDraw) CKB.debtDraw(now);   // §惡-3 來要錢的人坐在事務所門口
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
     const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3) * (p.byeB && (Math.abs(p.x - cam.x) > hw + 20 || Math.abs(p.y + VOFF[p.t || 0] - cam.y) > SH / 2 / cam.z + 30) ? 4 : 1));   /* v21.56：去找你道別的那位，看不到的那段走快一點，才趕得到 */   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
@@ -2957,7 +2956,7 @@ const URGENT_MS = 15000, ASK_MS = 15000;
 // v21.26（試玩報告，開發者 12/11 依推薦）：字多的問題照字數加長（超過 40 個字每個字多 0.25 秒），最長 30 秒
 const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts || []).join('').length - 40) * 250, 15000, 30000);   // v17.89 開發者：大事件也統一 15 秒
 // v21.26（試玩報告第二段，開發者 12/11 定）：挖角離隊、徵召、隱藏事件、王國查帳、退休求婚——這五種不倒數、不替你選，停下來等你
-const NO_AUTO = new Set(['retLast', 'contract', 'crisis', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
+const NO_AUTO = new Set(['retLast', 'contract', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
 // v21.50：點泡泡打開的小問題也不倒數（js/bubq.js）
 // v21.28（清單 62、64）：大事、要先聊幾輪的長對話、「想放棄」也停下等你回答，不倒數、不替你選（離線補跑照舊，只有 NO_AUTO 那幾種會留著等你）
 const qWaits = q => (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月問題不倒數 */ || !!q.bub || !!(q.data && q.data.back) /* §A1-4 離線-6：離線回來補問的 */ || NO_AUTO.has(q.key) || BIG_Q.has(q.key) || q.key === 'giveup' || (typeof TALK_OF !== 'undefined' && !!TALK_OF[q.key]);
@@ -3448,6 +3447,10 @@ const MEAL_FS = {
   bite:() => furn('bite', 4, 3, (s, r) => { r(0, 0, 4, 3, '#bd6c4a'); r(0, 0, 4, 1, '#eaa56c'); r(3, 1, 1, 2, '#f7c282'); }),   // 手上那一口
   mug:() => furn('mmug', 3, 4, (s, r) => { r(0, 0, 3, 4, '#f4eee0'); r(0, 0, 3, 1, '#c0cbdc'); s(3, 1, '#f4eee0'); s(3, 2, '#f4eee0'); }),
   bowl:() => furn('mbowl', 7, 3, (s, r) => { r(0, 0, 7, 3, '#6eaadc'); r(0, 0, 7, 1, '#8cc8ec'); r(1, 2, 5, 1, '#52607c'); }),
+  roast:() => furn('mroast', 9, 5, (s, r) => { r(0, 4, 9, 1, '#f4eee0'); r(1, 1, 6, 3, '#c0703a'); r(2, 0, 4, 1, '#eaa56c'); r(2, 1, 2, 1, '#f7c282'); r(7, 2, 2, 1, '#f4eee0'); }),   // §G2-缺 平常晚餐的一桌菜
+  roast0:() => furn('mroast0', 9, 2, (s, r) => { r(0, 1, 9, 1, '#f4eee0'); r(2, 0, 4, 1, '#d8d0c0'); }),
+  salad:() => furn('msalad', 7, 4, (s, r) => { r(0, 2, 7, 2, '#c0563f'); r(1, 0, 5, 2, '#6aa84a'); s(2, 0, '#a0d060'); s(4, 1, '#e84537'); }),
+  salad0:() => furn('msalad0', 7, 2, (s, r) => { r(0, 0, 7, 2, '#c0563f'); r(1, 0, 5, 1, '#8a3a2c'); }),
   juice:() => furn('mjuice', 3, 5, (s, r) => { r(0, 0, 3, 5, '#eaa56c'); r(0, 0, 3, 1, '#f4eee0'); s(1, 2, '#f7c94a'); }),   // 酒館的果汁
   bento:() => furn('mbento', 9, 4, (s, r) => { r(0, 0, 9, 4, '#c0563f'); r(1, 0, 4, 2, '#f4eee0'); r(5, 0, 3, 1, '#f7c94a'); r(5, 1, 3, 1, '#6aa84a'); }),   // 野外午餐的便當
   onigiri:() => furn('monigiri', 4, 4, (s, r) => { r(1, 0, 2, 1, '#f4eee0'); r(0, 1, 4, 2, '#f4eee0'); r(1, 3, 2, 1, '#3f2631'); }),
@@ -3472,7 +3475,9 @@ function rMeal(h, now, x, yb, bf, wx, drink){   // drink：酒館多一杯（'ju
   if (bf) { FD(MEAL_FS.plate(), tx, ty); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty - 1); if (egg) FD(MEAL_FS.egg(), tx + 2, ty - 4);   // 煎蛋疊在麵包上
     if (h.bfGoodDay === dk()) { FD(MEAL_FS.plate(), tx + 8, ty); if (p < .5) FD(MEAL_FS.egg(), tx + 9, ty - 1); }   // v23.05：前一晚說好吃好一點，旁邊多一盤煎蛋（吃到一半蛋吃掉，空盤留著）
     if (ph !== 'sip') { FD(MEAL_FS.mug(), mugX, ty); if (p < .8) pR(mugX, ty - 4, 3, 1, '#f4eee0'); } }
-  else { const bx = drink ? x - 3 : x + 4; FD(MEAL_FS.bowl(), bx, ty); if (p < .8) pR(bx + 1, ty - 3, 5, 1, '#c0703a'); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty); }
+  else { const bx = drink ? x - 3 : x + 4, poor = typeof DKR !== 'undefined' && DKR.poor();   // §G2-缺 省錢的日子：一碗湯和麵包；平常是一桌菜（烤肉、青菜、燉菜、麵包）
+    if (!poor) { FD(MEAL_FS[p < .6 ? 'roast' : 'roast0'](), tx + 1, ty - 3); FD(MEAL_FS[p < .4 ? 'salad' : 'salad0'](), tx + 12, ty - 3); }
+    FD(MEAL_FS.bowl(), bx, ty); if (p < .8) pR(bx + 1, ty - 3, 5, 1, poor ? '#e8dcb0' : '#c0703a'); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty); }
   if (p < .7 && ph !== 'sip') { const k = Math.floor(now / 300) % 4, sx = bf ? mugX + 1 : drink ? x : x + 7; ctx.globalAlpha = .7; pR(sx, ty - 7 - k, 1, 2, '#ffffff'); pR(sx + 2, ty - 9 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1; }   // 冒熱氣
   const mx = x + 4 + lean, my = hy - 5;   // 嘴角（拿的東西靠在嘴邊，不擋住整張臉）   // 嘴巴
   if (ph === 'take' && left) { const t = Math.min(1, cyc / 600), ax = Math.round(tx + 3 + (mx - 1 - tx - 3) * t), ay = Math.round(ty - 1 + (my - ty + 1) * t - Math.sin(t * Math.PI) * 3); FD(MEAL_FS.bite(), ax, ay + 2); }   // 拿起一塊送到嘴邊

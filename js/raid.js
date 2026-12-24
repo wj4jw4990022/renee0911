@@ -170,7 +170,7 @@ function rdFixAsk(){ if (!S) return; const F = S.raidFix; if (!F || offline || V
   if (S.agOut) F.away = 1;   // v22.08 檢查員：出過門就記著，回來那刻不會又變回 2 週
   if (dk() > F.at + (F.away ? 6 : 2)) { S.raidFix = null; ev('warn', '修繕', `村長來找過你，你不在，${RD_FIX[F.k].n}只能等村民慢慢湊錢修，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }   // 你出門：等你回來再問（最多 6 週）；過太久就照村民慢慢湊，寫一行
   if (!my || !my.alive || my.gone) { S.raidFix = null; ev('warn', '修繕', `村長不在了，沒人出面籌錢修${RD_FIX[F.k].n}，村民說只能慢慢湊，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }
-  const hr = hourOf(); if (hr < 9 || hr >= 18 || S.q || S.agOut || (S.bq && S.bq.open) || (S.qq || []).some(q => q.key === 'donate')) return;
+  const hr = hourOf(); if (hr < 9 || hr >= 18 || DKR.lock() /* §G2-缺 */ || S.q || S.agOut || (S.bq && S.bq.open) || (S.qq || []).some(q => q.key === 'donate')) return;
   if ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || (typeof DR !== 'undefined' && DR) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || $('evp').classList.contains('on') || $('mission').classList.contains('on') || uiHold()) return;   // 別的演出、大事頁、你出門時先等
   const R = RD_FIX[F.k]; S.raidFix = null;
   ask('donate', `（村長${my.name}慢慢走進事務所：「魔物闖村把${R.n}弄壞了……村裡沒錢修。事務所……能不能出個 ${fmt(R.g)} 金啊……不然只能等大家慢慢湊了……」）`, [`出 ${fmt(R.g)} 金`, `出一半（${fmt(Math.round(R.g / 2))} 金）`, '婉拒'], { id:my.id, g:R.g, fix:F.k, at:F.at }, 2); }
