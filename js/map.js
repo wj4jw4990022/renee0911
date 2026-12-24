@@ -893,6 +893,7 @@ function drawVillage(now){
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; } catch (e) { console.error(e); }   // v20.55：NPC 會說話
+  if (typeof CKB !== 'undefined' && CKB.debtDraw) CKB.debtDraw(now);   // §惡-3 來要錢的人坐在事務所門口
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
     const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3) * (p.byeB && (Math.abs(p.x - cam.x) > hw + 20 || Math.abs(p.y + VOFF[p.t || 0] - cam.y) > SH / 2 / cam.z + 30) ? 4 : 1));   /* v21.56：去找你道別的那位，看不到的那段走快一點，才趕得到 */   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
@@ -1640,6 +1641,7 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
   if (r() < .12 && h.cls !== 'thief' && !(h.look && h.look.me)) { for (let x = 5; x <= 10; x++) G[7][x] = KEN_COL['#']; G[8][5] = G[8][10] = '#78c8e6'; }
   if ((h.perks && h.perks.includes('scar')) || h.scar) { G[5][10] = G[6][10] = G[7][11] = '#aa4646'; }
   { const ry = h.cls === 'mage' ? 13 : 12; if (famRing(h) && G[ry][12]) G[ry][12] = '#f2c14e'; }   // 法師袖子長，手在下面一格
+  { const pn = typeof CKB !== 'undefined' && h.ck ? CKB.pin(h) : 0, P = { straight:[[9, 11, '#ffe07a'], [10, 11, '#f2b52e'], [9, 12, '#f2b52e'], [10, 12, '#c8862a']], tilt:[[10, 11, '#ffe07a'], [9, 12, '#f2b52e'], [10, 12, '#c8862a'], [11, 11, '#f2b52e']], dull:[[10, 11, '#a89a6a'], [9, 12, '#8a7c50'], [10, 12, '#6e6240']] }[pn]; if (P) P.forEach(([x, y, c]) => { if (G[y][x] && G[y][x] !== KEN_COL['#']) G[y][x] = c; }); }   // §惡-1 胸口的勇者徽章：蒙灰又歪／擦亮別正／故意別歪一點點
   if (typeof alMe === 'function' && alMe(h)) alGrid(G, h, hc, cl);   // §H1-3 經紀人的眼睛、衣服、配件、頭髮亮光
   return G;
 }

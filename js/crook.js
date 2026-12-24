@@ -146,7 +146,7 @@ const inHr = O => { const t = hourOf(); return t >= O.h[0] && t < O.h[1]; };
 const rainOn = () => { if (WR0 == null) { WR0 = S.weather || 'clear'; S.ckWx = [dk(), WR0]; } S.weather = 'rain'; };
 function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function') return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (S.ckW !== dk()) { const one = S.ckW != null && dk() - S.ckW === 1 && !S.ckOff; S.ckOff = 0; S.ckW = dk(); if (S.ckWx && S.ckWx[0] !== dk()) { if (S.weather === 'rain' && wkOf() !== 0) S.weather = S.ckWx[1]; S.ckWx = null; WR0 = null; } if (one) ckWeek(h); save(); }
-  if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(); if (!id) return; const O = OPN[id]; if (!inHr(O)) return; if (O.br && !CKB.atBr()) return;
+  if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(); if (!id) return; const O = OPN[id]; if (!inHr(O)) return; if (O.br && !CKB.atBr()) return; if (typeof BUB !== 'undefined' && (BUB.cur || BUB.q.length)) return;   // 他正在說別的話，說完再來
   hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : ['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0, no:O.w ? '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); }); }
 function play(id){ const h = H(); if (CKB.due() !== id) return false; const D = PG[id](h); D.id = id; if (OPN[id].rain) rainOn(); const p0 = D.pick, e0 = D.end; let done = 0; const mark = () => { if (done) return; done = 1; S.ckEw = dk(); if (h.ck) h.ck.d = S.day; MW.w = -1; };
   if (p0) D.pick = i => { mark(); return p0(i); }; D.end = () => { mark(); if (e0) e0(); if (typeof renderAll === 'function') renderAll(); }; D.quit = () => { S.ckNo = dk(); MW.w = -1; }; return ckPlay(D); }
@@ -180,7 +180,7 @@ CKB.brBack = now => { const X = CK_BRX + 22, W = 36, y0 = VROAD_B + 3, y1 = VH +
   if (!n) { [[10, 24], [19, 31], [25, 22]].forEach(([a, b], i) => { q(X + a - 2, by + b - 1, 9, 6, '#3f2631'); q(X + a, by + b, 5, 3, i % 2 ? '#98908a' : '#b0a8a2'); }); }
   seg(X - 9, 15 + n * 8); if (n < 3) seg(X + W - 6, 15); else seg(X + W - 6, 15), q(X + W - 9, by, 6, 12, '#b0a8a2'), q(X + W - 9, by, 6, 2, '#d8d0c8'), q(X + W - 9, by + 10, 6, 2, '#8a827e');
   if (k && CKB.work(h)) { const A = CKART; ctx.drawImage(A.block(0), CK_BRX - 40, CK_BRY - 11); ctx.drawImage(A.block(1), CK_BRX - 29, CK_BRY - 7); if (pr < .7) ctx.drawImage(A.block(0), CK_BRX - 35, CK_BRY - 18); ctx.drawImage(A.cone(), X + W + 16, CK_BRY - 20); } };
-CKB.brFront = now => { const h = H(); if (!CKB.atBr() || !BR.k || heroHidden(h)) return; const [x, y] = villagePos(h); ctx.drawImage(CKART.block(1), Math.round(x) - 9, Math.round(y) - 31 + (BR.mv && Math.floor(now / 160) % 2 ? 1 : 0)); };
+CKB.brFront = now => { const h = H(); if (!CKB.atBr() || !BR.k || heroHidden(h)) return; const [x, y] = villagePos(h); ctx.drawImage(CKART.block(1), Math.round(x) - 9, Math.round(y) - 28 + (BR.mv && Math.floor(now / 160) % 2 ? 1 : 0)); };
 { const l0 = legTxt; legTxt = function(h){ if (h === H() && CKB.brOn(h)) return CKB.atBr() ? '在村口的橋邊搬石頭' : '走去村口的小橋'; return l0.apply(this, arguments); }; }
 // ================= 檯面下的案子出包：公會叫他掃一週廣場 =================　§惡-3
 //   h.sweep＝那一週（ui.js resolveUg 定的）；早上 7～10 點在廣場掃地，掃完才出門
@@ -200,7 +200,7 @@ CKB.atSw = () => CKB.swOn(H()) && V.x != null && !V.inside && !V.st && !V.pk && 
 const DB = () => seedP('debt', '來要錢的人', 'm', 40, '#5a3a3a'), DB_X = VD.office + 26, DB_V = 34, DB_IN = VD.inn;
 CKB.debtAt = () => { if (!S || !S.debtSit || !(S.loan > 0) || offline || typeof tourRound === 'function' && tourRound() >= 0) return null; const s = q => (hourOf() - q) * DAY_SEC / 24, D = (DB_IN - DB_X) / DB_V, a = s(8), b = s(18.5); if (a < 0 || b > D) return null;
   if (b >= 0) return { x:DB_X + b * DB_V, mv:1, l:0, a:Math.min(1, (D - b) / .6) }; return a < D ? { x:DB_IN - a * DB_V, mv:1, l:1, a:Math.min(1, a / .6) } : { x:DB_X, mv:0, l:0, a:1, sit:1 }; };
-{ const b0 = CKB.brBack; CKB.brBack = now => { b0(now); const d = CKB.debtAt(); if (!d || !seen(d.x)) return; const x = Math.round(d.x), y = V_WALK - (d.sit ? 5 : 0); ctx.save(); ctx.globalAlpha = d.a;
+{ CKB.debtDraw = now => { const d = CKB.debtAt(); if (!d || !seen(d.x)) return; const x = Math.round(d.x), y = V_WALK - (d.sit ? 5 : 0); ctx.save(); ctx.globalAlpha = d.a;
     if (d.sit) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 8, y - 5, 16, 10); ctx.fillStyle = '#a8743c'; ctx.fillRect(x - 6, y - 3, 12, 6); ctx.fillStyle = '#c89058'; ctx.fillRect(x - 6, y - 3, 12, 2); }   // 他自己帶的小木箱
-    drawSprite(ctx, DB(), x, d.sit ? y - 3 : y, false, now, { moving:!!d.mv, left:!!d.l, crouch:!!d.sit, noEmo:true }); if (d.sit && Math.floor(now / 5000) % 3 === 0) emoAt('無言', x, y - 26, now); ctx.restore(); }; }
+    drawSprite(ctx, DB(), x, d.sit ? y - 3 : y, false, now, { moving:!!d.mv, left:!!d.l, crouch:!!d.sit, noEmo:true }); if (typeof f9VilUmb === 'function') f9VilUmb(Object.assign(DB(), { id:'ckdebt' }), x, d.sit ? y - 3 : y, now, !!d.mv, !!d.l); if (d.sit && Math.floor(now / 5000) % 3 === 0) emoAt('無言', x, y - 26, now); ctx.restore(); }; }
 })();
