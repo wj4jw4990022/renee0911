@@ -101,8 +101,10 @@ function tvLater(O){ if ((O.n || 0) >= 2) return false; O.n = (O.n || 0) + 1; O.
 function treatTick(h, hr){ const C = TVN.treat, k = h.treat ? 'treat' : 'wash', O = h[k];
   if (k === 'treat' && O.st) { if (dk() > O.wk && hr >= 7.5 && !S.q && !S.bq && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { treatAsk(h); save(); } return; }
   if (h.bedDays > 0) { if (k === 'treat') h.treat = null; else O.wk = dk(); return; }   // 躺在診所：客不請了；碗等好了再洗
+  if (dk() < O.wk) return;
   if (k === 'treat' && (g5LzBusy() || h.date && h.date.day === dk())) { h.treat = null; save(); return; }   // 你陪著他：不是一個人吃飯，就不請了
-  const end = k === 'treat' ? treatPay : washPay, late = dk() > O.wk || dk() === O.wk && hr >= C.till; if (dk() < O.wk) return;
+  const end = k === 'treat' ? treatPay : washPay, late = dk() > O.wk || dk() === O.wk && hr >= C.till;
+  if (k === 'wash' && h.date && h.date.day === dk() && hr < C.till) { if (tvLater(O)) save(); return; }   // 今晚約好了：碗改天洗
   if (late) { if (!tvLater(O)) { if (k === 'treat') h.treat = null; else washPay(h); } save(); return; }   // 延兩次還是輪不到：客就不請了；碗算他自己洗完了
   if (hr < C.from || hr >= 21 || S.q || S.bq || !tvTao() || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, C.from))) return; treatShow(h, k, end); }
 
