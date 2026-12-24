@@ -1178,8 +1178,8 @@ function drawMap(now){
       ctx.globalAlpha = 1;
       if (view !== 'vil' && routineNow(h) === 'lunch' && !(typeof hmShown === 'function' && hmShown())) drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (view !== 'vil' && typeof otMealPh === 'function') { const ph = otMealPh(h); if (ph) drawOtMeal(hx0 + 5, hy0, now, ph); else if (POT_FX) drawPotSip(h, hx0, hy0, now); }   // v22.42：加班生火吃晚餐、喝體力藥水
-      if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0 - (ydL ? 6 : 0), hy0 - ydL, lying ? 12 : 18 + (typeof hmUp === 'function' ? hmUp() : 0)];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
-      if (cam.z > 1.4 && vfa > .5 && !(typeof hmPose === 'function' && hmPose()) && !document.getElementById('hmenu')) heroTag(ctx, h.name, hx0 - (ydL ? 6 : 0), hy0 - ydL + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
+      if (!(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0 - (ydL ? 6 : 0), hy0 - ydL, lying ? 12 : 18 + (typeof hmUp === 'function' ? hmUp() : 0)];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
+      if (cam.z > 1.4 && vfa > .5 && !(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && !(typeof hmPose === 'function' && hmPose()) && !document.getElementById('hmenu')) heroTag(ctx, h.name, hx0 - (ydL ? 6 : 0), hy0 - ydL + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
   if (view !== 'vil') skFront(now, 'wild'); ffDrawBits(now); drawVilFront(now); if (typeof hmSnap === 'function') hmSnap();   // §D4-5：打贏那張照片（泡泡、數字還沒畫）

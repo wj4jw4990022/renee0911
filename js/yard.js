@@ -44,7 +44,7 @@ function ydWeek(h){ const b = ydB(h); if (offline && b && dk() + 1 >= b.at + YD_
 const ydGone = h => !h || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 // 早上他人在村子、沒受傷、沒別的事
 const ydCan = h => !ydGone(h) && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !(GPM && !GPM.done) && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
-let YD_FL = 0, YD_SAID = null;   // 說了要蓋，等那句話看完才扣錢
+let YD_SAID = null;   // 說了要蓋，等那句話看完才扣錢
 function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H(); if (!h || ydGone(h)) { YD_SAID = null; return; } const now = performance.now(), hr = hourOf();
   if (YD_SAID) { const t = saveTarget(h); if (YD_SAID.h !== h.gen || !t || t.k !== 'yard' || t.i !== YD_SAID.i || h.wallet < t.t || ydB(h) || h.bedDays > 0 || h.hw || famGrief(h) || retWait() || heroHidden(h)) { YD_SAID = null; return; }   // 說完到付錢之間出了事：這次不蓋，改天再說
     if (now - YD_SAID.at > 1500 && !LFE && lfeRun() && !(BUB.cur && BUB.cur.t === YD_SAID.t) && !BUB.q.includes(YD_SAID.t)) { YD_SAID = null; ydPay(h, t); } return; }   // 那句話收掉了才扣錢
@@ -57,7 +57,7 @@ function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H();
   if (h.ydW == null) h.ydW = dk(); const late = dk() - h.ydW >= WK;   // 錢夠了、但早上一直有事（或一直在外地）：等滿一個月，白天、傍晚回村也說
   if (hr >= 6.7 && hr < (late ? 20 : 12) && (late || !bigAny() && !(S.lfeQ || []).some(x => x.k === 'house') /* 新家還沒帶你看過 */) && !BUB.cur && !V.inside && ydCan(h)) { const w = `錢存夠了！${YD[t.i].say}。`; YD_SAID = { h:h.gen, i:t.i, at:now, t:w }; say(w); } }
 setInterval(() => { try { ydTick(); } catch (e) { console.error(e); } }, 500);
-{ const t0 = tfFlushOff; tfFlushOff = function(){ YD_FL = 1; try { t0.apply(this, arguments); } finally { YD_FL = 0; } const h = S && H(), b = h && ydB(h); if (b && dk() >= b.at + YD_WK) ydFin(h, 1); }; }   // 離線要補算之前：已經蓋好、還沒演的先寫掉
+{ const t0 = tfFlushOff; tfFlushOff = function(){ t0.apply(this, arguments); const h = S && H(), b = h && ydB(h); if (b && dk() >= b.at + YD_WK) ydFin(h, 1); }; }   // 離線要補算之前：已經蓋好、還沒演的先寫掉
 
 // ---------- 位置：都從他家那一格算（中層） ----------
 const YDG = (() => { const b = VSLOTS.find(q => q.k === 'home'), t = VT.home0 != null ? VT.home0 : b.t, gy = V_BASE + VOFF[t] + 2, R = b.x + b.w, L = b.x - 57; return { t, gy, Y:V_WALK + VOFF[t], R, L, hx:b.x, hw:b.w, end:R + 254 }; })();
@@ -146,7 +146,8 @@ LFED.yard = { x:it => ydMid(it.i), t:YDG.t, dur:() => 10400, leg:L => L.it.i ===
     if (rv) { const cy = gy - hh / 2; flBurst(X, cy, el, YD_RV + 700, 22, ['#ffe14d', '#ffffff', '#8fe08a', '#8fc4f0'], 7, 62, 900); flConf(X, Y, el, YD_RV + 750, 30, 62); for (let j = 0; j < 5; j++) flTwk(x + (j * 17) % w, gy - hh + 4 + (j * 13) % hh, ((el + j * 370) % 1500) / 700); flBan(YD[i].n, X, gy - Math.max(hh + 13, 58), flBack(flK(el, YD_RV + 800, YD_RV + 1150)) * (1 - flK(el, 9600, 10000)), el); }
     if (lfeIn(el, 1300, 2600)) lfeSay(f.x, Y - 42, '蓋好了，來看看！'); if (lfeIn(el, 5000, 6600)) lfeSay(a.x, Y - 42, '哇……'); if (lfeIn(el, 6700, 9500)) lfeSay(a.x, Y - 42, '這是我自己存錢蓋的！'); } };
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, on = L && L.k === 'yard', ex = V.exiting; if (on) S.f4Wk = dk(); const r = e0.apply(this, arguments);
-  if (on) { const h = H(); if (h && ydB(h)) ydFin(h, YD_FL); if (!offline) { if (ex) V.lastRaw = 'vil'; if (h && hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } } return r; }; }   // 跳過也照樣蓋好
+  if (on) { const h = H(); if (h && ydB(h)) ydFin(h, LFE_CU);   // 離線補算時被收掉：不說話
+    if (!offline) { if (ex) V.lastRaw = 'vil'; if (h && hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } } return r; }; }   // 跳過也照樣蓋好
 LFE_ME.yard = n => LFE && LFE.it.i === 6 ? `跟${n}一起看新屋頂` : `跟${n}一起看${LFE ? YD[LFE.it.i].n : '院子'}`;   // 左上經紀人小卡：畫大畫面那一塊
 { const s0 = lfeStart; lfeStart = function(){ YD_U.k = null; YD_U.p = 0; return s0.apply(this, arguments); }; }   // 他在塔上、溫泉裡時突然演別的：先當作下來了，演完不會浮在半空
 FS_Q.yard = [[400, 'nail', .6], [820, 'nail', .6], [2900, 'pick_mat', .8], [3500, 'pick_mat', .8, .9], [YD_RV - 100, 'poof', .7], [YD_RV + 700, 'built', 1], [YD_RV + 1000, 'clap', .8], [YD_RV + 1900, 'cheers', .6]];
@@ -158,6 +159,7 @@ function ydLz(h, W){ const nt = hourOf() >= 17; if (ydHas('gaz')) W.ytea = .7; i
 let YD_U = { k:null, p:0, at:0 }; const YD_UT = { ystar:1500, yspring:650, ytea:320 };
 const ydUp = () => (YD_U.k === 'ystar' || YD_U.k === 'yspring') && YD_U.p > 0;
 const ydLift = () => YD_U.k === 'ystar' && YD_U.p >= .5 ? YD_DECK : 0;   // 他站在塔上：名字、泡泡、點他的範圍一起上去
+const ydMidUp = () => YD_U.k === 'ystar' && YD_U.p > .25 && YD_U.p < .75;   // 正在塔裡爬樓梯：看不到他，名字、泡泡也先不畫
 function ydHold(){ return !!YD_U.k && YD_U.p > 0 && !(H() && lzAt(H(), YD_U.k)); }
 function ydMove(h, now){ const dt = Math.min(100, Math.max(0, now - (YD_U.at || now))); YD_U.at = now; const k = Object.keys(YD_UT).find(q => lzAt(h, q)) || null;
   if (heroMap(h) !== 'vil' || V.inside || V.st || LFE || offline) { YD_U.k = null; YD_U.p = 0; return; }
