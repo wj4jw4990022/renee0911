@@ -1215,63 +1215,12 @@ function refreshOffers(){
 function offerOne(){ const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
   const [z1, c1] = boardCell(powerS(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
-let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
-const mRoot = () => (mIn && $('mIn')) || $('mBox');
-function mBack(){ mIn = null; if (typeof renderSheet === 'function' && sheetT) renderSheet(); }
-function openMission(o, keep){
-  const inS = typeof sheetT !== 'undefined' && sheetT === 'quest' && typeof SS === 'function' && SS('q');   // v20.30（開發者「出發前跟選單裡的畫面做在一起，不要另外跳出視窗」）
-  if (inS && !$('mIn')) { if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; } mOffer = o; mIn = o; renderSheet(); const B = $('shB'); if (B) B.scrollTop = 0; return; }
-  if (!inS) mIn = null;
-  const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; } mOffer = o;
-  const showComp = canFightComp(o), cm = showComp ? compMul(mComp) : 1, De = (o.pD || o.D) / cm;   // v17.102：組隊
-  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De);   // v18.11：不再顯示成功率（只顯示建議戰力）
-  const etaEnd = qEndWk(h);   // v21.28：第幾週輪到
-  const cn = mComp && npc(mComp);
-  const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
-  const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : h.bedDays > 0 || h.act === 'bed' ? null /* 第二階段試跑，方絢 12/22「可以」：養傷時不寫精神好 */ : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [potTot(h) ? '' : 'o', `藥水 ×${potTot(h)}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他覺得比實際簡單' : '他覺得比實際難'] /* v23.07（Duet v23.06 第 2 局：「他太擔心了」看不出擔心什麼） */ : null].filter(Boolean);
-  const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
-  const cTag = n => compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : compBuffTxt(n), cTip = n => compFights(n) ? `${n.name}會跟著一起打怪，每次交手多打一下（${pron(h)}攻擊的 ${Math.round(n.pw * 100)}%）` : `${n.name}不會打架，但跟著去${pron(h)}的${compBuffTxt(n)}`;
-  // v21.01（開發者 12/8 委託頁 ①②③ 都選甲）：三塊＝委託卡（回列表在右上）、出發隊伍（勇者大格含狀況和說的話、同伴空位、能帶的人一排小卡）、排進排程
-  // v17.75 出發卡新版（design-wip design/ui/草圖_出發卡.png）：木條標題＋任務卡（同任務頁）＋出發的人＋狀況圖示＋他說的話＋金色「排進排程」
-  const ST_IC = { '很累':'體力', '有點累':'體力', '精神好':'體力', '養傷中':'生病', '跛腳':'生病', '有舊傷':'生病' };
-  const stIc = t => ST_IC[t] || (t.startsWith('藥水') ? '照顧' : '驚嘆'), stTx = t => t.startsWith('藥水') ? t.replace('藥水 ', '') : t;
-  const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?週/, ' 週');
-  const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o));   // v21.26（試玩報告）：照實際分法（12/20 起委託一律事務所六成），原本寫合約抽成 30% 跟列表對不上
-  const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
-  // v22.16（開發者 12/15「這頁的排版重新設計，參考其他頁面」）：標題照其他小窗（顏色小標籤＋方形關閉）；委託卡照委託小卡（圖示＋名字＋灰字一行，下面三格 難不難／要多久／報酬，再一行建議戰力和事務所拿多少）；字跟選單裡其他頁一樣大小
-  const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o);
-  const tt = misLen(H(), o);   /* §F1-10 v23.07：跟帶回卡、委託頁同一個 */   // 檢查員 12/18：單位是週
-  const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板', mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子';
-  const di = o.D ? Math.min(2, d.i) : -1, mCell = (k, v, c = '') => `<div class="q4f" aria-label="${k}"><b class="${c}">${v}</b></div>`;
-  if (!mIn) $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
-  mRoot().innerHTML = `
-    ${mIn ? '' : `<div class="mh"><b class="mtag">出發前</b><span class="mtr">${esc(mSrc)}</span><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
-    <div class="mbd">
-    <div class="pb ns mq4${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
-      <div class="q4h"><span class="qsi"${TIPA(o.ag ? '事務所' : '任務', mSrc, typeTag(o) + mLoc)}>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><b class="mq4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><span class="mq4g">${gIC(fmt(o.ag ? o.gold : earnG(o.reward || 0)))}</span></div>
-      <div class="mq4t"><span>${IC('時間', 1)}<b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></span><span>${esc(mLoc)}</span>${left != null ? `<span class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</span>` : ''}${mIn ? `<button class="pb ns mback2" id="mNo">‹ 回列表</button>` : ''}</div>
-      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + pwN(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(misShow(o))}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round(earnG(o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
-    </div>
-    ${o.until && dkMo(etaEnd) > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</b></div>` : ''}
-    <div class="pb ns ofc mteam">
-    <div class="msec2">出發的人</div>
-    <div class="mparty">
-      <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${pwN(power(h))}</b></span><div class="mbub2">${esc(fear)}</div></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div></div></div>
-      ${!showComp ? `<div class="msolo f14 mu">這件一個人去</div>` : ''}
-    </div>
-    ${showComp ? (comps.length || cools.length || busyC.length ? `<div class="msec2">帶誰一起去</div><div class="mcrow"><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">傭金 ${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}${busyC.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">已經排了別件委託</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
-      : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}</div>
-    <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
-    </div>`;
-  if (!mIn) { $('mission').classList.add('on'); S.paused = true; }
-  $('mNo').onclick = mIn ? mBack : closeMission; $('mGo').onclick = () => enqueue(o);
-  mRoot().querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { mComp = b.dataset.cmp || null; openMission(o, true); });
-  $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
-}
+let mHold = 0, mTimer = null, mOffer = null, mComp = null;
+function openMission(o, keep){ if (!keep) mComp = null;   /* 重新點開：上次選了又關掉的人不算，也可能已經排去別件了 */ if (o) ckMis(o, keep ? CK.mis.st : 0); }   // 出發前：畫面在 cards.js ckMis（跑業務帶回來的、委託頁點的同一張）
 // v21.28：現在排進去是不是馬上出發（中午前、他在村裡閒著或休息、沒躺著沒出遠門）
 function goNow(){ const h = H(); return !offline && !(typeof dunHold === 'function' && dunHold()) && !h.offMis /* 有一件先放著的，下週先接著做 */ && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)) && !retWait(); }
 function enqueue(o){
-  if (mIn) mIn = null; else closeMission();
+  closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
   S.queue.push({ ...o, by:null /* 他想接、被你退回的，你再親自排就算你排的 */, dgrC:0, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, compFee:canFightComp(o) && mComp && npc(mComp) ? compCost(npc(mComp)) : 0 /* v22.90：傭金照選的時候卡上寫的收 */, pin:0, qs:null, dx:typeof scnX === 'function' ? scnX(Object.assign({}, o, { dx:null })) : 0 });   // v22.66（12/18 討論決定 9）：接案時重算要多久   // v22.35：退回清單再接回來，插隊記號和接案先後重算
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
@@ -1624,7 +1573,7 @@ function revealScandal(k, leak, fake, ai = 0){
   if (typeof f9Hold === 'function' && f9Hold('f9news', { e:E, a:A, l:lf })) return;   // §I4-10：報童先跑進來喊號外，演完才寫訊息、寫進生平、跳出報紙那一頁
   logLife(lf); ev(...E); ask(...A);   // v19.21：被抹黑時多一個「告誹謗」
 }
-function closeMission(){ clearInterval(mTimer); if (typeof popMark === 'function' && $('mission').classList.contains('on')) popMark();   /* v23.09（第一階段重跑：同一刻跳三樣）：小卡收掉也隔 6 秒才來下一樣 */ if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
+function closeMission(){ clearInterval(mTimer); if (typeof popMark === 'function' && $('mission').classList.contains('on')) popMark();   /* v23.09（第一階段重跑：同一刻跳三樣）：小卡收掉也隔 6 秒才來下一樣 */ if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox', 'ckbkL'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 // §F4
 function startMission(o){
   const h = H(); const d = danger(ratio(h, misD(o)));

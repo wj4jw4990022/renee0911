@@ -82,14 +82,14 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
 setInterval(() => { try { zgTick(); } catch (e) { console.error(e); } }, 1000);
 // ================= 黃框：選單 → 委託 → 那一件 → 排進排程；強化走 grass5.js 那套 =================
 const ZG_TQ = { n:'zgq', when:() => true, at:() => { const q = s => document.querySelector(s), o = S.offers.find(x => x.zg);
-  if (q('#mission.on')) { const nx = q('#mission.on #mBox [data-ckm="next"]'); return nx ? [nx, '按「下一步」。'] : $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : [null, '']; }
-  if (sheetT === 'quest' && SS('q')) return typeof mIn !== 'undefined' && mIn && $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : QPZ ? [q('#shB [data-pz="0"]'), '點「公會」。'] : [q(`#shB .qk[data-o="${o.id}"]`), '這件是森林的，點它。'];
+  if (q('#mission.on')) return $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : [null, ''];
+  if (sheetT === 'quest' && SS('q')) return QPZ ? [q('#shB [data-pz="0"]'), '點「公會」。'] : [q(`#shB .qk[data-o="${o.id}"]`), '這件是森林的，點它。'];
   if (sheetT === 'menu') return [q('[data-mb="q"]'), '點「委託」。']; if (sheetT) return [null, '']; return [$('bMenu'), '點「選單」。']; } };
 const ZG_TU = Object.assign({}, typeof G5_TU !== 'undefined' ? G5_TU : { when:() => false }, { n:'zgup' });
 { const p0 = tutPick; tutPick = function(){ const Z = S && S.zg; if (Z && Z.lead && !offline) { const h = H(), it = h && Z.lead === 'up' && g5W(h), dw = Z.lead === 'up' && zgLead() && dunUpWait(); if (dw) Z.ld = dk();   /* §F3-洞：先帶坑洞，強化下一週再帶 */
     if (!zgLead() || !h || dk() > Z.ld /* 一週沒理就收掉，不擋別的新功能卡 */ || Z.lead === 'q' && (tutHas('k', 'zgq') || !(S.offers || []).some(o => o.zg)) || Z.lead === 'up' && (tutHas('k', 'zgup') || !it || (it.f || 0) > Z.f0 || !zgUpOk(h))) Z.lead = '';   // 做完了、按了「這步先不用」、錢花掉了：不再帶
     else if (!S.q && !(typeof LFE !== 'undefined' && LFE) && !$('tmenu') && !$('hmenu') && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#thea, #end.on, #dying.on, #evp.on') && !isAsleep()) {
       const m = document.querySelector('#mission.on');
-      if (Z.lead === 'q' && (S.queue.length < Q_MAX) && (!m || mOffer && mOffer.zg && m.querySelector('#mBox :is(#mGo, [data-ckm="next"])'))) return ZG_TQ;
+      if (Z.lead === 'q' && (S.queue.length < Q_MAX) && (!m || mOffer && mOffer.zg && m.querySelector('#mBox :is(#mGo, [data-ckm="back"])'))) return ZG_TQ;
       if (Z.lead === 'up' && !dw && (!m || document.querySelector('#mission.on #mBox [data-sm="up"]'))) return ZG_TU; } }
   return p0.apply(this, arguments); }; }
