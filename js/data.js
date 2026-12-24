@@ -40,7 +40,7 @@ const TEV = [
       if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
   { k:'robbed', at:[16, 16.2], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
     fire:h => { if (power(h) > zD(0) * 3 && chance(.6)) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）
+      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, '被搶'); adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）
   { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${typeof dlyDry !== 'function' || dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); } },
   { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩
@@ -163,8 +163,15 @@ const zoneOpen = z => !z || !!(S && S.gateWon && S.gateWon[z - 1]);   // v21.04�
 const topZ = () => { let z = 0; while (z + 1 < ZONES.length && zoneOpen(z + 1)) z++; return z; };
 // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬全部照比例降（草原第 1 層一件 150～300，原本 220～440）；layerGold、qRew、魔王懸賞都乘這個
 const QPAY = .68;
-// 資金調緊（方絢 12/23 選「中」）：礦坑以後的委託、事務所任務、採購單的工錢再打折；草原、森林、荒地不動。照區：草原、森林、荒地、礦坑、海岸、雪山、魔王城
-const QPAY_Z = [1, 1, 1, .6, .45, .45, .5];
+// §G7-1 委託調低（方絢 12/24「森林過後的都太高了」→ 選丙「兩種各調一點」）：草原不動，森林以後五樣一起壓，不會一路乘到幾千
+//   ① 每一區打折（草原、森林、荒地、礦坑、海岸、雪山、魔王城）② 越深的層漲得少（最深那層從入口的 3.4 倍變 2.3 倍）③ 第二週起每週算九成
+//   ④ 事務所每升一級多一成（原本一成二五）⑤ 跑業務談的內部、機密、王室這類加價，加成也壓到同樣程度
+const QPAY_Z = [1, 1, .81, .56, .43, .425, .495];
+const QPAY_C = [1, .88, .795, .676];
+const qWk = (z, d) => z > 0 ? 1 + (d - 1) * .9 : d;   // 幾週算幾份
+const qRk = z => z > 0 ? (1 + rkx() * .2) / (1 + rkx() * .25) : 1;   // 外面算好的事務所加成，森林以後換成比較小的
+const qUp = (z, m) => z > 0 && m > 1 ? Math.pow(m, .7) : m;
+const FAC_P = 1.3;   // §G7-1 H3-4：事務所設施、診所、鐵匠鋪捐款都變 1.3 倍
 const BOSS2 = { n:'深淵魔王', D:Math.round(974 * BAL_ZM[6]), reward:Math.round(20000 * QPAY) };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
 const BOSS = { n:'骸骨魔王', D:Math.round(143 * BAL_ZM[2]), reward:Math.round(5000 * QPAY) };   // v21.22（節-2 甲，開發者 12/10）：照牠住的荒地調，500 → 300（荒地守門 235）   // v20.39：跟著荒地變強   // v18：D 換成新戰力尺度（舊 300）
 const bossOpen = h => zoneOpen(2) && (h.lv >= 18 || bestSafeZone() >= 2);   // v21.04：荒地要先開   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
@@ -340,12 +347,12 @@ const OFFICE = {
 const CLINIC = { n:'村裡的診所', base:800, d:['加一張病床：重傷少躺 1 週、急救費 85 折', '藥櫃補滿：少躺 2 週、急救費 7 折', '復健室：少躺 3 週、55 折，可以陪他來做復健', '多請一位醫生：倒下時救回來的機會變高', '門口掛上事務所的名字：每年一次免費治好一個舊傷，名聲漲一點'] };
 const clinicLv = () => (S && S.clinicLv) || (S && S.office && S.office.clinic) || 0;   // 舊存檔還沒轉換前照醫務室等級
 const drinkC = () => (S && S.office && S.office.lounge || 0) >= 1 ? 50 : 80;   // 請喝一杯：交誼廳有吧台就在事務所喝，比較便宜
-const clinicCost = l => Math.round(CLINIC.base * Math.pow(2.5, l));
+const clinicCost = l => Math.round(CLINIC.base * Math.pow(2.5, l) * FAC_P / 10) * 10;
 // v22.53（開發者 12/17「跟診所一樣捐款，讓鐵匠鋪等級變高」→「等級分 15 級，不用改房屋，改鐵砧顏色跟鐵鎚顏色就好」）：每捐一級，打造時每種顏色有 2% 往上跳一色（神話還是只有精英、魔王素材才有）
 //   每 3 級換一個顏色：招牌上的鐵砧、鐵鎚圖示 1～3 綠、4～6 藍、7～9 紫、10～12 金、13～15 紅
 const SMITHY = { n:'村裡的鐵匠鋪', base:500, up:.08, max:15, col:['銀色', '綠色', '藍色', '紫色', '金色', '紅色'] };
 const smithLv = () => (S && S.smithLv) || 0;
-const smithCost = l => Math.round(SMITHY.base * Math.pow(1.3, l) / 10) * 10;
+const smithCost = l => Math.round(SMITHY.base * Math.pow(1.3, l) * FAC_P / 10) * 10;
 const smTier = (l = smithLv()) => Math.ceil(l / 3);
 const smLvRow = (row, lv = smithLv()) => { if (!lv) return row; const s = Math.min(12, lv) * SMITHY.up, r = row.slice(), top = row[5] > 0 ? 5 : 4; for (let i = 0; i < top; i++) { const m = row[i] * s; r[i] -= m; r[i + 1] += m; }
   if (lv >= 13) { r[1] += r[0]; r[0] = 0; const e = (lv - 12) * SMITHY.up, q = r.slice(); for (let i = 1; i <= 3; i++) { const m = q[i] * e; r[i] -= m; r[i + 1] += m; } }   // v22.66（12/18 討論決定 5）：每級每種顏色 8% 往上跳一色；13 級起普通 0%（全變優良），13～15 級每級優良、菁英、英雄再各 8% 往上跳
@@ -408,7 +415,7 @@ const SCANDALS = [
   // v21.50 少年：另有 prank 玩過頭、crush 少年緋聞（js/youth.js 加進來）
   { k:'fraud',  n:'牽扯詐騙', w:h => { const m = npc('marco'); return m && m.alive && m.aff >= 40 ? 1.2 : 0; }, t:h => `${h.name}被發現幫旅行商人阿可拉人頭`, fame:45 },
 ];
-const officeCost = (k, l) => Math.round(OFFICE[k].base * Math.pow(2.5, l));   // v19.9（設-3）：每升一級 ×2.5
+const officeCost = (k, l) => Math.round(OFFICE[k].base * Math.pow(2.5, l) * FAC_P / 10) * 10;   // v19.9（設-3）：每升一級 ×2.5
 const NPC_POOL = [['麵包店的', '小蜜', 'f', .1], ['神殿見習生', '阿諾', 'm', .15], ['獵人', '阿森', 'm', .3], ['花店的', '小薇', 'f', .1], ['旅館的', '阿頓', 'm', .1], ['藥師', '小芙', 'f', .1],
   ['農家的', '阿巴', 'm', .2], ['裁縫店的', '小緹', 'f', .1], ['吟遊詩人', '阿羅', 'm', .1], ['牧場的', '小蓓', 'f', .15]];
 // v8：村子裡有功能的人

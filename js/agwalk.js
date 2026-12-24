@@ -162,11 +162,12 @@ function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = of
     if (o) { const a = Math.max(o.x, Math.floor(x - hw)), b = Math.min(o.x + o.w, Math.ceil(x + hw)); if (b > a) g.drawImage(o.c, (a - o.x) * o.k, 0, (b - a) * o.k, o.c.height, a, o.y, b - a, o.c.height / o.k); }
     VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; if (b.k === 'pond') { pondBack(g, pondCx(b), gy, now); return; }   /* 12/16：池塘在廣場右後方，小窗也畫 */ const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
       g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); }); });
+  if (typeof ydMini === 'function') ydMini(g, x, hw, now);   // §錢-5 他家的院子
   if (typeof oydMini === 'function') oydMini(g, x, hw, now);   // 事務所後院（office5.js）
   if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && (!heroHidden(h) || wmTripPos())) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) { const ps = lzHeroPose(h, now), am = arenaMode(h);   // §I2-3c：走、躺、蹲、揮擊都跟大畫面同一個判斷
       const af = arFight(h); if (af) { const A = arVil(h, now, af); arFoeMini(g, h, now, af, Math.round(hy)); arHero(g, h, Math.round(hx + A.off), Math.round(hy), A.L, A.c, hx + A.foe, now); }   // §D1-5-2：鬥技場的打法跟大畫面一樣
       else if (vCarry() && !vMeet()) carryMini(g, h, Math.round(hx), Math.round(hy), now);   // §D4-2d
-      else drawSprite(g, h, Math.round(hx + (ps.ox || 0)), Math.round(hy - (ps.up || 0)), ps.lie, now, am && am.fight ? { moving:false, left:false, atkT:arenaRound(now, am.kind).t0, noEmo:true } : { moving:ps.moving, left:ps.left, crouch:ps.crouch, expr:ps.expr, shut:ps.shut, sq:ps.sq, noEmo:true }); pondDraw(now, g); } } }   // 他也在旁邊（陪他、或剛好路過）
+      else { const wt = ps.wat != null; if (wt) { g.save(); g.beginPath(); g.rect(hx - 30, ps.wat - 80, 60, 80); g.clip(); } /* §錢-5：泡溫泉，水面下的不畫 */ const a0 = g.globalAlpha; if (ps.al != null) g.globalAlpha = a0 * ps.al; drawSprite(g, h, Math.round(hx + (ps.ox || 0)), Math.round(hy - (ps.up || 0)), ps.lie, now, am && am.fight ? { moving:false, left:false, atkT:arenaRound(now, am.kind).t0, noEmo:true } : { moving:ps.moving, left:ps.left, crouch:ps.crouch, expr:ps.expr, shut:ps.shut, sq:ps.sq, noEmo:true }); g.globalAlpha = a0; if (wt) g.restore(); } pondDraw(now, g); } } }   // 他也在旁邊（陪他、或剛好路過）
 function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);
   g.fillStyle = VC.sky0; g.fillRect(x - hw, y - 80, hw * 2, 100); g.fillStyle = '#76a076'; g.fillRect(x - hw, 64, hw * 2, 40);
   g.drawImage(W, sx, 0, sw, W.height, VW + sx, 0, sw, W.height); }

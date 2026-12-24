@@ -127,7 +127,7 @@ let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
-    const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
+    const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg && tg.k !== 'yard' ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
     if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; mlRent(h, P, tg); return false; }
     h.err = { day:dk(), hb, box:P.bn > 0 ? 1 : 0 }; return true; }
   if (E.done) return false;
@@ -235,7 +235,7 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof t1Safe
   if (offline) return;
   if (h.gwW != null && dk() - h.gwW < WK) return;   // 一個月最多問一次（12/22 第二階段重跑：兩個半月問了 7 次）
   if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2; h.gwW = dk();   // 錢不夠（或要動到存的錢）才來問你
-    const tg = saveTarget(h), has = (h.wallet || 0) >= w.p, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
+    const tg = saveTarget(h), has = (h.wallet || 0) >= w.p, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg && tg.k !== 'yard' ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
     ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，從薪酬扣', '再存一陣子'], { w }); }
 }
 // 他要去鐵匠鋪、但人不在村子裡（或在忙）：講一聲回來再去，免得你以為錢付了東西沒來
@@ -254,11 +254,11 @@ QH.rentHelp = function(i, d){ const h = H();
   else if (i === 2) { adj('mood', -2); }
 };
 // ---------- 帳本（錢-4 甲） ----------
-const WL_N = { hunt:'打怪撿的錢', case:'勇者薪酬', farm:'種田工錢', side:'外快', allow:'零用錢', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
-const WL_ORD = ['hunt', 'case', 'farm', 'side', 'allow', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
+const WL_N = { hunt:'打怪撿的錢', case:'勇者薪酬', farm:'種田工錢', side:'外快', allow:'零用錢', rent:'房租', home:'家裡開銷', lost:'被騙、被搶', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
+const WL_ORD = ['hunt', 'case', 'farm', 'side', 'allow', 'other', 'rent', 'home', 'gear', 'pot', 'hobby', 'big', 'lost'];
 function wlS(h){ if (!h.wl || h.wl.d !== S.day) { h.wl = { d:S.day, s:Math.round(h.wallet || 0), r:{}, n:{} }; } return h.wl; }
-function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); } if (offline && v > 0) { const o = S.offIn = S.offIn || {}; o[k] = (o[k] || 0) + Math.round(v); }   /* 開發者 12/15 甲：進來的也記，離線卡照實寫 */   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note;
-  if (!offline && v <= -50 && WL_SAY[k] && typeof sysSee === 'function') sysSee(`${h.name}${WL_SAY[k]} ${fmt(-Math.round(v))} 金`); }   // §錢-2 v23.04（方絢 12/21「改，但用字要簡約」，Duet v23.03 第 3 局：他錢包兩三天少一大筆，不知道花去哪）：錢包一次少 50 以上，紀錄寫一行
+function wlAdd(h, k, v, note, hush){   /* hush：別處已經寫了一行，紀錄不再寫「花了…」 */  if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); } if (offline && v > 0) { const o = S.offIn = S.offIn || {}; o[k] = (o[k] || 0) + Math.round(v); }   /* 開發者 12/15 甲：進來的也記，離線卡照實寫 */   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note;
+  if (!offline && !hush && v <= -50 && WL_SAY[k] && typeof sysSee === 'function') sysSee(`${h.name}${WL_SAY[k]} ${fmt(-Math.round(v))} 金`); }   // §錢-2 v23.04（方絢 12/21「改，但用字要簡約」，Duet v23.03 第 3 局：他錢包兩三天少一大筆，不知道花去哪）：錢包一次少 50 以上，紀錄寫一行
 const WL_SAY = { rent:'付房租', gear:'買裝備', hobby:'花在嗜好', other:'花了', big:'辦大事花了', kid:'給孩子' };
 // 89-9：藥水瓶數跟錢一樣，這個月買的都加起來（原本只寫最後一次買幾瓶）
 function wlPot(h, g, n){ const w = wlS(h); w.pn = (w.pn || 0) + n; wlAdd(h, 'pot', -g, `${w.pn} 瓶`); }

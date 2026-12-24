@@ -597,7 +597,7 @@ const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', 
 function postOffers(){ if (!zgOn('case')) return;   /* §K0-3：「獵人小屋的案子」那張卡看過才有 */ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
     const ok = L;   // v21.99（任務重排 編-3，開發者 12/15 小事 1 選甲）：護送也走第一層大路，不用等下一層開
-    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
+    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerGold(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------　§K2 §C5
 let MAPZ = null;
 function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ = null; if (MAPZ == null && mode !== 'go' && heroMap(h) === 'vil') MAPZ = 'v';

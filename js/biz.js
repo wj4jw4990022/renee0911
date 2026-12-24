@@ -79,14 +79,14 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
 const BZ_TM = [1, 1.4, 2.5];
 const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
 function bzOffer(k, t, z, c, Dk, rk, name, more){ if (/護送|出巡|使節/.test(name)) c = 0;   /* v21.99（編-3 甲）：護送一律走這區第一層大路，到岔路口／下一區入口 */ const Z = ZONES[z], D = Math.round(cellD0(z, c));   /* v22.46：建議戰力照那一層；難的案子報酬照舊高（Dk 只算錢） */
-  return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * Dk * 1.5 * BZ_TM[t] * rk * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
+  return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * qUp(z, Dk * BZ_TM[t] * rk) * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
 // v21.99（開發者 12/15 選甲「跟著地區漲，比打怪少」）：不用打的案子不再是固定價，照他現在打的那區「第 1 層一件委託」算倍率（一定比打怪少）
 const AG_K = { endorse:.8, smith:.8, coach:.8, variety:.8, banquet:.8, patrol:.6, bouncer:.6, guardWh:.8, graveWatch:.8, meet:.5, trial:.9, charity:.3 };
-const agBase = k => layerGold(k === 'mer' || k === 'noble' ? Math.max(1, bestSafeZone()) : bestSafeZone(), 0);
-function bzAg(k, t, ag, name){ const A = AGT[ag]; return { id:Math.round(S.day * 1000 + ri(0, 999)), ag, n:name, days:1, D:0, z:-1, fame:Math.round(A.fame * (1 + t * .5)), gold:Math.max(10, Math.round(agBase(k) * (AG_K[ag] || .6) * BZ_TM[t] / 5) * 5), share:.3, biz:1, bizK:k, tier:t }; }
+const agZ = k => k === 'mer' || k === 'noble' ? Math.max(1, bestSafeZone()) : bestSafeZone(), agBase = k => layerGold(agZ(k), 0);
+function bzAg(k, t, ag, name){ const A = AGT[ag]; return { id:Math.round(S.day * 1000 + ri(0, 999)), ag, n:name, days:1, D:0, z:-1, fame:Math.round(A.fame * (1 + t * .5)), gold:Math.max(10, Math.round(agBase(k) * (AG_K[ag] || .6) * qUp(agZ(k), BZ_TM[t]) / 5) * 5), share:.3, biz:1, bizK:k, tier:t }; }
 // v21.99（開發者 12/15 選甲「照那區委託算價」）：報酬＝素材賣價＋那區第 1 層一件委託；只收森林以後的素材（原本素材價 ×1.5～2，去王都談一次倒賠）
 function bzPO(k, t){ const z = ri(Math.min(1, topZ()), topZ()), m = pick([matKey(z, ri(0, 3)), matKey(z, ri(0, 3)), 'g' + z + '_0', 'p' + z]), n = ri(3, 6) + t * 2;
-  return { id:Math.round(S.day * 1000 + ri(0, 999)), po:1, mat:m, cnt:n, price:Math.round((matPrice(m) * n + layerGold(z, 0) * BZ_TM[t]) / 5) * 5, n:`採購單：${matName(m)} ×${n}`, bizK:k, tier:t }; }
+  return { id:Math.round(S.day * 1000 + ri(0, 999)), po:1, mat:m, cnt:n, price:Math.round((matPrice(m) * n + layerGold(z, 0) * qUp(z, BZ_TM[t])) / 5) * 5, n:`採購單：${matName(m)} ×${n}`, bizK:k, tier:t }; }
 // v21.99（任務重排，開發者 12/15）：公會板只剩討伐、採集；護送、救援、守衛、調查搬到跑業務（Q_MOVED，sim.js）；護送一律走第一層大路（編-3 甲）
 // 新的五種（編-4b 甲）：夜裡才出來的怪（公會）、在最深那層守一夜（據點）、幫守門探路（公會）、少年跑腿（村民）、託付的事（委託頁，bye.js 那套）
 const bzMovedOffer = (k, t, re, rk, z0) => { const L = qMoved(k, re).filter(x => z0 == null || (x[0] === z0 && (!caseHard(z0) || x[1] === 0)));   /* §F-區：公會、村民照挑好的區 */ if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, qSeasonN(n)); };   // 檢查員：麥田照季節叫
