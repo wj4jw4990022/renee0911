@@ -93,7 +93,7 @@ function cbHurtTick(h, hr){ if (!h.capBed) return;
 function cbSickScn(who){ if (V.look) { V.look = null; cam.snap = 1; } CBS = { k:'sick', who, c:0, t0:performance.now(), lt:performance.now(), dur:5600, end(){} }; }
 // 腳治不好那句：等他躺好、醫生看過才說（在分部＝醫生走出去以後；在村裡＝躺進診所以後）。h.lameSay＝還沒說（1 腳治不好、2 一般重傷：躺在床上說的話）
 function lameTick(){ const h = S && H(); if (!h || !h.lameSay || offline) return; if (h.act === 'dying' || h.hw) return; if (h.act !== 'bed') { if (!(h.bedDays > 0)) delete h.lameSay; return; }
-  if (CBS || S.q || (S.bq && S.bq.open) || uiBusy() || popBusy() || hourOf() < 6.5 || hourOf() >= 22) return; if (h.capBed ? !h.capDoc : !(V.inside === 'clinic' || h.bedHome && V.inside)) return;
+  if (bsHold() /* §D4-2d 你先說，他才說 */ || CBS || S.q || (S.bq && S.bq.open) || uiBusy() || popBusy() || hourOf() < 6.5 || hourOf() >= 22) return; if (h.capBed ? !h.capDoc : !(V.inside === 'clinic' || h.bedHome && V.inside)) return;
   const k = h.lameSay; delete h.lameSay; say(k === 2 ? L('hurtHeavy') : '醫生說我的腳…以後都好不了了'); }
 setInterval(() => { try { lameTick(); } catch (e) { console.error(e); } }, 700);
 function cbKin(h){ const L = []; const p = h.married && h.partner != null && npc(h.partner); if (p && p.alive && !p.gone) L.push(p); if (h.child && kidHere(h)) L.push(kidP(h.child)); return L.length ? L : null; }

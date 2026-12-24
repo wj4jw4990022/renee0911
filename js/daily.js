@@ -15,6 +15,7 @@ const DLY_P = {
   rep:{ seed:'dly-rep', name:'', sex:'m', age:35, _cloth:'#6a6a7a' } };
 const dlyK = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
 const dlyIn = (p, a, b) => p >= a && p < b;
+const dlyDry = () => typeof f9Wet !== 'function' || !f9Wet();   // 沒下雨才寫「看夕陽」、畫夕陽（§I4-10-雨）
 const dlySp = (o, x, y, now, opt) => drawSprite(ctx, o, Math.round(x), Math.round(y), !!(opt && opt.lying), now, Object.assign({ moving:false, left:false, noEmo:true }, opt || {}));
 const dlyFade = (a, f) => { ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, a)); try { f(); } finally { ctx.restore(); } };
 function dlySay(x, y, t){ if (t) akSay(Math.round(x), Math.round(y), t); }   // §美-1 v23.09（第 11 條）：跟平常說話同一種泡泡
@@ -121,8 +122,8 @@ const DLYD = {
     apply:(T, h) => { DLY_F0.sendoff(h); if (S) S.dlySend = dk(); },
     draw(T, p, now){ const X = T.x, Y = T.y, sp = [-54, -42, -30, 30, 42, 54];
       sp.forEach((d, i) => { const n = (T.L && T.L.crowd[i]) || lfeGen(i + 1), wave = Math.floor(now / 320 + i) % 2 === 0;
-        dlySp(n, X + d, Y - (p > 2600 && wave ? 2 : 0), now, { left:d > 0, moving:false, expr:'happy' }); if (p > 2600 && (i === 1 || i === 4)) emoAt(i === 1 ? '開心' : '緊張', X + d, Y - 24, now); });
-      if (dlyIn(p, 2600, 4800)) dlySay(X - 42, Y - 36, '一路小心！'); if (dlyIn(p, 4800, 6800)) dlySay(X + 42, Y - 36, '早點回來喔！'); },
+        dlySp(n, X + d, Y - (p > 2600 && wave ? 2 : 0), now, { left:d > 0, moving:false, expr:'happy' }); const um = f9UmbIf(n, X + d, Y, now, false, d < 0) /* §I4-10-雨：下雨時送行的人撐傘，外側那隻手拿 */; if (p > 2600 && (i === 1 || i === 4)) emoAt(i === 1 ? '開心' : '緊張', X + d, Y - 24 - um, now); });
+      if (dlyIn(p, 2600, 4800)) dlySay(X - 42, Y - 36 - (f9Wet() ? 10 : 0), '一路小心！'); if (dlyIn(p, 4800, 6800)) dlySay(X + 42, Y - 36 - (f9Wet() ? 10 : 0), '早點回來喔！'); },
     pose(T, p, now){ const k = dlyK(p, 0, 7600), dx = -110 + 130 * k;
       return { dx, opt:{ moving:p < 7600, left:false, expr:'happy' }, prop:(x, y, l, n) => { dlyPack(x + (l ? 6 : -7), y - 5); if (p > 5000) { emoAt('開心', x, y - 24, n); if (p > 6600) dlySay(x, y - 40, dlyHS('大家，我出發了！')); } } }; } },
   // ④ 送便當：伴侶提著便當從村子那邊走過來，兩人蹲在路邊吃、冒愛心，吃完伴侶走回村子
@@ -171,14 +172,14 @@ const DLYD = {
         prop:(x, y, l, n) => { if (p < 2600) emoAt('驚訝', x, y - 24, n); else if (P.win) { emoAt(p > 5200 ? '開心' : '認真', x, y - 24, n); if (hit && Math.floor(p / 160) % 3 === 0) dlyBlade(x + s * 9, y - 8); }
           else if (p > 3400) { emoAt('難過', x, y - 24, n); if (p > 6000 && T.lost) dlySay(x, y - 40, `（被搶走 ${fmt(T.lost)} 金……）`); } } }; } },
   // ⑦ 河邊約會：傍晚，他和伴侶沿著池塘慢慢走，夕陽把村子照成橘色，停下來看夕陽、冒愛心
-  date:{ leg:'跟伴侶在河邊散步看夕陽', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
+  date:{ get leg(){ return dlyDry() ? '跟伴侶在河邊散步看夕陽' : '跟伴侶在河邊撐傘散步'; }, inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = false; T.pid = T.pre.pid; T.x = VD.pond + 10; T.t = VT.pond || 0; T.dur = 10400; T.cue = 6200; T.endX = T.x + 10; T.ids = [T.pre.pid]; },
-    apply:(T, h) => { const p = npc(T.pre.pid); if (!p || !p.alive) return; affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}在河邊散步看夕陽`); },
+    apply:(T, h) => { const p = npc(T.pre.pid); if (!p || !p.alive) return; affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); },
     draw(T, p, now){ const n = npc(T.pid); dlySunset(T.x, T.y); if (!n) return; const k = dlyK(p, 0, 6000), x = T.x - 70 + 80 * k + 12, stop = p >= 6000;
       dlySp(n, x, T.y, now, { moving:!stop, left:stop, expr:'happy' });
       if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 34, '今天的夕陽好漂亮'); if (stop) lfeHearts(x - 6, T.y - 26, p, now, 3); },
     pose(T, p, now){ const k = dlyK(p, 0, 6000), stop = p >= 6000;
-      return { dx:-70 + 80 * k, opt:{ moving:!stop, left:false, expr:'happy' }, prop:(x, y, l, n) => { if (dlyIn(p, 4400, 6400)) dlySay(x, y - 34, dlyHS('嗯，跟你一起看更漂亮')); if (stop) emoAt('戀愛', x, y - 24, n); } }; } },
+      return { dx:-70 + 80 * k, opt:{ moving:!stop, left:false, expr:'happy' }, prop:(x, y, l, n) => { if (dlyIn(p, 4400, 6400)) dlySay(x, y - 34 - (f9Wet() ? 10 : 0), dlyHS(f9Wet() ? '嗯，雨聲也很好聽' : '嗯，跟你一起看更漂亮')); if (stop) emoAt('戀愛', x, y - 24, n); } }; } },
   // ⑧ 失眠：大家都睡了，他坐在家門口發呆，頭上「難過」，說一句，過一陣子才回去睡
   insomnia:{ leg:'睡不著，坐在家門口發呆', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = V.inside === 'home'; T.keepIn = T.wasIn ? 'home' : null; T.x = dlyHomeX() + 12; T.t = dlyHomeT(); T.dur = 9600; T.cue = 2600; T.endX = T.x; },
@@ -203,7 +204,7 @@ const dlySlip = T => !!(T.pre && T.pre.slip && !T.pre.home);   // 滑倒：跌�
 { const d0 = drawWeather; drawWeather = function(now){ const on = dlyRainOn(); if (!on) return d0.apply(this, arguments);
   const w0 = S.weather; S.weather = 'storm'; try { d0.apply(this, arguments); } finally { S.weather = w0; }
   const t = performance.now(), auto = (Math.floor(t / 7000) % 2 === 0) && (t % 7000) < 120, fl = auto || (t - DLY_FL < 140);
-  if (fl) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 0, 360, SH); ctx.restore(); } }; }
+  if (fl) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 0, 360, wxH() /* 閃電照不到地底 */); ctx.restore(); } }; }
 const dlyRainOn = () => !!S && !!S.dlyRain && S.dlyRain.wk === dk() && hourOf() < S.dlyRain.to && !offline;
 // 宿醉（甲）：一早就回屋裡躺著，快中午才出門；那天去打怪也等到 11 點才出門（main.js）
 { const g0 = vilGoal; vilGoal = function(h){ try { if (S && h === H() && !offline) { const hr = hourOf();

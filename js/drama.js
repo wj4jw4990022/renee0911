@@ -102,7 +102,8 @@ function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bi
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   S.bigQ.push({ no, ctx, d:S.day }); }
 // §I2-5b v23.09：現在開得出來的是第幾件（−1＝沒有）。家裡出事時只談 famBigOk 那幾件；他要不要去門口等、今晚能不能陪他，也都看這個，才不會站在門口等一件不會開的事
-const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(famBigOk) : 0; }, bigAny = () => bigNext(H()) >= 0;
+const BIG_GAP = 3, bigRest = () => { const T = S && S.bigT; return !!T && T[0] === dk() && hourOf() >= T[1] && hourOf() - T[1] < BIG_GAP; };   // 一件大事談完，隔 3 小時才談下一件；太晚了就隔天
+const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length || bigRest() ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(famBigOk) : 0; }, bigAny = () => bigNext(H()) >= 0;
 function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut || awBusy() /* 頒獎看完才開 */ || $('thea') /* §F3-洞：坑洞那整頁開著，大事等它收掉 */) return; const h = H();   // v19.9：你出門時大事等你回來
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6 && !(x.no === 1 && !((h.bedDays || 0) > 0) && (['mission', 'hunt'].includes(h.act) || (h.hurtWk != null && dk() - h.hurtWk > 6))));   // v22.47（試跑 v22.46）：「受重傷回來」在他躺著時開不了；傷好直接回去上工了，就不再演（原本隔好幾週還「一跛一跛」、問要躺幾天）
   if (!S.bigQ.length || S.q || uiOpen() /* 開著紀錄、選單、任何一頁：關掉再開始 */ || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -144,12 +145,15 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
   it.onclick = () => { it.classList.add('out'); setTimeout(go, 250); };
   setTimeout(() => { if (it.isConnected) it.classList.add('out'); }, 2200); setTimeout(go, 2750); }
 function thDraw(){ if (typeof brDraw === 'function') brDraw(DR && DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); }   // v23.21：事務所和兩個人都畫在 bigroom.js（一直在動，這裡只是馬上補畫一格）
+// 出事的時候，名字旁邊不寫「看起來很開心」「心情還不錯」（心情數字高也一樣）；數字本來就低的照舊寫
+const BIG_MD = { 1:'傷口還在痛', 2:'臉色很白', 3:'看起來很累', 11:'有點悶悶的', 12:'有點悶悶的', 13:'有點擔心', 15:'心裡不好受', 16:'心裡不好受', 22:'很擔心', 23:'心裡不好受', 25:'心裡不好受' };
+const bigMood = h => { const t = moodNow(h), b = DR && BIG_MD[+DR.no]; return b && /很開心|還不錯/.test(t) ? b : t; };
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 // §K3-1-1：（）裡的動作不寫成字，由他演出來（bigact.js 拆、bigroom.js 演）；整句只有動作時不出字幕，演完自己接下一句
 function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ const first = DR.op0 === t, sg = baSeg(t, first); if (first) DR.op0 = null; let L = sg.list; const tx = L.map(x => x.say || '').join(''), mute = !/[^…。，\s]/.test(tx) && (first || L.some(x => x.a)); if (mute) L = L.filter(x => x.a);
   if (!first && DR.bs && DR.bs.pos === 'door' || !first && !DR.bsIn && !(DR.bs && DR.bs.pos) && DR.way && BA_WAY[DR.way.way].stop) { if (!L.some(x => x.a && BA[x.a].to)) L = [{ a:'back' }].concat(L); } if (!first) { DR.bsIn = 1; if (DR.bs) DR.bs.down = DR.bs.wet = DR.bs.hid = 0; if (DR.meDo) { DR.meDo = 0; if (/杯/.test(t)) DR.meTea = 1; L = [{ a:'meAct' }].concat(L); } }   /* 低著頭、眼角的淚只留到這句說完 */ else if (window.brPrize && brPrize()) { const i = L.findIndex(x => x.it === 'trophy'); if (i < 0 && !/藏|猜/.test(t)) L = [{ a:'put', it:'trophy' }].concat(L); }   /* 得獎：抱進來先交給你放桌上；他要拿著講的那幾句就先不放 */   // 剛剛站在門口說話：先走到地毯上再說下一句
   if (!quiet && !mute) addMsg('hero', tx.trim());   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
-  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; const opt = thHasOpt(next); $('thSub').innerHTML = mute ? '<div class="thN"></div><div class="thTap"></div>' : `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL"></div><div class="thTap">點一下繼續 ▾</div>`;
+  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; const opt = thHasOpt(next); $('thSub').innerHTML = mute ? '<div class="thN"></div><div class="thTap"></div>' : `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(bigMood(h))}</small></div><div class="thL"></div><div class="thTap">點一下繼續 ▾</div>`;
   const go = () => { DR.emo = null; thDraw(); next(); }; $('thPan').style.visibility = mute && !opt ? 'hidden' : '';
   brWrite($('thSub').querySelector('.thL'), L, mute && !opt ? go : null);
   // v23.21：後面接著就是選項時，選項先排好位置藏著，他的話寫完才一行一行浮出來（不用再點一下）；其他的照舊點一下繼續
@@ -206,7 +210,7 @@ function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut
   bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:fl, ask1:ASK1[q.key] }); if (DR && q.key === 'family') q.told = 1;   /* 信上寫什麼他已經當面說了，答完不再補一次「我媽病得很重」 */ return !!DR; }
 // 活動前先演一段（武鬥大會報名、挖角、告別），演完打開那一頁
 function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
-function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after, rk = DR && +DR.no === 13 && DR.ctx && DR.ctx.riskId != null ? DR.ctx : null; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); if (rk && typeof riskDone === 'function') riskDone(rk); }
+function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after, rk = DR && +DR.no === 13 && DR.ctx && DR.ctx.riskId != null ? DR.ctx : null; if (DR) { S.paused = DR.paused; S.bigT = [dk(), hourOf()]; } DR = null; renderAll(); if (af) af(); if (rk && typeof riskDone === 'function') riskDone(rk); }
 // ---------- 約定本（I8）：答應他的事、剩多久、做到沒 ----------
 function promiseAdd(t, ctx){ const h = H(), wish = DR && +DR.no === 18 && h.wish, k = wish ? 'wish' : /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';
   (S.prom = S.prom || []).push({ t:t.replace(/（.*?）/g, '').slice(0, 40), k, d:S.day, until:k === 'wish' ? h.wish.until : S.day + (k === 'other' ? 12 : 3), wn:wish ? h.wish.n : undefined, st:0, uid:h.uid || h.name, src:DR && BIGT[DR.no] ? bigNm(DR.no, DR.E, DR.ctx) : '', say:t.slice(0, 40) });   // v19.97：多記在哪件大事答應的（src）、你說的原話（say）

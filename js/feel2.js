@@ -57,15 +57,15 @@ Object.assign(LFED.meet, {
     if (cha) { const t = Math.floor(el / 1200) % 2; emoAt(t ? '開心' : '害羞', X - 8, Y - 24, now); emoAt(t ? '害羞' : '開心', X + 10, Y - 24, now); lfeSay(X + 1, Y - 42, '（聊到很晚）'); } }); } });
 
 // ---------- 三、約會（I4-9 ⑦） ----------
-function flSunset(T, p, now){ ctx.save(); ctx.fillStyle = `rgba(255,140,60,${.1 + .1 * flK(p, 0, 5000)})`; ctx.fillRect(T.x - 400, T.y - 300, 800, 400); ctx.restore();
+function flSunset(T, p, now){ if (!dlyDry()) return;   /* 下雨：沒有夕陽、沒有歸鳥 */ ctx.save(); ctx.fillStyle = `rgba(255,140,60,${.1 + .1 * flK(p, 0, 5000)})`; ctx.fillRect(T.x - 400, T.y - 300, 800, 400); ctx.restore();
   if (!clearSky()) return; for (let i = 0; i < 4; i++) { const x = T.x + 84 - i * 44 + Math.sin(now / 2600 + i) * 5; for (let y = -92; y < 2; y += 2) flA(.05 + .02 * Math.sin(now / 900 + i * 2), () => flPx(x - (y + 92) * .5, T.y + y, 12 + i * 3, 2, '#ffe0a0')); }   // 斜斜的夕陽光
   for (let i = 0; i < 4; i++) { const t = (p - 600 - i * 230) / 1000; if (t < 0) continue; const f = Math.floor(now / 150 + i) % 2, x = T.x + 100 - t * 20 + i * 9, y = T.y - 74 - (i % 2) * 7 - Math.sin(t * 1.4 + i) * 4; [[0, f ? -1 : 1], [1, 0], [2, 1], [3, 0], [4, f ? -1 : 1]].forEach(([a, b]) => flPx(x + a, y + b, 1, 1, '#7a4a50')); } }
 { const pos0 = DLYD.date.pose; Object.assign(DLYD.date, { room:1,
   cam:el => { const a = flIO(flK(el, 4600, 6800)); return [4 * a, 4 * a, 1 + .26 * a]; },
   draw(T, p, now){ const n = npc(T.pid); flSunset(T, p, now); if (!n) return; const k = dlyK(p, 0, 6000), stop = p >= 6000, x = T.x - 70 + 80 * k + 13 - 2 * flIO(flK(p, 6200, 7000)), sw = stop ? 0 : Math.sin(now / 280);
     flA(.13, () => { ctx.fillStyle = '#3f2631'; [x - 13, x].forEach(v => { ctx.beginPath(); ctx.ellipse(v - 13, T.y + 3, 15, 2.6, 0, 0, 7); ctx.fill(); }); });   // 長長的影子
-    flMan(n, x, T.y, now, { moving:!stop, left:stop, lean:p >= 7000 ? 1 : 0, shut:p >= 7400 && p < 9200, expr:'happy' }); T.hand = [x - 7, T.y - 6 + sw];
-    if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 36, '今天的夕陽好漂亮'); if (stop) { flHearts(x - 7, T.y - 25, p, 6200, 4); flFlies(T.x + 4, T.y, now, flK(p, 6000, 7600), 8); } if (p > 1200) flPetals(T.x - 80, T.x + 90, T.y - 70, T.y + 3, p, 1200, 7); },
+    flMan(n, x, T.y, now, { moving:!stop, left:stop, lean:p >= 7000 ? 1 : 0, shut:p >= 7400 && p < 9200, expr:'happy' }); const um = f9UmbIf(n, x, T.y, now, !stop, false) /* §I4-10-雨：傘拿在沒牽手的那邊 */; T.hand = [x - 7, T.y - 6 + sw];
+    if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 36 - um, f9Wet() ? '下雨也沒關係，跟你一起就好' : '今天的夕陽好漂亮'); if (stop) { flHearts(x - 7, T.y - 25 - um, p, 6200, 4); if (dlyDry()) flFlies(T.x + 4, T.y, now, flK(p, 6000, 7600), 8); } if (p > 1200) flPetals(T.x - 80, T.x + 90, T.y - 70, T.y + 3, p, 1200, 7); },
   pose(T, p, now){ const r = pos0.apply(this, arguments), pr = r.prop, stop = p >= 6000; r.opt = Object.assign({}, r.opt, { lean:p >= 7000 ? 1 : 0, shut:p >= 7400 && p < 9200 }); flSh(T.x + r.dx, T.y);
     r.prop = (x, y, l, n) => { if (T.hand && !(stop && p > 7000)) lfeArt(Math.round(x + 5), Math.round(T.hand[1]), [[0, 0, 3, 2, flSkin(H())]]); pr(x, y, l, n); }; return r; } }); }   // 牽著手走，手跟著晃
 
@@ -93,7 +93,7 @@ function flGArm(g, o, x, y, d, up){ const X = Math.round(x) + (d > 0 ? 5 : -8), 
 const flNod = (p, q) => p && flBy.say === p.name && q < 1500 ? Math.round(Math.abs(Math.sin(q / 190)) * 2) : 0;
 function flSun1(g, W, fy, now){ g.save(); for (let i = 0; i < 2; i++) { g.fillStyle = `rgba(255,240,190,${.13 + .03 * Math.sin(now / 1300 + i)})`; g.beginPath(); g.moveTo(24 + i * 34, fy - 44); g.lineTo(38 + i * 34, fy - 44); g.lineTo(56 + i * 34, fy + 20); g.lineTo(32 + i * 34, fy + 20); g.fill(); } g.restore(); for (let i = 0; i < 12; i++) { const t = now / 1000 + i * 7; haR(g, 26 + flR(i) * 62 + Math.sin(t * .5) * 5, fy - 38 + ((flR(i + 5) * 50 + t * 2) % 50), 1, 1, i % 3 ? 'rgba(255,248,214,.55)' : 'rgba(255,255,255,.9)'); } }   // 窗戶照進來的光、飄著的灰塵
 { const o0 = byeOffice; byeOffice = function(g, W, Hh, now, A, B){ if (!BYS || flCalm) return o0.apply(this, arguments); const q = flByT(now), T = now - flBy.open, fy = Math.round(Hh * .58), me = bossP(), kid = B && B.id === 'kid' || flBy.kid, h = H();
-    o0.call(this, g, W, Hh, now, null, null); { const c = haRoom('my_office'), y = fy + 4; g.fillStyle = '#8a5a3c'; g.fillRect(8, y + 0, 28, 14); haFloor(g, W, Hh, fy + 4, '#8a5a3c', '#6a4430'); if (c) { const bh = c.height * W / c.width; g.drawImage(c, 0, Math.round(fy + 4 - bh), W, bh); } } flSun1(g, W, fy, now);
+    o0.call(this, g, W, Hh, now, null, null); if (!BYE_CL) /* §D4-2d 在診所道別就畫診所 */ { const c = haRoom('my_office'), y = fy + 4; g.fillStyle = '#8a5a3c'; g.fillRect(8, y + 0, 28, 14); haFloor(g, W, Hh, fy + 4, '#8a5a3c', '#6a4430'); if (c) { const bh = c.height * W / c.width; g.drawImage(c, 0, Math.round(fy + 4 - bh), W, bh); } } flSun1(g, W, fy, now);
     const y = fy + 12, hi = q < 700; if (kid) return flKidIn(g, W, Hh, now, A, B, q, T, fy, y, me);
     // 道別：他先走進來站好；講到接手的人，那個人才從右邊走進來鞠躬；答應了，他把自己用的東西交給你
     const nA = A, st = flBy.L.find(s => s.p === B), ib = flBy.L.indexOf(st) - 1, inB = flBy.n > ib || flBy.n === ib, tb = flBy.n === ib ? q : 9e9, ax = 58 + 34 * (1 - flIO(flK(T, 0, 1100))), bx = 81 + 30 * (1 - flIO(flK(tb, 0, 1200))), last = flBy.say === A.name && flBy.n >= (flBy.L.length - (flBy.o.opts ? 0 : 1)), it = byeItem((flBy.L.find(s => s.p === B) || {}).p && B.id), bow = flBy.say === B.name && lfeIn(q, 100, 1300);
@@ -242,17 +242,22 @@ LFED.house = { x:() => { FL.mv = 1; homeSync(H()); return VD.home; }, dur:() => 
 //   轉職、買房：照寫進訊息的那一行（ev）排隊，他在村子、沒事的時候演；新勇者第一天：sim.js nextGen 叫 flFirst；慶功宴：當晚他（和你）走到酒館門口時演，演完再進酒館，22:00 照原本的算
 //   離線不演、過期就不演；數值、花費、機率一概不改
 Object.assign(LFE_ME, { jobup:n => `陪${n}去神殿轉職`, fete:n => `在酒館替${n}慶功`, first:n => `在事務所門口接${n}`, house:n => `去看${n}的新家` });
+// 轉職：答應的當下先排神殿那段，「成為○○」等演完才寫（戰士細跑第 5 條：原本先寫，兩三週後才演）
+let FL_JEV = 0;
+function jobShow(h){ if (!S || !(h.job > 0)) return false; S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'jobup'); lfeAdd('jobup', { hid:h.gen, j:h.job, name:jobName(h) }); return S.lfeQ.some(x => x.k === 'jobup'); }
+const flEv = x => { if (!x.ev) return; const t = x.ev; x.ev = null; FL_JEV = 1; try { ev('good', '轉職', t); } finally { FL_JEV = 0; } };
 { const l0 = lifeEv; lifeEv = function(kind, tag, text){ try { if (!offline && S && H()) { const h = H();
-  if (tag === '轉職' && h.job > 0) { S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'jobup'); lfeAdd('jobup', { hid:h.gen, j:h.job, name:jobName(h) }); }
+  if (tag === '轉職' && h.job > 0 && !FL_JEV) { S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'jobup'); lfeAdd('jobup', { hid:h.gen, j:h.job, name:jobName(h) }); }
   else if (tag === '買房' && h.house) lfeAdd('house', { hid:h.gen, wed:famNoLove(h) ? 0 : 1 }); } } catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
 const FL_OWN = ['confess', 'meet', 'propose', 'wed', 'feast', 'born', 'reun', 'jobup', 'house', 'first'];   // 只跟那一位勇者有關的：換代就不演了
 function flFirst(home, hi){ if (offline || !S) return; S.lfeQ = (S.lfeQ || []).filter(x => !FL_OWN.includes(x.k)); S.lfeQ.unshift({ k:'first', at:dk(), hid:S.gen, home:home ? 1 : 0, say:hi }); }
 // 他的話照他的個性換說法（跟 say 同一套），寫進對話和演出裡講的是同一句
 const flVoice = t => { try { return justLess(byeNm(heroSay(t))); } catch (e) { return t; } };
 // 留到演出裡（或演完）才講的話先記著：不管是演完、跳過、過期、離線補算、中途住院，都會講出來，不會不見
-function flSayLater(k, t){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk() }); }
-function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
-  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
+function flSayLater(k, t, ev){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk(), ev:ev || null }); }
+function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay.forEach(x => { if (x.hid === h.gen && dk() - x.at > 8) flEv(x); });   /* 離開太久：話不說了，那一行還是要寫 */ S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
+  if (['dead', 'retired', 'left'].includes(h.act)) S.flSay.forEach(flEv);   // 神殿那段沒演成就離開了：那一行還是要寫
+  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; flEv(x); TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
   if (it.k === 'first') { it.hr = 0; return heroMapRaw(h) === 'vil' || !!V.exiting; }
   if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(['house', 'jobup'].includes(it.k) && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演

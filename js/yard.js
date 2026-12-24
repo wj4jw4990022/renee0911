@@ -43,7 +43,7 @@ function ydFin(h, quiet){ const y = h && h.yard, b = y && y.b; if (!b) return; c
 function ydWeek(h){ const b = ydB(h); if (offline && b && dk() + 1 >= b.at + YD_WK) ydFin(h, 1); }
 const ydGone = h => !h || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 // 早上他人在村子、沒受傷、沒別的事
-const ydCan = h => !ydGone(h) && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !(GPM && !GPM.done) && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
+const ydCan = h => !ydGone(h) && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done) && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
 let YD_SAID = null;   // 說了要蓋，等那句話看完才扣錢
 function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H(); if (!h || ydGone(h)) { YD_SAID = null; return; } const now = performance.now(), hr = hourOf();
   if (YD_SAID) { const t = saveTarget(h); if (YD_SAID.h !== h.gen || !t || t.k !== 'yard' || t.i !== YD_SAID.i || h.wallet < t.t || ydB(h) || h.bedDays > 0 || h.hw || famGrief(h) || retWait() || heroHidden(h)) { YD_SAID = null; return; }   // 說完到付錢之間出了事：這次不蓋，改天再說

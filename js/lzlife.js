@@ -34,7 +34,7 @@ function llReplan(h, at){ const z = at.z, o = z.ll, sad = famGrief(h) ? 1 : 0, w
   const n = z.ll = Object.assign(llPlan(h, at), { k:at.k, w }); if (!o) return; n.bag = o.bag; n.got = o.got; if (o.got) n.big = o.big; else if (o.k === at.k && !sad && !o.sad) n.big = o.big; if (w && o.k === at.k && o.i > 0 && !n.big) n.plan = []; }
 
 // ---------- 停不停 ----------
-const llHold = () => { try { return tfBusy() || !!S.bq || (typeof tutCur !== 'undefined' && !!tutCur) || !!(S.tut && S.tut.line) || $('mission').classList.contains('on') || heroTalking() || !(G_MUL > 0); } catch (e) { return true; } };
+const llHold = pop => { try { return tfBusy() || !!S.bq && !((pop || llStay()) && !S.bq.open) /* 路上聊到一半才冒的「？」先收著，聊完才出現（檔案最後的 bqHide） */ || (typeof tutCur !== 'undefined' && !!tutCur) || !!(S.tut && S.tut.line) || $('mission').classList.contains('on') || heroTalking() || !(G_MUL > 0); } catch (e) { return true; } };
 const llOther = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || (typeof WR !== 'undefined' && !!WR) || (typeof OW !== 'undefined' && !!OW) || !!V.exiting || !!V.look || !!V.st || sleeping();
 // 換到別的演出、他要走了：村民自己走開，不留在原地
 function llCut(){ const L = LL; if (!L) return; LL = null; LL_W.wait = LL_GAP; if (L.pal && L.pop && !L.popd) { const w = llWk(), i = w.ids.indexOf(L.pal); if (i >= 0) w.ids.splice(i, 1); }   /* 沒聊完：這週的次數還回去 */ if (L.gone || L.inn) return;
@@ -49,9 +49,9 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   LL_FD = LL_FD.filter(f => (f.p += dt) < 600);
   if (LL_OUT) { const o = LL_OUT; if (heroMap(h) !== 'vil') LL_OUT = null; else if (!llHold()) { o.x += o.dir * TF_V * dt; if (Math.abs(o.x - cam.x) > 180 / cam.z + 30) { if (o.n) llBack(o.n, o.x); LL_OUT = null; } } }
   const hr = hourOf(); if (dt > 0 && G_MUL > 0 && !S.paused) { const r = (hr - W.lh) / dt; if (r >= 0 && r < .01) W.rate = W.rate ? W.rate * .95 + r * .05 : r; } W.lh = hr;   // 時鐘現在走多快（看你開幾倍速）
-  { const g = dk() + '|' + (S.gen || 1); if (LL && W.g !== g) { if (LL.day) llPut0(LL); LL = null; LL_PP = null; } W.g = g; }   // 離開好幾週回來、換了勇者：舊的那段不接著演
+  { const g = dk() + '|' + (S.gen || 1); if (LL && W.g !== g) { if (LL.day) llPut0(LL); LL = null; } if (W.g !== g) { LL_PP = null; LL_SET = null; } W.g = g; }   // 離開好幾週回來、換了勇者：舊的那段不接著演
   llPopTick(h, dt);
-  const at = LL && LL.day ? llDayOk(h) ? { z:LL.z, k:'day' } : null : llWhere(h); if (!at || llOther() || LL && LL.day && S.bq) { if (LL) llCut(); if (!at) W.z = null; return; }
+  const at = LL && LL.day ? llDayOk(h) ? { z:LL.z, k:'day' } : null : llWhere(h); if (!at || llOther()) { if (LL) llCut(); if (!at) W.z = null; return; }
   if (W.z !== at.z || W.k !== at.k || W.id !== at.z.id) { if (LL) llCut(); W.z = at.z; W.k = at.k; W.id = at.z.id; W.wait = LL_FIRST[at.k] || 6000; }
   if (llHold()) { if (LL && LL.day && G_MUL > 0 && (LL.hd = (LL.hd || 0) + dt) > 20000) llCut(); return; }   // 時鐘在走卻停住（教學黃框一直沒按）：路上那段最多等 20 秒，不讓他一直站在路上
   if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
@@ -271,15 +271,23 @@ function llPlate(name, v, x, y, el){ const t = v ? (v > 0 ? '+' : '−') + Math.
 // ---------- 道別、離開酒館時跳（原本 22:00 悄悄加；看不到的照舊 22:00 加） ----------
 function llShow(name, v, x, y, id){ LL_PP = { name, v, x, y, id, p:0 }; SFX('ui_pick', { v:.5 }); }
 const llKey = z => z.k + '|' + (z.id || ''), llAffd = z => z.affd === llKey(z);   // 這一段（跟這個人）已經跳過、加過；改去找別人就重新算
-function llByeAff(n, x, y){ const z = S.lz; if (offline || !z || z.day !== dk() || z.done || llAffd(z) || z.id !== n.id || !['chat', 'date'].includes(z.k)) return; z.affd = llKey(z); llShow(n.name, llGive(n.id, z.k === 'date' ? 4 : 3), x, y - 34, n.id); }
-const llPopHold = () => WR ? tfBusy() || !!S.bq || $('mission').classList.contains('on') : llHold();   // 道別時時鐘本來就停著：牌子照跳，不等道別演完
-function llPopTick(h, dt){ if (LL_PP && !llPopHold() && (LL_PP.p += dt) > LL_POPT) LL_PP = null; const z = S.lz;
+// 22:00（晚上要上工那天是 13:00、18:30）結算時人還在那裡：當下加，記著加了多少，他道別、走出酒館時才跳牌子。只在這次開著的頁面裡
+let LL_SET = null;
+function llSettleAff(z, v){ if (llAffd(z)) return; z.affd = llKey(z); const at = z.k === 'tchat' ? V.inside === 'tavern' : lzAt(H(), z.k), r = llGive(z.id, v); if (at) /* 人真的在那裡才跳牌子；沒去成的只加不跳 */ LL_SET = { hn:H().name, k:z.k, id:z.id, v:r, at:performance.now() }; }
+const llSetOk = () => !!LL_SET && LL_SET.hn === H().name && performance.now() - LL_SET.at < 60000;
+function llByeAff(n, x, y){ const z = S.lz; if (!offline && llSetOk() && LL_SET.id === n.id && LL_SET.k !== 'tchat') { const v = LL_SET.v; LL_SET = null; llShow(n.name, v, x, y - 34, n.id); return; } if (offline || !z || z.day !== dk() || z.done || llAffd(z) || z.id !== n.id || !['chat', 'date'].includes(z.k)) return; z.affd = llKey(z); llShow(n.name, llGive(n.id, z.k === 'date' ? 4 : 3), x, y - 34, n.id); }
+const llPopHold = () => WR ? tfBusy() || !!(S.bq && S.bq.open) || $('mission').classList.contains('on') : llHold(1);   // 道別時時鐘本來就停著：牌子照跳，不等道別演完
+function llPopTick(h, dt){ if (S.bq && !S.bqTip) bqTipSay();   // 第一次冒「？」時剛好在聊天：聊完、「？」出來才說明
+  if (LL_PP && !llPopHold() && (LL_PP.p += dt) > LL_POPT) LL_PP = null; const z = S.lz;
+  if (LL_SET && LL_SET.k === 'tchat') { if (!llSetOk()) LL_SET = null; else if (heroMap(h) === 'vil' && !V.inside && !V.pk) { const q = LL_SET; LL_SET = null; LL_TV = null; if (npc(q.id)) llShow(npc(q.id).name, q.v, null, 0); } return; }
+  if (LL_SET && LL_SET.k !== 'tchat' && !WR && performance.now() - LL_SET.at > 1500) { const q = LL_SET; LL_SET = null; if (q.hn === h.name && npc(q.id) && heroMap(h) === 'vil' && !V.inside && !V.pk && Math.abs(V.x - VD.stage) < 40 && performance.now() - q.at < 60000) llShow(npc(q.id).name, q.v, null, 0); }   // 接著還留在廣場、沒有道別：在他頭上跳
   if (V.inside === 'tavern' && z && z.day === dk() && z.k === 'tchat' && !z.done && !llAffd(z) && PIP.shown) { LL_TV = z; return; }
   if (LL_TV && LL_TV !== z) LL_TV = null; if (LL_TV && heroMap(h) === 'vil' && !V.inside && !V.pk) { LL_TV = null; if (z.k === 'tchat' && !z.done && !llAffd(z) && z.id && npc(z.id)) { z.affd = llKey(z); llShow(npc(z.id).name, llGive(z.id, 2), null, 0); } } }
 function llPopDraw(h){ const P = LL_PP; if (!P || llPopHold()) return; let x = P.x, y = P.y; if (x == null) { const q = villagePos(h); x = q[0]; y = q[1] - 34; } else if (typeof WR_N !== 'undefined' && WR_N && WR_N.n.id === P.id) x = WR_N.x; f3Top(() => llPlate(P.name, P.v, x, y, P.p)); }
 // ---------- 在路上、廣場遇到 ----------
 const llStay = () => !!(LL && LL.day), llSlow = () => LL && LL.day ? .1 : Infinity /* 平常不能回 1：main.js 取最小的，會把養傷、特訓的快轉壓掉 */;   // 停下來聊的時候時鐘幾乎停住，不會聊到天黑
 const llDayOk = h => !offline && !!h && heroMap(h) === 'vil' && !V.inside && !V.exiting && !V.st && !V.pk && V.x != null && !wpUrgent(h) && !(h.bedDays > 0);
+const llSoon = h => V.gk && VD[V.gk] != null && (VT[V.gk] || 0) === (V.t || 0) && Math.abs(VD[V.gk] - V.x) < V_SPD * vLame(h) * Math.max(1, G_MUL) * 4.5;   // 4.5 秒內就要進屋、出村：來不及回話，先不要喊他
 // 他有沒有空：1＝可以停下來聊、2＝在趕路（邊走邊回一句）、0＝不要叫他
 function llFree(h){ if (!turnNpc() || WR || OW || V.inside || V.pk || V.st || V.x == null || heroMap(h) !== 'vil' || Math.abs(V.y - V_WALK) > 1 || llOther0() || llHold() || vCarry() || famGrief(h) || llWhere(h)) return 0; if (hwOn(h)) return V.mv ? 2 : 0;   /* 受傷走回來 */ if (h.bedDays > 0) return 0;
   const z = lzOn(h), walk = V.mv || !!LZ_W; if (z && !V.mv && !LZ_W && !(z.k === 'shop' && lzAt(h, 'shop'))) return 0;   // 正在祈禱、練習、跟朋友在一起：不去打斷
@@ -288,11 +296,12 @@ function llFree(h){ if (!turnNpc() || WR || OW || V.inside || V.pk || V.st || V.
 const llIdle = h => ['home', 'idle', 'rest'].includes(h.act) || h.act === 'mission' && ['free', 'home'].includes(mPhase(h));   // 沒在工作：在家、委託還沒開始或今天收工了
 const llOther0 = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || !!V.look || sleeping();
 function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) return; if (R.rep && (R.rep.h !== h.name || now > R.rep.at + 1000)) R.rep = null;   /* 隔太久（進屋了、換人了）就不講 */ const hr = hourOf();
-  if (R.rep) { if (now < R.rep.at) return; const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil' && !llHold()) say(t); return; }
+  if (R.rep) { if (now < R.rep.at && !V.pk) return;   /* 臨時改去別的地方、正要進門：馬上回 */ const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil' && !llHold()) say(t); return; }
   if (!near) { R.id = null; return; } if (hr < 7 || hr > 21 || now - R.at < 15000 || NTS.id && now < NTS.until || BUB.cur) return;   /* 有人正在說話：等說完再看，這次不算看過（試跑：原本旁邊有人自言自語就整段錯過，走一上午都遇不到） */ if (R.id === near && now < R.next) return; const first = R.id !== near; R.id = near; R.next = now + 12000;   // 剛走到誰旁邊看一次，一直站在旁邊就 12 秒再看一次
   if (first && !chance(.6)) return; const e = list.find(([n]) => n.id === near), k = e && llFree(h); if (!k) return; const [n, p] = e;
   if (n.kidh || n.ret || (p.t || 0) !== (V.t || 0) || p.cl || p.in || (n.sick || 0) > dk() || ['rival', 'rival2', 'victim'].includes(n.role) || byeWait() === n) return;
   if (!llFresh(n)) return;   /* 這週聊滿了：村民不再對他開口 */
+  if (k === 2 && llSoon(h)) return;
   if (k === 2) { const C = LT_HI.filter(r => hwOn(h) ? r[2] === 2 : !r[2] || r[2] === 1 && hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:r[1][llVi(h)], at:now + 2000, h:h.name }; return; }
   if (guestIds().includes(n.id)) return; const L = llDayMake(h, n); if (!L) return; R.at = now; LL = L; LL_W.z = L.z; LL_W.k = 'day'; LL_W.id = undefined; llCount(n.id); llMem().seen[L.seen] = dk(); V.mv = false; V.left = L.s < 0; }
 function llDayMake(h, n){ const vi = llVi(h), [hx, hy] = villagePos(h), L = { z:{}, k:'chat', where:'day', day:1, p:0, dur:0, says:[], cues:[], s:0, hx, y:hy, n:null }, p = vilPos.get(n.id), T = ntTopics().filter(t => LT_TOP[t.k] && llOld('top_' + t.k) >= LL_SEEN); let row;
@@ -310,3 +319,4 @@ const llGuest = () => { const a = []; if (LL && LL.n && !LL.gone && !LL.inn && !
 { const m0 = drawMap; drawMap = function(now){ try { llFrame(performance.now()); } catch (e) { LL = null; if (!scnErr++) console.error(e); } return m0.apply(this, arguments); }; }
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { llDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const n0 = ntTick; ntTick = function(now, list, hv, near){ if (!LL && list.length && hv != null) try { llMeet(now, list, near); } catch (e) { if (!scnErr++) console.error(e); } if (LL) { NTS.id = null; NTS.q = []; return null; } return n0.apply(this, arguments); }; }   // 演的時候，旁邊的人不插話
+{ const b0 = bqHide; bqHide = function(sc){ return !sc && (llStay() || !!LL_PP) || b0(sc); }; }   // 路上聊天時「？」先不冒、不倒數，聊完才出現；交情牌子跳完才冒（sc＝tfBusy 在問，不能算停住，不然會互等）

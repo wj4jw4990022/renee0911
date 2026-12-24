@@ -34,7 +34,7 @@ const CKP = {
     const tr = t ? t.querySelectorAll('img').length : 0, sl = typeof gearOf === 'function' ? (g => SLOTS7.filter(s => g[s] && (s !== 'sub' || (typeof subOf === 'function' && subOf(h)))).length)(gearOf(h) || {}) : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
     return { cards:[
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
-      gx && { n:'你不在時掉的裝備', ic:ckIc('寶物'), s:'看看要不要換上', tag:`${S.gearBox.length} 件`, tc:1, nodes:[gx] },   // §E3-6 v23.09：有東西才出現
+      gx && { n:'還沒換上的裝備', ic:ckIc('寶物'), s:'看看要不要換上', tag:`${S.gearBox.length} 件`, tc:1, nodes:[gx] },   // §E3-6 v23.09：有東西才出現
       t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },
       (w => w && { n:'套裝', ic:ckIc('防具'), s:[setCount(h, 0) && `守田人套 ${setCount(h, 0)}／4`, setBox().length && `套裝櫃 ${setBox().length} 件`, S.dun && S.dun.sh && `碎片 ${S.dun.sh}／${DUN_SH}`].filter(Boolean).join('・') || '湊齊同一套，會變得更強', nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、套裝櫃、碎片（原本只在舊的裝備頁，現在的裝備頁點不到） */
       a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a].filter(Boolean) }; },

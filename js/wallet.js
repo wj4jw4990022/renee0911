@@ -158,11 +158,15 @@ const ERR_IC = { pots:'照顧', staPots:'體力藥水', mpPots:'魔力藥水' };
 // §錢-2 12/20（開發者 12/20「玩家會覺得混亂」）：不再七三分。他自己想換、想強化＝他全出；你叫他做、或你答應幫他出＝事務所全出
 // §錢-2（12/22）：會被換下來的那件是遠古、深淵，他自己不換（戒指看比較弱的那只）；你要換照樣可以
 const gearKeep = (h, sl, z) => { const c = gearOf(h)[slotFor(h, { slot:sl, z, c:0, x:[], f:0 })]; return !!c && c.c >= 6; };
+// 他自己做新裝備前先想過：那一區最常做出來的顏色（舊的 +幾 也搬過去），戰力有比現在高才想換；做好了還是比較差就不穿，先收著（戰士細跑第 8 條：英雄手套換成優良的，戰力 9.05 萬掉到 6.84 萬）
+const gearUp = (h, it) => { const sl = slotFor(h, it), f = fgMoveF(h, it, sl); return smPw(h, sl, f ? Object.assign({}, it, { f }) : it) > power(h); };
+const gearHope = (h, sl, z) => { const b = (h.gjBad || {})[sl + z]; if (b != null && S.day - b < 6) return false;   /* 剛做過一件沒比較好的：半年內不再花錢試 */ const R = smLvRow(RAR.none), c = R.indexOf(Math.max(...R)); let n = 0; for (let i = 0; i < 5; i++) if (gearUp(h, mkItem(h, sl, z, c))) n++; return n >= 3; };   // 詞條每次抽的不一樣：五件裡有三件比較好才算
+const gearPg = () => { const k = typeof mbFind === 'function' && mbFind('hero', 'gear'); return !(k && typeof featOn === 'function' && !featOn(k)); };   // 裝備頁開了沒
 function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return null;
   // 先看能不能做一件新的（原本 heroCraft）
   for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
     for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && (cur.z >= z || cur.set != null) || gearKeep(h, sl, z)) continue;   /* v22.04：套裝件他不會自己換 */ const R = rcpOf(sl, z);
-      if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
+      if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) && gearHope(h, sl, z)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
   if (typeof featOn === 'function' && !featOn('up')) return null;   // §E3-2（方絢 12/22）：強化還沒開，他自己也不去強化
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < 10)   /* v22.04：套裝件他不出錢強化 */
@@ -199,6 +203,8 @@ function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craf
   if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : `${what}先不弄了`); }
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
+  if (J.t === 'craft' && !gearUp(h, J.it)) { const it = J.it; it.sm = 1; J.no = 1; (h.gjBad = h.gjBad || {})[J.sl + J.z] = S.day; S.gearBox = (S.gearBox || []).concat([it]); if (gearPg()) S.gearBoxT = (S.gearBoxT || 0) + 1;   /* 裝備頁還沒開的，開了再提醒 */
+    ev('', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}，沒有身上的好，先收${gearPg() ? '在「勇者 › 裝備」' : '起來'}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); if (!offline) say(pickS(['……做出來沒有比較好，我先收著', '身上這件比較順手，新的先放著'])); return it; }
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl; if (typeof fgMove === 'function') fgMove(h, it, sl); equipItem(h, it, sl);   // v22.53：舊的 +幾 搬過去
     ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }   // v22.90（Duet v22.89 第 3 局：借的寫成「事務所出」）
   const it = g[J.sl]; if (!it || (it.f || 0) >= FORGE_MAX) return null;   // 等他走過去的時候那件被換掉、已經滿了：素材和錢已經付了，就不再加
@@ -221,7 +227,7 @@ function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
       const FX = [{ ic:k, t:J.t === 'craft' ? ICOL[it.c].n : `+${it.f}` }]; if (J.his) FX.push({ ic:'金幣', t:`-${fmt(J.his)}`, bad:1 }); buyFx(FX); }
     renderAll(); }
   if (J.ok && p >= GJ_END) h.gjob = null; }
-const gjTxt = h => { const J = h.gjob, n = SLOT_N[J.sl] || '裝備', s0 = typeof npc === 'function' && npc('chen'), sm = s0 && s0.alive ? s0.name : '鐵匠'; return !gjAt(h) ? (J.t === 'craft' ? `走去鐵匠鋪做新的${n}` : `走去鐵匠鋪強化${n}`) : J.ok ? (J.t === 'craft' ? `拿到新的${n}了` : `${n}強化好了`) : (J.t === 'craft' ? `在鐵匠鋪看${sm}打${n}` : `在鐵匠鋪看${sm}強化${n}`); };
+const gjTxt = h => { const J = h.gjob, n = SLOT_N[J.sl] || '裝備', s0 = typeof npc === 'function' && npc('chen'), sm = s0 && s0.alive ? s0.name : '鐵匠'; return !gjAt(h) ? (J.t === 'craft' ? `走去鐵匠鋪做新的${n}` : `走去鐵匠鋪強化${n}`) : J.ok ? (J.no ? `新的${n}沒有比較好` : J.t === 'craft' ? `拿到新的${n}了` : `${n}強化好了`) : (J.t === 'craft' ? `在鐵匠鋪看${sm}打${n}` : `在鐵匠鋪看${sm}強化${n}`); };
 function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof t1Safe === 'function' && t1Safe()) return;   /* v23.06（第一階段檢查第 9 條）：選「不用教」的也照保護期，前兩個月不來問；v22.70：新手 2 個月都不來問；v22.58：新手第一個月不來問做裝備（第 3 週教你打造） */ if (h.gjob) return;   /* v22.24：上一件還沒去鐵匠鋪拿，先不想下一件 */   // 問過了，等這一題結束
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const w = gearWantOf(h, spare, m); if (!w) return;
@@ -260,7 +266,7 @@ function wlNote(h, k, note){ const w = wlS(h); w.n[k] = note; if (!(k in w.r)) w
 function wlClose(h){ if (!h || !h.wl) return; h.wlP = { ...h.wl, e:Math.round(h.wallet || 0) }; h.wl = null; wlS(h); }
 // 一個月的列：記到的照分類，對不上的差額算「其他」（吃喝、坐車、送禮、撿到的…）
 function wlRows(w, e){ const r = { ...w.r }, sum = Object.values(r).reduce((a, v) => a + v, 0), o = Math.round(e - w.s - sum); if (o) r.other = (r.other || 0) + o;
-  return WL_ORD.filter(k => k in r && (r[k] || k === 'rent')).map(k => [WL_N[k], k === 'other' ? (r[k] > 0 ? '撿到的、別人給的…' : '吃喝、坐車、送禮…') : (w.n[k] || ''), r[k]]); }
+  return WL_ORD.filter(k => k in r && (r[k] || k === 'rent')).map(k => [WL_N[k], k === 'other' ? (w.n.scam && r[k] < 0 ? `含被騙走的 ${fmt(w.n.scam)} 金` : r[k] > 0 ? '撿到的、別人給的…' : '吃喝、坐車、送禮…') : (w.n[k] || ''), r[k]]); }
 // 帳目表（勇者帳本、事務所月報共用）
 function lgTable(t, s, rows, e, endN){ const I = rows.filter(r => !r[3] && r[2] > 0).reduce((a, r) => a + r[2], 0), O = rows.filter(r => !r[3] && r[2] < 0).reduce((a, r) => a + r[2], 0);   // r[3]＝明細（掛在上一行底下，不算進合計）
   return `<div class="lgt"><h4><span>${t}</span><span>月初有 ${gIC(fmt(Math.round(s)))}</span></h4><table><tr><th>項目</th><th>進來</th><th>出去</th></tr>

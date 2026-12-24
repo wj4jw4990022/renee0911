@@ -90,6 +90,7 @@ const skBusy = () => !!(SCN && !SCN.off && SCN.t === 'search' && SCN.rv);   // �
 // 剛演出「找到了」就到收工時間：當場算找到（main.js），不讓他說「明天繼續」又重找一次
 function skDusk(h, o){ if (!skBusy() || !SCN.rv.end || h.act !== 'mission' || !o || !o.lv || o.lv.done) return; const s = SCN, p = skPs(s, o)[s.rv.i]; s.rv = null; skGot(s, h, o, skOf(o), p); }
 const skGath = o => !!o && scnType(o) === 'search' && skOf(o).g === 'gather';
+const skGathN = () => 3;   // 採集固定採 3 處（原本隨機 1～4 處，常常採一個就做完，方絢 12/24「只要一個？」；試過照週數加到 5 處，森林入口會做太久、他自己放棄）
 
 // ---------- 走到、翻、翻到之後 ----------
 const SK_T = 1.4, SK_DUR = { pet:3, lost:2.3, gather:.8, place:2.4, miss:1.1 };
@@ -97,7 +98,7 @@ const skOff = K => K.g === 'pet' ? 25 : K.g === 'gather' ? 13 : K.g === 'place' 
 const skX = (s, h, o, p) => clamp(p.x + (h.x < p.x ? -1 : 1) * skOff(skOf(o)), s.R[0] + 6, s.R[2] - 6);
 const skPs = (s, o) => o && o.lv ? o.lv.sp || [] : s.pts.map((p, i) => ({ x:p[0], d:i < s.found }));   // 每一處；採集藥草、秋收幫忙不打怪，沒有 o.lv，照時間算採到第幾處
 const skY = s => SCN_Y1 + 2 + (s.dy || 0);
-// 採集：原本 4 處裡只有一處有，前面幾處跳「空的」；改成每處都採得到，處數＝原本找到第幾處會中（花的時間差不多）。舊存檔做到一半的也照這個補
+// 採集：每處都採得到，處數看 skGathN。更新前已經擺好的舊存檔（隨機抽到第幾處）照它原本抽到的處數做完
 function skFix(s, o){ const L = o.lv; if (!s.work && skOf(o).g === 'gather' && L.hit >= 0 && L.sp && L.sp.length > L.hit + 1) L.sp.length = L.hit + 1; }
 function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s, h, o); skFix(s, o); if (wqLead(o)) { s.rv = null; s.rum = 0; return; }   /* §演-7：牽著走了 */ const P = L.sp || [], dt = run && G_MUL > 0 ? Math.min(sdt, .17) : 0;   // 快轉最多照 5 倍演，不會一閃就過；開選單、他在問你話時跟著時鐘停住
   s.pts = P.map(p => [p.x, skY(s)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) { s.rv = null; return; }

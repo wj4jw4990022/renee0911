@@ -64,7 +64,7 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   S.bq = { q, hn:H().name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   if ((key === 'lzJoin' || key === 'lzTalk') && S.lz) S.lz.bid = q.bid;   // 綁住這一段休閒
   if (!Q_FOLLOW.includes(key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 照舊算進一週一題
-  if (!S.bqTip) { S.bqTip = 1; TALKN++; try { say('頭上冒泡泡就是想問你，點一下回我，不理也行'); } finally { TALKN--; } }   // 第一次冒泡泡：他自己說一句怎麼用（跟 v21.44 教學同一套）
+  bqTipSay();   // 第一次冒泡泡：他自己說一句怎麼用（跟 v21.44 教學同一套）
   bqDraw();
 }; }
 // 回答完：泡泡收掉；傍晚的小事回得晚，休閒換成剛說好的那件
@@ -204,3 +204,4 @@ function bqDraw(){
     el.dataset.edge = edge; el.classList.toggle('fade', b.fade > 0);
   } catch (e) { console.error(e); } }
 let BQ_N = -1; (function bqLoop(){ try { const n = typeof FRAME_N === 'number' ? FRAME_N : -2; if (n !== BQ_N || n < 0) { BQ_N = n; bqDraw(); } } catch (e) {} requestAnimationFrame(bqLoop); })();   // v22.35：跟著地圖同一拍（一秒 30 次）更新位置，不用每格都量一次畫面
+function bqTipSay(){ if (!S.bqTip && !bqHide()) { S.bqTip = 1; TALKN++; try { say('頭上冒泡泡就是想問你，點一下回我，不理也行'); } finally { TALKN--; } } }

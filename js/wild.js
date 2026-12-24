@@ -460,12 +460,21 @@ function underBase(z, now, x0, x1, mode){ const A = mode !== 2, B = mode !== 1;
     VG.fillStyle = WC.ol; VG.fillRect(x0, gl(c) + 14, x1 - x0 + 14, 2); }   // 土塊下緣（下一層的天花板邊）
 }
 function underGate(){ const F = BFRONT.gate, im = BFIMG.gate; if (F && im && im.complete) ctx.drawImage(im, Math.round(ENTX() - F[0] / 2), WROAD() + 1 - F[1]); }   // 草原這頭的村口大門（v19.63、v20.63）
+// §A2-2 最下面一層的底下：接著往下的土層（原本把最後兩排畫素拉長，整塊變成一片黑，幾乎佔半個畫面）。越深越暗，有岩層的線、小石頭；每區照自己的土色
+function underDeep(z, x0, x1){ const T = ZT[z], y0 = RY1 + 3 * DH + 16, hh = 280, w = x1 - x0 + 14, W = T ? T.wall : ['#5c4232'], rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280, dk = k => monMix(W[0], '#000000', k);
+  const paint = () => { for (let i = 0; i < 7; i++) { VG.fillStyle = dk(.45 + i * .05); VG.fillRect(x0, y0 + i * 40, w, 40); if (!i) continue;
+      for (let x = x0; x < x1 + 14; x += 4) { const d = Math.round(Math.sin(x / 31 + i * 1.7) * 3 + Math.sin(x / 13 + i) * 1.5); VG.fillStyle = dk(.45 + i * .05); VG.fillRect(x, y0 + i * 40 - 5 + d, Math.min(4, x1 + 14 - x), 8 - d); } }   // 一層一層，接縫高高低低
+    for (let i = 0, n = Math.round(w / 15); i < n; i++) { const x = Math.round(x0 + 6 + rnd(i * 3 + 1) * (w - 24)), y = Math.round(y0 + 10 + rnd(i * 7 + 2) * (hh - 26)), k = .45 + Math.floor((y - y0) / 40) * .05;
+      if (i % 3) { VG.fillStyle = dk(k - .12); VG.fillRect(x, y, 3, 2); VG.fillRect(x + 6, y + 4, 2, 2); continue; }
+      const a = 8 + Math.floor(rnd(i * 5 + 3) * 3) * 2, b = 6 + Math.floor(rnd(i * 11 + 4) * 2) * 2; VG.fillStyle = dk(Math.min(.9, k + .22)); VG.fillRect(x, y + 2, a + 4, b); VG.fillRect(x + 2, y, a, b + 4); VG.fillStyle = dk(k - .14); VG.fillRect(x + 2, y + 2, a, b); VG.fillStyle = dk(k - .24); VG.fillRect(x + 2, y + 2, a - 2, 2); } };   // 小石頭：外框兩格粗
+  const o = bgCache('dp' + z, x0 + ',' + x1, Math.floor(x0), y0, Math.ceil(w), hh, 1, paint); if (!bgBlit(o)) paint(); }
 function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(); if (z === 4) coastArt(); if (z === 5) { coastArt(); snowArt(); } const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 = z ? xr0 : xr0 - 12,   /* 草原從村子尾巴就接上（不留一段怪怪的空地） */ top = typeof DEV !== 'undefined' && DEV ? 3 : cellOpen(z),   /* v19.77 開發者試用：四層都打開來畫（不改存檔） */ cur = cellOf(z);
   // v19.59（照定案草圖 02-03，程式 design-wip design/ui/k2/down.py）：每層＝後面一排樹＋腳下一排 Kenney 土塊（細路）；層和層之間是土牆（越深越暗、有小點和樹根）；還沒開的層照樣畫，只是沒有藤蔓
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
   if (z <= 2) { underBase(z, now, x0, x1, 1); const o = bgCache('wz' + z, x0 + ',' + x1, Math.floor(x0 - 30), 0, Math.ceil(x1 - x0 + 110), 404, 1, () => underBase(z, now, x0, x1, 2)); if (!bgBlit(o)) underBase(z, now, x0, x1, 2); if (z === 0) underGate(); }   // v22.35：草原、森林、荒地的地面先畫好存起來
   else underBase(z, now, x0, x1, 0);
   // 藤蔓：開了的才長；剛開的從土裡慢慢長出來（v19.59 照草圖 02-03：Kenney 風格 16 格一節、從這層的土塊垂到下一層，洞口兩邊各一叢草）
+  underDeep(z, x0, x1);
   if (S.vineGrow && (S.vineGrow.t > now + 500 || now - S.vineGrow.t > 4000)) S.vineGrow = null;   // v20.75（開發者 12/7「更新後繩索整個不見」）：長繩子的起始時間存在存檔裡，重新整理後時鐘歸零，繩子一直算「還沒開始長」→ 重新整理過或長完了就直接畫整條
   for (let c = 0; c < 3; c++) { const vx = VINEX(z, c), ya = gl(c) - 2, yb = gl(c + 1) - 2;
     if (c + 1 > top) { const y = gl(c) - 2; ctx.fillStyle = '#3f2631'; ctx.fillRect(vx - 9, y - 1, 18, 6); ctx.fillStyle = '#9a6a42'; ctx.fillRect(vx - 7, y + 1, 14, 2); ctx.fillStyle = '#6b4428'; ctx.fillRect(vx - 1, y + 1, 1, 2); ctx.fillStyle = '#c9c4b8'; ctx.fillRect(vx - 6, y + 1, 1, 1); ctx.fillRect(vx + 5, y + 1, 1, 1); continue; }   // v20.48（試跑）：還沒開的洞口原本是一條黑線，像空的血條 → 改成釘住的木板蓋（外框兩格粗）

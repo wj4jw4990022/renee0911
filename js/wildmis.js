@@ -134,4 +134,4 @@ function wqFrac(h){ const o = h.mission, L = o.lv, t = scnType(o), n = (L.sp || 
 function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) return ''; if (L.goal) return (L.crop != null ? `收成 ${Math.round(L.crop)}%・` : '') + `打倒 ${Math.min(L.kills, L.goal)}/${L.goal}`;
   if (L.ph) return h.dlv && h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}回大門` : dlvDestOf(o.z) === 'vil' ? '帶他回大門' : '帶他回王都';
   if (t === 'rescue') return '正在找人'; if (t === 'escort') return `走了 ${Math.round((L.ef || 0) * 100)}%`; if (t === 'probe') return `查了 ${Math.min(3, L.clue || 0)}/3 處`;
-  const P = L.sp || []; return P.length ? `${skGath(o) ? '採了' : '找了'} ${P.filter(p => p.d).length}/${P.length} 處` : ''; }
+  const P = L.sp || []; return P.length ? `${typeof skGath === 'function' && skGath(o) ? '採了' : '找了'} ${P.filter(p => p.d).length}/${P.length} 處` : ''; }

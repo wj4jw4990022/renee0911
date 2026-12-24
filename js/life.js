@@ -577,7 +577,7 @@ const dexMastery = z => [0, 1, 2, 3].filter(i => ((S.dex || {})[z + '_' + i] || 
 const ACH = [
   { k:'elite', n:'第一次打倒精英怪', t:'精英獵人', c:() => Object.keys(S.dex || {}).some(k => k.endsWith('_e')), g:300 },
   { k:'champ', n:'武鬥大會冠軍', t:'武鬥王', c:() => (S.tHist || []).some(t => t.me), f:30 },
-  { k:'safe', n:'一年沒有受傷', t:'不倒翁', c:h => S.day - (h.lastHurt ?? h.born) >= 12 && S.day - h.born >= 12, g:200 },
+  { k:'safe', n:'一年沒有受傷', t:'不倒翁', c:(h, D) => D - (h.lastHurt ?? h.born) >= 12 && D - h.born >= 12, g:200 },
   { k:'forge', n:'鍛造到 +10', t:'神兵持有者', c:h => (h.wf || 0) >= 10, f:40 },
   { k:'rich', n:'事務所存款 10 萬', t:'大富翁', c:() => S.gold >= 100000, f:20 },
   { k:'gen3', n:'傳承到第三代', t:'傳承者', c:() => S.gen >= 3, g:1000 },
@@ -596,10 +596,10 @@ const ACH = [
   { k:'horse', n:'和馬的感情到 100', t:'人馬一體', c:h => !!(h.horse && h.horse.bond >= 100), f:15 },
 ];
 // §名-6
-function achTick(h){
+function achTick(h, D = S.day){   // 月底結帳前算（sim.js finClose）；D＝算到第幾個月
   const got = S.ach || (S.ach = {});
-  ACH.forEach(a => { if (got[a.k]) return; let ok = false; try { ok = a.c(h); } catch (e) {} if (!ok) return;
-    got[a.k] = { d:S.day, who:h.name }; if (a.g) { S.gold += a.g; finEv(a.g, '成就獎金'); } if (a.f) addFame(a.f);
+  ACH.forEach(a => { if (got[a.k]) return; let ok = false; try { ok = a.c(h, D); } catch (e) {} if (!ok) return;
+    got[a.k] = { d:D, who:h.name }; if (a.g) { S.gold += a.g; finEv(a.g, '成就獎金'); } if (a.f) addFame(a.f);
     if (!offline) ev('good', '成就', `達成「${a.n}」，得到稱號「${a.t}」${a.g ? `、獎金 ${fmt(a.g)} 金` : ''}${a.f ? `、名聲 +${a.f}` : ''}`); });
 }
 function achView(h){
@@ -759,7 +759,6 @@ function lifeTick(h){   // sim.js dayStart（月初）呼叫
   albMonth(h); dqPlan(h);
   if (h.restAsk === S.day) { h.restAsk = null; if (!['mission', 'bed'].includes(h.act)) { setAct('rest'); sys(`（照你說的，${h.name}這個月休息）`); } }
   horseMonthly(h);
-  try { achTick(h); } catch (e) { console.error(e); }
   try { defenseTick(h); } catch (e) { console.error(e); }
   if (offline) return;
   // v19.0：選秀取消
@@ -888,7 +887,7 @@ function bondState(h, b){
   if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };
   if (b.k === 'home' && (h.act === 'mission' || h.bedDays > 0 || h.jailed || !['idle', 'rest', 'home', 'train', 'hunt'].includes(h.act))) return { off:1, t:'走不開' };
-  if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (h.wedGo) return { off:1, t:'正在準備婚禮' }; if (n && !wedOld(h)) return { off:1, t:`在一起滿 ${WED_M} 個月再說` }; if (famNoLove(h)) return { off:1, t:`他還想著${famWid(h).n || '另一半'}` }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
+  if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (h.wedGo || h.wedOn) return { off:1, t:'正在準備婚禮' }; if (n && !wedOld(h)) return { off:1, t:`在一起滿 ${WED_M} 個月再說` }; if (famNoLove(h)) return { off:1, t:`他還想著${famWid(h).n || '另一半'}` }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
   if (typeof dateState === 'function') { const ds = dateState(h, b.k); if (ds) return ds; }
   const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
   if (b.cost && S.gold < b.cost) return { off:1, t:'錢不夠', red:1 };
