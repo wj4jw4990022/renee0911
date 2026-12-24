@@ -66,10 +66,10 @@ function of5Dorm(lv, W) { const n = OF5_NOW, hr = hourOf(); oRM(oNight() ? 'win_
 }
 function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) return;
   if (lv >= 4) oRM('rug', 24, 54);
-  const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0, bar = W.me === 'bar' || W.hero === 'bar';   // 乾杯
-  if (bar) { if (W.me === 'bar') oSp(me, 12, 34, { expr:ck ? 'happy' : undefined }); if (W.hero === 'bar' && h) oSp(h, 32, 34, { left:true, expr:'happy' }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）；§I2-3d 原本站太低，整個人被吧台蓋住
+  const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0, aU = ck ? 'up' : 'diag', bar = W.me === 'bar' || W.hero === 'bar';   // 乾杯
+  if (bar) { if (W.me === 'bar') oSp(me, 12, 34, { expr:ck ? 'happy' : undefined, armF:aU }); if (W.hero === 'bar' && h) oSp(h, 32, 34, { left:true, expr:'happy', armF:aU }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）；§I2-3d 原本站太低，整個人被吧台蓋住
   oRM('counter', 2, 52);
-  if (bar) { if (W.me === 'bar') oCup(17, 27, up); if (W.hero === 'bar' && h) oCup(23, 27, up); } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
+  if (bar) { const [a, b] = flHandAt(aU); if (W.me === 'bar') { oCup(18, 25, ck ? 2 : 0); oR(12 + a - 1, 34 + b - 1, 2, 2, flSkin(me)); } if (W.hero === 'bar' && h) { oCup(23, 25, ck ? 2 : 0); oR(32 - a - 1, 34 + b - 1, 2, 2, flSkin(h)); } } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
   if (lv >= 3) { oFD(FS.stove(), 72, 50); oFD(FS.pot(), 76, 26); OFX.globalAlpha = .7; for (let i = 0; i < 3; i++) { const q = (n / 1400 + i / 3) % 1; oR(79 + Math.sin(q * 6) * 2, 18 - q * 14, 2, 2, '#fff'); } OFX.globalAlpha = 1; oR(75, 46, 8, 1, Math.floor(n / 200) % 2 ? '#f28c28' : '#f7c94a'); }   // 爐子冒煙、火光
   if (lv >= 2) { const cards = W.hero === 'cards' && W.friends.length;
     if (cards) { const F = W.friends; if (F.length >= 2) { oSp(F[0], 24, 47); oSp(F[1], 62, 47, { left:true }); oSp(h, 42, 45, { expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } else { oSp(F[0], 26, 47); oSp(h, 62, 47, { left:true, expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } }

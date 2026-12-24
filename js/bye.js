@@ -126,7 +126,7 @@ function byeGrave(g, W, Hh, now, st, o){ const hr = hourOf(), dn = hr >= 19 || h
   if (st) haPut(g, fl, 57, fy - 10); haPut(g, f2, 66, fy - 10);
   if (dn) haR(g, 0, hz - 16, W, Hh - hz + 16, 'rgba(18,24,58,.42)');
   if (dn) { const LX = 74, LY = fy + 1, fk = Math.sin(now / 170) > .2 ? 1 : 0; g.fillStyle = 'rgba(255,205,110,.13)'; for (const R of [15 + fk, 10]) { g.beginPath(); g.arc(LX, LY - 4, R, 0, 7); g.fill(); } haPut(g, haSpr('byLamp', ['.ttt.', 'tyyyt', 'tyoyt', 'tyyyt', 'ttttt'], { t:'#6a5a4a', y:'#ffd873', o:'#fff4c8' }), LX, LY); }
-  bySp(g, o.host, 90, fy + 2, now, { left:true, expr:'sad' }); bySp(g, H(), st ? 46 : 32, fy + 2, now, { expr:'sad' }); bySp(g, bossP(), st ? 28 : 14, fy + 3, now); if (!st) haPut(g, fl, 40, fy - 2);
+  bySp(g, o.host, 90, fy + 2, now, { left:true, expr:'sad' }); bySp(g, H(), st ? 46 : 32, fy + 2, now, { expr:'sad', armF:st ? 0 : 'out' }); bySp(g, bossP(), st ? 28 : 14, fy + 3, now); if (!st) { haPut(g, fl, 40, fy - 1); const [a, b] = flHandAt('out'); haR(g, 32 + a - 1, fy + 2 + b - 1, 2, 2, flSkin(H())); }
   if (wet) haRain(g, W, Hh, now); else if (sn) haSnow(g, W, Hh, now); }
 
 // ---------- 道別 ----------

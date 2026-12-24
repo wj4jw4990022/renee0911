@@ -122,6 +122,8 @@ const FL_ARQ = new WeakMap();
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ const Q = FL_ARQ.get(h), p0 = FL.arm; let F = opt && opt.armF, B = opt && opt.armB; let q = null; if (Q) { FL_ARQ.delete(h); if (performance.now() - Q.t < 400) q = Q; } if (!F && !B && !q || lying) { if (p0) { FL.arm = null; try { return d0.apply(this, arguments); } finally { FL.arm = p0; } } return d0.apply(this, arguments); }
     FL.arm = { h, F, B, Q:q }; try { return d0.apply(this, arguments); } finally { FL.arm = p0; } }; }
 function flArm(o, d, up){ let Q = FL_ARQ.get(o); if (!Q) FL_ARQ.set(o, Q = {}); Q.t = performance.now(); Q[d > 0 ? 'R' : 'L'] = up; }
+// 拿著小東西：東西先畫、叫這個，他那隻手就伸出來握著（d＝畫面上哪一邊）
+function flHold(o, x, y, d, u = 'diag'){ flArm(o, d, u); flGrip(o, Math.round(x), Math.round(y), u, d); }
 // 醫生、教練這種整張畫好的人（rPerson）：叫 flArtArm，下一次畫這個人的時候才舉；身體的排法跟小人一樣（16×16）
 const FL_ART = {}, FL_AH = {}, flArtArm = (n, F, B) => { FL_ART[n] = { F, B, t:performance.now() }; };
 function flArtCv(n, cv, F, B){ let a = FL_AH[n]; if (!a || a.cv !== cv) { const c = document.createElement('canvas'); c.width = KEN_W; c.height = KEN_H; const g = c.getContext('2d'); g.drawImage(cv, 24 - (cv.width >> 1), KEN_FOOT + 1 - cv.height); const D = g.getImageData(0, 0, KEN_W, KEN_H).data, px = (x, y) => { const i = (y * KEN_W + x) * 4; return `rgb(${D[i]},${D[i + 1]},${D[i + 2]})`; }; a = FL_AH[n] = { cv, c, o:{ id:'art-' + n, _skin:px(28, KEN_FOOT - 3), _cloth:px(26, KEN_FOOT - 2) } }; } return flArmCv(a.c, a.o, F, B); }

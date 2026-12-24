@@ -277,10 +277,10 @@ const g5DishOn = h => { const D = g5Want(), z = S.lz; return D && z && z.day ===
 function g5DishDraw(h, now, D){ if (!G5D || G5D.wk !== dk()) G5D = { wk:dk(), t0:now, t:0, ln:now }; G5D.t += Math.min(100, Math.max(0, now - G5D.ln)); G5D.ln = now; const t = G5D.t, tao = npc('tao'), k = clamp((t - 600) / 1500, 0, 1), bk = clamp((t - 2600) / 1500, 0, 1), sx = 96 - 32 * k + 32 * bk, st = t < 10000 ? 0 : t < 17000 ? 1 : 2, dc = g5DishC(D.k, st), eat = t > 5200 && st < 2;
   tavBack(ctx); RM('counter', 2, 48); RM('mug', 10, 32);
   drawSprite(ctx, bossP(), 22, 51, false, now, { moving:false, noEmo:true, expr:t > 2400 ? 'happy' : undefined });
-  FD(MEAL_FS.mstool(), 34, 52); drawSprite(ctx, h, 40, 44 + (eat && Math.floor(now / 260) % 2 ? 1 : 0), false, now, { moving:false, noEmo:true, expr:t > 2200 ? 'happy' : undefined }); FD(MEAL_FS.mtab(), 38, 53);
+  FD(MEAL_FS.mstool(), 34, 52); const ec = now % 1500, eA = !eat || ec >= 900 ? '' : ec < 300 ? 'chest' : 'cheek', eY = 44 + (eat && Math.floor(now / 260) % 2 ? 1 : 0); drawSprite(ctx, h, 40, eY, false, now, { moving:false, noEmo:true, armF:eA, expr:t > 2200 ? 'happy' : undefined }); FD(MEAL_FS.mtab(), 38, 53);
   if (tao && tao.alive && bk < 1) drawSprite(ctx, tao, sx, 53, false, now, { moving:k > 0 && k < 1 || bk > 0, left:bk <= 0, noEmo:true });
   if (k > 0 && dc) { const x = t < 2300 ? sx - 14 : 42, y = t < 2300 ? 44 : 45; ctx.drawImage(dc, Math.round(x), Math.round(y - dc.height)); if (st < 2) for (let i = 0; i < 2; i++) { const s = (Math.floor(now / 250) + i * 2) % 5; ctx.globalAlpha = .7; pR(Math.round(x) + 5 + i * 5, y - dc.height - 2 - s, 1, 2, '#ffffff'); ctx.globalAlpha = 1; } }
-  if (eat) { const c = now % 1500, q = c < 600 ? c / 600 : 1; if (c < 900) FD(MEAL_FS.bite(), Math.round(44 + (43 - 44) * q), Math.round(42 - 8 * q)); }
+  if (eat) { const c = now % 1500, q = c < 600 ? c / 600 : 1; if (c < 900) FD(MEAL_FS.bite(), Math.round(44 + (43 - 44) * q), Math.round(42 - 5 * q)); if (eA === 'cheek') flGrip(h, 40, eY, eA, 1); }
   tavDim(now); if (t > 2500 && t < 5200) g5PSay(41, 30, g5H(`${G5_DS[D.k][0]}！你還記得！`)); if (t > 17000) emoAt('愛心', 40, 24, now); }
 ['tavern', 'tmeal'].forEach(k => { const f0 = PIP_DRAW[k]; PIP_DRAW[k] = function(h, now){ const D = g5DishOn(h); if (D) return g5DishDraw(h, now, D); return f0.apply(this, arguments); }; });
 function g5Ate(h){ const D = g5Want(); if (!D) return; D.end = 1; adj('mood', 5); adj('trust', 1); ev('good', '吃飯', `你帶${h.name}去吃了他想吃的${G5_DS[D.k][0]}`); renderAlerts(); }
