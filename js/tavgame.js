@@ -100,7 +100,8 @@ function treatTick(h, hr){ const C = TVN.treat, k = h.treat ? 'treat' : 'wash', 
   if (k === 'treat' && O.st) { if (dk() > O.wk && hr >= 7.5 && !S.q && !S.bq && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { treatAsk(h); save(); } return; }
   if (h.bedDays > 0) { if (k === 'treat') h.treat = null; else O.wk = dk(); return; }   // 躺在診所：客不請了；碗等好了再洗
   if (k === 'treat' && (g5LzBusy() || h.date && h.date.day === dk())) { h.treat = null; save(); return; }   // 你陪著他：不是一個人吃飯，就不請了
-  const end = k === 'treat' ? treatPay : washPay, late = dk() > O.wk + (k === 'wash' ? 1 : 0) || dk() === O.wk + (k === 'wash' ? 1 : 0) && hr >= C.till; if (late) { end(h); save(); return; }   // 那晚你沒在看：照樣算，只是不演
+  const end = k === 'treat' ? treatPay : washPay, late = dk() > O.wk + (k === 'wash' ? 1 : 0) || dk() === O.wk + (k === 'wash' ? 1 : 0) && hr >= C.till; if (late && heroMapRaw(h) !== 'vil') { if (k === 'treat') h.treat = null; else O.wk = dk(); save(); return; }   // 還在外面沒回村：客不請了；碗改天洗
+  if (late) { end(h); save(); return; }   // 那晚你沒在看：照樣算，只是不演
   if (hr < C.from || hr >= 21 || S.q || S.bq || !tvTao() || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, C.from))) return; treatShow(h, k, end); }
 
 // ---------- 一直看著 ----------
