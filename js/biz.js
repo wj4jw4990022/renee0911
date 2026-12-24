@@ -202,7 +202,7 @@ const bzNb = () => typeof featOn === 'function' && !featOn('bzx');
 function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'voice') { S.agVoice = p[1]; renderSheet(); return; }   // v20.90：我的資料 › 經紀人 改說話風格
   if (p[0] === 'k') { if (BZSEL.k !== p[1]) BZSEL = { k:p[1], a:'talk', g:0 }; bzWho(); return; }
-  if (p[0] === 'a') { BZSEL.a = p[1]; bzWho(); return; }
+  if (p[0] === 'a') { BZSEL.a = p[1]; BZSEL.aw = 0; bzWho(); return; }
   if (p[0] === 'gift') { BZSEL.g = BZSEL.g ? 0 : 1; bzWho(); return; }
   if (p[0] === 'ugdone') { ugDonePop(); return; }
   if (p[0] === 'ugquit') { openPop(`<div class="bzqt">他們不會白白放你走，要從三種裡選一種：<br>・付 ${fmt(quitCost())} 金<br>・再做最後一件地下委託<br>・直接翻臉：名聲少 100、惡名多 10</div><button class="smb" data-bz="ugquit2">去跟他們說</button><button class="sml" data-bz="k_under"><b>‹ 先不要</b></button>`, '跟他們斷絕往來', IC('任務', 2), true, 1); bzPopB(); return; }   // 說出口就要選一種，先講清楚代價
@@ -250,7 +250,7 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
       ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '›'}</span></button>${S.ugSkip ? '<div class="smno bzwn">一直不接地下委託，他們會上門找麻煩</div>' : ''}` : ''}`; }
   if (l) h += `<div class="smno">${l}${k === 'noble' && (S.infamy || 0) >= 70 ? '<br>惡名會慢慢降，降到 70 以下就會再理你' : ''}</div>`;
   else if (o) h += '<div class="smno">你現在在外面，回來才能再出門</div>';
-  else { if (BZSEL.a === 'talk' && !astOk()) BZSEL.a = 'wine';   /* §F2-體力：用完了，先選應酬 */
+  else { if (BZSEL.a === 'talk' && !astOk()) { BZSEL.a = 'wine'; BZSEL.aw = 1; } else if (BZSEL.aw && astOk()) { BZSEL.a = 'talk'; BZSEL.aw = 0; }   /* §F2-體力：用完了先幫你選應酬，補到了選回談案子（自己選過的不動） */
     const gf = Math.round(B.cost[1] / 2), tot = bzCost(k, BZSEL.a, BZSEL.g), host = bzHost(k, BZSEL.a), txt = { talk:`帶 ${bzBring(k)}回來`, wine:'交情漲最多', help:`交情變好${['under', 'mer'].includes(k) ? '' : '、惡名變少'}` };
     h += (typeof agModeRow === 'function' ? agModeRow(k) : '') + Object.keys(BIZ_ACT).map(a => { const c = typeof agActCost === 'function' ? agActCost(k, a) : bzCost(k, a, 0); const no = a === 'talk' && !astOk(); return `<button class="sml bzac${BZSEL.a === a ? ' on' : ''}${no ? ' astw' : ''}" data-bz="a_${a}" ${no ? 'disabled' : ''}><b>${BIZ_ACT[a]}<small>${no ? `你的體力用完了，${astNo()}` : txt[a]}${a === 'talk' && !no && S.ast ? '<br>用你 1 格體力' : ''}</small></b><span>${typeof agTimeTxt === 'function' ? agTimeTxt(k, a) : bzHost(k, a) ? '不用出門' : dayTxt(bzDays(k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}</span></button>`; }).join('')
       + `<button class="sml bzgi${BZSEL.g ? ' on' : ''}" data-bz="gift"><i>${BZSEL.g ? '✓' : ''}</i><b>多帶一份禮，交情多漲</b><span>＋${fmt(gf)} 金</span></button>
