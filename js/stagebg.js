@@ -92,7 +92,7 @@ function walls(g, C, inRoom){ const r = (x, y, w, h, k) => { g.fillStyle = k; g.
     for (let i = 0; i < 26; i++) { const x = Math.round(m.a + 8 + sceR(i, 95 + n) * (m.b - m.a - 20)), y = m.fl + 1 + Math.round(sceR(i, 96) * 5); if (!inRoom(x, y, n)) continue; r(x, y, 2, 1, sceMix(lt, '#ffe0b0', .35)); r(x, y + 1, 2, 1, dk); } }); }
 // 會發光的菇（外框 2 格）
 const shroom = k => akArt('stg_mu' + k, 13, 12, r => { const [a, b, c] = k ? ['#9a78e0', '#d8c4ff', '#6a4cae'] : ['#58c4b8', '#c8fff0', '#2f8f8c']; r(3, 5, 3, 7, '#efe6d2'); r(5, 5, 1, 7, '#c9b898'); r(1, 1, 7, 4, a); r(2, 0, 5, 1, a); r(2, 1, 3, 1, b); r(1, 4, 7, 1, c); r(6, 2, 1, 1, b); r(10, 8, 2, 4, '#efe6d2'); r(9, 6, 4, 2, a); r(9, 6, 2, 1, b); });
-const MU = [[166, 124, 0], [308, 124, 1], [308, 233, 1], [184, 234, 0], [224, 361, 0], [250, 361, 1]];
+const MU = [[178, 124, 0], [314, 124, 1], [308, 233, 1], [242, 234, 0], [180, 361, 0], [238, 361, 1]];   // 避開石頭、蘿蔔、怪和他站的地方
 function shrooms(g, now, fog){ MU.forEach(([x, y, k], i) => { const f = fog[y < 130 ? 0 : y < 240 ? 1 : 2]; if (f > .6) return; akPut(g, shroom(k), x, y + 2); }); }
 function shroomLight(cutF, now, fog){ MU.forEach(([x, y, k], i) => { if (fog[y < 130 ? 0 : y < 240 ? 1 : 2] > .3) return; cutF(x, y - 7, 13 + Math.round(Math.sin(now / 900 + i) * 2) * 2, .7); }); }
 function shroomTint(g, now, fog){ g.save(); g.globalCompositeOperation = 'lighter'; MU.forEach(([x, y, k], i) => { if (fog[y < 130 ? 0 : y < 240 ? 1 : 2] > .3) return; cut(g, x, y - 7, 18, .26, k ? '#7a50d8' : '#2fa89c'); }); g.restore(); }
