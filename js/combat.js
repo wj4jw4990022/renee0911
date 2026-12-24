@@ -435,7 +435,7 @@ function drawHuntFx(now){
   const endT = tEnd + HIT_GAP, shownN = fx.hits.filter((x, i) => age >= tm[i]).length;
   // 怪物血條：目前打到哪一隻就畫哪一隻，跟著數字一格一格掉（打倒後留一下再消失）
   segs.forEach((g, si) => { const nxt = segs[si + 1], lastI = (nxt ? nxt.from : fx.hits.length) - 1, endG = (tm[lastI] ?? 120) + HIT_GAP;
-    if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return;
+    if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return; if (g.m && BOSSART.has(g.m.type)) return;   /* §C3 魔王頭上已經有一條長血條，肚子上不再畫小的 */
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
     const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && (g.m.gate || g.m.hd) ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
@@ -796,7 +796,7 @@ function mStep(){
       if (!(br === 'priest' && L30) && ((A.fx === 'spore' && chance(.2)) || (A.fx === 'venom' && chance(.3)))) h.poison = PZ(A.fx === 'spore' ? 4 : 6, A.fx === 'spore' ? .015 : .02);
       if (A.fx === 'freeze' && chance(.2)) h.frozen = 2;
     } }
-  if (charge && !skip) sk('魔王蓄力一擊');
+  if (charge && !skip) { sk('魔王蓄力一擊'); fx.bigHit = 1; }   /* bigHit：給畫面看的，舉拳舉到砸下去為止 */
   ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
   if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (h.grdN > 0) h.grdN--; else h.hp -= pz; }   /* v21.49（開發者 12/12）：免傷＝不管什麼傷害擋 3 次，毒扣血也算一次 */
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO); if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);

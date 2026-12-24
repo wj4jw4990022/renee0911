@@ -153,10 +153,10 @@ const HSA = {
     if (st === 1) { haPut(g, gh, sx, gy - 1 + bob - Math.min(14, rt * 4), .8 - Math.min(.6, rt * .15)); haSpark(g, sx, gy - 12, now, 5); haHero(g, 30, gy + 1, now); haNpc(g, 'priest', 52, gy + 1, now); }
     if (st === 2) { haPut(g, gh, sx, gy - 1 + bob, .78); haQues(g, sx, gy - 20 + bob); haHero(g, 30 - Math.min(50, rt * 30), gy + 1, now, { moving:true, left:true }); }
     haFog(g, W, now, gy); } },
-  slime:{ bg:'plainRain', draw(g, W, Hh, now, gy, st, rt){ const hop = Math.abs(Math.sin(now / 260)) * 3, sc = monCanvas('z0a', 'n', 0);
-    if (st < 0) { haHero(g, 36, gy + 1, now); g.drawImage(sc, 70, Math.round(gy - 16 - hop)); haBang(g, 77, gy - 34 - Math.round(hop)); }
+  slime:{ bg:'plainRain', draw(g, W, Hh, now, gy, st, rt){ const hop = Math.abs(Math.sin(now / 260)) * 3, sc = monCanvas('z0a', 'n', 0), fl = (c, x, y) => { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); };   // §C1：圖臉朝右，面對他時翻過來
+    if (st < 0) { haHero(g, 36, gy + 1, now); fl(sc, 70, Math.round(gy - 16 - hop)); haBang(g, 77, gy - 34 - Math.round(hop)); }
     if (st === 0) { haPut(g, haSpr('chest', HA_P.chest, HA_C.chest), 100, gy + 2); haSpark(g, 100, gy - 12, now); g.drawImage(sc, 70, Math.round(gy - 16 - hop)); haHero(g, 50, gy + 1, now, { moving:true }); haArrow(g, 90, gy - 22); }
-    if (st === 1) { haHero(g, 40, gy + 1, now); g.drawImage(monCanvas('z0a', 'down', 0), 70, gy - 16); haDots(g, 74, gy - 16, '#dfe8ff'); }
+    if (st === 1) { haHero(g, 40, gy + 1, now); fl(monCanvas('z0a', 'down', 0), 70, gy - 16); haDots(g, 74, gy - 16, '#dfe8ff'); }
     if (st === 2) { haHero(g, 56, gy + 1, now); const y = gy - 27 - Math.round(hop * 1.5); g.drawImage(sc, 48, y); haHeart(g, 72, y + 2); }
     haRain(g, W, Hh, now); } },
   oldsword:{ bg:'arena', draw(g, W, Hh, now, gy, st, rt){ const sw = haSpr('sword', HA_P.sword, HA_C.sword);
@@ -165,12 +165,8 @@ const HSA = {
     if (st === 1) { haHero(g, 40, gy + 1, now, { moving:Math.floor(now / 300) % 2 === 0 }); haNpc(g, 'chen', 76, gy + 1, now, { left:true }); haSpark(g, 52, gy - 10, now, 4, '#ffffff'); haNote(g, 76, gy - 22); }
     if (st === 2) { haHero(g, 36, gy + 1, now); haNpc(g, 'chen', 76 + Math.min(30, rt * 12), gy + 1, now, { moving:rt < 2.5 }); haPut(g, sw, 64 + Math.min(30, rt * 12), gy - 2); haDots(g, 70 + Math.min(30, rt * 12), gy - 26, '#fff'); }
     haDust(g, W, Hh, now); } },
-  gamble:{ bg:'tavern', draw(g, W, Hh, now, gy, st, rt){ const tb = haSpr('table', HA_P.table, HA_C.table), d = haSpr('dice', HA_P.dice, HA_C.dice), man = haRoom('patron');
-    haPut(g, tb, 62, gy + 1); haPut(g, haRoom('hood'), 84, gy - 12);
-    if (st < 0) { haHero(g, 38, gy + 1, now); haPut(g, man, 84, gy + 1, 1, true); haPut(g, d, 58, gy - 7); haPut(g, d, 64, gy - 7); }
-    if (st === 0) { haHero(g, 38, gy + 1, now); haPut(g, man, 84, gy + 1, 1, true); const r = Math.floor(now / 120) % 3; haPut(g, d, 58, gy - 7 - (rt < 1.5 ? r * 2 : 0)); haPut(g, d, 64, gy - 7 - (rt < 1.5 ? (2 - r) * 2 : 0)); if (rt > 1.5) haCoins(g, 58, gy - 12, now); }
-    if (st === 1) { haHero(g, 38 - Math.min(40, rt * 20), gy + 1, now, { moving:rt < 2, left:true }); haPut(g, haSpr('mug', HA_P.mug, HA_C.mug), 50, gy - 7); haPut(g, man, 84, gy + 1, 1, true); haDots(g, 80, gy - 24, '#fff'); }
-    if (st === 2) { haHero(g, 50, gy + 1, now); haPut(g, man, 84, gy + 1, 1, true); haPut(g, d, 62, gy - 12); haBang(g, 61, gy - 30); for (let i = 0; i < 2; i++) haR(g, 92 + i * 3, gy - 14 + ((now / 60 + i * 5) % 8), 1, 2, '#8ac8ff'); } } },
+  gamble:{ bg:'tavern', draw(g, W, Hh, now, gy, st, rt){ const man = haRoom('patron'), pl = (x, y, n) => { haR(g, x - 7, y - n, 14, n + 1, '#3f2631'); for (let i = 0; i < n; i++) haR(g, x - 5, y - i, 10, 1, i % 2 ? '#ffffff' : '#a9bcd6'); }, fl = st === 2 && rt > 2 ? Math.min(40, (rt - 2) * 20) : 0;
+    haHero(g, st === 1 ? 38 - Math.min(40, rt * 20) : st === 2 ? 50 : 38, gy + 1, now, st === 1 ? { moving:rt < 2, left:true } : undefined); haPut(g, man, 80 + fl, gy + 1, 1, true); pl(st === 2 ? 64 : 80, st === 2 ? gy - 4 : gy - 20, 20); if (st === 0) pl(38, gy - 18, 5); if (st === 2) haBang(g, 64, gy - 34); } },
   fishking:{ bg:'pond', draw(g, W, Hh, now, gy, st, rt){ const f = haSpr('fish', HA_P.fish, HA_C.fish), fl = Math.floor(now / 250) % 2;
     if (st < 0) { haHero(g, 30, gy + 1, now); haPut(g, f, 56, gy + 2 - fl); haAnger(g, 48, gy - 14); }
     if (st === 0) { haHero(g, 40, gy + 1, now); const k = Math.min(1, rt / 1.2), x = 56 + k * 34, y = gy - Math.sin(k * Math.PI) * 22; if (k < 1) haPut(g, f, x, y); else { const r = (now / 90) % 10; haR(g, 92 - r, gy + 10, r * 2, 1, '#e8f8ff'); haHeart(g, 92, gy - 4); } }

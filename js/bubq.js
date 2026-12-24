@@ -11,9 +11,9 @@
 //   檢查員 12/13 對過一遍後補：每題有編號（重開頁面後也認得出是同一題）、換代就丟掉上一代的泡泡、跟休閒有關的泡泡綁住那一段休閒（那段結束或換掉就收）、
 //   隔週才回來直接收、住院睡覺你出門時不能答、紀錄或小卡蓋住時暫停、點開只算一次「跳出選項」
 // =====================================================================
-const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub', 'tutHi', 'g5arm' /* §中-1：比腕力要你去加油（grass5.js） */], BQ_MIN = 20000, BQ_FADE = 1600;   // v22.70（開發者 12/19）：教學裡他問「你為什麼選了我」也改冒泡泡
+const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub', 'tutHi', 'g5arm' /* §中-1：比腕力要你去加油（grass5.js） */, 'tavgo' /* §I2-10：酒館小遊戲（tavgame.js） */], BQ_MIN = 20000, BQ_FADE = 1600;   // v22.70（開發者 12/19）：教學裡他問「你為什麼選了我」也改冒泡泡
 // v22.01 突發事件重排（開發者 12/15）：撿到錢包（purse）、據點隊長拜託守夜（pguard）也改冒泡泡；這兩件跟休閒無關，跟孩子來信一樣照時間收
-const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21, tutHi:22, g5arm:21, letter:21 /* v22.79：寫給家裡的信，沒點那週晚上 9 點他自己寄（js/letter_home.js） */ }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
+const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21, tutHi:22, g5arm:21, tavgo:21, letter:21 /* v22.79：寫給家裡的信，沒點那週晚上 9 點他自己寄（js/letter_home.js） */ }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
 let bqLast = Date.now();
 // 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
 function bqGameDone(b){
@@ -117,6 +117,7 @@ function bqKeep(q, h){ const k = q.key;
   if (k === 'letter') h.ltrDue = { t:q.data.t, d:S.day };
   else if (BQ_BEDK.includes(k) || (k === 'daily' && BQ_BEDD.includes((q.data || {}).id))) (S.bqBed = S.bqBed || []).push({ q, hn:h.name });
   else if (k === 'g5arm') g5().armD = 1;   // 今晚不比了，不會自己跑去比完
+  else if (k === 'tavgo') {}   // §I2-10：改天他再約
   else if (k === 'purse') h.purseWho = null;
   else if (!q.vis) dqUnseen(q); }   // 還沒冒出來就收了：不算問過半年
 function bqBedIn(b){ const h = H(), k = b.q.key, id = (b.q.data || {}).id;
