@@ -102,15 +102,6 @@ setInterval(() => { try { if (S && S.cf && !offline && !cfWait()) cfDone(); lfeP
 function lfeArt(x, y, R){ x = Math.round(x); y = Math.round(y); R.forEach(([a, d, w, hh]) => pR2(x + a - 2, y + d - 2, w + 4, hh + 4, LFE_OUT)); R.forEach(([a, d, w, hh, c]) => pR2(x + a, y + d, w, hh, c)); }
 const lfeHeart = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#e84570'], [3, 0, 2, 2, '#e84570'], [0, 1, 5, 2, '#e84570'], [1, 3, 3, 1, '#e84570'], [2, 4, 1, 1, '#e84570'], [1, 0, 1, 1, '#ffb0c8']]);
 function lfeHearts(x, y, el, now, n = 3){ for (let i = 0; i < n; i++) { const k = ((el / 1600) + i / n) % 1; ctx.save(); ctx.globalAlpha *= k < .8 ? 1 : (1 - k) * 5; lfeHeart(x - 3 + Math.sin(now / 300 + i * 2) * 4 + (i - 1) * 6, y - k * 18); ctx.restore(); } }
-function lfeRing(x, y, now){ akHalf(tfArt('ringbox'), x + 1, y + 5);   /* §美-1 v23.09（第 21 條）：畫法不變，縮成一半拿在手上，不蓋住臉 */   // 打開的戒指盒（v22.43 重畫：盒蓋打開、深紅絨布上插一枚有寶石的金戒指，外框兩格；開發者 12/16「新圖可以」）
-  if (Math.floor(now / 220) % 3 === 0) { lfeArt(x + 7, y - 9, [[0, 0, 1, 1, '#fff6a0']]); lfeArt(x - 6, y - 8, [[0, 0, 1, 1, '#fff6a0']]); } }
-function lfeLanterns(x0, x1, y, now){ ctx.fillStyle = LFE_OUT; for (let x = x0; x <= x1; x++) { const t = (x - x0) / (x1 - x0); pR2(x, Math.round(y + 10 * t * (1 - t) * 2), 1, 2, LFE_OUT); }   // 繩子兩格粗
-  for (let x = x0 + 8; x < x1 - 4; x += 16) { const t = (x - x0) / (x1 - x0), yy = Math.round(y + 10 * t * (1 - t) * 2) + 1, c = ['#e84537', '#f2c14e', '#ff9a4a'][Math.round(x / 16) % 3], sw = Math.round(Math.sin(now / 500 + x) * .6);
-    lfeArt(x + sw, yy, [[0, 0, 3, 5, c], [1, 1, 1, 3, '#fff0b0']]); } }
-function lfePetals(x0, x1, y0, y1, now){ for (let i = 0; i < 9; i++) { const x = x0 + ((i * 41 + now / 45) % (x1 - x0)), y = y0 + ((i * 59 + now / 28) % (y1 - y0)); lfeArt(x, y, [[0, 0, 2, 1, i % 3 ? '#f7a8c0' : '#ffffff']]); } }
-function lfeTable(x, y, w, up, now){ lfeArt(x, y - 9, [[0, 0, w, 2, '#a87a48'], [2, 2, 2, 7, '#7a5a32'], [w - 4, 2, 2, 7, '#7a5a32']]);
-  for (let k = 5; k < w - 4; k += 12) { const j = up ? Math.round(Math.sin(now / 150 + k) * 1) - 3 : 0; lfeArt(x + k, y - 14 + j, [[0, 0, 3, 4, '#f2c14e'], [0, 0, 3, 1, '#ffffff']]); } }
-const lfeMug = (x, y, now) => lfeArt(x, y + Math.round(Math.sin(now / 160)), [[0, 0, 3, 4, '#f2c14e'], [0, 0, 3, 1, '#ffffff'], [3, 1, 1, 2, '#c09030']]);
 const lfeFlowers = (x, y) => lfeArt(x, y, [[1, -6, 1, 6, '#4a8a3a'], [4, -6, 1, 6, '#4a8a3a'], [7, -6, 1, 6, '#4a8a3a'], [0, -8, 3, 2, '#e84570'], [3, -9, 3, 2, '#f2c14e'], [6, -8, 3, 2, '#ffffff']]);
 const lfeSword = (x, y) => lfeArt(x, y, [[0, -14, 2, 10, '#d8dde8'], [-2, -4, 6, 2, '#8a6a30'], [0, -2, 2, 3, '#5a3a20']]);
 const lfeBag = (x, y) => lfeArt(x, y, [[0, -8, 7, 6, '#8a5a30'], [2, -10, 3, 1, '#5a3a20'], [0, -6, 7, 1, '#5a3a20']]);
@@ -168,7 +159,7 @@ const LFED = {
       if (lfeIn(el, 2800, 6000)) lfeSay(X - 6, Y - 44, SIX('我的武器，請幫我收好。', '武器留給你。……不准弄丟。', '我的武器！！……就放你這裡了。', '……好重。終於可以放下了。', '它、它陪我最久……交給你了。', '它說，它想住在事務所！'), h);
       if (vk >= 1 && e2 < 13500) { emoAt('難過', X - 40, Y - 24, now); emoAt('難過', X + 52, Y - 24, now); }
       if (P) lfePay(L, el, 10000, X + 6, X + 1, Y);
-      if (lfeIn(e2, 12000, 15500)) lfeSay(X - 6, Y - 44, SIX('老闆。……我沒有跟錯人。', '……下一個，要好好帶。不准忘了我。', '我走啦！！……老闆，飯要吃喔！！', '……明天，不用叫我起床了。', '我、我做到最後了……對吧？', '明天見！……啊。對喔，沒有明天的班了。'), h);
+      if (me && lfeIn(e2, 12000, 15500)) lfeSay(X - 6, Y - 44, SIX('老闆。……我沒有跟錯人。', '……下一個，要好好帶。不准忘了我。', '我走啦！！……老闆，飯要吃喔！！', '……明天，不用叫我起床了。', '我、我做到最後了……對吧？', '明天見！……啊。對喔，沒有明天的班了。'), h);
       if (lfeIn(e2, 10000, 15500)) { if (me && e2 < 12000) lfeSay(X + 12, Y - 44, '……辛苦了。'); emoAt('開心', X - 6, Y - 24, now); } } },
   // ⑨ 熟識的村民過世：墓園，他蹲下放花，修女說「願你安息」
   grave:{ x:() => VD.grave + 10, t:VT.grave || 0, dur:() => 13500, leg:L => `在墓園送${L.it.n || ''}最後一程`, crowd:2, ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X + 12; L.endT = L.t; L.home = 1; },   /* v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：演完站在墓前（他蹲下放花的地方），再自己走下階梯回家；原本一演完就直接出現在家門口 */
@@ -178,7 +169,7 @@ const LFED = {
       lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, crouch:down && el < 12500, expr:'sad' });
       if (down) emoAt('難過', X + 12, Y - (el < 12500 ? 20 : 24), now);
       if (lfeIn(el, 6000, 9000)) lfeSay(X - 20, Y - 44, '願你在那裡，不冷，也不餓。');
-      if (el >= 9000) { const n = L.it.n || ''; lfeSay(X + 12, Y - 44, SIX(`${n}。……村子，我會顧好。`, `……笨蛋。${n}，誰說你可以先走。`, `${n}……你走的時候，怎麼那麼小聲。`, `……${n}。換你好好睡了。`, `${n}……那裡，會不會很黑……`, `${n}，我帶花來了。……你看，開了。`), h); } } },
+      if (el >= 9000) { const n = L.it.n || ''; lfeSay(X + 12, Y - 44, famParent(h, L.it.id) ? SIX('……家裡的事，交給我。', '……笨蛋。誰說，可以先走的。', '……我回來了。……這次，沒有人應門。', '……好好休息吧。……我會自己起床的。', '……我、我一個人，也會走回家的。', '……我帶花來了。你看，是你喜歡的顏色。') : SIX(`${n}。……村子，我會顧好。`, `……笨蛋。${n}，誰說你可以先走。`, `${n}……你走的時候，怎麼那麼小聲。`, `……${n}。換你好好睡了。`, `${n}……那裡，會不會很黑……`, `${n}，我帶花來了。……你看，開了。`), h); } } },
 };
 // v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：墓園那段演完，沒有別的事要做就自己走回家（走階梯、有走路動畫）；走到家門口、有別的事、或換週就不再拉他回家（V 不存檔）
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); if (V.lfeHome == null) return g;

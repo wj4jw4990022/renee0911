@@ -7,6 +7,8 @@
 // S.cb＝{ st:'no' 再等等／'yes' 租了還沒搬／'on' 開張了, d:付開張費那週, on:開張那週, om:開張的月, go:出發演過了, due:欠幾個月, shut:1 關著 }
 // h.capN：連著在外面睡了幾晚；h.capNt：哪一週算過；h.capB：正在回村
 const CB_OPEN = 1500, CB_RENT = 300;
+const CB_LEG = ['有了拐杖，走路輕鬆多了', '這個義足好厲害，幾乎跟以前一樣了', '我的腳…以後都好不了了', '醫生說我的腳…以後都好不了了'];
+const cbLegSay = x => /拐杖|義足|以後都好不了/.test(x) || (x.length >= 4 && CB_LEG.some(k => (HERO_SAY[k] || []).some(v => v.includes(x))));   // 頭上那句是不是在講腳：六種個性說法不同，認整組，不能只認字
 const cbS = () => (S && S.cb) || {}, cbOpen = () => { const c = S && S.cb; return !!(c && c.on != null && !c.shut); };
 const cbDoorX = () => capDoor('branch'), CB_Y = () => WY0 + 4;
 const cbFar = h => !!h && !['g', 'f'].includes(wGroup(h.x)) && h.x > GX + 30;   // 人在王都或更遠的地方
@@ -108,7 +110,7 @@ const cbMust = h => h.capUrg === dk() || h.capHeal === dk() || h.dlv || famGrief
     return h.zone === 2 && cbOpen() ? !cbHomeNow(h) : s0.apply(this, arguments); };
   const p0 = postStay; postStay = function(h){ return h.zone === 2 && cbOpen() ? cbStay(h) : p0.apply(this, arguments); };
   const w0 = campWant; campWant = function(h){ return (h.zone === 2 && cbOpen()) || (cbS().st === 'yes' && !cbS().go) ? false : w0.apply(this, arguments); };
-  const g0 = goHome; goHome = function(){ const h = H(); if (!offline && cbOpen() && cbFar(h) && !cbHomeNow(h) && !h.capB && !h.hw && !h.mission) { if (h.campOut) campEnd(h); cbStay(h); return; } if (cbOpen() && cbFar(h) && !h.capB && !offline) { h.capB = 1; if (!h.dlv && h.capBS !== dk()) /* 一週只說一次（方絢 12/23「修」） */ { h.capBS = dk(); const n = BUB.q.length; say(SIX('該回村了。', '回去吧。……我只是想念我的枕頭。', '回村啦！！', '……回村吧。自己的床，還是不一樣。', '我、我們回村好不好……', '收一收，回村囉！')); if (BUB.q.length > n) { const t = BUB.q.pop(), k = BUB.q.filter(x => /拐杖|義足|以後都好不了/.test(x)), r = BUB.q.filter(x => !k.includes(x)); if (k.length) k.push(`${k.pop()}，${t}`); else k.push(t); BUB.q = k.concat(r); } /* 排到最前面，跟「有了拐杖」接成一句：不然人都到村子了才輪到這句 */ } } return g0.apply(this, arguments); };
+  const g0 = goHome; goHome = function(){ const h = H(); if (!offline && cbOpen() && cbFar(h) && !cbHomeNow(h) && !h.capB && !h.hw && !h.mission) { if (h.campOut) campEnd(h); cbStay(h); return; } if (cbOpen() && cbFar(h) && !h.capB && !offline) { h.capB = 1; if (!h.dlv && h.capBS !== dk()) /* 一週只說一次（方絢 12/23「修」） */ { h.capBS = dk(); const n = BUB.q.length; say(SIX('該回村了。', '回去吧。……我只是想念我的枕頭。', '回村啦！！', '……回村吧。自己的床，還是不一樣。', '我、我們回村好不好……', '收一收，回村囉！')); if (BUB.q.length > n) { const t = BUB.q.pop(), k = BUB.q.filter(cbLegSay), r = BUB.q.filter(x => !k.includes(x)); if (k.length) { const a = k.pop(); k.push(a + (/[。！？…]$/.test(a) ? '' : '，') + t); } else k.push(t); BUB.q = k.concat(r); } /* 排到最前面，跟「有了拐杖」接成一句：不然人都到村子了才輪到這句 */ } } return g0.apply(this, arguments); };
   const st0 = postStall; postStall = function(h){ if (cbOpen() && postZ(h) === 2) { if (!offline) bagHome(); return; } return st0.apply(this, arguments); }; }   // 分部的倉庫跟村裡同一個，不用跟小攤買貴的藥水
 // 住在分部的早上接到荒地（或更遠）的委託：直接從這裡出發，不先回村子準備
 { const m0 = mPhase; mPhase = function(h){ const p = m0.apply(this, arguments); return p === 'prep' && !offline && (h.mission.z >= 2 && cbOpen() && cbFar(h) || h.mission.z >= 1 && h.postWake === dk() && !inVil(h)) /* 住遠方據點的早上也一樣 */ ? 'camp' : p; }; }

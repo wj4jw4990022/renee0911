@@ -1554,7 +1554,7 @@ const SC_UNFAIR = { fight:['是對方先拉我的！', '他也有弄翻東西，
   noshow:['那天我明明跟他們說過要改期', '是他們自己沒把時間講清楚'], bribe:['那是謝禮！我只是忘了說', '商會的東西是他們自己放在門口的'], fraud:['我只是幫阿可介紹朋友，我哪知道是假貨', '我自己也買到假貨了啊'] };
 function scLine(h, k, att, fake){
   if (att === 'sorry') return L('scandalAsk');
-  if (att === 'shrug') return pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : []));
+  if (att === 'shrug') return heroSay(pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : [])));   // 這句是當題目問的，不會經過 say，先換成他的口氣（§I7-8）
   return pickS(['又不是我的錯！', '報紙只寫了一半……', '那些記者根本沒問過我'].concat(SC_UNFAIR[k] || [], fake ? ['我根本沒做這種事！', '這是誰編的？那天我人根本不在那裡'] : [])); }
 function revealScandal(k, leak, fake, ai = 0){
   const h = H(); if (youth(h)) k = ({ drunk:'prank', affair:'crush' })[k] || k;   // v21.50 少年：酒後鬧事→玩過頭、緋聞→少年緋聞
