@@ -231,7 +231,7 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
     if (can) { S.bout = yr; S.boutW = null; const win = chance(.55 + Math.min(.3, h.lv * .02)); addFame(win ? 15 : 5); adj('mood', win ? 8 : -2);
       ev('good', '院內比武', win ? `事務所後院辦了比武，村民圍著看，${h.name}打贏了（名聲 +15）` : `事務所後院辦了比武，${h.name}這次輸了，大家還是玩得很開心（名聲 +5）`); }
     else if (mo === 11) { S.bout = yr; S.boutW = null; ev('', '院內比武', `${h.name}${bed ? sick : '沒空參加'}，今年的院內比武不辦了`); }
-    else if (S.boutW !== yr) { S.boutW = yr; ev('', '院內比武', bed ? `${h.name}${sick}，院內比武等他好了再辦` : `${h.name}現在沒辦法參加，院內比武等他有空再辦`); } }
+    else if (S.boutW !== yr) { S.boutW = yr; ev('', '院內比武', bed ? `${h.name}${sick}，院內比武等他好了再辦` : heroMapRaw(h) === 'vil' && h.act !== 'visit' && h.act !== 'gone' ? `${h.name}現在沒辦法參加，院內比武等他有空再辦` : `${h.name}不在村子，院內比武等他回來再辦`); } }
   if (clinicLv() >= 5 && S.clinicFree !== yr && (hasP(h, 'scar') || hasP(h, 'side')) && !careHas('crehab') && careFree(h)) { S.clinicFree = yr; careQ('crehab', { paid:0, free:1 }); ev('good', '診所', '診所說今年免費幫他做一次復健（事務所捐的）'); }
 }
 // 招待所 5 級：故事線最後一章，神秘客人上門（一條線一次）
