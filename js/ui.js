@@ -407,8 +407,8 @@ function gearSlots(h){   // v17.69 寶物頁：身上（武器、防具、寶物
 function hexRadar(h, ok, km){
   const ks = Object.keys(HEX), cx = 70, cy = 62, R0 = 46, pt = (i, v) => { const a = -Math.PI / 2 + i * Math.PI * 2 / ks.length; return [cx + Math.cos(a) * R0 * v, cy + Math.sin(a) * R0 * v]; };
   const poly = v => ks.map((k, i) => pt(i, v(k)).map(n => n.toFixed(1)).join(',')).join(' ');
-  const lab = ks.map((k, i) => { const [x, y] = pt(i, 1.24); return `<text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" text-anchor="middle" font-size="11" font-weight="700" fill="${ok(k) ? '#3b2616' : '#9a8a72'}">${ok(k) ? HEX_TXT[k].hi.slice(0, 2) : '？'}</text>`; }).join('');
-  return `<div class="pb ofc hxw"><svg width="150" height="128" viewBox="0 0 140 124" role="img" aria-label="${esc(h.name)}的個性圖"><polygon points="${poly(() => 1)}" fill="#fffaf0" stroke="#3f2631" stroke-width="2"/><polygon points="${poly(() => .5)}" fill="none" stroke="#c9b28a"/><polygon points="${poly(k => ok(k) ? Math.max(.08, h.hex[k] / 100) : .5)}" fill="rgba(247,201,74,.75)" stroke="#d6962a" stroke-width="2"/>${lab}</svg>
+  const lab = ks.map((k, i) => { const c = Math.cos(-Math.PI / 2 + i * Math.PI * 2 / ks.length), [x, y] = pt(i, Math.abs(c) < .1 ? 1.22 : 1.1); return `<text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" text-anchor="${Math.abs(c) < .1 ? 'middle' : c > 0 ? 'start' : 'end'}" font-size="11" font-weight="700" fill="${ok(k) ? '#3b2616' : '#9a8a72'}">${ok(k) ? HEX_TXT[k].hi : '？'}</text>`; }).join('');
+  return `<div class="pb ofc hxw"><svg width="164" height="129" viewBox="-14 -4 168 132" role="img" aria-label="${esc(h.name)}的個性圖"><polygon points="${poly(() => 1)}" fill="#fffaf0" stroke="#3f2631" stroke-width="2"/><polygon points="${poly(() => .5)}" fill="none" stroke="#c9b28a"/><polygon points="${poly(k => ok(k) ? Math.max(.08, h.hex[k] / 100) : .5)}" fill="rgba(247,201,74,.75)" stroke="#d6962a" stroke-width="2"/>${lab}</svg>
     <div class="hxi"><span class="num s">${IC('時間', 2)}<b class="f16">相處 ${km} 月</b></span><span class="f14 mu">越相處，看得越清楚</span></div></div>`;
 }
 function qCard(h, o, ag){

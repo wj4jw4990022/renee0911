@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>勇者經紀人 試玩版：測試跳關</title><link rel="icon" href="icons/favicon-64.png">
+<!-- 只有試玩版有這一頁（tools/duet/build.py 放進 duet/），正式版沒有。按鈕照 jump.json 排；跳過去走 duet0.js 的 ?start=，只動「duet_」開頭的存檔 -->
+<style>
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('fonts/GenSenRounded2TW-M-sub.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('fonts/GenSenRounded2TW-B-sub.woff2') format('woff2'); font-display:swap; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; background:#2a1c12; }
+body { margin:0 auto; max-width:480px; min-height:100vh; background:#fbf0d2; color:#3f2631; font:16px/1.5 'GenSen',-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; padding:env(safe-area-inset-top) 0 calc(150px + env(safe-area-inset-bottom)); }
+body.st { padding-bottom:24px; }
+button { font:inherit; color:inherit; cursor:pointer; }
+button:focus-visible, a:focus-visible { outline:3px solid #2f6fb5; outline-offset:2px; }
+header { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#3f2631; color:#fff3d6; }
+h1 { font-size:20px; line-height:1.3; margin:0; } header a { color:#3f2631; background:#f7c64a; border-radius:6px; text-decoration:none; font-weight:700; min-height:40px; padding:0 14px; display:flex; align-items:center; }
+main { padding:12px 14px 0; }
+.tb1 { display:flex; gap:8px; border-bottom:4px solid #3f2631; padding:0 4px; margin-top:14px; }
+.tb1 button { flex:1; height:46px; background:#e6cfa8; color:#6b4a3a; border:4px solid #3f2631; border-bottom:0; border-radius:8px 8px 0 0; font-size:18px; font-weight:700; } .tb1 button[aria-selected=true] { background:#f7c64a; color:#3f2631; }
+.use { margin:0; font-size:15px; } .use b { color:#2c6b36; } .use b.no { color:#a8352f; }
+h2 { font-size:16px; margin:16px 0 6px; }
+.g { display:grid; gap:8px 6px; grid-template-columns:repeat(4, minmax(0, 1fr)); } .g.c3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.g button { min-height:46px; padding:4px 2px; background:#fde8cf; border:3px solid #3f2631; border-radius:6px; box-shadow:0 3px 0 #a8949a; line-height:1.25; font-size:16px; } .g button small { display:block; font-size:12px; }
+.g button[aria-pressed=true] { background:#3e8948; color:#fff; font-weight:700; }
+.g button:disabled { background:#ebe0c6; color:#7a6a58; border-style:dashed; border-color:#a08c74; box-shadow:none; cursor:default; }
+.card { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; background:#f3e0b2; border-top:4px solid #3f2631; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); }
+.card p { margin:0; font-size:14px; } .card .who { font-size:17px; font-weight:700; } .warn { color:#a8352f; }
+.row { display:flex; gap:8px; margin-top:8px; }
+.go, .sub { min-height:48px; border:4px solid #3f2631; border-radius:8px; font-weight:700; } .go { flex:1; background:#f7c64a; font-size:18px; } .sub { background:#fff8e6; padding:0 12px; font-size:15px; }
+.list { list-style:none; margin:0; padding:0; } .list button { display:block; width:100%; text-align:left; min-height:46px; padding:8px 12px; margin-bottom:6px; background:#fde8cf; border:3px solid #3f2631; border-radius:6px; }
+details { border-bottom:2px solid #c9a466; } summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:17px; cursor:pointer; list-style:none; } summary::-webkit-details-marker { display:none; } summary::after { content:'▼'; font-size:12px; } details[open] summary::after { content:'▲'; } summary span { margin-left:auto; margin-right:8px; font-weight:400; font-size:14px; }
+.back { margin-top:12px; padding:10px 12px; background:#e3efd3; border:3px solid #3e8948; border-radius:6px; font-size:15px; } .back button { margin-top:6px; width:100%; }
+dialog { width:min(92vw, 420px); border:4px solid #3f2631; border-radius:10px; background:#fbf0d2; color:inherit; padding:16px; } dialog::backdrop { background:rgba(42,28,18,.7); } dialog p { margin:0 0 8px; } dialog .t { font-size:18px; font-weight:700; }
+</style></head><body>
+<header><h1>測試跳關</h1><a href="./">回遊戲</a></header>
+<main>
+<p class="use"><b>可以測：</b>畫面、劇情、按鈕。輸贏只看寫「可以量輸贏」的。<br><b class="no">不能測：</b>錢夠不夠用、新手期快不快，要從頭玩。</p>
+<div id="back"></div>
+<div class="tb1" role="tablist"><button role="tab" id="t0">選進度</button><button role="tab" id="t1">選劇情</button></div>
+<div id="v0"></div><div id="v1" hidden></div>
+</main>
+<div class="card" id="card"></div>
+<dialog id="dlg"></dialog>
+<script src="js/duet0.js"></script>
+<script>
+const $ = i => document.getElementById(i), P = 'duet_', KEEP = 'duetkeep', RUN = 'duetrun', L = localStorage;
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const Z = [['new', '新手期'], ['z0', '草原'], ['z1', '森林'], ['z2', '荒地'], ['z3', '礦坑'], ['z4', '海岸'], ['z5', '雪山'], ['z6', '魔王城']];
+const T = k => k === 'new' ? [['m1', '第 1 個月'], ['m2', '第 2 個月'], ['m3', '第 3 個月'], ['m4', '第 4 個月']] : [['open', '剛開'], ['mid', '中間'], ['gate', k === 'z6' ? '魔王前' : '守門前']];
+const C = [['war', '戰士'], ['arc', '弓手'], ['mag', '法師'], ['thi', '盜賊']], PAY = [[0, '沒花錢'], [1, '初階卷軸貼滿'], [2, '月花 1,000 元']];
+const when = (d, w) => `第 ${Math.floor(d / 12) + 1} 年 ${d % 12 + 1} 月第 ${w + 1} 週`, name = (l, k) => (l.find(x => x[0] === k) || [])[1];
+let J = null, sel = { z:'new', t:'m1', c:'', pay:0 };
+const cells = o => J.cells.filter(x => Object.keys(o).every(k => x[k] === o[k]));
+const cur = () => cells(sel)[0];
+// 換了上面一層，下面選過的沒有了就換成第一個有的
+function fix(){ const o = { z:sel.z }; for (const k of ['t', 'c', 'pay']) { if (!cells({ ...o, [k]:sel[k] }).length) { const all = cells(o); sel[k] = (k === 'c' ? C.map(x => all.find(y => y.c === x[0])).find(Boolean) || all[0] : all[0])[k]; } o[k] = sel[k]; } }
+const grid = (k, l, base, sub, n) => `<div class="g${n === 3 ? ' c3' : ''}">` + l.map(([v, t]) => { const a = cells({ ...base, [k]:v }); return `<button data-k="${k}" data-v="${v}" aria-pressed="${sel[k] === v}"${a.length ? '' : ' disabled'}>${esc(t)}${a.length ? sub ? sub(a) : '' : '<small>還沒有</small>'}</button>`; }).join('') + '</div>';
+const months = a => { const m = a.filter(x => x.day != null).map(x => x.day + 1), p = Math.min(...m), q = Math.max(...m); return m.length ? `<small>${p === q ? `第 ${p}` : `第 ${p}～${q}`} 個月</small>` : ''; };
+function draw(){ fix(); const nb = sel.z === 'new';
+  $('v0').innerHTML = `<h2>走到哪裡</h2>${grid('z', Z, {})}<h2>什麼時候</h2>${grid('t', T(sel.z), { z:sel.z }, nb ? null : months, nb ? 4 : 3)}`
+    + (sel.t === 'm1' ? '' : `<h2>職業</h2>${grid('c', C, { z:sel.z, t:sel.t })}<h2>花錢</h2>${grid('pay', PAY, { z:sel.z, t:sel.t, c:sel.c }, null, 3)}`);
+  const x = cur(), n = x.src === 'new';
+  $('card').innerHTML = `<p class="who">${n ? '全新開始，從選勇者玩起' : `${esc(x.name)}・${name(C, x.c)} Lv${x.lv}${x.gen > 1 ? `・第 ${x.gen} 位` : ''}`}</p>`
+    + (n ? '<p>職業在遊戲裡選，開放順序是最新的。</p>' : `<p>${when(x.day, x.wk)}・${x.gold.toLocaleString()} 金${x.pw ? `・戰力 ${esc(x.pw)}` : ''}</p><p>${x.src === 'real' ? '真的玩過的存檔，只拿掉舊卷軸。不要拿來量輸贏。' : `${x.t === 'gate' ? '可以量輸贏。' : ''}從真的存檔調過等級和裝備。`}</p>`)
+    + (x.note ? `<p class="warn">${esc(x.note)}。</p>` : '') + `<div class="row"><button class="sub" id="cp">複製網址</button><button class="go" id="go">跳過去</button></div>`;
+  $('go').onclick = () => ask(x.s, n ? '全新開始' : `${name(Z, x.z)}・${name(T(x.z), x.t)}・${name(C, x.c)}`); $('cp').onclick = () => copy(x.s); pad(); }
+const pad = () => { document.body.style.paddingBottom = $('v0').hidden ? '' : $('card').offsetHeight + 16 + 'px'; };   // 下面那張卡多高，頁底就留多高
+function drawStory(){ $('v1').innerHTML = '<p class="use" style="margin-top:10px">擺好的進度，等級和錢調過，只看劇情和畫面。</p>' + J.story.map(g => `<details><summary>${esc(g.n)}<span>${g.list.length} 段</span></summary>${g.note ? `<p class="use warn">${esc(g.note)}。</p>` : ''}<ul class="list">${g.list.map(s => `<li><button data-s="${s[0]}">${esc(s[1])}</button></li>`).join('')}</ul></details>`).join(''); }
+const url = s => new URL('./?start=' + s, location.href).href;
+async function copy(s){ let ok = 0; try { await navigator.clipboard.writeText(url(s)); ok = 1; } catch (e) {} if (ok) { $('cp').textContent = '複製好了'; setTimeout(() => { if ($('cp')) $('cp').textContent = '複製網址'; }, 1500); } else show(`<p class="t">網址</p><p style="word-break:break-all;user-select:all">${esc(url(s))}</p><div class="row"><button class="go" data-x>關掉</button></div>`); }
+function show(h){ const d = $('dlg'); d.innerHTML = h; d.querySelectorAll('[data-x]').forEach(b => b.onclick = () => d.close()); if (!d.open) d.showModal(); }
+// 現在的進度（只看試玩版自己的）；真的留一份、換進度都在 duet0.js 做，這裡只先說清楚
+const parse = t => { try { return JSON.parse(t); } catch (e) { return null; } }, who = o => o && o.hero ? `${o.hero.name}，${when(o.day, o.wk || 0)}` : '';
+const now = () => parse(L.getItem(P + 'guyongzhe_v1')), kept = () => (parse(L.getItem(KEEP)) || []).map(x => ({ ...x, w:who(parse(x.d[P + 'guyongzhe_v1'])) })).filter(x => x.w);
+const lost = () => { const o = now(), w = who(o); if (!w) return ''; return `<p>試玩版現在的進度會換掉：<b>${esc(w)}</b>。${L.getItem(RUN) === 'test' ? '這份是跳過去的測試進度，不會留。' : o.day || o.wk ? '會先留一份，之後可以在這一頁換回來。' : '才剛開始，不會留。'}</p>`; };
+function ask(s, t){ show(`<p class="t">跳到「${esc(t)}」？</p>${lost()}<p>正式版的進度不會動。</p><div class="row"><button class="sub" data-x>先不要</button><button class="go" id="ok">跳過去</button></div>`); $('ok').onclick = () => { location.href = './?start=' + s; }; }
+function drawBack(){ const k = kept(), run = L.getItem(RUN); $('back').innerHTML = k.filter(x => x.id !== run).map(x => `<div class="back">留著的進度：<b>${esc(x.w)}</b><button class="sub" data-id="${esc(x.id)}">換回這份進度</button></div>`).join(''); }
+$('back').onclick = e => { const b = e.target.closest('[data-id]'), x = b && kept().find(x => x.id === b.dataset.id); if (!x) return;
+  show(`<p class="t">換回「${esc(x.w)}」？</p>${lost()}<p class="warn" id="er" role="alert"></p><div class="row"><button class="sub" data-x>先不要</button><button class="go" id="ok">換回來</button></div>`); let force = 0;
+  $('ok').onclick = () => { if (!force && !duetKeep()) { force = 1; $('er').textContent = '瀏覽器放不下，現在的進度留不住。再按一次就直接換。'; return; }
+    const s = JSON.parse(x.d[P + 'guyongzhe_v1']); s.lastSave = s.maxSeen = Date.now(); x.d[P + 'guyongzhe_v1'] = JSON.stringify(s);   // 時間對到現在，不補算離開的這段
+    const bk = {}; for (let i = 0; i < L.length; i++) if (L.key(i).startsWith(P)) bk[L.key(i)] = L.getItem(L.key(i));
+    const put = d => { Object.keys(bk).concat(Object.keys(x.d)).forEach(k => L.removeItem(k)); Object.keys(d).forEach(k => L.setItem(k, d[k])); };
+    try { L.setItem('duetsess', String(Date.now() + Math.random())); put(x.d); L.setItem(RUN, x.id); location.href = './'; } catch (e2) { put(bk); $('er').textContent = '瀏覽器放不下，沒有換，現在的進度還在。'; } }; };   // 留的那份不刪：下次再跳關會換成最新的
+const tab = i => { $('t0').setAttribute('aria-selected', !i); $('t1').setAttribute('aria-selected', !!i); $('v0').hidden = $('card').hidden = !!i; $('v1').hidden = !i; document.body.classList.toggle('st', !!i); pad(); };
+$('t0').onclick = () => tab(0); $('t1').onclick = () => tab(1);
+$('v0').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; sel[b.dataset.k] = b.dataset.k === 'pay' ? +b.dataset.v : b.dataset.v; draw(); const f = document.querySelector(`[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`); if (f) f.focus({ preventScroll:true }); };
+$('v1').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) ask(b.dataset.s, b.textContent); };
+addEventListener('pageshow', () => { $('dlg').close(); drawBack(); });
+fetch('jump.json?t=' + Date.now()).then(r => r.json()).then(j => { J = j; draw(); drawStory(); tab(0); }).catch(() => { $('v0').innerHTML = '<p>清單讀不到，請重新整理。</p>'; });
+</script></body></html>

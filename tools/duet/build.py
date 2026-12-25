@@ -12,12 +12,13 @@ def wr(p, s):
 def sub1(s, a, b, what):
     if s.count(a) != 1: sys.exit(f'{what}：找到 {s.count(a)} 次，應該剛好 1 次')
     return s.replace(a, b)
+JUMP = '<a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>'   # 只有試玩版的設定頁有
 for d in ('css', 'fonts', 'icons', 'sfx'): shutil.copytree(os.path.join(root, d), os.path.join(out, d), ignore=shutil.ignore_patterns('.DS_Store'))
 idx = rd('index.html'); v = re.search(r'<title>勇者經紀人 v([\d.]+)</title>', idx).group(1); stamp = v + '-duet' + time.strftime('%m%d%H%M', time.gmtime(time.time() + 8 * 3600)); n = 0
 for f in re.findall(r'src="(js/[^"?]+)', idx):
     s = rd(f); n += len(re.findall(r'\blocalStorage\b', s)); s = re.sub(r'\b(?:window\.)?localStorage\b', 'DUETLS', s)
     if re.search(r'\b(?:sessionStorage|indexedDB)\b|\bcaches\.', s): sys.exit(f + '：用了別種儲存，試玩版還沒處理')
-    if f == 'js/ui.js': s = sub1(s, f'勇者經紀人 v{v}</div>', f'勇者經紀人 試玩版 {ver}</div>', '設定頁版本字')
+    if f == 'js/ui.js': s = sub1(s, f'勇者經紀人 v{v}</div>', f'勇者經紀人 試玩版 {ver}</div>' + JUMP, '設定頁版本字')
     if f == 'js/stay.js': s = sub1(s, 'cpyHr = t => cpyD(t).getHours()', 'cpyHr = t => duetHr(t)', '看鐘點')
     wr(f, s)
 shutil.copy(os.path.join(root, 'tools/duet/duet0.js'), os.path.join(out, 'js/duet0.js'))
@@ -31,6 +32,7 @@ wr('sw.js', sw + "\n// 試玩版：只在自己那份快取裡找，不碰正式
 wr('manifest.webmanifest', rd('manifest.webmanifest').replace('"勇者經紀人"', '"勇者經紀人 試玩版"'))
 wr('README.md', '這個資料夾是給 Duet 試玩的版本，由 duet-trial 分支的 tools/duet/build.py 自動做出來，不要直接改這裡，也不要拿這裡的程式當正式版看。\n')
 shutil.copy(os.path.join(root, 'tools/duet/guide.html'), os.path.join(out, 'guide.html'))   # 給 Duet 看的試玩說明：…/renee0911/duet/guide.html
+for f in ('jump.html', 'jump.json'): shutil.copy(os.path.join(root, 'tools/duet', f), os.path.join(out, f))   # 測試跳關頁：…/renee0911/duet/jump.html（清單由 jump_make.py 做）
 os.makedirs(os.path.join(out, 'mail'), exist_ok=True); shutil.copy(os.path.join(root, 'mail/sample.json'), os.path.join(out, 'mail/letters.json'))   # 信箱：試玩版放兩封範例信（正式版的 mail/letters.json 不動）
 for p in (sorted(glob.glob(os.path.join(starts, '*.json'))) if starts else []):   # 起始進度：遊戲存檔本身，或試跑工具存的整包瀏覽器資料（取裡面的存檔）
     o = json.load(open(p, encoding='utf-8')); o = o.get('guyongzhe_v1', o); o = json.loads(o) if isinstance(o, str) else o
