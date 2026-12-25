@@ -126,7 +126,7 @@ function raceRun(mode){
 function awardShow(aw){ f5AwardShow(aw); }
 // ================= 結局：阿雷的一生（K4-6f 甲）→ 接班・選下一代（K4-6e 甲） =================
 const LIFE_IC = t => /簽約|簽下/.test(t) ? '互動' : /冠軍|武鬥/.test(t) ? '金牌' : /結婚|交往/.test(t) ? '戀人' : /大賞|最佳/.test(t) ? '代表作' : /退休|開店/.test(t) ? '休息' : /打倒|擊敗|精英|魔王/.test(t) ? '危險' : /傷|醜聞/.test(t) ? '生病' : '生平';
-const lastWord = h => h.act === 'dead' ? (h.trust >= 70 ? '「……老闆，謝謝你。」' : '「……」') : h.trust >= 80 ? '「老闆，跟你一起的日子，很好。」' : h.trust >= 50 ? '「這些年，謝謝你照顧。」' : '「……就這樣吧。」';
+const lastWord = h => h.svSay ? `「${h.svSay}」` : h.act === 'dead' ? (h.trust >= 70 ? '「……老闆，謝謝你。」' : '「……」') : h.trust >= 80 ? '「老闆，跟你一起的日子，很好。」' : h.trust >= 50 ? '「這些年，謝謝你照顧。」' : '「……就這樣吧。」';
 let CAND_SEL = null;
 function endView(h, tag, rg, happy, cands){
   const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)), hw = happy >= 70 ? ['g', '他這一生過得很幸福'] : happy >= 40 ? ['y', '有一些遺憾，但大致上是好的'] : ['r', '他過得很辛苦'];
@@ -168,6 +168,7 @@ function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk(
     const k = W.includes('owe') ? 'owe' : W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我${youth(h) ? '吃飯' : '喝酒'}。」`);   /* v21.50 少年 */ if ((S.office.intel || 0) >= 3) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
+  if (P.st === 1 && !(typeof DR !== 'undefined' && DR) && !$('mission').classList.contains('on') && !(S.bigQ || []).some(x => x.no === 14)) { P.st = 0; P.at = dk() + 1; return; }   // 他來談的那張卡按 ✕ 或關掉遊戲，沒回他：下週再問（原本永遠停在這裡）
   if (P.st === 0 && dk() >= P.at && !defWeek() /* §D6-5：怪物潮那週先守村，下週再談 */ && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
   if (P.st === 2 && dk() >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }

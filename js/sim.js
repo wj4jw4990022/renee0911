@@ -3009,6 +3009,7 @@ function regrets(h){
 const happyOf = rg => 100 - rg.reduce((a, r) => a + r.lv, 0) * 10;
 
 // ================= 結局與下一代 =================　§J1 §J2 §J3
+const SV_END = '收下遣散費，離開了村子', svIs = h => !!h && h.act === 'left' && h.endWhy === SV_END;   // §J2-6 付遣散費換一位（sever.js）
 function openEnd(){
   const h = H();
   if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
@@ -3018,8 +3019,8 @@ function openEnd(){
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
   if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
-  const cands = S.cands || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
-  S.cands = cands;
+  const c0 = S.cands, cands = c0 || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
+  S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
 }
 // v17.81 結局新版（design-wip design/ui/草圖_結局.png）：①他的一生 ②選下一位勇者
@@ -3078,7 +3079,8 @@ function makeCands(){
   // v21.49（開發者 12/12）：接班名單改成七種來歷——自己人（徒弟、他的孩子、前代的孩子）有就一定出現；外來的看口碑來 1～3 位；粉絲、公會新人不再當候選人。
   // 外來的一人一個長處一個代價：長處多強看訓練室、代價多輕看招待所、選人時看不看得到代價看情報站。數字都是暫定。
   if (h.child && h.child.born == null) h.child.born = S.day;   // 舊存檔的孩子沒有記生日，當成剛出生
-  if (kidAt(h)) { const o = kidCand(h); if (o) out.push(o); }   // v21.57：出去闖蕩的，信來往得好才回來
+  if (svIs(h)) {}   /* §J2-6 付遣散費請走的：他的孩子這次不來，留在村子裡 */
+  else if (kidAt(h)) { const o = kidCand(h); if (o) out.push(o); }   // v21.57：出去闖蕩的，信來往得好才回來
   else if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的孩子`, trust:75, kid:1,
     pro:'一開始就很信任你，接下爸媽的武器和馬' });
   S.wards = (S.wards || []).filter((w, i, A) => { const ok = kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i; if (!ok && w.pupil) S.npcs.filter(x => x.gone === 'ward' && x.name === w.name).forEach(x => { x.gone = 'away'; }); return ok; });   // 過了青年就過自己的日子去了，不再來
@@ -3103,7 +3105,7 @@ function makeCands(){
 function nextGen(i){
   if (H() && ((H().bag || []).length || matAny(H()))) try { bagHome(true); } catch (e) { console.error(e); }   // 前一位身上背著的寶箱、素材先收進倉庫，不會跟著不見
   const n = S.cands[i], old = H(), local = !n.kidOut && !!(n.master || n.kid || n.ward || n.fanId || n.exRival != null); /* 本來就住村子裡的（出外闖蕩過才回來的孩子 kidOut 照樣從村口走進來） */ n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
-  if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name, pa:famKid(old) });   // v21.49：還太小的孩子留在村子裡長大
+  if (old.child && (kidAge(old.child) < DEBUT_AGE || svIs(old) && old.child.out == null /* §J2-6：大一點還在家的也留著，之後會來 */)) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name, pa:famKid(old) });   // v21.49：還太小的孩子留在村子裡長大
   famSign(n, old);   // §B7 簽約就開一份家人紀錄（跟教學沒有關係）
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
   if (n.ward) S.npcs.filter(x => x.gone === 'ward' && x.name === n.ward).forEach(x => { x.gone = 'hero'; });   // 前代的徒弟長大接班
@@ -3112,7 +3114,7 @@ function nextGen(i){
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.gateLose = null; S.crisDue = S.debtDays = 0;   /* §I4-4：缺錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
-  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.poach = null; S.prom = []; S.bigQ = []; /* §J2-6（檢查員）：別家正在找前一位談、你答應前一位的事、他還沒來談的大事，都不留給新來的 */ S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
@@ -3135,6 +3137,7 @@ function nextGen(i){
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次
   const say1 = t => { if (!offline && typeof flFirst === 'function') { t = flVoice(t); addMsg('hero', t); } else say(t); return t; };
   if (S.rep < 35) say1(pickS(['聽說你很會壓榨人……希望只是謠言', '我先說好，我不接送死的工作']));
+  else if (svIs(old) && !old.svBad) say1('聽說上一位，你好好送他走了');   // §J2-6
   let hi; if (n.kidOut) hi = '老闆，我小時候常在你桌子底下睡覺。現在換我站在前面了。'; else if (n.master) hi = '師父常常提起你。從今天起，請多指教。'; else hi = pickS(['你就是我的經紀人？請多指教！', '聽說你很會帶人，別讓我失望喔']);
   delete n.kid; delete n.kidOut; hi = say1(hi); if (typeof flFirst === 'function') flFirst(local, hi);
   if (old.act === 'retired') ev('good', '教練', `${old.name}留在村裡當教練，前 5 年經驗 +20%，也可以找${pron(old)}一起出任務`);

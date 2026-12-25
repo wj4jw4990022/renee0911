@@ -181,7 +181,7 @@ sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_s
   else if (tag === '鐵匠鋪') { if (/^你捐了/.test(String(text || ''))) SFX('anvil', { gap:1500 }); }   // 鐵匠-8 捐錢給鐵匠鋪：新鐵砧鏘一聲
   else if (SFX_TAG[tag] && !(typeof F4_HUSH !== 'undefined' && F4_HUSH) /* 魔王復活、攻進村子：演的時候響過了 */) SFX(SFX_TAG[tag], { gap:1500 }); });
 // 人生大事：照村子裡真的演那一段的開頭響（lifev.js；告白、求婚答應了、教堂婚禮、墓園道別、事務所前退休道別）
-sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:'', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire', rvup:'boss_start', rvin:'boss_start' }[it.k]; if (n) SFX(n, { d:it.k === 'rvup' ? 2000 : 300 });
+sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:'', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire', sever:'farewell', rvup:'boss_start', rvin:'boss_start' }[it.k]; if (n) SFX(n, { d:it.k === 'rvup' ? 2000 : 300 });
   if (it.k === 'confess' && it.yes) { const L = LFE, t = setInterval(() => { if (LFE !== L) clearInterval(t); else if (L.c >= 8600) { clearInterval(t); SFX('confess'); } }, 100); } });   // v23.14：對方答應的那一刻才響，不會一開頭就聽出結果
 sfxWrap('nextGen', () => SFX('newgen'));   // 事件-15 換下一代：鑿石頭兩下，再一聲新開始
 sfxWrap('raceRun', () => SFX('race'));   // 活動-1 賽馬

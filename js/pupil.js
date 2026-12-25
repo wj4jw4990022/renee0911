@@ -54,7 +54,7 @@ Object.assign(QH, {
     S.pupilNext = dk() + 8; },   // 沒回答：過兩個月左右再問
 });
 // 接班時：選上的變成新勇者；沒選上的離開村莊；師父鬧翻、被挖走時跟著走（其他離開的方式徒弟留下、當候選人）
-const pupilFollow = h => h.act === 'left' && /挖角|鬧翻/.test(h.endWhy || '');
+const pupilFollow = h => h.act === 'left' && /挖角|鬧翻|遣散費/.test(h.endWhy || '');
 function pupilCand(h){ const P = S.pupil; if (!P || pupilFollow(h) || pupilAge() < DEBUT_AGE) return null; const lv = pupilLv();
   return { name:P.name, sex:P.sex, kidAge:pupilAge(), trait:pick([h.trait, h.trait2]), cls:h.cls, perks:pupilPerks(h), lv0:lv, trust:70, tag:`${h.name}的徒弟`, master:h.name,
     pro:`師父的真傳：同職業，${lv} 級起跳${pupilPerkTxt(h)}`, con:'只能是同職業' }; }
