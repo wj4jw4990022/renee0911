@@ -4,6 +4,7 @@
 //   幕＝{ s:場景, c:{ 給場景的 }, who:誰說（沒寫＝旁白）, t:字, min:最少演多久 }；場景在 crookroom.js；字裡的「|」＝拆成幾句，點一下說下一句
 //   ask.two＝[第幾個選項, 再按一次時的字]：這個要按兩次才算；幕的 r0＝從第幾毫秒的樣子開始（停在動完的地方用）
 //   ask.sure＝字：每個選項都要按兩次才算，按了別的就重新問；選項可以多寫 [圖示, 字, 下面的小字, 不能選的原因]
+//   pick 回傳的陣列上掛 ask、pick＝演完這幾幕再問一題
 //   must＝沒有「晚點再談」（月底一定會發生的事）
 //   語氣（§K總-10-11，tone.js）：有 who 的自己判斷；要指定就加 tn:'sad'（整句慢）、tn:{ k:'sad', at:'回不來' }（從這幾個字開始慢）、tn:'norm'（照平常）。旁白要慢也用 tn
 //   沉默：ckHush('名字')＝單獨一幕只有「……」，沿用上一幕的圖、時間接著走，點完停一下自己接下一句；放在最後一幕就等玩家點
@@ -35,7 +36,7 @@ function ask(){ const A = P.D.ask; P.b = { s:A.sc || (P.b || {}).s, c:A.c || {},
   if (P.b.c.m === 'in') P.b.c = Object.assign({}, P.b.c, { m:'on' }); write(P.b, 1); el('thOpts').className = 'thOpts thHold';
   el('thOpts').innerHTML = A.o.map(([ic, t, sm, no], i) => `<button class="thO${no ? ' qpoor' : ''}" data-o="${i}"><i style="background-image:url(${hidIcon(ic)})"></i><div><span>${esc(NM(t))}</span>${no ? `<small class="cr">${esc(no)}</small>` : sm ? `<small>${esc(sm)}</small>` : ''}</div></button>`).join('');
   el('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = e => { e.stopPropagation(); if (P && P.ty) { typed(); return; } if (!P || P.st !== 'ask' || performance.now() < P.ok) return; const i = +b.dataset.o; if (A.o[i][3]) { SFX('ui_no'); return; } const tw = A.sure || (A.two && A.two[0] === i ? A.two[1] : ''); if (tw && P.sure !== i + 1) { P.sure = i + 1; P.ok = performance.now() + 700; SFX('ui_ask'); el('thOpts').querySelectorAll('[data-o] span').forEach((s, j) => s.textContent = j === i ? tw : NM(A.o[j][1])); return; } choose(i); }); }
-function choose(i){ P.ch = i; SFX('ui_pick'); let L = []; try { L = P.D.pick(i) || []; } catch (e) { console.error(e); } save(); P.L = cut(L); P.i = -1; next(); }
+function choose(i){ P.ch = i; SFX('ui_pick'); let L = []; try { L = P.D.pick(i) || []; } catch (e) { console.error(e); } save(); if (L.ask) { P.D = Object.assign({}, P.D, { ask:L.ask, pick:L.pick }); P.ch = null; } /* 選完還有下一題：陣列上掛 ask、pick（人生故事，lifeway.js） */ P.L = cut(L); P.i = -1; next(); }
 // 逐字出現；字照寬度自己換行
 function write(b, a){ const s = el('thSub'); if (!b.t) { s.innerHTML = ''; P.ty = null; P.ok = 0; return; } s.innerHTML = nameOf(b) + `<div class="thL">${esc(NM(b.t))}</div>` + (a || b.hush && hushGo() ? '' : '<div class="thTap">點一下繼續 ▾</div>'); const L = s.querySelector('.thL'), pl = tonePlan(L.textContent, b.who ? b.who === H().name ? H() : { n:b.who } : null, { nar:!b.who || !!a, tn:a ? '' : b.tn, hush:b.hush, cap:b.who || b.tn ? 8000 : 3000 });
   P.ty = { P:pl, T:toneDom(L, pl), t:0 }; el('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
