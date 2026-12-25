@@ -10,7 +10,7 @@ const { me, np, nar } = CKB.T, L = CKB.L, BOY = '搬貨工', MOM = '搬貨工的
 // ================= 數值：都是先放的建議值，等方絢決定 =================
 const N = FGB.N = { gap:4 /* 第 5 次做完過幾週 */, pay:600 /* 偷偷送多少 */, back:12 /* 送錢：幾週後他回來 */, wait:4 /* 不說：媽媽等幾週 */,
   say:{ trust:8, stress:-6 }, sayEnd:{ trust:4, mood:10 }, give:{ trust:-2, stress:8 }, giveEnd:{ mood:-6, stress:4 }, hush:{ trust:-8, mood:-12, stress:10 }, hushEnd:{ trust:-4, mood:-15, stress:8 } };
-const DEATH = 1;   // 1＝不說的結尾：他病死在外面（不演過程）；0＝只是沒有再回來。等方絢選
+const DEATH = 1;   // 1＝不說的結尾：他死在外面（不演過程，方絢 12/25 選的）；0＝只是沒有再回來
 const fx = o => Object.entries(o).forEach(([k, v]) => adj(k, v));
 const gone = h => !h || ['dead', 'retired', 'left', 'dying'].includes(h.act);
 const winter = () => S.weather === 'snow' ? 1 : 0;
