@@ -36,7 +36,7 @@ const PG = {
   fg3:h => ({ must:1, n:DEATH ? '一頂帽子' : '空了的椅子', at:'傍晚・村口', seq:(DEATH ? [nar('fh', { er:0, sn:winter() }, '衛兵走進村子，手上拿著一頂帽子。', { min:2600 }), np('fh', { er:0, sn:winter() }, '衛兵', 'n衛兵_帽子', { r0:2600 }), nar('fh', { er:1, sn:winter() }, '她接過帽子，抱在胸前。', { min:1700 }), np('fh', { er:1, sn:winter() }, MOM, 'n媽媽_帽子', { r0:1700 }), me('fh', { er:1, sn:winter() }, '頂帽子', { r0:1700 }), nar('fi', { cap:1 }, '從那之後，她沒有再來村口。椅子還在。', { min:2200 })] : [nar('fi', {}, '搬貨工沒有回來。村口的椅子，今天是空的。', { min:2200 }), me('fi', {}, '頂椅子空', { r0:2200 })]).concat([nar('fj', {}, '她家的門鎖起來了。從窗戶看進去，桌上還擺著兩副碗筷。', { min:1800 }), me('fj', {}, '頂兩副碗'), nar('fk', {}, '那間屋子，晚上再也沒有亮過。', { min:2400 }), me('fk', {}, '頂不亮', { r0:2400 })]), end:() => { over(h); fx(N.hushEnd); if (!S.fgHouse) S.fgHouse = dk(); logLife(DEATH ? '搬貨工死在外面。只有帽子被送回來' : '搬貨工沒有回來，他家的燈再也沒有亮過'); ev('bad', DEATH ? '一頂帽子' : '空了的椅子', '搬貨工的家鎖起來了，晚上再也不亮'); } }),
 };
 FGB.PG = PG;
-function over(h){ h.fg.end = 1; if (h.dkb) h.dkb.help = { w:dk() + 2, e:dk() + 10 }; }
+function over(h){ h.fg.end = 1; h.fg.e = dk(); if (h.dkb) h.dkb.help = { w:dk() + 2, e:dk() + 10 }; }
 // 出來那天，最後多一段：搬貨工拿麵包來（darkbag.js jo 接在後面）
 FGB.bread = h => [nar('ff', { m:'in' }, '回到事務所門口，搬貨工來了，手上拿著麵包。', { min:2000 }), np('ff', { gv:1 }, BOY, 'n搬貨工_麵包', { min:1300 }), me('ff', { gv:1 }, '頂麵包', { r0:1300 }), Object.assign(nar('ff', { gv:1 }, '那條麵包，他們三個人分著吃完了。', { r0:1300 }))];
 Object.keys(PG).forEach(k => { CKB.PG[k] = PG[k]; });
