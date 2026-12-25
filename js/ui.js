@@ -1084,7 +1084,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         : `<span class="pb ns hxc lk"${TIPA('鎖', `${T0.lo}／${T0.hi}`, `再相處 ${HEX_REVEAL[k] - km} 個月才看得出來`)}>${IC('鎖', 1)}${IC('時間', 1)}<b class="f14">${HEX_REVEAL[k] - km}月</b></span>`; }).join('')}</div></div>`;
     html += `<div class="pb ofc"><div class="ofr">${IC('心情', 2)}<b class="f16">最在乎的事</b></div>${h.des.map((k, i) => `<div class="ofr dsr"><b class="f22 mu">${i + 1}</b>${desKn(h, i) ? `<b class="f16"${TIPA('心情', DESIRES[k].n, famTxt(DESIRES[k].d + '。會怎樣：' + DES_FX[k], famOf(h)))}>${DESIRES[k].n}</b><span class="f14 mu">${famTxt(DESIRES[k].d, famOf(h))}</span>` : `${IC('鎖', 1)}<b class="f14">？</b><span class="f14 mu">${i === 0 ? '許心願時會知道' : '一起出去時他自己說了才知道'}</span>`}</div>`).join('')}</div>`;
   }
-  if (SS('news')) { const nw = (S.news || []).slice().reverse();
+  if (sheetT !== 'mail' /* 信箱的「公告」頁也叫 news */ && SS('news')) { const nw = (S.news || []).slice().reverse();
     const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';   // v17.83
     html += `<div class="sec2 f16 mu">村子近況</div>` + (nw.length ? `<div class="pb nwl">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">最近很平靜</div>'); }
   if (SS('ledger')) {   // v17.67：人情帳新版，一組一張卡
