@@ -187,6 +187,9 @@ const SC = {
   h2(g, q, bx, w, h, F, t, c){ front(g, q, w, h, F, t, 9, { x:42 }); put(g, W('log') || W('rock'), 48, 108); man(g, hero(), 40, 102, { t, sit:1, noSh:1, expr:c.pain ? 'sad' : 'happy' }); man(g, you(), 60, 102, { t, left:1, sit:1, noSh:1, ph:300 }); q(43, 99, 5, 4, OL); q(44, 100, 3, 2, '#fff6e4'); emo(g, c.pain ? '好痛' : '開心', 36, 99, t); warm(g, 48, 90, 60, .22, '#fff0b0'); },
 };
 // ---------- 畫一格 ----------
-window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return; const w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = 74; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'), q = Q(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.translate(0, D); SC[id](g, q, BX(q), w, h, F, o.t || 0, Object.assign({ rt:0 }, o)); g.setTransform(1, 0, 0, 1, 0, 0); };
+window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return; const w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = 74; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'), q = Q(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.translate(0, D - Math.round(o.up || 0)); SC[id](g, q, BX(q), w, h, F, o.t || 0, Object.assign({ rt:0 }, o)); g.setTransform(1, 0, 0, 1, 0, 0); };
+// 字框的上緣在第幾格（line）：畫面最下面的人要整個露出來，往上移幾格。特寫的東西比較高，少移一點；最多移 44 格，頭不會碰到上面的標題
+const LOW = { b1k:98, b10p:104, b3k:114, b6:112, b5:112, b5w:110 };
+window.CKUP = (id, line) => Math.max(0, Math.min(44, D + (LOW[id] || 125) - line));
 window.CKSC = SC; window.CKART = { art, put, block, cone, pin, pinS, badge, face, hs, OL, lug, pillow, sofa, quilt, roll, dummy, stream };
 })();
