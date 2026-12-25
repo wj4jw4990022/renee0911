@@ -15,7 +15,7 @@ const B = h => h.dkb || (h.dkb = { n:0 });
 DKB.TAG = TAG;
 DKB.n = h => (h && h.dkb && h.dkb.n) || 0;
 const stopK = h => { const k = h.ck; return !!k && !k.end && k.s >= 5 && k.s <= 7 || CKB.ban(h); };   // 走到停權：不遞錢、不送案子
-DKB.ok = h => !gone(h) && !offline && (h.age || 0) >= 21 && !youth(h) && !h.jl && !h.tag && DKB.n(h) < 6 && !stopK(h) && !(h.dkb && h.dkb.job);
+DKB.ok = h => !gone(h) && !offline && (h.age || 0) >= 21 && !youth(h) && !h.jl && !h.tag && DKB.n(h) < 6 && (DKB.n(h) !== 5 || typeof FGB === 'undefined' || FGB.done(h)) /* §惡-9：第 5、6 次中間先演「頂罪的人」 */ && !stopK(h) && !(h.dkb && h.dkb.job);
 DKB.gap = h => !(h.dkb && h.dkb.last != null) || dk() - h.dkb.last >= GAP;   // 每次至少隔 3 個月
 const WARN = [, '', '', '', '這批貨是假的。再這樣下去，大家會叫他一輩子。', '衛兵在查了，下一次可能會被抓。', '這次一定會被抓，而且大家會叫他一輩子。'];
 
@@ -31,7 +31,7 @@ function done(h, t){ const b = B(h), j = b.job || {}; b.n = t; b.last = dk(); b.
 const PG = {
   // 有人遞來一袋錢（或一張紙條）
   dko:h => { const b = B(h), t = b.n + 1, ug = !DKR.poor(), ow = Math.round(S.pay && S.pay.g === S.gen && S.pay.owe || 0) > 0, amt = ug ? 500 + t * 150 : DKR.owe(), get = ug ? `做完給 ${fmt(amt)} 金。` : `這袋錢剛好補上${ow ? '欠他' : '事務所欠'}的 ${fmt(amt)} 金。`;
-    return { n:'暗處的人', at:'晚上・酒館後面', seq:(t === 5 ? [nar('gq', {}, '衛兵在廣場上一個一個問人。', { min:1500 }), np('gq', {}, '衛兵', 'n衛兵_查', { r0:1700 })] : []).concat([nar('hd', { st:0, np:ug ? 1 : 0 }, ug ? '酒館後面的暗處，有人遞來一張紙條。' : '酒館後面的暗處，有人遞來一袋錢。', { min:2300 }), np('hd', { st:1, np:ug ? 1 : 0 }, WHO, t === 4 ? 'n收錢人_第四次前' : t === 6 ? 'n收錢人_第六次前' : ug ? 'n收錢人_紙條' : 'n收錢人_遞錢')]),
+    return { n:'暗處的人', at:'晚上・酒館後面', seq:(t === 5 ? [nar('gq', {}, '衛兵在廣場上一個一個問人。', { min:1500 }), np('gq', {}, '衛兵', 'n衛兵_查', { r0:1700 })] : []).concat([nar('hd', { st:0, np:ug ? 1 : 0 }, ug ? '酒館後面的暗處，有人遞來一張紙條。' : '酒館後面的暗處，有人遞來一袋錢。', { min:2300 }), np('hd', { st:1, np:ug ? 1 : 0 }, WHO, t === 4 ? 'n收錢人_第四次前' : t === 6 ? h.fg ? 'n收錢人_頂罪後' : 'n收錢人_第六次前' : ug ? 'n收錢人_紙條' : 'n收錢人_遞錢')]),
       ask:{ sc:'hd', c:{ st:1, np:ug ? 1 : 0 }, t:`${get}之後要幫他們做一件事。他會不高興，村裡會有人傳。${WARN[t] || ''}`, o:[opt('hand', ug ? '接下' : '收下'), opt('back', ug ? '不接' : '不收')], two:t === 6 ? [0, '再按一次才算。真的要？'] : null },
       pick:i => { S.dkAsk = null; b.ugO = 0; if (i) { b.no = (b.no || 0) + 1; if (ug) ugSkipped({ n:'紙條上的事' }); adj('trust', 3); return [me('hd', { st:3, np:ug ? 1 : 0 }, '乙不收', { min:900 })]; }
         mk(h, t, ug ? 'ug' : 'bag', ug ? amt : 0); ugOff(); if (!ug) takeBag(h); adj('trust', -3); adj('stress', 4); return ug ? [nar('hd', { st:2, np:1 }, '你把紙條收了起來。', { min:1600 }), me('hd', { st:2, np:1 }, '乙接下', { r0:3000 })] : [nar('hd', { st:2 }, '你收下了。那隻手縮回暗處。', { min:1900 }), nar('he', {}, ow ? '薪水發完了，桌上只剩一個空袋子。' : '帳補上了，桌上只剩一個空袋子。', { min:900 }), me('he', {}, '乙收下')]; },
@@ -44,7 +44,7 @@ const PG = {
       end:() => ev(b.fin ? 'good' : 'warn', '還在動的箱子', b.fin ? `${h.name}沒有把蛋送出去。對方不太高興` : `${h.name}把蛋送了出去，回來以後一直看著門口`) });
     if (t === 4) return Object.assign(X, { n:'路邊的鍋子', at:'白天', seq:[np('hd', { st:1, bx1:1, dy:1 }, WHO, 'n收錢人_送鍋子'), nar('d4s', {}, '他在隔壁村的路邊賣鍋子。鍋子很亮，可是是假的。', { min:5600 }), me('d4s', {}, '乙冷淡', { r0:6000 })], end:() => { done(h, 4); b.pot = dk() + 1; ev('warn', '路邊的鍋子', `${h.name}把那批假的鍋子賣掉了，有一個是阿婆買的`); } });
     if (t === 5) return Object.assign(X, { seq:box.concat([nar('hc', { hi:1 }, '遠遠看得到衛兵的燈籠。他繞了好大一圈。', { min:3400 }), nar('hc', { hi:1, back:1 }, '天快亮的時候，他才走回來。', { min:2600 }), me('hc', { back:1 }, '乙冷淡', { r0:6200 })]), end:() => { done(h, 5); ev('warn', '衛兵在查', `${h.name}繞路才避開衛兵。衛兵還在查`); } });
-    return Object.assign(X, { n:'有人敲門', at:'半夜・事務所', seq:box.concat([nar('hc', { hi:1 }, '他抱著箱子走出去。衛兵的燈籠一直跟著他。', { min:3200 }), nar('d6', { p:0 }, '他剛回來，外面就有人敲門。', { min:4000, sfx:'ui_ask' }), np('d6', { p:0 }, '衛兵', 'n衛兵_敲門', { r0:4200 }), me('d6', { p:1 }, '乙6來找我', { min:2600 })]), ask:{ sc:'d6', c:{ p:1 }, t:'他回頭看你。', o:[opt('go', '陪他走到村口'), opt('hand', '請衛兵讓他穿件外套'), opt('back', '站著不說話')] },
+    return Object.assign(X, { n:'有人敲門', at:'半夜・事務所', seq:box.concat([nar('hc', { hi:1 }, '他抱著箱子走出去。衛兵的燈籠一直跟著他。', { min:3200 }), nar('d6', { p:0 }, '他剛回來，外面就有人敲門。', { min:4000, sfx:'ui_ask' }), np('d6', { p:0 }, '衛兵', 'n衛兵_敲門', { r0:4200 }), me('d6', { p:1 }, '乙6來找我', { min:2600 })], h.fg ? [me('d6', { p:1 }, '頂上次也是我', { r0:3000 })] : []), ask:{ sc:'d6', c:{ p:1 }, t:'他回頭看你。', o:[opt('go', '陪他走到村口'), opt('hand', '請衛兵讓他穿件外套'), opt('back', '站著不說話')] },
       pick:i => { done(h, 6); jail(h); b.ch6 = i; adj('trust', i === 2 ? -2 : 3); return (i === 1 ? [np('d6', { p:2, ch:1 }, '衛兵', 'n衛兵_外套', { min:1500 }), me('d6', { p:2, ch:1 }, '乙6外套', { r0:1600, min:1500 })] : [me('d6', { p:2, ch:i }, i ? '乙6不說話' : '乙6陪到村口', { min:3000 })]).concat([nar('d6', { p:2, ch:i }, '他被關 1 個月。每週可以去看他一次。', { r0:5600 })]); },
       end:() => ev('bad', '被帶走了', `衛兵把${h.name}帶走了，要關 1 個月。每週可以去看他一次`) }); },
   // 第 4 次做完，下一週早上
@@ -62,8 +62,9 @@ const PG = {
   jv:h => { const J = h.jl, k = Math.min(3, J.v + 1), late = J.miss > 0; return { must:0, n:'隔著欄杆', at:'村外的牢房', seq:[nar('jl', { m:'in', dy:1 }, '衛兵開了外面的門，讓你進去。', { min:1600 }), me('jl', { dy:1 }, late ? '乙牢沒來' : '乙牢' + k)], ask:{ sc:'jl', c:{ dy:1 }, t:'欄杆外面有一張小凳子。', o:[opt('say', '跟他說村子裡的事'), opt('bag', '把便當遞進去'), opt('back', '陪他坐一下')] },
       pick:i => { J.v++; J.vw = dk(); J.miss = 0; adj('trust', 3); adj('stress', -6); adj('mood', 5); return [nar('jl', { dy:1, ch:i }, ['你跟他說，最近村子裡發生了什麼事。', '你把便當從欄杆中間遞進去。', '你坐在外面，什麼都沒說。'][i], { min:1700 }), me('jl', { dy:1, ch:i }, ['乙牢村子', '乙牢便當', '乙牢坐'][i], { r0:1700 })]; }, end:() => ev('', '去看他', `你去看了${h.name}。${left(h)}`) }; },
   // 出來那天
-  jo:h => { const J = h.jl, no = omaNo(h); return { must:1, n:'出來那天', at:'牢房門口', seq:[nar('o1', { m:'in' }, '你在門口等他。門開了。', { min:3300 }), np('o1', {}, '衛兵', 'n衛兵_放人'), me('o1', {}, J.v ? '乙出來' : '乙出來沒去過'), nar('o2', { m:'in', no }, '走回村子的時候，大家先停了一下。', { min:2200 }), np('o2', { no }, '村民', 'n村民_叫他', { r0:2200 }), me('o2', { no }, '乙稱號', { r0:2200 }), nar('o3', { n1:h.title || jobName(h) }, `他的名字旁邊，多了一塊深色的牌子：「${TAG}」。這塊擦不掉。`, { min:1700 })], end:() => free(h) }; },
+  jo:h => { const J = h.jl, no = omaNo(h); return { must:1, n:'出來那天', at:'牢房門口', seq:[nar('o1', { m:'in' }, '你在門口等他。門開了。', { min:3300 }), np('o1', {}, '衛兵', 'n衛兵_放人'), me('o1', {}, J.v ? '乙出來' : '乙出來沒去過'), nar('o2', { m:'in', no }, '走回村子的時候，大家先停了一下。', { min:2200 }), np('o2', { no }, '村民', 'n村民_叫他', { r0:2200 }), me('o2', { no }, '乙稱號', { r0:2200 }), nar('o3', { n1:h.title || jobName(h), self:selfOf(h) }, `他的名字旁邊，多了一塊深色的牌子：「${TAG}」。這塊擦不掉。${selfOf(h) ? '旁邊寫著：「他自己說出來的」。' : ''}`, { min:1700 })].concat(selfOf(h) ? FGB.bread(h) : []), end:() => free(h) }; },
 };
+const selfOf = h => h.fg && h.fg.ch === 0 ? 1 : 0;   // §惡-9 自己去說的
 const omaNo = h => (h.dkb && h.dkb.oma === 'no') || S.dkChair ? 1 : 0;
 const prkCap = g => Math.min(g, 300 + 100 * rankOf(), Math.max(0, Math.floor(S.gold * .1)));   // 惡作劇花錢的上限：不超過手上的一成
 DKB.cap = prkCap;
@@ -88,7 +89,8 @@ DKB.away = h => !!(h && h.jl);
 function jail(h){ h.jl = { d0:dk(), v:0, vw:-1, miss:0, out:0, lv:h.lv }; h.dkb.job = null; h.dkb.help = null; h.dkb.ugO = 0; S.dkAsk = null; S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.ugPr = null; S.agTasks = (S.agTasks || []).filter(t => !t.ug);
   const jobN = () => S.queue.filter(x => x.kind === 'offer' || x.kind === 'ag').length, Q = jobN(); S.queue = S.queue.filter(x => x.story); if (h.offMis && !h.offMis.o.story) h.offMis = null; if (h.mission) misPark(h); if (h.offMis && !h.offMis.o.story) h.offMis = null; S.qKey = S.queue.map(x => x.id).join(','); if (Q > jobN()) ev('', '委託退回', `公會先退掉 ${Q - jobN()} 件答應的委託，不算違約`);
   if (h.campOut && typeof campEnd === 'function') campEnd(h); h.target = null; h.fighting = false; h.leg = null; h.wish = null; h.goneDays = 5; h.letter = h.search = 0; setAct('gone'); h.alpha = 0; h.x = h.tx = GX; h.y = h.ty = GY; if (V) V.inside = null;
-  if (h.dkb.oma === 'no') omaOut(h); }
+  if (h.dkb.oma === 'no' && !selfOf(h)) omaOut(h); }   // §惡-9 自己去說的：阿婆不搬走
+DKB.jail = jail; DKB.busy = busy; DKB.stopK = stopK;
 // 說過「不知道」又走到這裡：阿婆搬走，椅子留在門口（下一代也還在）
 function omaOut(h){ const n = CKB.oma(); if (n && (n.id === h.partner || typeof famParent === 'function' && famParent(h, n.id))) return;   // 剛好是他的家人就不搬
   S.dkChair = n ? n.id : 1; if (n) { n.alive = false; n.gone = 'moved'; } h.dkb.chair = dk() + 7; }
@@ -102,7 +104,7 @@ const hold = p => { const h = S && H(); if (!h || !h.jl || gone(h)) return; h.be
 { const f0 = injure; injure = function(){ if (H() && H().jl) return; return f0.apply(this, arguments); }; }
 { const f0 = plagueHit; plagueHit = function(h){ if (h && h.jl) return; return f0.apply(this, arguments); }; }
 function free(h){ if (S.defNext != null && !S.defPrep && S.defNext - S.day < 2) S.defNext = S.day + 2;   // 關著時錯過了怪物潮的預告：往後延，出來後先預告再來
-  const v = h.jl.v; h.jl = null; h.goneDays = 0; h.gNote = null; h.alpha = 1; h.x = h.tx = GX; h.y = h.ty = GY; h.awayLast = S.day; setAct('idle'); trReset(VD.office); h.tag = { d:S.day, help:0 }; if (h.dkb.oma !== 'no') omaAff(4); h.dkb.cold = v >= 2 ? 0 : dk() + (v ? 2 : 4); h.dkb.help = { w:dk() + 2, e:dk() + 30 }; h.dkb.eye = 0; adj('trust', v ? 2 + v * 2 : -6); logLife('關了一個月，出來了'); ev('warn', '出來那天', `你接${h.name}回到村子。村民開始叫他「${TAG}」`); refreshOffers(); }
+  const v = h.jl.v; h.jl = null; h.goneDays = 0; h.gNote = null; h.alpha = 1; h.x = h.tx = GX; h.y = h.ty = GY; h.awayLast = S.day; setAct('idle'); trReset(VD.office); h.tag = { d:S.day, help:0 }; if (selfOf(h)) { h.tag.self = 1; h.fg.end = 1; } if (h.dkb.oma !== 'no') omaAff(4); h.dkb.cold = v >= 2 ? 0 : dk() + (v ? 2 : 4); h.dkb.help = { w:dk() + 2, e:dk() + 30 }; h.dkb.eye = 0; adj('trust', v ? 2 + v * 2 : -6); logLife('關了一個月，出來了'); ev('warn', '出來那天', `你接${h.name}回到村子。村民開始叫他「${TAG}」`); refreshOffers(); }
 const left = h => { return `再 ${Math.max(1, Math.min(4, h.goneDays))} 週就出來了`; };
 DKB.left = left;
 DKB.canSee = h => !!h && !!h.jl && !h.jl.out && dk() > h.jl.d0 && h.jl.vw !== dk() && h.jl.v < 4;
@@ -156,7 +158,7 @@ const NOH = ['搬新家，要找人搬箱子', '找人照顧小雞', '倉庫要�
 DKB.noHim = h => { if (!h || !h.tag || h.tag.ok || h.jl) return ''; const L = [0, 1].slice(0, 1 + S.day % 2).map(i => { const v = S.npcs.filter(n => n.alive && !n.gone && !n.far && n.role === 'villager'), n = v.length ? v[(S.day * 7 + i * 3) % v.length] : null; return [NOH[(S.day * 5 + i * 2) % NOH.length], n ? n.name : '村民']; });
   return L.map(([t, w]) => `<div class="pb ns qk qs4 dkNo"><div class="q4h"><span class="qsi">${IC('任務', 2)}</span><div><b>${esc(t)}</b><small>${esc(w)}貼的</small></div><b class="q4ok">想找別人</b></div></div>`).join(''); };
 // ================= 稱號 =================
-DKB.tag = (t, cls = '') => t ? `<span class="dkRow"><span class="pb ns dkTag ${cls}">${TAG}</span>${t.ok ? '<small class="dkOk">後來他改了</small>' : ''}</span>` : '';
-DKB.endW = t => t.ok ? '大家後來記得的，是他幫過誰' : '到最後，還是有人那樣叫他';
+DKB.tag = (t, cls = '') => t ? `<span class="dkRow"><span class="pb ns dkTag ${cls}">${TAG}</span>${t.ok || t.self ? `<small class="dkOk">${t.ok ? '後來他改了' : '他自己說出來的'}</small>` : ''}</span>` : '';
+DKB.endW = t => t.ok ? '大家後來記得的，是他幫過誰' : t.self ? '他做錯過，也自己說了出來' : '到最後，還是有人那樣叫他';
 { const f0 = favorDone; favorDone = function(o, ok){ const h = H(); if (ok && h && h.tag) h.tag.help = (h.tag.help || 0) + 1; return f0.apply(this, arguments); }; }
 })();
