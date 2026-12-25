@@ -179,7 +179,7 @@ const careLeg = t => () => t;
 Object.assign(LFED, {
   // ① 陪他看醫生：事務所門口 → 診所門口醫生看 → 道謝
   cdoc:{ x:() => VD.office, dur:() => 15000, leg:L => L.it.me ? '你陪他去診所' : '去診所看醫生', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = L.it.me ? lfeMe() : null; L.endX = VD.clinic - 6; L.endT = VT.clinic || 0; },
-    draw(L, el, now, h){ if (el < 5600) { if (L.me) careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? SIX('老闆，陪我去診所好嗎？', '我不怕醫生喔。……陪我去啦。', '老闆！！陪我去看醫生！！', '……老闆。扶我去診所。', '診、診所……你可以陪我嗎……', '老闆，陪我去找醫生玩！') : SIX('……沒事。站得住。', '不、不痛啦……嘶！', '痛痛痛！！……沒事！！', '……好痛。好麻煩。', '好、好痛……', '嘿嘿……好痛喔。'), L.it.ask ? '走，我陪你去' : '走，我帶你去看醫生', { expr:'sad', emo:'好痛' }); else { const w = lfeW(el, 0, 5600, L.X0 + 10, L.X0 + 70); lfeSp(h, w.x, L.Y0, now, { moving:true, expr:'sad' }); emoAt('好痛', w.x, L.Y0 - 24, now); }
+    draw(L, el, now, h){ if (el < 5600) { if (L.me) careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? SIX('老闆，陪我去診所好嗎？', '我不怕醫生喔。……陪我去啦。', '老闆！！陪我去看醫生！！', '……老闆。扶我去診所。', '陪、陪我去診所……', '老闆，陪我去找醫生玩！') : SIX('……沒事。站得住。', '不、不痛啦……嘶！', '痛痛痛！！……沒事！！', '……好痛。好麻煩。', '好、好痛……', '嘿嘿……好痛喔。'), L.it.ask ? '走，我陪你去' : '走，我帶你去看醫生', { expr:'sad', emo:'好痛' }); else { const w = lfeW(el, 0, 5600, L.X0 + 10, L.X0 + 70); lfeSp(h, w.x, L.Y0, now, { moving:true, expr:'sad' }); emoAt('好痛', w.x, L.Y0 - 24, now); }
         careDim(L, el, 4800, 5600, 6400); return; }
       careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.clinic) careAt(L, 'clinic', VT.clinic || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4);
       rPerson('doctor', X + 14, Y, true); lfeSp(h, w.x, Y, now, { moving:w.mv, expr:el >= 11800 ? 'happy' : 'sad' }); if (me) lfeSp(me, w.x - 16, Y, now, { moving:w.mv });
@@ -216,7 +216,7 @@ Object.assign(LFED, {
       lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:give ? 'happy' : 'blush' });
       if (me) { const m = lfeW(el, 2000, 3400, X, X - 2); ctx.save(); ctx.globalAlpha = lfeFade(el, 1800, 2400); lfeSp(me, m.x, Y, now, { moving:m.mv }); ctx.restore(); }
       if (!give) { if (el >= 2600) carePurse(X + 4, Y - 12); } else if (el < 6000) carePurse(X + 7, Y - 12);
-      if (L.it.ask && lfeIn(el, 2000, 4400)) { lfeSay(X + 12, Y - 44, SIX('老闆……這個月，不夠用了。', '我不是缺錢！……只是剛好沒有。', '老闆！！我的錢包在哭！！', '……錢包，空了。', '那、那個……可以給我一點嗎……', '老闆你看，我的錢包會吹風！'), h); emoAt('害羞', X + 12, Y - 24, now); }
+      if (L.it.ask && lfeIn(el, 2000, 4400)) { lfeSay(X + 12, Y - 44, SIX('老闆……這個月，不夠用了。', '我不是缺錢！……只是剛好沒有。', '老闆！！我的錢包在哭！！', '……錢包，空了。', '錢、錢包空了……', '老闆你看，我的錢包會吹風！'), h); emoAt('害羞', X + 12, Y - 24, now); }
       else if (!L.it.ask && lfeIn(el, 2600, 4400)) lfeSay(X - 2, Y - 44, '拿著。這個月辛苦了。');
       if (el >= 4400) { emoAt('開心', X + 12, Y - 24, now); if (el < 9000) lfeSay(X + 12, Y - 44, SIX('……謝謝。每一枚我都會記得。', '……我、我會好好花的。謝啦。', '謝謝老闆！！今天吃肉！！', '……謝謝。我少出門，就省了。', '謝、謝謝……你都沒有問為什麼……', '謝謝老闆！錢包說它飽了！'), h); if (el >= 5000 && el < 6400) fxText('+100 金', X + 12, Y - 30 - (el - 5000) / 200, '#ffd860', fz(8)); } } },
   // ⑦ 拐杖／義足：你在事務所門口拿給他

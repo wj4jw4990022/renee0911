@@ -66,8 +66,8 @@ function elvPack(old, e){ e.ev0 = S.day; e.call = typeof callYou === 'function' 
 { const n0 = nextGen; nextGen = function(i){ const old = H(), c = S.cands && S.cands[i], kid = !!(c && c.kid), r = n0.apply(this, arguments);
   try { const e = old && old.act === 'retired' && npc('elder' + old.gen); if (e) { elvPack(old, e); if (kid) e.kidG = S.gen; elvShot(old, 0, null, `${old.name}退休那天`, elvGen(e), old.name); if (typeof save === 'function') save(); } } catch (er) { console.error(er); } return r; }; }
 { const w0 = LFED.wed.start; LFED.wed.start = function(L, h){ if (h && lfeMe()) h.wedMe = 1; return w0 && w0.apply(this, arguments); }; }   // 婚禮你在場才會說「你比我還緊張」
-{ const R = LFED.retire, d0 = R.dur, w0 = R.draw; R.dur = L => d0(L) + (lfeMe() ? 3400 : 0);   // 退休道別最後：在門口拍第一張
-  R.draw = function(L, el, now, h){ w0.call(this, L, el, now, h); const a = d0(L); if (el < a || !lfeMe()) return; if (el < a + 1700) lfeSay(L.X - 6, L.Y - 44, SIX('走之前，拍一張吧。……我會站好。', '拍一張。……不准把我拍得很老。', '老闆！！拍一張！！我要笑最大的！！', '……拍一張吧。這次，我睜著眼睛。', '可、可以拍一張嗎……我怕我會忘記……', '拍一張！我數三，一起笑！'), h); elvFlash(el - a - 1900); }; }
+{ const R = LFED.retire, d0 = R.dur, w0 = R.draw; R.dur = L => d0(L) + (lfeMe() ? 4300 : 0);   // 退休道別最後：在門口拍第一張
+  R.draw = function(L, el, now, h){ w0.call(this, L, el, now, h); const a = d0(L); if (el < a || !lfeMe()) return; if (el < a + 2700) lfeSay(L.X - 6, L.Y - 44, SIX('走之前，拍一張吧。……我會站好。', '拍一張。……不准把我拍得很老。', '老闆！！拍一張！！我要笑最大的！！', '……拍一張吧。這次，我睜著眼睛。', '可、可以拍一張嗎……我怕我會忘記……', '拍一張！我數三，一起笑！'), h); elvFlash(el - a - 2800); }; }
 const elvFlash = t => { if (t < 0 || t > 700) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - t / 700; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); };
 
 // ---------- 合照：另外畫一張事務所門口（不是截當時的畫面，位置每年一樣；他人在外面也拍得出來） ----------
