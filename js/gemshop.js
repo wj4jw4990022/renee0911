@@ -66,7 +66,7 @@ function gsIntroGo(cb){ const G = gsG(); if (!G || GS_IN) return false; if (G.i)
   if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return true; }
   GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', ['高階、特階卷軸要用鑽石買。', `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); return true; }
 // 給別的檔用：GEM.add(n)＝加 n 顆、存檔、左上角那格亮出來、鑽石飛進去；GEM.intro(cb)＝還沒介紹過就跳介紹卡；GEM.fly(n)＝只飛
-GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); gemFly(n); return true; };
+GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); if (sheetT) renderSheet(); gemFly(n); return true; };
 GEM.intro = cb => gsIntroGo(cb); GEM.fly = n => gemFly(n);
 
 // ================= 商店「鑽石」頁 =================
@@ -122,7 +122,7 @@ setInterval(() => { try { gsTick(); } catch (e) { console.error(e); } }, 500);
 // 右上那一排：用著的券，寫剩幾分鐘（§K2-9-1）
 function bstChip(){ const c = $('qkcol'); if (!c) return; ['bx', 'bd'].forEach(k => { let b = $('bst_' + k); const on = bstOf(k) > 0; if (!on) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'bst_' + k; b.className = 'qkb qkbs pop'; b.innerHTML = `<img src="${GSART[k]}" alt=""><small></small>`; b.onclick = e => { e.stopPropagation(); if (!document.querySelector('#mission.on')) openSheet('gear', 'tkt'); }; c.appendChild(b); setTimeout(() => b.classList.remove('pop'), 600); }
-  const m = bstMin(k), t = `${m} 分`; if (b.lastElementChild.textContent !== t) { b.lastElementChild.textContent = t; b.setAttribute('aria-label', `${GS_NUM.bst[k].n}，還剩 ${m} 分鐘`); const l = document.querySelector(`[data-bstl="${k}"]`); if (l) l.textContent = `用著，還有 ${m} 分鐘`; } b.classList.toggle('low', m <= 5); }); }
+  const m = bstMin(k), t = `${m}分`; if (b.lastElementChild.textContent !== t) { b.lastElementChild.textContent = t; b.setAttribute('aria-label', `${GS_NUM.bst[k].n}，還剩 ${m} 分鐘`); const l = document.querySelector(`[data-bstl="${k}"]`); if (l) l.textContent = `用著，還有 ${m} 分鐘`; } b.classList.toggle('low', m <= 5); }); }
 
 // ---------- 商店「買東西 › 加成券」 ----------
 const BST_D = { bx:'經驗多五成，用 1 小時', bd:'打怪多掉五成，用 1 小時' };
@@ -138,7 +138,7 @@ const spN = () => (S && S.dun && S.dun.sp) || 0, tktOn = () => !!S && (!!S.gt ||
 function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="pb ns shc2 s5r ${cl}">${matImgTag(k, 32)}<span class="s5n"><small>${n}</small><i>${d}</i></span>${bt}</div>`, B = (id, t, off) => `<button class="pb gsgo" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`;
   if (spN() > 0) R.push(row('tk', `特殊票券 ×${spN()}`, '入場券用完，還能多打', typeof dunQk === 'function' && dunQk() ? B('d', '去副本 ›') : ''));
   ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) R.push(row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, '', 'gson')); else if (n) R.push(row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w))); });
-  return R.length ? `<div class="dsl">${R.join('')}</div>${S.gt ? '<div class="smno">時間照現實算，暫停或關掉遊戲就停住。</div>' : ''}` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
+  return R.length ? `<div class="dsl">${R.join('')}</div>` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
 
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------
 let GS_TK = { id:null, L:[] };   // 正在看的那件勾了哪幾種
