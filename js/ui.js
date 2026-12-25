@@ -329,7 +329,7 @@ function renderReplies(){
 }
 $('tOpen').onclick = () => openTalkMenu();
 if ($('bSet')) $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
-$('tcard').onclick = () => { if (byeDoor() && byeFree(1)) return byeTalk(); if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
+$('tcard').onclick = () => { if (byeDoor() && byeFree(1)) return S.meSh ? meShut(0) /* §K2-7-1：小窗收著先打開，看得到是誰 */ : byeTalk(); if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
 $('cline').onclick = () => { $('chX').onclick(); const f = $('feed'); f.scrollTop = (['ev', 'mail'].includes(S.feedF)) ? 0 : f.scrollHeight; };   // v19.79：對話拉起來先看最下面（最新）   // v19.36：新的在上面，拉起來先看最上面
 if ($('bVil')) $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
 if ($('bMini')) $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
@@ -778,9 +778,9 @@ const MB = {
   fin:{ g:3, n:'錢', ic:'金幣疊', tabs:[['office', 'money', '收支']] },
   fame:{ g:3, n:'名聲', ic:'名聲', tabs:[['office', 'fame', '名聲'], ['office', 'comp', '對手']] },   // v21.09：對手動向＋同業排名合成「對手」
   me:{ g:3, n:'經紀人', ic:'名牌', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
-  ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
+  ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['gear', 'tkt', '票券', () => !tktOn()] /* §K4-券 */, ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
   craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工', () => typeof featOn === 'function' && !featOn('smx') /* v22.70：加工等鐵匠進階的翻頁卡開了才有 */]] },
-  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'day', '商隊', () => !(typeof dshOn === 'function' && dshOn())] /* §K4-店 */, ['gear', 'sell', '賣東西'], ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))]] },
+  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'day', '商隊', () => !(typeof dshOn === 'function' && dshOn())] /* §K4-店 */, ['gear', 'sell', '賣東西'], ['gear', 'gem', '鑽石', () => !GEM.open()] /* §K4-鑽 */, ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))]] },
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
@@ -1170,6 +1170,8 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (SS('pot')) html += potView(h);   // v19.7（K4-4b）；v21.81 一種藥水一行
     if (SS('chest')) html += chestView(h);   // v19.7（K4-4c）
     if (SS('day') && typeof dayView === 'function') html += dayView(h);   // §K4-店：商隊（dayshop.js）
+    if (SS('gem')) html += gemView();   // §K4-鑽（gemshop.js）
+    if (SS('tkt')) html += tktView();   // §K4-券
     if (SS('shop')) html += storeView(h);   // v19.7（K4-4f）
     if (SS('mat')) html += matView(h);   // v18.47
     if (SS('smith')) html += smithView(h);   // v19.6（K4-4d）

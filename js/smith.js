@@ -9,7 +9,7 @@ const shelf = () => (S.shelf = S.shelf || {});
 const nowH = () => dk() * 24 + hourOf() - 6;   // v22.33（檢查員）：原本用月份加鐘點，傍晚以後送去的要等到換月才好、進度條每週倒退；改成照週算的絕對小時
 function procSend(k, n){ const src = procSrc(k), need = n * 3, fee = procFee(k) * n; S.mat = S.mat || {};
   if ((S.mat[src] || 0) < need || S.gold < fee || n < 1) return false;
-  S.mat[src] -= need; if (!(S.mat[src] > 0)) delete S.mat[src]; S.gold -= fee; finAdd('smith', -fee, `加工${matName(k)}`);
+  matTake(src, need); /* 先用不能賣的（§K4-券） */ S.gold -= fee; finAdd('smith', -fee, `加工${matName(k)}`);
   (S.procQ = S.procQ || []).push({ k, n, at:nowH() + 12 }); toast(`送去做 ${n} 份${matName(k)}，做好會跟你說`); return true; }
 function procTick(){ if (!S.procQ || !S.procQ.length) return; const t = nowH();
   S.procQ = S.procQ.filter(q => { if (t < q.at) return true; shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } if (!offline) renderFeed(true); return false;   /* v21.95（開發者 12/15「不用寫半天好，但要在訊息框跳出什麼做好了」）：下面訊息列、對話、事件都看得到；不在遊戲裡的時候做好的也寫 */ }); }

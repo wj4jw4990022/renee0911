@@ -102,11 +102,11 @@ const dsDue = () => { const D = dsh(); return DS_STEP.find(x => !D.st[x[0]] && (
 function dsOpen(k){ const D = dsh(); D.st[k] = S.day; D.rd = shNow(); if (k === 'mat' && !noTut()) D.tip = 1; if (DS_ST.includes(k) && GEM.on()) { const r = shRec(); (r.g = r.g || {}).s = k; D.li = k; } { const r = shPeek(); if (r) delete r.sn; } save(); }   // 多了一樣，商店再掛一次「新」；介紹哪一顆，當天那格就擺哪一顆
 let DS_ON = 0;
 function dsTick(){ if (!S || offline || OFFP) return; cvOld(); if (V.look && V.look.car && !DS && performance.now() - V.look.car > CAR_MS) carBack(); if (DS_ON || performance.now() < 6000 || S.needPick || S.scrNew) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act) || !featOn('shop')) return; const D = dsh(); if (D.rd === shNow()) return; const x = dsDue(); if (!x) return; const [k, ic, t, pg] = x, more = k === 'up' ? '升星用的素材' : t;
-  if (noTut()) { if (DS) return; dsOpen(k); ev('good', '商隊', k === 'mat' ? '商隊停在草原入口，每天換一批新貨' : `商隊開始賣${more}`); return; }   // 關掉教學：不跳卡，一樣一天多一格
+  if (noTut()) { if (DS) return; dsOpen(k); ev('good', k === 'bst' ? '商店' : '商隊', k === 'mat' ? '商隊停在草原入口，每天換一批新貨' : `${k === 'bst' ? '商店' : '商隊'}開始賣${more}`); return; }   // 關掉教學：不跳卡，一樣一天多一格
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || (S.tut && S.tut.fk) || hourOf() < 8 || !zgFree() || zgHold() || g5ArmWk() || dunWant() || S.featNew && (!S.featQ || featNext(S.day))) return;
   if (V.look || S.agOut || ROADV || CBS || document.hidden || k === 'mat' && (hourOf() >= 20 /* 太晚去看，老闆在打瞌睡 */ || S.day < 8 && S.featNew && fnwL().some(y => fnwK(y) === 'shop') /* 商店自己還沒介紹過：先等，第 9 個月起不等了 */)) return;   // 你在看別的地方、在跑業務、正在演別的：等一下
-  DS_ON = 1; popMark(); const go = k === 'mat' ? carLook : GEM.on() || k === 'up' ? () => { FNW_IN = 'shop'; openSheet('gear', 'day'); } : null;
-  flipCard(k === 'mat' ? carImg() : matImgTag(ic, 80), t, k === 'mat' && D.old ? ['商隊以後每天都在\n草原入口。', pg[1]] : pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); dsOpen(k); ev('good', '新功能', k === 'mat' ? '新功能：商隊' : `商隊開始賣${more}`); renderAll(); }, go); }
+  DS_ON = 1; popMark(); const go = k === 'mat' ? carLook : GEM.on() || k === 'up' ? () => { FNW_IN = 'shop'; openSheet('gear', k === 'bst' ? 'shop' : 'day'); } : null;
+  flipCard(k === 'mat' ? carImg() : matImgTag(ic, 80), t, k === 'mat' && D.old ? ['商隊以後每天都在\n草原入口。', pg[1]] : pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); dsOpen(k); ev('good', '新功能', k === 'mat' ? '新功能：商隊' : `${k === 'bst' ? '商店' : '商隊'}開始賣${more}`); renderAll(); }, go); }
 setInterval(() => { try { dsTick(); } catch (e) { DS_ON = 0; console.error(e); } }, 2000);
 
 // ================= 去看商隊：鏡頭移到草原入口，馬車開進來、搭好攤子，手指指著攤子等你點 =================

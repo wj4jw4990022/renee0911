@@ -75,8 +75,20 @@ function meetTopBub(){ const M = MEET; if (!M.q || M.bx == null) return; const d
 
 // ---------------- 經紀人列：字在上、圖在下 ----------------
 const QV = { q:null, t0:0 };
-function meSetup(){ if ($('meSc')) return; const c = document.createElement('canvas'); c.id = 'meSc'; c.width = 180; c.height = 62; $('tcard').appendChild(c);
-  const t = document.createElement('span'); t.id = 'meT2'; document.querySelector('#tcard .tci').appendChild(t); }
+// §K2-7-1 左上角「甲」（方絢 12/25）：日期天氣、時間靠右 → 金幣一格 → 小窗 → 在做什麼那一行（右邊小箭頭，點一下收掉小窗、再點打開）
+function meSetup(){ if ($('meSc')) return; const T = $('tcard'), w = document.createElement('div'); w.id = 'meWin'; const c = document.createElement('canvas'); c.id = 'meSc'; c.width = 180; c.height = 62; w.appendChild(c); T.appendChild(w);
+  const b = document.createElement('button'); b.id = 'meTg'; b.type = 'button'; b.innerHTML = `<i class="meq" hidden>${IC('問號', 1.25)}</i><span id="meT2"></span><b class="mea"></b>`; T.appendChild(b);
+  b.onclick = e => { if (!S) return; if (!S.meSh && byeDoor() && !e.target.closest('.mea')) return;   // 打開著、有人在門口等：點字照舊是請他進來（交給整張卡），點箭頭才收
+    e.stopPropagation(); meShut(!S.meSh); };
+  T.onkeydown = e => { if (e.target === T && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); T.click(); } };
+  meRow(); requestAnimationFrame(() => requestAnimationFrame(() => T.classList.add('mean'))); }   // 剛打開遊戲直接擺好，不演滑動
+// 收起來記在存檔（S.meSh）：下次打開照舊，新遊戲是打開的
+function meShut(on){ if (on) S.meSh = 1; else delete S.meSh; meRow(); if (typeof save === 'function') save(); }
+// 收著的時候有人來找你：那一行變黃、多一個問號，不會自己打開
+function meRow(){ const T = $('tcard'), b = $('meTg'); if (!T || !b || !S) return; const sh = !!S.meSh, w = sh && !offline && /(來找你|來敲門|在門口等你)$/.test($('meT2').textContent);   // 看那一行寫什麼，顏色和字一定對得上
+ 
+  T.classList.toggle('mesh', sh); if (b.classList.contains('w') !== w) { b.classList.toggle('w', w); b.querySelector('.meq').hidden = !w; }
+  const a = b.querySelector('.mea'), t = sh ? '▼' : '▲'; if (a.textContent !== t) { a.textContent = t; b.setAttribute('aria-expanded', sh ? 'false' : 'true'); b.setAttribute('aria-label', sh ? '打開經紀人小窗' : '收起經紀人小窗'); } }
 // v20.88（開發者 12/8 選乙）：晚上 10 點到早上 6 點，你在事務所後面的小房間睡；半夜有人來就敲門把你叫醒，答完躺回去睡
 //   開發者 12/8：這行字不寫「你：」
 const ME = { bed:null, t0:-1e9 }, ME_WALK = 2200, QI_KNOCK = 1300;
@@ -148,7 +160,7 @@ function zPlace(el, prop, target){ const tg = Math.round(target), key = tg + '|'
   el.style[prop] = '0px'; const e0 = edge(); el.style[prop] = '100px'; const e1 = edge(), k = (prop === 'bottom' ? e0 - e1 : e1 - e0) / 100 || 1;
   el.style[prop] = Math.round((prop === 'bottom' ? e0 - tg : tg - e0) / k) + 'px'; }
 function meetTop(now){
-  try { meCard(now); } catch (e) {}
+  try { meCard(now); meRow(); } catch (e) {}
   try { meetTopBub(); } catch (e) {}
   try { actPlace(); const ap = $('app').getBoundingClientRect(), z = UIZ || 1, r = $('actRow');
     if (!ACT_UP && r) { const ch = $('chat').getBoundingClientRect(); zPlace(r, 'bottom', ch.top - 8 * z); r.hidden = $('app').classList.contains('chatx'); }
@@ -165,4 +177,5 @@ function fullBox(){ let top = 8, bot = SH - 8;
 //   現在照固定的大小留位置：上面留經紀人列，下面留三行訊息加他的狀態列；問題框蓋在屋頂那邊，不推房子。選單開著（面板佔掉半個畫面）時照舊量
 let HOUSE_PB = 0; const HOUSE_LOW = 150;   // 訊息列（平常三行）＋狀態列＋間隔，畫面上的點數
 function houseBox(){ if (ACT_UP) return fullBox(); try { const r = cv.getBoundingClientRect(), u = 360 / r.width, z = UIZ || 1, t = $('tcard').getBoundingClientRect(), a = $('app').getBoundingClientRect(); if (!$('app').classList.contains('chatx')) HOUSE_PB = Math.max(0, parseFloat(getComputedStyle($('chat')).paddingBottom) - 4 || 0);   // 手機底部橫條的高度；紀錄打開時量不到，用平常那個
-    return { top:Math.max(8, t.height ? (t.bottom - r.top) * u + 6 : 136 * z), bot:Math.min(SH - 8, (a.bottom - r.top - (HOUSE_LOW + HOUSE_PB) * z) * u - 6) }; } catch (e) { return fullBox(); } }
+    const mw = $('meWin'), lo = mw ? Math.max(0, 68 * z - mw.getBoundingClientRect().height) : 0;   // §K2-7-1：小窗收起來時照打開的高度算，房子不跟著上下跳
+    return { top:Math.max(8, t.height ? (t.bottom + lo - r.top) * u + 6 : 152 * z), bot:Math.min(SH - 8, (a.bottom - r.top - (HOUSE_LOW + HOUSE_PB) * z) * u - 6) }; } catch (e) { return fullBox(); } }

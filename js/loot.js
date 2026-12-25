@@ -384,12 +384,13 @@ function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['
 function matKill(h, z, m, pos, bossK, rv){
   if (!h || z == null || z < 0 || !m) return; z = clamp(z, 0, 6);
   if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); if (rv && S.boss2Done) gainMat(h, 'b1', 1, pos, '復活的魔王');   /* §E3-9（方絢 12/22「可以」）：打倒過深淵魔王以後，每次打倒復活的魔王也掉 1 個深淵結晶 */ if (typeof bossDrop === 'function') bossDrop(h, 1, pos);   /* §E1-5c：卷軸和石頭改成很少才掉，一次最多一樣 */ return; }
-  if (m.el) { gainMat(h, 'e' + z, 1, pos, m.from || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); return; }   /* §E1-5c：精英怪不再掉中階卷軸 */
+  const gm = (k, n) => { if (typeof gemMat === 'function') gemMat(h, k, n, pos); };   // §K4-券：掉寶券多掉的（只能打造、不能賣）
+  if (m.el) { gainMat(h, 'e' + z, 1, pos, m.from || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); gm('e' + z, 1); gm(matKey(z, 3), 2); return; }   /* §E1-5c：精英怪不再掉中階卷軸 */
   const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
-  if (m.head) gainMat(h, k, 2, pos);
-  else if (chance(MAT_DROP[t])) gainMat(h, k, 1, pos);
-  if (chance(MAT_RARE)) gainMat(h, 'r' + k, 1, pos);   // v19.5：少見部位 5%
-  if (t === 3 && !m.head && chance(MAT_ELITE)) gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]);
+  if (m.head) { gainMat(h, k, 2, pos); gm(k, 2); }
+  else if (chance(MAT_DROP[t])) { gainMat(h, k, 1, pos); gm(k, 1); }
+  if (chance(MAT_RARE)) { gainMat(h, 'r' + k, 1, pos); gm('r' + k, 1); }   // v19.5：少見部位 5%
+  if (t === 3 && !m.head && chance(MAT_ELITE)) { gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]); gm('e' + z, 1); }
   if (m.head && chance(.1)) gainMat(h, 's0', 1, pos);
   if (chance(SCR_DROP0)) gainMat(h, 's0', 1, pos, MON2[z][i][0]);   // §E1-5c：一般怪只掉初階卷軸
   if (chance(POT_DROP) && (h.pots || 0) < POT_MAX) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
@@ -482,21 +483,21 @@ function matGo(k){ if (k === 'cube' || k === 'xlock') return ['去他的裝備',
   return ['拿去打造', sm('make')]; }
 { const g0 = matGo; matGo = function(k){ const r = g0(k); if (!r || typeof sheetOk !== 'function') return r; const need = r[0] === '去他的裝備' ? ['hero', 'gear'] : r[0] === '拿去做藥水' ? ['gear', 'pot'] : r[0] === '拿去加工' ? ['gear', 'proc'] : ['gear', 'smith']; return sheetOk(...need) ? r : null; }; }   // §K0 v22.84（Duet 五局第 4 局：「拿去打造」按了是還沒開放）：要去的地方還沒開，就不出這顆
 function matCard(k){ if (matNoSell(k)) return matCardNs(k); const n = (S.mat || {})[k] || 0, req = (S.mreq || []).find(q => q.until > S.day && q.k === k), sp = typeof sellP8 === 'function' ? sellP8 : x => Math.round(matPrice(x) * scaleK());
-  let q = req ? Math.max(0, n - (req.n || 0)) : n;   // v22.83（AI 試跑 v22.80 第 97 步）：委託要用的先留著，預設只賣多出來的   // v22.10（開發者 12/15「只出現要賣幾個，可以自己選擇」）：拿掉助理留下的三行設定（可以賣、能拿去交委託、至少留幾個），改成自己選賣幾個，預設全部
+  const ns = n - matFree(k), fr = n - ns; let q = req ? Math.max(0, fr - (req.n || 0)) : fr;   // v22.83（AI 試跑 v22.80 第 97 步）：委託要用的先留著，預設只賣多出來的   // v22.10（開發者 12/15「只出現要賣幾個，可以自己選擇」）：拿掉助理留下的三行設定（可以賣、能拿去交委託、至少留幾個），改成自己選賣幾個，預設全部
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', stone:'石頭', misc:'禮物', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>${typeof matDesc === 'function' && matDesc(k) ? `<div class="pb ofc gdsc">${esc(matDesc(k))}</div>` /* v22.81：素材介紹（js/gear_more.js） */ : ''}
-    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(sp(k)))}</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
+    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(sp(k)))}</b></div>${ns ? `<div><span>不能賣的</span><b>${ns} 個（掉寶券多掉的，只能打造）</b></div>` : ''}<div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
     <div class="pb ofc mtb msq"><div><span>賣幾個</span><span class="mkp"><button class="pb" id="mcK0" aria-label="少一個">－</button><b id="mcQ">${q}</b><button class="pb" id="mcK1" aria-label="多一個">＋</button><button class="pb mqa" id="mcAll">全部</button></span></div>
       <div><span>可以拿到</span><b id="mcG">${gIC(fmt(sp(k) * q))}</b></div></div>
     ${(() => { const g = matGo(k); return `<div class="mgo">${g ? `<button class="pb ns" id="mcGo">${g[0]} ›</button>` : ''}<button class="pb ns" id="mcSell">看賣東西 ›</button></div>`; })()}
     <div class="mcb"><button class="pb au" id="mcNow" ${q ? '' : 'disabled'}>賣 ${q} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
   $('popOk').style.display = 'none';
-  const upd = d => { q = Math.max(0, Math.min(n, d)); const e = $('mcQ'); e.textContent = q; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
-    $('mcG').innerHTML = gIC(fmt(sp(k) * q)); $('mcNow').textContent = `賣 ${q} 個`; $('mcNow').disabled = !q; $('mcK0').disabled = q <= 0; $('mcK1').disabled = q >= n; $('mcAll').disabled = q >= n; };
+  const upd = d => { q = Math.max(0, Math.min(fr, d)); const e = $('mcQ'); e.textContent = q; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+    $('mcG').innerHTML = gIC(fmt(sp(k) * q)); $('mcNow').textContent = `賣 ${q} 個`; $('mcNow').disabled = !q; $('mcK0').disabled = q <= 0; $('mcK1').disabled = q >= fr; $('mcAll').disabled = q >= fr; };
   upd(q);
-  $('mcK0').onclick = () => upd(q - 1); $('mcK1').onclick = () => upd(q + 1); $('mcAll').onclick = () => upd(n);
+  $('mcK0').onclick = () => upd(q - 1); $('mcK1').onclick = () => upd(q + 1); $('mcAll').onclick = () => upd(fr);
   $('mcNo').onclick = closeMission;
   { const g = matGo(k), go = $('mcGo'); if (go && g) go.onclick = () => { closeMission(); g[1](); }; $('mcSell').onclick = () => { closeMission(); openSheet('gear', 'sell'); }; }   // v22.11（快速跳轉 ②）
-  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.min(q, have); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = sp(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
+  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.min(q, matFree(k)); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = sp(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 // §E1-5a（方絢 12/24）：卷軸和石頭不能賣，小卡只留「能做什麼」和「拿去用」
 function matCardNs(k){ const n = (S.mat || {})[k] || 0, g = matGo(k);
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} ${isStone(k) ? '顆・石頭' : '張・卷軸'}</b><div class="f14 mu">${matSrc(k)}</div></div></div>${typeof matDesc === 'function' && matDesc(k) ? `<div class="pb ofc gdsc">${esc(matDesc(k))}</div>` : ''}
@@ -514,7 +515,7 @@ function matBuy(c){ S.mat = S.mat || {};
   else if (c.startsWith('q_')) matReqGive(+c.slice(2));   // v18.48 素材委託
   else if (c.startsWith('pa_')) potCraft(+c.slice(3), 1);   // v22.53：一次做到能做的最多瓶
   else if (c.startsWith('p_')) potCraft(+c.slice(2));   // v18.48 做藥水
-  else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0; if (!have || matNoSell(k)) return; const n = c[0] === '1' ? 1 : have, g = Math.round(matPrice(k) * n * scaleK());
+  else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0, fr = matFree(k); if (!fr || matNoSell(k)) return; const n = c[0] === '1' ? 1 : fr, g = Math.round(matPrice(k) * n * scaleK());
     S.mat[k] = have - n; if (!(S.mat[k] > 0)) delete S.mat[k]; S.gold += g; finAdd('mat', g); }
   renderAll(); if (typeof save === 'function') save(); }
 
@@ -527,14 +528,14 @@ function matReqRefresh(){ S.mreq = (S.mreq || []).filter(q => q.until > S.day); 
     if (S.mreq.some(q => q.k === k)) continue;
     S.mreq.push({ id:S.day * 100 + n + Math.floor(Math.random() * 50), k, n:c, who:pick(MREQ_WHO), reward:Math.max(10, Math.round(matPrice(k) * c * 2.5 / 5) * 5), until:S.day + 3 }); } }
 function matReqView(h){ const L = (S.mreq || []).filter(q => q.until > S.day); if (!L.length) return '';
-  if (arguments[1]) return `<div class="pb ofc mrq2">${L.map(q => { const hv = (S.mat || {})[q.k] || 0, ok = hv >= q.n, n = q.until - S.day;   // v21.10（開發者 12/9 草圖 I「可以，甲」）：圖示、名稱、有幾個/要幾個、交出＋報酬；快到期才寫紅字
+  if (arguments[1]) return `<div class="pb ofc mrq2">${L.map(q => { const hv = matFree(q.k), ok = hv >= q.n, n = q.until - S.day;   // v21.10（開發者 12/9 草圖 I「可以，甲」）：圖示、名稱、有幾個/要幾個、交出＋報酬；快到期才寫紅字
     return `<div class="mrqr">${matImgTag(q.k, 32)}<span class="nm">${matName(q.k)}${n <= 1 ? '<b class="cr mrqd">快到期</b>' : ''}</span><span class="ct ${ok ? 'cg' : 'cr'}">${hv}/${q.n}</span><button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'}>交出 +${gIC(fmt(q.reward))}</button></div>`; }).join('')}</div>`;
   return `<div class="pb ofc"><div class="ofr" style="gap:6px">${IC('素材', 2)}<b class="f16">素材委託</b><span class="rsp"></span><span class="f14 mu">倉庫有就直接交，不用出門</span></div>
-    ${L.map(q => { const hv = (S.mat || {})[q.k] || 0, ok = hv >= q.n; return `<div class="ofr zr" style="gap:8px">${matImgTag(q.k, 40)}<div style="flex:1;min-width:0"><b class="f16">${esc(q.who)}想要${matName(q.k)} ×${q.n}</b>
+    ${L.map(q => { const hv = matFree(q.k), ok = hv >= q.n; return `<div class="ofr zr" style="gap:8px">${matImgTag(q.k, 40)}<div style="flex:1;min-width:0"><b class="f16">${esc(q.who)}想要${matName(q.k)} ×${q.n}</b>
       <div class="f14"><b class="${ok ? 'cg' : 'cr'}">倉庫 ${hv}／${q.n}</b><span class="mu">・報酬 ${fmt(q.reward)} 金、名聲 +2・${dueTxt(q.until)}</span></div></div>
       <button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'} style="min-width:64px;min-height:44px;font-size:16px">交出</button></div>`; }).join('')}</div>`; }
-function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q || ((S.mat || {})[q.k] || 0) < q.n) return;
-  matTake(q.k, q.n); S.mreq = S.mreq.filter(x => x !== q); S.gold += q.reward; finAdd('cut', q.reward); /* §A5-月 v23.04（方絢 12/21 選「併進委託報酬」，Duet v23.03 第 3 局：委託頁叫交出、月結卡叫賣素材）：素材委託算委託報酬 */ addFame(2); if (typeof affAdd === 'function') affAdd('guild', 1);
+function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q || matFree(q.k) < q.n) return;
+  { const x = matNs(q.k); matTake(q.k, q.n); if (x) S.mns[q.k] = x; }   /* 交出去的是可以賣的那幾個 */ S.mreq = S.mreq.filter(x => x !== q); S.gold += q.reward; finAdd('cut', q.reward); /* §A5-月 v23.04（方絢 12/21 選「併進委託報酬」，Duet v23.03 第 3 局：委託頁叫交出、月結卡叫賣素材）：素材委託算委託報酬 */ addFame(2); if (typeof affAdd === 'function') affAdd('guild', 1);
   ev('good', '素材委託', `把${matName(q.k)} ×${q.n}交給${q.who}，拿到 ${fmt(q.reward)} 金`); toast(`交出了！+${fmt(q.reward)} 金`); }
 
 // ---------- v18.48 診所做藥水：素材＋一點金幣，比直接買便宜（花錢頁「照顧」，三種藥水下面） ----------　§D3 §E1
