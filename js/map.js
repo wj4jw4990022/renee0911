@@ -2335,7 +2335,7 @@ let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
 const PXP = {};
 function pxPerson(x, y, c, k, now, o){ const key = c + '|' + k, p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:k % 2 ? 'f' : 'm', age:[28, 40, 22, 55][k % 4], _cloth:c }); drawSprite(ctx, p, x, y, false, now + k * 300, { moving:!!(o && o.mv), left:o && o.left != null ? o.left : k % 2 === 1, scale:1, noEmo:true }); }
-function pxSay(x, y, t){ akSay(x, y, t); }   // §美-1 v23.09（第 11 條）：演出的台詞也用平常那種白底粗框泡泡（js/artkit.js akSay）
+function pxSay(x, y, t, w){ akSay(x, y, t, w); }   // §美-1 v23.09（第 11 條）：演出的台詞也用平常那種白底粗框泡泡（js/artkit.js akSay）
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
 // §F4 §F3
 function resolveMission(){
