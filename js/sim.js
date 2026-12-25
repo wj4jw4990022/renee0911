@@ -2871,7 +2871,7 @@ function openTalkMenu(pg){
   const cells = nb ? (talkPg === 1 ? tcell('meal') : tcell('praise')) : talkPg === 1 ? MEET_TALK.map(tcell).join('') + bondCells(h) + `<button class="pb tc2 thl" data-hlf="1">${IC('說話', 2)}<b>心裡話</b><i>${hk ? hk + ' 件 ›' : '還沒有 ›'}</i></button>` : MSG_TALK.map(tcell).join('');   // v21.02（I2-互 ②）：日常 7 格、交情 9 格
   if (talkPg === 0) h.msgSeen = [...new Set(seen.concat(['ask', 'rest']))];
   if (talkPg === 1 && !nb) bondSeen(h);   // 先畫好「新」，再記成看過（分頁上的紅點就不會亮）
-  const tabs = typeof BOND === 'undefined' || !nbPg1 ? '' : `<div class="tpg">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="pb ns${talkPg === i ? ' on' : ''}" data-pg="${i}">${n}${i === 1 && !nb && bondNew(h) ? '<span class="tdot"></span>' : ''}</button>`).join('')}</div>`;
+  const tabs = typeof BOND === 'undefined' || !nbPg1 ? '' : `<div class="tb1">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="${talkPg === i ? 'on' : ''}" data-pg="${i}">${n}${i === 1 && !nb && bondNew(h) ? '<i class="d"></i>' : ''}</button>`).join('')}</div>`;
   const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodNow(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
