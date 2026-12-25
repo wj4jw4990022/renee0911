@@ -4,7 +4,7 @@
 //   勇者 › 檔案最下面一行「換一位勇者 ›」→ 先看會怎樣 → 再確認一次 → 對網路時間 → 扣鑽石、他離開（同一刻存檔）→ 事務所門口告別 → 他的一生 → 選下一代
 //   鑽石（GEM，js/scroll5.js）還沒進線上版：沒有 GEM 或還沒走到荒地，這一行就不出現
 'use strict';
-const SV_NUM = { gem:60, stay:3 };   // gem：遣散費幾顆鑽石（方絢定）；stay：來滿幾個月才能換（暫定，等方絢選）
+const SV_NUM = { gem:60 };   // 遣散費幾顆鑽石（方絢 12/25）；簽下幾個月才能換：不限制，當天就能換（方絢 12/25）
 // SV_END、svIs（他是不是收了遣散費走的）在 sim.js：開遊戲時停在結局的存檔，這個檔還沒載入就要用到
 const svOn = () => typeof GEM !== 'undefined' && GEM.open();
 const svBad = h => h.burn > 60 || h.trust < 25;   // 走了會到處說壞話（跟 sim.js die 同一條）
@@ -16,8 +16,7 @@ function svDark(h){ const b = h.dkb || {}, q = h.dq || {}, c = h.ck || {};
   return !!(h.jl || h.jailed || b.job || b.pot || (b.n === 5 && typeof FGB !== 'undefined' && FGB.done && !FGB.done(h)) || (h.fg && !h.fg.end) || q.cur || (q.plan && q.plan.s0 && dk() - q.plan.s0 < 16 /* 阿正來玩過、還沒來借錢；過了這麼久就不會來了（dark3.js debt.hold） */) || q.mail
     || (c.s >= 1 && !c.end) || h.dkWork || S.dqB || S.dkQ || S.quitAfter || S.ugPr); }
 function svWhy(h){ if (!h || offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return '現在不能換';
-  const n = S.day - (h.joined ?? h.born), P = S.pay, hr = hourOf(), owe = P && P.g === S.gen ? Math.round(P.due + P.owe + (P.held || 0)) : 0;
-  if (n < SV_NUM.stay) return `他才剛來，再等 ${SV_NUM.stay - n} 個月`;
+  const P = S.pay, hr = hourOf(), owe = P && P.g === S.gen ? Math.round(P.due + P.owe + (P.held || 0)) : 0;
   if (S.underworld) return '要先跟地下商會斷絕往來';
   if (svDark(h)) return '那件事還沒有結果，他現在走不了';
   if (S.debtDays > 0) return '事務所正缺錢，先把帳補平';   // 換人會從頭數缺錢幾個月，不能拿來躲
