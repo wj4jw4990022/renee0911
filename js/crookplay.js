@@ -25,7 +25,9 @@ window.ckPlay = D => { if (P || !D || el('thea') || el('opCv') || offline) retur
   requestAnimationFrame(loop); return true; };
 function dropTitle(){ const it = el('thIntro'); if (it) it.remove(); P.d.classList.remove('intro'); }
 // 一段話拆成幾句（字裡的「|」，方絢 12/25「像在寫小說，要有情緒轉折」）：點一下說下一句，畫面接著演，不從頭來。min 寫成 [ ]＝每一句各自最少演到第幾毫秒；sfxI＝聲音掛在第幾句。選項上面那句（ask.t）不拆；中間單獨一句「……」＝沉默，說完自己接下一句
-const cut = L => L.flatMap(b => b && typeof b.t === 'string' && b.t.includes('|') ? b.t.split('|').map((t, i) => Object.assign({}, b, { t, min:Array.isArray(b.min) ? b.min[i] || 0 : b.min, sfx:i === (b.sfxI || 0) ? b.sfx : null }, i ? { more:1, hush:/^…+$/.test(t) && !(Array.isArray(b.min) ? b.min[i] : b.min) ? 1 : 0 } : null)) : [b]);
+const sadCut = b => b && typeof b.t === 'string' && b.t[0] === '~' ? Object.assign({}, b, { t:b.t.slice(1), tn:'sad' }) : b;   // 句首的「~」＝這一句放慢（難過），寫在台詞字串裡用
+const cut = L => cut0(L).map(sadCut);
+const cut0 = L => L.flatMap(b => b && typeof b.t === 'string' && b.t.includes('|') ? b.t.split('|').map((t, i) => Object.assign({}, b, { t, min:Array.isArray(b.min) ? b.min[i] || 0 : b.min, sfx:i === (b.sfxI || 0) ? b.sfx : null }, i ? { more:1, hush:/^~?…+$/.test(t) && !(Array.isArray(b.min) ? b.min[i] : b.min) ? 1 : 0 } : null)) : [b]);
 function next(){ if (!P) return; P.i++; if (P.i < P.L.length) { beat(P.L[P.i]); return; } if (P.ch == null && P.D.ask) ask(); else shut(1); }
 const NM = t => typeof byeNm === 'function' ? byeNm(String(t)) : t;   // 記者、櫃台換人了：寫現在那位的名字
 const nameOf = b => b.who ? `<div class="thN"><b>${esc(NM(b.who))}</b></div>` : '';
