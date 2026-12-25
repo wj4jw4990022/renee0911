@@ -856,6 +856,7 @@ function drawVillage(now){
     if (p.in) { p.in = 0; p.cl = null; p.t = myT; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
     p.a = p.outT != null && hrV - p.outT < .1 ? clamp((hrV - p.outT) / .1, 0, 1) : 1;
     // 12/16（開發者「爬樓梯」）：村民換層不再一下跳上去，走到階梯口後沿著階梯一階一階走上（下）去，跟勇者一樣
+    if (p.cl && BW === n && hrV > 9.5 && performance.now() - (p.sT || 0) > 1500) p.cl = null;   // §A4：來道別的那位爬到一半，你去看了別處再回來：他早就走到門口了（下面 byeWalk 放過去）
     if (p.cl) { p.sT = performance.now();   /* §A4：還在爬樓梯，不算走到事務所門口（bye.js byeAtDoor） */ const c = p.cl, k = clamp((p.x - c.x0) / ((c.x1 - c.x0) || 1), 0, 1);
       if (k >= .995 || Math.abs(p.x - c.x1) <= 2 /* 下面離目標 2 格內就不再走，不算到的話會卡在最後一階 */) { p.t += c.d; p.x = c.x1; p.y = p.ty = V_WALK; p.cl = null; }
       else { p.tx = c.x1; p.y = p.ty = c.y0 + (c.y1 - c.y0) * k - VOFF[p.t]; list.push([n, p, i]); return; } }
