@@ -3609,10 +3609,10 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #meTg .meq { flex:none; line-height:0; } #app #meTg .meq[hidden] { display:none; } #app #meTg #meT2 { flex:1; min-width:0; margin:0; line-height:16px; }
 #app #meTg .mea { flex:none; width:20px; height:18px; box-sizing:border-box; border:2px solid #3f2631; border-radius:4px; background:#fffaf0; font-size:9px; line-height:14px; text-align:center; font-weight:400; } #app #meTg:active .mea { background:#ffe27a; }
 @media (prefers-reduced-motion:reduce) { #app .tcard.mean #meWin { transition:none; } #app #meTg.w { animation:none; } }
-/* §K2-9-2 右上鈴鐺、選單、副本看起來 36 大（方絢 12/25「可以縮小一點」），手指按得到的範圍照舊 44 */
-#app .bell.pb, #app nav #bMenu, #app nav #bMenu.on, #app .qkcol .qkb { width:36px; height:36px; min-height:0; } #app .bell.pb { right:54px; }
-#app .bell.pb::after, #app nav #bMenu::after, #app .qkcol .qkb::after { content:''; position:absolute; inset:-7px; } #app .qkcol .qkb { position:relative; }
-#app .qkcol { top:calc(58px + env(safe-area-inset-top) / var(--z, 1)); gap:12px; } #app .qkcol .qkb img { width:28.5px; height:25.5px; }
+/* §K2-9-2 右上鈴鐺、選單、副本看起來 40 大（方絢 12/25「可以縮小一點」，36 太小改回大一點），手指按得到的範圍 50，手機瀏覽器矮的時候也有 44 */
+#app .bell.pb, #app nav #bMenu, #app nav #bMenu.on, #app .qkcol .qkb { width:40px; height:40px; min-height:0; } #app .bell.pb { right:58px; }
+#app .bell.pb::after, #app nav #bMenu::after, #app .qkcol .qkb::after { content:''; position:absolute; inset:-8px; } #app .qkcol .qkb { position:relative; }
+#app .qkcol { top:calc(60px + env(safe-area-inset-top) / var(--z, 1)); gap:12px; } #app .qkcol .qkb img { width:31.5px; height:28px; }
 #app .bell #bellN, #app nav #bMenu .bdg { min-width:17px; height:17px; font-size:12px; line-height:13px; top:-8px; right:-8px; } #app nav #bMenu .nwt { right:auto; left:-8px; }
 /* §E1-5a §E1-5b §K4-店：五種卷軸、四種石頭、今天的貨（scroll5.js、stones.js、dayshop.js） */
 .gem5 { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; } .gem5 img { image-rendering:pixelated; }
@@ -3647,5 +3647,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #shB .gsli { display:grid; grid-template-columns:1fr 1fr; gap:4px 6px; padding-top:8px; } #app #shB .gsli i { display:flex; align-items:center; gap:4px; font-style:normal; font-size:12px; white-space:nowrap; }
 #app #shB .gsrs { display:block; width:100%; min-height:44px; margin-top:6px; background:none; border:0; color:#6b452d; font:inherit; font-size:13px; text-align:center; } #app #shB .gsgo { flex:none; min-height:44px; padding:4px 10px; font-size:14px; } #app #shB .s5r.gson { background:#eef9e4; }
 #mBox .gstk { display:flex; align-items:center; gap:10px; width:100%; } #mBox .gstk > span { flex:1; text-align:left; } #mBox .gstk u { flex:none; width:26px; height:26px; line-height:22px; border:2px solid #3f2631; border-radius:4px; background:#fff; text-align:center; text-decoration:none; color:#fff; } #mBox .gstk.on u { background:#4f9e3c; }
-#app .qkcol .qkbs { flex-direction:column; height:44px; gap:0; } #app .qkcol .qkbs img { width:24px; height:24px; margin:-3px 0 -4px; } #app .qkcol .qkbs small { font-size:12px; line-height:12px; white-space:nowrap; color:#3f2631; } #app .qkcol .qkbs.low { background-color:#f9c0b4; }
+#app .qkcol .qkbs { flex-direction:column; height:46px; gap:0; } #app .qkcol .qkbs img { width:24px; height:24px; margin:-3px 0 -4px; } #app .qkcol .qkbs small { font-size:12px; line-height:12px; white-space:nowrap; color:#3f2631; } #app .qkcol .qkbs.low { background-color:#f9c0b4; }
 @media (prefers-reduced-motion:reduce) { .gemfl, #app .tcl #gemC.pop { animation:none; } .gemfl { display:none; } }
