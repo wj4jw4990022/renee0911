@@ -30,7 +30,7 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
 function aucLots(h){   // 這次賣什麼（拍賣預告頁先看得到，capnew.js）
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
-  lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:SCR_N[2], d:'三成成功，成功時隨機一行詞條變強', base:2000 });
+  lots.push(s5Lot());   // §E1-5c（方絢 12/24）：高階卷軸、方塊不再拍賣，換成精英素材
   if (typeof setLot === 'function' && setLotZ() != null /* §F3-洞：有副本的區不賣 */ && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
   lots.push(!h.horse && !careHas('chbuy') && !careHas('chorse') && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   return lots; }
@@ -42,7 +42,7 @@ function auctionTick(h){
 // §J5-序：換月那一刻的拍賣會等月結卡看完；大會年等「該怎麼打」答完、比完。S.aucW＝哪一週開的；這一週都沒空開（關掉遊戲）就算了
 setInterval(() => { try { if (!S || !S.aucW || offline || OFFP) return; if (S.aucW !== dk() || !S.auc) { S.aucW = 0; S.auc = null; return; }
   if (S.q || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || defLive() /* §D6-4 */ || S.tourShow || S.tour && (S.tour.wait || S.tour.due === dk()) || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qBed(q) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
-const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
+const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'em' ? L.v : L.k, 56) : IC('寶物', 4);
 let AUC_W = 0;   // 槌子還沒敲完：先不響付錢的聲音（sfx.js sfxGold）
 let AUC_GAP = -9999;   // 剛換下一頁的那一下（ui.js popWhenFree 不插進來）
 function aucShow(sold){
@@ -53,7 +53,7 @@ function aucShow(sold){
   const who = [[S.rivals[0].n, '金獅'], [S.rivals[1].n, '銀月'], ['神秘買家', '神秘買家'], ['me', '你']];
   const F5 = typeof f5AucStage === 'function' ? f5AucStage(sold) : null;   // §H0-細：台上會動的那一格（feel5.js）
   openPop(`<div class="f5w f5h">${f5Cv('f5Au')}<div class="f5l">${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</div><div class="f5b" id="aucBoom">${sold ? '一次、兩次……' : bub}</div></div>
-    <div class="aun"><b class="f18">${esc(L.n)}${L.k === 's2' ? scrTip(2, 1) : ''}</b><small>效果：${esc(L.d)}</small></div>
+    <div class="aun"><b class="f18">${esc(L.n)}</b><small>效果：${esc(L.d)}</small></div>
     <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${gIC(fmt(A.cur))}</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
     <div class="aug f5g">${who.map(([k, t]) => `<div class="pb ns${k === 'me' ? ' me' : ''}"><b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
     <div class="tbh${sold ? ' f5s' : ''}" id="aucSay"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(sold ? (A.by === 'me' ? '買到了！是我們的了！' : A.by ? '被買走了……下次再來' : '沒有人要買啊') : pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
@@ -85,7 +85,7 @@ function aucWin(L, p){
   const h = H(), A = S.auc; if (S.gold < p) { A.log.push('錢不夠，得標無效'); return; }
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
   if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
-  if (L.k === 'cube' || L.k === 's2') { S.mat = S.mat || {}; S.mat[L.k === 'cube' ? 'cube' : 's2'] = (S.mat[L.k === 'cube' ? 'cube' : 's2'] || 0) + 1; }
+  if (L.k === 'em') { S.mat = S.mat || {}; S.mat[L.v] = (S.mat[L.v] || 0) + 3; }
   if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進事務所的套裝櫃，到裝備頁給他穿'); }   // v22.04
   if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; h.horse.auc = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }

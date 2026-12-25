@@ -157,7 +157,7 @@ const ERR_IC = { pots:'照顧', staPots:'體力藥水', mpPots:'魔力藥水' };
 // ---------- 換裝備、強化：他想換時開口（錢-2 ①、錢-3-1） ----------
 // §錢-2 12/20（開發者 12/20「玩家會覺得混亂」）：不再七三分。他自己想換、想強化＝他全出；你叫他做、或你答應幫他出＝事務所全出
 // §錢-2（12/22）：會被換下來的那件是遠古、深淵，他自己不換（戒指看比較弱的那只）；你要換照樣可以
-const gearKeep = (h, sl, z) => { const c = gearOf(h)[slotFor(h, { slot:sl, z, c:0, x:[], f:0 })]; return !!c && c.c >= 6; };
+const gearKeep = (h, sl, z, mk) => { const c = gearOf(h)[slotFor(h, { slot:sl, z, c:0, x:[], f:0 })]; return !!c && (c.c >= 6 || !!c.wp || scrN(c) > 0 && (!mk || (S.gearBox || []).some(x => x.slot === c.slot))); };   /* §E1-5b：身上那件貼過卷軸，他不能自己換掉。mk＝只是去做一件新的：可以，做好先收著、問過你才換（gjApply）；已經有一件收著等你決定的就不再做 */
 // 他自己做新裝備前先想過：那一區最常做出來的顏色（舊的 +幾 也搬過去），戰力有比現在高才想換；做好了還是比較差就不穿，先收著（戰士細跑第 8 條：英雄手套換成優良的，戰力 9.05 萬掉到 6.84 萬）
 const gearUp = (h, it) => { const sl = slotFor(h, it), f = fgMoveF(h, it, sl); return smPw(h, sl, f ? Object.assign({}, it, { f }) : it) > power(h); };
 const gearHope = (h, sl, z) => { const b = (h.gjBad || {})[sl + z]; if (b != null && S.day - b < 6) return false;   /* 剛做過一件沒比較好的：半年內不再花錢試 */ const R = smLvRow(RAR.none), c = R.indexOf(Math.max(...R)); let n = 0; for (let i = 0; i < 5; i++) if (gearUp(h, mkItem(h, sl, z, c))) n++; return n >= 3; };   // 詞條每次抽的不一樣：五件裡有三件比較好才算
@@ -165,7 +165,7 @@ const gearPg = () => { const k = typeof mbFind === 'function' && mbFind('hero', 
 function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return null;
   // 先看能不能做一件新的（原本 heroCraft）
   for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
-    for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && (cur.z >= z || cur.set != null) || gearKeep(h, sl, z)) continue;   /* v22.04：套裝件他不會自己換 */ const R = rcpOf(sl, z);
+    for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && (cur.z >= z || cur.set != null) || gearKeep(h, sl, z, 1)) continue;   /* v22.04：套裝件他不會自己換 */ const R = rcpOf(sl, z);
       if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) && gearHope(h, sl, z)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
   if (typeof featOn === 'function' && !featOn('up')) return null;   // §E3-2（方絢 12/22）：強化還沒開，他自己也不去強化
@@ -176,7 +176,7 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
 // v22.24（開發者 12/16「繼續，不用草圖」）：你在的時候，他自己做裝備、強化改成真的走去鐵匠鋪：錢和素材當下付掉，東西等他走到鐵匠鋪、鐵匠敲三下才拿到（map.js gjShow 畫）；離線照舊一下就好
 // 12/20（v22.83 試玩「付了 100 金強化，隔一週才真的強化」）：錢和素材改成鐵匠真的做好那一刻才付（他人在外面就等回村子），不再先付掉
 function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H() && !h.gjob;
-  if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null || gearKeep(h, w.sl, w.z)) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; }
+  if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null || gearKeep(h, w.sl, w.z, 1)) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false; }
   const J = { day:S.day, wk:dk(), t:w.t, sl:w.sl, z:w.z, his, you, pp:1 };
   if (w.t === 'craft') { J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none))); (h.made = h.made || {})[w.sl + '_' + w.z] = 1; } else J.f0 = g[w.sl].f || 0;
@@ -186,7 +186,7 @@ function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H
 // 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那件已經被換掉或強化過了
 // 檢查員 12/20：等待期間你可能先動了同一件 → 照當下重算價錢和條件
 function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
-  if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z) || gearKeep(h, J.sl, J.z)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return 'mat';
+  if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z) || gearKeep(h, J.sl, J.z, 1)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return 'mat';
     const p = R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0); if (J.his) J.his = p; else J.you = p; }
   else { const it = g[J.sl]; if (!it || it.set != null || (it.f || 0) >= FORGE_MAX || (J.f0 != null && (it.f || 0) !== J.f0) || fgJump(it.f || 0)) return 'done'; if (forgeLack(forgeNeed(it))) return 'mat'; const p = forgeP(it); if (J.his) J.his = p; else J.you = p; }
   if ((J.his || 0) > (h.wallet || 0)) return 'his'; if ((J.you || 0) > S.gold) return 'you';
@@ -205,6 +205,8 @@ function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craf
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft' && !gearUp(h, J.it)) { const it = J.it; it.sm = 1; J.no = 1; (h.gjBad = h.gjBad || {})[J.sl + J.z] = S.day; S.gearBox = (S.gearBox || []).concat([it]); if (gearPg()) S.gearBoxT = (S.gearBoxT || 0) + 1;   /* 裝備頁還沒開的，開了再提醒 */
     ev('', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}，沒有身上的好，先收${gearPg() ? '在「勇者 › 裝備」' : '起來'}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); if (!offline) say(pickS(['……做出來沒有比較好，我先收著', '身上這件比較順手，新的先放著'])); return it; }
+  { const c0 = J.t === 'craft' && g[J.sl === 'acc' ? slotFor(h, J.it) : J.sl]; if (c0 && (scrN(c0) > 0 || c0.wp)) { const it = J.it; it.sm = 1; J.no = 1; S.gearBox = (S.gearBox || []).concat([it]); if (gearPg()) S.gearBoxT = (S.gearBoxT || 0) + 1;   // §E1-5b：等他走過去的時候，身上那件剛貼了卷軸 → 新的先收著，讓你決定
+    ev('', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}。身上那件貼過卷軸，他不敢自己換，先收${gearPg() ? '在「勇者 › 裝備」' : '起來'}`); if (!offline) say('身上這件貼過卷軸，要不要換你決定'); return it; } }
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl; if (typeof fgMove === 'function') fgMove(h, it, sl); equipItem(h, it, sl);   // v22.53：舊的 +幾 搬過去
     ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }   // v22.90（Duet v22.89 第 3 局：借的寫成「事務所出」）
   const it = g[J.sl]; if (!it || (it.f || 0) >= FORGE_MAX) return null;   // 等他走過去的時候那件被換掉、已經滿了：素材和錢已經付了，就不再加
