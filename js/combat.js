@@ -124,7 +124,7 @@ const MON_SPEC = { charge:'衝撞：比較容易爆擊（三成，一般怪一�
 const ZPW2 = [12, 39, 88, 166, 310, 362, 649];   // 各區「建議戰力」＝剛追上那一區的平均勇者戰力（危險度、任務難度都照這個比）
 const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
 const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
-const BOSS_ST = { 0:{ hp:20000 * .6 * BAL_ZM[2] * BAL_LONG /* v21.22：跟著建議戰力 500 → 300 降成六成 */, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG * 1.6, atk:175 * BAL_ZM[6] / BAL_LONG * 4 /* §C3-難（方絢 12/25）：第一次多半會輸，再練約 10 級，或帶滿中瓶以上的藥水、晚上再送一次多半會贏；算出來的，還沒實際跑過 */, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
+const BOSS_ST = { 0:{ hp:20000 * .6 * BAL_ZM[2] * BAL_LONG /* v21.22：跟著建議戰力 500 → 300 降成六成 */, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG * 1.92, atk:175 * BAL_ZM[6] / BAL_LONG * 4.8 /* §C3-難（方絢 12/25）：第一次多半會輸，再練約 10 級，或帶滿 10 瓶大瓶藥水多半會贏；Duet 12/25 打第一組（1.6 倍血、4 倍攻擊）三場全贏：第一天中午才開打，隔天他血補回來、魔王沒補，照這樣再算一次，還沒再試 */, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
 // v18.3（21:37 開發者：一隻怪平均打 4～5 下）：怪物血量、金幣、經驗 ×MON_HPX；攻擊 ×MON_ATKX；受傷：（這下掉的比例 − INJ_T）× INJ_K
 const MON_HPX = 2.2, MON_ATKX = .6, AGGRO_R = 46;
 const MOB_ON = z => z !== 0;   // v22.47（開發者 12/17「改」；12/16「目前只有草原的怪物不會主動打勇者」）：草原的怪不圍上來，只有他正在打的那隻還手；其他區照舊圍攻
@@ -661,7 +661,7 @@ const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（�
 const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag];
 function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; if (wqOk(o)) { wqInit(h, o); return; }   /* §演-7 方絢 12/23：怪一直都在，委託只決定去哪、做什麼 */ defReady(h, o); const z = misMZ(o), k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, q = [];   /* 檢查員 12/16：村口防衛戰（怪物潮）照舊用建議戰力調強 */   // v22.46（開發者 12/16 選甲「委託打的就是那層原本的怪」）：怪的強弱跟野外那層平常一樣，不再照委託難度另外調強調弱
-  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pw0 = power(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
+  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pv0 = defOpt(h).pv; o.pw0 = power(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; e.cell = o.cell || 0; q.push(e); }
   else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));   // §D6-2：4 隻＋帶頭的強敵，強弱已經調好（沒有 mk 的是舊存檔排著的，照舊）
@@ -690,7 +690,7 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && re
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
-  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || power(H()), n:o.pt0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
+  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || power(H()), n:o.pt0, pv:o.pv0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
   L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok && L.w) wqLost(H(), o);   // §演-7：帶到一半失敗
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
@@ -823,7 +823,7 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : null), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : { pv:defOpt(h).pv /* 中瓶、大瓶照真的補多少算，不當成小瓶 */ }), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length, o.z); lvEnd(o, true); return; }
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }

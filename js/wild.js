@@ -119,8 +119,8 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
 // §C2 守門是那區最強怪的幾倍：[血, 攻擊, 建議戰力]。草原 1.6；森林 1.35（方絢 12/22「三個都改」）
 // §C2-難（方絢 12/25「好，以你的建議改」）：荒地到雪山，第一次去多半會輸，再練一天左右或藥水帶滿多半會贏。
-//   照 12/24 試跑存檔裡戰士、盜賊到那區時的能力算出來的，還沒實際跑過；雪山以後沒有存檔，是往上推的。守門走野外那套打法，打人還會再乘 HUNT_HURT（五倍），攻擊的倍數已經把它算進去
-const GATE_X = [[1.6, 1.6, 1.6], [1.35, 1.35, 1.35], [4.5, 1.6, 2.3], [8, 2.2, 4.05], [10, 4.4, 6.9], [10, 4.2, 7.4]];
+//   Duet 12/25 打第一組數字（4.5／8／10／10 倍血）五場贏了 17/23，比算的容易，相當於戰力多一成二；照這個差距再調一次，還沒再試。守門走野外那套打法，打人還會再乘 HUNT_HURT（五倍），攻擊的倍數已經把它算進去
+const GATE_X = [[1.6, 1.6, 1.6], [1.35, 1.35, 1.35], [5.4, 1.6, 2.3], [7.68, 2.86, 4.05], [13, 5.06, 6.9], [14, 4.83, 7.4]];
 const gateD = z => z === 6 ? BOSS2.D : ZONES[z].D * CELL_D[3] * GATE_X[z][2];   // 建議戰力：有機會打贏、但不穩的那個數字；魔王城沒有守門，照深淵魔王
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 const gateMine = z => Math.round(earnG(gateGold(z)) * cutOf('hunt') / 100);   // 事務所真的拿到的那份（跟 sim.js earn(…, 'hunt') 同一個算法）
@@ -169,7 +169,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
   if (h.target) return false; const sd = h.x < gateX(z) ? -1 : 1, gx = gateX(z) + sd * (monHalf(zoneMon(z)) * GATE_K + 13);
   if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
-  const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk(), pw:power(h), pt:potTot(h) }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
+  const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk(), pw:power(h), pt:potTot(h), pv:defOpt(h).pv }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
   if (!offline) { BUB.q = []; BUB.cur = null; }   // v23.09：前面還沒講完的先收掉，不然這句排到守門倒了才冒出來
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
@@ -202,16 +202,18 @@ function gateLoseTidy(z){ const mine = q => !!q && (q.key === 'gateAsk' || q.key
   if ([S.q, S.bq && S.bq.q, ...(S.qq || [])].some(q => mine(q) && q.key === 'gateBub') && S.gateBubDone) delete S.gateBubDone[z];   // 還沒回就收掉的泡泡，之後可以再問
   if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (cur) { S.q = null; renderReplies(); } if (bub) { S.bq = null; bqDraw(); } }
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
-function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || power(h), n:T.pt }; gateLoseTidy(z); if (h.target === T) h.target = null;
+function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || power(h), n:T.pt, pv:T.pv }; gateLoseTidy(z); if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
   if (how === 'dusk') ev('warn', '守門', `打到天黑還沒打倒${ZONES[z].n}的守門${GATE_N[z]}，${h.name}先收工，可以再挑戰`);
   return how === 'run' ? pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來']) : ''; }   // §D4-4：這句跟性格動作一起說（combat.js step2）
 // §C2-輸（方絢 12/23 看過順序表選「照順序表改，一起推上線」）：打輸以後，戰力比輸的那次多一成、或過了 4 週，他才會再自己去、來問你（原本傷一好就又去，一直輸）；打成重傷的，4 週從下床那天算（原本躺 3 到 5 週，下床時早就滿了）；你自己排的不擋。每一區分開記，換代清掉（sim.js nextGen）
 const gateBed = h => { const L = S.gateLose; if (L) for (const z in L) if (dk() - L[z].d <= 1 /* 打輸完就接著躺的才算；過幾週因為別的事躺床不重算 */) L[z].d = dk(); };   // 還躺著、今天下床：4 週重新算（dayStart 每週叫）
-// §C2-輸（方絢 12/25「加1就好」）：打輸以後，守門卡、魔王的出發前卡只提醒一件最該做的事：藥水沒帶滿 → 打魔王那幾天沒送藥水 → 再練
-//   L＝輸的那次 { p 戰力, n 出發時幾瓶血量藥水, run 那幾天送過藥水 }；舊存檔沒記 n 的不寫
-const loseTip = (h, L, D, boss) => { if (!L || L.n == null) return ''; if (L.n < POT_MAX) return L.n > 0 ? `上次只帶 ${L.n} 瓶藥水，帶滿 ${POT_MAX} 瓶再去` : `上次沒帶藥水，帶滿 ${POT_MAX} 瓶再去`;
-  if (boss && !L.run) return '上次藥水喝完就撐不住了，晚上記得送藥到據點';
+// §C2-輸（方絢 12/25「加1就好」）：打輸以後，守門卡、魔王的出發前卡只提醒一件最該做的事：藥水太小瓶（一瓶補不到血量的 4%，Duet 12/25：後面幾區小瓶、中瓶幾乎不影響輸贏）→ 藥水沒帶滿 → 打魔王那幾天沒送藥水 → 再練
+//   L＝輸的那次 { p 戰力, n 出發時幾瓶血量藥水, pv 平均一瓶補多少, run 那幾天送過藥水 }；舊存檔沒記 n 的不寫
+const loseTip = (h, L, D, boss) => { if (!L || L.n == null) return ''; const i = potOpen(2) ? 2 : potOpen(1) ? 1 : 0;   /* 只叫他換現在做得出來的那一種 */
+  if (i && L.n > 0 && L.pv && L.pv < maxHp(h) * .04 && L.pv < PV.h[i]) return `上次帶的藥水補太少，請診所做${PSZ[i]}瓶給他`;
+  if (L.n < POT_MAX) return L.n > 0 ? `上次只帶 ${L.n} 瓶藥水，帶滿 ${POT_MAX} 瓶再去` : `上次沒帶藥水，帶滿 ${POT_MAX} 瓶再去`;
+  if (boss && !L.run) return '這次打魔王，晚上記得送藥到據點';
   const to = Math.max(D * 1.15, L.p * 1.15); return power(h) < to ? `${power(h) >= to * .8 ? '還差一點，再練幾級' : '還要再練'}，戰力到 ${pwN(to)} 比較穩` : ''; };
 const bossLoseK = o => o.boss2 ? 'b2' : o.rv ? 'rv' : 'b1';
 const gateRest = (h, z) => { const L = (S.gateLose || {})[z]; return !!L && dk() - L.d < 4 && power(h) < L.p * 1.1; };
