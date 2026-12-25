@@ -616,7 +616,7 @@ let MAPZ = null;
 // 方絢 12/25「一個是村莊、一個是野外」：最上面兩顆大頁籤「村莊」「野外」（§K2-5，畫法和判斷在 vlook.js）；MAPZ：'v' 村子、'c' 王都、數字＝野外第幾區
 function cellCard(mode, keep){ const h = H(); if (!keep) MAPZ = null;   /* 不管上次怎麼關的，重新打開都先看他在的那一頁；換頁籤才留著 */ if (MAPZ == null && mode !== 'go') { MAPL = {}; MAPZ = vlkStart(h); }
   if (MAPZ === 'c' && !vlkCap()) MAPZ = 'v'; if (mode !== 'go') MAPL[typeof MAPZ === 'string' ? 'v' : 'w'] = MAPZ;
-  if (typeof MAPZ === 'string') { const cap = MAPZ === 'c', top = vlkTop(h); openPop(`${top}${vlkSub(h)}${cap ? vlkCapPage(h) : vlkPage(h)}`, '小地圖', '往上', 1, 1); $('mBox').classList.remove('gosheet');
+  if (typeof MAPZ === 'string') { const cap = MAPZ === 'c', top = vlkTop(h); openPop(`${top}${vlkSub(h)}${cap ? vlkCapPage(h) : vlkPage(h)}`, '小地圖', '往上', 1, 1); vlkFit(); $('mBox').classList.remove('gosheet');
     if (cap) S.capSeen = 1; vlkTabs(mode);
     $('mBox').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => vlkGo(vlkAll()[+b.dataset.vl]));
     $('mBox').querySelectorAll('[data-vc]').forEach(b => b.onclick = () => { if (!capOn()) { toast('分部關著，補清房租就能用'); return; } vlkGoCap(CAPB_L[+b.dataset.vc]); });
@@ -635,13 +635,13 @@ function cellCard(mode, keep){ const h = H(); if (!keep) MAPZ = null;   /* 不�
     return `${link}<button class="pb mzr2${cls}${mode === 'go' ? ' go' : ''}" data-mc="${c}" style="margin-left:${c * 14}px;width:calc(100% - ${c * 14}px)">
       <span class="mzn">${CELL_N[z][c]}</span><small>${st}</small>${isH ? face : ''}</button>`; }).join('');
   if (mode === 'go') { openPop(`<div class="mzgo">換地方：一層一層往下排（叫${esc(h.name)}去哪一層）</div>${rows}`, '換地方', '往上'); $('mBox').classList.add('gosheet'); }
-  else { openPop(`${vlkTop(h)}<div class="mzts">${tabs}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}<div class="mzhint">點一層看詳細：怪、素材、據點、安全點<br>沒開的路線是灰的；開了的路線點了換到那條</div>`, '小地圖', '往上'); $('mBox').classList.remove('gosheet'); }
+  else { openPop(`${vlkTop(h)}<div class="mzts">${tabs}${zoneOpen(z) ? '<button class="pb mzt dx" data-dx="1">圖鑑</button>' : ''}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}${zoneOpen(z) ? '<div class="vlt">點一層看詳細</div>' : ''}`, '小地圖', '往上'); vlkFit(); $('mBox').classList.remove('gosheet'); }
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }   // 草圖只有右上的 ✕
   vlkTabs(mode);
   $('mBox').querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const c = +b.dataset.mc; if (c > top || !zoneOpen(z)) { toast('還沒開'); return; }
     if (mode !== 'go') { layerCard(z, c); return; }   // v19.25（K4-5a）：點一層跳小卡
     cellGo(z, c); });
-  { const mb = $('mBox').querySelector('.mbd'), dx = document.createElement('button'); dx.className = 'pb mzdex'; dx.textContent = `看${ZONES[z].n}的怪物圖鑑`; dx.onclick = () => dexCard(z); if (mb && zoneOpen(z) && mode !== 'go') mb.insertBefore(dx, $('popOk')); }
+  { const dx = $('mBox').querySelector('[data-dx]'); if (dx) dx.onclick = () => dexCard(z); }
   $('popX').onclick = () => { MAPZ = null; $('mBox').classList.remove('gosheet'); closeMission(); }; }
 function cellGo(z, c){ const h = H(); { if (typeof taCut === 'function') taCut();   // §D4-4：性格動作演到一半先照算，他改說「下次」
     S.pinCell = { z, c, day:dk() }; closeMission(); MAPZ = null;
