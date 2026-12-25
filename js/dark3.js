@@ -9,7 +9,7 @@ const DK3 = {};
 const { me, np, nar } = CKB.T, L = CKB.L, A = window.D3ART;
 const N = DK3.N = { max:2 /* 一位勇者最多走進幾個 */, gap:24 /* 兩個中間隔幾週 */, first:12 /* 遊戲第幾個月後 */, join:6 /* 新勇者來滿幾個月 */, wait:[2, 10] /* 條件都對了，再過幾週才來 */,
   sell:{ aff:40, pay:1500, hurt:2, book:3, end:4, cold:4, tell:{ trust:-30, mood:-20, stress:10 }, tellEnd:{ trust:8, mood:8 }, lie:{ trust:-3, stress:4 }, lieEnd:{ mood:-8, stress:8 }, give:{ trust:-15, mood:-12, stress:6 }, giveEnd:{ trust:4, mood:8 }, hit:{ mood:-15, stress:10 } },
-  debt:{ owe:1800, lend:300, find:6 /* 簽了以後幾週，討債的人來 */, look:2 /* 幾週後找到阿正 */, end:4, mail:8, wkMax:2, wk:{ stress:4 }, wkAff:-1 /* 每週村民交情 */, sign:{ trust:4 }, no:{ trust:-4, mood:-4 }, lend_:{ trust:3, mood:4 }, come:{ mood:-10, stress:8 }, pay:{ trust:6, stress:-6 }, payEnd:{ trust:6, mood:12 }, tell:{ trust:-8, mood:-15, stress:10 }, tellEnd:{ mood:-10, stress:8 }, move:{ trust:-15, mood:-15, stress:6 }, moveEnd:{ trust:2, mood:-4 }, mailEnd:{ mood:10 } },
+  debt:{ meet:8 /* 先來玩，過幾週才來借錢 */, hold:16 /* 這段時間那袋錢不來插隊 */, meetFx:{ mood:6 }, owe:1800, lend:300, find:6 /* 簽了以後幾週，討債的人來 */, look:2 /* 幾週後找到阿正 */, end:4, mail:8, wkMax:2, wk:{ stress:4 }, wkAff:-1 /* 每週村民交情 */, sign:{ trust:4 }, no:{ trust:-4, mood:-4 }, lend_:{ trust:3, mood:4 }, come:{ mood:-10, stress:8 }, pay:{ trust:6, stress:-6 }, payEnd:{ trust:6, mood:12 }, tell:{ trust:-8, mood:-15, stress:10 }, tellEnd:{ mood:-10, stress:8 }, move:{ trust:-15, mood:-15, stress:6 }, moveEnd:{ trust:2, mood:-4 }, mailEnd:{ mood:10 } },
   last:{ aff:50, pay:2400, less:600, sis:4 /* 下一週知道他過世，喪事辦完再來 */, end:[6, 6, 8], less_:{ trust:5, mood:6 }, lessAff:6, truth:{ trust:6, mood:-4 }, truthFame:-15, truthEnd:{ trust:4, mood:6, stress:-6 }, brave:{ trust:-12, stress:6 }, braveEnd:{ mood:-8, stress:6 }, self:{ trust:-6, mood:-10, stress:6 }, wk:{ stress:2 }, wkMax:8, selfEnd:{ trust:8, stress:-8, mood:6 }, fruit:{ mood:-4 } } };
 const fx = o => Object.entries(o).forEach(([k, v]) => adj(k, v));
 const gone = h => !h || ['dead', 'retired', 'left', 'dying'].includes(h.act);
@@ -60,10 +60,12 @@ const shutUp = h => !!(h && h.dq && (h.dq.noHeart || dk() < (h.dq.cold || 0)));
 
 // ================= 二 他簽的名字 =================
 const de = N.debt, ZH = '阿正', COLN = '討債的人', chO = (h, a) => a[(cur(h) || {}).ch] ?? a[0];
-T.debt = { first:'sg1', can:() => true };
+T.debt = { first:'sg1', can:() => S.dqZ == null || S.dqZ === S.gen };   // 先來玩一次（sg0），過 8 週才來借錢；同一家人一個存檔只遇到一次
 const payOff = () => { S.gold -= de.owe; finEv(-de.owe, `替${ZH}還的錢`); fx(de.pay); }, PAID = [nar('gb', { paid:1 }, '討債的人數完錢，把那張紙撕掉。', { min:3300 }), np('gb', { paid:1 }, COLN, 'n討債_走', { r0:3300, min:2000 }), nar('gb', { paid:1 }, '他站起來走了。門口的椅子空了。', { r0:5300 })];
 Object.assign(PG, {
-  sg1:h => ({ n:'他簽的名字', at:'傍晚・事務所', seq:[nar('ga', { p:0 }, `${h.name}的老朋友${ZH}來了，手上拿著一張紙。`, { min:1800 }), np('ga', { p:1 }, ZH, 'n阿正_借錢'), me('ga', { p:1 }, '債想簽')],
+  sg0:h => ({ must:1, n:'老朋友來了', at:'早上・事務所門口', seq:[np('gk', { m:'in' }, ZH, 'n阿正_好久', { min:2400 }), me('gk', {}, '債小時候'), nar('gk', { br:1 }, `${ZH}把麵包分成兩半，大的那一半給${h.name}。`, { min:1900 }), np('gk', { half:1 }, `${ZH}的孩子`, 'n孩子_來玩'), np('gk', { bye:1 }, ZH, 'n阿正_寫信', { min:1400 }), nar('gk', { bye:1 }, '孩子一邊揮手，一邊咳嗽。', { r0:1400, min:5200 })],
+    end:() => { Q(h).plan = { k:'debt', w:dk() + de.meet, s0:dk() }; S.dqZ = S.gen; fx(de.meetFx); logLife(`老朋友${ZH}帶著孩子來看他`); ev('good', '老朋友來了', `${ZH}帶著孩子來看${h.name}，還帶了麵包`); } }),
+  sg1:h => ({ n:'他簽的名字', at:'傍晚・事務所', seq:[nar('ga', { p:0 }, `上次帶麵包來的${ZH}又來了。這次只有他一個人，手上拿著一張紙。`, { min:1800 }), np('ga', { p:1 }, ZH, 'n阿正_借錢'), me('ga', { p:1 }, '債想簽')],
     ask:{ sc:'ga', c:{ p:1 }, t:'他們在等你說話。', sure:SURE, o:[['hand', '讓他簽', `${ZH}不還的話，要我們還 ${fmt(de.owe)} 金`], ['back', '不讓他簽', `${ZH}會走，${h.name}會有點失望`], ['coin', `直接借他 ${fmt(de.lend)} 金`, `付 ${fmt(de.lend)} 金，可能不會還`, cant(de.lend)]] },
     pick:i => { h.dqSg = i;
       if (i === 0) { begin(h, 'debt', {}); step(h, 'sg2', de.find); fx(de.sign); logLife(`在${ZH}的借據上簽了名字`); return [nar('ga', { p:2 }, `${h.name}在${ZH}的名字下面，簽了自己的名字。`, { min:2200 }), np('ga', { p:2 }, ZH, 'n阿正_簽了', { r0:2200, min:1000 }), nar('ga', { p:3 }, '他把紙折好，走了。', { min:3400 })]; }
@@ -88,7 +90,7 @@ Object.assign(PG, {
     if (i === 1) return { must:1, n:'神殿的階梯', at:'早上・神殿', seq:[nar('gg', { m:'in' }, `${h.name}去神殿看${ZH}的孩子。`, { min:2400 }), np('gg', { ask:1 }, `${ZH}的孩子`, 'n孩子_爸爸', { min:1000 }), nar('gg', { e:'難過' }, `${h.name}說不出話。他一直坐在旁邊，沒有走。`, { min:2400 })], end:() => { over(h); fx(de.tellEnd); logLife(`在神殿陪${ZH}的孩子坐著`); ev('bad', '神殿的階梯', '孩子還在等爸爸回來'); } };
     return { must:1, n:'摺好的被子', at:'早上・事務所門口', seq:[nar('gi', {}, `門口放著${h.name}的被子，摺得很整齊。`, { min:2600 }), nar('gi', {}, '旁邊有一張紙條：「我去做工，換回來了。」', { r0:2600, min:2200 }), nar('gi', {}, '遠遠的路上，一大一小兩個人走遠了。', { r0:4600, min:1600 }), me('gi', {}, '債被子', { r0:7000 })], end:() => { over(h); fx(de.moveEnd); logLife('被子回來了'); ev('', '摺好的被子', `${ZH}去做工，把${h.name}的被子換回來了`); } }; },
 });
-Object.assign(OPN, { sg1:{ h:[17.5, 21.5], l:'老闆，我朋友來了。你可以聽他說一下嗎？', e:'疑惑' }, sgl:{ h:[6.5, 10], m:1, l:'老闆，有信。', e:'疑惑' }, sg2:{ h:[6.5, 10], m:1, l:'老闆，門口有人坐著。', e:'緊張' }, sg3:{ h:[19, 22.3], l:'老闆，我找到他了。', e:'難過' },
+Object.assign(OPN, { sg0:{ h:[6.5, 12], m:1, l:'老闆，我的老朋友來了！', e:'開心' }, sg1:{ h:[17.5, 21.5], l:'老闆，阿正來了。你可以聽他說一下嗎？', e:'疑惑' }, sgl:{ h:[6.5, 10], m:1, l:'老闆，有信。', e:'疑惑' }, sg2:{ h:[6.5, 10], m:1, l:'老闆，門口有人坐著。', e:'緊張' }, sg3:{ h:[19, 22.3], l:'老闆，我找到他了。', e:'難過' },
   sge:{ h:[6.5, 10], m:1, get l(){ return chO(H(), ['老闆，有人來找我們。', '老闆，陪我去一趟神殿好不好？', '老闆，門口有東西。']); }, e:'無言' } });
 // 討債的人白天坐在事務所門口：村民繞開，他走過去會停一下
 const CX = () => VD.office + 37, sitC = h => { const c = cur(h); return !!(c && c.k === 'debt' && (c.s === 'sg3' && c.sit || c.s === 'sg2' && dk() >= c.at)); };
@@ -142,13 +144,13 @@ const used = h => (h.dq ? h.dq.n : 0) + (DKB.n(h) > 0 ? 1 : 0);
 const calm = h => !CKB.on(h) && !DKB.stopK(h) && !(h.ck && h.ck.s === 0 && !h.ck.end) && !(h.qr && h.qr.s != null) && !(h.hb && !h.hb.end && h.hb.s < 3) && !DKR.poor() && !S.dkQ && !DKB.busy() && !mourn();
 function start(h){ if (S.day < N.first || S.day - (h.joined || 0) < N.join || (h.age || 0) < 21 || youth(h) || h.jl || used(h) >= N.max || dk() - lastW(h) < N.gap || dkbOn(h) || (S.queue || []).some(x => x.ug && !x.last) || S.dqB || !calm(h)) return null; const q = Q(h);
   if (q.plan && q.seen[q.plan.k]) q.plan = null; if (!q.plan) { const K = Object.keys(T).filter(k => !q.seen[k] && T[k].can(h)); if (!K.length) return null; q.plan = { k:pick(K), w:dk() + ri(...N.wait) }; }
-  if (dk() < q.plan.w) return null; if (!T[q.plan.k].can(h)) { q.plan = null; return null; } return wkOf() === 1 ? T[q.plan.k].first : null; }   // 只在換月後第一週開始：接下來幾段才不會碰到換月那週
+  if (dk() < q.plan.w) return null; if (!T[q.plan.k].can(h)) { q.plan = null; return null; } return wkOf() !== 1 ? null : q.plan.k === 'debt' && !q.plan.s0 ? 'sg0' : T[q.plan.k].first; }   // 只在換月後第一週開始：接下來幾段才不會碰到換月那週
 function due(h){ const c = cur(h); if (!c || !c.s || dk() < c.at) return null; if (T[c.k].ok && !T[c.k].ok(h, c)) { if (T[c.k].stop) T[c.k].stop(h, c); over(h); return null; } if (S.dkQ || (S.debtDays || 0) >= 2 || S.dqB || mourn(1)) return null; return T[c.k].when && !T[c.k].when(h, c) ? null : c.s; }
 { const m0 = CKB.more; CKB.more = h => { const k = m0(h); if (gone(h) || offline) return k; if (h.dq && h.dq.mail && dk() >= h.dq.mail && !cur(h) && !mourn() && (S.debtDays || 0) < 2) return k || 'sgl'; if (cur(h)) return due(h) || (['dkh', 'dkc', 'dkg'].includes(k) ? k : null); return k || start(h); }; }
 Object.assign(CKB.PG, PG); Object.assign(CKB.OPN, OPN);
 DK3.add = () => { Object.assign(CKB.PG, PG); Object.assign(CKB.OPN, OPN); };
 { const o0 = CKB.other; CKB.other = h => !!cur(h) || o0(h); }   // 演到一半：徽章故事、吵架、受傷硬撐先不開始
-const room = h => !!(h && h.dq) && DKB.n(h) === 0 && (h.dq.n >= N.max || dk() - (h.dq.last ?? -99) < N.gap);   // 那袋錢還沒開始過：名額滿了、還沒隔 24 週，都不來
+const room = h => !!(h && h.dq) && !!(h.dq.plan && h.dq.plan.s0 && dk() - h.dq.plan.s0 < N.debt.hold) || !!(h && h.dq) && DKB.n(h) === 0 && (h.dq.n >= N.max || dk() - (h.dq.last ?? -99) < N.gap);   // 那袋錢還沒開始過：名額滿了、還沒隔 24 週，都不來
 { const k0 = DKB.ok; DKB.ok = h => !cur(h) && !room(h) && k0(h); }   // 那袋錢也先不來；已經走進兩個的，不再有新的
 { const u0 = DKB.ugPush; DKB.ugPush = h => cur(h) || room(h) ? true : u0(h); }
 // 第 2 段以後，「！」一直沒有點：第一次沒點的那週記下來，之後的週直接演
@@ -167,7 +169,7 @@ DK3.draw = [drawF, drawC];
 { const c0 = DKB.chair; DKB.chair = now => { c0(now); DK3.draw.forEach(f => { try { f(now); } catch (e) { err(e); } }); }; }
 { const c0 = chatter; chatter = function(){ const h = H(); if (h && h.dq && dk() < (h.dq.cold || 0)) { say(L('賣冷淡')); return; } return c0.apply(this, arguments); }; }
 let SAY = -1e9, HOLD = 0; { const t0 = ydHold; ydHold = function(){ return performance.now() < HOLD || t0.apply(this, arguments); }; }   // 他停下來，跟坐著的人說話
- DK3.walk = [h => sitC(h) && day(7, 19) && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - CX()) < 34 ? '債門口' : null, h => S.dqF && S.dqF.sit && day(8, 17) && (V.t || 0) === (VT.clinic || 0) && Math.abs(V.x - FX()) < 40 ? '賣看朋友' : null];
+ DK3.walk = [h => { const p = h.dq && h.dq.plan, w = p && p.s0 ? dk() - p.s0 : 0; if (!(w >= 4 && w < N.debt.meet) || p.th || !day(8, 18)) return null; p.th = 1; return '債想朋友'; }, h => sitC(h) && day(7, 19) && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - CX()) < 34 ? '債門口' : null, h => S.dqF && S.dqF.sit && day(8, 17) && (V.t || 0) === (VT.clinic || 0) && Math.abs(V.x - FX()) < 40 ? '賣看朋友' : null];
 function tick(){ if (!S || !S.hero || offline) return; const h = H(); if (S.dqB && (S.dqB.g !== S.gen || dk() > S.dqB.w || dk() === S.dqB.w && hourOf() >= 7 && !ckPageOn() && !sleeping())) bury(); if (S.dqF && S.dqF.g !== S.gen) S.dqF = null; if (S.dqM && S.dqM.g !== S.gen) S.dqM = null; if (gone(h)) return;  if (cur(h) || h.dq && h.dq.mail) late(h); const now = performance.now(); if (h.jl || heroMap(h) !== 'vil' || V.inside || V.x == null || BUB.cur || ckPageOn() || sleeping() || now - SAY < 150000) return; for (const f of DK3.walk) { const g = f(h); if (g) { SAY = now; HOLD = now + 4200; say(L(g)); return; } } }
 setInterval(() => { try { tick(); } catch (e) { err(e); } }, 1000);
 })();
