@@ -7,13 +7,13 @@
 //   懶散厭世：口頭禪「麻煩」「隨便」；愛聊下班、睡覺、薪水、請假；拖、常講一半；先想怎麼少做；不說「我要更努力」
 // 表裡沒有的照原句（新加台詞時記得補，檢查表 #41）
 'use strict';
-const HERO_SAY = {}, HSV_I = { just:0, vain:1, big:2, lazy:3 };
+const HERO_SAY = {}, HSV_I = { just:0, vain:1, big:2, lazy:3 }, HSV_X = { timid:4, cheery:5 };   // 有寫第 5、6 格的（js/ev_voice.js），膽小、開朗用自己的說法
 function hsV(o){ Object.assign(HERO_SAY, o); }
 const HERO_SAYP = [];
 function hsP(o){ Object.entries(o).forEach(([k, v]) => HERO_SAYP.push([new RegExp('^' + k.split('*').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v])); }
 function heroSay(t, h){ try { h = h || H(); const vi = HSV_I[voiceOf(h)]; let w = HERO_SAY[t], m = null;
   if (!w) for (const [re, v] of HERO_SAYP) { m = re.exec(t); if (m) { w = v; break; } }   // 帶名字、金額的句子（* 是會換的字，說法裡用 {1}{2} 放回去）
-  if (!w || (w.nc && h.trait === 'cheery')) return t; const x = w[vi]; if (!x) return t; let L = x.split('|'); if (!h.fam || typeof famOk !== 'function') ; else if (!(L = L.filter(y => famOk(y, h.fam))).length) return t;   /* §B7 換說法也先看家人紀錄 */ return L[Math.floor(Math.random() * L.length)].replace(/\{(\d)\}/g, (_, i) => m ? m[+i] : ''); } catch (e) { return t; } }
+  if (!w || (w.nc && h.trait === 'cheery')) return t; const x = w[HSV_X[h.trait]] || w[vi]; if (!x) return t; let L = x.split('|'); if (!h.fam || typeof famOk !== 'function') ; else if (!(L = L.filter(y => famOk(y, h.fam))).length) return t;   /* §B7 換說法也先看家人紀錄 */ return L[Math.floor(Math.random() * L.length)].replace(/\{(\d)\}/g, (_, i) => m ? m[+i] : ''); } catch (e) { return t; } }
 // ---------------- 你出門、回來、半夜 ----------------
 hsV({
   '你不在，我也會乖乖的啦':['你不在，我會守護事務所的！為了正義！……要守護什麼？', '哼，你不在我也一樣可靠。這種程度，不用交代。', '你不在我會乖乖的！！會乖乖吃三餐！！不對，五餐！！', '你不在……那我睡一下應該沒關係吧。隨便啦。'],
@@ -487,8 +487,6 @@ hsP({
   '贏了*！*的人臉都綠了':['贏了{1}！{2}的人……他們也很努力啦！', '贏了{1}。{2}的人臉都綠了。很好看。', '贏了{1}！！{2}臉都綠了！！哈哈哈！！', '……贏了{1}。{2}的人臉都綠了。可以回家了。'],
   '終於贏了*一次':['終於贏了{1}一次！努力有回報！', '……終於贏了{1}。本來就該贏。', '終於贏了{1}！！今晚慶祝！！', '……終於贏了{1}一次。好累。'],
   '商人說：*':['商人說：{1}', '商人說：{1}', '商人說：{1}', '……商人說：{1}'],
-  '幫迷路的旅人指了路，他塞了 * 金給我':['幫旅人指了路！他塞了 {1} 金！我不要啦……他硬塞的！', '幫旅人指路。他塞了 {1} 金。名人就是這樣。', '幫旅人指路！！他給我 {1} 金！！買饅頭！！', '……幫旅人指了路。他塞了 {1} 金。講話就有錢，不錯。'],
-  '迷路的旅人說謝謝，硬塞了 * 金':['旅人說謝謝！硬塞了 {1} 金！要捐給神殿嗎？', '旅人硬塞了 {1} 金。收下是給他面子。', '旅人硬塞了 {1} 金！！', '……旅人硬塞了 {1} 金。'],
   '我撿到*了！冒險果然值得':['我撿到{1}了！冒險果然值得！……是不是別人掉的？', '撿到{1}。好東西總會來找我。', '我撿到{1}了！！可以吃嗎！！', '……撿到{1}了。不用打就有，最好。'],
   '老闆你看！*！':['老闆你看！{1}！', '你看。{1}。', '老闆你看！！{1}！！', '……老闆你看，{1}。'],
   '我撿到*了！':['我撿到{1}了！要問問是誰的！', '撿到{1}。當然。', '我撿到{1}了！！', '……撿到{1}了。'],

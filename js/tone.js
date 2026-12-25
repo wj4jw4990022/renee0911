@@ -89,3 +89,6 @@ function toneDom(el, P, em){ el.innerHTML = P.ch.map((c, i) => `<span class="tnc
   const E = [...el.children], D = { P, E, i:0, t0:0, upd(ms){ const n = toneAt(P, ms); while (D.i < n) D.show(D.i++); for (let q = Math.max(0, n - 2); q < n; q++) if (P.gd[q]) D.dot(q, toneDot(P, q, ms)); return n; },
     show(q){ E[q].classList.add('on'); if (P.gd[q]) D.dot(q, 1 / 3); }, dot(q, f){ const m = f >= 1 ? '' : `linear-gradient(90deg,#000 ${(f * 100).toFixed(0)}%,transparent ${(f * 100).toFixed(0)}%)`; if (E[q].tnM !== m) { E[q].tnM = m; E[q].style.webkitMaskImage = E[q].style.maskImage = m; } },
     all(){ E.forEach((e, q) => { e.classList.add('on'); if (P.gd[q]) D.dot(q, 1); }); D.i = P.n; D.end(); }, end(){ setTimeout(() => { if (el.isConnected && el.tnRun === run) el.classList.add('tnend'); }, TN.still); } }; return D; }
+// 長故事裡勇者的一句話，六種個性各說各的：SIX(正經, 傲嬌, 豪邁, 懶散, 膽小, 開朗)（方絢 12/25）；只換說法，前後的事不變
+const SIX_V = ['just', 'vain', 'big', 'lazy', 'timid', 'sunny'];
+function SIX(...v){ const i = SIX_V.indexOf(tnVoice(H())); return v[i < 0 ? 0 : i]; }

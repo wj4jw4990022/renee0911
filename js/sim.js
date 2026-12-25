@@ -185,7 +185,7 @@ let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
 // v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
-function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(); if (S.justW == null || w - S.justW >= 2) { S.justW = w; return t; }
+function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(), tm = H() && H().trait === 'timid' /* 膽小的不喊這句 */; if (!tm && (S.justW == null || w - S.justW >= 2)) { S.justW = w; return t; }
   const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
 const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只在去看他那頁說話 */) return; text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
@@ -1554,7 +1554,7 @@ const SC_UNFAIR = { fight:['是對方先拉我的！', '他也有弄翻東西，
   noshow:['那天我明明跟他們說過要改期', '是他們自己沒把時間講清楚'], bribe:['那是謝禮！我只是忘了說', '商會的東西是他們自己放在門口的'], fraud:['我只是幫阿可介紹朋友，我哪知道是假貨', '我自己也買到假貨了啊'] };
 function scLine(h, k, att, fake){
   if (att === 'sorry') return L('scandalAsk');
-  if (att === 'shrug') return pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : []));
+  if (att === 'shrug') return heroSay(pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : [])));   // 這句是當題目問的，不會經過 say，先換成他的口氣（§I7-8）
   return pickS(['又不是我的錯！', '報紙只寫了一半……', '那些記者根本沒問過我'].concat(SC_UNFAIR[k] || [], fake ? ['我根本沒做這種事！', '這是誰編的？那天我人根本不在那裡'] : [])); }
 function revealScandal(k, leak, fake, ai = 0){
   const h = H(); if (youth(h)) k = ({ drunk:'prank', affair:'crush' })[k] || k;   // v21.50 少年：酒後鬧事→玩過頭、緋聞→少年緋聞
@@ -2533,8 +2533,8 @@ function quote(base, who){
 function aidBuy(h){ if (!hasP(h, 'lame') || (h.aid || 0) >= 2 || careHas('caid') /* 12/24：你已經付錢、等著拿給他，他就不自己買 */) return false; const c = [300, 2000][h.aid || 0];
   if (!(h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3))) return false; h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return true; }
 // 剛受重傷、還沒躺下那一刻說的話：只喊痛，不提醫生、祭司、病床（那些等躺好、醫生看過才說，both.js lameTick）
-const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'] };
-const hurtOw = () => pickS(HURT_OW[voiceOf(H())] || HURT_OW.just);
+const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'], timid:['好、好痛……我、我還在嗎……？', '不要怕……不要怕……我在跟自己說……'], sunny:['嘿嘿……好像，玩得太大了……', '沒事沒事！……只是，有點站不起來。'] };
+const hurtOw = () => pickS(HURT_OW[tnVoice(H())] || HURT_OW.just);
 function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);

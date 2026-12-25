@@ -60,9 +60,9 @@ LFED.f9bday = { x:() => VT.home ? VD.inn : VD.home, dur:() => 12600, leg:'過生
     flMan(me, w.x, Y, now, { moving:w.mv, left:false, armF:2, expr:'happy', sq:joy && Math.floor(el / 300) % 2 ? 1 : 0 }); f9CakeAt(cx, cy, now, out);
     if (lit) f3Top(() => { const f = 1 + Math.sin(now / 90) * .05; flGlow(cx, cy - 11, 22 * f, .16); flGlow(cx, cy - 11, 9 * f, .2); }, 1);
     if (blow) for (let i = 0; i < 5; i++) { const k = flK(el, 7200 + i * 50, 7560 + i * 50); if (k > 0 && k < 1) flA(1 - k, () => flPx(X - 8 - k * 20, Y - 14 - i % 3 + 1, 5, 1, '#ffffff')); }
-    if (wish) { for (let i = 0; i < 5; i++) flTwk(X - 12 + i * 6, Y - 31 - (i % 2) * 6, ((el - 4900 + i * 300) % 1200) / 800); if (lfeIn(el, 5100, 6600)) lfeSay(X, Y - 44, '……許好了'); }
+    if (wish) { for (let i = 0; i < 5; i++) flTwk(X - 12 + i * 6, Y - 31 - (i % 2) * 6, ((el - 4900 + i * 300) % 1200) / 800); if (lfeIn(el, 4900, 6700)) lfeSay(X, Y - 44, SIX('……許好了。', '許、許好了！不准問！', '許好了！！超大的一個！！', '……好了。跟睡覺有關。', '許、許好了……', '許好了！嘿嘿，跟你有關喔！'), h); }
     if (lfeIn(el, 3200, 4850)) { lfeSay(X - 22, Y - 43, '生日快樂！'); if (sur) emoAt('驚訝', X, Y - 25 - hp[0], now); }
-    if (joy) { flConf(X, Y, el, 7700, 40, 82); flHearts(X - 6, Y - 26, el, 8600, 3); if (lfeIn(el, 9100, 11600)) lfeSay(X, Y - 46, '謝謝大家！'); flNotes(X, Y - 26, el, 8200, 4, 60); } } };
+    if (joy) { flConf(X, Y, el, 7700, 40, 82); flHearts(X - 6, Y - 26, el, 8600, 3); if (lfeIn(el, 9100, 12200)) lfeSay(X, Y - 46, SIX('謝謝。……你們，都記得。', '誰、誰叫你們準備的啦……謝謝。', '謝謝大家！！我要吃最大塊！！', '……謝謝。今天，早起是對的。', '謝、謝謝……我以為，沒有人記得……', '謝謝大家！明天也過一次好不好！'), h); flNotes(X, Y - 26, el, 8200, 4, 60); } } };
 
 // ================= ③ 醜聞號外：報童跑進來喊 → 村民圍著看、交頭接耳 → 塞一份給你 → 你打開，嚇一跳 =================
 LFED.f9news = { x:() => VD.office, dur:() => 9400, leg:'報童跑進村子', crowd:3, start(L){ L.endX = L.X; },
@@ -94,7 +94,7 @@ LFED.f9year = { x:() => VD.stage, dur:() => 14000, leg:'在廣場看煙火', cro
     flMan(me, w.x, Y + 1, now, { moving:w.mv, left:false, lean:up && !look ? -1 : 0, expr:'happy', armF:0 }); const hj = lfeIn(el, 4900, 5520) ? flHop(el - 4900, 6) : lfeIn(el, 11600, 12220) ? flHop(el - 11600, 7) : [0, 0]; flMan(h, wh.x, Y + 1, now, { moving:wh.mv, left:look, lean:up && !look ? -1 : 0, hop:hj, armF:lfeIn(el, 6900, 8000) ? 5 : 0, expr:up ? 'happy' : 'normal' });
     for (let i = 0; i < 16; i++) { const x = X - 100 + flR(i) * 200 + Math.sin(now / 900 + i) * 5, y = Y - 110 + ((now / 34 + flR(i + 40) * 124) % 124); flPx(x, y, 2, 2, '#ffffff'); }
     [[3, 2000], [2, 2750], [1, 3500]].forEach(([n, a]) => { const q = el - a; if (q < 0 || q >= 720) return; const k = flBack(flK(q, 0, 200)), W = Math.max(4, Math.round(22 * k)), g = 1 - flK(q, 560, 720); flA(g, () => { for (let i = 0; i < n; i++) { const w = i === n - 1 ? W : W - 6, y = Y - 62 + (i - (n - 1) / 2) * 9; flPx(X - w / 2 - 2, y - 2, w + 4, 8, '#3f2631'); flPx(X - w / 2, y, w, 4, '#f7c94a'); flPx(X - w / 2, y, w, 1, '#fff3a0'); } }); });   // 倒數：三、二、一 大字
-    if (lfeIn(el, 8400, 10700)) { lfeSay(X + 9, Y - 45, '新年快樂！'); flHearts(X, Y - 27, el, 8900, 3); } }); } };
+    if (lfeIn(el, 8400, 11400)) { lfeSay(X + 9, Y - 45, SIX('新年快樂。今年，也請多指教。', '新、新年快樂啦！第一個跟你說的喔！', '新年快樂！！！今年也衝！！！', '……新年快樂。可以睡了吧。', '新、新年快樂……煙火好大聲……', '新年快樂！去年的你，辛苦了！'), h); flHearts(X, Y - 27, el, 8900, 3); } }); } };
 
 // ================= ② 心願達成：停下來 → 頭上浮出心願的圖 → 亮一下變成星星 → 握拳跳起來（3 秒，時間照走） =================
 const F9_WI = { zone:'旗', gear:'劍', money:'金', rest:'床', boss:'冠', drink:'杯', treasure:'寶', cnt:'星', steady:'星', friends:'心' };

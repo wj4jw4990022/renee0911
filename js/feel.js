@@ -46,8 +46,8 @@ function flAge(L, key, x, y, now){ let e = L.find(q => q.key === key && Math.abs
 { const e0 = drawEmo; drawEmo = function(c, nm, x, yB, now, pe){ if (c === ctx && typeof SCE !== 'undefined') { const m = ctx.getTransform(), q = 360 / cv.width; SCE.oc.push([(m.a * x + m.e) * q - 9 * m.a * pe * q, (m.d * yB + m.f) * q - 17 * m.d * pe * q, 18 * m.a * pe * q, 18 * m.d * pe * q]); } if (c !== ctx || flCalm) return e0.apply(this, arguments); const a = flAge(FL.emo, nm, x, yB, performance.now()); if (a >= 220) return e0(c, nm, x, yB + Math.round(Math.sin(a / 420) * .6) * pe, now, pe);
     const F = emoFrame(nm, now); if (!F) return; const { s, i } = F, k = flBack(Math.max(.12, a / 220)), w = s.e.w * pe * k, hh = s.e.h * pe * k; c.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, Math.round(x - w / 2), Math.round(yB - hh), Math.round(w), Math.round(hh)); }; }
 // 台詞：框先彈出來，字一個一個出來（跟平常說話一樣）
-akSay = function(x, y, t){ if (t == null || t === '') return; t = String(t); const m = ctx.getTransform(); ctx.save(); const r0 = cv.width / 360, sx = (m.a * x + m.c * y + m.e) / r0, sy = (m.b * x + m.d * y + m.f) / r0;
-  const age = flCalm ? 1e4 : flAge(FL.say, t.replace(/\d+/g, '#') /* 倒數的數字在變，還是同一句 */, sx, sy, performance.now()), TP = tonePlan(t, null, { cap:1600 }), z = age < 170 ? .55 + .45 * flBack(age / 170) : 1;
+akSay = function(x, y, t, who){ if (t == null || t === '') return; t = String(t); const m = ctx.getTransform(); ctx.save(); const r0 = cv.width / 360, sx = (m.a * x + m.c * y + m.e) / r0, sy = (m.b * x + m.d * y + m.f) / r0;
+  const age = flCalm ? 1e4 : flAge(FL.say, t.replace(/\d+/g, '#') /* 倒數的數字在變，還是同一句 */, sx, sy, performance.now()), TP = tonePlan(t, who || null, { cap:who ? 2200 : 1600 }), z = age < 170 ? .55 + .45 * flBack(age / 170) : 1;
   ctx.setTransform(r0, 0, 0, r0, 0, 0); ctx.textAlign = 'left'; ctx.font = '13px GenSen, Cubic11, sans-serif'; const w0 = 360, TL = toneLay(ctx, TP, 230), O = 2.6, w = TL.w + 20, hh = 9 + TL.h, bx = Math.round(clamp(sx - w / 2, 5, Math.max(5, w0 - 5 - w))), by = Math.round(sy - 5 - hh), tx = clamp(sx, bx + 12, bx + w - 12);
   if (sx < -40 || sx > w0 + 40) { ctx.restore(); return; }
   if (typeof SCE !== 'undefined') SCE.oc.unshift([bx, by, w, hh + 8]);   // 晚上的燈光避開台詞
@@ -55,7 +55,7 @@ akSay = function(x, y, t){ if (t == null || t === '') return; t = String(t); con
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
   ctx.fillStyle = AK_OL; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 5 - O, by + hh - 1); ctx.lineTo(tx + 5 + O, by + hh - 1); ctx.lineTo(tx, sy + 2); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); ctx.beginPath(); ctx.moveTo(tx - 5, by + hh - O - .5); ctx.lineTo(tx + 5, by + hh - O - .5); ctx.lineTo(tx, sy - 2); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = AK_OL; tonePaint(ctx, TP, Math.max(0, age - 90), bx + 10, by + 5, 230); ctx.restore(); };   // 字照語氣出來（tone.js；演出長度固定，最多 1.6 秒跑完）
+  ctx.fillStyle = AK_OL; tonePaint(ctx, TP, Math.max(0, age - 90), bx + 10, by + 5, 230); ctx.restore(); };   // 字照語氣出來（tone.js；演出長度固定，最多 1.6 秒跑完；有寫是誰說的最多 2.2 秒）
 // 晚上、清晨的演出：台詞、表情、光留到夜色蓋好之後才畫
 const flTop = f => { FL.top.push(f); };
 // 演出的時候，路過的村民往兩邊讓開，不站在主角前面
@@ -184,10 +184,11 @@ Object.assign(LFED.propose, { start:L => { L.endX = L.it.yes ? L.X - 4 : L.X - 1
     if (yes && lfeIn(el, 8700, 9500)) { const k = flIO(flK(el, 8700, 9300)); flPut(flRing1(), hx + 10 + (px - hx - 15) * k, Y - 12 - Math.sin(k * Math.PI) * 11); }   // 戒指飛到對方手上，亮一下
     if (yes && el >= 9300) { const q = (el - 9300) / 700; if (q < 1) flTwk(px - 6, Y - 6, q, '#fff6c8'); else if ((el % 1900) < 500) flTwk(px - 6, Y - 5, (el % 1900) / 500, '#fff6c8'); }
     if (lfeIn(el, 2600, 4000)) { emoAt('緊張', hx, Y - 24, now); for (let i = 0; i < 2; i++) { const k = ((el + i * 350) % 700) / 700; flA(1 - k, () => flPx(hx - 9 - k * 4, Y - 17 + k * k * 10 + i * 2, 1, 2, '#9ad8ff')); } }
-    if (lfeIn(el, 4000, 7000)) lfeSay(hx, Y - 40, '願意跟我結婚嗎？');
+    if (lfeIn(el, 4000, 7000)) lfeSay(hx, Y - 40, SIX('請跟我結婚。……我會準時回家。', '要、要不要……跟我結婚啦！', '跟我結婚！！……拜託！！', '……以後，一起賴床好不好。', '我、我想跟你一起……結婚好嗎……', '以後的每一天，都跟我一起笑吧！'), h);
     if (lfeIn(el, 7000, 8200)) emoAt('驚訝', px, Y - 25 - ph[0], now);
-    if (yes && el >= 8200) { flBurst(px - 7, Y - 18, el, 8250, 16, ['#ff8fa8', '#ffffff', '#ffd3df', '#e84570'], 8, 40, 800); flPetals(X - 74, X + 78, Y - 78, Y + 3, el, 8300, 20); flHearts(X + 3, Y - 27, el, 8900, 4); if (el < 11200) lfeSay(px, Y - 42, '……我願意！'); else { emoAt('開心', X - 12, Y - 25 - hhp[0], now); emoAt('開心', X + 20, Y - 25 - ph[0], now); } }
-    if (!yes && lfeIn(el, 8200, 11000)) lfeSay(px, Y - 42, '……我還沒準備好');
+    if (yes && el >= 8200) { flBurst(px - 7, Y - 18, el, 8250, 16, ['#ff8fa8', '#ffffff', '#ffd3df', '#e84570'], 8, 40, 800); flPetals(X - 74, X + 78, Y - 78, Y + 3, el, 8300, 20); flHearts(X + 3, Y - 27, el, 8900, 4); if (el < 11200) lfeSay(px, Y - 42, '……我願意。你怎麼現在才問。'); else { lfeSay(hx, Y - 42 - hhp[0], SIX('……謝謝你。真的，謝謝你。', '我、我早就知道你會答應！', '答應了！！！大家聽到沒有！！！', '……今天，我不想睡了。', '我、我不是在作夢吧……？', '好耶！今天是我們的節日！'), h); emoAt('開心', X - 12, Y - 25 - hhp[0], now); emoAt('開心', X + 20, Y - 25 - ph[0], now); } }
+    if (!yes && lfeIn(el, 8200, 11000)) lfeSay(px, Y - 42, '……對不起。我還沒準備好。');
+    if (!yes && el >= 14200) lfeSay(hx, Y - 40, SIX('……沒關係。戒指，我先收著。', '……騙你的。我只是、想問問看。', '……戒指，怎麼變重了。', '……膝蓋好痛。……不是膝蓋。', '沒、沒關係……我很會等……', '……嘿嘿。那，我下次再問！'), h);
     if (!yes && el >= 11000) { emoAt('難過', hx, Y - 21, now); flPetals(X - 60, X + 60, Y - 70, Y + 3, el, 11300, 4); } } });
 
 // ---------- 四、婚禮（F5-演 ④） ----------
@@ -221,9 +222,9 @@ Object.assign(LFED.wed, {
     if (!gone) flPut(flBouq(), bx + (face ? -7 : 7), by + 1, 1); else { const k = flK(el, 11900, 12600), q = flLoop(el, 12560, 700); flPut(flBouq(), bx + 4 + (X + 38 - bx - 10) * k, k < 1 ? Y - 6 - Math.sin(k * Math.PI) * 34 - 8 * k : Y - 14 - flHop(q, 7)[0]); if (k >= 1) flBurst(X + 33, Y - 18, el, 12600, 10, ['#fff6a8', '#ffffff', '#ff8fa8'], 4, 20, 600); }
     if (el >= 6000) flPetals(X - 88, X + 88, Y - 88, Y + 8, el, 6000, 30);
     if (kiss > .5) flBurst(X - 3, Y - 16, el, 8600, 14, ['#ff8fa8', '#ffffff', '#ffd3df'], 6, 30, 800); if (happy) { flHearts(X - 4, Y - 20, el, 8700, 5); if (me) emoAt('開心', X - 33, Y - 21, now); emoAt('開心', X + 49, Y - 21, now); }
-    if (lfeIn(el, 3400, 6000)) lfeSay(X + 21, Y - 26, '今天，我們在這裡見證兩個人……');
-    if (lfeIn(el, 6000, 9000)) lfeSay(X + 21, Y - 26, '我宣布，從今天起你們就是一家人了');
-    if (lfeIn(el, 11000, 14500)) lfeSay(X - 11, Y - 36, '謝謝大家！'); } });
+    if (lfeIn(el, 3400, 6000)) lfeSay(X + 21, Y - 26, '兩個人的路，從今天起，走成一條。');
+    if (lfeIn(el, 6000, 9000)) lfeSay(X + 21, Y - 26, '我宣布，你們是一家人了。');
+    if (lfeIn(el, 11000, 14500)) lfeSay(X - 11, Y - 36, SIX('謝謝大家。……我會好好過日子。', '看、看什麼啦。我才沒有哭。', '謝謝大家！！今天我最大聲！！', '……謝謝。站好久，可是值得。', '好多人……可是你牽著，我不怕。', '謝謝大家！我要笑一整年！'), h); } });
 
 // ---------- 五、喜酒（F5-演 ⑤）：燈籠亮著，整桌畫在夜色上面 ----------
 const flMugC = () => flSp('mug', ['wwww..', 'wwwwoo', 'yYyyKo'.replace('K', '.'), 'yYyyoo', 'yyyo..']);
@@ -250,8 +251,8 @@ Object.assign(LFED.feast, { start:L => { L.endX = L.X - 9; },
       for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, t = (el - 5500 - flR(i) * 260) / 1000; if (t < 0 || t > 4.2) continue; const x = X - s * 74 + s * flO(Math.min(1, t / 1.1)) * (20 + flR(i + 7) * 92) + Math.sin(t * 4 + i) * 3, y = Y - 8 - Math.sin(Math.min(1, t / 1.1) * 1.57) * (30 + flR(i + 3) * 32) + Math.max(0, t - .9) * 17; if (y < Y + 6) flPx(x, y, Math.floor(t * 9 + i) % 2 ? 2 : 1, Math.floor(t * 9 + i) % 2 ? 1 : 2, ['#ff8fa8', '#f7c94a', '#8fe08a', '#8fc4f0', '#ffffff'][i % 5]); } }
     if (t) { const k = (el / 6000) % 1, gx = X + 74 - Math.abs(k * 2 - 1) * 148, lf = k >= .5; const ty = flMan(t, gx, Y + 11, now, { moving:true, left:lf, armF:'up', expr:'happy' }), tx = gx + (lf ? -10 : 10), tl = Math.floor(now / 140) % 2; [-4, 3].forEach(d => flPut(flMugC(), tx + d, ty - 10 - tl)); lfeArt(tx - 7, ty - 10, [[0, 0, 14, 1, '#b47c48']]); flGrip(t, gx, ty, 'up', lf ? -1 : 1); }   // 老闆娘端著托盤，杯子跟著腳步晃
     if (party) for (let i = 0; i < 5; i++) { const k = ((el + i * 460) % 2300) / 2300; flA(k > .7 ? (1 - k) / .3 : 1, () => flPut(flSp('note' + i % 2, i % 2 ? ['.www', '.w.w', '.w.w', 'ww.w', 'w.ww'] : ['.ww', '.w.', '.w.', 'ww.', 'ww.']), X - 66 + i * 33 + Math.sin(k * 8 + i) * 4, Y - 24 - k * 26)); }
-    if (lfeIn(el, 2600, 5000)) lfeSay(X + 36, Y - 34, '恭喜恭喜！');
-    if (lfeIn(el, 5000, 7500)) lfeSay(X - 9, Y - 44, '乾杯！');
+    if (lfeIn(el, 2600, 5000)) lfeSay(X + 36, Y - 34, '恭喜！終於等到這一天！');
+    if (lfeIn(el, 5000, 7500)) lfeSay(X - 9, Y - 44, SIX('乾杯。……謝謝你們來。', '乾杯！不准笑我臉紅！', '乾杯！！！喝！！！', '……乾杯。只站這一次喔。', '乾、乾杯……手好抖……', '乾杯！灑出來的也算！'), h);
     if (party) { flHearts(X, Y - 26, el, 7500, 3); emoAt('開心', X - 58, Y - 31, now); emoAt('開心', X + 58, Y - 31, now); if (el < 11000) lfeSay(X - 36, Y - 36, Math.floor(el / 1700) % 2 ? '再來一杯！' : '新人喝一個！'); } }); } });
 
 // ---------- 六、早起練功（I4-9 ①） ----------
