@@ -210,9 +210,10 @@ function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一
 const gateBed = h => { const L = S.gateLose; if (L) for (const z in L) if (dk() - L[z].d <= 1 /* 打輸完就接著躺的才算；過幾週因為別的事躺床不重算 */) L[z].d = dk(); };   // 還躺著、今天下床：4 週重新算（dayStart 每週叫）
 // §C2-輸（方絢 12/25「加1就好」）：打輸以後，守門卡、魔王的出發前卡只提醒一件最該做的事：藥水太小瓶（一瓶補不到血量的 4%，Duet 12/25：後面幾區小瓶、中瓶幾乎不影響輸贏）→ 藥水沒帶滿 → 打魔王那幾天沒送藥水 → 再練
 //   L＝輸的那次 { p 戰力, n 出發時幾瓶血量藥水, pv 平均一瓶補多少, run 那幾天送過藥水 }；舊存檔沒記 n 的不寫
-const loseTip = (h, L, D, boss) => { if (!L || L.n == null) return ''; if (L.n > 0 && L.pv && L.pv < maxHp(h) * .04) return `上次帶的藥水補太少，換 ${POT_MAX} 瓶大瓶再去`;
+const loseTip = (h, L, D, boss) => { if (!L || L.n == null) return ''; const i = potOpen(2) ? 2 : potOpen(1) ? 1 : 0;   /* 只叫他換現在做得出來的那一種 */
+  if (i && L.n > 0 && L.pv && L.pv < maxHp(h) * .04 && L.pv < PV.h[i]) return `上次帶的藥水補太少，請診所做${PSZ[i]}瓶給他`;
   if (L.n < POT_MAX) return L.n > 0 ? `上次只帶 ${L.n} 瓶藥水，帶滿 ${POT_MAX} 瓶再去` : `上次沒帶藥水，帶滿 ${POT_MAX} 瓶再去`;
-  if (boss && !L.run) return '上次藥水喝完就撐不住了，晚上記得送藥到據點';
+  if (boss && !L.run) return '這次打魔王，晚上記得送藥到據點';
   const to = Math.max(D * 1.15, L.p * 1.15); return power(h) < to ? `${power(h) >= to * .8 ? '還差一點，再練幾級' : '還要再練'}，戰力到 ${pwN(to)} 比較穩` : ''; };
 const bossLoseK = o => o.boss2 ? 'b2' : o.rv ? 'rv' : 'b1';
 const gateRest = (h, z) => { const L = (S.gateLose || {})[z]; return !!L && dk() - L.d < 4 && power(h) < L.p * 1.1; };
