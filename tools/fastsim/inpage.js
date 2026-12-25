@@ -1,0 +1,28 @@
+// 放進遊戲頁面裡跑的兩個函式（page.evaluate 用），這裡看得到遊戲的 S、H()、__step
+// 純畫圖的函式關掉：用同一組亂數比過，關掉和不關，血量、時間、位置每一格都一樣（pure.js）。drawVillage、drawSky 會影響走路，不能關
+exports.PURE = ['drawWild', 'drawSprite', 'drawMonster', 'drawWeather', 'drawMons', 'drawPip', 'drawFx', 'drawHuntFx', 'renderTop', 'drawScene', 'drawThings'];
+
+// 換職業、換等級、貼卷軸。貼卷軸用遊戲自己的 scrAff，能貼幾次、加多少照那一版的規則
+exports.prep = c => { const h = H();
+  if (c.cls === 'mage' || c.cls === 'thief') { h.cls = c.cls; h.br = c.br || { mage:'fire', thief:'assassin' }[c.cls]; h.job = 3; gearOf(h); h.gear.sub = { slot:'sub', z:5, c:2, x:[['hpp', 12], ['aspd', 5]], f:14 }; }
+  if (c.lv) h.lv = c.lv;
+  if (c.cls || c.lv || c.scroll != null) { h.sk = h.skDay = h.mpv = h.mpMax = null; h.hp = 1; }
+  if (c.scroll != null) for (const sl of Object.keys(h.gear)) { const it = h.gear[sl]; let g = 0; while (it && scrLeft(it) > 0 && g++ < 200 && scrAff(h, sl, it, c.scroll)); } };
+
+// 接「討伐深淵魔王」，一直跑到分出勝負
+exports.fight = ([ms, c, pure, prep]) => {
+  { const f = fitCanvas; let n = 0; fitCanvas = function () { if (n++ < 3) return f.apply(this, arguments); }; }
+  for (const k of pure) eval(k + '=()=>{}');
+  for (let i = 0; i < 60; i++) __step(ms);
+  (0, eval)('(' + prep + ')')(c);
+  const h = H(), pw0 = Math.round((typeof powerN === 'function' ? powerN : power)(h)), key = c.boss || 'boss2';
+  if (!(h.mission && h.mission[key])) { const B = S.offers.concat(S.agTasks).find(x => x[key]); if (!B) return { fail:'委託板沒有這隻魔王' }; enqueue(B); }
+  let o = null, first = null, pot0 = null, hpEnd = null, comp = null, minHp = 1, n = 0, vt0 = 0; const mk = {}, qs = [], cap = Math.ceil(2.4e6 / ms);
+  for (; n < cap; n++) { __step(ms); const m = h.mission; if (S.q) { qs.push(S.q.key); answer(0); } if (H() !== h) break;   // 問題一律選第一個
+    if (m && m[key]) { o = m; comp = m.comp || null; const L = m.lv;
+      if (L && L.n > 0 && !first) { first = [S.wk, +hourOf().toFixed(2)]; pot0 = potTot(h); vt0 = performance.now(); }
+      if (L && first) { const bh = +(Math.max(0, L.fi > 0 ? 0 : L.mhp) / L.q[0].hp).toFixed(3);
+        for (const q of [14.17, 15.67, 17, 18]) if (S.wk === first[0] && hourOf() >= q && !mk[q]) mk[q] = [+h.hp.toFixed(3), bh];   // 跟 Duet 記的鐘點一樣
+        if (!L.done) { hpEnd = [+h.hp.toFixed(3), bh, potTot(h)]; minHp = Math.min(minHp, h.hp); } } }
+    if (o && (h.mission !== o || o.lv && o.lv.done)) break; }
+  return { pw0, mk, sec1:Math.round((performance.now() - vt0) / 1000), win:o && o.win, res:o && o.res, first, end:[S.wk, +hourOf().toFixed(2)], hpEnd, minHp, pot0, comp, qs, cls:h.cls + '/' + h.br, lv:h.lv, n, err:[...new Set(__err)].slice(0, 3) }; };

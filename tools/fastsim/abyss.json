@@ -1,0 +1,15 @@
+[
+ { "cell":"戰士_沒貼",   "root":"減半後的試玩版", "start":"hard-8",  "cls":"warrior" },
+ { "cell":"戰士_減半前", "root":"減半前的試玩版", "start":"hard-8",  "cls":"warrior", "scroll":0 },
+ { "cell":"戰士_減半後", "root":"減半後的試玩版", "start":"hard-8",  "cls":"warrior", "scroll":0 },
+ { "cell":"弓手_沒貼",   "root":"減半後的試玩版", "start":"hard-13", "cls":"archer" },
+ { "cell":"弓手_減半前", "root":"減半前的試玩版", "start":"hard-13", "cls":"archer", "scroll":0 },
+ { "cell":"弓手_減半後", "root":"減半後的試玩版", "start":"hard-13", "cls":"archer", "scroll":0 },
+ { "cell":"法師_沒貼",   "root":"減半後的試玩版", "start":"hard-8",  "cls":"mage",  "lv":70 },
+ { "cell":"法師_減半前", "root":"減半前的試玩版", "start":"hard-8",  "cls":"mage",  "lv":70, "scroll":0 },
+ { "cell":"法師_減半後", "root":"減半後的試玩版", "start":"hard-8",  "cls":"mage",  "lv":70, "scroll":0 },
+ { "cell":"盜賊_沒貼",   "root":"減半後的試玩版", "start":"hard-8",  "cls":"thief", "lv":98 },
+ { "cell":"盜賊_減半前", "root":"減半前的試玩版", "start":"hard-8",  "cls":"thief", "lv":98, "scroll":0 },
+ { "cell":"盜賊_減半後", "root":"減半後的試玩版", "start":"hard-8",  "cls":"thief", "lv":98, "scroll":0 },
+ { "cell":"boss-1_跟Duet對照", "root":"減半後的試玩版", "start":"boss-1" }
+]
