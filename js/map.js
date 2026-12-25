@@ -1339,7 +1339,7 @@ function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt
 function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; mt.chests = mt.chests.filter(x => x !== c);
   if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (!c.drop && chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
   const e = zMonS(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
-  const sg = sgX(), EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
+  const sg = sgX(), EF = fightSim(h, brdSt(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
   const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10 * sg); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X * sg); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
     else if ((EF.light || EF.heavy || EF.nd) && h.act !== 'mission') injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`);   /* v22.05：任務中打輸寶箱怪只掉血不受傷（受傷會寫休息到下週，他卻還在出任務；檢查員 12/15） */ else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，${h.act === 'mission' ? '只好先閃開，回去做任務' : '先撤了'}`); } };
   if (!offline) { say(voLine('mimic')); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.g = earnG(Math.round(Z.gold * 10 * sg)); ELX.e.t = t; } else res(); }

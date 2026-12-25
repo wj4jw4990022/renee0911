@@ -21,13 +21,15 @@ const WARN = [, '', '', '', '這批貨是假的。再這樣下去，大家會叫
 
 // ================= 每一段演什麼 =================
 const mk = (h, t, src, g) => { B(h).job = { w:dk() + 1, src, g:g || 0, t }; };
-// 那袋錢收下：剛好補上欠他的
-function takeBag(h){ const P = S.pay, o = P && P.g === S.gen ? Math.round(P.owe || 0) : 0; if (o > 0) { h.wallet += o; if (typeof wlAdd === 'function') wlAdd(h, 'case', o, '那袋錢發的薪酬'); P.owe = 0; P.oweN = 0; } if (S.gold < 0) S.gold = 0; DKR.clear(h); }
+// 送箱子賺到的錢，記下事務所和他各拿到多少（§惡-9 每月送錢照這個算）
+DKB.earn = (h, his, mine) => { if (!(his > 0 || mine > 0)) return; const b = B(h), e = b.earn || (b.earn = { h:0, o:0, n:0 }); e.n++; e.h += Math.max(0, Math.round(his)); e.o += Math.max(0, Math.round(mine)); };
+// 那袋錢收下：剛好補上欠他的（賺了多少，做完那件事才算進去）
+function takeBag(h){ const P = S.pay, o = P && P.g === S.gen ? Math.round(P.owe || 0) : 0; const j = B(h).job; if (j) { j.eh = o; j.eo = Math.max(0, -S.gold); } if (o > 0) { h.wallet += o; if (typeof wlAdd === 'function') wlAdd(h, 'case', o, '那袋錢發的薪酬'); P.owe = 0; P.oweN = 0; } if (S.gold < 0) S.gold = 0; DKR.clear(h); }
 // 同一段時間只做一件：地下商會排著的案子先收掉
 const ugOff = () => { S.agTasks = (S.agTasks || []).filter(t => !t.ug || t.last); S.queue = S.queue.filter(t => !t.ug || t.last); };
 // 做完一次
 function done(h, t){ const b = B(h), j = b.job || {}; b.n = t; b.last = dk(); b.job = null; b.cold = dk() + 3; if (t < 6) b.help = { w:dk() + 2, e:dk() + 10 }; if (t >= 3) b.eye = 1;
-  if (j.g) { S.gold += j.g; finAdd('ag', j.g); } infamyAdd(2 + t * 2, '半夜幫人送東西', true); adj('trust', -5); adj('stress', 6); adj('mood', -5); omaAff(-8); logLife(t === 4 ? '在路邊賣了假的鍋子' : t === 3 ? '半夜把小魔物的蛋送了出去' : '半夜幫人送了一箱不能說的東西'); }
+  if (j.g) { const his = Math.round(j.g * agShare(j)); S.gold += j.g; finAdd('ag', j.g); payAdd(his); /* 跟其他案子一樣：整筆先進事務所，他那份月結發（方絢 12/20） */ DKB.earn(h, his, j.g - his); } else if (j.eh || j.eo) DKB.earn(h, j.eh, j.eo); infamyAdd(2 + t * 2, '半夜幫人送東西', true); adj('trust', -5); adj('stress', 6); adj('mood', -5); omaAff(-8); logLife(t === 4 ? '在路邊賣了假的鍋子' : t === 3 ? '半夜把小魔物的蛋送了出去' : '半夜幫人送了一箱不能說的東西'); }
 const PG = {
   // 有人遞來一袋錢（或一張紙條）
   dko:h => { const b = B(h), t = b.n + 1, ug = !DKR.poor(), ow = Math.round(S.pay && S.pay.g === S.gen && S.pay.owe || 0) > 0, amt = ug ? 500 + t * 150 : DKR.owe(), get = ug ? `做完給 ${fmt(amt)} 金。` : `這袋錢剛好補上${ow ? '欠他' : '事務所欠'}的 ${fmt(amt)} 金。`;
@@ -133,7 +135,7 @@ const isNight = () => hourOf() >= 19 || hourOf() < 6;
 // ================= 自己找的案子（地下商會）也算次數 =================
 // 第 1、2 次照原本五種案子；第 3 次以後改由暗處的人遞紙條；每次至少隔 3 個月
 DKB.ugPush = h => { if (!h || h.tag || h.jl || (h.age || 0) < 21 || DKB.n(h) >= 6) return true; if (h.dkb && h.dkb.job) return true; if (DKB.n(h) >= 2) { B(h).ugO = 1; return true; } return !DKB.gap(h); };
-DKB.ugDone = (h, o) => { if (!h || o.last || h.tag || h.jl) return; const b = B(h); if (b.n >= 2) return; b.n++; b.last = dk(); if (offline) return; b.cold = dk() + 3; b.help = { w:dk() + 2, e:dk() + 10 }; };
+DKB.ugDone = (h, o) => { if (!h || o.last || h.tag || h.jl) return; const b = B(h); if (b.n >= 2) return; o.dkE = 1; b.n++; b.last = dk(); if (offline) return; b.cold = dk() + 3; b.help = { w:dk() + 2, e:dk() + 10 }; };
 // 阿婆搬走以後，門口那張椅子一直空著（下一位勇者也看得到）
 DKB.chair = () => { if (!S.dkChair) return; const b = VSLOTS.find(b => b.k === 'house'); if (!b) return; const x = Math.round(b.door + 20), y = V_BASE + VOFF[b.t] + 6, q = (dx, dy, w, k, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, w, k); };
   q(-1, 0, 14, 1, 'rgba(0,0,0,.2)'); q(-1, -16, 14, 10, '#3f2631'); q(-2, -9, 16, 7, '#3f2631'); q(-2, -4, 7, 5, '#3f2631'); q(7, -4, 7, 5, '#3f2631'); q(1, -14, 10, 6, '#b87a44'); q(1, -14, 10, 1, '#e8b880'); q(4, -13, 1, 5, '#7d4a30'); q(7, -13, 1, 5, '#7d4a30'); q(0, -7, 12, 3, '#a8683a'); q(0, -7, 12, 1, '#e0a468'); q(0, -4, 3, 3, '#8a5230'); q(9, -4, 3, 3, '#8a5230'); };

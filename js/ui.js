@@ -657,7 +657,7 @@ function pushUg(){
 function resolveUg(h, o){
   if (typeof DKB !== 'undefined') DKB.ugDone(h, o);   // §惡-8 自己找的案子也算一次
   S.ugSkip = 0;   // v17.99：有接就重新算
-  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：也一樣，整筆進事務所，他那份月結發
+  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); if (o.dkE) { delete o.dkE; DKB.earn(h, his, o.gold - his); } };   // §G2-薪 v22.84（檢查員）：也一樣，整筆進事務所，他那份月結發
   let ok = true;
   if (o.D) { const r = ratio(h, misD(o)) * compMul(o.comp); ok = winOf(o, winP(r)); }
   // v17.95：沒打鬥的也會出包（25～35%，細心、等級高的比較不會）
