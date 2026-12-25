@@ -25,7 +25,7 @@ const WP_WHY = {
 // 對方回一句（照身分；交情好的、約會對象另外說）
 const WP_RE = { tavern:'好啊～下次來店裡哈！', tavernY:'好啊～下次來店裡喝果汁哈！', smith:'去吧去吧！', priest:'願女神保佑你，晚安。', mayor:'好好休息啊……', reporter:'下次要給我獨家喔！', fan:'{h}掰掰！！', guild:'……路上小心。', merc:'……嗯。', merchant:'下次見喔～' };
 const WP_RE_HI = ['好，改天再聊！', '快去吧，路上小心！', '嗯，下次再找你聊！'], WP_RE_LO = ['好，改天見。', '嗯，快去吧。'], WP_RE_DATE = ['嗯……明天見。', '路上小心喔。'];
-const wpLine = (k, h) => { const T = WP_WHY[k] || WP_WHY.late, v = voiceOf(h); return pickS(T[v] || T.just); };
+const wpLine = (k, h) => { const T = WP_WHY[k] || WP_WHY.late, v = v6(T, h); return pickS(v || T.just); };
 const wpRe = (n, k, h) => { const r = n.role === 'tavern' && youth(h) ? 'tavernY' : n.role; return (k === 'date' ? pick(WP_RE_DATE) : WP_RE[r] && chance(.6) ? WP_RE[r] : pick((n.aff || 0) >= 50 ? WP_RE_HI : WP_RE_LO)).replace('{h}', h.name); };   // 少年不講喝酒
 // 開心跳兩下：站著 → 蹲一格 → 跳起來三格 → 落地，一下 0.8 秒（只在聊天、道別時，方絢 12/21 選「只在道別、聊天時」）
 const hopDy = ms => { if (ms < 0 || ms >= 1600) return 0; const q = ms % 800; return q < 150 ? 0 : q < 300 ? 1 : q < 520 ? -3 : q < 650 ? -1 : 0; };

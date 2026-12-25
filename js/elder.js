@@ -145,7 +145,7 @@ function elvGo(Q, e, h, here, near){ const k = Q.k === 'vis' && !here ? 'duo' : 
     if (k === 'vis') { add('walk', 3400); add('hi', 2600, { w:'e', t:`${call}，我來坐坐。` }); add('join', 2400); }
     add('gift', 4200, { w:'e', t:(k === 'duo' ? `${call}，我來坐坐。` : '') || G[n], veil:1 }); if (k === 'duo') { add('gift', 4200, { w:'e', t:G[n] }); add('sit', 4200, { w:'e', t:near ? `${h.name}在忙啊。沒關係，我們先喝。` : `${h.name}又不在啊。跟我以前一樣。` }); } else add('sit', 2600);
     add('tale', 4800, { w:'e', t:T.t }); if (T.pic) add('pic', 3600);
-    if (k === 'vis') { add('re', 3800, { w:'h', t:pu ? '師父，這個你講過三次了。' : kd ? `${e.sex === 'f' ? '媽' : '爸'}，你在家都沒講過這個。` : ELV_RE[voiceOf(h)] || ELV_RE.just }); add('pose', 2000, { veil:1 }); }
+    if (k === 'vis') { add('re', 3800, { w:'h', t:pu ? '師父，這個你講過三次了。' : kd ? `${e.sex === 'f' ? '媽' : '爸'}，你在家都沒講過這個。` : v6(ELV_RE, h) || ELV_RE.just }); add('pose', 2000, { veil:1 }); }
     add('photo', 4200, { shot:1 }); if (k === 'vis') { add('bye', 3600, { w:'e', t:ELV_BYE[n - 1] }); add('leave', 3200); } else add('last', 3800, { w:'e', t:ELV_BYE[n - 1] }); }
   else if (k === 'mail') { add('mail', 3000, { veil:1 }); add('mail', 5200, { w:'g', t:`${e.name}的信：路太遠，今年用寄的。` }); }
   else { add('cup', 3200, { veil:1 }); add('cup', 4600, { w:here ? 'h' : 'm', t:here ? '這杯是他的。' : '這杯是你的。' }); add('cup', 2600); }
