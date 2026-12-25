@@ -71,6 +71,7 @@ function hStats(h){
   if (g.w) Object.entries(wt.a).forEach(([k, v]) => add(k, v * (g.w.z >= 2 ? 1 : .5)));   // 武器種類的附帶（森林以前拿到的只有一半）
   if (hasP(h, 'iron')) s.df += 10;
   s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
+  if (typeof HSRAW !== 'undefined' && HSRAW) Object.assign(HSRAW, s);   // §E1-5：貼卷軸要知道哪一項已經到上限（scroll5.js capRaw）
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
   // v22.66（12/18 討論決定 6）：空手（沒拿武器）威力 ×0.8，拿到草原白武器就看得出變強
   const fb = typeof fgBody === 'function' ? fgBody(h) : { take:1, hp:1, all:1 };   // v22.66：防具、飾品強化加在勇者全身

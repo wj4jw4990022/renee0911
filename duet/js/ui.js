@@ -137,6 +137,7 @@ function renderAlerts(){
     if (h.lv >= 3 && typeof monthsToTour === 'function') { const t = monthsToTour(7); if (t <= 1) E.push([(mo + t) % 12, '武鬥大會報名', '對手']); }
     E.forEach(([m, t, ic]) => { const d = (m - mo + 12) % 12; if (d === 1) a.push(['', `下個月：${t}`, 'quest', 'queue', ic, 'e']); else if (!d) a.push(['', `這個月：${t}`, 'quest', 'queue', ic, 'e']); }); }
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
+  if (typeof vbTodo === 'function') { const t = vbTodo(); if (t) a.push(t); }   // §村-1～3：蓋好一期、等揭幕（vbuild.js）
   const up = facUp();   // 跟選單「事務所」的數字同一個算法
   if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac9']);
   for (let i = a.length - 1; i >= 0; i--) { const x = a[i]; if (!x[3] || x[2] === 'map') continue; const k = mbFind(x[2], sheetFix(x[2], x[3])); if (k && !featOn(k)) a.splice(i, 1); }   // v21.09：功能還沒開放，就不提醒（點了只會跳「還沒開放」）
@@ -153,7 +154,7 @@ function renderAlerts(){
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
   if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">${bedM(H()) ? '還欠' : '月底要發'} ${gIC(fmt(payNeed() || Math.round((S.pay && S.pay.owe) || 0)))}，現在有 ${gIC(fmt(S.gold))}，要先留維護費 ${gIC(fmt(upkeep()))}<span${TIPA('問號', '錢不夠會怎樣', '月底先付維護費，剩下的拿來發薪。先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">${bedM(H()) ? '還欠' : '月底要發'} ${gIC(fmt(payNeed() || Math.round((S.pay && S.pay.owe) || 0)))}，現在有 ${gIC(fmt(S.gold))}，要先留維護費 ${gIC(fmt(upkeep()))}<span${TIPA('問號', '錢不夠會怎樣', '月底先付維護費，剩下的拿來發薪。先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
@@ -411,7 +412,7 @@ function hexRadar(h, ok, km){
 function qCard(h, o, ag){
   const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misShow(o))) : null;   // v18.11：不再顯示成功率
   return `<div class="qcard" role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`} style="${o.ug ? 'border:2px solid #9a3a3a;background:#26181c' : o.boss || o.boss2 ? 'border:2px solid #7a5ac8' : ag ? 'border-color:#6b5aa8' : ''}"><div class="qa" style="background:${o.ug ? '#3a2228' : Z ? Z.c : '#8a6a46'}"><span>${o.ug ? '地下 · ' : ''}${typeTag(o)}${Z ? Z.n : '村子'} · ${durTxt(H(), o)}</span></div>
-    <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(o.reward)}</b> 金`}</div>
+    <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(misPay(o))}</b> 金`}</div>
     ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12px">${d.n} · 建議戰力 ${pwN(misShow(o))}</div>` : '<div class="dg g" style="font-size:12px">不用打</div>'}
     ${o.until ? `<div style="font-size:12px" class="${o.until - S.day <= 1 ? 'dg r' : 'k'}">${dueTxt(o.until)}</div>` : ''}</div></div>`;
 }
@@ -465,7 +466,7 @@ function qCard2(h, o, ag, inQ){
   return `<div class="pb qc2${o.ug ? ' ug' : ag && !o.req ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}"${inQ ? '' : ` role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}`}>
     <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}${wp ? '<b class="cr">做到完</b>' : tk === 'timed' ? `<b class="cr">限時 ${tmN} 週</b>` : tk === 'open' ? '<b class="cg">不限時</b>' : `<b>${dur}</b>`}</div>
     <div class="qcb"><div class="qcn">${esc(o.n)}</div>
-    <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag ? o.gold : o.ug ? o.gold : o.reward)}${tk === 'timed' ? ' <small class="cr">×1.3</small>' : ''}</b></span></div>
+    <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag || o.ug ? o.gold : misPay(o))}${tk === 'timed' ? ' <small class="cr">×1.3</small>' : ''}</b></span></div>
     <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${pwN(misShow(o))}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
     <div class="qcr f14${tk === 'timed' || (left != null && left <= 1) ? ' cr' : ' mu'}">${tk ? `${left != null ? `剩 ${Math.max(0, left)} 月接・` : ''}${wp ? '有人等他，做完才回家，報酬多三成' : tk === 'timed' ? `${tmN} 週內做完，報酬多三成` : `預計 ${tmN} 週・做到完為止`}` : left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
     <span class="qadd2 pb${inQ ? ' g' : ''}" aria-hidden="true">${IC(inQ ? '打勾' : '加號', 2)}</span></div></div>`;
@@ -1305,7 +1306,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 v23.43＋兩件</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 v23.44＋難度＋8 件</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

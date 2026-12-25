@@ -43,9 +43,13 @@ QH.defFetch = function(i, d){ const h = H(); S.defAsk = null; if (!lifeOk(h) || 
     if (!document.hidden && !S.agOut) { V.look = null; V.x = null; const end = () => { scnFade(); renderTop(); defOweSay(h); }; ROADV = { who:me ? 'both' : 'h', d:'vil', m:'horse', M:['horse', 'horse'], hs:hsFix({}) /* 他沒有馬也是騎這匹 */, c:0, dur:roadDur(), lt:performance.now(), end, skip:end }; } else defOweSay(h); }
   if (defStart('wave') && h.act !== 'strike' /* 在門口舉牌子的，照罷工那套 8 點放下牌子才去 */) try { defSure(); runQueue(); } catch (e) { console.error(e); } };
 // sim.js dayStart：守完的下一週，把剩下的罷工做完
+// §G2-薪（方絢 12/25 看過順序表選「兩件都可以」）：罷工那幾週只演罷工。掛招牌、設施揭幕、房子加蓋先記著，也沒有人來借錢；罷工全部做完的下一週起一週演一件
+//   放下牌子去守村的那週也算；欠的薪水已經補了、罷工不用再做的就不算
+const stkNow = h => !!h && !['dead', 'retired', 'left', 'dying'].includes(h.act) && (h.act === 'strike' || h.strikeDays > 0 || !!(h.strikeDef && (S.defPend || !(h.strikeDef.owe && !(payS().owe > 0)))));
+const stkOn = h => { if (stkNow(h)) h.stkWk = dk(); return !!h && h.stkWk === dk(); };   // 罷工的那一週整週都算（這週談成了也等下週）
 function defStrikeBack(h){ const D = h.strikeDef; if (!D || S.defPend) return; delete h.strikeDef; if (D.owe && !(payS().owe > 0)) return;
   h.strikeDays = Math.max(h.strikeDays || 0, D.n || 1); if (!offline) h.strikeSay = dk(); }
-function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || performance.now() < 8000 || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著：什麼都先不動 */) return; const h = H(), hr = hourOf(); if (!lifeOk(h)) return;
+function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || performance.now() < 8000 || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著：什麼都先不動 */) return; const h = H(), hr = hourOf(); if (!lifeOk(h)) return; stkOn(h);   /* 罷工的那一週固定記下來 */
   if (S.defAsk != null) { const q = [S.q, ...(S.qq || [])].some(x => x && x.key === 'defFetch');
     const old = S.defAsk !== dk(); if (old || (hr >= 18 && !(S.q && S.q.key === 'defFetch')) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) (old ? defenseRun : defNo)(h); renderAll(); save(); return; } }
   if (h.strikeSay && h.strikeSay !== dk()) delete h.strikeSay;

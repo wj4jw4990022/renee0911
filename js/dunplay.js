@@ -154,13 +154,17 @@ async function sBoss(){ const B = boss, K = kOf(), Q = KD[K], cx = K ? 8 : 0 /* 
   sync(); const g = dunWin(); loot.gold += g.g; loot.sh += g.sh;
   D.tm.style.display = 'none'; btn([]); say(''); B.pose = 'tired'; B.emo = null; slow = .12; flash = .8; shake = 8; SFX('hit_crit'); look(238, F - 14, 1.3); await wait(60); slow = .5; B.dying = T; await wait(500); B.gone = T; SFX('gate_win', { d:200 }); dust(B.x, F + 2, 34, 1.6); if (!K) { const hat = { x:B.x, y:B.y - 30, k:'hat', a:1, r:0 }; drops.push(hat); { const x0 = B.x; tween(900, k => { hat.x = lerp(x0, x0 + 30, k); hat.y = lerp(F - 30, F, k * k) - Math.sin(k * Math.PI) * 22; hat.r = k * 6.28; }); } } slow = 1; D.boss.style.display = 'none'; tkt(); if (K === 1) return sGold(B, F, g); if (K === 2) return sMats(B, F, g);
   await banner('打倒了！', Q.n + '・' + DUN_N[run.d], 1600); gain(B.x, F, g.g, g.sh); loots(); bundleE = { x:B.x, y:F - 4, a:1, jy:0, ray:1 }; await hop(bundleE, B.x - 18, 26, 520); SFX('chest_drop'); dust(bundleE.x, F + 2, 6); spark(bundleE.x, F - 10, 14); look(230, F - 14, 1.25); say('牠身上掉下一件東西，用布包得緊緊的。'); await wait(900);
+  await bossGet(g, bundleE.x + 20, F);
   await walk(hero, bundleE.x - 14, 50); await wait(200); { const b = bundleE, x0 = b.x, y0 = b.y; await tween(380, k => { b.x = lerp(x0, hero.x, k); b.y = lerp(y0, F - 26, k); }, 'out'); } hero.emo = ['開心', T + 1800]; bub(hero, '包著布，看不出是什麼。帶回去給你看！', 1e9, 0, 54);
   if (await after(0, '是一件套裝！要回村子鑑定，才知道是哪件、什麼顏色。', '帶回村子')) return; clearBub(); D.fade.style.opacity = 1; await wait(500); dunHome(1); return sIdent(); }
+// §E1-5c：頭目還掉了卷軸或石頭（三種副本共用）
+async function bossGet(g, x, F){ if (!g.bd) return; spark(x, F - 14, 18); if (typeof shFly === 'function') shFly(g.bd, 1, 2); hero.emo = ['驚訝', T + 1600]; say(`還掉了一${isStone(g.bd) ? '顆' : '張'}${matName(g.bd)}！很少才會掉。`); await wait(1900); }
 // §F3-洞-2 金蟾倒下：肚子裡的金幣噴出來 → 全部進事務所 → 下次拿多少；贏滿 5 次就演升階
 async function sGold(B, F, g){ hero.dir = 1; look(244, F - 16, 1.15); banner('打倒了！', `${KD[1].n}・第 ${dgUp(run.w, run.z) + 1} 階`, 1500);
   for (let i = 0; i < 6; i++) { ffMoney(B.x + rnd(-14, 14), F, 90, T, i % 2 ? 1 : -1); spark(B.x + rnd(-10, 10), F - 14, 10); SFX('coin', { r:.9 + i * .05 }); shake = 2; await wait(170); }
   gain(B.x, F, g.g, 0); loots(); num(B.x, F - 34, `+${fmt(g.all)} 金`, '#ffd23a', 17); await wait(1300); hero.emo = ['開心', T + 2600]; hop(hero, hero.x, 12, 340); bub(hero, any(['好多金幣！都拿回事務所！', '老闆，這些夠發薪水了吧！', '牠到底吞了多少啊！']), 2400);
   if (g.up) { await wait(700); SFX('forge_star'); beam = { x:hero.x, y:F, t0:T }; flash = .5; spark(hero.x, F - 14, 26, ['#fff3a0', '#ffd23a', '#ffffff']); look(hero.x + 20, F - 18, 1.3); hop(hero, hero.x, 18, 420); await banner(`第 ${g.st} 階！`, `下次 ${fmt(g.nx)} 金，牠也會強一點`, 2200); beam = null; look(244, F - 16, 1.15); } else await wait(900);
+  await bossGet(g, hero.x + 20, F);
   if (await after(1, `金幣 ${fmt(g.all)} 金，全部放進事務所。${g.up ? `第 ${g.st} 階，` : ''}下次 ${fmt(g.nx)} 金。`, '回村子')) return; return sEnd(); }
 // §F3-洞-3 蝸牛倒下：殼上卡的礦一個一個彈出來，他撿起來
 async function sMats(B, F, g){ hero.dir = 1; look(240, F - 16, 1.2); banner('打倒了！', KD[2].n + '・' + DUN_N[run.d], 1500); await wait(500); const L = []; g.mt.forEach(([k, n]) => { for (let i = 0; i < n; i++) L.push(k); });
@@ -168,6 +172,7 @@ async function sMats(B, F, g){ hero.dir = 1; look(240, F - 16, 1.2); banner('打
     tween(520, k => { d.x = lerp(B.x, x1, k); d.y = lerp(F - 20, F, k) - Math.sin(k * Math.PI) * h1; }).then(() => dust(d.x, F + 2, 3)); await wait(150); }
   await wait(900); const M = drops.filter(d => d.im); for (const d of M) { const X = d.x, Y = d.y; await tween(170, k => { d.x = lerp(X, hero.x, k); d.y = lerp(Y, hero.y - 9, k); }, 'in'); d.a = 0; SFX('pick_mat', { gap:30 }); }
   drops = drops.filter(d => !d.im); hero.emo = ['開心', T + 2400]; hop(hero, hero.x, 10, 320); bub(hero, any(['都是好東西！', '這些可以拿去強化了！', '好重……我背得動！']), 2400); await wait(700);
+  await bossGet(g, hero.x + 20, F);
   if (await after(2, `拿到${dmTxt(g.mt)}。`, '回村子')) return; return sEnd(); }
 async function sEnd(){ clearBub(); D.fade.style.opacity = 1; await wait(500); close(); dunHome(1); }
 function rocks(){ for (let i = 0; i < 9; i++) parts.push({ x:rnd(150, 330), y:284 + rnd(0, 10), g:210, s:Math.ceil(rnd(2, 5)), c:any(['#c99a82', '#b0806e', '#dcb296']), t0:T, l:1100, fl:FL[2] + 2 }); }
@@ -184,6 +189,11 @@ async function sIdent(mk, nth){ kind = mk ? 'make' : 'ident'; run = null; reset(
   const t = I.own ? (I.tut ? `${SLOT_N[it.slot]}已經有一件了。用不到的拆成碎片，存滿 ${DUN_SH} 個可以換缺的。` : `${SLOT_N[it.slot]}已經有一件了。`) : L > 0 ? `是${SLOT_N[it.slot]}！還缺 ${L} 件就湊齊了。` : `${SET_D[0].n}四件都湊齊了！`;
   const o = I.own ? [{ t:'拆成碎片', s:'得到 1 個', c:I.dp > 0 ? '' : 'au' }, { t:'換成這件', s:`舊的（${ICOL[I.own.c].n}）拆掉`, c:I.dp > 0 ? 'au' : '' }] : [{ t:'給他穿上', s:I.back ? `身上那件回收 +${fmt(I.back)} 金` : '', c:I.dp >= 0 ? 'au' : '' }, { t:'放套裝櫃', s:'以後再穿', c:I.dp >= 0 ? '' : 'au' }];
   let i = await choose(t, o, 2); const w = gearOf(h)[it.slot]; if (!I.own && i === 0 && w && w.set == null && w.c >= 6) i = await choose(`身上那件是${ICOL[w.c].n}，很難再做出來。真的要回收？`, [{ t:'回收，穿這件' }, { t:'放套裝櫃', s:'以後再穿', c:'au' }], 2);   // §E3-9：最上面兩級再問一次
+  { const c0 = I.own ? i === 1 ? I.own : null : i === 0 ? w : null;   // §E1-5b：要換掉的那件貼過卷軸，先問要不要搬過去
+    while (c0 && scrN(c0)) { const P = (it.x || []).length && (h.mvN || 0) < MV_MAX ? mvPlan(h, it.slot, c0, it) : null, ok = P && P.any, has = stN('xmove') > 0, q = { k:'xmove', rec:shRec(), n:1, g:SH5.xmove.g, now:1 }, why = has ? '' : shWhy(q), no = P && P.no ? `，${P.no} 次放不下` : '';
+      const L2 = [...(ok && (has || sdHas('xmove')) ? [{ k:'mv', t:'搬過去再換', s:has ? `用 1 顆轉移石${no}` : why ? `還沒有轉移石，${why}` : `還沒有轉移石，買 1 顆 ${q.g} 鑽${no}`, c:'au', off:!!why }] : []), { k:'go', t:'直接換', s:!I.own && c0.set != null ? '舊的收回套裝櫃' : '卷軸加的會不見' }, { k:'no', t:I.own ? '不換，拆成碎片' : '先不換', s:I.own ? '得到 1 個' : '放套裝櫃' }];
+      const r = L2[await choose('換掉的那件貼過卷軸，直接換的話，加的不會跟過去。', L2)].k; if (r === 'no') { i = I.own ? 0 : 1; break; } if (r === 'go') break;
+      if (!has) { say('連線中……'); btn([]); const e = await shPay(q); if (e) { toast(e); continue; } } mvDo(h, it.slot, c0, it); break; } }
   D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
   if (I.own) { if (i === 0) ident.brk = 1; const d = { x:94, y:-36, k:'shard', a:1 }; drops.push(d); spark(94, -36, 16); SFX('snip'); await tween(420, q => { d.x = lerp(94, 104, q); d.y = lerp(-36, -4, q) - Math.sin(q * Math.PI) * 14; }); await wait(250); d.a = 0; if (i === 0) ident = null; say(`拿到 1 個碎片，現在有 ${dun().sh} 個。`); }
   else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, '穿起來剛剛好！', 1800); }

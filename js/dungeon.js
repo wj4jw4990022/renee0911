@@ -150,6 +150,7 @@ function dunPay(i, sh){ const h = H(), D = dun(), R = D.run, K = R.k || 0, g = i
 function dunShard(n){ const D = dun(); D.sh += n; D.seen.sf = 1; if (D.sh >= DUN_SH && D.s3 == null) D.s3 = dk(); }
 function dunRoom(i){ const D = dun(), r = dunPay(i, D.run.sh[i]); D.run.r = i + 1; D.run.pk = 0; dunSnap(); return r; }
 function dunWin(){ const h = H(), D = dun(), R = D.run, K = R.k || 0, r = dunPay(2, 0), nm = K === 1 ? `第 ${dgUp(R.w, R.z) + 1} 階` : DUN_N[R.d];
+  r.bd = typeof bossDrop === 'function' ? bossDrop(h, 0, null, DUN_BN[K]) : null;   // §E1-5c：卷軸、石頭很少才掉，一次最多一樣（三種副本的頭目都算）
   if (K === 1) { D.gz = R.z; D.gw = R.w + 1; r.all = R.a; r.nx = dgPay(D.gw, R.z); r.st = dgUp(D.gw, R.z) + 1; r.up = r.st > dgUp(R.w, R.z) + 1; ev('good', '坑洞', `${h.name}打贏了${DUN_BN[1]}（${nm}），事務所拿到 ${fmt(R.a)} 金`); }
   else if (K === 2) { D.mb = Math.max(D.mb ?? -1, R.d); r.mt = R.mt; h.mats = h.mats || {}; R.mt.forEach(([k, n]) => h.mats[k] = (h.mats[k] || 0) + n); ev('good', '坑洞', `${h.name}打贏了${DUN_BN[2]}（${nm}），拿到${dmTxt(R.mt)}`); }
   else { dunBags().push(R.it); D.best = Math.max(D.best, R.d); ev('good', '坑洞', `${h.name}打贏了坑洞的草帽地鼠王（${nm}）`); addFame([4, 7, 12][R.d]); }
