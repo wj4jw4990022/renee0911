@@ -17,7 +17,9 @@ const CB_MAN = { seed:'q-guild', name:'商會的人', sex:'m', age:45, _cloth:'#
 const CB_OWN = ['mail', 'sick', 'new'];   // 自己收尾的段落：信差、養傷、去新房子（capnew.js）
 let CBS = null;   // 正在演的一段：{ k:'ask' 商會的人走進事務所／'go' 走出村口／'sign' 掛招牌, c:演了幾毫秒 }（不存檔）
 const cbLook = (x, wild) => { if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:{ x:x - 1, w:2, t:0, y:wild ? 128 : null }, hn:H().name, gen:S.gen, me:1, cb:1 }; };
-const cbFree = () => !(typeof dunWk === 'function' && dunWk()) /* 地震、第一次下洞那週不問 */ && zgFree(20) && hourOf() >= 10 && !S.agOut && !V.look && !ROADV && !CBS && !(typeof ME_F !== 'undefined' && ME_F) && !document.hidden;
+// §A2-5-1（方絢 12/25「照表改」）：打魔王的委託整件做完、打守門那天過了才來；平常打怪等手上這隻打完，不把畫面從打到一半拉走
+const cbFight = h => { const m = h.mission, L = m && m.lv; return !!(m && (m.boss || m.boss2)) || gateLive() || gateHm(h) || h.act === 'hunt' && (h.gateGo != null && h.gateGo === h.zone && gateOn(h.gateGo) /* 舊存檔會留著打完的記號，要對得上才算 */ || !!(h.target && h.fighting)) || !!(L && !L.done && !L.first && heroMapRaw(h) !== 'vil'); };
+const cbFree = () => !cbFight(H()) && !(typeof dunWk === 'function' && dunWk()) /* 地震、第一次下洞那週不問 */ && zgFree(20) && hourOf() >= 10 && !S.agOut && !V.look && !ROADV && !CBS && !(typeof ME_F !== 'undefined' && ME_F) && !document.hidden;
 // 第 4、5 階段細跑第 6 條（方絢 12/23 看過順序表；改掉 12/22「不會再來問」裡錢不夠的那種）：當時錢不夠的，至少過 1 個月、金庫扣掉月底要付的（薪酬、開銷、高利貸）還夠開張費，商會的人再來問一次，只再一次
 const cbKeep = () => payNeed() + upkeep() + (S.loan > 0 ? Math.min(S.loan, LOAN_PAY) : 0);   // 月底一定要付的：薪酬、開銷、高利貸
 const cbRe = c => !S.crisDue && S.day - (S.crisAt ?? -99) >= 2 /* 剛周轉不靈，別馬上又來要他花錢 */ && c.st === 'no' && c.lack !== 0 && !c.re && dk() - (c.a ?? -9) >= 4 && S.gold - cbKeep() >= CB_OPEN && S.featWk !== dk() && S.featHd !== dk() && !(S.featNew && !S.featQ);
