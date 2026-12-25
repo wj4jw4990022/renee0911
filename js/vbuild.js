@@ -17,6 +17,7 @@ const VBD = {
 // ---------- 狀態：S.vb[樣] = { ask:談過, n:蓋好幾期, w:{ i, at, until }, op:揭幕那個月 }、S.vb.rib = 綁了締帶的是第幾位 ----------
 const vbOf = k => (typeof S !== 'undefined' && S && S.vb && S.vb[k]) || null;
 const vbGot = k => { const b = vbOf(k); return !!b && b.op != null; };
+const vbBuilt = k => { const b = vbOf(k); return !!b && !!(b.op != null || b.n || b.w); };   // 開工了（付了第一期）：地圖「村子」那頁就有這一格
 const vbMut = k => { const V0 = S.vb = S.vb || {}; return k ? (V0[k] = V0[k] || { n:0 }) : V0; };
 const vbRib = () => (S.vb && S.vb.rib) || [];
 const vbHad = h => S.day - (h.joined ?? h.born ?? S.day);   // 他接手幾個月了
@@ -45,6 +46,10 @@ function vbPay(k, i){ const b = vbOf(k), D = VBD[k]; if (!b || b.w || b.op != nu
 function vbWork(){ const k = vbNow(), b = k && vbOf(k); if (!b || !b.w || dk() < b.w.until) return; const D = VBD[k], i = b.w.i; b.n = i + 1; b.w = null;
   ev('good', '村子建設', i < 2 ? `${D.n}的${D.st[i]}好了，可以去設施頁付下一期` : `${D.n}蓋好了，蓋著布等你和他來揭幕`); if (!offline) { save(); renderAll(); } }
 
+// 待辦（方絢 12/25 看過順序表）：蓋好一期、等揭幕各一條，付了或揭幕了就不見。點了：付下一期去設施頁，揭幕去看蓋著布的那一棟
+function vbTodo(){ const k = S.vb && vbNow(), b = k && vbOf(k); if (!b || b.w || !b.n) return null; const D = VBD[k]; return b.n < 3 ? ['', `${D.sp}第 ${b.n} 期好了，可以付下一期`, 'office', 'fac9', '事務所'] : ['', `${D.sp}蓋好了，等你和他揭幕`, 'vbSee', '', '事務所']; }
+function vbGoSee(){ const k = vbNow(), b = VBLK.find(x => x.vb === k); if (b) vlkGo(b); }
+
 // ---------- 設施頁：多一列「村子建設」 ----------
 const vbRowOn = () => !!(S.vb && VBK.some(k => vbOf(k) && vbOf(k).ask != null));
 function vbRowTxt(){ const k = vbNow(); if (!k) return VBK.every(vbGot) ? '三樣都蓋好了' : `${VBK.filter(vbGot).map(x => VBD[x].sp).join('、')}蓋好了`; const b = vbOf(k), D = VBD[k];
@@ -72,7 +77,9 @@ const vbNt = () => hourOf() >= 18 || hourOf() < 6;
 const vbSea = () => { const m = S.day % 12; return m >= 2 && m < 5 ? 'spring' : m >= 5 && m < 8 ? 'summer' : m >= 8 && m < 11 ? 'autumn' : 'winter'; };
 const vbYr = () => { const b = vbOf('tree'); if (!b || b.op == null) return 0; const m = S.day - b.op; return VBN.grow.filter(x => m >= x).length; };
 const VBLK = VBK.map(k => ({ k:'vb_' + k, vb:k, t:VBG[k].t, x:VBG[k].X - VBG[k].w / 2, w:VBG[k].w, i:0, n:{ tree:'大樹', school:'學堂', hall:'故事館' }[k] }));   // 地圖「村子」那頁的格子（vlook.js）
-const vbPic = k => { const c = k === 'tree' ? VB.tree(vbYr(), vbSea()) : VB[k](false); return c._u = c._u || c.toDataURL(); };
+// 還沒揭幕的：蓋到哪就畫到哪，三期都好了是蓋著布的樣子
+const vbCloth = k => VB.memo('cl' + k, () => { const w = k === 'tree' ? 78 : VBG[k].w + 8, h = k === 'tree' ? 38 : VBG[k].h + 6; return VB.raw(w, h, r => { r(-2, -2, w + 4, h + 4, '#3f2631'); r(0, 0, w, h, '#d9d2f0'); r(0, 0, w, 2, '#f4f0ff'); for (let x = 9; x < w - 4; x += 12) r(x, 4, 2, h - 6, '#b9aede'); r(0, Math.round(h * .45), w, 5, '#e0574a'); r(0, Math.round(h * .45), w, 1, '#f08a78'); }); });
+const vbPic = k => { const b = vbOf(k), c = b && b.op == null ? (b.n >= 3 ? vbCloth(k) : k === 'tree' ? VB.tree(0, vbSea()) : VB.stage(k, Math.max(1, b.n))) : k === 'tree' ? VB.tree(vbYr(), vbSea()) : VB[k](false); return c._u = c._u || c.toDataURL(); };
 const vbTH = () => [26, 44, 56, 66][vbYr()];   // 大樹現在多高
 
 // ---------- 畫（村子座標；g 可以是左上小畫面） ----------
