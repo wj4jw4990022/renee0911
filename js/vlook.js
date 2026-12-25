@@ -23,10 +23,11 @@ function vlkName(b, h){ if (b.k === 'home') return HOME_B !== 'home' ? '出租�
 let MAPL = {};   // 這次打開小地圖，兩頁各停在哪（來回切不會跑掉；關掉就忘記）
 const vlkCap = () => !!(S.cb && S.cb.on != null);   // 分部開張過（關門也算：留著、變灰）
 const zoneAt = x => ZONES.findIndex(Z => x <= Z.rect0[2] + 14);   // 走在路上：照他站的位置
-const vlkWildC = (h, z) => h.act === 'camp' ? h.campC || 0 : ['hunt', 'mission'].includes(h.act) ? cellOf(z) : h.act === 'post' ? 0 : -1;   // 在第幾層；走回村的路上不標
-const vlkWildZ = h => { const z = h.act === 'hunt' ? h.zone : h.act === 'mission' && h.mission ? h.mission.z : h.act === 'camp' ? h.campZ : h.act === 'post' ? h.postZ : zoneAt(h.x); return z >= 0 && ZONES[z] ? z : 0; };   // 他在野外哪一區（紮營、住據點也算）
+const vlkBackW = h => h.act === 'home' || (h.act === 'mission' && mPhase(h) === 'back');   // 收工走回村的路上（打怪、委託都算）：照他站的位置，不標在哪一層、哪一棟
+const vlkWildC = (h, z) => vlkBackW(h) ? -1 : postIn(h) ? 0 /* 住小屋（委託過夜也算）：在第一層 */ : h.act === 'camp' ? h.campC || 0 : ['hunt', 'mission'].includes(h.act) ? cellOf(z) : h.act === 'post' ? 0 : -1;   // 在第幾層
+const vlkWildZ = h => { const z = vlkBackW(h) ? zoneAt(h.x) : h.act === 'hunt' ? h.zone : h.act === 'mission' && h.mission ? h.mission.z : h.act === 'camp' ? h.campZ : h.act === 'post' ? h.postZ : zoneAt(h.x); return z >= 0 && ZONES[z] ? z : 0; };   // 他在野外哪一區（紮營、住據點也算）
 // 他在哪一頁：'v' 村子、'c' 王都、'w' 野外
-function vlkWhere(h){ if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return ''; if (cbAt(h)) return 'c';   /* 做荒地委託、晚上住分部：人在王都 */ if (heroMap(h) === 'vil') return typeof cnAway === 'function' && cnAway(h) ? 'c' : 'v'; if ((h.act === 'hunt' && h.zone >= 0) || (h.act === 'mission' && h.mission && h.mission.z >= 0)) return 'w'; return wGroup(h.x) === 'c' ? 'c' : 'w'; }
+function vlkWhere(h){ if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return ''; if (cbAt(h)) return 'c';   /* 做荒地委託、晚上住分部：人在王都 */ if (heroMap(h) === 'vil') return cnAway(h) && !(TRIP && TRIP.k === 'tour') /* 還在村子走去坐車、或馬車剛進站 */ ? 'c' : 'v'; if (!vlkBackW(h) && ((h.act === 'hunt' && h.zone >= 0) || (h.act === 'mission' && h.mission && h.mission.z >= 0))) return 'w'; return wGroup(h.x) === 'c' ? 'c' : 'w'; }
 // 打開時先看他在的那一頁；他在王都但沒租分部：看村子
 function vlkStart(h){ const w = vlkWhere(h); return w === 'w' ? vlkWildZ(h) : w === 'c' && vlkCap() ? 'c' : 'v'; }
 const vlkCapDot = () => vlkCap() && !capOn() && cbShutOk();   // 分部關著、錢夠補房租了
@@ -39,7 +40,7 @@ function vlkTabs(mode){ const B = $('mBox'); B.querySelectorAll('[data-mz]').for
   B.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const k = b.dataset.mt; MAPZ = MAPL[k] ?? (k === 'v' ? 'v' : vlkWildZ(H())); cellCard(mode, 1); }); }
 // 王都那一頁：九棟，照上中下三層排；點一棟鏡頭過去
 const VLC_T = [[2, '最上層'], [1, '中層'], [0, '大街']];
-function vlkCapHere(h){ if (vlkWhere(h) !== 'c') return null; if (cnAway(h)) return capBld('arena'); if (cbAt(h)) return capBld('branch');
+function vlkCapHere(h){ if (vlkWhere(h) !== 'c') return null; if (cnAway(h)) return capBld('arena'); if (cbAt(h)) return capBld('branch'); if (vlkBackW(h)) return null;   // 只是路過
   const t = CAPG.reduce((a, y, i) => Math.abs(y - h.y) < Math.abs(CAPG[a] - h.y) ? i : a, 0); return CAPB_L.filter(b => b.t === t).sort((a, b) => Math.abs(CAP.x0 + a.nx - h.x) - Math.abs(CAP.x0 + b.nx - h.x))[0] || null; }
 const vlkCapPic = b => b.img ? (BFRONT[b.img] || [])[2] : (CAPART[b.art] || [])[2];
 function vlkCapPage(h){ const me = vlkCapHere(h), on = capOn();
