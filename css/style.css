@@ -3597,3 +3597,21 @@ button, .pb b, .pb small { text-wrap:balance; }
 .tvb { position:absolute; z-index:3; zoom:var(--z, 1); box-sizing:border-box; background:#fff; border:3px solid #3f2631; padding:5px 10px; font-size:17px; line-height:1.35; color:#3b2616; max-width:300px; width:max-content; transform:translate(-50%, -100%); pointer-events:none; box-shadow:2px 3px 0 rgba(63,38,49,.35); text-align:left; }
 .tvb::before, .tvb::after { content:''; position:absolute; left:var(--t, 50%); border:solid transparent; border-bottom-width:0; } .tvb::before { top:100%; margin-left:-10px; border-width:11px 10px 0; border-top-color:#3f2631; } .tvb::after { top:calc(100% - 1px); margin-left:-6px; border-width:7px 6px 0; border-top-color:#fff; }
 .tvb.big { font-size:22px; background:#fff2a0; white-space:nowrap; } .tvb.big::after { border-top-color:#fff2a0; }
+
+/* §K2-7-1 左上角「甲」（方絢 12/25）：日期天氣在左、時間靠右；金幣一格有框；小窗左右貼邊、上下一條線；在做什麼那一行放最下面，點了收掉或打開小窗 */
+#app .tcol .tcard { width:196px; min-height:0; padding:0; gap:0; cursor:pointer; -webkit-user-select:none; user-select:none; }
+#app .tcol .tci { padding:3px 6px 5px; gap:3px; } #app .tci #date { line-height:20px; gap:2px; } #app #date .dtT { margin-left:auto; }
+#app .tcl { gap:4px; } #app .tcl .tmc { position:relative; flex:1 1 auto; min-width:0; height:24px; box-sizing:border-box; display:flex; align-items:center; gap:4px; padding:0 5px; background:#fffaf0; border:2px solid #3f2631; border-radius:4px; color:#3f2631; }
+#app #meWin { height:68px; overflow:hidden; flex:none; box-sizing:border-box; border-top:3px solid #3f2631; background:#cfe6f5; display:flex; flex-direction:column; justify-content:flex-end; } #app .tcard.mean #meWin { transition:height .24s steps(8); }
+#app #meSc { flex:none; width:100%; height:62px; border:0; border-bottom:3px solid #3f2631; box-sizing:content-box; object-fit:cover; }
+#app .tcard.mesh #meWin { height:3px; }
+#app #meTg { display:flex; align-items:center; gap:5px; width:100%; min-height:27px; padding:2px 4px 2px 7px; margin:0; background:none; border:0; border-radius:0; color:#3f2631; font:inherit; font-size:12px; text-align:left; cursor:pointer; position:relative; } #app #meTg::after { content:''; position:absolute; left:0; right:0; top:0; bottom:-12px; }
+#app #meTg.w { background:#ffe27a; animation:meTgw .5s steps(2) 3; } @keyframes meTgw { 50% { background:#fffaf0; } }
+#app #meTg .meq { flex:none; line-height:0; } #app #meTg .meq[hidden] { display:none; } #app #meTg #meT2 { flex:1; min-width:0; margin:0; line-height:16px; }
+#app #meTg .mea { flex:none; width:20px; height:18px; box-sizing:border-box; border:2px solid #3f2631; border-radius:4px; background:#fffaf0; font-size:9px; line-height:14px; text-align:center; font-weight:400; } #app #meTg:active .mea { background:#ffe27a; }
+@media (prefers-reduced-motion:reduce) { #app .tcard.mean #meWin { transition:none; } #app #meTg.w { animation:none; } }
+/* §K2-9-2 右上鈴鐺、選單、副本看起來 36 大（方絢 12/25「可以縮小一點」），手指按得到的範圍照舊 44 */
+#app .bell.pb, #app nav #bMenu, #app nav #bMenu.on, #app .qkcol .qkb { width:36px; height:36px; min-height:0; } #app .bell.pb { right:54px; }
+#app .bell.pb::after, #app nav #bMenu::after, #app .qkcol .qkb::after { content:''; position:absolute; inset:-7px; } #app .qkcol .qkb { position:relative; }
+#app .qkcol { top:calc(58px + env(safe-area-inset-top) / var(--z, 1)); gap:12px; } #app .qkcol .qkb img { width:28.5px; height:25.5px; }
+#app .bell #bellN, #app nav #bMenu .bdg { min-width:17px; height:17px; font-size:12px; line-height:13px; top:-8px; right:-8px; } #app nav #bMenu .nwt { right:auto; left:-8px; }
