@@ -27,7 +27,7 @@ const GSART = (() => { const OL = '#3f2631', C = { c:'#9be8ff', W:'#ffffff', l:'
 const gsIc = (k, z = 32) => `<img src="${GSART[k]}" width="${k === 'gems' ? z * 17 / 16 : z}" height="${k === 'gems' ? z * 14 / 16 : z}" alt="" style="image-rendering:pixelated;flex:none">`;
 
 // ================= 存檔 =================
-// S.gem＝{ n:幾顆, b:用鑽石買過, i:介紹過鑽石, d:最近領到哪一個現實日, st:買過新手禮包, na:買過去廣告, mc:{ k:'s' 或 'b', d0:買的那天, got:給了幾天, w:給了幾週 } }
+// S.gem＝{ n:幾顆, b:用鑽石買過, i:介紹過鑽石, d:最近領到哪一個現實日, st:買過新手禮包, na:買過去廣告, v:沒介紹過但左上角先亮出來, mc:{ k:'s' 或 'b', d0:買的那天, got:給了幾天, w:給了幾週 } }
 // S.gt＝手上的加成券 { bx, bd }；S.bst＝用著的，還剩幾毫秒 { bx, bd }；S.mns＝倉庫裡只能打造、不能賣的素材 { 代號:幾個 }；hero.mns＝還在他身上的
 // 一天用過幾張記在 shRec()（scroll5.js）的 u
 const gsG = () => { if (!GEM.on() || !S) return null; if (!S.gem) S.gem = { n:GEM_T0, b:0 }; return S.gem; };
@@ -47,8 +47,8 @@ function gsWeek(M, days){ const C = GS_NUM.mc[M.k]; if (!C.wk) return; const w =
   C.wk.forEach(([x, n]) => { S.mat[x] = (S.mat[x] || 0) + n * k; }); ev('good', C.n, `${C.wk.map(([x, n]) => `${matName(x)} ×${n * k}`).join('、')}放進倉庫了`); }
 
 // ================= 左上角那一格 =================
-function gemCell(){ const w = document.querySelector('#tcard .tcl'); if (!w) return; let b = $('gemC'); const on = !!S && GEM.open();
-  if (!b) { if (!on) return; b = document.createElement('button'); b.id = 'gemC'; b.type = 'button'; b.className = 'tmc'; b.innerHTML = `<img src="${MAT_IMG.gem5}" width="16" height="16" alt="鑽石"><b></b>`; b.onclick = e => { e.stopPropagation(); if (S && GEM.open()) { GS.at = ''; openSheet('gear', 'gem'); } }; w.insertBefore(b, $('wx')); }
+function gemCell(){ const w = document.querySelector('#tcard .tcl'); if (!w) return; let b = $('gemC'); const on = !!S && (GEM.open() || !!(GEM.on() && S.gem && S.gem.v));   // v：還沒介紹、但信箱先送到了
+  if (!b) { if (!on) return; b = document.createElement('button'); b.id = 'gemC'; b.type = 'button'; b.className = 'tmc'; b.innerHTML = `<img src="${MAT_IMG.gem5}" width="16" height="16" alt="鑽石"><b></b>`; b.onclick = e => { e.stopPropagation(); if (S && !GEM.open()) GEM.intro(); else if (S) { GS.at = ''; openSheet('gear', 'gem'); } }; w.insertBefore(b, $('wx')); }
   b.hidden = !on; const t = fmt(GEM.have()), e = b.lastElementChild; if (on && e.textContent !== t) e.textContent = t; }
 { const r0 = renderTop; renderTop = function(){ r0(); try { gemCell(); } catch (e) { console.error(e); } }; }
 // 鑽石從畫面中間飛進那一格，數字跳一下
@@ -59,10 +59,15 @@ function gemFly(n){ const c = $('gemC'); if (!c || c.hidden || offline || (typeo
 
 // ---------- 第一次在商店點開「強化卷軸」：介紹鑽石 ----------
 let GS_IN = 0, GS_AT = 0;   // GS_AT＝什麼時候點進卷軸那一頁：先看得到店主那句，兩秒後才跳
-function gsIntro(){ const G = gsG(); if (!G || G.i || GS_IN || offline || OFFP) return; if (!(sheetT === 'gear' && SS('shop') && shIn5()) || !gsFree()) { GS_AT = 0; return; } if (!GS_AT) GS_AT = performance.now(); if (!noTut() && performance.now() - GS_AT < 1800) return;
-  const end = () => { GS_IN = 0; G.i = 1; S.featWk = S.featDay = dk(); save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } };
-  if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return; }
-  GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', ['高階、特階卷軸要用鑽石買。', `先送你 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); }
+function gsIntro(){ const G = gsG(); if (!G || G.i || GS_IN || offline || OFFP) return; if (!(sheetT === 'gear' && SS('shop') && shIn5()) || !gsFree()) { GS_AT = 0; return; } if (!GS_AT) GS_AT = performance.now(); if (!noTut() && performance.now() - GS_AT < 1800) return; gsIntroGo(); }
+// 介紹卡本身：只跳一次，看完接 cb。信箱第一次領鑽石也叫這個（GEM.intro）
+function gsIntroGo(cb){ const G = gsG(); if (!G || GS_IN) return false; if (G.i) { if (cb) cb(); return false; }
+  const end = () => { GS_IN = 0; G.i = 1; S.featWk = S.featDay = dk(); save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } if (cb) cb(); };
+  if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return true; }
+  GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', ['高階、特階卷軸要用鑽石買。', `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); return true; }
+// 給別的檔用：GEM.add(n)＝加 n 顆、存檔、左上角那格亮出來、鑽石飛進去；GEM.intro(cb)＝還沒介紹過就跳介紹卡；GEM.fly(n)＝只飛
+GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); gemFly(n); return true; };
+GEM.intro = cb => gsIntroGo(cb); GEM.fly = n => gemFly(n);
 
 // ================= 商店「鑽石」頁 =================
 const GS = { at:'' };   // at：'' 第一層、'p' 買鑽石、'm' 月卡
@@ -74,7 +79,7 @@ function gemView(){ const G = gsG(); if (!G) return ''; const M = mcOf(), L = mc
   if (GS.at === 'p') return gsTop('要哪一包？') + gsBack('gems', '買鑽石') + `<div class="gspk">${GS_NUM.pack.map(([p, n], i) => `<button class="pb ns${i ? '' : ' hot'}" data-b="sh_gs_p${i}">${i === 1 ? matImgTag('gem5', 40) : `<span class="gsst">${Array.from({ length:p >= 990 ? 3 : p >= 690 ? 2 : 1 }, () => gsIc('gems', 36)).join('')}</span>`}<b>${n} 顆</b><i>${ntd(p)}</i></button>`).join('')}</div>`;
   if (GS.at === 'm') return gsTop('每天打開遊戲就領得到。') + gsBack('mc', '月卡') + ['s', 'b'].map(k => { const C = GS_NUM.mc[k], on = M && M.k === k, no = M && !on;
     return `<button class="pb ns gsmc${on ? ' on' : no ? ' dim' : ''}" data-b="sh_gs_m${k}"><span class="gsmh">${gsIc('mc', 36)}<span class="s5n"><small>${C.n}</small><i>${on ? `還有 ${L} 天` : no ? `${GS_NUM.mc[M.k].n}用完才能換` : `用 ${GS_NUM.mcD} 天，不會自動續`}</i></span><b>${on ? '用著' : ntd(C.p)}</b></span>
-      <span class="gsli"><i>${gemIC(`買了先給 ${C.now} 顆`)}</i><i>${gemIC(`每天 ${C.day} 顆`)}</i><i>${IC('經驗', 1)}經驗多一成</i>${(C.wk || []).map(([x, n]) => `<i>${matImgTag(x, 18)}每週${matName(x).replace('強化', '')} ×${n}</i>`).join('')}</span></button>`; }).join('');
+      <span class="gsli"><i>${matImgTag('gem5', 18)}買了先給 ${C.now} 顆</i><i>${matImgTag('gem5', 18)}每天 ${C.day} 顆</i><i>${IC('經驗', 1)}經驗多一成</i>${(C.wk || []).map(([x, n]) => `<i>${matImgTag(x, 18)}每週${matName(x).replace('強化', '')} ×${n}</i>`).join('')}</span></button>`; }).join('');
   return gsTop('要補一點鑽石嗎？') + `<div class="dsl">${gsRow('p', gsIc('gems'), '買鑽石', '挑一包', '›')}${gsRow('m', gsIc('mc'), '月卡', M ? `${GS_NUM.mc[M.k].n}，還有 ${L} 天` : '每天領鑽石，經驗多一成', '›')}${gsRow('s', gsIc('st'), '新手禮包', `鑽石 ${GS_NUM.starter[1]} 顆，一人一次`, G.st ? '買過了' : ntd(GS_NUM.starter[0]), G.st)}${gsRow('n', gsIc('na'), '去廣告', '付一次，以後不用看廣告', G.na ? '買過了' : ntd(GS_NUM.noad), G.na)}</div>
     <button class="gsrs" data-b="sh_gs_r">換手機了？<u>恢復買過的東西</u></button>`; }
 function gsBtn(a){ const G = gsG(); if (!G) return; if (a === '' || a === 'p' || a === 'm') { GS.at = a; renderSheet(); $('shB').scrollTop = 0; return; }
