@@ -17,11 +17,11 @@ CKB.work = h => { const k = ckOf(h); return !!k && !k.end && (k.s === 6 || k.s =
 CKB.pin = h => { const k = ckOf(h); if (!k) return 0; if (k.end === 'ok') return k.pin ? 'tilt' : 'straight'; if (k.end) return 'straight'; return k.s >= 1 && k.s <= 5 ? 'dull' : 0; };
 CKB.oma = () => (S.npcs || []).find(n => n.alive && !n.gone && !n.far && n.role === 'villager' && n.sex === 'f' && (n.age || 0) >= 60) || null;
 CKB.mate = () => { const h = H(), k = ckOf(h); const n = k && k.m != null && npc(k.m); return n && n.alive && !n.gone ? n : null; };   // 過世、搬走的還留在名單裡，不算在
-CKB.won = n => { const h = H(); if (h && n && n.alive) h.ckWin = { id:n.id, w:dk() }; };   // 跟同伴打贏了（sim.js compAfter）
+CKB.won = n => { const h = H(); if (h && n && n.alive && n.role !== 'reporter' && n.role !== 'guild' /* 記者、櫃台在故事裡有自己的角色 */) h.ckWin = { id:n.id, w:dk() }; };   // 跟同伴打贏了（sim.js compAfter）
 const mateN = () => { const n = CKB.mate(); return n ? n.name : '同伴'; };
 const voc = h => ({ timid:'timid', cheery:'sunny' })[h.trait] || voiceOf(h);
 const LAST = {};
-const L = g => { const h = H(), v = CKL_V[g], a = v && (v[voc(h)] || v.none) || CKL[g] || ['……'], t = a.filter(x => x !== LAST[g]); LAST[g] = pick(t.length ? t : a); return LAST[g].replace(/\{同伴\}/g, mateN()); };
+const L = g => { const h = H(), v = CKL_V[g], a = v && (v[voc(h)] || v.none) || CKL[g] || ['……'], b = CKB.mate() ? a : a.filter(x => !x.includes('{同伴}')) /* 同伴過世、搬走了：不說提到他的那句 */, a1 = b.length ? b : a, t = a1.filter(x => x !== LAST[g]); LAST[g] = pick(t.length ? t : a1); return LAST[g].replace(/\{同伴\}/g, mateN()); };
 const cz = h => C4[ckOf(h).c] || '太累';
 
 // ================= 每一段演什麼 =================
@@ -48,7 +48,7 @@ const PG = {
     end:() => ev('warn', '一個人的名字', `${M}這陣子不想跟${h.name}一起出門`) }; },
   b4:h => ({ n:'阿柯跑進來', at:'早上・事務所', seq:[nar('b4', { m:'in' }, '', { min:1500, sfx:'door_slam' }), np('b4', { m:'on' }, '阿柯', 'n阿柯_衝進來')],
     ask:{ sc:'b4', c:{ m:'on' }, t:'他站在旁邊，都聽到了。', o:[opt('say', '請阿柯先不要登'), opt('go', '自己去跟公會說'), opt('hand', '叫他一起去道歉')] },
-    pick:i => { const ok = i === 2 && h.trust >= 45; step(h, 4); h.ck.ch[4] = i; if (ok) { h.ck.fix = 1; h.ck.br = 0; brBreak(); adj('trust', 4); omaAff(6); mateAff(6); logLife('去向阿婆和同伴道歉，幫忙修村口的橋'); return [me('b4', { turn:1, m:'on' }, '4願意去'), nar('b4a', { bow:1 }, '你陪他走到阿婆家門口。', { min:900 }), me('b4a', { bow:1 }, 'B道歉'), np('b4a', { ok:1 }, '阿柯', 'n阿柯_道歉後'), nar('b4a', { ok:1 }, '接下來兩週，他早上都去修橋。')]; }
+    pick:i => { const ok = i === 2 && h.trust >= 45; step(h, 4); h.ck.ch[4] = i; if (ok) { h.ck.fix = 1; h.ck.br = 0; brBreak(); adj('trust', 4); omaAff(6); mateAff(6); const mt = CKB.mate(), no = mt ? 0 : 1; logLife(`去向阿婆${mt ? `和${mt.name}` : ''}道歉，幫忙修村口的橋`); return [me('b4', { turn:1, m:'on' }, '4願意去'), nar('b4a', { no }, '你陪他走到阿婆家門口。', { min:900 }), me('b4a', { bow:1, no }, 'B道歉'), ...(mt ? [me('b4a', { bow:1, to:1 }, 'B道歉同伴')] : []), np('b4a', { ok:1, no }, '阿柯', 'n阿柯_道歉後'), nar('b4a', { ok:1, no }, '接下來兩週，他早上都去修橋。')]; }
       adj('trust', i === 1 ? -1 : 0); return i === 2 ? [me('b4', { turn:1, m:'on' }, '4不願意'), nar('b4', { m:'on' }, '他先走了。阿柯把報紙一張一張撿起來。')] : i === 0 ? [nar('b4', { m:'on' }, '阿柯想了很久，把報紙收起來了。'), me('b4', { turn:1, m:'on' }, '4先不登')] : [nar('b4', { m:'on' }, '你說你會自己去跟公會說清楚。'), me('b4', { turn:1, m:'on' }, '4跟公會說')]; } }),
   bfix:h => ({ n:'橋修好了', at:'村口的小橋', seq:[nar('bfix', {}, '你跟他一起站在修好的橋上。'), me('bfix', {}, 'B修完橋')], end:() => { h.ck.end = 'B'; S.ckBr = 1; adj('trust', 6); adj('mood', 12); omaAff(6); mateAff(8); logLife('跟大家一起修好了村口的橋'); ev('good', '橋修好了', `${h.name}把村口的橋修好了，大家也不生氣了`); } }),
   b5:h => ({ n:'只有一把傘', at:'回村路上', seq:[nar('b5w', { talk:1 }, '回村的路上下大雨。你還在說阿婆和報紙的事。', { min:900 }), me('b5w', { talk:1 }, '5先走'), nar('b5', { slow:1 }, '他拿著傘走了。只有這一把。', { min:3200 }), nar('b5d', {}, '你淋濕回到事務所。他的房門關著，門口放了一條乾毛巾。', { min:2200 })], end:() => { step(h, 5); logLife('拿走唯一的傘，先回去了'); ev('warn', '只有一把傘', `${h.name}拿走傘先回去了，在門口留了一條乾毛巾`); } }),
@@ -98,9 +98,17 @@ const OPN = {
 // ================= 這週輪到誰 =================
 const okH = h => !(h.bedDays > 0) && !h.hw && !(h.visit > 0) && !(h.goneDays > 0) && !(h.privDays > 0) && !famGrief(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'gone', 'visit', 'private'].includes(h.act) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k)) && h.wedMsg == null;
 const rainOk = () => S.weather !== 'snow';   // 冬天下雪：那三段等不下雪的月份
+<<<<<<< /tmp/wm_o
 // 今晚已經有別的安排：怪物潮那週（§D6-5）、去酒館、請客、洗碗、套圈圈（§I2-10）、出發打魔王前一晚去故事館坐（§村-3）→ 這週先不演，下週再說
 const ckLater = h => typeof defWeek === 'function' && defWeek() || S.defEnd === dk() /* 這週剛打完怪物潮 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
 function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; const k = ckOf(h);
+||||||| /tmp/wm_b
+function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h)) return null; const k = ckOf(h);
+=======
+// §惡-7-5 今晚已經有別的安排：怪物潮那週（§D6-5）、去酒館、請客、洗碗、套圈圈（§I2-10）、出發打魔王前一晚去故事館坐（§村-3）→ 這週先不演，下週再說
+const ckLater = h => typeof defWeek === 'function' && defWeek() || S.defEnd === dk() /* 這週剛打完怪物潮 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
+function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; const k = ckOf(h);
+>>>>>>> /tmp/wm_t
   if (S.ugPr && !S.underworld) S.ugPr = null;   // 已經跟他們斷了往來
   if (S.ugPr && S.ugPr.w <= dk() && !S.ugPr.off) return 'u1';
   const b = h.hb; if (b && !b.end) { if (b.s === 1) return 'h1'; if (b.s === 2 && dk() >= b.rw && (h.act === 'rest' || dk() >= b.rw + 2)) return 'h2'; if (b.s === 3 && b.hurt) return 'h3'; if (b.s === 0) return 'h0'; }
@@ -109,7 +117,7 @@ function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ |
   if (k.s === 0) return 'b1';
   if (k.s <= 3 && k.wt >= 1 && CKB.clear(h, k.c)) return 'ea';
   if (k.s === 1) return w4 && S.day > k.d ? 'b2' : null;
-  if (k.s === 2) return w4 && S.day > k.d && h.ckWin && dk() - h.ckWin.w <= 12 && npc(h.ckWin.id) && npc(h.ckWin.id).alive ? 'b3' : null;
+  if (k.s === 2) return w4 && S.day > k.d && h.ckWin && dk() - h.ckWin.w <= 12 && npc(h.ckWin.id) && npc(h.ckWin.id).alive && !npc(h.ckWin.id).gone ? 'b3' : null;
   if (k.s === 3) return w4 ? 'b4' : null;
   if (k.s === 4) return k.fix ? k.br >= 1 ? 'bfix' : null : k.wt >= 1 && rainOk() ? 'b5' : null;
   if (k.s === 5) return k.wt >= 1 && !away ? 'b6' : null;
