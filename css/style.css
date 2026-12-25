@@ -3677,3 +3677,13 @@ button, .pb b, .pb small { text-wrap:balance; }
 @keyframes tnShake { 0% { top:var(--a); left:calc(var(--a) * -1); } 25% { top:calc(var(--a) * -1); left:var(--a); } 50% { top:0; left:calc(var(--a) * -1); } 75% { top:var(--a); left:var(--a); } 100% { top:0; left:0; } }
 @keyframes tnHop { 0%, 100% { top:0; } 50% { top:-.22em; } }
 @media (prefers-reduced-motion:reduce) { .tnc { animation:none !important; } }
+/* §K2-12 信箱（mailbox.js） */
+#app #shB .mlbr > img { width:36px; height:26px; object-fit:contain; } #app #shB .mlbr .mlbn { background:#e2483e; color:#fff; } #app #shB .mlbr .s5n small { overflow-wrap:anywhere; }
+#app #shB .mlbno { align-items:center; gap:10px; padding:26px 12px; color:#6b452d; }
+#app #sheet[data-t="mail"] { --tagc:#3f6ea0; }
+#mBox .mlbc { display:block; width:100%; box-sizing:border-box; border:3px solid #3f2631; border-radius:8px 8px 0 0; image-rendering:pixelated; }
+#mBox .mlbp { position:relative; margin:-3px 8px 12px; padding:14px 14px 12px; background:#fffdf4 linear-gradient(transparent 25px, #efe0bd 25px 26px, transparent 26px) 0 0 / 100% 27px content-box; background-clip:border-box; border:3px solid #3f2631; border-radius:0 0 6px 6px; box-shadow:0 4px 0 #a8949a; color:#3f2631; transform-origin:50% 0; animation:mlbp .45s 1.05s ease-out both; }
+#mBox .mlbp > b { display:block; font-size:18px; line-height:27px; overflow-wrap:anywhere; } #mBox .mlbt { font-size:16px; line-height:27px; max-height:38vh; overflow:auto; overflow-wrap:anywhere; } #mBox .mlbs { margin-top:8px; text-align:right; font-size:14px; line-height:20px; color:#6b452d; }
+#mBox .mlbp.q { animation:none; } @keyframes mlbp { 0% { transform:scaleY(0); opacity:0; } 30% { opacity:1; } 80% { transform:scaleY(1.03); } 100% { transform:none; } }
+#mBox .mlbst { position:absolute; left:14px; bottom:12px; padding:2px 10px; border:3px solid #c0392b; border-radius:6px; color:#c0392b; background:rgba(255,253,244,.9); font-style:normal; font-weight:700; font-size:18px; transform:rotate(-8deg); } #mBox .mlbst.in { animation:mlbst .3s ease-in both; } @keyframes mlbst { 0% { transform:rotate(-8deg) scale(2.4); opacity:0; } 70% { transform:rotate(-8deg) scale(.92); opacity:1; } 100% { transform:rotate(-8deg); } }
+@media (prefers-reduced-motion:reduce) { #mBox .mlbp, #mBox .mlbst.in { animation:none; } }

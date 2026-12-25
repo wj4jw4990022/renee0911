@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- 寫信小幫手（§K2-12）：填表 → 複製 → 貼到 GitHub 的 mail/letters.json。這一頁自己不會送出任何東西，沒有 GitHub 帳號的人打開也發不了信 -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>寫信小幫手</title>
+<style>
+@font-face { font-family:GenSen; font-weight:100 599; src:url(../fonts/GenSenRounded2TW-M-sub.woff2); } @font-face { font-family:GenSen; font-weight:600 1000; src:url(../fonts/GenSenRounded2TW-B-sub.woff2); }
+* { box-sizing:border-box; } body { margin:0; background:#f3e0b2; color:#3f2631; font:16px/1.6 GenSen,"PingFang TC",sans-serif; } main { max-width:640px; margin:0 auto; padding:18px 14px 60px; }
+h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:18px; margin:0 0 10px; } .c { background:#fff8e6; border:3px solid #3f2631; border-radius:8px; box-shadow:0 4px 0 #a8949a; padding:14px; margin:14px 0; }
+label { display:block; margin:0 0 12px; font-weight:700; } label small, p small { font-weight:400; color:#6b452d; } input, textarea, select { display:block; width:100%; margin-top:4px; padding:9px 10px; font:inherit; font-weight:400; color:inherit; background:#fff; border:3px solid #3f2631; border-radius:6px; } textarea { min-height:120px; }
+.r { display:flex; gap:10px; } .r > * { flex:1; min-width:0; } label.k { display:flex; gap:10px; align-items:center; } label.k input { width:22px; height:22px; margin:0; flex:none; }
+button, a.b { display:block; width:100%; min-height:48px; margin:8px 0 0; padding:9px; font:inherit; font-weight:700; text-align:center; text-decoration:none; color:#3f2631; background:#f8c844; border:3px solid #3f2631; border-radius:8px; box-shadow:0 4px 0 #a8949a; cursor:pointer; } button.p { background:#fff; } .seg button { margin:0 0 12px; background:#fff; } .seg button.on { background:#3f6ea0; color:#fff; }
+#err { color:#c0392b; font-weight:700; min-height:1.6em; } li { margin:0 0 8px; } #list > div { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:2px dotted #d8c8a8; } #list span { flex:1; min-width:0; } #list small { display:block; color:#6b452d; } #list button { width:auto; min-height:44px; margin:0; padding:4px 14px; background:#fff; box-shadow:none; }
+:focus-visible { outline:3px solid #3f6ea0; outline-offset:2px; }
+</style></head><body><main>
+<h1>寫信小幫手</h1><p style="margin:0">填好以後，照最下面三步貼上去，大約 10 分鐘內玩家就收得到。</p>
+<div class="c"><h2>1. 寫一封信</h2><div class="r seg"><button type="button" id="kN" class="on" aria-pressed="true">公告</button><button type="button" id="kG" aria-pressed="false">送鑽石</button></div>
+<label>標題 <small>12 個字以內最好看</small><input id="ti" maxlength="24"></label><label>內容<textarea id="tx" maxlength="600"></textarea></label>
+<div id="gb" hidden><label>送幾顆鑽石<input id="gm" type="number" min="1" max="9999" step="1" inputmode="numeric"></label></div>
+<div class="r"><label>哪天開始<input id="fr" type="datetime-local"></label><label>放幾天<input id="dy" type="number" min="1" max="365" inputmode="numeric"></label></div>
+<div id="nb"><label class="k"><input type="checkbox" id="pp" checked><span>玩家打開遊戲時，自動跳出來一次</span></label><label>這是哪一版的公告？ <small>跟遊戲更新一起發才要填，例如 23.45。玩家更新到那一版才看得到</small><input id="ve" placeholder="不用就空著" inputmode="decimal"></label></div>
+<div id="err" role="alert"></div><button type="button" id="add">放進信箱清單</button></div>
+<div class="c"><h2>2. 信箱裡有這些信</h2><div id="list">讀取中……</div></div>
+<div class="c"><h2>3. 發出去</h2><ol style="padding-left:22px;margin:0"><li><button type="button" id="cp">複製全部</button></li><li><a class="b" id="gh" target="_blank" rel="noopener" href="https://github.com/wj4jw4990022/renee0911/edit/main/mail/letters.json">打開 GitHub 的信箱檔</a>把裡面的字全部選起來刪掉，貼上剛剛複製的。</li><li>按右上角綠色的「Commit changes」，就發出去了。</li></ol><p><small>已經發出去的信，不要改它的編號，不然領過的人會再領一次。收回禮物：在清單按「拿掉」再發一次；已經領走的收不回來。</small></p></div>
+</main><script>
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]); let D = null, gift = false, dirty = false;
+const DEF = { gift:14, news:30 };   // 沒改的話放幾天
+const pad = n => String(n).padStart(2, '0'), loc = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+$('fr').value = loc(new Date()); $('dy').value = DEF.news;
+function kind(g){ if (g !== gift) $('dy').value = g ? DEF.gift : DEF.news; gift = g; $('kN').classList.toggle('on', !g); $('kG').classList.toggle('on', g); $('kN').setAttribute('aria-pressed', !g); $('kG').setAttribute('aria-pressed', g); $('gb').hidden = !g; $('nb').hidden = g; } $('kN').onclick = () => kind(false); $('kG').onclick = () => kind(true);
+const day = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function list(){ const L = D ? D.letters : []; if (!D) return; $('list').innerHTML = L.length ? L.map((l, i) => { const t = Date.now(), a = Date.parse(l.from), z = Date.parse(l.to); return `<div><span><b>${l.kind === 'gift' ? `鑽石 ${esc(l.gem)} 顆` : '公告'}：${esc(l.title)}</b><small>${t < a ? `${day(a)} 才會出現` : t >= z ? '已經過期' : `放到 ${day(z)}`}</small></span><button type="button" data-i="${i}">拿掉</button></div>`; }).join('') : '現在沒有信。'; }
+$('list').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; D.letters.splice(+b.dataset.i, 1); dirty = true; list(); };
+$('add').onclick = () => { const ti = $('ti').value.trim(), tx = $('tx').value.trim(), a = new Date($('fr').value), n = +$('gm').value, dd = +$('dy').value, ve = $('ve').value.trim(), bad = !D ? '還沒讀到信箱，重新整理再試' : !ti ? '標題還沒寫' : !tx ? '內容還沒寫' : isNaN(a) ? '哪天開始還沒填' : !(dd >= 1 && dd <= 365) ? '放幾天要填 1 到 365' : gift && !(Number.isInteger(n) && n >= 1 && n <= 9999) ? '鑽石要填 1 到 9999 的整數' : !gift && ve && !/^\d+\.\d+$/.test(ve) ? '版本要像 23.45 這樣寫' : ''; $('err').textContent = bad; if (bad) return;
+  const l = { id:`${loc(new Date()).replace(/\D/g, '')}-${Math.random().toString(36).slice(2, 6)}`, kind:gift ? 'gift' : 'news', title:ti, text:tx, from:a.toISOString(), to:new Date(+a + dd * 864e5).toISOString() }; if (gift) l.gem = n; else { if ($('pp').checked) l.pop = 1; if (ve) l.ver = ve; }
+  D.letters.unshift(l); dirty = true; list(); $('ti').value = $('tx').value = $('gm').value = $('ve').value = ''; $('err').textContent = ''; $('list').scrollIntoView({ block:'center' }); };
+$('cp').onclick = async () => { if (!D) return; const s = JSON.stringify(D, null, 2) + '\n'; try { await navigator.clipboard.writeText(s); } catch (e) { const t = document.createElement('textarea'); t.value = s; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } dirty = false; $('cp').textContent = '複製好了'; setTimeout(() => { $('cp').textContent = '複製全部'; }, 2500); };
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+// 讀 GitHub 上最新的那一份（網站要晚幾分鐘才換新，照網站的改會把剛發的信蓋掉）；讀不到才用網站的
+(async () => { for (const u of ['https://api.github.com/repos/wj4jw4990022/renee0911/contents/mail/letters.json?ref=main', 'letters.json']) { try { const r = await fetch(u, { cache:'no-store', headers:u[0] === 'h' ? { Accept:'application/vnd.github.raw+json' } : {} }); if (!r.ok) continue; const j = await r.json(); if (Array.isArray(j.letters)) { D = j; list(); return; } } catch (e) {} } $('list').textContent = '讀不到信箱，重新整理再試一次。'; })();
+</script></body></html>
