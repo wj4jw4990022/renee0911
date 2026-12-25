@@ -108,7 +108,7 @@ const mlAny = () => mlList(true).some(l => !mlDead(l)) || mlList(false).length >
 // 這週輪到信箱：一般新功能卡讓一週（ui.js featTick 問這裡），不然每週都有別的卡，禮物會等到過期
 function mlDue(){ if (!S || !S.hero || mlOn() || !mlOld() || !mlAny() || S.featWk === dk() || S.featHd === dk() || S.mail && S.mail.bw === dk() && (S.mail.sk || 0) < 3) return false; const h = H(), T = S.tut;
   return !(['dead', 'dying', 'retired', 'left', 'visit'].includes(h.act) || h.visit > 0 || famGrief(h) || T && T.on && T.m1 && !T.wh && S.day <= 3); }
-const mlFree = () => !offline && !OFFP && performance.now() > 6000 && !S.needPick && !['dead', 'dying', 'retired', 'left'].includes(H().act) && cnFree() && !popHold() && !document.getElementById('opCv') && !document.querySelector('#pop.on') && zgFree(23);
+const mlFree = () => !offline && !OFFP && !S.tourShow /* 武鬥大會兩場之間不插進來 */ && (typeof mtHold !== 'function' || !mtHold()) && performance.now() > 6000 && !S.needPick && !['dead', 'dying', 'retired', 'left'].includes(H().act) && cnFree() && !popHold() && !document.getElementById('opCv') && !document.querySelector('#pop.on') && zgFree(23);
 function mlTick(){ if (!S || !S.hero || !H()) return; mlFetch(); mlBadge(); if (MLO && !document.querySelector('#mlbCv')) MLO = null; if (MLO || !mlFree()) return;
   if (!mlOn()) { if (!mlDue() || zgHold() || g5ArmWk() || dunWant()) return; popMark(); S.featWk = S.featDay = dk(); let go = 0;
     flipCard(mlImg('box', 6), '有你的信', ['公告和禮物會寄到這裡。信箱在選單最上面。'], () => { const M = mlS(); M.o = 1; MLB_L.forEach(l => { if (l.pop && l.a <= tNow() && mlVerOk(l.ver)) M.p[l.id] = 1; }); /* 現在有的公告自己去看，不接著跳 */ ev('good', '新功能', '選單開了新功能：信箱'); mlBadge(); renderAll(); save(); }, mlGo); return; }

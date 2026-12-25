@@ -31,6 +31,7 @@ wr('sw.js', sw + "\n// 試玩版：只在自己那份快取裡找，不碰正式
 wr('manifest.webmanifest', rd('manifest.webmanifest').replace('"勇者經紀人"', '"勇者經紀人 試玩版"'))
 wr('README.md', '這個資料夾是給 Duet 試玩的版本，由 duet-trial 分支的 tools/duet/build.py 自動做出來，不要直接改這裡，也不要拿這裡的程式當正式版看。\n')
 shutil.copy(os.path.join(root, 'tools/duet/guide.html'), os.path.join(out, 'guide.html'))   # 給 Duet 看的試玩說明：…/renee0911/duet/guide.html
+os.makedirs(os.path.join(out, 'mail'), exist_ok=True); shutil.copy(os.path.join(root, 'mail/sample.json'), os.path.join(out, 'mail/letters.json'))   # 信箱：試玩版放兩封範例信（正式版的 mail/letters.json 不動）
 for p in (sorted(glob.glob(os.path.join(starts, '*.json'))) if starts else []):   # 起始進度：遊戲存檔本身，或試跑工具存的整包瀏覽器資料（取裡面的存檔）
     o = json.load(open(p, encoding='utf-8')); o = o.get('guyongzhe_v1', o); o = json.loads(o) if isinstance(o, str) else o
     if not o.get('hero') or not re.fullmatch(r'[a-z0-9_-]+\.json', os.path.basename(p)): sys.exit('起始進度不能用（檔名只能小寫英數，內容要是存檔）：' + p)
