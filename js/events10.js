@@ -134,8 +134,8 @@ function endView(h, tag, rg, happy, cands){
   if (endStep === 0) {
     const L = (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
-      <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
-      <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
+      <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}${typeof DKB !== 'undefined' ? DKB.tag(h.tag) : ''}<small>當了 ${yrs} 年勇者</small></span></div></div>
+      <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>${h.tag && typeof DKB !== 'undefined' ? `<div class="pb ns lfw ${h.tag.ok ? 'g' : 'r'}">${DKB.endW(h.tag)}</div>` : ''}
       <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>
@@ -159,13 +159,13 @@ function endView(h, tag, rg, happy, cands){
   $('end').querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { const v = +b.dataset.cs; CAND_SEL = v < 0 || CAND_SEL === v ? null : v; endView(h, tag, rg, happy, cands); });
   $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => nextGen(+b.dataset.pk)); }
 // ================= 挖角（對-3）：不跳視窗通知，都是他的言行；他走進事務所說，你選怎麼留 =================
-const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'], owe:['薪酬一直拖著沒發', '金獅事務所', '月底準時發薪酬'] };   // §G2-薪 v22.84：欠薪也是挖角的理由
+const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'] };
 function poachWhy(h){ const L = []; if (['seiko', 'etf'].includes(h.goal) || dw(h, 'wealth')) L.push('money'); if (S.day - (h.lastHurt ?? -99) < 6) L.push('danger'); if (h.stress > 70 || (h.burn || 0) > 60) L.push('tired');
-  if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }   // v22.88（Duet 薪酬試玩：只欠一個月就被挖角，跟說明「連欠兩個月」不合）：欠薪的挖角只走月結那條（payDay 連欠兩個月）
+  if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }   // §G2-缺（方絢 12/24）：欠薪不會引來挖角
 function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk() + 1; }   /* 舊的照月記的，改成下週 */
   if (!P) { if (S.day - (h.joined ?? h.born) < 12 || h.act === 'mission' || (S.poachY || -1) === curY()) return; const W = poachWhy(h); if (W.length < 2) return;
     const p = .03 * W.length * (1 - h.trust / 120) * (S.rep >= 55 ? .7 : 1) * ((S.infamy || 0) >= 50 ? .5 : 1) * (hasT(h, 'loyal') ? .1 : 1) * (1 + S.fame / 3000); if (!chance(p)) return;
-    const k = W.includes('owe') ? 'owe' : W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
+    const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我${youth(h) ? '吃飯' : '喝酒'}。」`);   /* v21.50 少年 */ if ((S.office.intel || 0) >= 3) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
   if (P.st === 1 && !(typeof DR !== 'undefined' && DR) && !$('mission').classList.contains('on') && !(S.bigQ || []).some(x => x.no === 14)) { P.st = 0; P.at = dk() + 1; return; }   // 他來談的那張卡按 ✕ 或關掉遊戲，沒回他：下週再問（原本永遠停在這裡）

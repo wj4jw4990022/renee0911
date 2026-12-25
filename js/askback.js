@@ -10,7 +10,7 @@ const abS = () => S.ab || (S.ab = {});
 // 離線碰上預兆：記下還沒問準備。怪物潮來的那一刻，還沒回答的準備題收掉（不然事後才扣錢，下一次的預兆也不會問）
 { const d0 = defenseTick; defenseTick = function(){ if (S.defNext != null && S.day >= S.defNext && !S.defPend) { if (S.ab) S.ab.def = null; S.qq = (S.qq || []).filter(q => q.key !== 'defPrep'); if (S.q && S.q.key === 'defPrep') { S.q = null; renderReplies(); } }
   const p0 = S.defPrep, r = d0.apply(this, arguments); if (offline && !p0 && S.defPrep && S.day === S.defNext - 1) abS().def = S.day; return r; }; }
-// 補問的第一句，照說話的樣子（順序跟 lines_more.js lmV 一樣：熱血正直、愛面子、大嗓門、懶洋洋、膽小、樂天）
+// 補問的第一句，照說話的樣子（順序跟 lines_more.js lmV 一樣：正經、傲嬌、大嗓門、懶洋洋、膽小、樂天）
 const AB_TOUR = ['你不在的時候，武鬥大會開始報名了！我跟公會說，要等你回來一起決定！', '武鬥大會在報名了。……我沒有在等你，只是公會說還來得及。', '老闆！！武鬥大會可以報名了！！我每天都去看單子還在不在！！',
   '……對了，武鬥大會在報名。你不在，我就先放著了。', '那個……你不在的時候，武鬥大會貼單子了。我、我不敢自己決定。', '你回來得剛好！武鬥大會還在報名，我差點忘了跟你說！'];
 let AB_ON = 0, AB_LINE = '', AB_SAY = '', AB_BUSY = 0;   // 只在記憶裡：正在問大會、報名頁上的旁白（不是他說的）、他多說的那一句、畫面上一次有東西是什麼時候

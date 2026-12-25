@@ -259,7 +259,7 @@ function step2(){
   if (!h.target.gate && typeof ambStep === 'function' && ambStep(h)) return;   /* v22.46：打守門時不被偷襲 */   // v21.23：野外偶爾被偷襲   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
-  let m = h.target, M = m.gate ? gateM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h));   // v22.46：守門照一般打怪那套打（wild.js gateStep）
+  let m = h.target, M = m.gate ? gateM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
   if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
@@ -616,9 +616,12 @@ const defTune = (h, z, p) => { const r = tuneHero(h); return winTune(k => simMis
 const defReady = (h, o) => { if (o.defW && o.wp && !o.mk) o.mk = defTune(h, misMZ(o), o.wp) * rand(.96, 1.04) * (surgeIs() ? 1.06 : 1) * (elderHelp() < 1 ? .95 : 1); };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMonS(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
+// §惡-11 阿正家的麵包（方絢 12/25）：打怪攻擊 +10%，兩年；守門、魔王、考核、守村、比試不算，畫面上的戰力也不變
+function brdMul(h){ const b = h && h.dqBr; return b && dk() - b.w < b.t ? 1 + b.v / 100 : 1; }
+function brdSt(h){ const s = Object.assign({}, hStats(h)); s.atk *= brdMul(h); return s; }
 function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
   const s = compApply(Object.assign({}, hStats(h)), cn && cn.alive ? cn : null), cm = (fc ? 1 + (cn.pw || 0) : 1);
-  s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); return s; }
+  s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); if (lvOk(o) && !o.boss && !o.boss2 && !o.rv && !o.defW && o.ag !== 'exam') s.atk *= brdMul(h); return s; }
 // 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
 function simMission(h, o){ defReady(h, o);
   const s = missionStats(h, o);
@@ -645,12 +648,12 @@ function simMission(h, o){ defReady(h, o);
 }
 // 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
 const MP_CACHE = new Map(); let FS_DRY = 0;   // v21.49：估成功率時試打，不能把一個月一次的技能用掉
-function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(','));
+function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(',')) + '|' + brdMul(h);
   if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; try { for (let i = 0; i < 40; i++) { FS_DRY = {}; w += simMission(h, o).ok; } } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
 function eliteFight(h, z){ const e = zMonS(z, 3); e.hp *= 1.5; e.atk *= 1.5;   // v21.06（開發者 12/9）：守門＝那區最強的怪 1.5 倍
-  return fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
+  return fightSim(h, brdSt(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：乘 QPAY
 

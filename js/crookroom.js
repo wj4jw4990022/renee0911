@@ -193,4 +193,5 @@ window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return
 const LOW = { b1k:98, b10p:104, b3k:114, b6:112, b5:112, b5w:110 };
 window.CKUP = (id, line) => Math.max(0, Math.min(UPM, D + (LOW[id] || 125) - line));
 window.CKSC = SC; window.CKART = { art, put, block, cone, pin, pinS, badge, face, hs, OL, lug, pillow, sofa, quilt, roll, dummy, stream };
+window.CKKIT = { D, W, RM, BF, mix, warm, man, emo, bowl, chair, tableL, barrel, steam, back, stoneRoad, duskTint, night, floor, office, news, bagC, lunch, mult, shine, hall, board, counter, front, road, crowd, K1, E1, go, OMA, GD, V1, V2, NB, hero, you };   // §惡-8 darkroom.js 用同一套畫法
 })();

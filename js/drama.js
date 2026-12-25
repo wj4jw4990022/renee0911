@@ -128,6 +128,7 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
   if (!op && E.tone && chance(.4)) { const tg = hasT(h, 'brave') || hasT(h, 'hot') || hasT(h, 'proud') ? '熱血' : hasT(h, 'calm') || hasT(h, 'careful') ? '冷靜' : hasT(h, 'rash') ? '急躁' : hx(h, 'E') >= .65 ? '敏感' : null; if (tg && E.tone[tg]) op = E.tone[tg]; }
   if (!op && E.openF) { const fk = Object.keys(E.openF).find(k => (ctx.flags || []).includes(k)); if (fk || !E.open.length) op = pick(E.openF[fk || Object.keys(E.openF)[0]]); }   // v19.15
   let ops = null; if (!op && E.openP) { ops = Object.entries(E.openP).map(([k, L]) => !L.length ? null : /進門|想要|心情|想不想去|現在|態度/.test(k) ? bigFresh(L.flatMap(x => { const v = condScore(x.c, ctx); return v <= 0 ? [] : v >= 2 ? [x, x, x] : [x]; })) : pickBr(L, ctx)).filter(x => x && x.t).map(x => x.t); if (ops.length) op = ops[0]; else ops = null; }   // v22.59：開場分幾句講（進門 → 多久 → 這段時間 → 想要），每組挑對得上的一句；進門、想要、心情、想不想去、現在這幾組從所有對得上的裡挑（有條件的機會大三倍），講事實的那幾組（多久、這段時間、怎麼傷的……）一定先講真的情況
+  if (typeof sixOp === 'function' && !(E.openBy && ctx.by)) { const L = sixOp(no, ctx); if (L) { ops = L; op = L[0]; } }   // §K3-6 六種個性一整段的開場（six_talk.js）
   if (ctx.op1) { if (ops) ops[0] = ctx.op1; else ops = [ctx.op1]; }   // §A1-4 離線-6：補問的那次，進門那句換成「你不在的時候……」
   if (!op) op = E.open.length ? pick(E.open) : (E.openBy ? Object.values(E.openBy)[0] : '……');
   const d = document.createElement('div'); d.id = 'thea'; d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>事務所・大事</small><b>${esc(bigNm(no, E, ctx))}</b></div><button class="thb" id="thLater">${IC('時間', 2)}<small>晚點再談</small></button><button class="thb" id="thLog">${IC('近況', 2)}<small>紀錄</small></button></div><div class="thPan" id="thPan"><div class="thSub" id="thSub"></div><div class="thOpts" id="thOpts"></div></div>`; d.className = 'thv';
@@ -150,7 +151,7 @@ const BIG_MD = { 1:'傷口還在痛', 2:'臉色很白', 3:'看起來很累', 11:
 const bigMood = h => { const t = moodNow(h), b = DR && BIG_MD[+DR.no]; return b && /很開心|還不錯/.test(t) ? b : t; };
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 // §K3-1-1：（）裡的動作不寫成字，由他演出來（bigact.js 拆、bigroom.js 演）；整句只有動作時不出字幕，演完自己接下一句
-function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ const first = DR.op0 === t, sg = baSeg(t, first); if (first) DR.op0 = null; let L = sg.list; const tx = L.map(x => x.say || '').join(''), mute = !/[^…。，\s]/.test(tx) && (first || L.some(x => x.a)); if (mute) L = L.filter(x => x.a);
+function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ const first = DR.op0 === t, sl = t.indexOf('~'); DR.slow = sl < 0 ? '' : t.slice(sl + 1).split('（')[0]; if (sl >= 0) t = t.replace('~', '');   /* §K3-6：台詞裡的「~」＝從這裡開始慢慢說、變難過（不顯示） */ const sg = baSeg(t, first); if (first) DR.op0 = null; let L = sg.list; const tx = L.map(x => x.say || '').join(''), mute = !/[^…。，\s]/.test(tx) && (first || L.some(x => x.a)); if (mute) L = L.filter(x => x.a);
   if (!first && DR.bs && DR.bs.pos === 'door' || !first && !DR.bsIn && !(DR.bs && DR.bs.pos) && DR.way && BA_WAY[DR.way.way].stop) { if (!L.some(x => x.a && BA[x.a].to)) L = [{ a:'back' }].concat(L); } if (!first) { DR.bsIn = 1; if (DR.bs) DR.bs.down = DR.bs.wet = DR.bs.hid = 0; if (DR.meDo) { DR.meDo = 0; if (/杯/.test(t)) DR.meTea = 1; L = [{ a:'meAct' }].concat(L); } }   /* 低著頭、眼角的淚只留到這句說完 */ else if (window.brPrize && brPrize()) { const i = L.findIndex(x => x.it === 'trophy'); if (i < 0 && !/藏|猜/.test(t)) L = [{ a:'put', it:'trophy' }].concat(L); }   /* 得獎：抱進來先交給你放桌上；他要拿著講的那幾句就先不放 */   // 剛剛站在門口說話：先走到地毯上再說下一句
   if (!quiet && !mute) addMsg('hero', tx.trim());   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
   $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; const opt = thHasOpt(next); $('thSub').innerHTML = mute ? '<div class="thN"></div><div class="thTap"></div>' : `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(bigMood(h))}</small></div><div class="thL"></div><div class="thTap">點一下繼續 ▾</div>`;
@@ -167,12 +168,12 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (brEarly()) return; const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { DR.emo = null; addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(bigAlt(R.you[i].t, DR.r + ':' + i), DR.ctx), yo = optTx(you); if (/^（/.test(yo[0])) { DR.meDo = 1; DR.meTea = /茶/.test(yo[0]) ? 1 : 0; yo[0] = meTx(yo[0]); }   /* 你選的是動作：你也真的坐過去、放一杯茶 */ addMsg('me', yo[0]); if (yo[1] && yo[1] !== '比條件' /* 寫給程式看的 */) toast(yo[1]);
-    const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
+    const r0 = DR.r, br = sixHim(DR.no, r0, i, pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx), DR.ctx); DR.r++;
     let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO[DR.no + ':' + (DR.r - 1) + ':' + i], st = BIG_SET[DR.no + ':' + (DR.r - 1) + ':' + i]; if (st) bigEndFl(DR.ctx, st); if (+DR.no === 11 && DR.r === 1 && i === 2) sorryFace(H());   /* §B5-3-1：當面道過歉了；§I2-7-1：也算一次 */
     if (no) { adj('trust', -2); if (no === 'month' && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } if (no === 'month') { bigEndFl(DR.ctx, '下個月'); bigEndFl(DR.ctx, '約成'); } }   // v21.28（開發者 12/11 第 74 項）：拒絕、往後推只扣一點信任，愛心照原本的算；說了「下個月」就記進約定本
     DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口（v21.28：這行在 v21.26 被註解蓋掉，救回來）
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
-    const bad = sh < 0 && R.bad && R.bad[i] && bigAlt((DR.ctx.flags || []).includes('另一半') ? R.bad[i].split('｜').filter(t => !MATE_NO.test(t)).join('｜') : R.bad[i]);   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
+    const bad = sh < 0 && sixBad(DR.no, r0, i, DR.ctx) || sh < 0 && R.bad && R.bad[i] && bigAlt((DR.ctx.flags || []).includes('另一半') ? R.bad[i].split('｜').filter(t => !MATE_NO.test(t)).join('｜') : R.bad[i]);   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
     thDraw(); if (bad) return thSay(bigFill(bad, DR.ctx), thRound);
     if (!br || !br.t) return thRound();
     bigFx(br.fx, DR.ctx, yo[0]); let t = bigFill(br.t, DR.ctx); if (sh < 0 && !warm) t = '（臉一沉）' + t.replace(/^（.*?）/, '');
@@ -180,6 +181,7 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
 function thEnd(){ const E = DR.E, fl = DR.ctx.flags || [], endOk = c => c.split(/[、，]/).every(w => fl.includes(w) || (w[0] === '沒' && w.length > 1 && !fl.includes(w.slice(1))) || condScore(w, DR.ctx) > 0);   // v22.60：收尾的「沒X」＝這段沒有記到 X（沒排休、沒約成）
   const ok = E.end.filter(e => !e.c || endOk(e.c) || /很高/.test(e.c) && fl.includes(e.c));
   const e = ok.length ? bigFresh(ok.filter(x => !x.c).length && chance(.6) ? ok.filter(x => !x.c) : ok) : null;
+  const e6 = sixEnd(DR.no, DR.ctx); if (e6) return thSay(bigFill(e6, DR.ctx), bigClose);
   if (e && e.t) thSay(bigFill(e.t, DR.ctx), bigClose); else bigClose(); }
 // v19.15：劇場最後一步——原本的選項（舊問答的 opts）或打開活動那一頁；選了照原本的規則算
 function thFin(){ const F = DR.ctx.fin, h = H();

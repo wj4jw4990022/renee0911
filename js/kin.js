@@ -49,7 +49,7 @@ LFED.reun = { x:it => it.fam ? (homeSync(H()), VD.home) : youth(H()) ? VD.stage 
   draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, w = lfeW(el, 300, 3000, X + 84, X + 18), f = L.it.fam, wave = el < 3000 ? cbHop(now, 0) * 2 : 0;
     ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 300); if (P) lfeSp(P, X - 16, Y - wave, now, { expr:'happy' }); if (L.kid) { const k = lfeW(el, 1600, 2800, X - 34, P ? X + 1 : X - 4); lfeSp(L.kid, k.x, Y - (el < 1600 ? cbHop(now, 1) * 2 : 0), now, { moving:k.mv, expr:'happy' }); }
     const pk = h.capN || el < 3000; clwNoBack(() => lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:'happy' }), pk); if (pk) cbPack(w.x, Y - (w.mv ? cbHop(now, 0) : 0), true); ctx.restore();
-    if (lfeIn(el, 500, 2800)) lfeSay(X - 14, Y - 44, f ? '你回來了！' : '好久不見！'); if (lfeIn(el, 3000, 5000)) lfeSay(X + 18, Y - 44, f ? '我回來了！' : L.yo ? '走，去吃點東西！' : '走，喝一杯！');
+    if (lfeIn(el, 500, 2800)) lfeSay(X - 14, Y - 44, f ? '你回來了！' : '好久不見！'); if (lfeIn(el, 2900, 5000)) lfeSay(X + 18, Y - 44, f ? SIX('我回來了。讓你們久等了。', '我回來了啦！……看什麼看。', '我回來啦！！好香！！有飯嗎！！', '……我回來了。先坐一下。', '我、我回來了……', '我回來了！有沒有人要抱抱！') : L.yo ? SIX('走吧。邊吃邊說。', '走啦，我請你。……就這一次喔。', '走！！吃東西去！！', '……找個有椅子的地方吧。', '那、那個……要不要一起吃東西？', '走，去吃甜的！') : SIX('走吧，喝一杯。慢慢說。', '走啦，喝一杯。我才沒有想你。', '走！！今天不醉不歸！！', '……走，喝一杯。坐著喝。', '那、那個……喝一杯，好嗎？', '走，喝一杯！你先說，我先笑！'), H());
     if (el >= 3000) lfeHearts(X + 2, Y - 26, el, now, f ? 3 : 1); if (el >= 5000) kinNum(X + 2, Y - 40, [`攻擊 +${f ? 10 : 5}%`, '這一週', 0], (el - 5000) * .9); } };
 { const o0 = lfeOk; lfeOk = function(it, h){ if (it.k === 'reun' && it.id != null) { const n = npc(it.id); if (!n || !n.alive || famGrief(h)) return false; } return o0.apply(this, arguments); }; }
 
