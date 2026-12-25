@@ -64,7 +64,7 @@ const CKP = {
     return { cards:[
       { n:'個性', ic:ckIc('個性'), s:ckKids(hx.querySelector('.hxi')).map(ckTx).filter(Boolean).join('・'), nodes:[hx] },
       tal && { n:'天賦', ic:ckIc('代表作'), s:'六格，相處越久看得越多', nodes:[tal] },
-      cr && { n:'最在乎的事', ic:ckIc('心情'), s:[...cr.querySelectorAll('.dsr')].map(x => ckTx(x.querySelector('b:not(.mu)'))).join('・'), nodes:[cr] }].filter(Boolean) }; },
+      cr && { n:'最在乎的事', ic:ckIc('心情'), s:[...cr.querySelectorAll('.dsr')].map(x => ckTx(x.querySelector('b:not(.mu)'))).filter(x => x && x !== '？').join('・') || '還不知道・許心願時會知道', nodes:[cr] }].filter(Boolean) }; },
   'hero/life': B => { const K = ckKids(B), sb = ckCh(B, '.tb2'), fl = ckCh(B, '.lflt'); if (!sb || !fl) return; const i = K.indexOf(fl), sum = K[1];
     return { keep:[sb], cards:[
       sum && sum !== fl && { n:'這一代', ic:ckIc('生平'), s:[...sum.querySelectorAll('small, b')].map(ckTx).filter(x => x && !/當勇者/.test(x)).join(' ').replace(/(\d)\s*([^\d\s])/g, '$1 $2').slice(0, 30), nodes:[sum] },
