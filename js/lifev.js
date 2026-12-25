@@ -38,7 +38,7 @@ const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWit
 { const o0 = openEnd; openEnd = function(){ const h = H();
   if (LFE && LFE.end) return;   // 還在演，演完會自己叫
   if (typeof DR !== 'undefined' && DR) return o0.apply(this, arguments);   // 劇場還在演（例如剛答應退休）：原本的會等演完再叫一次
-  if (LFE_END && h && h.act === LFE_END.kind && !h.lfeEnd && !offline && !(typeof DR !== 'undefined' && DR)) { const E = LFE_END; LFE_END = null; h.lfeEnd = 1; lfeStart({ k:E.kind === 'left' ? 'leave' : 'retire', why:E.why, x0:E.x }, 1); return; }
+  if (LFE_END && h && h.act === LFE_END.kind && !h.lfeEnd && !offline && !(typeof DR !== 'undefined' && DR)) { const E = LFE_END; LFE_END = null; h.lfeEnd = 1; lfeStart({ k:E.kind === 'left' ? (svIs(h) ? 'sever' /* §J2-6 付了遣散費：在事務所門口道別 */ : 'leave') : 'retire', why:E.why, x0:E.x }, 1); return; }
   LFE_END = null; return o0.apply(this, arguments); }; }
 
 // ---------- 排隊、開演、收尾 ----------
@@ -69,7 +69,7 @@ function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeS
   if (D.crowd) { const ex = new Set(LFE.ids); LFE.crowd = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !ex.has(n.id) && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, D.crowd); LFE.ids.push(...LFE.crowd.map(n => n.id)); }
   h.alpha = 0; S.lfeA = 1; if (D.start) D.start(LFE, h); }
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
-  if (['leave', 'retire'].includes(L.k) && L.end) lfePayGo(L);   // 跳過：錢照付
+  if (['leave', 'retire', 'sever'].includes(L.k) && L.end) lfePayGo(L);   // 跳過：錢照付
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
   if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; } }   /* §K0-1-1 v23.09（試跑 12/22：小皮的事演完，演之前排著的 5 句一口氣冒出來；方絢「可以」）：演完不補講，那些話訊息列裡已經有了 */   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層

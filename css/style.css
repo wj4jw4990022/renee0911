@@ -3626,3 +3626,8 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .cfmv .cfa { position:absolute; left:50%; bottom:6px; margin-left:-34px; width:68px; height:36px; image-rendering:pixelated; } #app .cfmv .cfi { position:absolute; bottom:44px; } #app .cfmv .mva { left:calc(50% - 92px); } #app .cfmv .mvb { left:calc(50% + 44px); } #app .cfmv .mvs { position:absolute; left:50%; top:10px; margin-left:-15px; animation:cfFloat .8s ease-in-out infinite alternate; }
 #app .cfmv .mvd { position:absolute; left:calc(50% - 70px); bottom:64px; width:9px; height:9px; background:#ffe14a; box-shadow:0 0 0 2px #c07a10; opacity:0; animation:mvd .55s ease-in-out both; } @keyframes mvd { 0%{opacity:0; transform:none} 15%{opacity:1} 50%{transform:translate(68px,-34px)} 90%{opacity:1} 100%{opacity:0; transform:translate(136px,0)} }
 #app .cfmv.mvok .mva { filter:saturate(.4) brightness(.85); } #app .cfmv.mvok .mvb { animation:fgBump .3s steps(2) 2; }
+/* §J2-6 付遣散費換一位勇者：檔案最下面那一行、小卡 */
+#app .sb .svgo { display:block; margin:2px auto 8px; min-height:44px; padding:8px 16px; background:none; border:0; box-shadow:none; color:#6b452d; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+#mBox .svl { margin:0 0 10px; padding:4px 12px; background:#fff; border:3px solid #3f2631; border-radius:8px; } #mBox .svr { display:flex; gap:10px; padding:7px 0; font-size:14px; line-height:1.4; } #mBox .svr + .svr { border-top:2px solid #eadfc8; } #mBox .svr b { flex:none; width:72px; font-weight:normal; color:#6b452d; } #mBox .svr span { color:#3f2631; }
+#mBox .svw { margin:0 0 10px; padding:8px 12px; background:#fde8cf; border:3px solid #3f2631; border-radius:8px; color:#a8321f; font-size:14px; line-height:1.4; }
+#mBox .smb.svno { background:#fffdf7; }
