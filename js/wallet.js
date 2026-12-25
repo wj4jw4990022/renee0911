@@ -281,7 +281,7 @@ let WL_TAB = 0;
 function wlView(h){ const cur = WL_TAB === 0 || !h.wlP, w = cur ? wlS(h) : h.wlP, e = cur ? (h.wallet || 0) : w.e;
   const L = homeOf(h), tg = typeof saveTarget === 'function' ? saveTarget(h) : null, o = hobOf(h), hk = hobKs(h);
   const Z = z => `<span class="zz">${[0, 1, 2, 3, 4].map(i => `<i class="${i < z ? 'on' : ''}"></i>`).join('')}</span>`;
-  const tabs = `<div class="lgtab"><button class="pb ns${cur ? ' on' : ''}" data-wl="t0">這個月</button><button class="pb ns${!cur ? ' on' : ''}" data-wl="t1" ${h.wlP ? '' : 'disabled'}>上個月</button></div>`;
+  const tabs = `<div class="tb1"><button class="${cur ? 'on' : ''}" data-wl="t0">這個月</button><button class="${!cur ? 'on' : ''}" data-wl="t1" ${h.wlP ? '' : 'disabled'}>上個月</button></div>`;
   return `${tabs}<div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(w.d % 12)}的帳`, w.s, wlRows(w, e), e, cur ? '現在有' : '月底剩')}</div>
   <div class="pb ns ofc mnc0 lgw"><div class="lgt"><table class="t2"><tr><th colspan="3">他的生活</th></tr>
     <tr><td>住的地方</td><td>${L.n} ${Z(L.z)}</td><td>${h.house ? '' : '<button class="lgb" data-wl="home">換 ›</button>'}</td></tr>

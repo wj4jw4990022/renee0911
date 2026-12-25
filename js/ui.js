@@ -243,7 +243,7 @@ function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who =
 const CLO = { k:0 }, clineOld = m => !!m && ((m.w != null ? m.w !== dk() : m.d !== S.day) || (m.hr != null && hourOf() - m.hr >= 3));
 function renderFeed(){
   const f = $('feed');
-  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => isMail(m) && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
+  setH($('ff'), FF.map(([k, n, ic]) => `<button class="${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? 'g' : ''}" data-ff="${k}" aria-label="${n}">${n}${k === 'mail' && S.msgs.some(m => isMail(m) && !m.rd) ? '<i class="d"></i>' : ''}</button>`).join(''));
   $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = S.feedF === 'hero' ? f.scrollHeight : 0; });   // v19.79：對話從最下面（最新）看起
   const h = H(), FFk = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero', all = S.msgs.map((m, i) => Object.assign({ i }, m)).filter(m => !gwHeld(S.msgs[m.i])).filter(ffOk).slice(-60);
   { let lw = null, lh = null; all.forEach(m => { if (typeof m.w === 'number') { lw = m.w; lh = m.hr; } else { m._w = lw != null && Math.floor(lw / WK) === m.d ? lw : m.d * WK; if (m.hr == null) m.hr = lh; } }); }   // 檢查員 v23.04：別人說的話 m.w 存的是說話的人，不是第幾週 → 跟著前一則的週
@@ -1053,7 +1053,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   $('shS').style.display = inTabs ? 'none' : '';
   const PT = null; $('shS').classList.toggle('ptabs', !!PT);   // v19.24：倉庫也改小字分頁 $('shS').classList.toggle('subs', !PT);
   if (PT) $('shS').innerHTML = SUBS[sheetT].map(([k, n]) => { const off = PT[k][1] && PT[k][1](); return `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}" ${off && !SS(k) ? 'disabled' : ''}>${IC(PT[k][0], 3)}<span>${n}</span></button>`; }).join('');
-  else $('shS').innerHTML = inTabs ? '' : (SUBS[sheetT] || []).length > 1 ? SUBS[sheetT].map(([k, n]) => `<button role="tab" data-s="${k}" class="${SS(k) ? 'on' : ''}">${n}${sheetT === 'quest' && subDot[k] && !SS(k) ? '<i></i>' : ''}</button>`).join('') : '';
+  else $('shS').innerHTML = inTabs ? '' : (SUBS[sheetT] || []).length > 1 ? SUBS[sheetT].map(([k, n]) => `<button role="tab" data-s="${k}" class="${SS(k) ? 'on' : ''}">${n}${sheetT === 'quest' && subDot[k] && !SS(k) ? '<i class="d"></i>' : ''}</button>`).join('') : '';
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   if (sheetT === 'menu') $('shS').innerHTML = '';
   relRow();
@@ -1183,7 +1183,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   }
   if (sheetT === 'hero' && SS('life') && ['mem', 'album'].includes(S.lifeT)) S.lifeT = 'log';   // v20.23：回憶、相簿搬到「回憶」按鈕
   const lifeIs = k => sheetT === 'hero' && ((SS('life') && (S.lifeT || 'log') === k) || (SS('mem') && k === 'mem'));
-  if (sheetT === 'hero' && SS('life')) html += `<div class="lsub">${[['log', '年表', '排程'], ['mem', '回憶', '心情'], ['regret', '遺憾', '危險'], ['own', '自己買', '金幣'], ['album', '相簿', '生平'], ['ach', '成就', '代表作']].filter(([k]) => k !== 'mem' && k !== 'album').map(([k, n, ic]) => `<button class="pb${(S.lifeT || 'log') === k ? ' g' : ''}" data-lt="${k}">${IC(ic, 1)}<span>${n}</span></button>`).join('')}</div>`;
+  if (sheetT === 'hero' && SS('life')) html += `<div class="tb2">${[['log', '年表', '排程'], ['mem', '回憶', '心情'], ['regret', '遺憾', '危險'], ['own', '自己買', '金幣'], ['album', '相簿', '生平'], ['ach', '成就', '代表作']].filter(([k]) => k !== 'mem' && k !== 'album').map(([k, n, ic]) => `<button class="${(S.lifeT || 'log') === k ? 'g' : ''}" data-lt="${k}">${IC(ic, 1)}<span>${n}</span></button>`).join('')}</div>`;
   if (lifeIs('log')) {
     const rg = regrets(h), hp = happyOf(rg), rgn = rg.filter(r => r.lv).length, wn = (h.mem || []).filter(m => m.k === 'wishOk').length;
     html += `<div class="pb ofc"><div class="lfh"><b class="f16">${esc(h.name)}</b><small>・當勇者第 ${Math.floor((S.day - (h.joined != null ? h.joined : h.born)) / 12) + 1} 年</small></div>
