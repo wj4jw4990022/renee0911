@@ -47,7 +47,7 @@ function vbWork(){ const k = vbNow(), b = k && vbOf(k); if (!b || !b.w || dk() <
   ev('good', '村子建設', i < 2 ? `${D.n}的${D.st[i]}好了，可以去設施頁付下一期` : `${D.n}蓋好了，蓋著布等你和他來揭幕`); if (!offline) { save(); renderAll(); } }
 
 // 待辦（方絢 12/25 看過順序表）：蓋好一期、等揭幕各一條，付了或揭幕了就不見。點了：付下一期去設施頁，揭幕去看蓋著布的那一棟
-function vbTodo(){ const k = S.vb && vbNow(), b = k && vbOf(k); if (!b || b.w || !b.n) return null; const D = VBD[k]; return b.n < 3 ? ['', `${D.sp}第 ${b.n} 期好了，可以付下一期`, 'office', 'fac9', '事務所'] : ['', `${D.sp}蓋好了，等你和他揭幕`, 'vbSee', '', '事務所']; }
+function vbTodo(){ const k = S.vb && vbNow(), b = k && vbOf(k); if (!b || b.w || !b.n) return null; const D = VBD[k]; return b.n < 3 ? ['', `${D.sp}第\u00a0${b.n}\u00a0期好了，可以付下一期`, 'office', 'fac9', '事務所'] : ['', `${D.sp}蓋好了，等你和他揭幕`, 'vbSee', '', '事務所']; }
 function vbGoSee(){ const k = vbNow(), b = VBLK.find(x => x.vb === k); if (b) vlkGo(b); }
 
 // ---------- 設施頁：多一列「村子建設」 ----------
