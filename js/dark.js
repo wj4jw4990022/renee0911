@@ -58,13 +58,13 @@ const PG = {
   // 第 3 個月底：設備搬走，或村長先付
   m3:h => { const o = DKR.owe(), k = DKR.fac(o), P = P0(), pay = roundN(P && P.owe), go = !!h.dkWarn && h.dkClr != null, first = !go;
     const bye = go ? [nar('ml', {}, '他把行李放在門口。|比你想的還要小一包。', { min:900 }), me('ml', {}, '甲4離開')] : [];
-    if (!k) return { n:'村長來了', at:'事務所門口', must:1, seq:[np('t0', { m:'in' }, '村長', pay ? 'n村長_先付' : 'n村長_先付帳', { min:1800 }), nar('t0', { pay:1 }, pay ? `村長先把欠他的 ${fmt(pay)} 金付清了。` : `村長先把事務所欠的 ${fmt(o)} 金付清了。`, { min:1500 })].concat(go ? bye : [me('t0', { pay:1, e:'難過' }, '甲3再一次', { r0:1500 }), nar('t0', { pay:1, e:'認真' }, S.dkFn ? '村口的柵欄又被風吹倒了。下週白天，你們要去修，那週不能接委託。' : '下週白天，你們要去村口修柵欄，那週不能接委託。', { r0:1500 })]),
+    if (!k) return { n:'村長來了', at:'事務所門口', must:1, seq:[np('t0', { m:'in' }, '村長', go ? 'n村長_他要走' : pay ? 'n村長_先付' : 'n村長_先付帳', { min:1800 }), nar('t0', { pay:1 }, pay ? `村長先把欠他的 ${fmt(pay)} 金付清了。` : `村長先把事務所欠的 ${fmt(o)} 金付清了。`, { min:1500 })].concat(go ? bye : [me('t0', { pay:1, e:'難過' }, '甲3再一次', { r0:1500 }), nar('t0', { pay:1, e:'認真' }, S.dkFn ? '村口的柵欄又被風吹倒了。下週白天，你們要去修，那週不能接委託。' : '下週白天，你們要去村口修柵欄，那週不能接委託。', { r0:1500 })]),
       end:() => { settle(h, pay, null, go); if (!go) { h.dkWork = dk() + 1; h.dkWs = 0; h.dkWp = 0; S.dkFn = 0; ev('warn', '去幫村子做工', `村長先付清了。下週你和${h.name}要去村口修柵欄，做完就兩清`); } } };
     const a = S.office[k], room = OFFICE[k].n;
-    return { n:'搬走的設備', at:`事務所・${room}`, must:1, seq:[nar('mv', { k, a, b:a - 1 }, `村民來把${room}的設備搬上車。|最後一件搬上去的時候，沒有人說話。`, { min:7300 }), np('mv', { k, a, b:a - 1, done:1 }, '村民', 'n村民_搬設備'), nar('mp', { no:pay ? 0 : 1 }, pay ? `賣的錢當場發給他。欠的 ${fmt(o)} 金都清了。` : `賣的錢剛好補上事務所欠的 ${fmt(o)} 金。`, { min:1500 })].concat(pay ? [me('mp', {}, '甲3收到錢', { r0:1500 })] : []).concat(first ? [me('mp', { no:pay ? 0 : 1 }, '甲3再一次', { r0:1500 })] : bye),
+    return { n:'搬走的設備', at:`事務所・${room}`, must:1, seq:[nar('mv', { k, a, b:a - 1 }, `村民來把${room}的設備搬上車。|最後一件搬上去的時候，沒有人說話。`, { min:7300 }), np('mv', { k, a, b:a - 1, done:1 }, '村民', 'n村民_搬設備'), nar('mp', { no:pay ? 0 : 1 }, pay ? `賣的錢當場發給他。欠的 ${fmt(o)} 金都清了。` : `賣的錢剛好補上事務所欠的 ${fmt(o)} 金。`, { min:1500 })].concat(pay && !go ? [me('mp', {}, '甲3收到錢', { r0:1500 })] : []).concat(first ? [me('mp', { no:pay ? 0 : 1 }, '甲3再一次', { r0:1500 })] : bye),
       end:() => { settle(h, pay, k, go); ev('bad', '清債', `${a > 1 ? `${room}從 ${a} 級降到 ${a - 1} 級` : `${room}整間搬空了`}，欠的 ${fmt(o)} 金都清了`); } }; },
   // 做工那週：早上開始、傍晚做完
-  t1:h => ({ n:'修柵欄', at:'早上・村口', must:1, seq:[nar('t1', {}, '村口的柵欄倒了一排。你搬木頭，他釘釘子。', { min:2600 }), me('t1', { m:'mid' }, '甲工開始', { r0:3000 })], end:() => { h.dkWs = 1; h.dkW0 = Math.min(15, hourOf()); } }),
+  t1:h => ({ n:'修柵欄', at:'早上・村口', must:1, seq:[nar('t1', {}, '村口的柵欄倒了一排。你們一起搬木頭、釘釘子。', { min:2600 }), me('t1', { m:'mid' }, '甲工開始', { r0:3000 })], end:() => { h.dkWs = 1; h.dkW0 = Math.min(15, hourOf()); } }),
   t2:h => ({ n:'修好了', at:'傍晚・村口', must:1, seq:[nar('t1', { end:1 }, '太陽下山以前，最後一根也釘好了。', { min:900 }), me('t1', { end:1 }, '甲工做完'), np('t1', { end:1, my:1 }, '村長', 'n村長_做完', { min:1400 })], end:() => { workDone(h); } }),
 };
 DKR.PG = PG;
@@ -111,7 +111,7 @@ const fnPart = h => h && h.dkWork === dk() && !offline ? h.dkWs ? clamp((hourOf(
 
 // ----- 省錢的日子：他走到鐵匠鋪看一看，沒買就走（一個月一次） -----
 let SM = { t:0, d:0 };
-DKR.smOn = h => DKR.poor() && h === H() && !offline && !LFE && h.dkSm !== S.day && wkOf() >= 1 && CKB.okH(h) && heroMap(h) === 'vil' && !S.q && !S.bq && !ckPageOn() && !lzTwo() && !h.mission && hourOf() >= 15.5 && hourOf() < 17.5 && !DKR.work(h);
+DKR.smOn = h => DKR.poor() && !S.agOut && h === H() && !offline && !LFE && h.dkSm !== S.day && wkOf() >= 1 && CKB.okH(h) && heroMap(h) === 'vil' && !S.q && !S.bq && !ckPageOn() && !lzTwo() && !h.mission && hourOf() >= 15.5 && hourOf() < 17.5 && !DKR.work(h);
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); return DKR.smOn(h) && (!g || g[0] !== 'office') ? ['smith', 0] : g; }; }
 function smTick(h){ if (!DKR.smOn(h)) { SM.t = 0; return; } const at = V.x != null && !V.inside && !V.st && !V.pk && Math.abs(V.x - VD.smith) < 2 && Math.abs(V.y - V_WALK) < 3; if (!at) return; if (!SM.t) { SM.t = performance.now(); return; } if (performance.now() - SM.t < 3200) return; SM.t = 0; h.dkSm = S.day; say(L('甲1鐵匠鋪')); save(); }
 DKR.emo = now => { const h = H(); if (!h || !SM.t || heroHidden(h)) return; const [x, y] = villagePos(h); emoAt(now - SM.t < 1700 ? '想要錢' : '沮喪', Math.round(x), Math.round(y) - 26, now); };
@@ -125,7 +125,7 @@ function want(h){ if (h.dkWork === dk() && DKR.work(h)) return h.dkWs ? 't2' : '
   const q = S.dkQ; if (q) return q.k; if (monEnd() && S.debtDays === 2 && S.dkW3 !== S.day && !h.jl && DKR.gap() > 0) return 'w3'; return null; }
 function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function' || performance.now() < 8000) { T0 = 0; return; } const h = H(); if (gone(h)) { T0 = 0; return; }
   mig(); DKR.payUp(); if (h.jl) { T0 = 0; return; }
-  smTick(h); eatTick(h); if (DKR.atFn() && h.dkWs === 1 && !h.dkWp && hourOf() >= 12.5) { h.dkWp = 1; say(L('甲工中間')); }
+  smTick(h); eatTick(h); if (DKR.atFn() && h.dkWs === 1 && !h.dkWp && !S.agOut && hourOf() >= 12.5) { h.dkWp = 1; say(L('甲工中間')); }
   const k = want(h); if (!k || S.agOut || ckPageOn() || S.dkNo === dk() || !dayOk(k) || !crisFree() || sleeping() || typeof cpyHold === 'function' && cpyHold()) { T0 = 0; return; }
   if (k !== 'm3' && k !== 't2' && (h.bedDays > 0 || h.hw || heroMap(h) !== 'vil') && !(k === 'w3' && hourOf() > 20)) { T0 = 0; return; }   // 他在外面：等他回來再問你
   if (k === 'm3' && (h.hw || h.bedDays > 0 || heroMap(h) !== 'vil') && dk() - S.dkQ.d * WK < 2) { T0 = 0; return; }
