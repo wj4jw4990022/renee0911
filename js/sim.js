@@ -201,7 +201,7 @@ function bubble(t){ if (typeof offline !== 'undefined' && offline) return; if (t
 function bubSplit(t){ const c = [...String(t)], MX = 20; if (c.length <= MX + 2) return [t]; const out = []; let a = [];
   for (let i = 0; i < c.length; i++) { a.push(c[i]); const rest = c.length - i - 1;
     if (a.length >= 8 && '，。！？…：；'.includes(c[i]) && !'，。！？…）」、：；'.includes(c[i + 1] || '') && (a.length >= MX - 6 || rest <= 4 ? rest > 2 : false)) { out.push(a.join('')); a = []; continue; }
-    if (a.length >= MX && rest > 2) { let k = a.length - 1; while (k > 6 && !'，。！？…：；、'.includes(a[k])) k--; if (k > 6) { out.push(a.slice(0, k + 1).join('')); a = a.slice(k + 1); } else { out.push(a.join('')); a = []; } } }
+    if (a.length >= MX && rest > 2) { let k = a.length - 1; while (k > 6 && (!'，。！？…：；、'.includes(a[k]) || (a[k + 1] || c[i + 1]) === '…' /* 「……」不切成兩半 */)) k--; if (k > 6) { out.push(a.slice(0, k + 1).join('')); a = a.slice(k + 1); } else { out.push(a.join('')); a = []; } } }
   if (a.length) out.push(a.join('')); return out.filter(x => x.trim()); }   // v17.15：排隊顯示
 
 const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
