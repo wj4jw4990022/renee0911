@@ -121,7 +121,7 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
   return L; }
 function careView(h){ const P = pron(h), L = careItems(h), ok = L.filter(x => !x.why), no = L.filter(x => x.why);
   const row = x => `<button class="pb ns bzp${x.why ? ' off' : ''}" data-crc="${x.k}">${IC(x.ic, 3, !!x.why)}<span class="bzpn"><b>${esc(x.n)}</b><small>${esc(x.why || x.s)}</small></span>${x.why ? '' : `<span class="pb ns etag bzt bzf${x.done ? 2 : 0}">${esc(x.done || (x.c ? fmt(x.c) + ' 金' : ''))}</span>`}<i>›</i></button>`;
-  const w = h.wallet || 0, allow = `<button class="pb ns bzp" data-crc="allow">${IC('金幣', 3)}<span class="bzpn"><b>零用錢</b><small>錢包 ${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</small></span><span class="pb ns etag bzt bzf${S.allowAuto ? 2 : 0}">每月 ${ALLOW_M}・${S.allowAuto ? '開著' : '關著'}</span><i>›</i></button>`;
+  const w = h.wallet || 0, allow = `<button class="pb ns bzp" data-crc="allow">${IC('金幣', 3)}<span class="bzpn"><b>零用錢</b><small>錢包 ${fmt(w)}\u00a0金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</small></span><span class="pb ns etag bzt bzf${S.allowAuto ? 2 : 0}">每月 ${ALLOW_M}・${S.allowAuto ? '開著' : '關著'}</span><i>›</i></button>`;
   const sec = i => ok.filter(x => x.sec === i).map(row).join('');
   return `<div class="csec">${esc(P)}的身體</div>${sec(0)}<div class="csec">送${esc(P)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">${IC('鎖', 1)} 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
 // 第二張小卡
