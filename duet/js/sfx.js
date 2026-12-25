@@ -254,7 +254,7 @@ function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SF
   return heroMap(h) === 'vil' || (inCapX(h.x) && bgmLookX() != null) /* 他在王都、鏡頭在看村子裡的你 */ ? bgmVil() : bgmZone(h); } catch (e) { return null; } }
 // 人在王都（他在王都，或鏡頭正跟著你在王都）放王都那首（方絢 12/23 選「王都另外做一首新的」；tools/sfx/zones_plugin.js cap）；趕路、坐馬車照走到哪一區放
 const inCapX = x => CAP.x1 > CAP.x0 && x >= CAP.x0 && x <= CAP.x1;
-const bgmLookX = () => { if (!(V.look && V.look.me)) return null; const P = !V.look.cb && S.agOut && typeof agPos === 'function' ? agPos() : null; return P ? P.w === 'coach' ? null : P.x : V.look.b ? V.look.b.x : null; };   // 鏡頭跟著你、或王都的演出：看鏡頭在哪
+const bgmLookX = () => { if (V.look && V.look.cap) return V.look.b.x; /* 小地圖點王都某一棟 */ if (!(V.look && V.look.me)) return null; const P = !V.look.cb && S.agOut && typeof agPos === 'function' ? agPos() : null; return P ? P.w === 'coach' ? null : P.x : V.look.b ? V.look.b.x : null; };   // 鏡頭跟著你、或王都的演出：看鏡頭在哪
 function bgmCap(h){ if (typeof ROADV !== 'undefined' && ROADV) return false; const x = bgmLookX(); return x != null ? inCapX(x) : !S.road && heroMap(h) !== 'vil' && inCapX(h.x); }
 // 野外照地區換曲（方絢 12/20「不要戰鬥，換成草原、森林…依地區製作」）：打怪看他在哪一區、紮營看營地、委託看委託的區，都不是就放草原那首
 function bgmZone(h){ const z = h.act === 'hunt' ? h.zone : h.act === 'camp' ? h.campZ : h.act === 'mission' && h.mission ? h.mission.z : -1; return 'bgm_z' + (z >= 0 && z < 7 ? z : 0); }

@@ -811,7 +811,7 @@ function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   const hw = 180 / cam.z;
   vilHits = [];
-  if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && MAPZ === 'v' && $('mission').classList.contains('on'))) return;   /* v21.60：小地圖開著「村子」頁時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
+  if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && vlkOpen())) return;   /* v21.60：小地圖開著時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
   const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = ofStage(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   if (typeof ydSync === 'function') ydSync(); vilSky(now);
@@ -1125,12 +1125,12 @@ function drawMap(now){
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
   const [txH, ty0, tzB] = camTarget(h, view, hm), tx = txH + (hm === 'vil' || V.look || V.pan != null || GWIN ? 0 : FGT.off) /* §D1-5：鏡頭跟著畫出來的他 */, tz = tzB * (CAMLOCK && !V.look ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
-  { const side = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look)[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved) && !gwFree()) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
+  { const side = sceneOf(tx, V.look && (V.look.me || V.look.cap) ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look)[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved) && !gwFree()) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (FGT.cd) { if (hm !== 'vil' && !V.look && V.pan == null && !GWIN) cam.x += FGT.cd; FGT.cd = 0; }
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const SCN_ = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look), sVil = SCN_[2] === 'v';   /* 看場景，不看鏡頭多靠左：草原最左邊的地底會被當成村子，下面鋪成一整塊草地 */ const MW = WW, MY0 = sVil ? VTOP : 0, MH = sVil ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const SCN_ = sceneOf(tx, V.look && (V.look.me || V.look.cap) ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look), sVil = SCN_[2] === 'v';   /* 看場景，不看鏡頭多靠左：草原最左邊的地底會被當成村子，下面鋪成一整塊草地 */ const MW = WW, MY0 = sVil ? VTOP : 0, MH = sVil ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = !V.look && SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
@@ -2771,7 +2771,7 @@ function drawWorldMini(now){
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
   { const g = typeof gwCam === 'function' ? gwCam(h, now) : null; if (g) { CAMLOCK = true; V.cx = null; return g; } }   // v22.48：打倒守門的勝利畫面，鏡頭先拉近、再看出口
-  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, b.y ?? 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
+  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if ((V.look.me || V.look.cap) && b.x > GX + 1.5) return [b.x + b.w / 2, b.y ?? 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)) && !campSleep(h) /* 在帳篷裡睡：鏡頭留在營地（原本跳回村子的事務所，看不到帳篷，夜襲來了才從村子移過去） */);   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
