@@ -49,7 +49,7 @@ const stkNow = h => !!h && !['dead', 'retired', 'left', 'dying'].includes(h.act)
 const stkOn = h => { if (stkNow(h)) h.stkWk = dk(); return !!h && h.stkWk === dk(); };   // 罷工的那一週整週都算（這週談成了也等下週）
 function defStrikeBack(h){ const D = h.strikeDef; if (!D || S.defPend) return; delete h.strikeDef; if (D.owe && !(payS().owe > 0)) return;
   h.strikeDays = Math.max(h.strikeDays || 0, D.n || 1); if (!offline) h.strikeSay = dk(); }
-function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || performance.now() < 8000 || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著：什麼都先不動 */) return; const h = H(), hr = hourOf(); if (!lifeOk(h)) return;
+function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || performance.now() < 8000 || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著：什麼都先不動 */) return; const h = H(), hr = hourOf(); if (!lifeOk(h)) return; stkOn(h);   /* 罷工的那一週固定記下來 */
   if (S.defAsk != null) { const q = [S.q, ...(S.qq || [])].some(x => x && x.key === 'defFetch');
     const old = S.defAsk !== dk(); if (old || (hr >= 18 && !(S.q && S.q.key === 'defFetch')) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) (old ? defenseRun : defNo)(h); renderAll(); save(); return; } }
   if (h.strikeSay && h.strikeSay !== dk()) delete h.strikeSay;

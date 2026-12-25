@@ -51,7 +51,7 @@ function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H();
   if (LFE) return;
   if (h.hcSay && !h.hcOk && dk() > h.hcSay && hr >= 7 && hr < 20 && !BUB.cur && !sleeping() && lfeRun() && !popHold() && !heroHidden(h) && !V.inside && !h.fighting && h.act !== 'bed') { h.hcOk = 1; say('錢賺得多，家裡要花的也變多了。'); return; }
   const y = h.yard, b = ydB(h);
-  if (b) { if (dk() - b.at > YD_WK && stkOn(h)) b.at = dk() - YD_WK;   /* 蓋好了、他在罷工：等演的期限從罷工做完才算 */ const w = dk() - b.at - YD_WK; if (w < 0) return; if (w >= YD_TTL) { ydFin(h, 1); return; }
+  if (b) { if (dk() - b.at > YD_WK && (stkOn(h) || S.f4Wk === dk())) b.at = dk() - YD_WK;   /* 蓋好了、他在罷工，或這週已經演過別的大事：不算進等的期限 */ const w = dk() - b.at - YD_WK; if (w < 0) return; if (w >= YD_TTL) { ydFin(h, 1); return; }
     if (hr >= 6.7 && hr < 22 /* 試跑 12/24：他天天出門、八點多才到家，只等白天會等到過期都沒演 */ && ydCan(h) && (hr < 12 || lfeCanShow(h)) /* 中午以後不把他從屋裡拉出來，等他走在外面 */ && !(S.f9P || []).some(e => e.k === 'f9bday') /* 生日晚會先 */ && lfeMe() && !f4Wait() && S.f4Wk !== dk() && !(S.f4P || []).length && !(S.f5P || []).length && (!h.leg || !V.exiting)) { flOut(); lfeStart({ k:'yard', i:b.i, at:dk() }, 0); } return; }
   const t = saveTarget(h); if (!t || t.k !== 'yard' || h.wallet < t.t || (y && y.last != null && dk() - y.last < YD_GAP)) { h.ydW = null; return; }
   if (stkOn(h)) { h.ydW = null; return; }   // 罷工中不說「錢存夠了」

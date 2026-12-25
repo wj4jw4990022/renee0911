@@ -208,7 +208,7 @@ function f5Flush(k, f){ const A = (S && S.f5P) || []; if (!A.length) return; con
   if (go.some(x => x.k === 'rank')) rkDot();   // 事務所的紅點也等招牌掛好才亮
   go.forEach(x => { if (x.k === 'built' && !F5_NF && !offline) F5_FL = { f:x.f, t:performance.now() }; });   // 沒等到揭幕、或按了跳過：布自己滑下來
   go.forEach(x => x.m.forEach(t => ev('good', x.k === 'rank' ? '晉升' : '施工', t))); if (!offline) { save(); renderAll(); } }
-{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F5_KS.includes(it.k)) return k0(it, h); if (stkOn(h)) it.at = dk() + (it.k === 'built' && (S.lfeQ || []).some(x => x.k === 'rank') ? 1 : 0);   /* 罷工中先不演（defcall.js）：期限從罷工做完才算，先掛招牌、再揭幕 */
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F5_KS.includes(it.k)) return k0(it, h); if (stkOn(h)) it.at = dk() + (it.k === 'built' && (S.lfeQ || []).some(x => x.k === 'rank') ? 1 : 0); else if (S.f4Wk === dk()) it.at = Math.max(it.at, dk());   /* 這週已經演過別的大事：不算進等的期限，後面排著的不會過期 */   /* 罷工中先不演（defcall.js）：期限從罷工做完才算，先掛招牌、再揭幕 */
   if (!k0(it, h) || !(S.f5P || []).some(x => x.k === it.k && x.f === it.f) || (it.k === 'rank' && rankOf() <= it.r0) || (it.k === 'built' && !((S.office[it.f] || 0) >= it.lv))) return false;
   const w = dk() - it.at, Q = S.lfeQ || []; it.hr = !stkOn(h) && f4Hr(it.k, w) && !f4Wait() && !['dead', 'retired', 'left', 'dying'].includes(h.act) && !h.dlv && !h.hw && !famGrief(h) /* 家裡剛出事不慶祝 */ && S.f4Wk !== dk() /* 一週最多演一段大的 */ && !(S.f4P || []).length && !Q.some(x => x.k === 'first' || (it.k === 'built' && x.k === 'rank' && w < 2)) && (lfeMe() || w >= LFE_TTL[it.k]) && !(typeof t1Safe === 'function' && t1Safe()) /* 新手前兩個月照教學走，等不到就直接寫 */ ? 0 : 99; return true; }; }
 // 早上要出門前、人在屋裡也能演（跟大事四段同一套）；不能演了（過期、換人、名聲掉回去）就直接寫
