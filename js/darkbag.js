@@ -113,7 +113,7 @@ DKB.canSee = h => !!h && !!h.jl && !h.jl.out && dk() > h.jl.d0 && h.jl.vw !== dk
 DKB.see = () => { const h = H(); if (!DKB.canSee(h) || offline || S.agOut) return; const hr = hourOf(); if (hr < 7 || hr >= 21) return toast('牢房晚上不開門，白天再去看他'); closeMission(); setTimeout(() => { if (DKB.canSee(H())) run('jv'); }, 80); };
 // 每週問一次要不要去看他；說不去的，鈴鐺還留著一條
 function askSee(h){ h.jl.aw = dk(); openPop(`<div class="f16">${esc(h.name)}被關著，${left(h)}。這週可以去看他一次。</div><div class="bzbt" style="margin-top:12px"><button class="pb au" id="dkSee">去看他</button><button class="pb" id="dkNoSee">這週不去</button></div>`, '去看他', '心願', 0, 1); const a = document.getElementById('dkSee'), b = document.getElementById('dkNoSee'); if (a) a.onclick = DKB.see; if (b) b.onclick = () => closeMission(); }
-function run(k){ const h = H(), D = PG[k](h); D.id = 'dk_' + k; const e0 = D.end; D.end = () => { if (e0) e0(); renderAll(); }; D.quit = () => {}; return ckPlay(D); }
+function run(k){ const h = H(), D = PG[k](h); D.id = 'dk_' + k; const e0 = D.end; D.end = () => { CKB.missClr(k); if (e0) e0(); renderAll(); }; D.quit = () => { if (CKB.OPN[k]) CKB.missSet(k); /* 自己演的那兩段中途關掉：也留一條待辦（crook.js） */ }; return ckPlay(D); }
 DKB.run = run;
 // 收了錢、接了紙條，「！」一直沒有點：不能一直欠著，過一週就直接演（阿婆拿鍋子來問的也是）
 function late(h){ const b = h.dkb, hr = hourOf(), k = b && b.pot && dk() > b.pot ? 'dkp' : b && b.job && dk() > b.job.w ? 'dkj' : null, O = k && CKB.OPN[k]; if (!O || CKB.more(h) !== k || wkOf() === 0 || S.ckEw === dk() || hr < O.h[0] + .4 || hr >= O.h[1] || heroMap(h) !== 'vil' || !CKB.okH(h) || CKB.later(h) || S.agOut || S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || hidOpening() || !crisFree() || sleeping()) { T0 = 0; return; } if ((T0 += 500) < 1500) return; T0 = 0; S.ckEw = dk(); run(k); }

@@ -134,7 +134,7 @@ function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S
   if (typeof gateTipRise === 'function' && gateTipRise(z)) return;   // v22.51：草原第一隻守門——多說一句「你點牠就能叫我去打」、頭上掛手指（tip51.js）
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${gwGo(z) ? `${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}` : `${ZONES[z + 1].n}才會開放`}`);
   if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][topI(z)][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，${gwGo(z) ? '出口' : ZONES[z + 1].n}才會開`])); }
-function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = gateHint(z, r, Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
+function gatePop(z){ const h = H(), D = gateD(z), P = powerN(h), r = P / D, cl = gateHint(z, r, Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying';   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
   const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">${gwGo(z) ? `打倒它，才能沿著小路往${ZONES[z + 1].n}` : `打倒它，${ZONES[z + 1].n}就開放`}</small></div>
@@ -169,7 +169,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
   if (h.target) return false; const sd = h.x < gateX(z) ? -1 : 1, gx = gateX(z) + sd * (monHalf(zoneMon(z)) * GATE_K + 13);
   if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
-  const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk(), pw:power(h), pt:potTot(h), pv:defOpt(h).pv }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
+  const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk(), pw:powerN(h), pt:potTot(h), pv:defOpt(h).pv }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
   if (!offline) { BUB.q = []; BUB.cur = null; }   // v23.09：前面還沒講完的先收掉，不然這句排到守門倒了才冒出來
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
@@ -202,7 +202,7 @@ function gateLoseTidy(z){ const mine = q => !!q && (q.key === 'gateAsk' || q.key
   if ([S.q, S.bq && S.bq.q, ...(S.qq || [])].some(q => mine(q) && q.key === 'gateBub') && S.gateBubDone) delete S.gateBubDone[z];   // 還沒回就收掉的泡泡，之後可以再問
   if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (cur) { S.q = null; renderReplies(); } if (bub) { S.bq = null; bqDraw(); } }
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
-function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || power(h), n:T.pt, pv:T.pv }; gateLoseTidy(z); if (h.target === T) h.target = null;
+function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || powerN(h), n:T.pt, pv:T.pv }; gateLoseTidy(z); if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
   if (how === 'dusk') ev('warn', '守門', `打到天黑還沒打倒${ZONES[z].n}的守門${GATE_N[z]}，${h.name}先收工，可以再挑戰`);
   return how === 'run' ? pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來']) : ''; }   // §D4-4：這句跟性格動作一起說（combat.js step2）
@@ -214,8 +214,13 @@ const loseTip = (h, L, D, boss) => { if (!L || L.n == null) return ''; const i =
   if (i && L.n > 0 && L.pv && L.pv < maxHp(h) * .04 && L.pv < PV.h[i]) return `上次帶的藥水補太少，請診所做${PSZ[i]}瓶給他`;
   if (L.n < POT_MAX) return L.n > 0 ? `上次只帶 ${L.n} 瓶藥水，帶滿 ${POT_MAX} 瓶再去` : `上次沒帶藥水，帶滿 ${POT_MAX} 瓶再去`;
   if (boss && !L.run) return '這次打魔王，晚上記得送藥到據點';
-  const to = Math.max(D * 1.15, L.p * 1.15); return power(h) < to ? `${power(h) >= to * .8 ? '還差一點，再練幾級' : '還要再練'}，戰力到 ${pwN(to)} 比較穩` : ''; };
+  const to = Math.max(D * 1.15, L.p * 1.15); return powerN(h) < to ? `${powerN(h) >= to * .8 ? '還差一點，再練幾級' : '還要再練'}，戰力到 ${pwN(to)} 比較穩` : ''; };
 const bossLoseK = o => o.boss2 ? 'b2' : o.rv ? 'rv' : 'b1';
+// §C2-輸：打魔王輸了，當場多寫一行差在哪；委託板上沒有牠的時候，待辦寫大約多久後可以再打（看公會板還有幾個月換新，refreshOffers 每 5 個月）
+function bossAfter(h, o){ const r = o.res || {}; if (o.win !== 0 || o.defB || r.why === 'quit' || !h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const L = (S.bossLose || {})[bossLoseK(o)], t = L ? loseTip(h, L, misShow(o), 1) : ''; if (t) ev('warn', `沒打倒${o.boss2 ? BOSS2.n : BOSS.n}`, t); }
+function bossWait(h){ const K = S.bossLose; if (!K || !h || h.jl || h.mission || h.offMis || typeof CKB !== 'undefined' && CKB.ban(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null; const k = K.b2 && !S.boss2Done ? 'b2' : K.b1 && !h.bossKill && bossOpen(h) ? 'b1' : ''; if (!k) return null;
+  const is = o => !!o && (k === 'b2' ? o.boss2 : o.boss && !o.rv); if ((S.offers || []).some(is) || (S.queue || []).some(is)) return null; return { k, L:K[k], B:k === 'b2' ? BOSS2 : BOSS, nm:(k === 'b2' ? BOSS2 : BOSS).n, n:Math.max(1, 5 - (S.day - (S.offerDay || 0))) }; }
+function bossWaitPop(){ const h = H(), W = bossWait(h); if (!W) return; openPop(`<div class="f16">${esc(loseTip(h, W.L, W.B.xD || W.B.D, 1) || '這段時間先練強一點，藥水帶滿再去')}</div><div class="f14 mu" style="margin-top:8px">大約 ${W.n} 個月後，村長會再貼出這張委託</div>`, `再打一次${W.nm}`, '危險'); }
 const gateRest = (h, z) => { const L = (S.gateLose || {})[z]; return !!L && dk() - L.d < 4 && power(h) < L.p * 1.1; };
 // 方絢 12/24 選「話改老實」：海岸、雪山戰力不到建議的 1.3 倍，卡片寫有點難，他也照著說有點難
 const gateHard = (h, z) => z >= 2 && power(h) / gateD(z) < 1.3;
@@ -240,7 +245,7 @@ function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || 
 function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt', 'mission', 'camp'].includes(h.act) || heroHidden(h)) return;   /* v22.69：出任務、紮營中也問；看不到他（在帳篷、據點睡覺）時先不問，不然泡泡直接被當成沒回答（檢查員 12/19） */ const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z] || gateRest(h, z)) return;
   const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = GATE_N[z];
-  ask('gateBub', ok ? `老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${pwN(Math.max(0, gateD(z) - power(h)))}。……我再練一陣子。`,
+  ask('gateBub', ok ? `老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(powerN(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(powerN(h))}，還差 ${pwN(Math.max(0, gateD(z) - powerN(h)))}。……我再練一陣子。`,
     ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
   if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }
 // v22.69：出任務中，換週那刻常常在帳篷、據點睡覺（看不到他），中午上工時再試一次（一天一次）
@@ -610,7 +615,7 @@ const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', 
 function postOffers(){ if (!zgOn('case')) return;   /* §K0-3：「獵人小屋的案子」那張卡看過才有 */ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
     const ok = L;   // v21.99（任務重排 編-3，開發者 12/15 小事 1 選甲）：護送也走第一層大路，不用等下一層開
-    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerGold(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
+    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------　§K2 §C5
 let MAPZ = null;
 // 方絢 12/25「一個是村莊、一個是野外」：最上面兩顆大頁籤「村莊」「野外」（§K2-5，畫法和判斷在 vlook.js）；MAPZ：'v' 村子、'c' 王都、數字＝野外第幾區
@@ -659,7 +664,7 @@ function layerCard(z, c){ const h = H(), D = cellD(z, c), d = danger(ratio(h, D)
   const ms = MON2[z].map((r, i) => [i, CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i]]).filter(x => x[1] > 0).map(x => x[0]);
   const what = [c === 0 && z ? '據點、安全點' : '', '採集點', c < 3 ? (c + 1 <= top ? `往下 ${CELL_N[z][c + 1]} 已開` : (cellLeft(z, c) > 0 ? `往下：這一區再打倒 ${cellLeft(z, c)} 隻` : '往下：快開了')) : (z < 6 ? (gateWon(z) ? '守門已打倒・' : gateOn(z) ? '守門在這層走動・' : (cellLeft(z, 3) > 0 ? `這一區再打倒 ${cellLeft(z, 3)} 隻出現守門・` : '守門快出現了・')) : '') + '精英怪' + (z === 2 ? '、骸骨魔王' : z === 6 ? '、深淵魔王' : '')].filter(Boolean).join('・');
   const nq = (S.offers || []).filter(o => o.z === z).length;
-  const o = smallCard(`<b class="f18 mzh">${esc(CELL_N[z][c])}</b><div class="pb ofc mtb"><div><span>難度</span><b>${d.n}（戰力 ${pwN(power(h))}／建議 ${pwN(D)}）</b></div><div><span>有什麼</span><b>${what}</b></div><div><span>委託</span><b>${nq ? `${nq} 件在${ZONES[z].n}` : '沒有'}</b></div></div>
+  const o = smallCard(`<b class="f18 mzh">${esc(CELL_N[z][c])}</b><div class="pb ofc mtb"><div><span>難度</span><b>${d.n}（戰力 ${pwN(powerN(h))}／建議 ${pwN(D)}）</b></div><div><span>有什麼</span><b>${what}</b></div><div><span>委託</span><b>${nq ? `${nq} 件在${ZONES[z].n}` : '沒有'}</b></div></div>
     <div class="f14 mu" style="text-align:center">這層的怪</div><div class="mzml">${ms.map(i => { const j = monJ(z, i), n = dexN(z, j); return `<button class="pb ns mzm" data-dm="${j}">${n ? monPic(z, j) : '<b class="f22 mu">？</b>'}<b class="f14">${n ? MON_NAMES[z][j] : '？？？'}</b><small>打倒 ${fmt(n)} 隻</small></button>`; }).join('')}</div>
     <div class="mzbt"><button class="pb au" data-go="1">叫${esc(h.name)}去這層</button><button class="pb" data-dx="1">看${ZONES[z].n}的圖鑑</button></div>`);
   o.querySelector('[data-go]').onclick = () => cellGo(z, c); o.querySelector('[data-dx]').onclick = () => { o.remove(); dexCard(z); };

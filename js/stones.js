@@ -7,7 +7,7 @@ const sdHas = k => !!(S.dsh && S.dsh.st && S.dsh.st[k]), stN = k => (S.mat || {}
 const smFace = () => { const n = typeof npc === 'function' ? npc('chen') : null; return n && n.alive ? [pimg(n), n.name] : [IC('鐵匠', 3), '鐵匠']; };
 const smBub = t => { const [f, n] = smFace(); return `<div class="fgak"><span class="prf">${f}</span><div class="fgbub"><b>${esc(n)}</b>${esc(t)}</div></div>`; };
 const lineT = e => statTxt(e[0], e[1]) + (scrRec(e).length ? `<small>（卷軸 +${scrRec(e).reduce((a, p) => a + p, 0) * scrMul(e[0])}）</small>` : '');
-const pwWith = (h, sl, it, x) => { const o = it.x; it.x = x; try { return power(h); } finally { it.x = o; } };
+const pwWith = (h, sl, it, x) => { const o = it.x; it.x = x; try { return powerN(h); } finally { it.x = o; } };
 
 // ================= 點身上的裝備：貼卷軸、洗鍊 =================
 function gpX(it){ const X = it.x || [], n = stN('cube'), sm = typeof sheetOk !== 'function' || sheetOk('gear', 'smith'), sc = X.length && sm && (smUpOn() || scrTabOn()), ws = n > 0 || sdHas('cube'); let o = '';
@@ -70,7 +70,7 @@ function mvAsk(h, sl, cur, it, eq, later){ const P = mvPlan(h, sl, cur, it), n =
     <button class="smb" id="mvG" ${full || !n && why ? 'disabled' : ''}>${full ? '這位勇者不能再搬了' : n ? '用 1 顆轉移石，搬過去再換' : why ? `還沒有轉移石，${esc(why)}` : `還沒有轉移石，買 1 顆 ${gemIC(o.g)}`}</button><button class="sml" id="mvB"><b>‹ 回上一步</b></button>`, `轉移・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('popX').onclick = later; $('mission').onclick = null; $('mvB').onclick = () => keepAsk(h, sl, cur, it, eq, later);
   $('mvG').onclick = async () => { const b = $('mvG'); if (!n) { b.disabled = true; b.textContent = '連線中……'; const r = await shPay(q); if (!b.isConnected) return; if (r) { toast(r); } else { toast('買了 1 顆轉移石'); renderAll(); } mvAsk(h, sl, cur, it, eq, later); return; }
-    if (H() !== h || gearOf(h)[sl] !== cur || !(stN('xmove') > 0)) { later(); return; } const pr = power(h), c0 = Object.assign({}, cur), L = mvDo(h, sl, cur, it); eq(pr); if (gearOf(h)[sl] === it && !offline) mvAnim(h, sl, c0, it, L); }; }
+    if (H() !== h || gearOf(h)[sl] !== cur || !(stN('xmove') > 0)) { later(); return; } const pr = powerN(h), c0 = Object.assign({}, cur), L = mvDo(h, sl, cur, it); eq(pr); if (gearOf(h)[sl] === it && !offline) mvAnim(h, sl, c0, it, L); }; }
 // 光點一行一行從舊的飛到新的
 function mvAnim(h, sl, a, b, L){ const I = fgImg(); cfH0(); openPop(`<div class="cfx cfmv"><span class="cfi mva">${gearImg(h, sl, Object.assign({}, a, { set:null, f:0 }), 48)}</span><span class="cfi mvb">${gearImg(h, sl, Object.assign({}, b, { set:null, f:0 }), 48)}</span><img class="fga cfa" src="${I.anv}" alt=""><span class="mvs">${matImgTag('xmove', 30)}</span>${L.slice(0, 6).map((_, i) => `<i class="mvd" style="animation-delay:${.7 + i * .35}s"></i>`).join('')}</div>
     <div class="cft"><b class="cfmsg">卷軸加的搬過去……</b></div><div class="s5ls">${L.map(([k, v0]) => `<div class="sml"><b>${statTxt(k, v0)}</b></div>`).join('')}</div><div class="cfend"></div>`, `轉移・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);

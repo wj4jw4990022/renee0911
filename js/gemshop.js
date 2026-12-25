@@ -27,7 +27,7 @@ const GSART = (() => { const OL = '#3f2631', C = { c:'#9be8ff', W:'#ffffff', l:'
 const gsIc = (k, z = 32) => `<img src="${GSART[k]}" width="${k === 'gems' ? z * 17 / 16 : z}" height="${k === 'gems' ? z * 14 / 16 : z}" alt="" style="image-rendering:pixelated;flex:none">`;
 
 // ================= 存檔 =================
-// S.gem＝{ n:幾顆, b:用鑽石買過, i:介紹過鑽石, d:最近領到哪一個現實日, st:買過新手禮包, na:買過去廣告, v:沒介紹過但左上角先亮出來, mc:{ k:'s' 或 'b', d0:買的那天, got:給了幾天, w:給了幾週 } }
+// S.gem＝{ n:幾顆, b:用鑽石買過, i:介紹過鑽石, d:最近領到哪一個現實日, st:買過新手禮包, na:買過去廣告, p0:第一次儲值是哪一個現實日, v:沒介紹過但左上角先亮出來, mc:{ k:'s' 或 'b', d0:買的那天, got:給了幾天, w:給了幾週 } }
 // S.gt＝手上的加成券 { bx, bd }；S.bst＝用著的，還剩幾毫秒 { bx, bd }；S.mns＝倉庫裡只能打造、不能賣的素材 { 代號:幾個 }；hero.mns＝還在他身上的
 // 一天用過幾張記在 shRec()（scroll5.js）的 u
 const gsG = () => { if (!GEM.on() || !S) return null; if (!S.gem) S.gem = { n:GEM_T0, b:0 }; return S.gem; };
@@ -88,7 +88,7 @@ function gsBtn(a){ const G = gsG(); if (!G) return; if (a === '' || a === 'p' ||
   if (a === 's') { if (G.st) return; const [p, n] = GS_NUM.starter; gsBuy('st', '新手禮包', p, [`馬上拿到 <b>${n}</b> 顆鑽石`, '一人只能買一次'], () => { if (G.st) return; G.st = 1; gsAdd(n); }); return; }
   if (a === 'n') { if (G.na) return; gsBuy('na', '去廣告', GS_NUM.noad, ['本來要看廣告才拿得到的，直接按就拿得到', '付一次，永久有效'], () => { G.na = 1; try { localStorage.setItem(GS_KEY, JSON.stringify({ ...gsBuys(), na:1 })); } catch (e) {} }); return; }
   if (a[0] === 'm') { if (mcOf()) return; const C = GS_NUM.mc[a[1]]; if (!C) return; gsBuy('mc', C.n, C.p, [`馬上拿到 <b>${C.now + C.day}</b> 顆鑽石（含今天的 ${C.day} 顆）`, `之後每天 <b>${C.day}</b> 顆，一共 ${GS_NUM.mcD} 天；哪天沒打開，下次一起補`, `${GS_NUM.mcD} 天內經驗多一成`, ...(C.wk ? [`每週送${C.wk.map(([x, n]) => `${matName(x)} ${n} ${isStone(x) ? '顆' : '張'}`).join('、')}，共 ${GS_NUM.wkN} 次`] : []), '到期不會自動扣款'], () => { if (mcOf()) return; const M = G.mc = { k:a[1], d0:shDay(), got:1, w:0 }; gsAdd(C.now + C.day); gsWeek(M, 1); }); } }
-function gsAdd(n){ gsG().n += n; renderTop(); gemFly(n); }
+function gsAdd(n){ gsPaid1(); gsG().n += n; renderTop(); gemFly(n); }
 // 假購買的小卡：按了直接給
 function gsBuy(ic, nm, p, L, ok){ const net = GEM.net();
   openPop(`<div class="smh"><span>${gsIc(ic, 40)}</span><div><b>${nm}</b><small>${ntd(p)}</small></div></div><div class="s5l">${L.map(x => `<div>${x}</div>`).join('')}</div><button class="smb" id="gsB" data-t="買 ${ntd(p)}" ${net ? '' : 'data-net="1" disabled'}>${net ? `買 ${ntd(p)}` : '連上網路才能買'}</button><div class="smno">測試用，按了直接給，不會真的付錢</div>`, `鑽石・${nm}`, IC('金幣', 2), true, 1);
@@ -133,6 +133,10 @@ function bstChip(){ const c = $('qkcol'); if (!c) return; ['bx', 'bd'].forEach(k
 const BST_D = { bx:'經驗多五成，用 1 小時', bd:'打怪多掉五成，用 1 小時' };
 const bstShop = () => GEM.open() && !!dsh().st.bst, shInB = () => typeof CK !== 'undefined' && CK.last === 'gear/shop' && CK.step['gear/shop'] === '加成券';
 DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買。', '經驗券：經驗多五成。掉寶券：打怪多掉五成。各用 1 小時。'], () => GEM.open() && zoneOpen(2)]);   // 跟別的新東西排同一隊（dayshop.js dsTick）
+// 第一次儲值的隔天（手機早上 6 點）就輪到加成券，不用排在商隊那幾樣後面（方絢 12/25 選）；荒地還沒開就等荒地開；沒儲值的照原本的順序
+const gsPaid = () => { const G = S && S.gem; if (!G) return null; return G.p0 != null ? G.p0 : G.st || G.mc ? 0 : null; }, gsPaid1 = () => { const G = gsG(); if (G && G.p0 == null) G.p0 = gsPaid() ?? shDay(); };   // p0＝第一次買鑽石、月卡、新手禮包的那天；舊的測試存檔買過的當作早就買了
+const bstEarly = () => { const p = gsPaid(); return p != null && shNow() > p; };
+{ const d0 = dsDue; dsDue = function(){ const x = DS_STEP.find(y => y[0] === 'bst'); return x && !dsh().st.bst && bstEarly() && x[4]() ? x : d0(); }; }
 const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${full ? s5T : poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${gemIC(o.g)}</b></button>`; }).join('')}</div>`;
 const BST_L = { bx:['他拿到的經驗多五成'], bd:['打怪掉的素材和寶箱多五成', '多掉的素材只能打造，不能賣', '魔王掉的卷軸、石頭和金幣不會變多'] };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);

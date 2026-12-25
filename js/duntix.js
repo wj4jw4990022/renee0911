@@ -33,7 +33,7 @@ const dtkSp = k => Math.max(0, Math.min(dun().sp || 0, DUN_NUM.spMax - dtk().s[k
 const dtkOk = k => dtkN(k) > 0 || dtkSp(k) > 0;
 // 用掉一張：先用副本入場券，用完才用特殊票券（要玩家答應過，sp＝1）
 function dtkPay(k, sp){ const t = dtk(); if (dtkN(k) > 0) { t.u[k]++; return 1; } if (sp && dtkSp(k) > 0) { dun().sp--; t.s[k]++; return 2; } return 0; }
-const dtkWhen = () => `${new Date(tNow()).getHours() < DUN_NUM.hour ? '今天' : '明天'}早上 ${DUN_NUM.hour} 點再來`;
+const dtkWhen = () => `手機時間${new Date(tNow()).getHours() < DUN_NUM.hour ? '今天' : '明天'}早上 ${DUN_NUM.hour} 點再來`;
 const dtkFree = k => Math.max(0, DUN_NUM.free - dtk().u[k]);   // 今天送的還剩幾張（不算看廣告的）
 const dunFit = (h, hp = h.hp) => hp >= DUN_NUM.needHp && h.sta >= DUN_NUM.needSta && !(h.bedDays > 0);
 
@@ -66,4 +66,4 @@ const dunDue = () => { const D = S.dun; if (!D || D.m1 == null) return 0; const 
 const dunNeed = k => { const D = dun(); return k === 1 ? dgD() : k === 2 ? dmD(Math.min(2, (D.mb ?? -1) + 1)) : dunD(Math.min(2, D.best + 1)); };   // 小卡上寫的建議戰力
 const dunNeedN = k => k === 1 ? `第 ${dgUp(dgW()) + 1} 階` : DUN_N[Math.min(2, (k ? dun().mb ?? -1 : dun().best) + 1)];
 const dunGet = k => k === 1 ? `第 ${dgUp(dgW()) + 1} 階，打贏拿 ${fmt(dgPay(dgW()))} 金` : k === 2 ? `打贏拿${ZONES[dgZ()].n}的素材` : `打贏拿${SET_D[0].n}`;
-const DUN_TIP = k => `每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '素材要打贏頭目才拿得到' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏一次就多一點，每贏 ${DUN_NUM.gold.per} 次升一階，再多一筆，頭目也強一點。打輸不會退。走到新的一區，從那一區重新算。`, '素材是他走到的那一區的，強化升星用得到。'][k]}他太累或受傷就不能去。`;
+const DUN_TIP = k => `手機時間每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '素材要打贏頭目才拿得到' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏一次就多一點，每贏 ${DUN_NUM.gold.per} 次升一階，再多一筆，頭目也強一點。打輸不會退。走到新的一區，從那一區重新算。`, '素材是他走到的那一區的，強化升星用得到。'][k]}他太累或受傷就不能去。`;
