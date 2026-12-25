@@ -30,14 +30,14 @@ const astBuyN = () => { const b = S.ast && S.ast.b, d = astBuyD(); return Math.m
 const astBuyOk = () => { const A = ast(); return !!A && A.n < 1 && AST_BUY.ready() && astBuyN() > 0; };   // 用完了才出現
 const astBuyBtn = () => astBuyOk() ? `<button class="pb ns ofc" data-bz="astbuy">用 ${AST_BUY.gem} 顆鑽石補滿 ${AST_NUM.max} 格 ›</button>` : '';
 function astBuyPop(){ if (!astBuyOk()) return; const full = (S.queue || []).length >= Q_MAX;
-  bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。今天還能買 ${astBuyN()} 次。</div>${full ? '<div class="f14 mu bzc">他的排程已經滿了，現在談回來的案子還排不進去。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay">補滿</button></div>`, '補滿你的體力', '熱茶'); }
+  bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。今天還能買 ${astBuyN()} 次。</div>${full ? '<div class="f14 mu bzc">他的排程已經滿了，現在談回來的案子還排不進去。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay">補滿</button></div>`, '補滿你的體力', '閃電'); }
 function astBuy(){ if (!astBuyOk() || !AST_BUY.pay(AST_BUY.gem)) return false; const A = S.ast, d = astBuyD(); A.b = A.b && A.b.d >= d ? { d:A.b.d, n:A.b.n + 1 } : { d, n:1 }; A.n = AST_NUM.max; A.t = Math.max(A.t, tNow()); save(); closeMission(); renderSheet(); return true; }
 { const b0 = bizBtn; bizBtn = function(v){ if (v === 'astbuy') return astBuyPop(); if (v === 'astpay') return astBuy(); return b0(v); }; }
 
 // ---------- 畫面 ----------
 const AST_TIP = `出門談一次案子用 1 格，最多存 ${AST_NUM.max} 格。現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。應酬、免費幫忙、上課不用體力。`;
 const astTx = () => { const A = ast(); return A.n >= AST_NUM.max ? '全滿' : `再 ${astLeft()} 分鐘補 1 格`; };
-const astIn = () => { const A = ast(); return `<span class="astp">${Array.from({ length:AST_NUM.max }, (_, i) => IC('熱茶', 1.5, i >= A.n)).join('')}</span><span class="astt"><b>你的體力 ${A.n}／${AST_NUM.max}</b><small>${astTx()}</small></span><span class="hq"${TIPA('問號', '你的體力', AST_TIP)}>${IC('問號', 2)}</span>`; };
+const astIn = () => { const A = ast(); return `<span class="astp">${Array.from({ length:AST_NUM.max }, (_, i) => IC('閃電', 1.5, i >= A.n)).join('')}</span><span class="astt"><b>你的體力 ${A.n}／${AST_NUM.max}</b><small>${astTx()}</small></span><span class="hq"${TIPA('問號', '你的體力', AST_TIP)}>${IC('問號', 2)}</span>`; };
 const astRow = () => S.ast ? `<div class="pb ns ofc astr">${astIn()}</div>${astBuyBtn()}` : '';   // 業務頁最上面那一行
 const astGoTx = a => { const A = ast(); return A && a === 'talk' && A.n > 0 ? `<div class="f14 mu bznt astg">出發後，你的體力剩 ${A.n - 1} 格</div>` : ''; };   // 出發按鈕上面那一行
 
@@ -48,11 +48,11 @@ const astDue = () => !S.ast && (S.day >= AST_NUM.day || (S.gen || 1) > 1) && fea
 function astIntro(then){ if (!astDue()) return false;
   if (typeof fnwAt === 'function' && fnwAt('biz')) { AST_IN = 1; return false; }
   if (AST_IN || S.q || (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) || (typeof DR !== 'undefined' && DR) || !then && popBusy() || document.querySelector('#opCv, #mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
-  popMark(); flipCard(IC('熱茶', 5), '你的體力', [`出門談一次案子，會用掉你 1 格體力。最多存 ${AST_NUM.max} 格。`, `現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。`], () => {
+  popMark(); flipCard(IC('閃電', 5), '你的體力', [`出門談一次案子，會用掉你 1 格體力。最多存 ${AST_NUM.max} 格。`, `現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。`], () => {
     if (!S.ast) { S.ast = { n:AST_NUM.max, t:tNow() }; S.featWk = dk(); save(); } if (astPage()) renderSheet(); if (then) then(); }); return true; }
 { const b0 = bizBtn; bizBtn = function(v){ return v.startsWith('k_') && astIntro(() => b0(v)) ? undefined : b0(v); }; }   // 從經紀人頁、線索直接點進「去找誰」的：先介紹，看完接著開那張小卡
 // 業務頁右上「？」：介紹過才多這一條
-const AST_HELP = ['熱茶', '你的體力', AST_TIP];
+const AST_HELP = ['閃電', '你的體力', AST_TIP];
 function astHelp(){ const L = PG_HELP['quest/biz'], i = L.indexOf(AST_HELP); if (S.ast && i < 0) L.splice(2, 0, AST_HELP); else if (!S.ast && i >= 0) L.splice(i, 1); }
 let AST_T = '';
 setInterval(() => { try { if (!S || !H() || offline || OFFP) return; astHelp(); if (!astPage()) { AST_IN = 0; AST_T = ''; return; } if (!S.ast) { astIntro(); return; }

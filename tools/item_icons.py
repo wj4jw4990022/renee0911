@@ -190,7 +190,7 @@ TUTIC = {
   '小屋委託':(['pppppppppp..', 'pWWWWWWWWp..', 'pLLLLLWWWp..', 'pWWWWWWWWp..', 'pLLLLWggWp..', 'pWWWWggggp..', 'pLLLggggggp.', 'pWWWWggggpp.', 'pLLgggggggg.', 'pWWWgGGGGg..', 'pWWWWWkkpp..', 'ppppppkkpp..'], {'p': '#e8c890', 'W': '#fff8ea', 'L': '#b9a08a', 'g': '#5fc25a', 'G': '#3a8f4a', 'k': '#8f4f3a'}),
   '夜晚':(['...bbbbbb...', '.bbbbbbbbbb.', '.bbbyyybbWb.', 'bbbyyybbbbbb', 'bbyyybbbbbbb', 'bbyyybbbWbbb', 'bbyyybbbbbbb', 'bbyyyybbbybb', 'bbbyyyyyyybb', '.bbbyyyyybb.', '.bbbbbbbbbb.', '...bbbbbb...'], {'b': '#4a5fb8', 'y': '#ffe27a', 'W': '#ffffff'}),
   '急救箱':(['....kkkk....', '...kk..kk...', 'rrrrrrrrrrrR', 'rWWWWWWWWWWR', 'rWWWWrrWWWWR', 'rWWWWrrWWWWR', 'rWWrrrrrrWWR', 'rWWrrrrrrWWR', 'rWWWWrrWWWWR', 'rWWWWrrWWWWR', 'rmmmmmmmmmmR', 'RRRRRRRRRRRR'], {'k': '#c47a50', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff', 'm': '#e3e8f0'}),
-  '熱茶':(['....www.....', '...www......', '....www.....', 'mmmmmmmmm...', 'mtttttttm...', 'rrrrrrrrRrr.', 'rWrrrrrrR.rr', 'rWrrrrrrR..r', 'rrrrrrrrR.rr', 'rrrrrrrRRrr.', '.rrrrrRRR...', '..RRRRRR....'], {'w': '#ffffff', 'm': '#bfe6ff', 'r': '#4fb0f5', 'R': '#2f7fd0', 't': '#c47a50', 'W': '#ffffff'}),
+  '閃電':(['.....yyyyy..', '....yWyyyo..', '....yWyyo...', '...yWyyo....', '...yWyyyyyy.', '..yWyyyyyyo.', '..yyyyyyyo..', '..oooyyyo...', '....yyyo....', '...yyyo.....', '...yyo......', '...yo.......'], {'y': '#ffd84a', 'o': '#e8952e', 'W': '#fffbe0'}),
   '兩棵樹':(['...g........', '..ggg...g...', '..ggG..ggg..', '.ggggG.ggG..', '..ggG.ggggG.', '.ggggG.ggG..', 'ggggggGgggG.', '..gggGggggG.', '.ggggGggggGG', 'ggggggGgkGG.', '...kK...kK..', '...kK...kK..'], {'g': '#7fdc6a', 'G': '#3fa04e', 'k': '#c47a50', 'K': '#8f4f3a'}),
 }
 def tut():
