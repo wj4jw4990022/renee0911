@@ -88,7 +88,7 @@ LW.add('人', { n:'他藏了一個人', mon:[3, 14, 28, 46, 63, 79], first:7, st
       end:() => ev('good', '家人', `${K()}回到村裡的診所，會一直陪著${h.name}`) }) },
   ],
   vil(now, h, w){ if (w.s < 1) return; draw(now, w); },
-  keep(){},
+
 });
 // 村子裡看得到小米：小時候白天在旅館門口玩；第 2 段以後傍晚在村口等他；第 3 段以後白天在診所門口；第 5 段到第 6 段之間不在村裡
 function draw(now, w){ const hr = hourOf(), wet = S.weather === 'rain' || S.weather === 'snow', s = w.s; if (s === 5) return; const g = ctx; let x, slot; if (s < 3) { if (s === 2 && hr >= 17 && hr < 19) { x = VD.gate + 22; slot = 'gate'; } else if (hr >= 9 && hr < 17 && !wet) { x = VD.inn + 24; slot = 'inn'; } else return; } else if (hr >= 8 && hr < 18) { x = VD.clinic - 26; slot = 'clinic'; } else return;

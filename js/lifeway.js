@@ -2,7 +2,7 @@
 // 勇者經紀人 · lifeway.js：八條人生故事怎麼分配、什麼時候演、共用的說話和演出（方絢 12/24「做滿8條」、大綱和草圖看過「可以」）
 //   每一條的整頁內容在 lw_soup.js、lw_kid.js…；場景在 lwroom1～8.js；台詞在 lifeway_lines.js
 //   h.lw＝{ r:哪一條, s:演完第幾段（0～6）, at:下一段最早哪一週, lm:上一段是第幾個月, lk:上一段是第幾週, ch:{ 段:選了第幾個 }, d:{ 那一條自己要記的 }, rd:退休晚幾個月才提, end:1 }
-//   S.lwU＝這間事務所走過的路線（選人時先給沒走過的）
+//   S.lwU＝這間事務所走過的路線（選人時先給沒走過的）；S.lwKeep＝換人以後還留在事務所、村子裡的東西 [{ r, s, ch }]，S.lwHold＝現在這位的（換人時搬過去）
 //   順序：徽章、吵架、受傷、那袋錢、頂罪、黑暗故事都先演，這週沒有別的才輪到人生故事；離線不演也不會錯過
 'use strict';
 const LW = {};
@@ -28,7 +28,8 @@ const want = LW.want = h => { const t = kin(h) || String(h.tag || '');
 const fits = (r, h) => R[r] && (r !== '人' || !kidOf(h)) && (!['湯', '襪'].includes(r) || homeFar(h)) && (!R[r].can || R[r].can(h));
 const homeFar = h => { try { const F = famOf(h); return F.home !== 'village' && !(famGone(F.mom) && famGone(F.dad)); } catch (e) { return true; } };
 LW.homeFar = homeFar;
-function draw(h){ const L = want(h).filter(r => fits(r, h)); if (!L.length) return null; const n = L.filter(r => !used(r)), one = /從別村來|慕名而來|遠方國度/.test(kin(h)) && n.length ? n[0] : null;   // 外地來的：最合來歷、還沒走過的先走
+const last = () => { const U = S.lwU || []; return U[U.length - 1]; };   // 剛走完的那條不馬上再來一次：徒弟接徒弟、孩子接孩子時換一條
+function draw(h){ const W = want(h), L = (W.length === 1 && W[0] === last() ? ['人', '單', '湯'] : W).filter(r => fits(r, h)); if (!L.length) return null; const n = L.filter(r => !used(r)), one = /從別村來|慕名而來|遠方國度/.test(kin(h)) && n.length ? n[0] : null;   // 外地來的：最合來歷、還沒走過的先走
   return one || pick(n.length ? n : L); }
 function assign(h){ if (!h || h.lw || gone(h) || S.needPick) return; const r = draw(h); if (!r) { h.lw = { r:'', s:0, ch:{}, d:{} }; return; }
   h.lw = { r, s:0, ch:{}, d:{} }; (S.lwU = S.lwU || []).includes(r) || S.lwU.push(r); if (S.lwU.length >= KEYS.length) S.lwU = [r]; if (R[r].start) R[r].start(h); save(); }
@@ -76,11 +77,13 @@ LW.next = (beats, ask, pickF) => { beats.ask = Object.assign({}, ask, { sc:'L' +
 LW.scenes = S0 => { for (const k in S0) if (S0[k] && S0[k].d) { const E = S0[k]; CKSC['L' + k] = (g, q, bx, w, h, F, t, c) => E.d(g, q, bx, w, h, F, t, c); } };
 const err = e => { if (!LW.err) { LW.err = 1; console.error(e); } }, run = (f, ...a) => { try { const w = of(H()); if (w && R[w.r][f]) R[w.r][f](...a, H(), w); } catch (e) { err(e); } };
 { const o0 = PIP_DRAW.office; PIP_DRAW.office = function(h, now, c){ o0.apply(this, arguments); run('wall', ctx, now, c); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keep; if (f) try { f(ctx, now, k); } catch (e) { err(e); } }); }; }   // 事務所牆上
-{ const c0 = DKB.chair; DKB.chair = now => { c0(now); run('vil', now); }; }   // 村子裡的地上
+{ const c0 = DKB.chair; DKB.chair = now => { c0(now); run('vil', now); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keepV, w = of(H()); if (f && !(w && w.r === k.r && w.s >= 1)) try { f(now, k); } catch (e) { err(e); } }); }; }   // 村子裡的地上
 LW.seen = x => Math.abs(x - cam.x) < 180 / cam.z + 40;
 LW.sit = (c, x, y, a) => { ctx.save(); if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); ctx.restore(); };
 
-function tick(){ if (!S || !S.hero || offline) return; const h = H(); if (!h || gone(h)) return; if (!h.lw) assign(h); run('tick'); }
+function hold(h){ const o = S.lwHold, w = h.lw; if (o && o.g !== S.gen) { if (o.s >= 1 && R[o.r] && (R[o.r].keep || R[o.r].keepV)) { S.lwKeep = (S.lwKeep || []).filter(k => k.r !== o.r).concat({ r:o.r, s:o.s, ch:o.ch, d:o.d }); } S.lwHold = null; }
+  if (w && w.r) S.lwHold = { g:S.gen, r:w.r, s:w.s, ch:w.ch, d:w.d }; }
+function tick(){ if (!S || !S.hero || offline) return; const h = H(); if (!h || gone(h)) return; hold(h); if (!h.lw) assign(h); run('tick'); }
 setInterval(() => { try { tick(); } catch (e) { err(e); } }, 1000);
 LW.assign = assign;
 })();
