@@ -71,7 +71,7 @@ const gone = () => !FN(), near = () => { const e = FN(); return !!e && !e.far &&
 const bmon = h => S.day > h.born && (S.day - h.born) % 12 === 0;   // 生日那個月
 { const f0 = f9Hold; f9Hold = function(k){ const h = H(), w = h && LW.of(h); if (k === 'f9bday' && !offline && w && w.r === '爸' && w.s === 2 && S.day + 1 - (h.joined ?? h.born ?? 0) >= 36) return true; return f0.apply(this, arguments); }; }   // 這一年的生日演「晚了很多年的蛋糕」，不再端一次蛋糕
 
-LW.add('爸', { n:'你比較認識他', mon:[3, 20, 36, 52, 67, 79], can:h => /孩子$/.test(String(h.rel || '')), fill:x => FT(x),
+LW.add('爸', { n:'你比較認識他', mon:[3, 20, 36, 52, 67, 79], can:h => { const m = String(h.rel || '').match(/^(?:前代)?(.+)的孩子$/); return !!m && !LW.leftBy(m[1]); }, fill:x => FT(x),
   start(h){ const d = h.lw.d, n = (String(h.rel || '').match(/^(?:前代)?(.+)的孩子$/) || [])[1], e = (S.npcs || []).find(x => x.role === 'elder' && x.name === n), p = S.lwLp && S.lwLp.n === n ? S.lwLp : null, f = famOf(h), l = e && sprLooks(e); d.fg = e ? +String(e.id).replace('elder', '') : p ? p.g : null; d.px = e ? e.sex : p ? p.sex : f.mom && f.mom.n === n ? 'f' : 'm'; if (p) { d.look = p.look; d.fc = p.c; d.fs = p.sd; } else if (l) { d.look = { hair:l.hair, skin:l.skin, style:l.style }; d.fs = sprSeed(e); } },
   seg:[
     { op:{ h:[15.5, 18.5], t:'你們去過好多地方喔。', e:'無言' }, pg:h => ({ n:FT('{h}有提過我嗎'), at:'事務所・傍晚', seq:[nar('d1a', {}, '牆上的舊照片，每一張都有{p}，有你。沒有他。'), nar('d1a', {}, '他數了一遍，又數一遍。'), me('d1a', {}, '1A'), said('d1b', {}, '', '{h}在外面的時候，有提過我嗎？')],
@@ -105,7 +105,9 @@ LW.add('爸', { n:'你比較認識他', mon:[3, 20, 36, 52, 67, 79], can:h => /�
         return [...L, nar('d6a', { me:m, ct:1 }, '要拍了。貓跳上中間的椅子，坐在披風裡。', { min:1300 }), np('d6a', { me:m, ct:2, a:'驚訝' }, '拍照的人', '6N1'), me('d6a', { me:m, ct:2, e:'開心' }, '6C'), np('d6a', { me:m, ct:2, fl:1 }, '拍照的人', '6N2', { min:1000 }), nar('d6f', {}, '照片裡，每個人都在。'), nar('dpg', { n:5 }, '照片貼上去。這一頁，滿了。'), me('dpg', { n:5 }, '6D'), nar('d6b', {}, '他翻到下一頁，是空白的。'), said('d6b', {}, '', '下一頁給後面的人。'), nar('d6h', {}, '牆上也掛了一張。這次有他。'), me('d6h', {}, '6E')]; },
       end:() => ev('good', '空的那個位子', '相簿那一頁貼滿了，下一頁留給後面的人') }) },
   ],
-  tick(h, w){ if (w.s === 5 && dk() - (w.d.ml = w.d.ml ?? dk()) >= 9) { w.d.ml = dk(); ev('', '有人帶話', `${h.name}請人來說：今天會晚一點，菜先不要熱`); save(); } },
+  // 生日那個月剛好沒演到（他受傷、你不在）：隔月補一塊蛋糕，明年再演
+  tick(h, w){ if (w.s === 2 && S.day - (h.joined ?? h.born ?? 0) > 36 && (S.day - h.born) % 12 === 1 && w.d.bm !== S.day && w.lm !== S.day && hourOf() >= 8 && hourOf() < 20 && LW.free(h)) { w.d.bm = S.day; adj('mood', 4); ev('', '生日', `${h.name}的生日上個月就過了。你放了一塊蛋糕在他桌上，他說：「……下次早一點說。」`); save(); }
+    if (w.s === 5 && dk() - (w.d.ml = w.d.ml ?? dk()) >= 9 && hourOf() >= 15 && hourOf() < 17.5 && h.act === 'hunt' && !busyAway(h) && heroMap(h) !== 'vil') { w.d.ml = dk(); ev('', '有人帶話', `${h.name}請人來說：今天會晚一點，菜先不要熱`); save(); } },
   wall(g, now, c, h, w){ dadWall(g, w.s, h, w.d); },
   keep(g, now, k){ if (k.s >= 1) dadWall(g, k.s, null, k.d || {}); },
 });

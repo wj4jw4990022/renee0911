@@ -8,7 +8,7 @@
 const LW = {};
 (() => {
 // 數字都是暫定，等方絢談
-const N = LW.N = { gap:4 /* 跟別的故事至少隔幾週 */, late:8 /* 比預定的月份晚了：兩段之間至少隔幾週 */, first:2 /* 遊戲前幾個月不演 */, grief:4 /* 他家裡有事、村裡辦喪事：再等幾週 */, retire:10 /* 第 6 段最晚在退休前幾個月 */, wait:3 /* 還沒演完，退休最多晚幾個月提 */, fx:{ trust:2, mood:6 } };
+const N = LW.N = { gap:4 /* 跟別的故事至少隔幾週 */, late:8 /* 比預定的月份晚了：兩段之間至少隔幾週 */, first:2 /* 遊戲前幾個月不演 */, grief:4 /* 他家裡有事、村裡辦喪事：再等幾週 */, retire:17 /* 第 6 段最晚在退休前幾個月：年終剩 15 個月以內他就會第一次提退休，要排在那之前 */, wait:3 /* 還沒演完，退休最多晚幾個月提 */, fx:{ trust:2, mood:6 } };
 const MON = [3, 20, 36, 52, 67, 79];   // 來了第幾個月演哪一段
 const KEYS = ['湯', '人', '師', '單', '襪', '號', '爸', '龍'];
 const R = LW.R = {};   // 每一條：{ n:名字, mon:幾月演, seg:[{ op:「！」之前, pg:h => 整頁, ok:h => 能不能演 }] }
@@ -37,9 +37,9 @@ LW.own = h => LW.is('師', h) && (S.npcs || []).some(n => n.role === 'elder' && 
 LW.fresh = o => want(o).some(r => !used(r)) ? 1 : 0;   // sim.js makeCands：外面來的，先給還沒走過的來歷
 
 // ================= 輪到第幾段 =================
-const tgt = (h, i) => { const w = of(h), r = R[w.r], M = r.mon || MON; let m = i === 0 && r.first && S.gen === 1 ? r.first : M[i]; if (i === 5 || r.early && i === r.seg.length - 1) try { m = Math.min(m, tenureMo(h) - N.retire); } catch (e) {} return m; };
+const tgt = (h, i) => { const w = of(h), r = R[w.r], M = r.mon || MON; let m = i === 0 && r.first && S.gen === 1 ? r.first : M[i]; if (i > 0) try { const e = tenureMo(h) - N.retire, z = M[5]; if (e < z) m = Math.round(m * Math.max(.4, e / z)); } catch (e) {} return m; };   // 做不久的勇者：整條照比例提早
 const mourn = () => !!(elderIll() || S.day - (S.fnAt ?? -99) <= 1 ||S.graveGo || (S.byeL || []).length || S.byeV || (S.lfeQ || []).some(x => x.k === 'grave'));
-const wet = () => S.weather === 'rain' || S.weather === 'snow';
+const wet = () => S.weather === 'rain' || S.weather === 'snow' || S.weather === 'storm';
 const pid = (r, i) => 'w' + KEYS.indexOf(r) + i;
 LW.pid = pid;
 function due(h){ const w = of(h); if (!w || w.end || gone(h) || h.jl || offline) return null; const r = R[w.r], i = w.s, G = r.seg[i]; if (!G) return null;
@@ -55,6 +55,11 @@ LW.due = due;
 { const m0 = CKB.more; CKB.more = h => m0(h) || due(h); }
 { const o0 = CKB.other; CKB.other = h => { const w = of(h); return o0(h) || !!w && !w.end && (['單', '龍'].includes(w.r) || w.lm === S.day); }; }   // 走「還不完的名單」「他沒打過龍」的不遇到徽章故事；那個月演過人生故事的，徽章、吵架、受傷硬撐先不開始
 
+// 演的那天他晚一點出門：早上到下午的段落，等到那段開始以後再一個多小時（map.js huntWake 會問）；不然天天打怪的勇者白天都不在，永遠輪不到
+{ const k0 = CKB.wake; let C = { t:'', v:0 }; CKB.wake = h => { const v = k0(h); if (v >= 10 || offline || !h || h !== H() || !of(h) || typeof defWeek === 'function' && defWeek()) return v; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()) + S.weather; if (C.t !== t) { const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; C = { t, v:O && O.h[0] < 17 ? Math.max(9.5, Math.min(O.h[0] + 1.6, O.h[1])) : 0 }; } return Math.max(v, C.v); }; }
+// 上一位是怎麼走的：離開事務所、被挖角的，徒弟和孩子不演「師父／爸爸過世了」那兩條
+LW.leftBy = n => { const w = (S.wall || []).filter(x => x.name === n).pop(), e = (S.npcs || []).find(x => x.role === 'elder' && x.name === n); return !!w && !e && (w.act ? w.act === 'left' : w.end === '離開'); };
+
 // ================= 說話 =================
 const voc = h => ({ timid:'timid', cheery:'sunny' })[h.trait] || voiceOf(h), LAST = {};
 LW.voc = voc;
@@ -65,8 +70,9 @@ const said = (s, c, who, t, o) => Object.assign({ s:'L' + s, c, who:who ? fill(w
 const opt = (ic, t, sm) => [ic, t, sm];
 LW.T = { nar, me, np, said, opt, fill };
 // 一段演完：n＝第幾段（1 起）、c＝選了第幾個、line＝他的一生寫什麼
-LW.done = (h, n, c, line, fx) => { const w = h.lw; w.s = n; w.ch[n] = c; w.lm = S.day; w.lk = dk(); delete w.go; delete w.w0; delete w.at; Object.entries(Object.assign({}, N.fx, fx)).forEach(([k, v]) => adj(k, v)); if (line) logLife(fill(line)); if (n >= R[w.r].seg.length) w.end = 1; };
-LW.later = (h, wk) => { const w = h.lw; w.w0 = 1; w.at = dk() + wk; w.lm = S.day; };   // 你說晚一點：過幾週他再來問一次
+LW.done = (h, n, c, line, fx) => { const w = h.lw; w.s = n; w.ch[n] = c; w.lm = S.day; w.lk = dk(); delete w.go; delete w.w0; delete w.at; delete w.soon; Object.entries(Object.assign({}, N.fx, fx)).forEach(([k, v]) => adj(k, v)); if (line) logLife(fill(line)); if (n >= R[w.r].seg.length) w.end = 1; };
+LW.free = h => !offline && !busyAway(h) && !heroHidden(h) && heroMap(h) === 'vil' && !(typeof ckPageOn === 'function' && ckPageOn()) && !(S.debtDays >= 2) && !(h.bedDays > 0) && !famGrief(h);   // 他人在村子、手上沒事：自己冒出來的小訊息才寫
+LW.later = (h, wk) => { const w = h.lw; w.w0 = 1; w.soon = wk; w.at = dk() + wk; w.lm = S.day; };   // 你說晚一點：過幾週他再來問一次
 LW.add = (key, D) => { R[key] = D; D.seg.forEach((G, i) => { const id = pid(key, i); CKB.PG[id] = h => { const P = G.pg(h, h.lw); if (P.ask && P.ask.sc) P.ask = Object.assign({}, P.ask, { sc:'L' + P.ask.sc }); P.lw = 1; return P; }; const O = G.op, E = { h:O.h, e:O.e, m:O.m, w:O.w, no:O.no }; Object.defineProperty(E, 'l', { get:() => typeof O.l === 'function' ? fill(O.l(H())) : O.t ? fill(O.t) : L(O.l) }); CKB.OPN[id] = E; }); };
 // 選完再問一題（ckPlay 的 pick 回傳的陣列上掛 ask、pick）
 LW.next = (beats, ask, pickF) => { beats.ask = Object.assign({}, ask, { sc:'L' + ask.sc }); beats.pick = pickF; return beats; };
@@ -78,7 +84,7 @@ LW.next = (beats, ask, pickF) => { beats.ask = Object.assign({}, ask, { sc:'L' +
 const SC = {};
 LW.scenes = S0 => { for (const k in S0) if (S0[k] && S0[k].d) { const E = S0[k]; if (SC[k] && SC[k] !== E) console.error('人生故事的場景名字重複：' + k); SC[k] = E; CKSC['L' + k] = (g, q, bx, w, h, F, t, c) => E.d(g, q, bx, w, h, F, t, c); } };
 const err = e => { if (!LW.err) { LW.err = 1; console.error(e); } }, run = (f, ...a) => { try { const w = of(H()); if (w && R[w.r][f]) R[w.r][f](...a, H(), w); } catch (e) { err(e); } };
-{ const o0 = PIP_DRAW.office; PIP_DRAW.office = function(h, now, c){ o0.apply(this, arguments); run('wall', ctx, now, c); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keep; if (f) try { f(ctx, now, k); } catch (e) { err(e); } }); }; }   // 事務所牆上
+{ const o0 = PIP_DRAW.office; PIP_DRAW.office = function(h, now, c){ o0.apply(this, arguments); run('wall', ctx, now, c); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keep, w = of(H()); if (f && !(w && w.r === k.r && w.s >= 1)) try { f(ctx, now, k); } catch (e) { err(e); } }); }; }   // 事務所牆上
 { const c0 = DKB.chair; DKB.chair = now => { c0(now); run('vil', now); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keepV, w = of(H()); if (f && !(w && w.r === k.r && w.s >= 1)) try { f(now, k); } catch (e) { err(e); } }); }; }   // 村子裡的地上
 LW.seen = x => Math.abs(x - cam.x) < 180 / cam.z + 40;
 LW.sit = (c, x, y, a) => { ctx.save(); if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); ctx.restore(); };

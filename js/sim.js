@@ -2457,7 +2457,7 @@ const VOICE = {   // v19.0：想要的人生改奇幻版，不用現代用語
 function chatter(){
   const h = H();
   if (typeof HABITS !== 'undefined' && HABITS.length && chance(.15)) { if (h.habit == null || !HABITS[h.habit]) h.habit = Math.floor(Math.random() * HABITS.length); say(pickS(HABITS[h.habit].L)); return; }   // v22.78 小習慣（habit.js）
-  if (VOICE[h.goal] && chance(.22)) { say(pickS(VOICE[h.goal])); return; }
+  if (VOICE[h.goal] && !(typeof LW !== 'undefined' && LW.is('湯', h) && h.lw.s < 2) /* §B8-1：還沒跟你說想開店 */ && chance(.22)) { say(pickS(VOICE[h.goal])); return; }
   if (h.mem.length && chance(.3)) { for (let k = 0; k < 4; k++) { const l = memLine(); if (l && !(S.recentL || []).includes(l)) { say(l); return; } } }
   const pa = h.partner && npc(h.partner);
   if (pa && !(typeof CKB !== 'undefined' && CKB.fight(h)) && chance(.3)) { say(pickS([`${pa.name}今天做了便當給我`, `${pa.name}叫我別太拚`, `等存夠錢，想帶${pa.name}去王都玩`, `${pa.name}說我打呼很大聲`, `昨天跟${pa.name}吵架了，為了誰洗碗`, `${pa.name}幫我把披風補好了`, `出門前${pa.name}一直叮嚀我要小心`, `${pa.name}說想養一隻狗`,
@@ -2996,7 +2996,7 @@ function openEnd(){
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
-  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, act:h.act, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
   const cands = S.cands || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands;
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;

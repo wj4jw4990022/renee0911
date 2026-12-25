@@ -70,7 +70,7 @@ const shopPage = h => ({ n:'店裡的燈亮著', at:'老家・傍晚', seq:[nar(
   pick:i => { LW.done(h, 3, i, '回老家，奶奶的湯店裡有人在煮湯'); const L = i === 0 ? [nar('w3c', { dr:1 }, '你沒有問。你們把湯喝到碗底。', { min:3800 }), me('w3c', { em:1 }, '3D')] : i === 1 ? [np('w3c', { look:1 }, '小莓', '3N4'), nar('w3c', { look:1, ee:'驚訝' }, '他看著牆邊那張舊椅子。'), me('w3c', { ee:'害羞' }, '3E')] : [nar('w3f', {}, '你們坐在店門口的石階上。', { min:900 }), me('w3f', { e:'沮喪' }, '3F'), np('w3f', { ch2:1 }, '小莓', '3N5', { min:2000 })];
     return [...L, nar('w3c', { fl:1, look:1, me:'驚訝', em:i === 0 }, '小莓看到他口袋裡的湯勺。柄上的小花，跟牆上那朵一樣。', { min:1200 }), nar('w3c', { fl:1, look:1, em:i === 0 }, '小莓沒有說出來。')]; },
   end:() => ev('', '店裡的燈亮著', `${h.name}回了一趟老家。奶奶的店，現在是小莓在煮湯`) });
-LW.add('湯', { n:'奶奶的湯', can:h => LW.homeFar(h), start:h => { h.goal = 'shop' in GOALS ? 'shop' : h.goal; },
+LW.add('湯', { n:'奶奶的湯', can:h => LW.homeFar(h) && !(h.revealed && h.goal !== 'shop'), start:h => { h.goal = 'shop' in GOALS ? 'shop' : h.goal; },
   seg:[
     { out:1, op:{ h:[17, 20], l:'1A', e:'緊張' }, pg:h => ({ n:'會爆炸的湯', at:'事務所後面・傍晚', seq:[nar('w1a', {}, '小鍋裡的湯，一直在冒泡。', { min:1500 }), nar('w1a', {}, '「啵！」', { r0:1450, min:1500 }), me('w1b', {}, '1B', { min:900 })],
       ask:{ sc:'w1b', c:{}, t:'碗裡的湯是黑色的。', o:[opt('hand', '全部喝光'), opt('say', '老實說很難喝'), opt('look', '先問這是什麼湯')] },
