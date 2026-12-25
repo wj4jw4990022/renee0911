@@ -81,7 +81,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   if (E.early ? false : out ? h.act === 'home' || h.leg || h.hw || h.act === 'idle' || h.act === 'rest' : V.lastRaw !== 'vil' || V.exiting || V.x == null || (TURN ? TURN.ph !== 'say' : bagFxOn()) /* §F4-序：先說話，圖示才跳 */ || carryOn() || sleeping() || performance.now() - (V.inAt || 0) < 1500) return;
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
-  say(t); E.day = dk(); E.at = hr + .15; }
+  say(t); if (TURN && !out) TURN.sd = 1; E.day = dk(); E.at = hr + .15; }
 const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){

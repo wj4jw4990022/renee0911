@@ -15,7 +15,7 @@ const turnStay = () => turnGate() && !offline && !V.exiting && !V.inside && V.x 
 const turnWel = () => { const w = S.welcome && S.welcome.day === dk() && hourOf() < 20 ? npc(S.welcome.id) : null; return w && w.alive ? 1 : 0; };
 const turnSignOn = now => typeof RES !== 'undefined' && !!RES && !RES.mini && now - RES.t < 4200;
 const turnWk = () => FXQ.some(f => f.wk != null);
-function turnGo(ph){ TURN.ph = ph; TURN.c = TURN.q = 0; }
+function turnGo(ph){ TURN.ph = ph; if (ph === 'say') TURN.sd = 0;   /* sd：做完委託的感想說過第一句了（main.js eveSay） */ TURN.c = TURN.q = 0; }
 function turnNew(ph){ if (offline || !S || !H()) return; if (TURN) { if (ph === 'sign') turnGo('sign'); return; } TURN = { ph, c:0, q:0, at:performance.now(), hid:H().gen, wk:dk(), gate:0 }; }
 // data.js fxPop：委託結算那一下升的級、看板還在時升的級，布條留到看板收掉
 function turnLv(t){ if (offline || !(TURN_IN || (TURN && TURN.ph === 'sign'))) return false; TURN_LV.push(t); return true; }
@@ -35,7 +35,7 @@ function turnTick(now){ const T = TURN; if (!T) return; const h = H(), dt = Math
   if (T.ph === 'sign') { if (turnSignOn(now)) return; if (TURN_LV.length) { turnGo('lv'); turnLvOut(); } else turnGo('say'); return; }
   if (T.ph === 'lv') { if (T.c > 200 && (T.c > 4000 || !FXQ.some(f => f.kind === 'lv'))) turnGo('say'); return; }
   if (T.ph === 'say') { T.q = BUB.cur || BUB.q.length ? 0 : T.q + dt; const E = S.evening, more = E && E.lines && E.lines.length && E.day === dk() && !V.inside && hourOf() > E.at - .4;   // 他還有感想沒講完：下一句隔一下才來，多等一會
-    if (T.q > (more ? 3400 : 700) || T.c > 24000) turnGo('npc'); return; }
+    if (T.q > (more && !(T.sd && turnStay()) /* §F4-序-1：有人在村口迎接、他說過第一句了——時鐘幾乎停住，下一句等不到，先輪迎接的人，剩的進村再說 */ ? 3400 : 700) || T.c > 24000) turnGo('npc'); return; }
   if (T.ph === 'npc') { T.q += dt;   // 有人在說話時 map.js 會把 q 歸零
     if (T.q > 900 || T.c > 7000) { if (!turnWk()) TURN = null; else turnGo(vil ? 'bag' : 'wait'); } return; }
   if (!turnWk()) { TURN = null; return; }

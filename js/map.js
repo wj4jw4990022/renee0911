@@ -7,7 +7,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null, HERO_BT = nu
 let VG = ctx;   // v22.35（開發者 12/16「為什麼玩遊戲手機這麼燙」）：背景先畫好存起來時，畫背景的程式改畫到存起來的那張（平常就是畫面本身）
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;
-  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < (PIP.shown ? 3000 : 400) && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
+  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (bubTap(px, py)) return; if (HERO_SCR && performance.now() - HERO_SCR.at < (PIP.shown ? 3000 : 400) && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
   if (pipHit()) return;   // v21.38（錯 Q）：先看有沒有點到他（屋內也算），沒點到才被屋內畫面攔下   // v19.29：照畫面上他的位置判斷有沒有點到他（村子上面幾層、樓梯上原本點不到）
   if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
 let mons = [];
@@ -191,7 +191,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
-  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.inAt = now; /* §E1-2-1 */ turnHome(h); /* §F4-序 */ V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
+  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.inAt = V.homeAt = now; /* §E1-2-1 */ turnHome(h); /* §F4-序 */ V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
   V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + (gpMornStay() || bqStayOn() ? 0 : dt) /* 在事務所門口問藥水錢、等小弟：不算 */; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
@@ -1205,7 +1205,7 @@ function drawMap(now){
   ffRest();   // §D1-5：他頭上的字、升級光圈都畫完了，位置放回去
   if (V.look && bub && vOff(180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z)) bub = null;   // v21.60：他不在畫面裡，話不要貼在畫面邊上
   if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2, h);
-    const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
+    const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { t:bub[0], x0:t.a * q.x + t.e, x1:t.a * (q.x + q.w) + t.e, y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && TURN && TURN.ph === 'npc') TURN.q = 0;
   if (NPC_BUB && view === 'vil' && !bub) { const bx = 180 + (NPC_BUB[1] - cam.x) * cam.z, by = SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2, t = ctx.getTransform(), q = BQ_R && performance.now() - BQ_R.at < 250 ? BQ_R : null;
     const TL = toneLay(ctx, bubPlan(NPC_BUB[0]), 150), w = TL.w + 22, x0 = clamp(bx - w / 2, 3, 357 - w);   // 跟 drawBubble 同一套大小
@@ -2581,7 +2581,7 @@ function drawVilGuests(now){
   try {
     const hr = hourOf(), h = H();
     const w = S.welcome && S.welcome.day === dk() && hr < 20 ? npc(S.welcome.id) : null;
-    if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); f9UmbIf(w, x, 146, now, false, true); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { pxSay(x, 112, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 2600) TURN.q = 0; } }
+    if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); f9UmbIf(w, x, 146, now, false, true); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { pxSay(x, 112, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 1800) TURN.q = 0; } }
     const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); f9UmbIf(t, x, 140, now, false, true); pxSay(x, 106, '謝謝你！'); }
     lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { boxShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
@@ -3002,6 +3002,13 @@ function drawEpisode(now){
 // 勇者頭上的泡泡：排隊，每則至少停 3.5 秒
 // 難過的話後面要不要接一個「……」：後面本來就停一下的、有別的事在等他說完的（故事要開、教學、收工順序、問你話、回老家）都不接
 const bubHush = (t, h) => bubSad(t, h) && !(typeof RXM !== 'undefined' && RXM.st && RXM.kind === 'sad') /* 旁邊有村民：他先沉默，再輪到勇者 */ && !/…$/.test(t) && !(BUB.q[0] || '').startsWith('…') && !TURN && !S.q && !S.bq && !(S.tut && S.tut.line) && !(typeof CKB !== 'undefined' && CKB.hold > performance.now()) && !(typeof TRIP !== 'undefined' && TRIP && TRIP.st === 'talk');
+// §F4-序-1（方絢 12/25「回村莊的台詞顯示太久了」）：字跑完以後再停多久（毫秒）。剛走進村口的 45 秒內、或收工那一串還沒走完，用短的；其他時候照舊。難過的話、被擔架擡回來照舊
+const BUB_STAY = { min:3500, base:2200, ch:160 }, BUB_HOME = { min:1600, base:1200, ch:80, win:45000 };   // 數值暫定，等方絢選
+const bubHome = (h, now) => !offline && heroMapRaw(h) === 'vil' && !carryOn() && (!!TURN || V.homeAt > 0 && now >= V.homeAt && now - V.homeAt < BUB_HOME.win);
+const bubStay = (n, P, h, now) => { const B = !P.sad && !(BUB_PART.get(P.t) || {}).sad /* 整段難過、切成兩個泡泡的 */ && bubHome(h, now) ? BUB_HOME : BUB_STAY; return Math.max(B.min, B.base + n * B.ch); };
+// §F4-序-2：點他頭上的話＝這一句先收掉，接下一句（他問你話、一直掛著的那種不收；剛冒出來 0.3 秒內不算，免得手滑）
+function bubTap(px, py){ const b = HERO_BT, c = BUB.cur, now = performance.now(); if (!b || b.x0 == null || now - b.at > 250 || !c || c.pin || b.t !== c.t || c.until < now) return false;
+  if (px < b.x0 || px > b.x1 || py < b.y0 || py > b.y1) return false; if (now - (c.until - c.dur) > 300) c.until = now - 1; return true; }
 function bubbleTick(now){ turnTick(now); const h = H(); if (!h) return;
   if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; }   // 換了一代勇者，上一代的話不要接著冒出來
   if (BUB.cur && !BUB.cur.pin && BUB.cur.until < now && bubHush(BUB.cur.t, h)) BUB.q.unshift('……');   // §K總-10-11 難過的話說完，自己再沉默一下
@@ -3014,7 +3021,7 @@ function bubbleTick(now){ turnTick(now); const h = H(); if (!h) return;
   // §K0-1-1 v23.07（Duet v23.06 第 1 局：錢卡開著，他頭上還一句一句講）：小卡開著時他頭上的話先收起來、後面的停住；卡關掉隔 1.5 秒，從被收起來那句重講
   if (document.querySelector('#mission.on')) { if (BUB.cur && !BUB.cur.pin) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } BUB.hold = now; return; }
   if (BUB.hold && now - BUB.hold < 1500 && now >= BUB.hold) return;
-  if (!BUB.cur && BUB.q.length && (!rxHold() || bubMore()) /* §K總-10-12 旁邊的人正在回他 */ && !(typeof CKB !== 'undefined' && CKB.hold > now) /* §惡-7 有一段正在等他把這句說完：後面排的先不接 */) { const t = BUB.lt = BUB.q.shift(); const P = bubPlan(t, h), dur = (P.dots ? 1300 : Math.max(3500, 2200 + [...t].length * 160)) + P.ms;   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
+  if (!BUB.cur && BUB.q.length && (!rxHold() || bubMore()) /* §K總-10-12 旁邊的人正在回他 */ && !(typeof CKB !== 'undefined' && CKB.hold > now) /* §惡-7 有一段正在等他把這句說完：後面排的先不接 */) { const t = BUB.lt = BUB.q.shift(); const P = bubPlan(t, h), dur = (P.dots ? 1300 : bubStay([...t].length, P, h, now)) + P.ms;   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
 
 // ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2
 // 睡著 +3、白天在家休息／臥床 +2.5、打怪／出任務工作 -3.5、時段工作 -3、特訓 -3、外快 -2、酒館 +0.5、其他 0
