@@ -35,8 +35,8 @@ function write(b, a){ const s = el('thSub'); if (!b.t) { s.innerHTML = a ? '' : 
   P.ty = { el:[...L.children], i:0, t:0, sp:Math.min(60, 3000 / Math.max(1, t.length)) }; el('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
 function typed(){ const y = P && P.ty; if (!y) return; P.ty = null; y.el.forEach(e => e.style.opacity = 1); el('thPan').classList.remove('ty'); el('thOpts').classList.remove('thHold'); P.ok = performance.now() + 350; }
 // 下面的字框高（有選項、手機矮）的時候，整個畫面往上移，人的腳不會被蓋住。回傳要往上移幾格，慢慢移、不跳
-function upNow(dt){ const c = el('thCv'), a = el('thPan'); if (!c || !a || !c.clientWidth) return P.up || 0; const z = c.clientWidth / 98, top = (a.getBoundingClientRect().top - c.getBoundingClientRect().top) * c.clientHeight / Math.max(1, c.getBoundingClientRect().height); const b = P.b || P.L[0] || P.D.ask, to = CKUP(b && (b.s || b.sc), (top + 22) / z);
-  P.up = P.up == null || P.st === 'intro' ? to : P.up + (to - P.up) * Math.min(1, dt / 160); return P.up; }
+function upNow(dt){ const c = el('thCv'), a = el('thPan'); if (!c || !a || !c.clientWidth) return P.up || 0; const z = c.clientWidth / 98, top = c.clientHeight - a.offsetHeight * (+getComputedStyle(a).zoom || 1);   /* 字框貼著底，用「高 × 它自己的縮放」算；不量位置，Safari 量有縮放的東西會跟別的瀏覽器不一樣 */ const b = P.b || P.L[0] || P.D.ask, sc = b && (b.s || b.sc), to = CKUP(sc, (top + 22) / z), cut = P.upS !== sc; P.upS = sc;   /* 換場景直接到位，同一個場景才慢慢移 */
+  P.up = P.up == null || cut || P.st === 'intro' ? to : P.up + (to - P.up) * Math.min(1, dt / 160); return P.up; }
 function loop(){ if (!P) return; if (!P.d.isConnected) { const Q = P; P = null; S.paused = Q.paused; el('app').classList.remove('drama'); if (Q.ch == null && Q.D.quit) Q.D.quit(); return; }
   const now = performance.now(), dt = Math.min(100, Math.max(0, now - P.last)); P.last = now; requestAnimationFrame(loop); P.t += dt; P.bt += dt;
   if (P.st === 'intro' && P.t >= TITLE) { const it = el('thIntro'); if (it && !it.classList.contains('out')) it.classList.add('out'); if (P.t >= TITLE + 450) { dropTitle(); next(); } }

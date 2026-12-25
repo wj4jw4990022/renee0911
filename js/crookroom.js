@@ -129,7 +129,7 @@ const SC = {
     const [ax, aw] = st < 1 ? [84, 0] : st === 1 ? go(c.rt, 900, 2600, 84, 100) : [120, 0]; if (ax < 112) { man(g, MATE(), ax, 118, { t, walk:aw, left:st < 1 ? 1 : 0 }); wrapHand(q, ax + 2, 114); emo(g, '難過', ax - 4, 116, t); }
     let mx = 60, my = 122, mw = 0, ml = 0; if (m === 0) { [mx, mw] = go(c.rt, 0, 900, 60, 58); my = 110; ml = 1; } if (m === 1) { if (c.rt < 2600) { [mx, mw] = go(c.rt, 0, 1700, 60, 118); } else { [mx, mw] = go(c.rt, 2600, 4000, 118, 66); ml = 1; } } if (mx < 112) man(g, you(), mx, my, { t, walk:mw, left:ml, ph:300 });
     emo(g, c.e || '開心', 45, 93, t); night(g, w, h, .28, [[48, 86, 60, 1], [80, 116, 26, .5]]); },
-  b3r(g, q, bx, w, h, F, t, c){ road(g, q, w, h, F, t, 17.8); const x = 34 + Math.sin(t / 2600) * 3; man(g, hero(), x + 26, 104, { t, walk:c.rt < 2600, expr:'sad' }); man(g, you(), x, 108, { t, walk:c.rt < 2600, ph:90 }); emo(g, c.e || '無言', x + 23, 101, t); warm(g, 80, 30, 60, .2, '#ffb050'); duskTint(g, w, h, .2); },
+  b3r(g, q, bx, w, h, F, t, c){ road(g, q, w, h, F, t, 17.8); const x = 34 + Math.sin(Math.min(c.rt, 2600) / 2600) * 3; man(g, hero(), x + 26, 104, { t, walk:c.rt < 2600, expr:'sad' }); man(g, you(), x, 108, { t, walk:c.rt < 2600, ph:90 }); emo(g, c.e || '無言', x + 23, 101, t); warm(g, 80, 30, 60, .2, '#ffb050'); duskTint(g, w, h, .2); },
   b3k(g, q, bx, w, h, F, t, c){ q(0, -D, w, h + D, '#c49a6a'); for (let x = 0; x < w; x += 14) { q(x, -D, 1, h + D, '#a27a50'); q(x + 1, -D, 1, h + D, '#dab484'); } bx(8, 14, 82, 96, '#9a6238'); q(12, 18, 74, 88, '#d8b07a'); q(12, 18, 74, 1, '#b88c58'); const n = art('ckbig', 48, 64, r => { r(0, 0, 48, 64, '#fffaf0'); r(0, 0, 48, 1, '#ffffff'); r(0, 62, 48, 2, '#d8c8a8'); r(8, 6, 32, 5, '#7a4e2c'); r(6, 15, 36, 1, '#c8a878'); r(8, 46, 32, 1, '#c8a878'); r(8, 50, 26, 1, '#c8a878'); r(8, 54, 30, 1, '#c8a878'); }); put(g, n, 48, 98); q(47, 33, 3, 3, '#e84537'); q(47, 33, 1, 1, '#ff9a8a');
     q(40, 58, 18, 12, '#f2c14e'); q(40, 58, 18, 1, '#ffe08a'); q(43, 61, 12, 2, '#7a4e2c'); q(45, 65, 8, 1, '#a8703f'); if (c.add) { const k = K1(c.rt, 700, 2200); q(32, 74, 34 * k, 2, '#4a5a80'); q(36, 78, 26 * K1(c.rt, 1800, 2800), 1, '#4a5a80'); if (k > 0 && c.rt < 2900) { const x = 32 + 34 * k; q(x - 1, 63, 5, 13, OL); q(x, 64, 3, 9, '#f2c14e'); q(x, 73, 3, 2, '#3f2631'); } } night(g, w, h, .3, [[48, 62, 60, 1]]); },
   // ===== 第 4 段 阿柯跑進來 =====
@@ -187,9 +187,10 @@ const SC = {
   h2(g, q, bx, w, h, F, t, c){ front(g, q, w, h, F, t, 9, { x:42 }); put(g, W('log') || W('rock'), 48, 108); man(g, hero(), 40, 102, { t, sit:1, noSh:1, expr:c.pain ? 'sad' : 'happy' }); man(g, you(), 60, 102, { t, left:1, sit:1, noSh:1, ph:300 }); q(43, 99, 5, 4, OL); q(44, 100, 3, 2, '#fff6e4'); emo(g, c.pain ? '好痛' : '開心', 36, 99, t); warm(g, 48, 90, 60, .22, '#fff0b0'); },
 };
 // ---------- 畫一格 ----------
-window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return; const w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = 74; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'), q = Q(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.translate(0, D - Math.round(o.up || 0)); SC[id](g, q, BX(q), w, h, F, o.t || 0, Object.assign({ rt:0 }, o)); g.setTransform(1, 0, 0, 1, 0, 0); };
-// 字框的上緣在第幾格（line）：畫面最下面的人要整個露出來，往上移幾格。特寫的東西比較高，少移一點；最多移 44 格，頭不會碰到上面的標題
+const UPM = 52;
+window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return; const w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = 74; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'), q = Q(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.translate(0, D - Math.round(o.up || 0)); SC[id](g, q, BX(q), w, h + UPM, F, o.t || 0, Object.assign({ rt:0 }, o)); g.setTransform(1, 0, 0, 1, 0, 0); };
+// 字框的上緣在第幾格（line）：畫面最下面的人要整個露出來，往上移幾格。特寫的東西比較高，少移一點；最多移 UPM 格，頭不會碰到上面的標題；地面、變暗、下雨那幾層都多畫 UPM 格，移上去下面才不會空一條
 const LOW = { b1k:98, b10p:104, b3k:114, b6:112, b5:112, b5w:110 };
-window.CKUP = (id, line) => Math.max(0, Math.min(44, D + (LOW[id] || 125) - line));
+window.CKUP = (id, line) => Math.max(0, Math.min(UPM, D + (LOW[id] || 125) - line));
 window.CKSC = SC; window.CKART = { art, put, block, cone, pin, pinS, badge, face, hs, OL, lug, pillow, sofa, quilt, roll, dummy, stream };
 })();
