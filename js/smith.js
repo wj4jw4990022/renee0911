@@ -163,7 +163,7 @@ const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B
     if (a === 'fgno' && smNb()) { closeMission(); if (smOne() && typeof closeSheet === 'function') closeSheet(); /* §K0-1-2：部位全列以後留在打造頁，可以改選別件 */ return; }   // v22.73（AI 試跑 v22.72，開發者 12/19「修」）：教學期間沒有「加好料」，「先不要」直接關掉回地圖（原本停在打造頁，要再按兩次 ✕）
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，「加好料」閃兩下
     if (a === 'scr' || a === 'um') smithUpPop(); else smithMakePop(); }); };
-const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>打造時順便買</small>' /* v22.73（AI 試跑 v22.72 第 4 條）：原本寫「可以買」，新手滿地圖找商店 */ : ''}</div>`; };
+const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>會順便買</small>' /* v22.73（AI 試跑 v22.72 第 4 條）：原本寫「可以買」，新手滿地圖找商店 */ : ''}</div>`; };
 // v22.48（開發者 12/17 試跑第四題「第一次打造時提醒就好」，草圖 docs/草圖/草圖_第一次打造提醒.png 全照推薦甲）：
 //   整個遊戲第一次按「打造」，而且最可能做出來的那件跟他身上那件差不多（主要數值沒有高過 5%）→ 老葛探頭說一句，排出對照；「先不要」回小卡、「加好料」閃兩下；不管選哪個都不再問（S.fgAsk；v22.53 起每次都問）
 const fgMain = (h, it) => (itemMain(h, it) || [])[0] || null, fgTxt = m => m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : statTxt(m[0], m[1]);
@@ -191,7 +191,8 @@ function smithMakePop(){ const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), 
   const tip = L => L.map((v, i) => v > 0 ? `${ICOL[i].n} ${Math.round(v * 1000) / 10}%` : '').filter(Boolean).join('、');
   const mats = `<div class="smm">${R.list.map(x => smMat(x.k, x.n)).join('')}</div>`;
   const lv = h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : '';
-  const buy = BB.length ? `<div class="smno">含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個${isBody(x.k) && matName(procSrc(x.k)) ? `（${matName(procSrc(x.k))}加工好的${(S.mat || {})[procSrc(x.k)] > 0 ? `；倉庫的${matName(procSrc(x.k))}要 3 個才加工得出 1 個` : ''}）` /* §E3 v22.84（Duet 五局第 1 局：倉庫有硬木還要買草原木材，看不懂） */ : ''}`).join('、')}</div>` : '';   /* v22.73（AI 試跑 v22.72）：倉庫寫「野豬皮」、這裡寫「野豬皮革」，新手以為是同一樣 → 寫出是什麼加工的 */
+  const src = BB.filter(x => isBody(x.k) && matName(procSrc(x.k)));   // 倉庫寫「野豬皮」、這裡寫「野豬皮革」：是什麼加工的收進問號（v22.73、v22.84；方絢 12/25「字跑版」改成短句）
+  const buy = BB.length ? `<div class="smno smby"><span>價錢已經含這些材料${src.length ? `<i class="s3q" data-tipup="1"${TIPA('問號', '這是什麼材料', src.map(x => `${matName(x.k)}是${matName(procSrc(x.k))}加工好的，3 個${matName(procSrc(x.k))}才做得出 1 個。`).join(''))}>${IC('問號', 2)}</i>` : ''}</span><span>${BB.map(x => `<b>${matName(x.k)} ${x.n} 個</b>`).join('')}</span></div>` : '';
   let o = smStep(1, `${ZONES[z].n}的${smSlN(h, sl)}`, '選好的部位') + smStep(2, '材料', lack ? `還差 ${miss.n - haveOf(miss.k)} 個${matName(miss.k)}` : BB.length ? '夠了，少的會順便買' : '夠了，自動從倉庫拿', lack ? 'no' : 'ok') + mats;
   if (lack) { const F = smFoe(miss.k), one = smOne(), P = one ? '' : smPinned(F), more = R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).length > 1;
     o += one ? `<button class="smb" disabled>零件還差 ${lack} 個</button><div class="smno">零件要他打怪帶回來</div>`

@@ -161,7 +161,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
 // v22.56（開發者 12/17「技能現在不是改有魔力就使用嗎？」）：→「說明可以改技能的效果或威力」：說明字只寫效果和威力，拿掉舊的「每 N 次交手」（現行是 v18.25／v18.44 起每次交手魔力夠就一半機會放）
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------　§D2 §B1
 const SKILL = {
-  warrior:[['重擊', '傷害 ×2']], archer:[['二連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
+  warrior:[['重擊', '傷害 ×2']], archer:[['三連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
   knight:[['鐵壁', '之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一個月一次，致命傷剩 1 血，接下來 3 次傷害不扣血，毒也算，撤退只算輕傷']],
   lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '之後 4 次怪不能回擊'], ['犧牲', '扣 10% 血，傷害 ×2.5']],
@@ -287,7 +287,7 @@ function step2(){
   if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw += TEMPO;   // 長槍搆得遠：先出手（v18.40：傷害減半，先打兩下）
   const rf = 0;   // v22.39：遠程先手＝他的第一下（怪物還在路上，見 monTurns），不再多打一下、傷害照平常（原本 v18.43：多一下、傷害不減半）
-  if (h.cls === 'archer' && tryUse(4, '二連射')) { sw += 2; }
+  if (h.cls === 'archer' && tryUse(4, '三連射')) { sw += 2; }
   if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) { sw += L45 ? 4 : 2; }
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) { sw += 2; }
   if (M.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
@@ -533,7 +533,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
     let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
     const rf = 0; if (br === 'lancer' && first) sw += TEMPO;   // v22.39：遠程先手＝第一下（怪物還在路上，見 monTurns），不再多打一下
-    if (h.cls === 'archer' && tu(4, '二連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
+    if (h.cls === 'archer' && tu(4, '三連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
     if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
     let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
     const hit = (mul, cr0) => { if (!pure && Math.random() < Math.max(0, cur.ev - s.hit / 100)) return; let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
@@ -745,7 +745,7 @@ function mStep(){
   let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);
   const first = L.first; L.first = 0;
   if (br === 'lancer' && first) sw += TEMPO;
-  if (h.cls === 'archer' && tryUse(4, '二連射')) sw += 2;
+  if (h.cls === 'archer' && tryUse(4, '三連射')) sw += 2;
   if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2;
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) sw += 2;
   if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
