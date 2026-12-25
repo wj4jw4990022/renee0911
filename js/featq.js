@@ -15,7 +15,7 @@ const PACE = {
   shop:{ from:1, late:1 }, hero:{ from:2, late:2 }, sch:{ from:2, late:2 }, biz:{ from:3, hit:() => featRow('biz').c(), late:3, need:() => !(typeof t1On === 'function' && t1On()) || featRow('biz').c() /* 第一件委託接過了才教 */ },
   fin:{ from:4, late:4 }, fame:{ from:4, late:4 }, ppl:{ from:4, late:4 }, me:{ from:4, late:4 },
   equip:{ from:0, hit:() => !!PC().eq, late:8 }, ware:{ from:0, hit:() => featRow('ware').c(), late:8 }, craft:{ from:2, hit:() => featRow('craft').c(), late:8 },
-  fac:{ from:5, hit:() => featRow('fac').c(), late:16 },   // 錢夠蓋第一間才開；一直不夠就照原本的第 5 個月
+  fac:{ from:5, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
   care:{ from:4, hit:() => PC().cl != null || tutHas('d', 7), late:6 }, tlk:{ from:5, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:6 },
   comp:{ from:8, late:8 }, smx:{ from:8, hit:() => (PC().mk || 0) >= 2, late:9, need:() => featOn('craft') }, otx:{ from:8, hit:() => !!PC().ow, late:10, need:() => featOn('sch') }, bzx:{ from:8, hit:() => (PC().bz || 0) >= 2, late:11, need:() => featOn('biz') },
   cls:{ from:12, late:12, need:() => featOn('me') && featOn('bzx') }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
@@ -34,10 +34,12 @@ const paceFree = x => x[0] === 'equip' || x[0] === 'care' && PC().cl === dk();
 // 案件簿、對手、強化：不在上面那張表，照原本的條件
 const featCan = (f, D) => { const k = f.k[0]; if (PACE[k] || (S.featOpen || []).includes(fid(f)) || k === 'up' && (S.gen || 1) > 1 /* 第二代起強化本來就開著，不跳卡 */ || k === 'rv' && !zgAll() /* §K0-3：對手動向排在森林開了以後（zoneguide.js） */) return false; return rankOf() >= f.r || D >= f.m || !!(f.c && f.c()); };
 const featRest = D => FEAT.find(f => featCan(f, D)) || null;
-// 現在輪到誰：[一樣] 或 [一批]；沒有就 null。先後：第 4 週業務 → 商店 → 兩批帶過 → 業務 → 裝備 → 其他照 PACE_ORD
-function paceNext(w = dk()){ const one = k => paceDue(k, w) ? [k] : null; if (w === 3 && one('biz')) return ['biz']; if (one('shop')) return ['shop'];
+// 現在輪到誰：[一樣] 或 [一批]；沒有就 null。先後：第 4 週業務 → 接著講的（裝備、照顧） → 商店 → 兩批帶過 → 業務 → 其他照 PACE_ORD
+function paceNext(w = dk()){ const one = k => paceDue(k, w) ? [k] : null; if (w === 3 && one('biz')) return ['biz'];
+  for (const k of ['equip', 'care']) if (one(k) && paceFree([k]) && !(PACE_Q.includes(k) && w >= PACE[k].late)) return [k];   // 接著前一件講的，排在別的前面
+  if (one('shop')) return ['shop'];
   const L = [...PACE_A, ...PACE_B].filter(k => paceDue(k, w)); if (L.length) { if (w >= 4 && !paceMc()) return null; return L; }
-  for (const k of ['biz', 'equip', ...PACE_ORD]) if (one(k) && !(PACE_Q.includes(k) && w >= PACE[k].late)) return [k];
+  for (const k of ['biz', ...PACE_ORD]) if (one(k)) return [k];
   const f = featRest(Math.floor(w / WK)); return f ? [f.k[0]] : null; }
 const featNext = () => paceNext();   // 還有沒有東西在等（商隊那隊會讓：dayshop.js）
 // 記成開了；fr＝不佔空位
@@ -49,7 +51,7 @@ function paceCard(x){ if (x.length < 2) { featCard(featRow(x[0]), paceFree(x)); 
   flipCard(pg[0][0], pg[0][1], pg, () => { featDone(x); ev('good', '新功能', `選單開了新功能：${pg.map(p => p[1]).join('、')}`); if (typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 // 商店的強化卷軸、賣東西：做好第一件裝備才擺出來（免得先把打造要的素材賣掉、買了卷軸沒地方貼）；第 3 個月起打造開了就有
 const shFull = () => !S.featNew || (S.gen || 1) > 1 || !!S.shFull || S.day >= 2 && featOn('craft');
-// 教學帶著做的第一件，保證優良以上，做好就貼得了卷軸（方絢 12/25）；只有這一件
+// 教學帶著做的第一件，保證優良以上，做好就貼得了卷軸（方絢 12/25）；只有這一件；機率表 craftRow 也照這個寫
 const firstGear = () => paceTut() && (S.gen || 1) === 1 && S.day < 2 && !tutHas('d', 8) && !PC().mk;
 { const m0 = smithMake; smithMake = function(h){ const sum = () => S.gold + Object.values(S.mat || {}).reduce((a, v) => a + v, 0), b = sum(); m0(h); if (sum() === b) return; const p = PC(); p.mk = (p.mk || 0) + 1; S.shFull = 1; if (S.featNew && !featOn('equip')) { p.eq = 1; if (typeof t1Gap === 'function') t1Gap(); } save(); }; }
 { const g0 = bizGo; bizGo = function(){ const w = !!S.agOut, r = g0.apply(this, arguments); if (!w && S.agOut && S.agOut.k !== 'class') PC().bz = (PC().bz || 0) + 1; return r; }; }
