@@ -499,13 +499,13 @@ function shopView(h){
     return `<div class="eqb"><span class="num"${TIPA('上升', '鍛造強化', `每強化一級${k === 'w' ? '攻擊 +6%' : '防禦 +1.5%'}。成功率 ${pr}%${n >= 3 ? '，失敗會退一級' : '，失敗不會退'}`)}>${IC('上升', 2)}<span class="f22">成功 ${pr}%</span>${n >= 3 ? '<small class="dg">失敗退一級</small>' : ''}</span>${priceBtn(`data-b="f${k}"`, c, S.gold < c)}</div>`; };
   return out + lootView(h);   // v18.6：鐵匠不賣裝備，改成倉庫（開箱）＋強化
 }
-// v21.19（開發者 12/10「可以」）：商隊每次隨機帶貨，都是村裡買不到的：力量藥劑、遠方的材料、高階強化卷軸、寶箱鑰匙（＋有的話寶物）；每樣每次限買 1 份
-const CV_ALL = ['boost', 'mat', 's2', 'key'];
+// v21.19（開發者 12/10「可以」）：商隊每次隨機帶貨，都是村裡買不到的：力量藥劑、遠方的材料、遠方強敵的素材（§E1-5c 12/25：原本是高階強化卷軸）、寶箱鑰匙（＋有的話寶物）；每樣每次限買 1 份
+const CV_ALL = ['boost', 'mat', 'mat3', 'key'];
 function cvStock(c){ if (!c.stock) { const L = CV_ALL.slice().sort(() => Math.random() - .5); c.stock = L.slice(0, ri(3, 4)); c.mz = Math.min(6, Math.max(0, topZ()) + 1); c.sold = {}; } return c.stock; }
 function caravanItems(h){ const c = S.mt && S.mt.caravan; if (!c) return []; const it = [];
   cvStock(c).forEach(k => { if (k === 'boost') it.push(['boost', '力量藥劑', `戰力永久 +5%（一輩子最多 ${BOOST_MAX} 瓶，已喝 ${h.boostN || 0} 瓶）`, 900 + rkx() * 300, IC('上升', 2)]);
     if (k === 'mat') { const mk = matKey(c.mz, 1); it.push(['mat', `${matName(mk)} ×3`, `遠方${ZONES[c.mz].n}的材料，打造用`, Math.round(matPrice(mk) * 3 * 2.5), matImgTag(mk, 32)]); }
-    if (k === 's2') it.push(['s2', SCR_N[2], '強化用，三成成功。村裡買不到', 900, matImgTag('s2', 32)]);
+    if (k === 'mat3') { const mk = matKey(c.mz, 3); it.push(['mat3', `${matName(mk)} ×2`, `遠方${ZONES[c.mz].n}強敵的素材，跳階加星用`, cvP3(c.mz), matImgTag(mk, 32)]); }
     if (k === 'key') it.push(['key', '寶箱鑰匙 ×2', '開銀箱、金箱用。村裡買不到', 400, IC('鎖', 2)]); });
   if (c.t && TREASURES[c.t] && !h.charms.includes(c.t)) it.push(['charm', TREASURES[c.t].n, TREASURES[c.t].d, 2500 + rkx() * 600, IC('寶物', 2)]);
   return it; }
@@ -514,14 +514,14 @@ function cvNo(h, c, k){ if (k === 'charm') return h.charms.length >= CHARM_MAX ?
 function cvGet(h, c, k){ c.sold = c.sold || {}; c.sold[k] = 1; S.mat = S.mat || {};
   if (k === 'boost') { h.boost = (h.boost || 0) + .05; h.boostN = (h.boostN || 0) + 1; c.boost = 1; }
   if (k === 'mat') { const mk = matKey(c.mz, 1); S.mat[mk] = (S.mat[mk] || 0) + 3; }
-  if (k === 's2') S.mat.s2 = (S.mat.s2 || 0) + 1;
+  if (k === 'mat3') { const mk = matKey(c.mz, 3); S.mat[mk] = (S.mat[mk] || 0) + 2; }
   if (k === 'key') gainKey(2); }
 function cvBuy(k, p){ const h = H(), c = S.mt && S.mt.caravan; if (!c || S.gold < p || cvNo(h, c, k)) return; const e = caravanItems(h).find(x => x[0] === k); if (!e) return;
   S.gold -= p; if (typeof finAdd === 'function') finAdd('other', -p); cvGet(h, c, k);
   if (k === 'charm') { h.charms.push(c.t); c.t = null; }
   ev('good', '商隊', `你在商隊買了${e[1]}${k === 'boost' || k === 'charm' ? '給' + h.name : '，放進倉庫'}（${fmt(p)} 金）`); renderAll(); }
 const cvRow = (h, c, [k, n, d, p, ic], at) => { const no = cvNo(h, c, k);
-  return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}${k === 's2' ? scrTip(2) : ''}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
+  return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
 function caravanView(h){ const c = S.mt && S.mt.caravan;
   if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
   c.seen = 1; const L = caravanItems(h);
@@ -890,7 +890,7 @@ const MB = {
   me:{ g:3, n:'經紀人', ic:'名牌', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
   ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
   craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工', () => typeof featOn === 'function' && !featOn('smx') /* v22.70：加工等鐵匠進階的翻頁卡開了才有 */]] },
-  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西'], ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
+  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'day', '今天的貨', () => !(typeof dshOn === 'function' && dshOn())] /* §K4-店 */, ['gear', 'sell', '賣東西'], ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
@@ -1058,13 +1058,13 @@ function featCard(f){ popMark(); S.featDay = dk(); S.featAsk = fid(f); const k =
   $('popX').onclick = () => end(0); const b = $('featOk'); if (b) b.onclick = () => end(1); $('mission').onclick = e => { if (e.target.id === 'mission') end(0); }; }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
 // v22.70 翻頁卡：上面大圖示＋名字，中間一頁一句，下面圓點看第幾頁；「‹」回上一頁、「下一頁 ›」、最後一頁「知道了」。開著的時候時間停住（main.js uiHold 看 .flipc）。按 ✕、點外面也算看完
-function flipCard(ic, title, pages, onEnd){ let i = 0, done = 0;
+function flipCard(ic, title, pages, onEnd, go){ let i = 0, done = 0;   // go：最後一頁的按鈕寫「去看看」，按了帶過去（§K4-店）；按 ✕ 不帶
   const end = () => { if (done) return; done = 1; closeMission(); onEnd && onEnd(); };
   const draw = () => { const last = i >= pages.length - 1, b = $('mBox').querySelector('.flipc'); if (!b) return;
     b.innerHTML = `<div class="flipi">${ic}</div><b class="f22">${esc(title)}</b><div class="f16 flipt">${esc(pages[i])}</div>
       <div class="flipd">${pages.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="fgbt">${i > 0 ? '<button class="smb fgg" data-fp="-1">‹</button>' : ''}<button class="smb" data-fp="1">${last ? '知道了' : '下一頁 ›'}</button></div>`;
-    b.querySelectorAll('[data-fp]').forEach(x => x.onclick = () => { const d = +x.dataset.fp; if (d > 0 && last) { end(); return; } i = Math.max(0, Math.min(pages.length - 1, i + d)); draw(); }); };
+      <div class="fgbt">${i > 0 ? '<button class="smb fgg" data-fp="-1">‹</button>' : ''}<button class="smb" data-fp="1">${last ? go ? '去看看' : '知道了' : '下一頁 ›'}</button></div>`;
+    b.querySelectorAll('[data-fp]').forEach(x => x.onclick = () => { const d = +x.dataset.fp; if (d > 0 && last) { const g = !done && go; end(); if (g) g(); return; } i = Math.max(0, Math.min(pages.length - 1, i + d)); draw(); }); };
   openPop('<div class="flipc"></div>', '新功能', '說明書', true, true); draw();
   $('popX').onclick = end; $('mission').onclick = e => { if (e.target.id === 'mission') end(); }; }
 function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：村子近況改從鈴鐺看
@@ -1279,6 +1279,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (SS('gear')) html += sheetT === 'hero' ? heroGearView(h) : shopView(h);   // v19.8（K4-1c）
     if (SS('pot')) html += potView(h);   // v19.7（K4-4b）；v21.81 一種藥水一行
     if (SS('chest')) html += chestView(h);   // v19.7（K4-4c）
+    if (SS('day') && typeof dayView === 'function') html += dayView(h);   // §K4-店：今天的貨（dayshop.js）
     if (SS('shop')) html += storeView(h);   // v19.7（K4-4f）
     if (SS('mat')) html += matView(h);   // v18.47
     if (SS('smith')) html += smithView(h);   // v19.6（K4-4d）
@@ -1391,7 +1392,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
-    html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
+    html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
     html += `<div class="stFoot" id="stVer">勇者經紀人 v23.44</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
