@@ -81,7 +81,7 @@ const famTell = () => typeof FAM_IN === 'number' && FAM_IN > 0;   // 正在說�
 const famPick = (arr, f) => { try { const A = arr.filter(x => famOk(f ? f(x) : x)); return A.length ? A : arr; } catch (e) { return arr; } };
 // 短的名稱、說明：「爸媽」改成還在的那一位
 function famTxt(t, F){ F = F || famOf(); if (H() && H().fam === F && famNoLove(H())) t = String(t).replace(/(想|容易)談戀愛[、，]/, ''); const m = famGone(F.mom), d = famGone(F.dad); if (F.home === 'village') t = String(t).replace('常寫信回家，', '').replace('寄三成回老家', '拿三成回家').replace(/(把錢|已經)寄回老家/, '$1拿回家'); if (m && d) t = String(t).replace('，常被爸媽的意見拉著走', '').replace('，爸媽一句話影響很大', ''); return m === d ? t : String(t).replace(/爸媽/g, m ? '爸爸' : '媽媽'); }
-const famV = L => L[{ just:0, vain:1, big:2, lazy:3 }[voiceOf(H())] || 0];   // 四種說話風格挑一句
+const famV = L => a6(L, H());   // 四種說話風格挑一句
 
 // ---------- 媽媽過世以後用的句子（方絢 12/22 看過） ----------
 const FAM_SAY = {

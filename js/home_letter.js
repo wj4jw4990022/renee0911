@@ -19,7 +19,7 @@ const momDead = h => !!(h && h.fam && h.fam.mom && h.fam.mom.st === 'dead');
 let FAM_AT = 0, FAM_IN = 0;   // 他說完話是什麼時候（不存檔）；正在說這幾句（不經過 momSay）
 const famSadL = t => [...Object.values(FAM_L.gone), ...Object.values(FAM_L.late)].some(a => a.includes(t)) || FAM_L.noGone.includes(t);   // 媽媽走了那幾句：整句慢慢講（§K總-10-11）
 const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => { const s = String(t).replace(/\{叫你\}/g, callYou(H())); if (famSadL(t)) bubSplit(s).forEach(x => BUB_GRIEF.add(x)); say(s); }); } finally { TALKN--; FAM_IN--; } };
-const famLines = (h, D) => { const v = voiceOf(h); return D.w === 2 ? (D.r === 'ok' ? FAM_L.noOk[v] : FAM_L.noGone) : FAM_L[D.r][v]; };
+const famLines = (h, D) => { return D.w === 2 ? (D.r === 'ok' ? v6(FAM_L.noOk, h) : FAM_L.noGone) : v6(FAM_L[D.r], h); };
 
 // 還在問你、在路上、在老家、等第二封信、還沒說完：這段時間不寫開心的家書、不說「一切都好」、不再約回老家
 const famAsk = () => !!S && [S.q, ...(S.qq || []), ...(S.bigQ || [])].some(q => q && q.key === 'family') || !!(S && S.cb && (S.cb.mail || []).some(x => x.big));   // 急信還在路上也算
@@ -51,7 +51,7 @@ function visHi(h){ if (famGrief(h)) return `${h.tripMe ? '我們' : '我'}還${v
   return famV([`${me}還${at}，${w}！`, `${me}還${at}。${w}${h.tripMe ? '，你不用急' : '，不用太想我'}。`, `${me}還${at}！這裡的飯好好吃，${w}！`, `${me}還${at}……這裡好好睡。${w}。`]); }
 // 離線回來那張卡：這段時間才知道結果的，他一開口先說這件（e＝卡片上那一行）；還在老家／還在等消息，不說「一切都好」
 function famGreet(h){ const L = h.famLater; if (L) { delete h.famLater; addMsg('hero', L.t); return L; }
-  if (h.famT && h.act === 'visit') return { t:FAM_L.letter[voiceOf(h)] }; if (h.act === 'visit') return { t:visHi(h) }; return famMood(h) ? { t:'你回來了' } : null; }
+  if (h.famT && h.act === 'visit') return { t:v6(FAM_L.letter, h) }; if (h.act === 'visit') return { t:visHi(h) }; return famMood(h) ? { t:'你回來了' } : null; }
 const famQuiet = h => !!h && (!!h.famDue || (!!h.famQ && dk() - h.famQ.wk <= 1));   // 剛知道的那一週（回來那週＋下一週）
 const famRest = h => !!h && (!!h.famDue || (!!h.famQ && h.famQ.w !== 2 && dk() === h.famQ.wk));   // 剛回來那週：不去鐵匠鋪
 // 合成一版 12/22：家裡出事、另一半剛過世那段時間。心願、武鬥大會這些大事先等一等（受重傷、差點死掉照談），月結領薪水也不說開心的話
@@ -75,7 +75,7 @@ setInterval(() => { try { famTick(); } catch (e) { console.error(e); } }, 400);
 
 // ---------- 那段時間的月結卡：照他當時知道的事說話（monthcard.js） ----------
 // 回傳 null＝照平常；t＝他說的那句（空的就不說）；n＝旁白小字
-function famCard(h, m){ if (h.famT && h.act === 'visit') return h.famT.at === dk() || h.famT.at == null ? { t:'', n:`${h.name}正在回老家的路上` } : { t:FAM_L.letter[voiceOf(h)] };
+function famCard(h, m){ if (h.famT && h.act === 'visit') return h.famT.at === dk() || h.famT.at == null ? { t:'', n:`${h.name}正在回老家的路上` } : { t:v6(FAM_L.letter, h) };
   if (h.famT || h.famDue || h.famNo) return { t:'' };
   const Q = h.famQ; if (!Q || !(m === Q.d || (m === Q.d - 1 && dk() - Q.wk <= 1))) return null;
   const L = FAM_L.month.slice(0, Q.w === 2 ? 1 : Q.w === 1 ? 2 : 3); return { t:L[m % L.length] }; }   // 沒讓他回去、沒趕上的，不說「謝謝你讓我慢慢來」

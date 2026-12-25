@@ -135,7 +135,7 @@ function btStart(h, greet, weeks, farm, since, next){ if (/累/.test(greet)) ret
   const box = $('mBox'), cv = $('btCv'), ok = $('popOk'); box.classList.add('awbox', 'btbox'); $('mission').classList.add('btbg');   /* 演的時候後面的地圖蓋暗：他人在事務所，不能同時看到他站在地圖別處 */ ok.className = 'pb mgo awok'; ok.innerHTML = '<b>繼續</b>'; ok.style.display = '';
   let st = 0, t0 = performance.now(), last = 0, at = 0;
   const say = (tab, tx) => { $('btTab').textContent = tab; awSay(h, tx); };
-  const story = () => { st = 1; t0 = performance.now(); last = 0; at = t0; const v = it.L[voiceOf(h)] || it.L.just; say(`${pron(h)}講了一件事`, (h.trust < 35 ? '……對了，' : '') + v); };
+  const story = () => { st = 1; t0 = performance.now(); last = 0; at = t0; const v = v6(it.L, h) || it.L.just; say(`${pron(h)}講了一件事`, (h.trust < 35 ? '……對了，' : '') + v); };
   const go = () => { if (st === 0) return story(); if (st !== 1 || performance.now() - at < 350) return; st = 2; box.classList.remove('btbox'); $('mission').classList.remove('btbg'); next();
     const t1 = performance.now(); [$('popOk'), $('popX'), $('mission')].forEach(b => { const f = b.onclick; b.onclick = e => { if (performance.now() - t1 > 400) f(e); }; }); };   // 剛自己換到趣事那一下按到的不算，免得趣事一閃就沒了
   say(`${pron(h)}來打招呼`, greet); ok.onclick = go; $('popX').onclick = go; $('mission').onclick = null;   // 點旁邊不關，免得連後面的卡片一起沒了

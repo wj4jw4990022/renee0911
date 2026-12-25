@@ -34,11 +34,11 @@ function stgDue(h){ if (!h || h.age == null) return null; const s = lifeStage(h.
 // 冒泡泡問（這一週的小事額度用掉了、已經有泡泡、太晚、他人不在都先不問，下次再說）
 function stgAsk(h){ const s = stgDue(h); if (!s || offline || S.q || S.bq || qUsed() >= 1 || bqLeft('daily') < 2) return false;
   const G = STG[s], d = { id:'stage', s }; if (qAway({ key:'daily', data:d })) return false;
-  h.lifeSt = s; h.stgAt = S.day; ask('daily', G.ask[voiceOf(h)], G.o, d, 1); return true; }
+  h.lifeSt = s; h.stgAt = S.day; ask('daily', v6(G.ask, h), G.o, d, 1); return true; }
 function stgAns(i, d){ const h = H(), G = STG[d.s]; if (!h || !G) return;
-  if (i < 0 || !G.o[i]) { if (!bqSleep(h) && !heroHidden(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'visit'].includes(h.act)) say(G.mut[voiceOf(h)]); return; }
+  if (i < 0 || !G.o[i]) { if (!bqSleep(h) && !heroHidden(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'visit'].includes(h.act)) say(v6(G.mut, h)); return; }
   h.stgSay = { s:d.s, i, t:G.o[i] }; adj('mood', [3, 2, 2][i]); adj('trust', [0, 2, 1][i]);
-  setTimeout(() => { if (H() !== h) return; TALKN++; try { say(G.re[i][voiceOf(h)]); } catch (e) {} finally { TALKN--; } }, 900); }
+  setTimeout(() => { if (H() !== h) return; TALKN++; try { say(v6(G.re[i], h)); } catch (e) {} finally { TALKN--; } }, 900); }
 // 快退休那次（大事 28）：你那時候回過他，開場就先提
 const stgEcho = h => h.stgSay ? { by:'s' + h.stgSay.i, v:{ 你說過:h.stgSay.t } } : {};
 BIGT[28].openBy = {

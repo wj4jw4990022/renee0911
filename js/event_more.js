@@ -13,7 +13,7 @@ function misBoard(o){ const T = MIS_TXT[misKey(o)]; if (!T) return ''; return `<
 function misThanks(o){ try { const T = MIS_TXT[misKey(o)]; if (!T || offline) return; ev('good', '道謝', `${T.c}說：「${pick(T.t)}」`); } catch (e) { console.error(e); } }
 // 他看委託單說的話：三成換成跟這件有關的那句（同一張卡同一句）
 { const s0 = ckMisSay; ckMisSay = function(h, o, d, fd, cn){ const k = o.id + '|' + (cn ? cn.id : '') + '|' + d.i + fd.i; if (CK.mis.say[k]) return CK.mis.say[k];
-  const T = MIS_TXT[misKey(o)], nb = typeof featOn === 'function' && !featOn('comp'); if (T && !nb && !cn && chance(.3)) return (CK.mis.say[k] = T.h[voiceOf(h)] || T.h.just); return s0(h, o, d, fd, cn); }; }
+  const T = MIS_TXT[misKey(o)], nb = typeof featOn === 'function' && !featOn('comp'); if (T && !nb && !cn && chance(.3)) return (CK.mis.say[k] = v6(T.h, h) || T.h.just); return s0(h, o, d, fd, cn); }; }
 // 突發事件：動態那行一半換說法；他事後偶爾講一句
 function reTxt(e, t){ try { const R = RE_TXT[e], h = H(); if (!R || !h) return t;
     if (!offline && !['lost', 'rival'].includes(e) /* 這兩件本來就有他說的話 */ && chance(.4)) { const H2 = pick(R.h), v = voiceOf(h); setTimeout(() => { try { if (H() === h && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) say(H2[v] || H2.just); } catch (x) {} }, 1500); }

@@ -20,9 +20,9 @@ function ltrPick(h){ const P = h.ltrSnap || ltrSnap(h), since = P.d, L = (h.log 
   if ((h.wallet || 0) < 150) E.push('缺錢'); else if ((h.wallet || 0) - P.wallet >= 800) E.push('存錢');
   if (Object.values(h.talked || {}).filter(d => d >= since).length >= 2) E.push('對他好'); if ((h.stress || 0) >= 60 || h.burn) E.push('很累'); E.push('平靜');
   return { f:F[0] || null, e:E[0], fr:fr.length ? fr[fr.length - 1].name : null }; }
-function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrPick(h), z = h.zone >= 0 ? h.zone : (h.ltrZ ?? 0), Z = ZONES[clamp(z, 0, ZONES.length - 1)];
+function ltrBody(h){ const st = lifeStage(h.age ?? 20), p = ltrPick(h), z = h.zone >= 0 ? h.zone : (h.ltrZ ?? 0), Z = ZONES[clamp(z, 0, ZONES.length - 1)];
   const friend = p.fr || (S.npcs.find(x => x.alive && x.role !== 'rival' && x.aff >= 50) || {}).name || null;
-  const one = (part, key) => { const A = (((LTR[part] || {})[key] || {})[v] || []).map(t => famMomGone(h) ? t.replace(/爸、媽/g, '爸') : t); const ok = A.filter(t => (friend || !/\{朋友\}/.test(t)) && !(famMomGone(h) && (/你們/.test(t) || !famOk(t, famOf(h)))));   /* §B7 媽媽過世後只寫給爸爸 */ return ok.length ? pick(ok) : null; };
+  const one = (part, key) => { const A = (v6((LTR[part] || {})[key] || {}, h) || []).map(t => famMomGone(h) ? t.replace(/爸、媽/g, '爸') : t); const ok = A.filter(t => (friend || !/\{朋友\}/.test(t)) && !(famMomGone(h) && (/你們/.test(t) || !famOk(t, famOf(h)))));   /* §B7 媽媽過世後只寫給爸爸 */ return ok.length ? pick(ok) : null; };
   const L = [one('open', st === '少年' ? '少年' : st === '老年' ? '老年' : '平常')];
   if (p.f) L.push(one('fight', p.f)); L.push(one('life', p.e) || one('life', '平靜'));
   if (chance(.6)) L.push(one('you', h.trust >= 70 ? '信任' : h.trust < 40 ? '不信任' : '普通'));

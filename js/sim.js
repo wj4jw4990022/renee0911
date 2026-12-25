@@ -2304,6 +2304,10 @@ const LINES = {
 // 照主個性分四種說話風格：just＝正經（勇敢、忠誠、探路）、vain＝傲嬌（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
 const VOICE_OF = { brave:'just', loyal:'just', curious:'just', proud:'vain', hot:'big', rash:'big', calm:'lazy', careful:'lazy', timid:'just', cheery:'big' };
 const voiceOf = h => VOICE_OF[(h && h.trait) || ''] || 'just';
+// §I7-8 膽小、開朗有自己的說法就用，沒有才借正經、豪邁的。物件用 timid／cheery 兩格；陣列用第 5、6 格（[正經, 傲嬌, 豪邁, 懶散, 膽小, 開朗]）
+const own6 = h => h && (h.trait === 'timid' || h.trait === 'cheery') ? h.trait : '';
+const v6 = (o, h) => (own6(h) && o[own6(h)]) || o[voiceOf(h)];
+const a6 = (L, h) => (own6(h) && L[own6(h) === 'timid' ? 4 : 5]) || L[Math.max(0, ['just', 'vain', 'big', 'lazy'].indexOf(voiceOf(h)))];
 Object.assign(LINES, {
   go:{ all:['好！那我出發囉', '那我去{z}看看！', '出門囉，晚餐等我'],
     just:['我出發去{z}了。路程分三段，第一段是走出村口。', '我出門了。晚餐前回來，我跟神殿的鐘對過時間了。', '出發前確認一下。村口出去，是往左還是往右？'],

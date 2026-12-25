@@ -149,8 +149,8 @@ const DQR = {
 // v22.41（試跑 12/16，開發者選甲）：價錢不夾在他說的話裡，移到要事務所出錢的那個按鈕上
 const DQ_PAY = { sharpen:[0, () => 80], meal:[0, () => 20], pot:[0, () => shopPotP('h')], hair:[0, () => 15], pub:[1, () => 20], pubY:[1, () => 20] };
 const dqNoP = t => String(t).replace(/[（(][\d,]+ ?金[）)]$/, '');
-function dqText(q, h){ try { const f = DQV[q.id]; if (f && chance(.75)) { const v = f(h)[voiceOf(h)]; if (v && v.length) return dqNoP(pickS(v)); } } catch (e) {} return dqNoP(q.t(h)); }
-function dqReact(q, h, k, def, yes){ if (offline || !yes || chance(.3)) return; const P = DQR[k === def ? 'yes' : 'no'][voiceOf(h)]; if (P) setTimeout(() => { try { say(pickS(P)); } catch (e) {} }, 900); }
+function dqText(q, h){ try { const f = DQV[q.id]; if (f && chance(.75)) { const v = v6(f(h), h); if (v && v.length) return dqNoP(pickS(v)); } } catch (e) {} return dqNoP(q.t(h)); }
+function dqReact(q, h, k, def, yes){ if (offline || !yes || chance(.3)) return; const P = v6(DQR[k === def ? 'yes' : 'no'], h); if (P) setTimeout(() => { try { say(pickS(P)); } catch (e) {} }, 900); }
 // v20.52（開發者 12/7「我的選項也更有個性」）：你的回答選項，每個選項 2～3 種說法隨機出現（意思、效果不變；有花錢的照樣標金額）
 // 經紀人的口氣：精打細算、會吐槽，但心是軟的
 const DQO = {

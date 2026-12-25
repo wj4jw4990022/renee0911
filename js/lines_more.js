@@ -150,7 +150,7 @@ const lmMon = (k, h) => LM_MON[k][lmV(h)];
   // 重傷
   hurtHeavy:{ timid:['我、我是不是快不行了……你不要走開。', '好痛……我就說那裡很可怕……', '我想躺在看得到門的那張床……', '你在這裡就好……我睡一下，你不要走喔。'],
     cheery:['哎呀……這次倒得有點大。沒事，躺一躺就好。', '痛痛痛……別擔心，我還笑得出來。你看。', '原來從這裡看天空，滿好看的……', '先讓我躺一下。好了再一起出門！'] } };
-  Object.keys(T).forEach(k => Object.assign(LINES[k], T[k])); }
+  Object.keys(T).forEach(k => ['timid', 'cheery'].forEach(v => { LINES[k][v] = [...(LINES[k][v] || []), ...T[k][v]]; })); }   // 別的檔（voice_hero.js、react_more.js）放進來的一起留著
 const LM_SOLO = ['rain', 'enc', 'agWin', 'missionWin'], lmHas = t => !!HERO_SAY[t] || HERO_SAYP.some(([r]) => r.test(t));
 { const p0 = vPool; vPool = (e, vk, tn) => { const h = H(), k = h && h.trait, V = (k === 'timid' || k === 'cheery') && e[k]; if (!V) return p0(e, vk, tn);
   return [...V, ...V, ...V, ...(k === 'timid' && LM_SOLO.some(x => LINES[x] === e) ? [] : e.all.filter(t => !lmHas(t)))]; }; }

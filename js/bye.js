@@ -180,8 +180,8 @@ function byeMail(){ const L = S.byeL && S.byeL[0]; if (!L) return; const r = S.n
 // 約好要去送他：收工後你們一起走到墓園，到了才演；那晚去不成就下週再去
 function byeGo(){ const G = S.graveGo; if (!G) return; if (dk() > G.until || G.gen !== (S.gen || 1)) { S.graveGo = null; VC_Q = 1; try { sysSee(`（這陣子太忙，沒能去墓園送${G.n}。你託人帶了一束花過去）`); } finally { VC_Q = 0; } return; }
   if (S.lz && S.lz.day === dk() && S.lz.k === 'grave') return; const w = H().lzWant; if (w && w.day === dk() && w.k === 'grave') return; if (vcTonight()) vcGo({ k:'grave', id:G.id, nm:G.n, with:1, talk:1 }); }
-function byeGraveShow(){ const G = S.graveGo, h = H(), r = S.npcs.find(x => x.id === G.id), host = G.host && npc(G.host), B = G.sid && S.day - (h.joined ?? h.born ?? 0) >= 12 && BYE[G.sid], hp = host && host.alive ? byeP(host) : null, vi = byeVi(h); S.graveGo = null; byeWith();
-  const st = []; if (hp) st.push({ p:hp, t:`你們來了。${G.n}要是看到，一定很高興。`, st:0 }); else st.push({ t:`（墓碑上刻著${G.n}的名字。）`, st:0 }); st.push({ t:`（${h.name}把花放在墓前，站了很久。）`, st:1 }, { p:h, t:B ? B.hero[vi] : BYE_ANY[vi], st:1 });
+function byeGraveShow(){ const G = S.graveGo, h = H(), r = S.npcs.find(x => x.id === G.id), host = G.host && npc(G.host), B = G.sid && S.day - (h.joined ?? h.born ?? 0) >= 12 && BYE[G.sid], hp = host && host.alive ? byeP(host) : null; S.graveGo = null; byeWith();
+  const st = []; if (hp) st.push({ p:hp, t:`你們來了。${G.n}要是看到，一定很高興。`, st:0 }); else st.push({ t:`（墓碑上刻著${G.n}的名字。）`, st:0 }); st.push({ t:`（${h.name}把花放在墓前，站了很久。）`, st:1 }, { p:h, t:B ? a6(B.hero, h) : a6(BYE_ANY, h), st:1 });
   VC_Q = 1; byeScene({ draw:(g, W, Hh, now, s) => byeGrave(g, W, Hh, now, s, { id:G.sid, host:hp }), steps:st, end:() => { VC_Q = 0; adj('mood', G.c ? 8 : 4); adj('stress', G.c ? -8 : -4); adj('trust', 2); logLife(`去墓園送了${G.n}`); } }); }
 setInterval(() => { try { if (!S || offline || !H()) return; VC_Q = BYS ? VC_Q : 0; const hr = hourOf(); byeWeek(); if (S.byeO && byeFree()) return byeAgain();
     { const T = hr >= 9 && hr < 21 && (S.byeT || []).find(T => T.th != null && T.th <= dk()); if (T && byeFree()) byeThx(T); }
