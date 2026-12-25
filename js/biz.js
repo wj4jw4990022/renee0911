@@ -63,6 +63,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.lounge || 0) >= 3 ? 1.2 : 1) * ((S.office.guest || 0) >= 3 && ['noble', 'mer'].includes(o.k) ? 1.3 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
   b.v++; b.last = S.day;
   const g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul; b.a = clamp(b.a + g, 0, 100);
+  if (o.k === 'out') b.oz = o.oz;   // 上次去的是哪一區的據點（drama.js「你去的地方」）
   if (o.k === 'out' && typeof outAdd === 'function') outAdd(o.oz || Math.max(1, Math.min(6, topZ())), g);   // 採集工分地區（12/15）：各區據點交情分開算；跑業務選了哪一區的據點就加那一區
   if (o.a === 'wine') { agXp('ren', 25); agXp('kou', 5); } if (o.a === 'help') { agXp('ren', 15); if (o.k !== 'under' && o.k !== 'mer' && (S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 2); } if (o.g) agXp('ren', 8);
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
@@ -394,3 +395,5 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
   } catch (e) {} }); return true; }
 setInterval(() => { try { agAnim(); } catch (e) {} }, 120);
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);
+// §B-戰力：帶回來的案子寫的難度也照平常的戰力，跟出發前那張一樣（combat.js dayPw）
+bizCasePop = dayPw(bizCasePop); fitSay = dayPw(fitSay);

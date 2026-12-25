@@ -1189,7 +1189,7 @@ const nmBare = x => String((x && x.n) || '').replace(/^[^：]*：/, '');
 const snOld = z => topZ() === 5 && (z === 3 || z === 4), snMark = o => { if (o && snOld(o.z) && !o.boss && !o.boss2 && !o.rv) o.sc = 1; return o; };
 const layerPay = (z, c) => snOld(z) ? Math.min(layerGold(z, c), layerGold(5, Math.min(c, cellOpen(5)))) : layerGold(z, c);
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), busy = new Set([...S.offers, ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), H() && H().mission].map(nmBare)), L = layerNames(z, c).map(qSeasonN), fr0 = L.filter(x => !nmUsed.includes(x)), fr1 = fr0.filter(x => !busy.has(x)), fr = fr1.length ? fr1 : fr0, nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
-  return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }; }
+  return snMark({ id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }); }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];

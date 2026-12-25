@@ -123,7 +123,7 @@ function smithScr(h, back){ const sl = SM.fs, it = gearOf(h)[sl], t = SM.scr, k 
   if (!offline && typeof upAnim === 'function') upAnim(h, sl, it, { mode:'scr', t, r, p0, p1:powerN(h) }, back);
   else { toast(r.ok ? `成功！${statTxt(r.k, r.v0)} → ${statTxt(r.k, r.v1)}` : '沒成功，裝備沒事，次數也沒少'); back && back(); } }
 // §E1-5b 加格石：貼滿的那件多貼 1 次，一件最多 2 顆
-function smithAdd(h, back){ const sl = SM.fs, it = gearOf(h)[sl]; if (!it || !((S.mat || {}).xadd > 0) || (it.sx || 0) >= SX_MAX || scrLeft(it) > 0) return back && back(); matTake('xadd', 1); it.sx = (it.sx || 0) + 1; renderAll(); save();
+function smithAdd(h, back){ const sl = SM.fs, it = gearOf(h)[sl]; if (!it || !((S.mat || {}).xadd > 0) || (it.sx || 0) >= SX_MAX || scrLeft(it) > 0) return back && back(); matTake('xadd', 1); it.su = Math.min(it.su || 0, scrSlots(it)); /* 次數減半以前貼的可能超過上限：當成剛好貼滿，不然加了格還是貼不了 */ it.sx = (it.sx || 0) + 1; renderAll(); save();
   if (!offline && typeof upAnim === 'function') upAnim(h, sl, it, { mode:'add' }, back); else back && back(); }
 // ---------- 鐵匠頁（K4-4d 甲）、加工頁（K4-4e 甲） ----------
 const gk = (h, sl) => icKey(h, sl);

@@ -85,9 +85,9 @@ function gemView(){ const G = gsG(); if (!G) return ''; const M = mcOf(), L = mc
 function gsBtn(a){ const G = gsG(); if (!G) return; if (a === '' || a === 'p' || a === 'm') { GS.at = a; renderSheet(); $('shB').scrollTop = 0; return; }
   if (a === 'r') { const B = gsBuys(); if (B.na && !G.na) { G.na = 1; save(); toast('去廣告回來了'); renderAll(); } else toast('沒有要恢復的東西'); return; }
   if (a[0] === 'p') { const [p, n] = GS_NUM.pack[+a[1]]; gsBuy('gems', `鑽石 ${n} 顆`, p, [`馬上拿到 <b>${n}</b> 顆鑽石`], () => gsAdd(n)); return; }
-  if (a === 's') { if (G.st) return; const [p, n] = GS_NUM.starter; gsBuy('st', '新手禮包', p, [`馬上拿到 <b>${n}</b> 顆鑽石`, '一人只能買一次'], () => { if (G.st) return; G.st = 1; gsAdd(n); }); return; }
+  if (a === 's') { if (G.st) return; const [p, n] = GS_NUM.starter; gsBuy('st', '新手禮包', p, [`馬上拿到 <b>${n}</b> 顆鑽石`, '一人只能買一次'], () => { if (G.st) return; gsPaid1(); G.st = 1; gsAdd(n); }); return; }
   if (a === 'n') { if (G.na) return; gsBuy('na', '去廣告', GS_NUM.noad, ['本來要看廣告才拿得到的，直接按就拿得到', '付一次，永久有效'], () => { G.na = 1; try { localStorage.setItem(GS_KEY, JSON.stringify({ ...gsBuys(), na:1 })); } catch (e) {} }); return; }
-  if (a[0] === 'm') { if (mcOf()) return; const C = GS_NUM.mc[a[1]]; if (!C) return; gsBuy('mc', C.n, C.p, [`馬上拿到 <b>${C.now + C.day}</b> 顆鑽石（含今天的 ${C.day} 顆）`, `之後每天 <b>${C.day}</b> 顆，一共 ${GS_NUM.mcD} 天；哪天沒打開，下次一起補`, `${GS_NUM.mcD} 天內經驗多一成`, ...(C.wk ? [`每週送${C.wk.map(([x, n]) => `${matName(x)} ${n} ${isStone(x) ? '顆' : '張'}`).join('、')}，共 ${GS_NUM.wkN} 次`] : []), '到期不會自動扣款'], () => { if (mcOf()) return; const M = G.mc = { k:a[1], d0:shDay(), got:1, w:0 }; gsAdd(C.now + C.day); gsWeek(M, 1); }); } }
+  if (a[0] === 'm') { if (mcOf()) return; const C = GS_NUM.mc[a[1]]; if (!C) return; gsBuy('mc', C.n, C.p, [`馬上拿到 <b>${C.now + C.day}</b> 顆鑽石（含今天的 ${C.day} 顆）`, `之後每天 <b>${C.day}</b> 顆，一共 ${GS_NUM.mcD} 天；哪天沒打開，下次一起補`, `${GS_NUM.mcD} 天內經驗多一成`, ...(C.wk ? [`每週送${C.wk.map(([x, n]) => `${matName(x)} ${n} ${isStone(x) ? '顆' : '張'}`).join('、')}，共 ${GS_NUM.wkN} 次`] : []), '到期不會自動扣款'], () => { if (mcOf()) return; gsPaid1(); const M = G.mc = { k:a[1], d0:shDay(), got:1, w:0 }; gsAdd(C.now + C.day); gsWeek(M, 1); }); } }
 function gsAdd(n){ gsPaid1(); gsG().n += n; renderTop(); gemFly(n); }
 // 假購買的小卡：按了直接給
 function gsBuy(ic, nm, p, L, ok){ const net = GEM.net();

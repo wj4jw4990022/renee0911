@@ -11,7 +11,7 @@ const pwWith = (h, sl, it, x) => { const o = it.x; it.x = x; try { return powerN
 
 // ================= 點身上的裝備：貼卷軸、洗鍊 =================
 function gpX(it){ const X = it.x || [], n = stN('cube'), sm = typeof sheetOk !== 'function' || sheetOk('gear', 'smith'), sc = X.length && sm && (smUpOn() || scrTabOn()), ws = n > 0 || sdHas('cube'); let o = '';
-  if (scrN(it)) o += `<div class="f14 mu" style="margin-bottom:6px">卷軸貼了 ${it.su || 0}／${scrSlots(it)} 次</div>`;
+  if (scrN(it)) o += `<div class="f14 mu" style="margin-bottom:6px">卷軸貼了 ${Math.min(it.su || 0, scrSlots(it))}／${scrSlots(it)} 次</div>`;
   const B = []; if (sc) B.push('<button class="pb" id="gpT">貼卷軸 ›</button>'); if (ws) B.push(`<button class="pb${X.length && n ? ' au' : ''}" id="gpC" ${X.length && n ? '' : 'disabled'}>${!X.length ? '這件沒有附帶能力' : `洗鍊（有 ${n} 顆）`}</button>`);
   return o + (B.length ? `<div class="ofr s5gp">${B.join('')}</div>` : ''); }
 function gpXBind(sl){ const t = $('gpT'), c = $('gpC'); if (t) t.onclick = () => { closeMission(); scrGo(null); SM.fs = sl; smithUpPop(); }; if (c) c.onclick = () => washAsk(sl); }

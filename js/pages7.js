@@ -187,4 +187,4 @@ function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'al') { if (b === 'v') { albPop(h, +c); return true; } ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
   return false; }
 // §B-戰力：這幾頁的戰力和九種能力都寫平常的（夜貓子晚上、早上的加減不算進來，combat.js dayPw）
-heroFileView = dayPw(heroFileView); hfInView = dayPw(hfInView); statsPop = dayPw(statsPop); heroGearView = dayPw(heroGearView); schedPop = dayPw(schedPop);
+heroFileView = dayPw(heroFileView); hfInView = dayPw(hfInView); statsPop = dayPw(statsPop); heroGearView = dayPw(heroGearView); schedPop = dayPw(schedPop); questListView = dayPw(questListView); layerCard = dayPw(layerCard);
