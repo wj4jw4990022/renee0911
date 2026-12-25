@@ -1119,7 +1119,7 @@ function fixH(){ const sh = $('sheet'), mx = parseFloat(sh.style.maxHeight), mn 
 // 高度「只長不縮」（換分頁時不跳）只在同一顆選單按鈕、同一層裡算：從點進去的那張「‹ 回上一步」回到小卡清單時，面板縮回清單的高度
 const shTK = () => (mbK || sheetT) + '|' + (typeof CK !== 'undefined' && typeof ckKey === 'function' && CK.step[ckKey()] ? CK.step[ckKey()] : '');
 let archArm = false;
-function closeSheet(){ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){

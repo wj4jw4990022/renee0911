@@ -149,8 +149,10 @@ async function sIdent(mk){ kind = mk ? 'make' : 'ident'; reset(); scene = 'vil';
   const o = I.own ? [{ t:'拆成碎片', s:'得到 1 個', c:I.dp > 0 ? '' : 'au' }, { t:'換成這件', s:`舊的（${ICOL[I.own.c].n}）拆掉`, c:I.dp > 0 ? 'au' : '' }] : [{ t:'給他穿上', s:I.back ? `身上那件回收 +${fmt(I.back)} 金` : '', c:I.dp >= 0 ? 'au' : '' }, { t:'放套裝櫃', s:'以後再穿', c:I.dp >= 0 ? '' : 'au' }];
   let i = await choose(t, o, 2); const w = gearOf(h)[it.slot]; if (!I.own && i === 0 && w && w.set == null && w.c >= 6) i = await choose(`身上那件是${ICOL[w.c].n}，很難再做出來。真的要回收？`, [{ t:'回收，穿這件' }, { t:'放套裝櫃', s:'以後再穿', c:'au' }], 2);   // §E3-9：最上面兩級再問一次
   { const c0 = I.own ? i === 1 ? I.own : null : i === 0 ? w : null;   // §E1-5b：要換掉的那件貼過卷軸，先問要不要搬過去
-    if (c0 && scrN(c0)) { const mv = mvCan(h, it.slot, c0, it), P = mv && mvPlan(h, it.slot, c0, it), L2 = [...(mv ? [{ t:'搬過去再換', s:`用 1 顆轉移石${P.no ? `，${P.no} 次放不下` : ''}`, c:'au' }] : []), { t:'直接換', s:'卷軸加的會不見' }, { t:I.own ? '不換，拆成碎片' : '先不換', s:I.own ? '得到 1 個' : '放套裝櫃', c:mv ? '' : 'au' }], r = await choose('換掉的那件貼過卷軸，直接換的話，加的不會跟過去。', L2) + (mv ? 0 : 1);
-      if (r === 0) mvDo(h, it.slot, c0, it); else if (r === 2) i = I.own ? 0 : 1; } }
+    while (c0 && scrN(c0)) { const P = (it.x || []).length && (h.mvN || 0) < MV_MAX ? mvPlan(h, it.slot, c0, it) : null, ok = P && P.any, has = stN('xmove') > 0, q = { k:'xmove', rec:shRec(), n:1, g:SH5.xmove.g, now:1 }, why = has ? '' : shWhy(q), no = P && P.no ? `，${P.no} 次放不下` : '';
+      const L2 = [...(ok && (has || sdHas('xmove')) ? [{ k:'mv', t:'搬過去再換', s:has ? `用 1 顆轉移石${no}` : why ? `還沒有轉移石，${why}` : `還沒有轉移石，買 1 顆 ${q.g} 鑽${no}`, c:'au', off:!!why }] : []), { k:'go', t:'直接換', s:!I.own && c0.set != null ? '舊的收回套裝櫃' : '卷軸加的會不見' }, { k:'no', t:I.own ? '不換，拆成碎片' : '先不換', s:I.own ? '得到 1 個' : '放套裝櫃' }];
+      const r = L2[await choose('換掉的那件貼過卷軸，直接換的話，加的不會跟過去。', L2)].k; if (r === 'no') { i = I.own ? 0 : 1; break; } if (r === 'go') break;
+      if (!has) { say('連線中……'); btn([]); const e = await shPay(q); if (e) { toast(e); continue; } } mvDo(h, it.slot, c0, it); break; } }
   D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
   if (I.own) { if (i === 0) ident.brk = 1; const d = { x:94, y:-36, k:'shard', a:1 }; drops.push(d); spark(94, -36, 16); SFX('snip'); await tween(420, q => { d.x = lerp(94, 104, q); d.y = lerp(-36, -4, q) - Math.sin(q * Math.PI) * 14; }); await wait(250); d.a = 0; if (i === 0) ident = null; say(`拿到 1 個碎片，現在有 ${dun().sh} 個。`); }
   else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, '穿起來剛剛好！', 1800); }

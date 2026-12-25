@@ -59,10 +59,10 @@ function mvDo(h, sl, cur, it){ const P = mvPlan(h, sl, cur, it), x0 = it.x; matT
 function keepAsk(h, sl, cur, it, eq, later){ if (cur.wp) { later(); washPick(sl); return; } const kn = sdHas('xmove') || stN('xmove') > 0, can = (it.x || []).length > 0, P = can ? mvPlan(h, sl, cur, it) : null, set = cur.set != null;
   openPop(`${smBub(`身上這件貼過卷軸。直接換的話，卷軸加的不會跟過去。`)}
     <div class="fgcmp s5wp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span>${(cur.x || []).map(e => `<span>${lineT(e)}</span>`).join('')}</div><div class="ye"><b>新的</b><span>${esc(itemName(h, it))}</span>${can ? it.x.map(e => `<span>${lineT(e)}</span>`).join('') : '<span class="mu">沒有附帶能力</span>'}</div></div>
-    ${kn ? `<button class="smb" id="kaM" ${can && P.any ? '' : 'disabled'}>${!can ? '普通裝備搬不過去' : !P.any ? '新的那件放不下了' : '搬過去再換'}</button>` : ''}
+    ${kn ? `<button class="smb" id="kaM" ${can && P.any ? '' : 'disabled'}>${!can ? '普通裝備搬不過去' : !P.any ? scrGot(cur) || cur.sx ? '新的那件放不下了' : '以前貼的，分不出加了多少，搬不過去' : '搬過去再換'}</button>` : ''}
     <div class="fgbt"><button class="smb fgg" id="kaL">先不換</button><button class="smb${kn ? ' fgg' : ''}" id="kaE">直接換</button></div><div class="smno">先不換的話，新的那件會先收著。${set ? '' : '直接換，舊的會回收。'}</div>`, `換裝備・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('popX').onclick = later; $('mission').onclick = null; $('kaL').onclick = later; $('kaE').onclick = () => eq(); if ($('kaM')) $('kaM').onclick = () => mvAsk(h, sl, cur, it, eq, later); }
-function mvAsk(h, sl, cur, it, eq, later){ const P = mvPlan(h, sl, cur, it), n = stN('xmove'), used = h.mvN || 0, full = used >= MV_MAX, o = SH5.xmove, rec = shRec(), q = { k:'xmove', rec, n:1, g:o.g }, why = n || full ? '' : shWhy(q);
+function mvAsk(h, sl, cur, it, eq, later){ const P = mvPlan(h, sl, cur, it), n = stN('xmove'), used = h.mvN || 0, full = used >= MV_MAX, o = SH5.xmove, rec = shRec(), q = { k:'xmove', rec, n:1, g:o.g, now:1 }, why = n || full ? '' : shWhy(q);
   openPop(`<div class="smh"><span>${matImgTag('xmove', 40)}</span><div><b>搬到新的這件</b><small>有 ${n} 顆轉移石・${esc(h.name)}還能用 ${Math.max(0, MV_MAX - used)} 顆</small></div></div>
     <div class="s5ls">${P.x.map((e, i) => { const v0 = it.x[i][1]; return `<div class="sml${e[1] !== v0 ? ' on' : ''}"><b>${statTxt(e[0], v0)}${e[1] !== v0 ? ` → ${statTxt(e[0], e[1])}` : ''}</b></div>`; }).join('')}</div>
     <div class="s5l"><div>${P.no ? `搬得過去 ${P.n} 次，<span class="cr">${P.no} 次放不下</span>` : `${P.n} 次都搬得過去`}</div>${P.sx > (it.sx || 0) ? `<div>加格石多的次數也一起搬過去</div>` : ''}<div>一定成功</div></div>

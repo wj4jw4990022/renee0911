@@ -4,7 +4,7 @@
 'use strict';
 // ---------- 容易改的數字（都是暫定） ----------
 const DS_X = 3;   // 素材賣多少：自己賣掉的價錢的幾倍（方絢定）
-const DS_TIER = [[0, 5], [1, 5], [2, 3], [3, 1]];   // 素材：[強弱, 一份幾個]，弱、普通、偏強、少見（強敵）各四分之一
+const DS_TIER = [[0, 5], [1, 5], [2, 3], ['r', 1]];   // 素材：[強弱, 一份幾個]，弱、普通、偏強、少見（怪物偶爾才掉的那種）各四分之一
 const DS_UP = [2, 1];   // 升星素材：強敵素材幾個、精英素材幾個（各一半機會）
 const DS_ST = ['cube', 'xadd', 'xmove', 'xlock'];   // 石頭輪流的順序
 
@@ -14,7 +14,7 @@ const dsZ = () => { const h = H(), t = Math.min(6, topZ()); let z = 0; while (z 
 const dsNextSt = () => { const D = dsh(), L = DS_ST.filter(k => D.st[k]); if (!L.length) return null; const i = DS_ST.indexOf(D.li); return DS_ST.slice(i + 1).concat(DS_ST.slice(0, i + 1)).find(k => L.includes(k)); };
 // 那一天的貨：第一次打開就決定、存起來；今天才開放的那一格當場補上
 function dsGoods(rec){ const D = dsh(), g = rec.g = rec.g || {}, z = dsZ(), one = (k, n) => [k, n, Math.max(1, Math.round(matPrice(k) * n * scaleK() * DS_X))];
-  if (!g.m) { const [t, n] = pick(DS_TIER); g.m = one(matKey(z, t), n); }
+  if (!g.m) { const [t, n] = pick(DS_TIER); g.m = one(t === 'r' ? 'r' + matKey(z, ri(0, 3)) : matKey(z, t), n); }
   if (D.st.up && !g.u) g.u = chance(.5) ? one(matKey(z, 3), DS_UP[0]) : one('e' + z, DS_UP[1]);
   if (!g.s) { const k = dsNextSt(); if (k) { g.s = k; D.li = k; } }
   const L = [{ k:g.m[0], n0:g.m[1], one:'m', p:g.m[2], d:'打造、加工用' }]; if (g.u) L.push({ k:g.u[0], n0:g.u[1], one:'u', p:g.u[2], d:'跳階升星用' });
@@ -26,7 +26,7 @@ const dsWhy = (o, rec) => shWhy({ k:o.k, rec, one:o.one, n:o.one ? o.n0 : 1, [o.
 
 // ---------- 頁面 ----------
 let DS = null;   // 開著的這一頁：{ rec, say, t0, fx, op }。開著時過了早上 6 點，貨不會突然變
-function dayView(){ if (!DS) { const rec = shRec(); dsGoods(rec); let say = ''; if (!scn().d && !noTut()) { scn().d = 1; say = '每天早上 6 點，我會換一樣新的。'; } else { const D = dsh(), k = GEM.on() && DS_ST.filter(x => D.st[x]).length > 1 && dsNextSt(); say = k ? `明天有${matName(k)}。` : '今天有這些貨。'; } DS = { rec, say, t0:performance.now(), op:!rec.sn }; rec.sn = 1; if (!DS.op) DS.t0 = -1e6; requestAnimationFrame(dsLoop); }
+function dayView(){ if (!DS) { const rec = shRec(); dsGoods(rec); let say = ''; if (!scn().d && !noTut()) { scn().d = 1; say = '每天早上 6 點，我會換一樣新的。'; } else { const D = dsh(), k = GEM.on() && DS_ST.filter(x => D.st[x]).length > 1 && dsNextSt(); say = k ? `明天有${matName(k)}。` : '今天有這些貨。'; } DS = { rec, say, t0:performance.now(), op:!rec.sn }; rec.sn = 1; if (!DS.op) DS.t0 = -1e6; dsLoop(DS); }
   const rec = DS.rec, L = dsGoods(rec), gem = L.some(o => o.g != null);
   return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${shFace()}</span><b class="f14">${esc(shName())}：「${esc(DS.say)}」</b>${gem ? `<small class="s5h">${gemIC(GEM.have())}<br>測試用</small>` : ''}</div>
     <canvas id="dsCv" class="dsc" width="${DSW}" height="${DSH}" aria-label="商店的攤位"></canvas>
@@ -38,7 +38,9 @@ function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(re
 
 // ---------- 攤位的畫面：瑪莎站在櫃台後面，貨擺在墊子上。那天第一次打開，布一塊一塊掀開 ----------
 const DSW = 172, DSH = 74, DSI = {}, dsImg = k => { const u = matSrcURL(k); if (DSI[k] && DSI[k].u === u) return DSI[k]; const i = new Image(); i.u = u; i.src = u; return DSI[k] = i; };
-function dsLoop(){ const c = $('dsCv'); if (!c || !DS || !S) { DS = null; return; } requestAnimationFrame(dsLoop); const now = performance.now(); if (now - (DS.lt || 0) < 40) return; DS.lt = now; try { dsDraw(c.getContext('2d'), now); } catch (e) { DS.lt = now + 5000; console.error(e); } }
+// 第一次畫要等這一頁放上去，所以都排到下一格；離開這一頁、關掉選單就停（ui.js closeSheet 也會清掉）
+function dsLoop(d){ requestAnimationFrame(() => { if (DS !== d) return; if (!S || !$('dsCv')) { DS = null; return; } dsLoop(d); dsStep($('dsCv')); }); }
+function dsStep(c){ const now = performance.now(); if (now - (DS.lt || 0) < 40) return; DS.lt = now; try { dsDraw(c.getContext('2d'), now); } catch (e) { DS.lt = now + 5000; console.error(e); } }
 function dsDraw(g, t){ const OL = '#3f2631', W = DSW, R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, L = dsGoods(DS.rec), f = DS.fx && t - DS.fx.t0 < 1300 ? DS.fx : null; g.imageSmoothingEnabled = false;
   R(0, 0, W, DSH, '#c98f5f'); for (let y = 12; y < 48; y += 9) { R(0, y, W, 1, '#a8734a'); for (let x = (y * 7) % 31; x < W; x += 43) R(x, y - 8, 1, 8, '#a8734a'); }
   // 後面的架子：罐子、布捲

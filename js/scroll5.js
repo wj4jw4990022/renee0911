@@ -37,7 +37,8 @@ const gemIC = (n, z = 16) => `<span class="gem5"><img src="${MAT_IMG.gem5}" widt
 // S.gem＝{ n:有幾顆, b:用鑽石買過東西 }；單機版（Steam）把 GEM_ON 關掉，就沒有任何鑽石的東西
 const GEM_ON = 1;
 const GEM = { on:() => !!GEM_ON, open:() => GEM.on() && zoneOpen(2), have(){ if (GEM.open() && !S.gem) S.gem = { n:GEM_T0, b:0 }; return (S.gem && S.gem.n) || 0; },
-  net:() => SRV_OFF != null && navigator.onLine !== false, pay(n){ if (GEM.have() < n) return false; S.gem.n -= n; S.gem.b = 1; return true; } };
+  net:() => navigator.onLine !== false && (SRV_OFF != null || (gemSync(), false)) /* 開遊戲那次沒對到時間：看到鑽石按鈕的時候自己補對 */, pay(n){ if (GEM.have() < n) return false; S.gem.n -= n; S.gem.b = 1; return true; } };
+let GSY = 0; function gemSync(){ if (GSY > Date.now()) return; GSY = Date.now() + 8000; syncClock().then(() => { if (SRV_OFF == null) return; if (sheetT) renderAll(); const b = $('s5B'); if (S5C && b && !S5BUSY) s5Draw(); }); }
 // 要用鑽石買的那一刻，先跟網路對一次時間；連不上就不扣
 async function gemChk(){ try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000), r = await fetch(location.pathname + '?clk=' + Date.now(), { method:'HEAD', cache:'no-store', signal:ac.signal }); clearTimeout(tm);
     const t = Date.parse(r.headers.get('Date') || ''); if (t) SRV_OFF = t + 500 - Date.now(); return !!t; } catch (e) { return false; } }
@@ -54,7 +55,7 @@ const s5T = '明天早上 6 點再來';
 // 現在為什麼不能買（空字串＝可以買）。o＝{ p 或 g：總價, k, n:買幾個, rec, lim1:一天只有一份 }
 function shWhy(o){ const { k, rec } = o, gem = o.g != null;
   if (gem && !GEM.on()) return '打魔王拿'; if (gem && !GEM.open() && !(GEM.have() > 0)) return '走到荒地以後才買得到鑽石';
-  if (o.one ? rec.b[o.one] : shLeft(k, rec) < o.n) return o.one ? '賣完了' : s5T; if (!matRoom(k)) return '倉庫滿了，先清一格或擴充倉庫';
+  if (o.one ? rec.b[o.one] : shLeft(k, rec) < o.n) return o.one ? '賣完了' : s5T; if (!o.now /* 換裝備時買了馬上用掉，不佔格子 */ && !matRoom(k)) return '倉庫滿了，先清一格或擴充倉庫';
   if (gem && !GEM.net()) return '連上網路才能買'; if (gem && GEM.have() < o.g) return `還差 ${o.g - GEM.have()} 顆鑽石`; if (!gem && S.gold < o.p) return `還差 ${fmt(o.p - S.gold)} 金`; return ''; }
 // 真的買：回傳空字串＝買到了。用金幣買的照小卡那一天算；用鑽石買的過了早上 6 點 10 分就不賣舊的那一批
 let S5BUSY = 0;
@@ -114,7 +115,7 @@ const scrTabOn = () => scn().b > 0 || S.day >= 2 && [0, 1, 2, 3, 4].some(i => (S
 // ================= 貼上去的規則 =================
 // 詞條 it.x＝[[能力, 數值, [卷軸每次成功加的點數]]]；數值已經含卷軸加的，第三格只記「哪些是卷軸加的」（洗鍊、轉移要分得出來）
 // it.su＝成功貼了幾次、it.sx＝用了幾顆加格石、it.sn＝提醒過「換掉不會跟過去」
-const scrMul = k => k === 'hpp' || k === 'mp' ? 2 : 1, scrPt = t => Math.round(SCR_V[t] * 100), scrRec = e => e[2] || [], scrN = it => it ? (it.x || []).reduce((a, e) => a + scrRec(e).length, 0) + (it.sx || 0) : 0;
+const scrMul = k => k === 'hpp' || k === 'mp' ? 2 : 1, scrPt = t => Math.round(SCR_V[t] * 100), scrRec = e => e[2] || [], scrGot = it => (it.x || []).reduce((a, e) => a + scrRec(e).length, 0), scrN = it => it ? Math.max(scrGot(it), it.su || 0) /* 舊存檔分不出加在哪的，也算貼過 */ + (it.sx || 0) : 0;
 let HSRAW = null;   // 算上限用：hStats 夾住上限之前的數字（combat.js）
 function capRaw(h, sl, it){ const g = gearOf(h), o = g[sl]; g[sl] = it; HSRAW = {}; try { hStats(h); return HSRAW; } finally { HSRAW = null; g[sl] = o; } }
 const capHit = (raw, k) => { if (k === 'spd') k = 'aspd'; return CAP2[k] != null && raw[k] >= CAP2[k]; };   // 那項能力全身加起來已經到上限，再加沒有用（防禦 60%、爆擊 50%……）
@@ -139,7 +140,9 @@ function scrOld(o){ if (!o || o.scr5) return; o.scr5 = 1; const h = o.hero || {}
   const sc = o.scn = o.scn || {}, seen = new Set(), walk = (v, d) => { if (!v || typeof v !== 'object' || seen.has(v) || d > 12) return; seen.add(v); if (!Array.isArray(v) && v.slot && Array.isArray(v.x) && typeof v.c === 'number') { itOld(v); if (v.su > 0) { sc.u = 1; if (v.su >= SCR_SLOTS[v.c]) sc.f = 1; } return; } Object.values(v).forEach(x => walk(x, d + 1)); };
   try { walk(o, 0); } catch (e) { console.error(e); }
   try { if (o.msgs) o.msgs = JSON.parse(JSON.stringify(o.msgs).replace(/隨機一行詞條 \+12%/g, '隨機一行詞條變強').replace(/卷軸 \+(12|2|6)%/g, (_, n) => '卷軸（' + { 2:'初階', 6:'中階', 12:'高階' }[n] + '）')); } catch (e) {} }
-function itOld(it){ const R = COL_RANGE[it.c]; if (!(it.su > 0) || !R) return; let left = it.su; it.x.forEach(e => { if (e[2]) return; const m = scrMul(e[0]); let v = Math.floor((e[1] - R[1] * m) / m); const L = []; while (v > 0 && left > 0) { const p = Math.min(12, v); L.push(p); v -= p; left--; } if (L.length) e[2] = L; }); }
+function itOld(it){ const R = COL_RANGE[it.c]; if (!(it.su > 0) || !R) return; let left = it.su; it.x.forEach(e => { if (e[2]) return; const m = scrMul(e[0]); let v = Math.floor((e[1] - R[1] * m) / m); const L = []; while (v > 0 && left > 0) { const p = Math.min(12, v); L.push(p); v -= p; left--; } if (L.length) e[2] = L; });
+  // 次數比超過的部分多：剩下的每次當成初階的 2 點，從離最小值最遠的那行扣；連 2 點都放不下的就分不出來了
+  while (left > 0) { const b = e => (e[1] / scrMul(e[0])) - scrRec(e).reduce((a, p) => a + p, 0) - R[0], e = it.x.filter(x => b(x) >= 2).sort((p, q) => b(q) - b(p))[0]; if (!e) break; (e[2] = e[2] || []).push(2); left--; } }
 // 已經擺出來的舊貨（商隊、旅店客人、拍賣和預告的高階卷軸、方塊）換成別的（要等存檔放好才知道開到哪一區）
 const s5Lot = () => { const z = Math.min(6, Math.max(0, topZ())), k = 'e' + z; return { k:'em', v:k, n:`${matName(k)} 3 個`, d:'裝備跳階加星、打造時的好料', base:Math.round(matPrice(k) * 3 * 1.25 / 10) * 10 }; };   // 暫定：精英素材 3 個，起標＝賣價的 1.25 倍
 const cvP3 = z => Math.round(matPrice(matKey(z, 3)) * 2 * 2.5);   // 暫定：遠方強敵素材 2 個，賣價的 2.5 倍（跟商隊原本的材料一樣）
