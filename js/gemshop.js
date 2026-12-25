@@ -91,7 +91,7 @@ function gsBtn(a){ const G = gsG(); if (!G) return; if (a === '' || a === 'p' ||
 function gsAdd(n){ gsG().n += n; renderTop(); gemFly(n); }
 // 假購買的小卡：按了直接給
 function gsBuy(ic, nm, p, L, ok){ const net = GEM.net();
-  openPop(`<div class="smh"><span>${gsIc(ic, 40)}</span><div><b>${nm}</b><small>${ntd(p)}</small></div></div><div class="s5l">${L.map(x => `<div>${x}</div>`).join('')}</div><button class="smb" id="gsB" ${net ? '' : 'disabled'}>${net ? `買 ${ntd(p)}` : '連上網路才能買'}</button><div class="smno">測試用，按了直接給，不會真的付錢</div>`, `鑽石・${nm}`, IC('金幣', 2), true, 1);
+  openPop(`<div class="smh"><span>${gsIc(ic, 40)}</span><div><b>${nm}</b><small>${ntd(p)}</small></div></div><div class="s5l">${L.map(x => `<div>${x}</div>`).join('')}</div><button class="smb" id="gsB" data-t="買 ${ntd(p)}" ${net ? '' : 'data-net="1" disabled'}>${net ? `買 ${ntd(p)}` : '連上網路才能買'}</button><div class="smno">測試用，按了直接給，不會真的付錢</div>`, `鑽石・${nm}`, IC('金幣', 2), true, 1);
   const b = $('gsB'); b.onclick = () => { b.disabled = true; closeMission(); ok(); save(); toast(`拿到了：${nm}`); renderAll(); }; }
 
 // ================= 經驗券、掉寶券 =================
@@ -112,10 +112,15 @@ const matNs = k => Math.min((S.mns && S.mns[k]) || 0, (S.mat || {})[k] || 0), ma
 
 // ---------- 每秒：券的時間、帶著券出門的、每天的鑽石 ----------
 let GS_T = 0;
+// 券的時間什麼時候停：暫停、切走、離線，還有看小卡、問話、整頁演出、他過世或在選人的時候
+const bstStop = () => S.paused || document.hidden || !!S.q || !!document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea') || $('app').classList.contains('drama') || ['dead', 'dying', 'retired', 'left'].includes(H().act);
 function gsTick(){ const now = performance.now(), dt = Math.min(2000, now - GS_T); GS_T = now; if (!S || offline || OFFP || S.needPick || !H()) { bstChip(); return; }
   if (GEM.on() && typeof AST_BUY !== 'undefined' && !AST_BUY.gs) { AST_BUY.gs = 1; AST_BUY.ready = () => GEM.open(); AST_BUY.pay = n => GEM.net() && GEM.pay(n); }   // 體力補滿（agsta.js）
   if (typeof DUN_AD !== 'undefined' && !DUN_AD.gs) { DUN_AD.gs = 1; DUN_AD.free = () => !!(GEM.on() && S.gem && S.gem.na); }   // 去廣告（duntix.js）
-  if (S.bst && !S.paused && !document.hidden && !['dead', 'dying', 'retired', 'left'].includes(H().act)) Object.keys(S.bst).forEach(k => { if (!GS_NUM.bst[k]) { delete S.bst[k]; return; } S.bst[k] -= dt; if (S.bst[k] <= 0) { delete S.bst[k]; toast(`${GS_NUM.bst[k].n}用完了`); if (sheetT === 'gear' && SS('tkt')) renderSheet(); save(); } });
+  if (S.bst && !bstStop()) Object.keys(S.bst).forEach(k => { if (!GS_NUM.bst[k]) { delete S.bst[k]; return; } S.bst[k] -= dt; if (S.bst[k] <= 0) { delete S.bst[k]; toast(`${GS_NUM.bst[k].n}用完了`); if (sheetT === 'gear' && SS('tkt')) renderSheet(); save(); } });
+  [S.offers, S.agTasks].forEach(L => (L || []).forEach(x => { if (x.bst) delete x.bst; }));   // 退回板子上的：帶券的勾也收掉，不然他自己接了會用掉
+  { const G = S.gem, st = typeof dsh === 'function' ? dsh().st : {}; if (G && !G.i && (st.tk || st.cube || st.xadd || st.xmove || st.xlock)) G.i = 1; }   // 舊的測試存檔：已經開過要用鑽石買的東西，當作介紹過
+  { const b = $('gsB'); if (b && b.dataset.net && GEM.net()) { delete b.dataset.net; b.disabled = false; b.textContent = b.dataset.t; } }   // 小卡開著的時候才連上網路
   const h = H(), o = h.act === 'mission' && h.mission; if (o && o.bst && ['work', 'nwork', 'slot'].includes(mPhase(h))) { const L = o.bst; delete o.bst; L.forEach(k => { if (GS_NUM.bst[k]) bstUse(k); }); }   // 真的開始做了才用掉
   bstChip(); if (performance.now() > 5000) { gsDaily(); gsIntro(); } }
 setInterval(() => { try { gsTick(); } catch (e) { console.error(e); } }, 500);
@@ -142,7 +147,7 @@ function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="p
 
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------
 let GS_TK = { id:null, L:[] };   // 正在看的那件勾了哪幾種
-const bstPick = o => { if (GS_TK.id !== o.id) GS_TK = { id:o.id, L:[] }; const q = k => (S.queue || []).filter(x => x !== o && (x.bst || []).includes(k)).length; return ['bx', 'bd'].filter(k => gtN(k) > q(k)); };
+const bstPick = o => { if (GS_TK.id !== o.id) GS_TK = { id:o.id, L:[] }; const q = k => (S.queue || []).filter(x => x !== o && (x.bst || []).includes(k)).length; return ['bx', 'bd'].filter(k => gtN(k) > q(k) + (((H().mission || {}).bst || []).includes(k) ? 1 : 0)); };
 const bstRow = o => bstPick(o).map(k => { const on = GS_TK.L.includes(k); return `<button class="dpc dpw gstk${on ? ' on' : ''}" data-gtk="${k}">${matImgTag(k, 28)}<span><b>帶 1 張${GS_NUM.bst[k].n}</b><small>${bstUsed(k) >= GS_NUM.bst[k].use ? '今天用過了，明天以後出門才會用' : '他開始做才算時間'}</small></span><u>${on ? '✓' : ''}</u></button>`; }).join('');
 function bstRowBind(M, o){ M.querySelectorAll('[data-gtk]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.gtk, i = GS_TK.L.indexOf(k); if (i < 0) GS_TK.L.push(k); else GS_TK.L.splice(i, 1); const on = i < 0; b.classList.toggle('on', on); b.querySelector('u').textContent = on ? '✓' : ''; }); }
 const bstTake = o => { const L = GS_TK.id === o.id ? GS_TK.L.filter(k => bstPick(o).includes(k)) : []; if (L.length) o.bst = L; else delete o.bst; GS_TK = { id:null, L:[] }; };
