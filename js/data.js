@@ -172,7 +172,7 @@ const qWk = (z, d) => z > 0 ? 1 + (d - 1) * .9 : d;   // 幾週算幾份
 const qRk = z => z > 0 ? (1 + rkx() * .2) / (1 + rkx() * .25) : 1;   // 外面算好的事務所加成，森林以後換成比較小的
 const qUp = (z, m) => z > 0 && m > 1 ? Math.pow(m, .7) : m;
 const FAC_P = 1.3;   // §G7-1 H3-4：事務所設施、診所、鐵匠鋪捐款都變 1.3 倍
-const BOSS2 = { n:'深淵魔王', D:Math.round(974 * BAL_ZM[6]), reward:Math.round(20000 * QPAY) };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
+const BOSS2 = { n:'深淵魔王', D:7000, xD:Math.round(974 * BAL_ZM[6]) /* 打倒給的經驗照舊的建議戰力算 */, reward:Math.round(20000 * QPAY) };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
 const BOSS = { n:'骸骨魔王', D:Math.round(143 * BAL_ZM[2]), reward:Math.round(5000 * QPAY) };   // v21.22（節-2 甲，開發者 12/10）：照牠住的荒地調，500 → 300（荒地守門 235）   // v20.39：跟著荒地變強   // v18：D 換成新戰力尺度（舊 300）
 const bossOpen = h => zoneOpen(2) && (h.lv >= 18 || bestSafeZone() >= 2);   // v21.04：荒地要先開   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
 const CLS = {

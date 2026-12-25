@@ -669,7 +669,7 @@ function defenseRun(h){
   const away = defAway(h), why = defWhy(h), str = defD(typeof caseTop === 'function' ? clamp(caseTop(), 0, 6) : topZ()) /* §D6-1：跟當場打（events10.js defStart）同一區，剛接班的新人離線也退到他應付得來的區 */ * rand(.8, 1.2) * (1 + curY() * .02) * (away && typeof elderHelp === 'function' ? elderHelp() : 1);
   let def = str * .55   /* 他不在＝村民自己擋 */ + (P.merc || 0) * str * .12;
   if (P.fence) def *= 1.2;
-  const p = away ? 0 : defWin(P) * (.5 + .5 * clamp(h.hp || 1, 0, 1)), r = away ? def / Math.max(1, str) : chance(p) ? (chance(.5) ? 1.3 : .85) : 0;   // §D6-2：他在村裡（例如你不在的時候補算）照同一組目標勝率，有傷就低一點；贏的一半是大勝、一半是勉強守住
+  const p = away ? 0 : defWin(P, h, typeof caseTop === 'function' ? clamp(caseTop(), 0, 6) : topZ()) * (.5 + .5 * clamp(h.hp || 1, 0, 1)), r = away ? def / Math.max(1, str) : chance(p) ? (chance(.5) ? 1.3 : .85) : 0;   // §D6-2：他在村裡（例如你不在的時候補算）照同一組目標勝率，有傷就低一點；贏的一半是大勝、一半是勉強守住
   dfEnd({ prep:P }, r >= .85);   // §D6-4：柵欄留到這週結束，沒守住就是破的
   if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (away) ev('good', '防衛戰', `怪物潮來了！${h.name}${why}，沒辦法出戰——${P.merc ? '傭兵和村民' : '村民'}守住了村子`); else { pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); } }
   else if (r >= .85) { addFame(15); if (!away) pfAdd(h, 5); ev('good', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
