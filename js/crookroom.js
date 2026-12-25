@@ -190,7 +190,7 @@ const SC = {
 const UPM = 52;
 window.CKROOM = (c, id, o = {}) => { if (!SC[id] || !c || !c.clientWidth) return; const w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = 74; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'), q = Q(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.translate(0, D - Math.round(o.up || 0)); SC[id](g, q, BX(q), w, h + UPM, F, o.t || 0, Object.assign({ rt:0 }, o)); g.setTransform(1, 0, 0, 1, 0, 0); };
 // 字框的上緣在第幾格（line）：畫面最下面的人要整個露出來，往上移幾格。特寫的東西比較高，少移一點；最多移 UPM 格，頭不會碰到上面的標題；地面、變暗、下雨那幾層都多畫 UPM 格，移上去下面才不會空一條
-const LOW = { b1k:98, b10p:104, b3k:114, b6:112, b5:112, b5w:110 };
+const LOW = { b1k:98, b10p:104, b3k:114, b6:112, b5:112, b5w:110, d3a:108, o3:98, sd:110, sj:104, gj:104, fj:108 };
 window.CKUP = (id, line) => Math.max(0, Math.min(UPM, D + (LOW[id] || 125) - line));
 window.CKSC = SC; window.CKART = { art, put, block, cone, pin, pinS, badge, face, hs, OL, lug, pillow, sofa, quilt, roll, dummy, stream };
 window.CKKIT = { D, W, RM, BF, mix, warm, man, emo, bowl, chair, tableL, barrel, steam, back, stoneRoad, duskTint, night, floor, office, news, bagC, lunch, mult, shine, hall, board, counter, front, road, crowd, K1, E1, go, OMA, GD, V1, V2, NB, hero, you };   // §惡-8 darkroom.js 用同一套畫法

@@ -32,8 +32,8 @@ function next(){ if (!P) return; P.i++; if (P.i < P.L.length) { beat(P.L[P.i]); 
 const NM = t => typeof byeNm === 'function' ? byeNm(String(t)) : t;   // 記者、櫃台換人了：寫現在那位的名字
 const nameOf = b => b.who ? `<div class="thN"><b>${esc(NM(b.who))}</b></div>` : '';
 // 同一個場景、同一種走位，換下一句時接著演，不從頭再來（表情、有沒有說完不算換走位）。中間插了別的畫面再回來，也停在剛剛那裡
-const rtKey = b => { const c = Object.assign({}, b.c || {}); ['e', 'on', 'stay', 'rt0'].forEach(k => delete c[k]); if (c.ch != null) delete c.st; return b.s + JSON.stringify(c, Object.keys(c).sort()); };
-function rtOn(b){ if (P.rk != null) P.rs[P.rk] = P.rc + P.bt; P.rk = rtKey(b); P.rc = P.rs[P.rk] || 0; }
+const rtKey = b => { const c = Object.assign({}, b.c || {}); ['e', 'on', 'stay', 'rt0'].forEach(k => delete c[k]); if (c.ch != null && b.s !== 'd3b' /* 這一幕的 st＝站著說完才走，要分開算 */) delete c.st; return b.s + JSON.stringify(c, Object.keys(c).sort()); };
+function rtOn(b){ if (P.rk != null) P.rs[P.rk] = P.rc + P.bt; P.rk = rtKey(b); P.rc = Math.max(P.rs[P.rk] || 0, b.r0 || 0); }
 const hushGo = () => P.i + 1 < P.L.length || P.ch == null && !!P.D.ask;   // 後面還有：沉默完自己接下去
 function beat(b){ const o = P.b, hs = b.hush && !b.more, was = hs && o ? P.rc + P.bt : null; if (hs) b = Object.assign({}, b, { s:b.s || (o || {}).s, c:Object.assign({}, (o || {}).c, b.c) }); if (!b.more) rtOn(b); if (was != null) P.rc = was;   /* 沉默：畫面接著剛剛那一句 */ P.b = b; P.st = 'beat'; if (!b.more) P.bt = 0; if (b.sfx) SFX(b.sfx, { v:.7 }); el('thOpts').innerHTML = ''; write(b); }
 function ask(){ const A = P.D.ask; if (P.rk != null) P.rs[P.rk] = P.rc + P.bt; P.rk = null; P.rc = 0; P.b = { s:A.sc || (P.b || {}).s, c:A.c || {}, who:A.who, t:A.t }; P.sure = 0; P.st = 'ask'; P.bt = A.c && A.c.m === 'in' ? 0 : 9000;   /* 跳過時直接擺好位置 */

@@ -80,7 +80,7 @@ function late(h){ const k = due(h), O = k && CKB.OPN[k], hr = hourOf(); if (O &&
 { const o0 = CKB.other; CKB.other = h => FGB.wait(h) || o0(h); }   // 等結尾的那段時間，徽章故事先不開始
 { const m0 = CKB.more; CKB.more = h => { const k = m0(h); if (k === 'dkp' || k === 'dkj' || k === 'dko') return k; return due(h) || (FGB.wait(h) ? null : k); }; }   // 等結尾的那段時間，先不去幫忙搬東西
 // ================= 村子裡：她家、村口的椅子 =================
-const HX = 108, dark = () => { const h = H(); return !!S.fgHouse && (used() || dk() >= S.fgHouse) && !(h && h.fg && h.fg.ch === 2 && !h.fg.end); }; FGB.dark = dark;
+const HX = 24 /* 學堂在 68～144（vbuild.js VBG），小屋放它左邊、階梯上來的地方 */, dark = () => { const h = H(); return !!S.fgHouse && (used() || dk() >= S.fgHouse) && !(h && h.fg && h.fg.ch === 2 && !h.fg.end); }; FGB.dark = dark;
 const A = window.FGART, blit = (c, x, y) => ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height));
 { const e0 = vilExtras; vilExtras = function(now){ e0(now); try { if (S && Math.abs(HX - cam.x) < 180 / cam.z + 60) blit(A.hut(dark() ? -1 : 0), HX, V_BASE + VOFF[1] + 4); } catch (e) { err(e); } }; }
 const err = e => { if (!FGB.err) { FGB.err = 1; console.error(e); } };

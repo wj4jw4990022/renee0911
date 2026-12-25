@@ -81,7 +81,7 @@ DKR.payPop = () => { const h = H(), n = payNeed() || roundN(P0() && P0().owe), k
 function mig(){ if (!S.dkMig || !crisFree()) return; delete S.dkMig; ev('good', '結清', '以前借的高利貸都結清了，不用再還'); openPop('<div class="f16">以前借的高利貸都結清了，不用再還。</div>', '結清了', '金幣'); save(); }
 
 // ----- 做工那一週 -----
-const okWk = h => CKB.okH(h) && !(typeof defWeek === 'function' && defWeek()) && !h.jl;
+const okWk = h => CKB.okH(h) && !(typeof stkOn === 'function' && stkOn(h)) /* 罷工那幾週只演罷工 */ && !(typeof cbFight === 'function' && cbFight(h)) /* 打守門、打魔王 */ && !(typeof defWeek === 'function' && defWeek()) && !h.jl;
 DKR.work = h => !!h && !offline && h.dkWork === dk() && okWk(h);
 // 每週開始（sim.js dayStart）：回 true＝這週去做工，別的不排
 DKR.week = h => { if (!h || h.dkWork == null || h.dkWork > dk()) return false; if (offline) { workDone(h); return false; }
