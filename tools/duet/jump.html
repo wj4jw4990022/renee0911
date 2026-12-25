@@ -40,8 +40,9 @@ dialog { width:min(92vw, 420px); border:4px solid #3f2631; border-radius:10px; b
 </main>
 <div class="card" id="card"></div>
 <dialog id="dlg"></dialog>
+<script src="js/duet0.js"></script>
 <script>
-const $ = i => document.getElementById(i), P = 'duet_', KEEP = 'duetkeep', MARK = 'duetjumped', L = localStorage;
+const $ = i => document.getElementById(i), P = 'duet_', KEEP = 'duetkeep', RUN = 'duetrun', L = localStorage;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const Z = [['new', '新手期'], ['z0', '草原'], ['z1', '森林'], ['z2', '荒地'], ['z3', '礦坑'], ['z4', '海岸'], ['z5', '雪山'], ['z6', '魔王城']];
 const T = k => k === 'new' ? [['m1', '第 1 個月'], ['m2', '第 2 個月'], ['m3', '第 3 個月'], ['m4', '第 4 個月']] : [['open', '剛開'], ['mid', '中間'], ['gate', k === 'z6' ? '魔王前' : '守門前']];
@@ -58,29 +59,29 @@ function draw(){ fix(); const nb = sel.z === 'new';
   $('v0').innerHTML = `<h2>走到哪裡</h2>${grid('z', Z, {})}<h2>什麼時候</h2>${grid('t', T(sel.z), { z:sel.z }, nb ? null : months, nb ? 4 : 3)}`
     + (sel.t === 'm1' ? '' : `<h2>職業</h2>${grid('c', C, { z:sel.z, t:sel.t })}<h2>花錢</h2>${grid('pay', PAY, { z:sel.z, t:sel.t, c:sel.c }, null, 3)}`);
   const x = cur(), n = x.src === 'new';
-  $('card').innerHTML = `<p class="who">${n ? '全新開始，從選勇者玩起' : `${esc(x.name)}・${name(C, x.c)} Lv${x.lv}${x.gen > 1 ? `（第 ${x.gen} 位）` : ''}`}</p>`
+  $('card').innerHTML = `<p class="who">${n ? '全新開始，從選勇者玩起' : `${esc(x.name)}・${name(C, x.c)} Lv${x.lv}${x.gen > 1 ? `・第 ${x.gen} 位` : ''}`}</p>`
     + (n ? '<p>職業在遊戲裡選，開放順序是最新的。</p>' : `<p>${when(x.day, x.wk)}・${x.gold.toLocaleString()} 金${x.pw ? `・戰力 ${esc(x.pw)}` : ''}</p><p>${x.src === 'real' ? '真的玩過的存檔，只拿掉舊卷軸。不要拿來量輸贏。' : `${x.t === 'gate' ? '可以量輸贏。' : ''}從真的存檔調過等級和裝備。`}</p>`)
     + (x.note ? `<p class="warn">${esc(x.note)}。</p>` : '') + `<div class="row"><button class="sub" id="cp">複製網址</button><button class="go" id="go">跳過去</button></div>`;
-  $('go').onclick = () => ask(x.s, n ? '全新開始' : `${name(Z, x.z)}・${name(T(x.z), x.t)}・${name(C, x.c)}`); $('cp').onclick = () => copy(x.s); }
-function drawStory(){ $('v1').innerHTML = J.story.map(g => `<details><summary>${esc(g.n)}<span>${g.list.length} 段</span></summary>${g.note ? `<p class="use warn">${esc(g.note)}。</p>` : ''}<ul class="list">${g.list.map(s => `<li><button data-s="${s[0]}">${esc(s[1])}</button></li>`).join('')}</ul></details>`).join(''); }
+  $('go').onclick = () => ask(x.s, n ? '全新開始' : `${name(Z, x.z)}・${name(T(x.z), x.t)}・${name(C, x.c)}`); $('cp').onclick = () => copy(x.s); pad(); }
+const pad = () => { document.body.style.paddingBottom = $('v0').hidden ? '' : $('card').offsetHeight + 16 + 'px'; };   // 下面那張卡多高，頁底就留多高
+function drawStory(){ $('v1').innerHTML = '<p class="use" style="margin-top:10px">擺好的進度，等級和錢調過，只看劇情和畫面。</p>' + J.story.map(g => `<details><summary>${esc(g.n)}<span>${g.list.length} 段</span></summary>${g.note ? `<p class="use warn">${esc(g.note)}。</p>` : ''}<ul class="list">${g.list.map(s => `<li><button data-s="${s[0]}">${esc(s[1])}</button></li>`).join('')}</ul></details>`).join(''); }
 const url = s => new URL('./?start=' + s, location.href).href;
 async function copy(s){ let ok = 0; try { await navigator.clipboard.writeText(url(s)); ok = 1; } catch (e) {} if (ok) { $('cp').textContent = '複製好了'; setTimeout(() => { if ($('cp')) $('cp').textContent = '複製網址'; }, 1500); } else show(`<p class="t">網址</p><p style="word-break:break-all;user-select:all">${esc(url(s))}</p><div class="row"><button class="go" data-x>關掉</button></div>`); }
 function show(h){ const d = $('dlg'); d.innerHTML = h; d.querySelectorAll('[data-x]').forEach(b => b.onclick = () => d.close()); if (!d.open) d.showModal(); }
-// 目前的進度（只看試玩版自己的）；跳過去之前先留一份。上次跳過去的那份不留，才不會把真的在玩的蓋掉
-const keys = () => { const r = []; for (let i = 0; i < L.length; i++) if (L.key(i).startsWith(P)) r.push(L.key(i)); return r; };
-const who = js => { try { const o = JSON.parse(js); return `${o.hero.name}，${when(o.day, o.wk || 0)}`; } catch (e) { return ''; } };
-function ask(s, t){ const now = who(L.getItem(P + 'guyongzhe_v1')), test = L.getItem(MARK), old = L.getItem(KEEP), keep = now && !test;
-  show(`<p class="t">跳到「${esc(t)}」？</p>` + (now ? `<p>試玩版現在的進度會被蓋掉：<b>${esc(now)}</b>。</p><p>${keep ? `會先留一份，之後可以在這一頁換回來。${old ? '以前留的那份會被換掉。' : ''}` : '這份是上次跳過去的，不會留。'}</p>` : '') + `<p>正式版的進度不會動。</p><p class="warn" id="er" role="alert"></p><div class="row"><button class="sub" data-x>先不要</button><button class="go" id="ok">跳過去</button></div>`);
-  let force = 0;
-  $('ok').onclick = () => { if (keep && !force) try { L.setItem(KEEP, JSON.stringify(Object.fromEntries(keys().map(k => [k, L.getItem(k)])))); } catch (e) { force = 1; $('er').textContent = '瀏覽器放不下，現在的進度留不住。再按一次就直接跳過去。'; return; }
-    try { L.setItem(MARK, '1'); } catch (e) {} location.href = './?start=' + s + '&j=1'; }; }
-function drawBack(){ let o = null; try { o = JSON.parse(L.getItem(KEEP)); } catch (e) {} const w = o && who(o[P + 'guyongzhe_v1']);
-  $('back').innerHTML = w ? `<div class="back">跳之前的進度有留著：<b>${esc(w)}</b><button class="sub" id="bk">換回這份進度</button></div>` : '';
-  if (w) $('bk').onclick = () => { const n = who(L.getItem(P + 'guyongzhe_v1')); show(`<p class="t">換回「${esc(w)}」？</p>${n ? `<p>試玩版現在的「${esc(n)}」會被蓋掉。</p>` : ''}<p class="warn" id="er" role="alert"></p><div class="row"><button class="sub" data-x>先不要</button><button class="go" id="ok">換回來</button></div>`);
-    $('ok').onclick = () => { const bk = Object.fromEntries(keys().map(k => [k, L.getItem(k)])), kp = L.getItem(KEEP); try { const s = JSON.parse(o[P + 'guyongzhe_v1']); s.lastSave = s.maxSeen = Date.now(); o[P + 'guyongzhe_v1'] = JSON.stringify(s);   // 時間對到現在，不補算離開的這段
-        keys().forEach(k => L.removeItem(k)); L.removeItem(KEEP); Object.keys(o).forEach(k => L.setItem(k, o[k])); L.removeItem(MARK); location.href = './'; }
-      catch (e) { keys().forEach(k => L.removeItem(k)); try { Object.keys(bk).forEach(k => L.setItem(k, bk[k])); L.setItem(KEEP, kp); } catch (e2) {} $('er').textContent = '換不回來，兩份都沒有動。'; } }; }; }
-const tab = i => { $('t0').setAttribute('aria-selected', !i); $('t1').setAttribute('aria-selected', !!i); $('v0').hidden = $('card').hidden = !!i; $('v1').hidden = !i; document.body.classList.toggle('st', !!i); };
+// 現在的進度（只看試玩版自己的）；真的留一份、換進度都在 duet0.js 做，這裡只先說清楚
+const parse = t => { try { return JSON.parse(t); } catch (e) { return null; } }, who = o => o && o.hero ? `${o.hero.name}，${when(o.day, o.wk || 0)}` : '';
+const now = () => parse(L.getItem(P + 'guyongzhe_v1')), kept = () => (parse(L.getItem(KEEP)) || []).map(x => ({ ...x, w:who(parse(x.d[P + 'guyongzhe_v1'])) })).filter(x => x.w);
+const lost = () => { const o = now(), w = who(o); if (!w) return ''; return `<p>試玩版現在的進度會換掉：<b>${esc(w)}</b>。${L.getItem(RUN) === 'test' ? '這份是跳過去的測試進度，不會留。' : o.day || o.wk ? '會先留一份，之後可以在這一頁換回來。' : '才剛開始，不會留。'}</p>`; };
+function ask(s, t){ show(`<p class="t">跳到「${esc(t)}」？</p>${lost()}<p>正式版的進度不會動。</p><div class="row"><button class="sub" data-x>先不要</button><button class="go" id="ok">跳過去</button></div>`); $('ok').onclick = () => { location.href = './?start=' + s; }; }
+function drawBack(){ const k = kept(), run = L.getItem(RUN); $('back').innerHTML = k.filter(x => x.id !== run).map(x => `<div class="back">留著的進度：<b>${esc(x.w)}</b><button class="sub" data-id="${esc(x.id)}">換回這份進度</button></div>`).join(''); }
+$('back').onclick = e => { const b = e.target.closest('[data-id]'), x = b && kept().find(x => x.id === b.dataset.id); if (!x) return;
+  show(`<p class="t">換回「${esc(x.w)}」？</p>${lost()}<p class="warn" id="er" role="alert"></p><div class="row"><button class="sub" data-x>先不要</button><button class="go" id="ok">換回來</button></div>`); let force = 0;
+  $('ok').onclick = () => { if (!force && !duetKeep()) { force = 1; $('er').textContent = '瀏覽器放不下，現在的進度留不住。再按一次就直接換。'; return; }
+    const s = JSON.parse(x.d[P + 'guyongzhe_v1']); s.lastSave = s.maxSeen = Date.now(); x.d[P + 'guyongzhe_v1'] = JSON.stringify(s);   // 時間對到現在，不補算離開的這段
+    const bk = {}; for (let i = 0; i < L.length; i++) if (L.key(i).startsWith(P)) bk[L.key(i)] = L.getItem(L.key(i));
+    const put = d => { Object.keys(bk).concat(Object.keys(x.d)).forEach(k => L.removeItem(k)); Object.keys(d).forEach(k => L.setItem(k, d[k])); };
+    try { L.setItem('duetsess', String(Date.now() + Math.random())); put(x.d); L.setItem(RUN, x.id); location.href = './'; } catch (e2) { put(bk); $('er').textContent = '瀏覽器放不下，沒有換，現在的進度還在。'; } }; };   // 留的那份不刪：下次再跳關會換成最新的
+const tab = i => { $('t0').setAttribute('aria-selected', !i); $('t1').setAttribute('aria-selected', !!i); $('v0').hidden = $('card').hidden = !!i; $('v1').hidden = !i; document.body.classList.toggle('st', !!i); pad(); };
 $('t0').onclick = () => tab(0); $('t1').onclick = () => tab(1);
 $('v0').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; sel[b.dataset.k] = b.dataset.k === 'pay' ? +b.dataset.v : b.dataset.v; draw(); const f = document.querySelector(`[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`); if (f) f.focus({ preventScroll:true }); };
 $('v1').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) ask(b.dataset.s, b.textContent); };

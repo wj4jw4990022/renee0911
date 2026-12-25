@@ -7,7 +7,7 @@ here = os.path.dirname(os.path.abspath(__file__)); P = sys.argv[1]
 N = '試玩紀錄/新金錢數字試跑_1224/'; Q = '試玩紀錄/新價錢試跑_1224/'; X = '試玩紀錄/細跑_全職業/'; V = X + '從新遊戲_v23.25/'
 A, B, C, D = (N + k for k in ('A_2小時不看廣告/', 'B_2小時看滿/', 'C_30分看滿/', 'D_2小時看滿_戰士/')); ST = Q + '工具/起點存檔/'; M = Q + '法師盜賊/'
 CL = { 'war':'warrior', 'arc':'archer', 'mag':'mage', 'thi':'thief' }
-OLD = '開放順序是改之前的，不能拿來看新手期'; RICH = '錢比一般玩家多很多，不要拿來看錢'
+OLD = '開放順序是改之前的，不能拿來看新手期'; DEBT = '這局月底會缺錢，原本玩到這裡就是這樣'; RICH = '錢比一般玩家多很多，不要拿來看錢'
 # (走到哪, 時間點, 職業, 來源, 提醒)
 REAL = [
  ('new', 'm2', 'mag', V + '法師_2/存檔/月初前一週_2月.json', OLD), ('new', 'm3', 'mag', V + '法師_3/存檔/月初前一週_3月.json', OLD), ('new', 'm4', 'mag', V + '法師_3/存檔/月初前一週_4月.json', OLD),
@@ -15,11 +15,11 @@ REAL = [
  ('z1', 'open', 'war', D + '存檔/第2區剛開_7月2週.json', ''), ('z1', 'open', 'arc', A + '存檔/第2區剛開_6月3週.json', ''), ('z1', 'open', 'mag', M + '法師_1/存檔/第2區剛開_9月2週.json', ''), ('z1', 'open', 'thi', M + '盜賊_1/存檔/第2區剛開_11月3週.json', ''),
  ('z1', 'mid', 'mag', V + '法師_1/存檔/月初前一週_13月.json', ''),
  ('z2', 'open', 'war', D + '存檔/第3區剛開_32月2週.json', ''), ('z2', 'open', 'arc', B + '存檔/第3區剛開_20月3週.json', ''), ('z2', 'open', 'mag', M + '法師_1/存檔/第3區剛開_25月3週.json', ''), ('z2', 'open', 'thi', M + '盜賊_3/存檔/第3區剛開_25月1週.json', ''),
- ('z2', 'mid', 'arc', A + '歷史/37.json', ''), ('z2', 'mid', 'mag', V + '法師_1/存檔/月初前一週_32月.json', ''),
- ('z3', 'open', 'war', D + '存檔/第4區剛開_59月1週.json', ''), ('z3', 'open', 'arc', B + '存檔/第4區剛開_45月4週.json', ''), ('z3', 'open', 'mag', M + '法師_1/存檔/第4區剛開_47月2週.json', ''), ('z3', 'open', 'thi', M + '盜賊_3/存檔/第4區剛開_51月4週.json', ''),
+ ('z2', 'mid', 'arc', A + '歷史/37.json', ''), ('z2', 'mid', 'mag', V + '法師_1/存檔/月初前一週_32月.json', DEBT),
+ ('z3', 'open', 'war', D + '存檔/第4區剛開_59月1週.json', ''), ('z3', 'open', 'arc', B + '存檔/第4區剛開_45月4週.json', ''), ('z3', 'open', 'mag', M + '法師_1/存檔/第4區剛開_47月2週.json', DEBT), ('z3', 'open', 'thi', M + '盜賊_3/存檔/第4區剛開_51月4週.json', ''),
  ('z3', 'mid', 'arc', A + '歷史/67.json', ''), ('z3', 'mid', 'mag', M + '法師_1/存檔/最新一週.json', ''), ('z3', 'mid', 'thi', M + '盜賊_3/存檔/最新一週.json', ''),
  ('z4', 'open', 'war', X + '資金調緊_中_礦坑/戰士_2/存檔/第5區剛開_66月3週.json', ''), ('z4', 'open', 'arc', A + '存檔/第5區剛開_75月4週.json', ''), ('z4', 'open', 'mag', V + '法師_1/存檔/第5區剛開_62月3週.json', RICH), ('z4', 'open', 'thi', D + '存檔/第5區剛開_137月3週.json', ''),
- ('z4', 'mid', 'war', D + '歷史/223.json', ''), ('z4', 'mid', 'arc', A + '歷史/91.json', ''), ('z4', 'mid', 'mag', V + '法師_1/存檔/月初前一週_78月.json', RICH), ('z4', 'mid', 'thi', D + '歷史/157.json', ''),
+ ('z4', 'mid', 'war', D + '歷史/223.json', ''), ('z4', 'mid', 'arc', A + '歷史/91.json', DEBT), ('z4', 'mid', 'mag', V + '法師_1/存檔/月初前一週_78月.json', RICH), ('z4', 'mid', 'thi', D + '歷史/157.json', ''),
  ('z5', 'open', 'war', D + '存檔/第6區剛開_245月1週.json', ''), ('z5', 'open', 'arc', C + '存檔/第6區剛開_174月2週.json', RICH), ('z5', 'open', 'mag', X + '海岸細跑_v23.20/法師_2/存檔/第6區剛開_83月3週.json', RICH), ('z5', 'open', 'thi', B + '存檔/第6區剛開_186月2週.json', ''),
  ('z5', 'mid', 'war', D + '歷史/259.json', ''), ('z5', 'mid', 'arc', C + '歷史/199.json', RICH), ('z5', 'mid', 'thi', B + '歷史/199.json', ''),
 ]
@@ -46,7 +46,7 @@ for z, t, c, p, note in REAL:
 for z, t, c, k, pay in HARD:
     o = load(os.path.join(here, 'start', k + '.json'))
     if o['hero']['cls'] != CL[c] or str(zone(o)) != z[1]: sys.exit(f'{k}：職業或地區對不上 {o["hero"]["cls"]} {zone(o)}')
-    cells.append({ 'z':z, 't':t, 'c':c, 'pay':pay, 's':k, 'src':'tuned', **info(o) })
+    cells.append({ 'z':z, 't':t, 'c':c, 'pay':pay, 's':k, 'src':'tuned', **({ 'note':DEBT } if k == 'hard-14' else {}), **info(o) })
 pw = json.load(open(os.path.join(here, 'jump_pw.json'), encoding='utf-8'))   # 戰力：打開遊戲看到的（平常的戰力），換過規則要重抄；沒有的那格就不寫
 for x in cells:
     if x['s'] in pw: x['pw'] = pw[x['s']]
