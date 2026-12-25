@@ -2697,7 +2697,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .vlp, :is(#app, #tmenu) .tb1 { display:flex; gap:8px; overflow:visible; border-bottom:4px solid #3f2631; padding:0 4px; margin:0 0 2px; }
 #mBox .vlpb, :is(#app, #tmenu) .tb1 > button { position:relative; flex:1 1 0; min-width:0; height:max(44px, calc(36px / var(--z, 1))); /* 小手機整個介面會縮小，按的地方至少留 36 */ min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:center; white-space:nowrap; background:#e6cfa8; border:4px solid #3f2631; border-bottom:0; border-image:none; border-radius:8px 8px 0 0; clip-path:none; box-shadow:none; text-shadow:none; filter:none; font:inherit; font-size:18px; font-weight:700; line-height:1.2; color:#6b4a3a; cursor:pointer; }
 #mBox .vlpb.g, :is(#app, #tmenu) .tb1 > button:is(.on, .g) { background:#f7c64a; color:#3f2631; }
-:is(#app, #tmenu) .tb1 > button:disabled { background:#e4dccb; color:#a3978a; cursor:default; }
+:is(#app, #tmenu) .tb1 > button:disabled { background:#e4dccb; color:#857868; opacity:1; cursor:default; }   /* 鎖住的：淡一點，但看得到字 */
 :is(#app, #tmenu) .tb1:has(> :nth-child(4)) { gap:4px; padding:0 2px; } :is(#app, #tmenu) .tb1:has(> :nth-child(4)) > button { flex:1 1 auto; font-size:16px; }   /* 四個以上：字小一號、照字數分寬，一排放得下 */
 #mBox .vls, :is(#app, #tmenu) .tb2 { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:6px; }
 #mBox .vls .mzt, :is(#app, #tmenu) .tb2 > button { position:relative; min-height:max(36px, calc(32px / var(--z, 1))); margin:0; padding:4px 0; display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; font:inherit; font-size:16px; color:#3f2631; background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; text-shadow:none; cursor:pointer; }
@@ -2720,7 +2720,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .vlb .n { line-height:1.4; } #mBox .vlb { height:64px; padding:3px 0 1px; } #mBox .vlb img.b { height:34px; margin-bottom:1px; }
 #mBox .vlb.h img.b { margin-left:24px; max-width:50px; } /* 他的臉放左邊，房子往右讓開 */
 /* 各頁擺的位置 */
-#app #sheet #shS.tb1 { margin:8px 12px; } #app #sheet #shS.tb1:empty { margin:0 12px 6px; padding:0; border:0; }   /* 只有一頁的：不留那條線 */
+#app #sheet #shS.tb1 { margin:6px 12px; } #app #sheet #shS.tb1:empty { margin:0 12px; padding:0 0 6px; border:0; }   /* 只有一頁的：不留那條線；留 6 高，教學框要量它的下緣（tut.js） */
 #app .sb .tb2 { margin:0 0 10px; }
 #mBox .tb1, #tmenu .tb1 { margin:6px 0 10px; } #tmenu .tb1 { gap:6px; padding:0 2px; } #tmenu .tb1 > button { font-size:16px; letter-spacing:-.5px; }   /* 互動小卡窄，字小一號 */
 #end .tb1 { margin:10px 0 8px; }
