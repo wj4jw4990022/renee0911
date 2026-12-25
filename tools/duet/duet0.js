@@ -21,12 +21,15 @@ function duetFix(o){ const k = o._duet; delete o._duet;
 // 「很晚了」只有現實晚上 11 點到早上 5 點才說：從 stay-c 開始的那一局，頭 6 小時當成晚上 11 點，白天也試得到（build.py 把 stay.js 看鐘點那行接到這裡）
 const duetHr = t => Date.now() < +DUETLS.getItem('night') ? 23 : new Date(t).getHours();
 (() => {
-  const n = new URLSearchParams(location.search).get('start'); if (!n) return;
+  const q = new URLSearchParams(location.search), n = q.get('start');
+  addEventListener('pageshow', e => { if (e.persisted) { try { noSave = true; } catch (x) {} location.reload(); } });   // 從跳關頁按「上一頁」回來：瀏覽器會叫醒舊畫面，不重讀的話舊進度會蓋掉剛跳的
+  if (!n) return;
   let js = null, night = false;
   if (n !== 'new') {
     try { if (/^[a-z0-9_-]+$/.test(n)) { const x = new XMLHttpRequest(); x.open('GET', 'start/' + n + '.json?t=' + Date.now(), false); x.send(); if (x.status === 200) { const o = JSON.parse(x.responseText); if (o && o.hero) { o.lastSave = o.maxSeen = Date.now(); night = duetFix(o) === 'stayC'; js = JSON.stringify(o); } } } } catch (e) {}
     if (!js) { document.title = '找不到這個進度：' + n; document.body.textContent = '找不到這個試玩進度（' + n + '），請檢查網址。'; window.stop(); throw new Error('no start save'); }
   }
   DUETLS.clear(); if (js) DUETLS.setItem('guyongzhe_v1', js); if (night) DUETLS.setItem('night', String(Date.now() + 6 * 3600000));
+  if (!q.get('j')) localStorage.removeItem('duetjumped');   // 不是從跳關頁來的：當成真的在玩，下次跳關前會先留一份
   history.replaceState(null, '', location.pathname);
 })();
