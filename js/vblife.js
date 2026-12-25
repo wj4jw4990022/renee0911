@@ -117,7 +117,7 @@ const vbT0 = k => { const v = vbMut(); (v.t = v.t || {})[k] = S.day; };
 // 週期的事：第一次條件到了先記下日子，隔 VBN[k][0] 個月才第一次；之後每隔 VBN[k][1] 個月。回傳過期多少個月（<0＝還沒到）
 function vbDueM(k){ if (!VB_EV[k]()) return -1; const v = vbMut(), t = v.t = v.t || {}, s = v.s = v.s || {}; if (t[k] != null) return S.day - t[k] - VBN[k][1]; if (s[k] == null) s[k] = S.day; return S.day - s[k] - VBN[k][0]; }
 // 離線回來：到期的只留最近那一件，其他當作演過
-function vbOff(){ if (!S.vb.off) return; delete S.vb.off; const L = Object.keys(VB_EV).map(k => [k, vbDueM(k)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]); L.slice(1).forEach(([k]) => vbT0(k)); const g = S.vb.g; if (g && dk() > g.at + VBN.stay) { S.vb.g = null; ev('', '招待所', '你不在的時候，來住的家人回老家了'); } }
+function vbOff(){ if (!S.vb.off) return; delete S.vb.off; delete S.vb.w;   /* 等揭幕的週數從回來這天重算 */ const L = Object.keys(VB_EV).map(k => [k, vbDueM(k)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]); L.slice(1).forEach(([k]) => vbT0(k)); const g = S.vb.g; if (g && dk() > g.at + VBN.stay) { S.vb.g = null; ev('', '招待所', '你不在的時候，來住的家人回老家了'); } }
 const vbTieUp = g => { const v = vbMut(); if (!(v.rib = v.rib || []).includes(g)) v.rib.push(g); };
 const vbGstK = h => { const F = famOf(h), P = vbFmP(h); return !P.length ? (vbPal() ? 'pal' : '') : F.home === 'village' && P.some(n => npc(n.id)) ? 'near' : 'fam'; };
 function vbDue(h){ const hr = hourOf(), day = hr >= 6.7 && hr < 17, late = hr >= 6.7 && hr < 20.5, dry = !f9Wet(), V0 = S.vb || {}, E = V0.eve, wk1 = S.f4Wk !== dk(), k0 = vbNow(), b0 = k0 && vbOf(k0);
