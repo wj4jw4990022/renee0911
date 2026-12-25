@@ -81,7 +81,8 @@ const err = e => { if (!LW.err) { LW.err = 1; console.error(e); } }, run = (f, .
 LW.seen = x => Math.abs(x - cam.x) < 180 / cam.z + 40;
 LW.sit = (c, x, y, a) => { ctx.save(); if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); ctx.restore(); };
 
-function hold(h){ const o = S.lwHold, w = h.lw; if (o && o.g !== S.gen) { if (o.s >= 1 && R[o.r] && (R[o.r].keep || R[o.r].keepV)) { S.lwKeep = (S.lwKeep || []).filter(k => k.r !== o.r).concat({ r:o.r, s:o.s, ch:o.ch, d:o.d }); } S.lwHold = null; }
+function hold(h){ const f = S.lwLk; if (!f || f.g !== S.gen) { if (f) S.lwLp = f; const l = sprLooks(h); S.lwLk = { g:S.gen, n:h.name, sex:h.sex, c:h.cls, sd:sprSeed(h), look:{ hair:l.hair, skin:l.skin, style:l.style } }; }   // 記住上一位的樣子：他過世或離開以後，「你比較認識他」的回憶和照片還畫得出來
+  const o = S.lwHold, w = h.lw; if (o && o.g !== S.gen) { if (o.s >= 1 && R[o.r] && (R[o.r].keep || R[o.r].keepV)) { S.lwKeep = (S.lwKeep || []).filter(k => k.r !== o.r).concat({ r:o.r, s:o.s, ch:o.ch, d:o.d }); } S.lwHold = null; }
   if (w && w.r) S.lwHold = { g:S.gen, r:w.r, s:w.s, ch:w.ch, d:w.d }; }
 function tick(){ if (!S || !S.hero || offline) return; const h = H(); if (!h || gone(h)) return; hold(h); if (!h.lw) assign(h); run('tick'); }
 setInterval(() => { try { tick(); } catch (e) { err(e); } }, 1000);
