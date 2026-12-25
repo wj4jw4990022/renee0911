@@ -1,7 +1,7 @@
 // §惡-7 §I4-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · crookplay.js：故事整頁怎麼播（方絢 12/24）。跟隱藏事件的整頁同一套版面，多了「一幕接一幕」和「跳過」
 //   ckPlay({ id, n:名字, at:地方, seq:[幕], ask:{ sc, c, who, t, o:[[圖示, 字]…] }, pick:i => [幕]（選了馬上算效果）, end:() => 看完, quit:() => 沒看完就關掉 })
-//   幕＝{ s:場景, c:{ 給場景的 }, who:誰說（沒寫＝旁白）, t:字, min:最少演多久 }；場景在 crookroom.js
+//   幕＝{ s:場景, c:{ 給場景的 }, who:誰說（沒寫＝旁白）, t:字, min:最少演多久 }；場景在 crookroom.js；字裡的「|」＝拆成幾句，點一下說下一句
 //   ask.two＝[第幾個選項, 再按一次時的字]：這個要按兩次才算；幕的 r0＝從第幾毫秒的樣子開始（停在動完的地方用）
 //   ask.sure＝字：每個選項都要按兩次才算，按了別的就重新問；選項可以多寫 [圖示, 字, 下面的小字, 不能選的原因]
 //   must＝沒有「晚點再談」（月底一定會發生的事）
@@ -15,21 +15,23 @@ window.ckPageOn = () => !!P;
 window.ckPlay = D => { if (P || !D || el('thea') || el('opCv') || offline) return false;
   if (sheetT) closeSheet(); el('app').classList.remove('chatx'); const d = document.createElement('div'); d.id = 'thea'; d.className = 'thv hidv ckv intro';
   d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>${esc(D.at)}</small><b>${esc(D.n)}</b></div>${D.must ? '' : `<button class="thb" id="thLater">${px('hour')}<small>晚點再談</small></button>`}<button class="thb" id="ckSkip"><b class="ckSk">»</b><small>跳過</small></button></div><div class="thPan" id="thPan"><div class="thSub" id="thSub"></div><div class="thOpts" id="thOpts"></div></div><div class="thIntro" id="thIntro"><div class="thIc"><small>${esc(D.at)}</small><b>${esc(D.n)}</b></div></div>`;
-  el('app').appendChild(d); el('app').classList.add('drama'); P = { D, d, L:D.seq.slice(), i:-1, st:'intro', t:0, bt:0, last:performance.now(), ld:0, ty:null, ok:0, ch:null, paused:S.paused }; S.paused = true; SFX('drama');
+  el('app').appendChild(d); el('app').classList.add('drama'); P = { D, d, L:cut(D.seq), i:-1, st:'intro', t:0, bt:0, last:performance.now(), ld:0, ty:null, ok:0, ch:null, paused:S.paused }; S.paused = true; SFX('drama');
   if (!D.must) el('thLater').onclick = e => { e.stopPropagation(); if (P && P.st !== 'bye') shut(P.ch != null); };
   el('ckSkip').onclick = e => { e.stopPropagation(); if (!P || P.st === 'bye' || P.st === 'ask') return; SFX('ui_pick'); dropTitle(); if (P.ch == null && D.ask) ask(); else shut(1); };
   d.onclick = e => { if (!P || e.target.closest('.thTop, [data-o]')) return; if (P.st === 'intro') { if (P.t > 400) P.t = Math.max(P.t, TITLE); return; } if (P.ty) { typed(); return; } if (P.st === 'beat' && performance.now() > P.ok && P.bt >= (P.b.min || 0)) next(); };
   requestAnimationFrame(loop); return true; };
 function dropTitle(){ const it = el('thIntro'); if (it) it.remove(); P.d.classList.remove('intro'); }
+// 一段話拆成幾句（字裡的「|」，方絢 12/25「像在寫小說，要有情緒轉折」）：點一下說下一句，畫面接著演，不從頭來。選項上面那句（ask.t）不拆
+const cut = L => L.flatMap(b => b && typeof b.t === 'string' && b.t.includes('|') ? b.t.split('|').map((t, i) => Object.assign({}, b, { t }, i ? { more:1, sfx:null } : null)) : [b]);
 function next(){ if (!P) return; P.i++; if (P.i < P.L.length) { beat(P.L[P.i]); return; } if (P.ch == null && P.D.ask) ask(); else shut(1); }
 const NM = t => typeof byeNm === 'function' ? byeNm(String(t)) : t;   // 記者、櫃台換人了：寫現在那位的名字
 const nameOf = b => b.who ? `<div class="thN"><b>${esc(NM(b.who))}</b></div>` : '';
-function beat(b){ P.b = b; P.st = 'beat'; P.bt = 0; if (b.sfx) SFX(b.sfx, { v:.7 }); el('thOpts').innerHTML = ''; write(b); }
+function beat(b){ P.b = b; P.st = 'beat'; if (!b.more) P.bt = 0; if (b.sfx) SFX(b.sfx, { v:.7 }); el('thOpts').innerHTML = ''; write(b); }
 function ask(){ const A = P.D.ask; P.b = { s:A.sc || (P.b || {}).s, c:A.c || {}, who:A.who, t:A.t }; P.sure = 0; P.st = 'ask'; P.bt = A.c && A.c.m === 'in' ? 0 : 9000;   /* 跳過時直接擺好位置 */
   if (P.b.c.m === 'in') P.b.c = Object.assign({}, P.b.c, { m:'on' }); write(P.b, 1); el('thOpts').className = 'thOpts thHold';
   el('thOpts').innerHTML = A.o.map(([ic, t, sm, no], i) => `<button class="thO${no ? ' qpoor' : ''}" data-o="${i}"><i style="background-image:url(${hidIcon(ic)})"></i><div><span>${esc(NM(t))}</span>${no ? `<small class="cr">${esc(no)}</small>` : sm ? `<small>${esc(sm)}</small>` : ''}</div></button>`).join('');
   el('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = e => { e.stopPropagation(); if (P && P.ty) { typed(); return; } if (!P || P.st !== 'ask' || performance.now() < P.ok) return; const i = +b.dataset.o; if (A.o[i][3]) { SFX('ui_no'); return; } const tw = A.sure || (A.two && A.two[0] === i ? A.two[1] : ''); if (tw && P.sure !== i + 1) { P.sure = i + 1; P.ok = performance.now() + 700; SFX('ui_ask'); el('thOpts').querySelectorAll('[data-o] span').forEach((s, j) => s.textContent = j === i ? tw : NM(A.o[j][1])); return; } choose(i); }); }
-function choose(i){ P.ch = i; SFX('ui_pick'); let L = []; try { L = P.D.pick(i) || []; } catch (e) { console.error(e); } save(); P.L = L; P.i = -1; next(); }
+function choose(i){ P.ch = i; SFX('ui_pick'); let L = []; try { L = P.D.pick(i) || []; } catch (e) { console.error(e); } save(); P.L = cut(L); P.i = -1; next(); }
 // 逐字出現；字照寬度自己換行
 function write(b, a){ const s = el('thSub'); if (!b.t) { s.innerHTML = ''; P.ty = null; P.ok = 0; return; } s.innerHTML = nameOf(b) + `<div class="thL">${esc(NM(b.t))}</div>` + (a ? '' : '<div class="thTap">點一下繼續 ▾</div>'); const L = s.querySelector('.thL'), t = [...L.textContent]; L.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join('');
   P.ty = { el:[...L.children], i:0, t:0, sp:Math.min(60, 3000 / Math.max(1, t.length)) }; el('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
