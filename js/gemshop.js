@@ -37,7 +37,7 @@ const gsBuys = () => { try { return JSON.parse(localStorage.getItem(GS_KEY) || '
 // ================= 每天送的鑽石、月卡 =================
 const mcOf = () => { const G = S && S.gem, M = G && G.mc; return M && GS_NUM.mc[M.k] ? M : null; };
 const mcLeft = () => { const M = mcOf(); return M ? Math.max(0, GS_NUM.mcD - Math.max(0, shDay() - M.d0)) : 0; };   // 還有幾天（含今天）
-const gsFree = () => !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE) && !(typeof popBusy === 'function' && popBusy());
+const gsFree = () => !(V.look && V.look.car) && !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE) && !(typeof popBusy === 'function' && popBusy());
 // 有新的一天就給：登入的只給今天，月卡把沒打開的日子一起補（買幾天就是幾天）
 function gsDaily(){ const G = gsG(); if (!G || !GEM.net() || !gsFree()) return; const d = shDay(); if (G.d != null && d <= G.d) return; G.d = d; let n = GS_NUM.day; const M = mcOf(); let end = null;
   if (M) { const C = GS_NUM.mc[M.k], pass = Math.max(0, d - M.d0), days = Math.min(GS_NUM.mcD, pass + 1); if (days > M.got) { n += (days - M.got) * C.day; M.got = days; }
@@ -66,7 +66,7 @@ function gsIntroGo(cb){ const G = gsG(); if (!G || GS_IN) return false; if (G.i)
   if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return true; }
   GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', ['高階、特階卷軸要用鑽石買。', `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); return true; }
 // 給別的檔用：GEM.add(n)＝加 n 顆、存檔、左上角那格亮出來、鑽石飛進去；GEM.intro(cb)＝還沒介紹過就跳介紹卡；GEM.fly(n)＝只飛
-GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); gemFly(n); return true; };
+GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); if (sheetT) renderSheet(); gemFly(n); return true; };
 GEM.intro = cb => gsIntroGo(cb); GEM.fly = n => gemFly(n);
 
 // ================= 商店「鑽石」頁 =================
@@ -91,7 +91,7 @@ function gsBtn(a){ const G = gsG(); if (!G) return; if (a === '' || a === 'p' ||
 function gsAdd(n){ gsG().n += n; renderTop(); gemFly(n); }
 // 假購買的小卡：按了直接給
 function gsBuy(ic, nm, p, L, ok){ const net = GEM.net();
-  openPop(`<div class="smh"><span>${gsIc(ic, 40)}</span><div><b>${nm}</b><small>${ntd(p)}</small></div></div><div class="s5l">${L.map(x => `<div>${x}</div>`).join('')}</div><button class="smb" id="gsB" ${net ? '' : 'disabled'}>${net ? `買 ${ntd(p)}` : '連上網路才能買'}</button><div class="smno">測試用，按了直接給，不會真的付錢</div>`, `鑽石・${nm}`, IC('金幣', 2), true, 1);
+  openPop(`<div class="smh"><span>${gsIc(ic, 40)}</span><div><b>${nm}</b><small>${ntd(p)}</small></div></div><div class="s5l">${L.map(x => `<div>${x}</div>`).join('')}</div><button class="smb" id="gsB" data-t="買 ${ntd(p)}" ${net ? '' : 'data-net="1" disabled'}>${net ? `買 ${ntd(p)}` : '連上網路才能買'}</button><div class="smno">測試用，按了直接給，不會真的付錢</div>`, `鑽石・${nm}`, IC('金幣', 2), true, 1);
   const b = $('gsB'); b.onclick = () => { b.disabled = true; closeMission(); ok(); save(); toast(`拿到了：${nm}`); renderAll(); }; }
 
 // ================= 經驗券、掉寶券 =================
@@ -112,17 +112,22 @@ const matNs = k => Math.min((S.mns && S.mns[k]) || 0, (S.mat || {})[k] || 0), ma
 
 // ---------- 每秒：券的時間、帶著券出門的、每天的鑽石 ----------
 let GS_T = 0;
+// 券的時間什麼時候停：暫停、切走、離線，還有看小卡、問話、整頁演出、他過世或在選人的時候
+const bstStop = () => S.paused || uiHold() || document.hidden || !!S.q || !!document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea') || $('app').classList.contains('drama') || ['dead', 'dying', 'retired', 'left'].includes(H().act);
 function gsTick(){ const now = performance.now(), dt = Math.min(2000, now - GS_T); GS_T = now; if (!S || offline || OFFP || S.needPick || !H()) { bstChip(); return; }
   if (GEM.on() && typeof AST_BUY !== 'undefined' && !AST_BUY.gs) { AST_BUY.gs = 1; AST_BUY.ready = () => GEM.open(); AST_BUY.pay = n => GEM.net() && GEM.pay(n); }   // 體力補滿（agsta.js）
   if (typeof DUN_AD !== 'undefined' && !DUN_AD.gs) { DUN_AD.gs = 1; DUN_AD.free = () => !!(GEM.on() && S.gem && S.gem.na); }   // 去廣告（duntix.js）
-  if (S.bst && !S.paused && !document.hidden && !['dead', 'dying', 'retired', 'left'].includes(H().act)) Object.keys(S.bst).forEach(k => { if (!GS_NUM.bst[k]) { delete S.bst[k]; return; } S.bst[k] -= dt; if (S.bst[k] <= 0) { delete S.bst[k]; toast(`${GS_NUM.bst[k].n}用完了`); if (sheetT === 'gear' && SS('tkt')) renderSheet(); save(); } });
+  if (S.bst && !bstStop()) Object.keys(S.bst).forEach(k => { if (!GS_NUM.bst[k]) { delete S.bst[k]; return; } S.bst[k] -= dt; if (S.bst[k] <= 0) { delete S.bst[k]; toast(`${GS_NUM.bst[k].n}用完了`); if (sheetT === 'gear' && SS('tkt')) renderSheet(); save(); } });
+  [S.offers, S.agTasks].forEach(L => (L || []).forEach(x => { if (x.bst) delete x.bst; }));   // 退回板子上的：帶券的勾也收掉，不然他自己接了會用掉
+  { const G = S.gem, st = typeof dsh === 'function' ? dsh().st : {}; if (G && !G.i && (st.tk || st.cube || st.xadd || st.xmove || st.xlock)) G.i = 1; }   // 舊的測試存檔：已經開過要用鑽石買的東西，當作介紹過
+  { const b = $('gsB'); if (b && b.dataset.net && GEM.net()) { delete b.dataset.net; b.disabled = false; b.textContent = b.dataset.t; } }   // 小卡開著的時候才連上網路
   const h = H(), o = h.act === 'mission' && h.mission; if (o && o.bst && ['work', 'nwork', 'slot'].includes(mPhase(h))) { const L = o.bst; delete o.bst; L.forEach(k => { if (GS_NUM.bst[k]) bstUse(k); }); }   // 真的開始做了才用掉
   bstChip(); if (performance.now() > 5000) { gsDaily(); gsIntro(); } }
 setInterval(() => { try { gsTick(); } catch (e) { console.error(e); } }, 500);
 // 右上那一排：用著的券，寫剩幾分鐘（§K2-9-1）
 function bstChip(){ const c = $('qkcol'); if (!c) return; ['bx', 'bd'].forEach(k => { let b = $('bst_' + k); const on = bstOf(k) > 0; if (!on) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'bst_' + k; b.className = 'qkb qkbs pop'; b.innerHTML = `<img src="${GSART[k]}" alt=""><small></small>`; b.onclick = e => { e.stopPropagation(); if (!document.querySelector('#mission.on')) openSheet('gear', 'tkt'); }; c.appendChild(b); setTimeout(() => b.classList.remove('pop'), 600); }
-  const m = bstMin(k), t = `${m} 分`; if (b.lastElementChild.textContent !== t) { b.lastElementChild.textContent = t; b.setAttribute('aria-label', `${GS_NUM.bst[k].n}，還剩 ${m} 分鐘`); const l = document.querySelector(`[data-bstl="${k}"]`); if (l) l.textContent = `用著，還有 ${m} 分鐘`; } b.classList.toggle('low', m <= 5); }); }
+  const m = bstMin(k), t = `${m}分`; if (b.lastElementChild.textContent !== t) { b.lastElementChild.textContent = t; b.setAttribute('aria-label', `${GS_NUM.bst[k].n}，還剩 ${m} 分鐘`); const l = document.querySelector(`[data-bstl="${k}"]`); if (l) l.textContent = `用著，還有 ${m} 分鐘`; } b.classList.toggle('low', m <= 5); }); }
 
 // ---------- 商店「買東西 › 加成券」 ----------
 const BST_D = { bx:'經驗多五成，用 1 小時', bd:'打怪多掉五成，用 1 小時' };
@@ -131,18 +136,18 @@ DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買�
 const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${full ? s5T : poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${gemIC(o.g)}</b></button>`; }).join('')}</div>`;
 const BST_L = { bx:['他拿到的經驗多五成'], bd:['打怪掉的素材和寶箱多五成', '多掉的素材只能打造，不能賣', '魔王掉的卷軸、石頭和金幣不會變多'] };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);
-  s5Card({ k, nm:B.n, rec, g1:o.g, L:[...BST_L[k], `用 ${B.min} 分鐘，暫停或關掉遊戲就停住`, lf > 0 ? `一天買 ${o.lim} 張、用 ${B.use} 張，早上 6 點重新算` : `今天買過了，${s5T}`] }); }
+  s5Card({ k, nm:B.n, rec, g1:o.g, L:[...BST_L[k], `用 ${B.min} 分鐘，暫停或關掉遊戲就停住`, lf > 0 ? `一天買 ${o.lim} 張、用 ${B.use} 張，手機早上 6 點重新算` : `今天買過了，${s5T}`] }); }
 
 // ---------- 倉庫「票券」頁 ----------
 const spN = () => (S && S.dun && S.dun.sp) || 0, tktOn = () => !!S && (!!S.gt || spN() > 0);
 function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="pb ns shc2 s5r ${cl}">${matImgTag(k, 32)}<span class="s5n"><small>${n}</small><i>${d}</i></span>${bt}</div>`, B = (id, t, off) => `<button class="pb gsgo" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`;
   if (spN() > 0) R.push(row('tk', `特殊票券 ×${spN()}`, '入場券用完，還能多打', typeof dunQk === 'function' && dunQk() ? B('d', '去副本 ›') : ''));
   ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) R.push(row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, '', 'gson')); else if (n) R.push(row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w))); });
-  return R.length ? `<div class="dsl">${R.join('')}</div>${S.gt ? '<div class="smno">時間照現實算，暫停或關掉遊戲就停住。</div>' : ''}` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
+  return R.length ? `<div class="dsl">${R.join('')}</div>` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
 
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------
 let GS_TK = { id:null, L:[] };   // 正在看的那件勾了哪幾種
-const bstPick = o => { if (GS_TK.id !== o.id) GS_TK = { id:o.id, L:[] }; const q = k => (S.queue || []).filter(x => x !== o && (x.bst || []).includes(k)).length; return ['bx', 'bd'].filter(k => gtN(k) > q(k)); };
+const bstPick = o => { if (GS_TK.id !== o.id) GS_TK = { id:o.id, L:[] }; const q = k => (S.queue || []).filter(x => x !== o && (x.bst || []).includes(k)).length; return ['bx', 'bd'].filter(k => gtN(k) > q(k) + (((H().mission || {}).bst || []).includes(k) ? 1 : 0)); };
 const bstRow = o => bstPick(o).map(k => { const on = GS_TK.L.includes(k); return `<button class="dpc dpw gstk${on ? ' on' : ''}" data-gtk="${k}">${matImgTag(k, 28)}<span><b>帶 1 張${GS_NUM.bst[k].n}</b><small>${bstUsed(k) >= GS_NUM.bst[k].use ? '今天用過了，明天以後出門才會用' : '他開始做才算時間'}</small></span><u>${on ? '✓' : ''}</u></button>`; }).join('');
 function bstRowBind(M, o){ M.querySelectorAll('[data-gtk]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.gtk, i = GS_TK.L.indexOf(k); if (i < 0) GS_TK.L.push(k); else GS_TK.L.splice(i, 1); const on = i < 0; b.classList.toggle('on', on); b.querySelector('u').textContent = on ? '✓' : ''; }); }
 const bstTake = o => { const L = GS_TK.id === o.id ? GS_TK.L.filter(k => bstPick(o).includes(k)) : []; if (L.length) o.bst = L; else delete o.bst; GS_TK = { id:null, L:[] }; };

@@ -71,7 +71,7 @@ function bzWhoNb(){ const k = BZSEL.k, tot = bzCost(k, 'talk', 0), r = agGoHr(k,
 { const g0 = bizGo; bizGo = function(k, a, g){ const m = agModeOf(k), was = S.agOut; g0(k, a, g); const o = S.agOut; if (!o || o === was || o.host || o.k === 'class') return;
     o.m = m; o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; if (k === 'out') o.oz = agOutZ(); }; }
 // 回來：照走的路給速度經驗（騎馬一半、坐車不算）
-{ const r0 = bizReturn; bizReturn = function(){ const o = S.agOut; if (o && o.go && o.m) { const L = agRoute(o.ck || o.k, o.m), hr = L.filter(s => s.w !== 'coach').reduce((a, s) => a + s.hr, 0) * 2; agXp('spd', Math.round(hr * (o.m === 'horse' ? 3 : 6))); } V.look && V.look.me && (V.look = null); return r0(); }; }
+{ const r0 = bizReturn; bizReturn = function(){ const o = S.agOut; if (o && o.go && o.m) { const L = agRoute(o.ck || o.k, o.m), hr = L.filter(s => s.w !== 'coach').reduce((a, s) => a + s.hr, 0) * 2; agXp('spd', Math.round(hr * (o.m === 'horse' ? 3 : 6))); } V.look && V.look.me && !V.look.pit && (V.look = null); return r0(); }; }
 // ---------- 你現在在哪 ----------
 // 回傳 { w:'vil'|'wild'|'coach'|'in', x, left, a（淡入淡出）, mv, ride, back, i（第幾段） }
 function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || !(BIZ[o.k] || o.ck)) return null; const K = o.ck || o.k;   // v21.99：上課（o.ck）也照路走

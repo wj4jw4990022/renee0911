@@ -213,7 +213,7 @@ function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; co
 // 寶箱跟野外一樣從怪身上彈出來落在地上，他走過去撿（follow.js msnChest）；魔王、升格考核、守村子、正在帶人的時候直接收進背包。離線、補算沒有畫面：機率一樣（loot.js lvDrops）
 const lvSg = o => surgeIs() || (o && o.lv && o.lv.sg) ? SURGE_X : 1;   // 大潮時排好的那批怪，大潮過了才打完也照大潮給
 function misDrop(h, o, m, mob, sc){ if (!m || !(o.z >= 0)) return; const big = m.boss || m.el;
-  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)))) { const t = rollChestT(o.z);
+  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)) * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(o.z);
     if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && !(sc.t === 'escort' || (sc.t === 'rescue' && o.lv && o.lv.ph)) && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), mob.kt || 0)); }
     else giveChest(h, t, o.z, `在${ZONES[o.z].n}`); }
   if (chance(DROP_KEY)) gainKey(1); }

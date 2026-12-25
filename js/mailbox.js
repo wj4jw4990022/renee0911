@@ -7,7 +7,7 @@
 const MLB_NUM = { news:30, gone:7, poll:10 };   // 公告沒寫截止日就放幾天；禮物過期後還看得到幾天；每幾分鐘看一次有沒有新信
 const MLB_URL = 'mail/letters.json';   // 做成 App 時要換成完整網址（https 開頭），不然抓不到新信
 
-// S.mail＝{ o:信箱開了, r:{ 編號:看過 }, g:{ 編號:領過 }, p:{ 編號:自動跳過了 }, it:領完了、還沒介紹鑽石, bw:哪一週剛離線回來 }
+// S.mail＝{ o:信箱開了, r:{ 編號:看過 }, g:{ 編號:領過 }, p:{ 編號:自動跳過了 }, it:領完了、還沒介紹鑽石, bw:哪一週剛離線回來, sk:因為剛回來讓過幾次 }
 const mlS = () => { const M = S.mail = S.mail || {}; ['r', 'g', 'p'].forEach(k => { M[k] = M[k] || {}; }); return M; };
 let MLB_L = [], MLB_AT = -1e9;   // 抓到的信（不存檔）、上次抓的時間
 
@@ -64,7 +64,8 @@ function mlShow(l, au){ const got = l.gift && mlGot(l), dead = l.gift && mlDead(
   if ($('mlbB') && !dead) $('mlbB').onclick = () => mlClaim(M);
   if (typeof SFX === 'function') try { SFX('letter'); } catch (e) {} mlLoop(M); }
 function mlSeen(l){ const M = mlS(); if (!l.gift) { M.r[l.id] = 1; M.p[l.id] = 1; save(); mlBadge(); } }
-function mlShut(){ const M = MLO; MLO = null; closeMission(); if (M && M.au) { mlS(); MLB_L.forEach(x => { if (x.pop && x.a <= M.l.a) S.mail.p[x.id] = 1; }); mlSeen(M.l); } if (sheetT) renderSheet(); }
+const mlOff = () => { if ($('mlbCv')) closeMission(); };   // 小卡已經換成別張：不要關到別人的
+function mlShut(){ const M = MLO; MLO = null; mlOff(); if (M && M.au) { mlS(); MLB_L.forEach(x => { if (x.pop && x.a <= M.l.a && mlVerOk(x.ver)) S.mail.p[x.id] = 1; }); mlSeen(M.l); } if (sheetT) renderSheet(); }
 
 // 領取：先跟網路對時間 → 蓋章 → 記領過、加鑽石、存檔（同一步）→ 信收掉、鑽石飛進左上角
 async function mlClaim(M){ const l = M.l, b = $('mlbB'); if (M.busy) return; M.busy = 1; b.disabled = true; b.textContent = '連線中……'; const S0 = S; let ok = false; try { ok = await gemChk(); } catch (e) {}
@@ -88,7 +89,7 @@ function mlDraw(g, M, a, now){ const OL = '#3f2631', R = (x, y, w, h, c) => { g.
   R(124, 25, 40, 3, OL); R(125, 25, 38, 1, '#8f5a3c'); [[128, 13, '#d5463a'], [134, 11, '#5fb0f2'], [140, 14, '#f2c14e'], [146, 12, '#46a955']].forEach(([x, h, c]) => { R(x, 25 - h, 7, h, OL); R(x + 2, 27 - h, 3, h - 2, c); }); R(155, 18, 8, 7, OL); R(157, 20, 4, 5, '#fff3d8');
   R(0, 44, MLW, MLH, OL); R(0, 46, MLW, 9, '#e8b27a'); R(0, 46, MLW, 1, '#ffd9a0'); R(0, 55, MLW, 2, '#8f5a3c'); R(0, 57, MLW, 5, '#a8694a');
   // 墨水瓶和羽毛筆
-  R(30, 40, 12, 10, OL); R(32, 42, 8, 6, '#3a4a7a'); R(32, 42, 8, 1, '#7c90c8'); for (let i = 0; i < 9; i++) R(36 + i * .8, 38 - i * 2, 4, 3, OL); for (let i = 0; i < 8; i++) R(37 + i * .8, 37 - i * 2, 2, 3, i % 3 ? '#fff8e6' : '#dcc79c');
+  R(30, 40, 12, 10, OL); R(32, 42, 8, 6, '#3a4a7a'); R(32, 42, 8, 1, '#7c90c8'); for (let i = 0; i < 8; i++) R(35 + i * .8, 35 - i * 2, 6, 6, OL); for (let i = 0; i < 8; i++) R(37 + i * .8, 37 - i * 2, 2, 3, i % 3 ? '#fff8e6' : '#dcc79c');
   // 信封：0～350 掉到桌上、450～700 封蠟彈開、650～900 蓋子掀開、900～ 信紙升起來
   const cx = 85, W = 54, H = 30, dr = cl(a / 300), bo = a > 300 && a < 420 ? 2 : 0, y = 50 - H + (1 - dr * dr) * -46 + bo, x = cx - W / 2, op = es(cl((a - 650) / 250)), up = es(cl((a - 900) / 420));
   R(x + 3, 50, W - 6, 2, '#a8734a');
@@ -105,18 +106,19 @@ function mlDraw(g, M, a, now){ const OL = '#3f2631', R = (x, y, w, h, c) => { g.
 const mlOld = () => (S.gen || 1) > 1 || S.day > 2 || S.day === 2 && wkOf() >= 1;   // 第一位勇者的第 3 個月第 2 週起（第 1 週留給月結卡和「接下來會碰到的事」）
 const mlAny = () => mlList(true).some(l => !mlDead(l)) || mlList(false).length > 0;
 // 這週輪到信箱：一般新功能卡讓一週（ui.js featTick 問這裡），不然每週都有別的卡，禮物會等到過期
-function mlDue(){ if (!S || !S.hero || mlOn() || !mlOld() || !mlAny() || S.featWk === dk() || S.featHd === dk() || S.mail && S.mail.bw === dk()) return false; const h = H(), T = S.tut;
+function mlDue(){ if (!S || !S.hero || mlOn() || !mlOld() || !mlAny() || S.featWk === dk() || S.featHd === dk() || S.mail && S.mail.bw === dk() && (S.mail.sk || 0) < 3) return false; const h = H(), T = S.tut;
   return !(['dead', 'dying', 'retired', 'left', 'visit'].includes(h.act) || h.visit > 0 || famGrief(h) || T && T.on && T.m1 && !T.wh && S.day <= 3); }
 const mlFree = () => !offline && !OFFP && performance.now() > 6000 && !S.needPick && !['dead', 'dying', 'retired', 'left'].includes(H().act) && cnFree() && !popHold() && !document.getElementById('opCv') && !document.querySelector('#pop.on') && zgFree(23);
 function mlTick(){ if (!S || !S.hero || !H()) return; mlFetch(); mlBadge(); if (MLO && !document.querySelector('#mlbCv')) MLO = null; if (MLO || !mlFree()) return;
   if (!mlOn()) { if (!mlDue() || zgHold() || g5ArmWk() || dunWant()) return; popMark(); S.featWk = S.featDay = dk(); let go = 0;
-    flipCard(mlImg('box', 6), '有你的信', ['公告和禮物會寄到這裡。信箱在選單最上面。'], () => { const M = mlS(); M.o = 1; MLB_L.forEach(l => { if (l.pop && l.a <= tNow()) M.p[l.id] = 1; }); /* 現在有的公告自己去看，不接著跳 */ ev('good', '新功能', '選單開了新功能：信箱'); mlBadge(); renderAll(); save(); }, mlGo); return; }
-  if (S.mail.it) { GEM.intro(() => { delete S.mail.it; save(); }); return; }   // 第一次拿到鑽石：信和選單都關掉以後才介紹
+    flipCard(mlImg('box', 6), '有你的信', ['公告和禮物會寄到這裡。信箱在選單最上面。'], () => { const M = mlS(); M.o = 1; MLB_L.forEach(l => { if (l.pop && l.a <= tNow() && mlVerOk(l.ver)) M.p[l.id] = 1; }); /* 現在有的公告自己去看，不接著跳 */ ev('good', '新功能', '選單開了新功能：信箱'); mlBadge(); renderAll(); save(); }, mlGo); return; }
+  if (S.mail.it && GEM.open()) delete S.mail.it;   // 自己點左上角那格，已經看過介紹了
+  if (S.mail.it && S.featWk !== dk() && S.mail.bw !== dk() && !zgHold() && !g5ArmWk()) { GEM.intro(() => { delete S.mail.it; save(); }); return; }   // 第一次拿到鑽石：這週開過新東西就等下一週（左上角那格先看得到有幾顆，點它也會介紹）
   const l = mlList(false).find(x => x.pop && !mlS().p[x.id] && !mlS().r[x.id]); if (l) { popMark(); mlShow(l, 1); } }
 setInterval(() => { try { mlTick(); } catch (e) { console.error(e); } }, 1500);
 // 切走：開著的信先收起來（不然回來那段離線不會補算）；自動跳的還沒看完，下次再跳
-document.addEventListener('visibilitychange', () => { if (document.hidden) { const M = MLO; if (!M) return; if (M.pay) M.pay(); else { MLO = null; closeMission(); } } else { MLB_AT = Math.min(MLB_AT, Date.now() - 6e4 * MLB_NUM.poll); mlFetch(); } });
-{ const c0 = catchUp; catchUp = function(){ const k = dk(), r = c0.apply(this, arguments); try { if (dk() !== k) mlS().bw = dk(); } catch (e) {} return r; }; }   // 剛離線回來那週不開信箱
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const M = MLO; if (!M) return; if (M.pay) M.pay(); else { MLO = null; mlOff(); } } else { MLB_AT = Math.min(MLB_AT, Date.now() - 6e4 * MLB_NUM.poll); mlFetch(); } });
+{ const c0 = catchUp; catchUp = function(){ const k = dk(), r = c0.apply(this, arguments); try { if (dk() !== k) { const M = mlS(); M.bw = dk(); if (!M.o && mlOld() && mlAny()) M.sk = (M.sk || 0) + 1; } } catch (e) {} return r; }; }   // 剛離線回來那週不開信箱；已經這樣讓過 3 次就不再讓（每次只玩一下的人，不然永遠等不到）
 
 // ================= 右上「？」 =================
 PG_HELP['mail/news'] = [['信箱', '公告', '遊戲更新了什麼，會寫在這裡。'], ['時間', '放多久', `一封放 ${MLB_NUM.news} 天左右，之後會收掉。`]];
