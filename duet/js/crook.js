@@ -81,8 +81,9 @@ const PG = {
   h2:h => ({ n:'曬太陽', at:'事務所門口', seq:[nar('h2', {}, '你陪他坐在門口曬太陽。'), me('h2', {}, '傷_太陽')], end:() => { h.hb.s = 3; h.sta = Math.min(100, h.sta + 20); adj('trust', 4); adj('mood', 6); } }),
   h3:h => ({ n:'這次他說了', at:'事務所門口', seq:[me('h2', { pain:1 }, '傷_說了'), nar('h2', { pain:1 }, '這次，他自己來跟你說。')], end:() => { h.hb.end = 1; h.hb.d = S.day; delete h.hb.hurt; adj('trust', 4); logLife('受傷了，第一次自己說出來'); } }),
   // ----- 檯面下的案子：他們來煩人（只看） -----
-  u1:h => { const k = S.ugPr.k; return { n:{ face:'滿牆的鬼臉', sign:'倒過來的招牌', pot:'不見的花盆', walk:'學他走路的人' }[k], at:'事務所門口', seq:[nar('u1', { k }, { face:'門口畫滿了鬼臉。', sign:'招牌被倒過來掛了。', pot:'門口的花盆全部不見了。', walk:'有人跟在他後面，學他走路。' }[k], { min:1000 }), nar('u1', { k }, S.ugPr.g ? `你請人來處理，花了 ${fmt(S.ugPr.g)} 金。` : '他走快，後面的人也走快。')], end:() => { const P = S.ugPr; S.ugPr = null; if (P) ugPrank(P); } }; },
+  u1:h => { const k = S.ugPr.k; return { n:{ face:'滿牆的鬼臉', sign:'倒過來的招牌', pot:'不見的花盆', walk:'學他走路的人' }[k], at:'事務所門口', seq:[nar('u1', { k }, { face:'門口畫滿了鬼臉。', sign:'招牌被倒過來掛了。', pot:'門口的花盆全部不見了。', walk:'有人跟在他後面，學他走路。' }[k], { min:1000 }), nar('u1', { k }, S.ugPr.g ? `你請人來處理，花了 ${fmt(S.ugPr.g)} 金。` : k === 'walk' ? '他走快，後面的人也走快。' : '沒有錢請人，你們自己慢慢弄好了。')], end:() => { const P = S.ugPr; S.ugPr = null; if (P) ugPrank(P); } }; },
 };
+CKB.L = L; CKB.T = { me, np, nar, opt, omaAff };   // §G2-缺 §惡-8 dark.js 用同一套
 function rDone(h){ h.ck.r = (h.ck.r || 0) + 1; h.ck.wt = 0; adj('mood', 4); }
 function qrEnd(h){ const p = h.partner && npc(h.partner); h.qr = { d:S.day }; adj('stress', -20); adj('mood', 10); if (p) p.aff = Math.min(100, p.aff + 8); logLife('吵完架，一起走回家'); ev('good', '和好', `${h.name}跟${p ? p.name : '家人'}和好，回家睡了`); }
 
@@ -100,8 +101,10 @@ const okH = h => !(h.bedDays > 0) && !h.hw && !(h.visit > 0) && !(h.goneDays > 0
 const rainOk = () => S.weather !== 'snow';   // 冬天下雪：那三段等不下雪的月份
 // §惡-7-5 今晚已經有別的安排：怪物潮那週（§D6-5）、去酒館、請客、洗碗、套圈圈（§I2-10）、出發打魔王前一晚去故事館坐（§村-3）→ 這週先不演，下週再說
 const ckLater = h => typeof stkOn === 'function' && stkOn(h) /* 他在罷工（defcall.js） */ || typeof defWeek === 'function' && defWeek() || S.defEnd === dk() /* 這週剛打完怪物潮 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
-function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; const k = ckOf(h);
-  if (S.ugPr && !S.underworld) S.ugPr = null;   // 已經跟他們斷了往來
+CKB.more = h => null;   // §惡-8 那袋錢（dark.js）：這週沒有別的事才輪到它；演完也算這週的一段
+function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; return due1(h) || CKB.more(h) || null; }
+function due1(h){ const k = ckOf(h);
+  if (S.ugPr && !S.underworld && !S.ugPr.bag) S.ugPr = null;   // 已經跟他們斷了往來（那袋錢退回去那次照演）
   if (S.ugPr && S.ugPr.w <= dk() && !S.ugPr.off) return 'u1';
   const b = h.hb; if (b && !b.end) { if (b.s === 1) return 'h1'; if (b.s === 2 && dk() >= b.rw && (h.act === 'rest' || dk() >= b.rw + 2)) return 'h2'; if (b.s === 3 && b.hurt) return 'h3'; if (b.s === 0) return 'h0'; }
   const q = h.qr; if (q && q.s != null) { if (!h.partner || !npc(h.partner) || !npc(h.partner).alive) { h.qr = { d:S.day }; return null; } if (q.s === 0) return 'f0'; if (q.s === 1) return 'f1'; if (q.s === 2 && q.wt >= 1) return 'f3'; if (q.s === 3 && q.wt >= 1) return 'f2'; }
@@ -125,7 +128,8 @@ CKB.fight = h => !!(h && h.qr && h.qr.s != null);   // 跟伴侶吵架到和好�
 CKB.am = () => { if (offline || hourOf() >= 12 || S.agOut) return false; const O = OPN[CKB.due()]; return !!O && O.h[1] <= 11 && hourOf() < O.h[1]; };   // 今天早上輪到只有早上能演的一段：「你可以待多久？」先不問（stay.js）
 CKB.eve = () => { if (offline || hourOf() < 12 || S.agOut || heroMap(H()) !== 'vil') return false; const O = OPN[CKB.due()]; return !!O && O.h[1] > 18 && hourOf() < O.h[1]; };   // 今天下午到晚上輪到一段：晚上的「？」先不問（bubq.js）
 // ================= 每週（只算你在的時候） =================
-function ckWeek(h){ const c = CKB.cause(h); let k = ckOf(h); MW.w = -1;
+function ckWeek(h){ if (h.jl) return;   // §惡-8
+  const c = CKB.cause(h); let k = ckOf(h); MW.w = -1;
   if (k && k.s === 0 && !k.end && CKB.clear(h, k.c)) { delete h.ck; h.ckN = 0; k = null; }   // 還沒演第一段，原因就解決了：當作沒事
   if (k && k.s === 8 && k.r === 1 && !CKB.mate()) k.r = 2;   // 那位同伴不在了：補名字那段跳過
   if (k && !k.end) { k.wt = (k.wt || 0) + 1; if (k.s === 5 && k.wt === 2) ev('warn', '公會', `公會在找${h.name}，他先留在村子，還沒出發的委託晚一點再做`);
@@ -158,14 +162,14 @@ const rainOn = () => { if (!S.ckWx || S.ckWx[0] !== dk()) S.ckWx = [dk(), S.weat
 function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function') return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (S.ckDrop) { delete S.ckDrop; if (CKB.ban(h)) { CKB.dropJobs(S); S.qKey = S.queue.map(x => x.id).join(','); } }
   if (S.ckW !== dk()) { const one = S.ckW != null && dk() - S.ckW === 1 && !S.ckOff; S.ckOff = 0; S.ckW = dk(); if (S.ckWx && S.ckWx[0] !== dk()) { if (S.weather === 'rain' && S.ckWx[2] === S.day) S.weather = S.ckWx[1]; S.ckWx = null; } if (h.sweep && !h.swD && h.sweep < dk()) h.sweep = dk();   // 那週他不在、受傷、你離線：延到這週
-    if (one) ckWeek(h); save(); }
+    if (one) { ckWeek(h); if (CKB.week) CKB.week(h); /* §惡-11、惡-12 dark3.js */ } save(); }
   if (typeof cpyHold === 'function' && cpyHold()) return;   // §I2-11「今天先到這裡」停著：什麼都先不開
   if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(), O = OPN[id]; WAITG = !!O && inHr(O) && !O.br && hourOf() >= 17.5; if (WAITG && CKB.wait(h) && WAITH.w !== dk()) WAITH = { w:dk(), h:hourOf() }; if (!O || !inHr(O)) return; if (O.br && !CKB.atBr() && !(H().ck && H().ck.wt >= 4)) return; if (typeof BUB !== 'undefined' && BUB.cur) { CKB.hold = performance.now() + 1500; return; }   // 他正在說話，這句說完再來（排在後面的話先等，map.js）
   if (O.rain) rainOn();   // 他說「下雨了」的時候地圖真的在下；下週天氣照舊
-  hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : ['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0, no:O.w ? '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); }); }
+  hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : O.e || (['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0), no:O.w ? O.no || '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); }); }
 function play(id){ const h = H(); if (CKB.due() !== id) return false; const D = PG[id](h); D.id = id; if (OPN[id].rain) rainOn(); const p0 = D.pick, e0 = D.end; let done = 0; const mark = () => { if (done) return; done = 1; S.ckEw = dk(); if (h.ck) h.ck.d = S.day; MW.w = -1; };
   if (p0) D.pick = i => { mark(); return p0(i); }; D.end = () => { mark(); if (e0) e0(); if (typeof renderAll === 'function') renderAll(); }; D.quit = () => { S.ckNo = dk(); MW.w = -1; }; return ckPlay(D); }
-CKB.play = play; CKB.PG = PG;
+CKB.play = play; CKB.PG = PG; CKB.OPN = OPN; CKB.okH = okH; CKB.later = ckLater;
 setInterval(() => { try { tick(); } catch (e) { if (!CKB.err) { CKB.err = 1; console.error(e); } } }, 500);
 // 離線：演到一半先收掉；這幾週不算
 { const hook = () => { if (typeof catchUp !== 'function' || catchUp.ck) return; const c0 = catchUp; catchUp = function(base){ try { if (typeof tfWillCatch === 'function' && tfWillCatch(base)) { ckPageCut(); if (S) S.ckOff = 1; } } catch (e) { console.error(e); } return c0.apply(this, arguments); }; for (const k in c0) catchUp[k] = c0[k]; catchUp.ck = 1; }; const iv = setInterval(() => { hook(); if (typeof TF_CU !== 'undefined' && TF_CU) { hook(); clearInterval(iv); } }, 60); }
@@ -216,12 +220,4 @@ CKB.atSw = () => CKB.swOn(H()) && V.x != null && !V.inside && !V.st && !V.pk && 
     [[0, -15, 2, 12, '#c08a54'], [-2 + Math.round(s * .4), -4, 6, 4, '#f7c94a']].forEach(([a, b, w, q]) => { ctx.fillStyle = '#3f2631'; ctx.fillRect(bx + a - 2, by + b - 2, w + 4, q + 4); }); [[0, -15, 2, 12, '#c08a54'], [-2 + Math.round(s * .4), -4, 6, 4, '#f7c94a'], [-1 + Math.round(s * .4), -2, 1, 2, '#c8922a'], [2 + Math.round(s * .4), -2, 1, 2, '#c8922a']].forEach(([a, b, w, q, c]) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, w, q); });
     if (P && P.moving) for (let i = 0; i < 3; i++) { const k = (now / 700 + i / 3) % 1; ctx.globalAlpha = .5 * (1 - k); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(Math.round(bx + l * (4 + k * 9)), Math.round(by - k * 5 - i), 2, 2); } ctx.globalAlpha = 1; }; }
 { const l0 = legTxt; legTxt = function(h){ if (h === H() && CKB.swOn(h)) return CKB.atSw() ? '在掃廣場' : '走去廣場掃地'; return l0.apply(this, arguments); }; }
-// ================= 還不出錢：來要錢的人每天坐在事務所門口等（ui.js uwDebt 選「想辦法還錢」） =================　§惡-3
-//   早上 8 點從旅店走出來，坐到傍晚 6 點半再走回去；還完錢就不來了
-const DB = () => seedP('debt', '來要錢的人', 'm', 40, '#5a3a3a'), DB_X = VD.office + 26, DB_V = 34, DB_IN = VD.inn;
-CKB.debtAt = () => { if (!S || !S.debtSit || !(S.loan > 0) || offline || typeof tourRound === 'function' && tourRound() >= 0) return null; const s = q => (hourOf() - q) * DAY_SEC / 24, D = (DB_IN - DB_X) / DB_V, a = s(8), b = s(18.5); if (a < 0 || b > D) return null;
-  if (b >= 0) return { x:DB_X + b * DB_V, mv:1, l:0, a:Math.min(1, (D - b) / .6) }; return a < D ? { x:DB_IN - a * DB_V, mv:1, l:1, a:Math.min(1, a / .6) } : { x:DB_X, mv:0, l:0, a:1, sit:1 }; };
-{ CKB.debtDraw = now => { const d = CKB.debtAt(); if (!d || !seen(d.x)) return; const x = Math.round(d.x), y = V_WALK - (d.sit ? 5 : 0); ctx.save(); ctx.globalAlpha = d.a;
-    if (d.sit) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 8, y - 5, 16, 10); ctx.fillStyle = '#a8743c'; ctx.fillRect(x - 6, y - 3, 12, 6); ctx.fillStyle = '#c89058'; ctx.fillRect(x - 6, y - 3, 12, 2); }   // 他自己帶的小木箱
-    drawSprite(ctx, DB(), x, d.sit ? y - 3 : y, false, now, { moving:!!d.mv, left:!!d.l, crouch:!!d.sit, noEmo:true }); if (typeof f9VilUmb === 'function') f9VilUmb(Object.assign(DB(), { id:'ckdebt' }), x, d.sit ? y - 3 : y, now, !!d.mv, !!d.l); if (d.sit && Math.floor(now / 5000) % 3 === 0) emoAt('無言', x, y - 26, now); ctx.restore(); }; }
 })();

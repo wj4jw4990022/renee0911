@@ -92,13 +92,14 @@ function byeScene(o){   // o：draw(g, W, Hh, now, 第幾句)、steps:[{ p 說�
   e.scrollTop = 0; e.onclick = null; e.classList.add('on'); const was = S.paused; S.paused = true; BYS = { o, st:0, c:e.querySelector('canvas'), was };
   const tx = e.querySelector('.byx'), op = e.querySelector('.byo'); let L = o.steps.slice(), k = -1, lock = 0, asked = 0;
   const close = () => { e.querySelector('.bys').onclick = null; e.classList.remove('on'); e.innerHTML = ''; S.paused = was; BYS = null; try { o.end && o.end(); } catch (x) { console.error(x); } save(); renderAll(); };
-  const next = () => { if (performance.now() < lock) return; lock = performance.now() + 300; k++;
+  let TY = null; const type = (s, el) => { const P = tonePlan(s.t, s.p || null, { nar:!s.p, tn:s.tn, hint:'sad', cap:6000 }), D = toneDom(el, P), t0 = performance.now(), R = TY = { D }; let n0 = 0; const f = () => { if (TY !== R || !el.isConnected) return; const ms = performance.now() - t0, n = D.upd(ms); if (n > n0) { n0 = n; if (s.p) toneTalk(P, n - 1, s.p); } if (ms >= P.ms) { TY = null; D.all(); return; } requestAnimationFrame(f); }; f(); };   // §K總-10-11 字照語氣一個一個出來
+  const next = () => { if (performance.now() < lock) return; if (TY) { const R = TY; TY = null; R.D.all(); lock = performance.now() + 200; return; } lock = performance.now() + 300; k++;
     if (k >= L.length) { if (o.opts && !asked) { asked = 1; tx.querySelector('small').textContent = ''; op.innerHTML = o.opts.map((t, i) => `<button class="pb${i ? '' : ' au'}" data-i="${i}">${esc(t)}</button>`).join('');
-        op.querySelectorAll('button').forEach(b => b.onclick = v => { v.stopPropagation(); op.innerHTML = ''; addMsg('me', meSay(o.opts[+b.dataset.i])); L = o.pick(+b.dataset.i) || []; k = -1; lock = 0; next(); }); return; }
+        op.querySelectorAll('button').forEach(b => b.onclick = v => { v.stopPropagation(); if (TY) { const R = TY; TY = null; R.D.all(); }   /* 問句還沒打完就選了：直接接他的回答 */ op.innerHTML = ''; addMsg('me', meSay(o.opts[+b.dataset.i])); L = o.pick(+b.dataset.i) || []; k = -1; lock = 0; next(); }); return; }
       if (asked && op.innerHTML) return; return close(); }
-    const s = L[k]; if (s.st != null) BYS.st = s.st; tx.querySelector('b').textContent = s.p ? s.p.name : ''; tx.querySelector('b').style.display = s.p ? '' : 'none'; tx.querySelector('div').textContent = s.t; tx.querySelector('small').textContent = o.opts && !asked && k === L.length - 1 ? '' : '點一下繼續 ▾';
+    const s = L[k]; if (s.st != null) BYS.st = s.st; tx.querySelector('b').textContent = s.p ? s.p.name : ''; tx.querySelector('b').style.display = s.p ? '' : 'none'; type(s, tx.querySelector('div')); tx.querySelector('small').textContent = o.opts && !asked && k === L.length - 1 ? '' : '點一下繼續 ▾';
     if (s.p) { if (s.p === H()) addMsg('hero', s.t); else npcMsg({ n:s.p.name, id:s.p.id, s:s.p.sex, a:s.p.age }, s.t); }
-    if (o.opts && !asked && k === L.length - 1) { lock = 0; next(); } };
+    if (o.opts && !asked && k === L.length - 1) { lock = 0; const R = TY; TY = null; next(); TY = R; } };   // 問句和選項一起出來
   e.querySelector('.bys').onclick = next; next(); requestAnimationFrame(byeLoop); }
 function byeLoop(now){ const B = BYS; if (!B || !B.c.isConnected) return; const c = B.c, W = 100, r = c.clientWidth ? c.clientHeight / c.clientWidth : 2, Hh = Math.max(70, Math.round(W * r)), K = 4;
   if (c.width !== W * K || c.height !== Hh * K) { c.width = W * K; c.height = Hh * K; }

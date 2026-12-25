@@ -93,7 +93,7 @@ const CKP = {
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.bzp, .prq2',
+const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
   'hero/care':'.bzp, .cklk', 'office/asst':'.asw', 'hero/ledger':'.lgc', 'office/gens':'.gnl > *, .gnm', 'quest/hid':'.hidb' };
 function ckFloat(B, k){ const fresh = CK.seen !== k; CK.seen = k; const sel = CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
@@ -143,10 +143,10 @@ function ckRelFoot(){ const B = $('shB'); if (!B) return; let e = B.querySelecto
 { const r0 = renderSheet; renderSheet = function(){ const r = r0.apply(this, arguments); try { ckApply(); } catch (e) { console.error(e); } return r; }; }
 // ---------- 樣板一：商店買東西（第三張「買幾個」） ----------
 CK.buy = { k:null, n:1 };
-shopBuy = function(k){ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; CK.buy = { k, n:1 };   /* 89-8：每次打開都從 1 個開始 */ ckBuyPop(); };
+shopBuy = function(k){ if (shBuy5(k)) return;   /* §E1-5a：卷軸有自己的小卡 */ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; CK.buy = { k, n:1 };   /* 89-8：每次打開都從 1 個開始 */ ckBuyPop(); };
 function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; const p = shP(k, e0[1]), nm = shopNm(k), pot = k.startsWith('pot_');
   const have = pot ? (potBox()[k] || 0) : ((S.mat || {})[k] || 0), N = CK.buy.n, t = p * N;
-  openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}${/^s\d$/.test(k) ? scrTip(+k[1]) : ''}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
+  openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
     <div class="f14 mu bzsec">買幾個</div><div class="agmd">${[1, 3, 5].map(n => `<button class="sml agmb${n === N ? ' on' : ''}" data-ckn="${n}" ${S.gold < p * n ? 'disabled' : ''}><b>${n} 個</b><span>${fmt(p * n)} 金</span></button>`).join('')}</div>
     <div class="f14 mu bznt">買了放進倉庫（${have} → ${have + N} 個），事務所付錢，${S.gold < t ? `還差 ${fmt(t - S.gold)} 金` : `買完剩 ${fmt(S.gold - t)} 金`}</div>
     <button class="sml" id="ckBk"><b>‹ 回上一步</b></button>
@@ -232,6 +232,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
       : cn ? `<button class="dpc dpw on" data-ckm="who"><span class="dpf">${pimg(cn)}</span><span><b>${esc(cn.name)}一起去</b><small>${compFights(cn) ? `幫打 +${Math.round(cn.pw * 100)}%` : esc(compBuffTxt(cn))}・${compCost(cn) ? `傭金 ${fmt(compCost(cn))}` : '不用錢'}</small></span><u>換 ›</u></button>`
       : none ? `<div class="dpc dpw"><span><b>${He}一個人去</b><small>交情到「朋友」以上的人，才願意陪著出任務</small></span></div>`
       : `<button class="dpc dpw" data-ckm="who"><span><b>${He}一個人去</b>${di === 2 && comps.length ? '<small class="cr">找人幫忙比較穩</small>' : ''}</span><u>找人一起去 ›</u></button>`}
+    ${typeof bstRow === 'function' && !nb ? bstRow(o) : ''}
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${goB}`; }
   else { const ok = o.D ? `建議 ${pwN(misShow(o))}，${d.i === 0 ? '應該沒問題' : d.i === 1 ? (power(h) >= misShow(o) ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
@@ -245,5 +246,6 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const M = $('mBox');
   M.querySelectorAll('[data-ckm]').forEach(b => b.onclick = e => { e.stopPropagation(); ckMis(o, b.dataset.ckm === 'who' ? 1 : 0); if (b.dataset.ckm === 'back') M.classList.add('ckbkL'); });
   M.querySelectorAll('[data-cmp]').forEach(b => b.onclick = e => { e.stopPropagation(); mComp = b.dataset.cmp || null; ckMis(o, 0); M.classList.add('ckbkL'); });   /* 選好就滑回出發前那張，那一格換成選的人 */
-  const g = $('mGo'); if (g) g.onclick = e => { e.stopPropagation(); CK.mis.o = null; enqueue(o); };
+  const g = $('mGo'); if (g) g.onclick = e => { e.stopPropagation(); CK.mis.o = null; if (typeof bstTake === 'function') bstTake(o); enqueue(o); };
+  if (typeof bstRowBind === 'function') bstRowBind(M, o);
   M.classList.remove('ckmv', 'ckbkL'); void M.offsetWidth; M.classList.add('ckmv'); }

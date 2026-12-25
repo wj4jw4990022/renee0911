@@ -44,7 +44,7 @@ function migrate(o){
   if (!o.ck2) { o.ck2 = 1; Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = Math.ceil(o.cellK[k] * (k[0] === '0' ? 32 / 52 : .5)); });
     const h0 = o.hero || {}; [h0.mission, h0.offMis && h0.offMis.o, ...(o.queue || []), ...(o.agTasks || [])].forEach(m => { if (m && m.lv && m.lv.ck == null) m.lv.ck = m.lv.kills || 0; }); }   // §任-4 v23.09：打倒 1 隻只算 1 隻，需要的隻數草原 52 → 32、其他減半，舊進度照同樣比例（進位，不倒退）
   if (typeof BOSS2 !== 'undefined') [...(o.offers || []), ...(o.queue || []), ...(o.hero && o.hero.offMis && !(o.hero.offMis.o.lv) ? [o.hero.offMis.o] : [])].forEach(m => { if (m && m.boss2 && !m.xD) { m.D = BOSS2.D; m.xD = BOSS2.xD; } });   // §C3-難：舊存檔掛著、排著的深淵魔王，建議戰力換成新的
-  o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = o.debtDays || 0 /* 方絢 12/23：原本每次打開遊戲都從 0 重算，常關掉的人永遠等不到周轉不靈那題 */; o.office = Object.assign({ gym:0, lounge:0, intel:0 }, o.office || {});
+  o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; if (o.loan > 0) o.dkMig = 1; delete o.loan; delete o.debtSit; delete o.crisDue; delete o.crisAt; [o.q].forEach(q => { if (q && ['crisis', 'uwDebt'].includes(q.key)) o.q = null; }); if (o.qq) o.qq = o.qq.filter(q => !['crisis', 'uwDebt'].includes(q.key)); if (o.poach && o.poach.k === 'owe') o.poach = null; if (o.debtDays > 2 && !o.dkQ) o.debtDays = 2;   /* §G2-缺 高利貸、四選一拿掉：借的錢直接結清（dark.js 說一聲） */ o.debtDays = o.debtDays || 0 /* 方絢 12/23：原本每次打開遊戲都從 0 重算，常關掉的人永遠等不到周轉不靈那題 */; o.office = Object.assign({ gym:0, lounge:0, intel:0 }, o.office || {});
   if (!o.of5) { o.of5 = 1; const f = o.office;   // v22.16（開發者 12/15 事務所建築討論）：醫務室拿掉改成捐錢給診所（同一級）；廚房、酒窖、休息室併進交誼廳（取高的）
     if (o.build && ['clinic', 'kitchen', 'cellar', 'rest'].includes(o.build.k)) { f[o.build.k] = o.build.to; o.build = null; }   // 施工到一半的直接算蓋好
     o.clinicLv = Math.max(o.clinicLv || 0, f.clinic || 0); f.lounge = Math.max(f.lounge || 0, f.kitchen || 0, f.cellar || 0, f.rest || 0);
@@ -64,7 +64,7 @@ function migrate(o){
       [h.dlv, h.dlv2, o.mt && o.mt.lost, o.raidMark].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });   // 12/16（村子重排變寬）：正帶著走的人、魔物闖村留下的壞攤子也跟著挪
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
-  scrOld(o);   // §E1-5
+  scrOld(o);   // §E1-5a：舊卷軸換成五種的寫法（scroll5.js）
   (o.cands || []).forEach(fixHero); if (typeof famOld === 'function') famOld(o);   // §I2-5b
   return o;
 }
@@ -82,7 +82,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); E.day = dk(); E.at = hr + .15; }
-const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -138,7 +138,7 @@ let OFFP = null;   // 等著補算的那一段（只在記憶裡）：base＝離
 function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
 function offGo(){ const P = OFFP; if (!P) return; if (!S || $('end').classList.contains('on') || $('dying').classList.contains('on')) { OFFP = null; return; }
   if ($('mission').classList.contains('on')) { setTimeout(offGo, 500); return; }
-  try { ROADV = null; /* §I5-2 12/22：趕路畫面演到一半離開很久，先收掉，不然時間停住、整段離線都沒算 */ if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
+  try { if (V.look && V.look.car) V.look = null; /* §K4-店：正看著商隊時離開也一樣先收掉 */ ROADV = null; /* §I5-2 12/22：趕路畫面演到一半離開很久，先收掉，不然時間停住、整段離線都沒算 */ if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
   try { catchUp(P.base); } finally { OFFP = null; } save(); renderFeed(); renderAll(); }
 const allIn = () => document.readyState === 'complete' ? Promise.resolve() : new Promise(r => { const go = () => setTimeout(r, 250); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true }); else go(); });
 document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { roadEnd(); /* §I5-2：切走時趕路直接算到了 */ save(); cloudSave(JSON.stringify(S), true); }
@@ -376,7 +376,7 @@ function catchUp(base){
   try { const hh = H(); if (hh && !['dead', 'retired', 'left', 'dying'].includes(hh.act) && inVil(hh) && heroMapRaw(hh) === 'vil' && !heroHidden(hh)) bagHome(true); } catch (e) { console.error(e); }   // §E1-2-1：離線回來時他人已經在村子，東西先放好，頭上不補跳
   const fw = (S.farmN || 0) - (snap.farmN || 0), cr = (S.cropN || 0) - (snap.cropN || 0);   // v21.37：離線種田；農作物是藥水素材，已經放進倉庫
   sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}）`);
-  ev('good', '日記', `「老闆，你不在的時候我${h.act === 'visit' ? `${visTxt(h)}，${h.tripMe ? '等你回來，' : ''}${visWk(h)}，` : bedTxt(h) ? `${bedTxt(h)}，` : fw > 0 || h.lv > lv0 || (h.kills || 0) > (snap.kills || 0) || S.gold >= g0 ? '' : '照常過日子，'}${fw > 0 ? `在田裡種了 ${fw} 週，${cr > 0 ? `收了 ${cr} 份${matName(S.cropK || farmKey())}，` : ''}` : ''}${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${(h.act === 'visit' || bedTxt(h)) && S.gold - g0 >= 0 ? S.gold > g0 ? `事務所多了 ${fmt(S.gold - g0)} 金。` : '事務所的錢沒有變。' : S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => (m.w != null && snap.k != null ? m.w >= snap.k : m.d >= snap.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? bedTxt(h) ? '還要再躺一陣子。' : '中間受了點傷，現在沒事了。' : typeof famMood === 'function' && (famMood(h) || h.famLater || famGrief(h) || (famWid(h) || {}).d >= snap.day) ? '' : bedTxt(h) ? '' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
+  ev('good', '日記', `「老闆，你不在的時候我${h.jl ? '都待在牢裡，' : h.act === 'visit' ? `${visTxt(h)}，${h.tripMe ? '等你回來，' : ''}${visWk(h)}，` : bedTxt(h) ? `${bedTxt(h)}，` : fw > 0 || h.lv > lv0 || (h.kills || 0) > (snap.kills || 0) || S.gold >= g0 ? '' : '照常過日子，'}${fw > 0 ? `在田裡種了 ${fw} 週，${cr > 0 ? `收了 ${cr} 份${matName(S.cropK || farmKey())}，` : ''}` : ''}${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${(h.jl || h.act === 'visit' || bedTxt(h)) && S.gold - g0 >= 0 ? S.gold > g0 ? `事務所多了 ${fmt(S.gold - g0)} 金。` : '事務所的錢沒有變。' : S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => (m.w != null && snap.k != null ? m.w >= snap.k : m.d >= snap.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? bedTxt(h) ? '還要再躺一陣子。' : '中間受了點傷，現在沒事了。' : typeof famMood === 'function' && (famMood(h) || h.famLater || famGrief(h) || (famWid(h) || {}).d >= snap.day) ? '' : bedTxt(h) ? '' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }
 
@@ -412,7 +412,7 @@ function boot(){
   const s = load();
   initMons();
   let reDie = false;
-  if (s) { S = s; S.paused = false; famOf(S.hero); famTidy(S);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
+  if (s) { S = s; S.paused = false; if (typeof s5Goods === 'function') try { s5Goods(); } catch (e) { console.error(e); }   /* §E1-5c：已經擺出來的高階卷軸、方塊換成別的貨 */ famOf(S.hero); famTidy(S);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
     else { offWait(S.lastSave, 1); } }
   else {

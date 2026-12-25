@@ -13,7 +13,7 @@ const LFE_PRIEST = { seed:'lv-priest', name:'', sex:'f', age:48, _cloth:'#e8e0d0
 const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演
 const lfeCanShow = (h, end) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !lfeBusy() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null
   && (end || (!V.inside && !V.st && !V.pk && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0)));   // 他在屋裡（洗澡、吃飯）、打鬥、比武大會、睡覺時先排著；離開、退休是最後一幕，在屋裡也演
-const lfeRun = end => !document.getElementById('opCv') /* v23.13：重新整理後還停在「點一下開始」，不在底下演掉 */ && !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused && !uiOpen()) /* 選單、待辦、紀錄開著：等你關掉再演，不在後面演完 */;
+const lfeRun = end => !(H() && H().jl) /* §惡-8 他被關著 */ && !document.getElementById('opCv') /* v23.13：重新整理後還停在「點一下開始」，不在底下演掉 */ && !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused && !uiOpen()) /* 選單、待辦、紀錄開著：等你關掉再演，不在後面演完 */;
 const LFE_TAGS = ['戀愛', '失戀', '邂逅', '求婚', '婚禮', '喜事'];
 const lfeInVil = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };
@@ -38,7 +38,7 @@ const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWit
 { const o0 = openEnd; openEnd = function(){ const h = H();
   if (LFE && LFE.end) return;   // 還在演，演完會自己叫
   if (typeof DR !== 'undefined' && DR) return o0.apply(this, arguments);   // 劇場還在演（例如剛答應退休）：原本的會等演完再叫一次
-  if (LFE_END && h && h.act === LFE_END.kind && !h.lfeEnd && !offline && !(typeof DR !== 'undefined' && DR)) { const E = LFE_END; LFE_END = null; h.lfeEnd = 1; lfeStart({ k:E.kind === 'left' ? 'leave' : 'retire', why:E.why, x0:E.x }, 1); return; }
+  if (LFE_END && h && h.act === LFE_END.kind && !h.lfeEnd && !offline && !(typeof DR !== 'undefined' && DR)) { const E = LFE_END; LFE_END = null; h.lfeEnd = 1; lfeStart({ k:E.kind === 'left' ? (svIs(h) ? 'sever' /* §J2-6 付了遣散費：在事務所門口道別 */ : 'leave') : 'retire', why:E.why, x0:E.x }, 1); return; }
   LFE_END = null; return o0.apply(this, arguments); }; }
 
 // ---------- 排隊、開演、收尾 ----------
@@ -69,7 +69,7 @@ function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeS
   if (D.crowd) { const ex = new Set(LFE.ids); LFE.crowd = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !ex.has(n.id) && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, D.crowd); LFE.ids.push(...LFE.crowd.map(n => n.id)); }
   h.alpha = 0; S.lfeA = 1; if (D.start) D.start(LFE, h); }
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
-  if (['leave', 'retire'].includes(L.k) && L.end) lfePayGo(L);   // 跳過：錢照付
+  if (['leave', 'retire', 'sever'].includes(L.k) && L.end) lfePayGo(L);   // 跳過：錢照付
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
   if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; } }   /* §K0-1-1 v23.09（試跑 12/22：小皮的事演完，演之前排著的 5 句一口氣冒出來；方絢「可以」）：演完不補講，那些話訊息列裡已經有了 */   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
@@ -102,15 +102,6 @@ setInterval(() => { try { if (S && S.cf && !offline && !cfWait()) cfDone(); lfeP
 function lfeArt(x, y, R){ x = Math.round(x); y = Math.round(y); R.forEach(([a, d, w, hh]) => pR2(x + a - 2, y + d - 2, w + 4, hh + 4, LFE_OUT)); R.forEach(([a, d, w, hh, c]) => pR2(x + a, y + d, w, hh, c)); }
 const lfeHeart = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#e84570'], [3, 0, 2, 2, '#e84570'], [0, 1, 5, 2, '#e84570'], [1, 3, 3, 1, '#e84570'], [2, 4, 1, 1, '#e84570'], [1, 0, 1, 1, '#ffb0c8']]);
 function lfeHearts(x, y, el, now, n = 3){ for (let i = 0; i < n; i++) { const k = ((el / 1600) + i / n) % 1; ctx.save(); ctx.globalAlpha *= k < .8 ? 1 : (1 - k) * 5; lfeHeart(x - 3 + Math.sin(now / 300 + i * 2) * 4 + (i - 1) * 6, y - k * 18); ctx.restore(); } }
-function lfeRing(x, y, now){ akHalf(tfArt('ringbox'), x + 1, y + 5);   /* §美-1 v23.09（第 21 條）：畫法不變，縮成一半拿在手上，不蓋住臉 */   // 打開的戒指盒（v22.43 重畫：盒蓋打開、深紅絨布上插一枚有寶石的金戒指，外框兩格；開發者 12/16「新圖可以」）
-  if (Math.floor(now / 220) % 3 === 0) { lfeArt(x + 7, y - 9, [[0, 0, 1, 1, '#fff6a0']]); lfeArt(x - 6, y - 8, [[0, 0, 1, 1, '#fff6a0']]); } }
-function lfeLanterns(x0, x1, y, now){ ctx.fillStyle = LFE_OUT; for (let x = x0; x <= x1; x++) { const t = (x - x0) / (x1 - x0); pR2(x, Math.round(y + 10 * t * (1 - t) * 2), 1, 2, LFE_OUT); }   // 繩子兩格粗
-  for (let x = x0 + 8; x < x1 - 4; x += 16) { const t = (x - x0) / (x1 - x0), yy = Math.round(y + 10 * t * (1 - t) * 2) + 1, c = ['#e84537', '#f2c14e', '#ff9a4a'][Math.round(x / 16) % 3], sw = Math.round(Math.sin(now / 500 + x) * .6);
-    lfeArt(x + sw, yy, [[0, 0, 3, 5, c], [1, 1, 1, 3, '#fff0b0']]); } }
-function lfePetals(x0, x1, y0, y1, now){ for (let i = 0; i < 9; i++) { const x = x0 + ((i * 41 + now / 45) % (x1 - x0)), y = y0 + ((i * 59 + now / 28) % (y1 - y0)); lfeArt(x, y, [[0, 0, 2, 1, i % 3 ? '#f7a8c0' : '#ffffff']]); } }
-function lfeTable(x, y, w, up, now){ lfeArt(x, y - 9, [[0, 0, w, 2, '#a87a48'], [2, 2, 2, 7, '#7a5a32'], [w - 4, 2, 2, 7, '#7a5a32']]);
-  for (let k = 5; k < w - 4; k += 12) { const j = up ? Math.round(Math.sin(now / 150 + k) * 1) - 3 : 0; lfeArt(x + k, y - 14 + j, [[0, 0, 3, 4, '#f2c14e'], [0, 0, 3, 1, '#ffffff']]); } }
-const lfeMug = (x, y, now) => lfeArt(x, y + Math.round(Math.sin(now / 160)), [[0, 0, 3, 4, '#f2c14e'], [0, 0, 3, 1, '#ffffff'], [3, 1, 1, 2, '#c09030']]);
 const lfeFlowers = (x, y) => lfeArt(x, y, [[1, -6, 1, 6, '#4a8a3a'], [4, -6, 1, 6, '#4a8a3a'], [7, -6, 1, 6, '#4a8a3a'], [0, -8, 3, 2, '#e84570'], [3, -9, 3, 2, '#f2c14e'], [6, -8, 3, 2, '#ffffff']]);
 const lfeSword = (x, y) => lfeArt(x, y, [[0, -14, 2, 10, '#d8dde8'], [-2, -4, 6, 2, '#8a6a30'], [0, -2, 2, 3, '#5a3a20']]);
 const lfeBag = (x, y) => lfeArt(x, y, [[0, -8, 7, 6, '#8a5a30'], [2, -10, 3, 1, '#5a3a20'], [0, -6, 7, 1, '#5a3a20']]);
@@ -120,7 +111,7 @@ function lfeFlag(x, y, now){ const w = Math.floor(now / 300) % 2; lfeArt(x, y, [
 const lfeSp = (o, x, y, now, opt = {}) => drawSprite(ctx, o, Math.round(x), Math.round(y), !!opt.lying, now, Object.assign({ moving:false, left:false, noEmo:true }, opt));
 const lfeGen = i => LFE_V[i % LFE_V.length];
 const lfeWho = (L, i) => L.crowd[i] || lfeGen(i + 1);
-const lfeSay = (x, y, t) => pxSay(Math.round(x), Math.round(y), t);
+const lfeSay = (x, y, t, w) => pxSay(Math.round(x), Math.round(y), t, w);   // w：誰說的（給了就照他的語氣，難過的話會慢慢說）
 // el 在 [a, b) 之間；走路：從 x0 走到 x1（a～b 毫秒）
 const lfeIn = (el, a, b) => el >= a && el < b;
 const lfeW = (el, a, b, x0, x1) => { const k = Math.max(0, Math.min(1, (el - a) / (b - a))); return { x:x0 + (x1 - x0) * k, mv:el >= a && el < b }; };
@@ -137,73 +128,17 @@ function lfePay(L, el, a, x0, x1, Y, tx = 0){ if (el < a || el > a + 4200) retur
 // ---------- 十段 ----------
 const LFED = {
   // ① 告白：池塘邊。成功：一起走回去；被拒：對方走開，他一個人蹲在池邊
-  confess:{ x:() => VD.pond, dur:L => L.it.yes ? 15600 : 17000, leg:'在池塘邊告白', start:(L) => { L.endX = L.X + (L.it.yes ? 40 : -6); },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, w = lfeW(el, 0, 2600, X - 84, X - 6), yes = L.it.yes;
-      if (yes && el >= 11600) { const k = lfeW(el, 11600, 15600, 0, 46); ctx.save(); ctx.globalAlpha = 1 - lfeFade(el, 14600, 15600); lfeSp(h, X - 6 + k.x, Y, now, { moving:true, expr:'happy' }); lfeSp(P, X + 6 + k.x, Y, now, { moving:true, expr:'happy' }); lfeHearts(X + k.x, Y - 28, el, now, 2); ctx.restore(); return; }
-      let px = X + 12, pl = true, pa = 1; if (!yes && el >= 11000) { const k = lfeW(el, 11000, 14000, X + 12, X + 70); px = k.x; pl = false; pa = 1 - lfeFade(el, 12500, 14000); }
-      ctx.save(); ctx.globalAlpha = Math.min(pa, lfeFade(el, 0, 500)); lfeSp(P, px, Y, now, { left:pl, moving:!yes && el >= 11000 && el < 14000, expr:yes && el >= 8600 ? 'happy' : !yes && el >= 8600 ? 'sad' : 'blush' }); ctx.restore();
-      const sad = !yes && el >= 11000; lfeSp(h, w.x, Y, now, { moving:w.mv, crouch:!yes && el >= 14000, expr:yes && el >= 8600 ? 'happy' : sad ? 'sad' : 'nervous' });
-      if (lfeIn(el, 2600, 7600)) { emoAt('緊張', X - 6, Y - 24, now); emoAt('害羞', X + 12, Y - 24, now); }
-      if (lfeIn(el, 4600, 7600)) lfeSay(X + 2, Y - 44, '我……一直很喜歡你');
-      if (lfeIn(el, 7600, 8600)) emoAt('驚訝', X + 12, Y - 24, now);
-      if (yes && lfeIn(el, 8600, 11600)) { lfeSay(X + 12, Y - 46, '……我也是'); lfeHearts(X + 3, Y - 26, el, now); }
-      if (!yes && lfeIn(el, 8600, 11000)) lfeSay(X + 12, Y - 44, '對不起……');
-      if (sad) { emoAt('難過', X - 6, Y - (el >= 14000 ? 20 : 24), now); if (el >= 14000) lfeSay(X - 6, Y - 44, '……'); } } },
+  confess:{ x:() => VD.pond, dur:L => L.it.yes ? 15600 : 19500, leg:'在池塘邊告白', start:(L) => { L.endX = L.X + (L.it.yes ? 40 : -6); } },   // 怎麼畫、說什麼：feel.js / feel2.js
   // ② 祭典邂逅：舞台前掛燈籠，聊到很晚
-  meet:{ x:() => VD.stage, dur:() => 11500, leg:'祭典上，在舞台前聊天', crowd:2, start:L => { L.endX = L.X - 6; },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, w = lfeW(el, 0, 2600, X - 84, X - 6);
-      lfeLanterns(X - 76, X + 76, Y - 50, now);
-      lfeSp(lfeWho(L, 0), X - 46, Y, now, { left:false }); lfeSp(lfeWho(L, 1), X + 40, Y, now, { left:true, moving:Math.floor(now / 700) % 3 === 0 });
-      ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 500); lfeSp(P, X + 8, Y, now, { left:el >= 2000, expr:el >= 5000 ? 'happy' : 'normal' }); ctx.restore();
-      lfeSp(h, w.x, Y, now, { moving:w.mv, expr:el >= 5000 ? 'happy' : 'normal' });
-      if (lfeIn(el, 2600, 5000)) lfeSay(X - 6, Y - 44, '你也來看表演？');
-      if (lfeIn(el, 5000, 7500)) { lfeSay(X + 8, Y - 44, '嗯！一起看吧'); emoAt('開心', X + 8, Y - 24, now); }
-      if (el >= 7500) { emoAt(Math.floor(el / 1200) % 2 ? '開心' : '害羞', X - 6, Y - 24, now); emoAt(Math.floor(el / 1200) % 2 ? '害羞' : '開心', X + 8, Y - 24, now); lfeSay(X + 1, Y - 44, '（聊到很晚）'); } } },
+  meet:{ x:() => VD.stage, dur:() => 11500, leg:'祭典上，在舞台前聊天', crowd:2, start:L => { L.endX = L.X - 6; } },   // 怎麼畫、說什麼：feel.js / feel2.js
   // ③ 求婚：池塘邊單膝跪下拿戒指。答應：愛心；婉拒：對方走開
-  propose:{ x:() => VD.pond, dur:L => L.it.yes ? 13500 : 15500, leg:'在池塘邊求婚', start:L => { L.endX = L.X - 4; },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, yes = L.it.yes, w = lfeW(el, 0, 2600, X - 84, X - 4), kneel = el >= 4000 && !(yes && el >= 10000);
-      let px = X + 12, pl = true, pa = 1; if (!yes && el >= 11000) { const k = lfeW(el, 11000, 14000, X + 12, X + 70); px = k.x; pl = false; pa = 1 - lfeFade(el, 12500, 14000); }
-      ctx.save(); ctx.globalAlpha = Math.min(pa, lfeFade(el, 0, 500)); lfeSp(P, px, Y, now, { left:pl, moving:!yes && el >= 11000 && el < 14000, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 8200 ? 'sad' : 'normal' }); ctx.restore();
-      lfeSp(h, w.x, Y, now, { moving:w.mv, crouch:kneel, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 11000 ? 'sad' : 'nervous' });
-      if (lfeIn(el, 2600, 4000)) emoAt('緊張', X - 4, Y - 24, now);
-      if (el >= 4000 && (yes ? el < 10000 : el < 15500)) lfeRing(X + 3, Y - 7, now); else if (yes && el >= 10000) lfeRing(X + 8, Y - 7, now);
-      if (lfeIn(el, 4000, 7000)) lfeSay(X - 4, Y - 44, '願意跟我結婚嗎？');
-      if (lfeIn(el, 7000, 8200)) emoAt('驚訝', X + 12, Y - 24, now);
-      if (yes && el >= 8200) { if (el < 11200) lfeSay(X + 12, Y - 44, '……我願意！'); lfeHearts(X + 4, Y - 26, el, now); if (el >= 11200) { emoAt('開心', X - 4, Y - 24, now); emoAt('開心', X + 12, Y - 24, now); } }
-      if (!yes && lfeIn(el, 8200, 11000)) lfeSay(X + 12, Y - 44, '……我還沒準備好');
-      if (!yes && el >= 11000) emoAt('難過', X - 4, Y - 20, now); } },
+  propose:{ x:() => VD.pond, dur:L => L.it.yes ? 14800 : 18000, leg:'在池塘邊求婚', start:L => { L.endX = L.X - 4; } },   // 怎麼畫、說什麼：feel.js / feel2.js
   // ④ 婚禮：教堂前，修女證婚，村民排兩邊，花瓣
-  wed:{ x:() => VD.temple, t:VT.temple || 0, dur:() => 14500, leg:'在教堂舉行婚禮', crowd:5, ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X; },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, pr = lfePriestN() || LFE_PRIEST, me = lfeMe(), w = lfeW(el, 0, 3200, X - 70, X - 10), happy = el >= 9000;
-      if (el >= 6000) lfePetals(X - 80, X + 80, Y - 70, Y + 4, now);
-      lfeSp(pr, X + 14, Y - 2, now, { left:true });
-      const L5 = [[-54, 0], [-44, 1], [32, 2], [43, 3], [54, 4]]; L5.forEach(([d, i]) => lfeSp(lfeWho(L, i), X + d, Y + 6, now, { left:d > 0, moving:happy && Math.floor(now / 400 + i) % 3 === 0, expr:happy ? 'happy' : 'normal' }));
-      if (me) lfeSp(me, X - 34, Y + 6, now, { moving:happy && Math.floor(now / 500) % 4 === 0, expr:happy ? 'happy' : 'normal' });
-      lfeSp(h, w.x, Y + 6, now, { moving:w.mv, expr:happy ? 'happy' : 'blush' }); lfeSp(P, w.x + 12, Y + 6, now, { moving:w.mv, expr:happy ? 'happy' : 'blush' });
-      if (lfeIn(el, 3400, 6000)) lfeSay(X + 14, Y - 32, '今天，我們在這裡見證兩個人……');
-      if (lfeIn(el, 6000, 9000)) lfeSay(X + 14, Y - 32, '我宣布，從今天起你們就是一家人了');
-      if (happy) { lfeHearts(X - 4, Y - 20, el, now); if (me) emoAt('開心', X - 34, Y - 18, now); emoAt('開心', X + 43, Y - 18, now); }
-      if (lfeIn(el, 11000, 14500)) lfeSay(X - 10, Y - 38, '謝謝大家！'); } },
+  wed:{ x:() => VD.temple, t:VT.temple || 0, dur:() => 14500, leg:'在教堂舉行婚禮', crowd:5, ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X; } },   // 怎麼畫、說什麼：feel.js / feel2.js
   // ⑤ 喜酒：當晚酒館門口擺長桌，乾杯
-  feast:{ x:() => VD.tavern + 10, dur:() => 12500, leg:'在酒館喝喜酒', crowd:4, ids:() => [lfeTao() && lfeTao().id], start:L => { L.endX = L.X; },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, t = lfeTao(), w = lfeW(el, 0, 2600, X - 84, X - 6), up = lfeIn(el, 5000, 8000);
-      lfeTable(X - 30, Y, 60, up, now);
-      [[-34, 0], [-22, 1], [26, 2], [38, 3]].forEach(([d, i]) => lfeSp(lfeWho(L, i), X + d, Y, now, { left:d > 0, moving:el >= 7500 && Math.floor(now / 500 + i) % 3 === 0, expr:'happy' }));
-      if (t) { const k = (now / 6000) % 1, tx = X + 52 - Math.abs(k * 2 - 1) * 90; lfeSp(t, tx, Y, now, { moving:true, left:k < .5 }); lfeMug(tx + (k < .5 ? -6 : 4), Y - 16, now); }
-      lfeSp(h, w.x, Y, now, { moving:w.mv, expr:'happy' }); lfeSp(P, w.x + 12, Y, now, { moving:w.mv, expr:'happy', left:!w.mv });
-      if (up) { lfeMug(X - 8, Y - 26, now); lfeMug(X + 6, Y - 26, now + 80); }
-      if (lfeIn(el, 2600, 5000)) lfeSay(X + 30, Y - 44, '恭喜恭喜！');
-      if (lfeIn(el, 5000, 7500)) lfeSay(X - 6, Y - 44, '乾杯！');
-      if (el >= 7500) { emoAt('開心', X - 34, Y - 24, now); emoAt('開心', X + 38, Y - 24, now); lfeHearts(X, Y - 30, el, now, 2); if (el < 11000) lfeSay(X - 28, Y - 44, Math.floor(el / 1700) % 2 ? '再來一杯！' : '新人喝一個！'); } } },
+  feast:{ x:() => VD.tavern + 10, dur:() => 12500, leg:'在酒館喝喜酒', crowd:4, ids:() => [lfeTao() && lfeTao().id], start:L => { L.endX = L.X; } },   // 怎麼畫、說什麼：feel.js / feel2.js
   // ⑥ 孩子出生：抱著嬰兒從診所出來，你走過去
-  born:{ x:() => VD.clinic, dur:() => 11000, leg:'孩子出生了', start:L => { L.endX = L.X - 4; },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, me = lfeMe(), m = lfeW(el, 0, 3000, X - 84, X - 24);
-      ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 800); if (P && P.alive) lfeSp(P, X + 10, Y, now, { left:true, expr:'happy' }); lfeSp(h, X - 4, Y, now, { expr:'happy', left:true }); akPut(ctx, akBaby(), X - 6, Y + 1);   /* §美-1 v23.09（第 20 條）：寶寶有臉了，抱在胸口，露出勇者的臉 */
-      ctx.restore();
-      if (me) lfeSp(me, m.x, Y, now, { moving:m.mv, expr:el >= 6000 ? 'happy' : 'normal' });
-      if (lfeIn(el, 3000, 6000)) { lfeSay(X - 2, Y - 44, '老闆！你看，是我的孩子'); emoAt('開心', X - 4, Y - 24, now); }
-      if (lfeIn(el, 6000, 8500)) { lfeSay(X - 24, Y - 44, '恭喜！好可愛'); if (me) emoAt('開心', X - 24, Y - 24, now); }
-      if (el >= 8500) { emoAt('戀愛', X - 4, Y - 24, now); fxText(`孩子：${L.it.n || ''}`, X - 4, Y - 46 - Math.min(4, (el - 8500) / 300), '#ffd860', fz(8)); } } },
+  born:{ x:() => VD.clinic, dur:() => 14000, leg:'孩子出生了', start:L => { L.endX = L.X - 4; } },   // 怎麼畫、說什麼：feel.js / feel2.js
   // ⑦ 離開／被挖走：村口。被挖角有對手的馬車
   leave:{ x:() => VD.gate - 30, dur:L => 9500 + lfePayMs(L), leg:'離開了村子', start:L => { L.coach = /挖/.test(L.it.why); L.pay = lfeMe() ? payQuitN() : 0; /* 你不在現場：沒得親手給，選好下一位時才付（sim.js payQuit） */ },
     draw(L, el0, now, h){ const X = L.X, Y = L.Y, me = lfeMe(), g = VD.gate, P = lfePayMs(L), el = Math.max(0, el0 - P), w = P ? (el0 < P ? lfeW(el0, 0, 1600, X - 84, X - 28) : lfeW(el, 0, 3400, X - 28, L.coach ? g + 14 : g + 6)) : lfeW(el, 0, 4000, X - 70, L.coach ? g + 14 : g + 6), gone = L.coach ? lfeFade(el, 4000, 4800) : lfeFade(el, 4000, 6500);
@@ -212,28 +147,29 @@ const LFED = {
       if (me) { lfeSp(me, X - 46, Y, now, { expr:el >= 3000 ? 'sad' : 'normal' }); if (el >= 3000) emoAt('難過', X - 46, Y - 24, now); }
       if (gone < 1) { const ox = L.coach ? 0 : (el >= 4000 ? (el - 4000) / 1000 * 22 : 0); ctx.save(); ctx.globalAlpha = 1 - gone; lfeSp(h, w.x + ox, Y, now, { moving:w.mv || (!L.coach && el >= 4000), left:!!P && el0 >= 1600 && el0 < P, expr:'down' }); lfeBag(w.x + ox - 8, Y); ctx.restore(); }
       if (P) lfePay(L, el0, 1800, X - 40, X - 31, Y, 26);   // 你把還沒發的薪酬裝在錢袋裡給他，他收下就走
-      if (P ? lfeIn(el, 400, 3400) : lfeIn(el, 1500, 4500)) lfeSay(w.x, Y - 44, '（沒有回頭）');
+      if (P ? lfeIn(el, 400, 3400) : lfeIn(el, 1500, 4500)) lfeSay(w.x, Y - 44, SIX('……這些日子，謝謝你。', '……不要留我。你一留，我就走不了。', '……我走了。……我沒有很難過喔。', '……我走了。這次，不是早退。', '……對不起。我、我不敢看你……', '……掰掰。我今天，笑不太出來。'), h);
       if (el >= 6500) lfeSay(X - 46, Y - 44, '……保重'); } },
   // ⑧ 退休道別：事務所門口把劍交給你，熟識的村民圍過來，你把還沒發的薪酬交給他
-  retire:{ x:() => VD.office, dur:L => 13500 + lfePayMs(L), leg:'在事務所前道別', crowd:4, start:L => { L.pay = lfeMe() ? payQuitN() : 0; /* 你不在現場：沒得親手給，選好下一位時才付（sim.js payQuit） */ },
+  retire:{ x:() => VD.office, dur:L => 15500 + lfePayMs(L), leg:'在事務所前道別', crowd:4, start:L => { L.pay = lfeMe() ? payQuitN() : 0; /* 你不在現場：沒得親手給，選好下一位時才付（sim.js payQuit） */ },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = lfeMe(), w = lfeW(el, 0, 2800, X - 84, X - 6), k = lfeFade(el, 6000, 7500), P = lfePayMs(L), e2 = el - P;
       if (me) lfeSp(me, X + 12, Y, now, { left:true, expr:el >= 6000 ? 'sad' : 'normal' });
       lfeSp(h, w.x, Y, now, { moving:w.mv, expr:e2 >= 10000 ? 'happy' : 'normal' });
       if (!P || el < 10000) lfeSword(w.x + 5 + k * 3, Y - 2 - Math.sin(k * Math.PI) * 4); else lfeSword(X + 18, Y - 2);   // 你把武器換到另一隻手，空出手拿錢袋
       const vk = lfeFade(el, 7000, 10000); [[-40, 0], [-52, 1], [40, 2], [52, 3]].forEach(([d, i]) => { ctx.save(); ctx.globalAlpha = vk; lfeSp(lfeWho(L, i), X + d + (d < 0 ? -1 : 1) * (1 - vk) * 40, Y, now, { moving:vk < 1, left:d > 0, expr:'sad' }); ctx.restore(); });
-      if (lfeIn(el, 2800, 6000)) lfeSay(X - 6, Y - 44, '我的武器，留在事務所吧');
+      if (lfeIn(el, 2800, 6000)) lfeSay(X - 6, Y - 44, SIX('我的武器，請幫我收好。', '武器留給你。……不准弄丟。', '我的武器！！……就放你這裡了。', '……好重。終於可以放下了。', '它、它陪我最久……交給你了。', '它說，它想住在事務所！'), h);
       if (vk >= 1 && e2 < 13500) { emoAt('難過', X - 40, Y - 24, now); emoAt('難過', X + 52, Y - 24, now); }
       if (P) lfePay(L, el, 10000, X + 6, X + 1, Y);
-      if (lfeIn(e2, 10000, 13500)) { if (me) lfeSay(X + 12, Y - 44, '……辛苦了'); emoAt('開心', X - 6, Y - 24, now); } } },
+      if (me && lfeIn(e2, 12000, 15500)) lfeSay(X - 6, Y - 44, SIX('老闆。……我沒有跟錯人。', '……下一個，要好好帶。不准忘了我。', '我走啦！！……老闆，飯要吃喔！！', '……明天，不用叫我起床了。', '我、我做到最後了……對吧？', '明天見！……啊。對喔，沒有明天的班了。'), h);
+      if (lfeIn(e2, 10000, 15500)) { if (me && e2 < 12000) lfeSay(X + 12, Y - 44, '……辛苦了。'); emoAt('開心', X - 6, Y - 24, now); } } },
   // ⑨ 熟識的村民過世：墓園，他蹲下放花，修女說「願你安息」
-  grave:{ x:() => VD.grave + 10, t:VT.grave || 0, dur:() => 12000, leg:L => `在墓園送${L.it.n || ''}最後一程`, crowd:2, ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X + 12; L.endT = L.t; L.home = 1; },   /* v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：演完站在墓前（他蹲下放花的地方），再自己走下階梯回家；原本一演完就直接出現在家門口 */
+  grave:{ x:() => VD.grave + 10, t:VT.grave || 0, dur:() => 13500, leg:L => `在墓園送${L.it.n || ''}最後一程`, crowd:2, ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X + 12; L.endT = L.t; L.home = 1; },   /* v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：演完站在墓前（他蹲下放花的地方），再自己走下階梯回家；原本一演完就直接出現在家門口 */
     draw(L, el, now, h){ const X = L.X, Y = L.Y, pr = lfePriestN() || LFE_PRIEST, w = lfeW(el, 0, 3000, X + 90, X + 12), down = el >= 3000;
       lfeStone(X, Y); if (el >= 3600) lfeFlowers(X - 4, Y);
       lfeSp(pr, X - 20, Y, now, { left:false }); lfeSp(lfeWho(L, 0), X + 36, Y, now, { left:true, expr:'sad' }); lfeSp(lfeWho(L, 1), X + 48, Y, now, { left:true, expr:'sad' });
-      lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, crouch:down && el < 10500, expr:'sad' });
-      if (down) emoAt('難過', X + 12, Y - (el < 10500 ? 20 : 24), now);
-      if (lfeIn(el, 6000, 9000)) lfeSay(X - 20, Y - 44, '願你安息');
-      if (lfeIn(el, 9000, 12000)) lfeSay(X + 12, Y - 44, `${L.it.n || ''}……`); } },
+      lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, crouch:down && el < 12500, expr:'sad' });
+      if (down) emoAt('難過', X + 12, Y - (el < 12500 ? 20 : 24), now);
+      if (lfeIn(el, 6000, 9000)) lfeSay(X - 20, Y - 44, '願你在那裡，不冷，也不餓。');
+      if (el >= 9000) { const n = L.it.n || ''; lfeSay(X + 12, Y - 44, famParent(h, L.it.id) ? SIX('……家裡的事，交給我。', '……笨蛋。誰說，可以先走的。', '……我回來了。……這次，沒有人應門。', '……好好休息吧。……我會自己起床的。', '……我、我一個人，也會走回家的。', '……我帶花來了。你看，是你喜歡的顏色。') : SIX(`${n}。……村子，我會顧好。`, `……笨蛋。${n}，誰說你可以先走。`, `${n}……你走的時候，怎麼那麼小聲。`, `……${n}。換你好好睡了。`, `${n}……那裡，會不會很黑……`, `${n}，我帶花來了。……你看，開了。`), h); } } },
 };
 // v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：墓園那段演完，沒有別的事要做就自己走回家（走階梯、有走路動畫）；走到家門口、有別的事、或換週就不再拉他回家（V 不存檔）
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); if (V.lfeHome == null) return g;

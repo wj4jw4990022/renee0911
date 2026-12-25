@@ -28,7 +28,7 @@ function trGrab(){ const L = BUB.q.slice(); if (BUB.cur && BUB.cur.t && !BUB.cur
 
 // ---------- 出門：狀態一換成不在（回老家、出走、私活），畫面上先讓他走一遍 ----------
 { const s0 = setAct; setAct = function(a){ const h = H(), was = h ? h.act : null, hid = !!h && heroHidden(h); s0(a);
-  try { if (!h || h !== H() || hid || TRIP_END.includes(was)) return;
+  try { if (!h || h !== H() || hid || h.jl /* §惡-8 被帶走的那晚整頁演過了 */ || TRIP_END.includes(was)) return;
     if (a === 'gone') { h.tripFun = TRIP_FUN ? 1 : 0; if (!TRIP_FUN) h.gNote = { t:pick(TRIP_NOTE), d:S.day }; }   // 紙條一出走就貼好（不管有沒有演）
     if (offline || TRIP || !['visit', 'gone', 'private'].includes(a)) return; trOut(h, a === 'gone' && TRIP_FUN ? 'fun' : a); } catch (e) { console.error(e); } }; }
 function trNew(o){ return Object.assign({ h:H(), c:0, t:0, t0:0 }, o); }   // c＝這一段的時鐘（毫秒，遊戲停著時不走）
@@ -107,7 +107,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
       if (!T.gift) T.lines.forEach(t => bubble(t)); } return; }
     if (T.ct && T.c - T.ct > 1800) { T.cl = (T.cl || 0) + 40 * dt; }   // 他下車後，馬車開走
     if (T.st === 'off') { if (T.cl > 80 || el > 6000) TRIP = null; return; }
-    if (T.st === 'walk') { if (!V.mv && trAt('office')) { step('talk'); if (T.fam) famSay(h); else bubble(T.k === 'fun' ? pick(['老闆！我回來了，有好多故事要跟你說', '我回來了！外面的世界好大']) : pick(famMomGone(h) ? ['我爸叫我帶這個給你', '這是我家自己種的，給你'] /* 接著那句自己會說「回來了」 */ : ['我回來了！我媽叫我帶這個給你', '我回來了。這是我家自己種的，給你'])); T.lines.forEach(t => bubble(t)); } else if (el > 40000) { T.lines.forEach(t => bubble(t)); TRIP = null; } return; }
+    if (T.st === 'walk') { if (!V.mv && trAt('office')) { step('talk'); if (T.fam) famSay(h); else bubble(T.k === 'fun' ? SIX('我回來了。……路上，一直想著要怎麼跟你說。', '我回來了。……才、才沒有想家。', '我回來啦！！世界好大！！村子更好！！', '……我回來了。外面的床，都不對。', '我、我回來了……外面好大，我好幾次想哭……', '我回來了！先坐好，故事很長喔！') : pick(famMomGone(h) ? ['我爸叫我帶這個給你', '這是我家自己種的，給你'] /* 接著那句自己會說「回來了」 */ : [SIX('我回來了。我媽要我把這個交給你。', '我媽硬要我帶這個給你。……收下啦。', '我回來啦！！我媽叫我帶這個給你！！好重！！', '……我回來了。我媽塞的，好重。給你。', '我、我回來了……我媽說，這個要給你……', '我回來了！你看，我媽給你的！')])); T.lines.forEach(t => bubble(t)); } else if (el > 40000) { T.lines.forEach(t => bubble(t)); TRIP = null; } return; }
     if (T.st === 'talk') { if (T.bye == null && (el > 25000 || el > (T.fam ? 7000 : 2500) && !BUB.cur && !BUB.q.length)) T.bye = el;   // §I2-5c（方絢 12/23「修」）：老家的話都說完，才走開、才接著去王都掛招牌
       if (T.bye != null && el > T.bye + 500) TRIP = null; return; }
     return; }
@@ -115,7 +115,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
     if (T.st === 'walk') { if ((!V.mv && trAt('office')) || el > 40000) { if (trCall(T.p0, 'priv')) h.alpha = 1; TRIP = null; } return; }
     return; }
   if (T.k === 'gone') {
-    if (T.st === 'walk') { if ((!V.mv && trAt('office')) || el > 40000) { step('talk', { goal:'office' }); (T.lines.length ? T.lines : ['我回來了……']).forEach(t => bubble(t)); } return; }
+    if (T.st === 'walk') { if ((!V.mv && trAt('office')) || el > 40000) { step('talk', { goal:'office' }); (T.lines.length ? T.lines : [SIX('……我回來了。', '……我回來了。不要問。', '……我回來了。', '……回來了。', '……我、我回來了。', '……嘿嘿。我回來了。')]).forEach(t => bubble(t)); } return; }
     if (T.st === 'talk') { if (el > 3500) TRIP = null; return; }
     return; }
 }
@@ -158,7 +158,7 @@ function trPack(x, y, left, big){ const d = left ? 1 : -1; tfPut(tfArt('pack'), 
 function trLamp(x, y, left, now){ const d = left ? -1 : 1, lx = Math.round(x + d * 6), ly = Math.round(y - 8), f = .16 + .04 * Math.sin(now / 160);
   ctx.fillStyle = `rgba(255,214,120,${f})`; ctx.beginPath(); ctx.arc(lx, ly, 16, 0, 7); ctx.fill(); tfPut(tfArt('lamp'), lx, ly + 5); }   // v22.43 提燈重畫（外框兩格），光暈照留
 function trBasket(x, y, left){ const d = left ? -1 : 1, bx = Math.round(x + d * 6 - 2), by = Math.round(y - 9); tfPut(tfArt('basket'), bx + 2, by + 6); }   // v22.43 提籃重畫（水果放在編織籃裡，外框兩格）
-function trSay(x, y, t){ try { pxSay(Math.round(x), Math.round(y), t); } catch (e) {} }
+function trSay(x, y, t, w){ try { pxSay(Math.round(x), Math.round(y), t, w); } catch (e) {} }
 function trCoach(x, now, moving, a){ if (!ART.ride) return; ctx.save(); ctx.globalAlpha = a; drawRideSpr(ctx, 'coach_' + (moving ? Math.floor(now / 170) % 4 : 0), Math.round(x), V_WALK + 1, false); ctx.restore(); }
 function trHero(h, x, y, now, o){ ctx.save(); ctx.globalAlpha = o.a ?? 1;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 8, 2.6, 0, 0, 7); ctx.fill();
@@ -194,11 +194,11 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
       ctx.save(); ctx.globalAlpha = ba; drawSprite(ctx, bossP(), Math.round(bx), y, false, now, { moving:mv || j < 1, left:j < 1 ? tx < VD.office : left, noEmo:true }); ctx.restore(); }
     trHero(h, x + dx, y, now, { mv, left, a, pack:true, big:T.k === 'gone' || T.k === 'fun', lamp:T.k === 'gone' && night });
     if (T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);
-    if (T.k === 'fun' && T.st === 'walk' && T.c - T.t0 < 2600) trSay(x, y - 24, '我出發囉！');
+    if (T.k === 'fun' && T.st === 'walk' && T.c - T.t0 < 2600) trSay(x, y - 24, SIX('那，我出發了。會寫信。', '我走了喔。……不、不准想我。', '我出發啦！！世界等我！！', '……好遠。算了，走吧。', '我、我真的要出發了喔……', '我出發囉！回來講故事給你聽！'), h);
     if (T.k === 'gone' && T.st === 'exit' && el > 300 && el < 1200) emoAt('難過', x, y - 24, now);
     if (T.k === 'private' && T.st === 'walk' && Math.floor(now / 1300) % 3 === 2) emoAt('疑惑', x, y - 24, now);
-    if (T.k === 'tour' && T.st === 'walk' && el < 2600) trSay(x, y - 24, '我去比賽了！');
-    if (T.k === 'visit' && T.st === 'walk' && el < 2600) trSay(x, y - 24, T.me ? '走吧，車快來了' : '我很快就回來');
+    if (T.k === 'tour' && T.st === 'walk' && el < 2600) trSay(x, y - 24, SIX('我去比賽了。會盡全力。', '我去拿第一。……你要看喔。', '我去比賽啦！！等我好消息！！', '……去比賽了。輸了就早點回來。', '我、我去比賽了……腳好軟……', '我去比賽囉！幫我加油！'), h);
+    if (T.k === 'visit' && T.st === 'walk' && el < 2600) trSay(x, y - 24, T.me ? SIX('走吧。車不等人。', '快點啦，車要來了！', '走走走！！車來了！！', '……車來了。上去就能睡。', '快、快走吧……怕趕不上……', '走吧！我要坐窗邊！') : SIX('我很快就回來。', '我很快就回來。……不用等門。', '我馬上回來！！', '……去去就回。', '我、我很快就回來喔……', '我很快就回來，等我喔！'), h);
     return; }
   if (T.k === 'private' && T.st === 'walk') { trHero(h, x, y, now, { mv, left, a, pack:true }); if (Math.floor(now / 1800) % 2) emoAt('流血', x, y - 24, now); }
 }
@@ -213,7 +213,7 @@ function trFrontDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline
 }
 function trWildDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline || T.ph !== 'out' || trVil(h) || !heroHidden(h)) return;
   if (T.st === 'away') { const k = Math.min(1, (T.c - T.t) / 2600); trHero(h, T.ax + k * 26, T.ay, now, { mv:true, left:false, a:1 - k, pack:true, big:T.k === 'gone' }); return; }
-  trHero(h, h.x, h.y, now, { mv:Math.abs(h.tx - h.x) > 1, left:h.tx < h.x, pack:trCar(T.k) }); if (T.k === 'visit' && T.c - T.t0 < 2600) trSay(h.x, h.y - 24, '我得趕回去……'); }
+  trHero(h, h.x, h.y, now, { mv:Math.abs(h.tx - h.x) > 1, left:h.tx < h.x, pack:trCar(T.k) }); if (T.k === 'visit' && T.c - T.t0 < 2600) trSay(h.x, h.y - 24, SIX('……我得趕回去。', '別擋路……我要回家。', '快！！再快一點！！', '……第一次，覺得車好慢。', '拜託……要趕上……', '……等我。拜託，等我。'), h); }
 // 出走後他家門上的紙條：點了看
 function trNoteOn(){ const h = S && H(); return !!h && !!h.gNote && h.act === 'gone' && !(TRIP && TRIP.k === 'gone'); }
 let TRIP_NR = null;

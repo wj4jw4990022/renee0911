@@ -1,7 +1,7 @@
 // §E3-7 §套-0　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · tset.js：v22.04 裝備套裝（開發者 12/15，docs/勇者經紀人_裝備套裝_討論.md、草圖/草圖_套裝畫面三張.png）
 // 套-0 每區一套（7 套）；套-1 衣服、護額、手套、鞋子 4 件，湊 2 件、4 件兩段；套-2 打造防具時加好料放「同一區的精英素材」做成套裝件（副本做好的區除外，SET_DUN）、那區精英怪掉的防具三成是套裝件、拍賣會偶爾有；
-// 套-3 稀有度、強化、方塊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
+// 套-3 稀有度、強化、洗鍊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
 // 套-8 他身上的衣服都不變，湊齊那次演出也不換色（方絢 12/23）。裝備上 it.set＝哪一區（0～6）；不穿的放事務所的套裝櫃 S.setBox
 'use strict';
 const SET_SLOTS = ['body', 'head', 'hand', 'foot'];
@@ -41,7 +41,7 @@ function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
 // 事務所的套裝櫃
 const setBox = () => (S.setBox = S.setBox || []);
-function setBoxAdd(it){ if (setOf(it) == null) return; setBox().push(it); }
+function setBoxAdd(it){ if (setOf(it) == null) return; delete it.wp;   /* §E1-5b：洗鍊還沒選就離開，當作留舊的 */ setBox().push(it); }
 // 裝備頁：身上有的套裝條＋事務所的套裝櫃
 function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z => setCount(h, z, g) > 0), B = setBox();
   let o = zs.length ? `<div class="tsbars">${zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('')}</div>` : '';

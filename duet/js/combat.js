@@ -71,6 +71,7 @@ function hStats(h){
   if (g.w) Object.entries(wt.a).forEach(([k, v]) => add(k, v * (g.w.z >= 2 ? 1 : .5)));   // 武器種類的附帶（森林以前拿到的只有一半）
   if (hasP(h, 'iron')) s.df += 10;
   s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
+  if (typeof HSRAW !== 'undefined' && HSRAW) Object.assign(HSRAW, s);   // §E1-5：貼卷軸要知道哪一項已經到上限（scroll5.js capRaw）
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
   // v22.66（12/18 討論決定 6）：空手（沒拿武器）威力 ×0.8，拿到草原白武器就看得出變強
   const fb = typeof fgBody === 'function' ? fgBody(h) : { take:1, hp:1, all:1 };   // v22.66：防具、飾品強化加在勇者全身
@@ -124,7 +125,7 @@ const MON_SPEC = { charge:'衝撞：比較容易爆擊（三成，一般怪一�
 const ZPW2 = [12, 39, 88, 166, 310, 362, 649];   // 各區「建議戰力」＝剛追上那一區的平均勇者戰力（危險度、任務難度都照這個比）
 const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
 const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
-const BOSS_ST = { 0:{ hp:20000 * .6 * BAL_ZM[2] * BAL_LONG /* v21.22：跟著建議戰力 500 → 300 降成六成 */, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG * 1.6, atk:175 * BAL_ZM[6] / BAL_LONG * 4 /* §C3-難（方絢 12/25）：第一次多半會輸，再練約 10 級，或帶滿中瓶以上的藥水、晚上再送一次多半會贏；算出來的，還沒實際跑過 */, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
+const BOSS_ST = { 0:{ hp:20000 * .6 * BAL_ZM[2] * BAL_LONG /* v21.22：跟著建議戰力 500 → 300 降成六成 */, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG * 1.92, atk:175 * BAL_ZM[6] / BAL_LONG * 4.8 /* §C3-難（方絢 12/25）：第一次多半會輸，再練約 10 級，或帶滿 10 瓶大瓶藥水多半會贏；Duet 12/25 打第一組（1.6 倍血、4 倍攻擊）三場全贏：第一天中午才開打，隔天他血補回來、魔王沒補，照這樣再算一次，還沒再試 */, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
 // v18.3（21:37 開發者：一隻怪平均打 4～5 下）：怪物血量、金幣、經驗 ×MON_HPX；攻擊 ×MON_ATKX；受傷：（這下掉的比例 − INJ_T）× INJ_K
 const MON_HPX = 2.2, MON_ATKX = .6, AGGRO_R = 46;
 const MOB_ON = z => z !== 0;   // v22.47（開發者 12/17「改」；12/16「目前只有草原的怪物不會主動打勇者」）：草原的怪不圍上來，只有他正在打的那隻還手；其他區照舊圍攻
@@ -212,7 +213,7 @@ function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; co
 // 寶箱跟野外一樣從怪身上彈出來落在地上，他走過去撿（follow.js msnChest）；魔王、升格考核、守村子、正在帶人的時候直接收進背包。離線、補算沒有畫面：機率一樣（loot.js lvDrops）
 const lvSg = o => surgeIs() || (o && o.lv && o.lv.sg) ? SURGE_X : 1;   // 大潮時排好的那批怪，大潮過了才打完也照大潮給
 function misDrop(h, o, m, mob, sc){ if (!m || !(o.z >= 0)) return; const big = m.boss || m.el;
-  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)))) { const t = rollChestT(o.z);
+  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)) * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(o.z);
     if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && !(sc.t === 'escort' || (sc.t === 'rescue' && o.lv && o.lv.ph)) && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), mob.kt || 0)); }
     else giveChest(h, t, o.z, `在${ZONES[o.z].n}`); }
   if (chance(DROP_KEY)) gainKey(1); }
@@ -224,7 +225,7 @@ function monKilled(h, m, M, r, fx, side){
   h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m); if (typeof cellKill === 'function') cellKill(h.zone, h.cell || 0);
   const mst = ((S.dex || {})[h.zone + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
   const g = killGold(h, h.zone, M, rm), e = M.exp * (r > 2 ? .5 : 1) * rm * mst * WK_Y;   // v21.28：一個月打四輪，每隻的錢（killGold）和經驗照 WK_Y 算（一個月的總量跟原本差不多；暫定）
-  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0] * WK_Y * sgX())) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now()); } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
+  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0] * WK_Y * sgX() * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now()); } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY * WK_Y)) gainKey(1);
   if (typeof gatherOne === 'function' && chance(.18 * WK_Y)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   if (chance(WK_Y * sgX())) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
@@ -258,7 +259,7 @@ function step2(){
   if (!h.target.gate && typeof ambStep === 'function' && ambStep(h)) return;   /* v22.46：打守門時不被偷襲 */   // v21.23：野外偶爾被偷襲   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
-  let m = h.target, M = m.gate ? gateM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h));   // v22.46：守門照一般打怪那套打（wild.js gateStep）
+  let m = h.target, M = m.gate ? gateM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
   if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
@@ -615,9 +616,12 @@ const defTune = (h, z, p) => { const r = tuneHero(h); return winTune(k => simMis
 const defReady = (h, o) => { if (o.defW && o.wp && !o.mk) o.mk = defTune(h, misMZ(o), o.wp) * rand(.96, 1.04) * (surgeIs() ? 1.06 : 1) * (elderHelp() < 1 ? .95 : 1); };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMonS(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
+// §惡-11 阿正家的麵包（方絢 12/25）：打怪攻擊 +10%，兩年；守門、魔王、考核、守村、比試不算，畫面上的戰力也不變
+function brdMul(h){ const b = h && h.dqBr; return b && dk() - b.w < b.t ? 1 + b.v / 100 : 1; }
+function brdSt(h){ const s = Object.assign({}, hStats(h)); s.atk *= brdMul(h); return s; }
 function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
   const s = compApply(Object.assign({}, hStats(h)), cn && cn.alive ? cn : null), cm = (fc ? 1 + (cn.pw || 0) : 1);
-  s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); return s; }
+  s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); if (lvOk(o) && !o.boss && !o.boss2 && !o.rv && !o.defW && o.ag !== 'exam') s.atk *= brdMul(h); return s; }
 // 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
 function simMission(h, o){ defReady(h, o);
   const s = missionStats(h, o);
@@ -644,12 +648,12 @@ function simMission(h, o){ defReady(h, o);
 }
 // 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
 const MP_CACHE = new Map(); let FS_DRY = 0;   // v21.49：估成功率時試打，不能把一個月一次的技能用掉
-function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(','));
+function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(',')) + '|' + brdMul(h);
   if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; try { for (let i = 0; i < 40; i++) { FS_DRY = {}; w += simMission(h, o).ok; } } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
 function eliteFight(h, z){ const e = zMonS(z, 3); e.hp *= 1.5; e.atk *= 1.5;   // v21.06（開發者 12/9）：守門＝那區最強的怪 1.5 倍
-  return fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
+  return fightSim(h, brdSt(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：乘 QPAY
 
@@ -661,7 +665,7 @@ const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（�
 const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag];
 function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; if (wqOk(o)) { wqInit(h, o); return; }   /* §演-7 方絢 12/23：怪一直都在，委託只決定去哪、做什麼 */ defReady(h, o); const z = misMZ(o), k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, q = [];   /* 檢查員 12/16：村口防衛戰（怪物潮）照舊用建議戰力調強 */   // v22.46（開發者 12/16 選甲「委託打的就是那層原本的怪」）：怪的強弱跟野外那層平常一樣，不再照委託難度另外調強調弱
-  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pw0 = power(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
+  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pv0 = defOpt(h).pv; o.pw0 = power(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; e.cell = o.cell || 0; q.push(e); }
   else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));   // §D6-2：4 隻＋帶頭的強敵，強弱已經調好（沒有 mk 的是舊存檔排著的，照舊）
@@ -690,7 +694,7 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && re
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
-  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || power(H()), n:o.pt0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
+  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || power(H()), n:o.pt0, pv:o.pv0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
   L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok && L.w) wqLost(H(), o);   // §演-7：帶到一半失敗
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
@@ -823,7 +827,7 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : null), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : { pv:defOpt(h).pv /* 中瓶、大瓶照真的補多少算，不當成小瓶 */ }), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length, o.z); lvEnd(o, true); return; }
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }

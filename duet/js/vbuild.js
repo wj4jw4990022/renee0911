@@ -29,7 +29,7 @@ function vbNext(h){ if (!h || vbNow()) return null; const i = VBK.findIndex(k =>
   if (i && S.day - vbOf(VBK[i - 1]).op < VBN.gap) return null; return k; }
 
 // ---------- 村長來談 ----------
-const vbFree = () => !cbFight(H()) /* 打魔王、守門、守村、正在打怪：村長先不來、也不演（跟商會同一條，v23.44） */ && !offline && !S.paused && !S.q && !(S.qq || []).length && !(S.bq && S.bq.open) && !S.agOut && !(typeof ME !== 'undefined' && ME.bed) && !LFE && !(typeof TS !== 'undefined' && TS) && !(typeof DR !== 'undefined' && DR) && !(typeof MEET !== 'undefined' && MEET.q && !MEET.done)
+const vbFree = () => !H().jl /* §惡 他被關著：等他回來 */ && !cbFight(H()) /* 打魔王、守門、守村、正在打怪：村長先不來、也不演（跟商會同一條，v23.44） */ && !offline && !S.paused && !S.q && !(S.qq || []).length && !(S.bq && S.bq.open) && !S.agOut && !(typeof ME !== 'undefined' && ME.bed) && !LFE && !(typeof TS !== 'undefined' && TS) && !(typeof DR !== 'undefined' && DR) && !(typeof MEET !== 'undefined' && MEET.q && !MEET.done)
   && !(typeof VRAID !== 'undefined' && VRAID) && !uiHold() && !uiBusy() && !popHold() && !popBusy() && !mtHold() && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !document.querySelector('#opCv, #thea, #end.on, #dying.on');
 function vbAsk(){ const h = H(); if (!vbLive(h) || (S.gen || 1) < VBD.tree.gen) return; const hr = hourOf(); if (wkOf() < VBN.askWk || hr < 9 || hr >= 18) return;
   const k = vbNext(h), my = npc('mayor'); if (!k || !my || !my.alive || my.gone || (my.sick || 0) > dk() || typeof stkOn === 'function' && stkOn(h) /* 他在罷工：村長這週不來 */ || famGrief(h) || h.act === 'bed' || S.build && (S.f5P || []).length) return; const D = VBD[k], c = D.p[0]; if (S.gold < c + payNeed() || !vbFree()) return;
@@ -39,7 +39,7 @@ QH.vbuild = function(i, d){ const D = VBD[d.k]; if (!D || !vbOf(d.k)) return; if
   if (i === 1) sysSee(`（村長點點頭：「不急。」）`); ev('', '村子建設', `${D.n}：想蓋的時候，去事務所的設施頁付第一期`); };
 
 // ---------- 付一期 ----------
-function vbPay(k, i){ const b = vbOf(k), D = VBD[k]; if (!b || b.w || b.op != null || b.n !== i || i > 2) return false; const c = D.p[i]; if (S.gold < c) return false;
+function vbPay(k, i){ const b = vbOf(k), D = VBD[k]; if (!b || b.w || b.op != null || b.n !== i || i > 2) return false; const c = D.p[i]; if (S.gold < c || DKR.stop() /* §G2-缺 欠薪時不能付 */) return false;
   S.gold -= c; finAdd('office', -c, D.n); b.w = { i, at:dk() + 1, until:dk() + 1 + VBN.wk };
   ev('good', '村子建設', `你付了 ${fmt(c)} 金，${D.n}第 ${i + 1} 期（${D.st[i]}）明天開工，${VBN.wk} 週後好`); if (typeof buyFx === 'function') buyFx([{ ic:'金幣', t:`-${fmt(c)}`, bad:1 }]); save(); renderAll(); return true; }
 // 蓋好一期：看日期就知道，離線那段也算
@@ -60,7 +60,7 @@ function vbPop(){ const k = vbNow() || [...VBK].reverse().find(vbGot), b = vbOf(
   const did = VBK.filter(x => x !== k && vbGot(x)).map(x => VBD[x].n).concat(n ? [`${D.n}（${D.st.slice(0, n).join('、')}）`] : []);
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('事務所', 4)}</span><div><b class="f16">${D.n}<span${TIPA('問號', '村子建設', `一樣分三期，每期蓋 ${VBN.wk} 週，沒有維護費。蓋好以後，他會去坐、去講故事，心情會變好；不加戰力。換了勇者也會接著蓋。`)}>${IC('問號', 2)}</span></b>${sqN(3, n)}</div></div>
     <div class="pb ofc mtb"><div><span>蓋好了</span><b>${did.length ? did.join('、') : '還沒有'}</b></div>${end ? '' : b.w ? `<div><span>這一期</span><b>${D.st[b.w.i]}，還要 ${Math.max(1, b.w.until - Math.max(dk(), b.w.at))} 週</b></div>` : n >= 3 ? '<div><span>這一期</span><b>都好了，等你和他一起揭幕</b></div>' : `<div><span>這一期</span><b>${D.st[n]}（蓋 ${VBN.wk} 週）</b></div><div><span>要付</span><b>${fmt(c)} 金</b></div>`}</div>
-    ${wait ? payShort(c) : ''}<div class="bzbt">${wait ? `<button class="pb au" data-of="vbpay_${k}" ${S.gold >= c ? '' : 'disabled'}>${S.gold >= c ? `付第 ${n + 1} 期` : '錢不夠'}</button>` : ''}<button class="pb" data-of="no">${wait ? '先不要' : '好'}</button></div>`, '村子建設', '事務所'); }
+    ${wait ? payShort(c) : ''}<div class="bzbt">${wait ? `<button class="pb au" data-of="vbpay_${k}" ${S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${DKR.lock() ? '先補薪水' : S.gold >= c ? `付第 ${n + 1} 期` : '錢不夠'}</button>` : ''}<button class="pb" data-of="no">${wait ? '先不要' : '好'}</button></div>`, '村子建設', '事務所'); }
 // 第一次付完：黃框帶你按到設施頁那一列，只講一句（關了教學就不帶）
 const VBFS = { n:'f', when:() => true, at:() => { const q = s => document.querySelector(s); if (sheetT === 'menu') return [q('[data-mb="office"]'), `點「${MB.office.n}」。`]; if (sheetT) return q('[data-of="vb"]') ? [q('[data-of="vb"]'), '之後在這裡付下一期。'] : [null, '']; return [$('bMenu'), '點「選單」。']; } };
 { const f0 = t1FS; t1FS = function(){ const F = S.tut.fk; if (!F || F.k !== 'vb') return f0.apply(this, arguments); const end = () => { S.tut.fk = null; save(); return null; };

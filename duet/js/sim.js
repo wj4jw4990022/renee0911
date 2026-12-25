@@ -33,7 +33,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, wk:0, wk2:1, ck2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -185,9 +185,9 @@ let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
 // v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
-function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(); if (S.justW == null || w - S.justW >= 2) { S.justW = w; return t; }
+function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(), tm = H() && H().trait === 'timid' /* 膽小的不喊這句 */; if (!tm && (S.justW == null || w - S.justW >= 2)) { S.justW = w; return t; }
   const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
-const say = text => { if (!text) return; text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只在去看他那頁說話 */) return; text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
@@ -196,12 +196,12 @@ const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof st
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
 const BUB = { q:[], cur:null, h:null };
-function bubble(t){ if (typeof offline !== 'undefined' && offline) return; if (typeof GWIN !== 'undefined' && GWIN && !GWIN.said) return;   /* 打贏守門的畫面演到一半：頭上只留給路開了那句（gwin.js gwSay） */ const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubSplit(t).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
+function bubble(t){ if (typeof offline !== 'undefined' && offline) return; if (typeof GWIN !== 'undefined' && GWIN && !GWIN.said) return;   /* 打贏守門的畫面演到一半：頭上只留給路開了那句（gwin.js gwSay） */ const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubPart(bubSplit(t)).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
 // v23.04（方絢 12/21，Duet v23.03 第 1、4、5 局：第一句太長被截成「我什…」、4 秒就換下一句）：一個泡泡最多兩行（約 20 個字），太長的在標點切成兩三句接著講
 function bubSplit(t){ const c = [...String(t)], MX = 20; if (c.length <= MX + 2) return [t]; const out = []; let a = [];
   for (let i = 0; i < c.length; i++) { a.push(c[i]); const rest = c.length - i - 1;
     if (a.length >= 8 && '，。！？…：；'.includes(c[i]) && !'，。！？…）」、：；'.includes(c[i + 1] || '') && (a.length >= MX - 6 || rest <= 4 ? rest > 2 : false)) { out.push(a.join('')); a = []; continue; }
-    if (a.length >= MX && rest > 2) { let k = a.length - 1; while (k > 6 && !'，。！？…：；、'.includes(a[k])) k--; if (k > 6) { out.push(a.slice(0, k + 1).join('')); a = a.slice(k + 1); } else { out.push(a.join('')); a = []; } } }
+    if (a.length >= MX && rest > 2) { let k = a.length - 1; while (k > 6 && (!'，。！？…：；、'.includes(a[k]) || (a[k + 1] || c[i + 1]) === '…' /* 「……」不切成兩半 */)) k--; if (k > 6) { out.push(a.slice(0, k + 1).join('')); a = a.slice(k + 1); } else { out.push(a.join('')); a = []; } } }
   if (a.length) out.push(a.join('')); return out.filter(x => x.trim()); }   // v17.15：排隊顯示
 
 const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
@@ -301,7 +301,7 @@ function adj(k, v){
 const loseMood = h => h.trait === 'cheery' ? .5 : 1;   // §B4-1 方絢 12/22：樂天的人輸了、受傷，心情只掉一半
 function gainExp(n){
   const h = H(); n *= BAL_EXP;   // v20.39：升級放慢（數值平衡）
-  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + facEf('gym') * .12; if (h.fastLv) n *= 1 + h.fastLv;   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
+  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + facEf('gym') * .12; if (h.fastLv) n *= 1 + h.fastLv; if (typeof gemXp === 'function') n *= gemXp();   /* §K4-券：月卡、經驗券 */   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
   h.exp += n; const lv0 = h.lv;
   while (h.exp >= expNeed(h.lv)) {
     h.exp -= expNeed(h.lv); h.lv++; h.hp = 1;
@@ -370,7 +370,7 @@ function earn(g, src, all0){   // all0：整筆已經算好（委託有上限，
 const payS = () => { S.pay = S.pay || { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (S.pay.g !== S.gen) payQuit(); return S.pay; };
 const payAll = () => { const P = payS(); return Math.round(P.due + P.owe + (P.held || 0)); };
 // §D4-4（方絢 12/22）：這個月整週躺床兩週以上＝躺床的月份：薪酬先記著（P.held），好了那個月一起發；不算欠薪、不收房租
-const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(), h = H(), n = Math.round(P.due + P.owe), pb = h && h.payback > 0 ? Math.min(h.payback, Math.round((n + Math.round(P.held || 0)) * .7)) : 0; return bedM(h) ? 0 : Math.max(0, n - pb); };   // payNeed＝這次月結不發就算欠薪的那些
+const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(), h = H(), n = Math.round(P.due + P.owe), pb = h && h.payback > 0 ? Math.min(h.payback, Math.round((n + Math.round(P.held || 0)) * .7)) : 0; return bedM(h) || h && h.jl ? 0 : Math.max(0, n - pb); };   // payNeed＝這次月結不發就算欠薪的那些
 // §G2-薪 89-6（v22.89 試玩：發完薪再扣維護費，事務所的錢變負的）：發薪前先留這個月的維護費，剩下的才拿來發
 const payCan = () => Math.max(0, Math.floor(S.gold - upkeep()));
 function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
@@ -380,30 +380,21 @@ const payQuitN = () => { const P = S.pay; return P ? Math.min(Math.round(P.due +
 function payQuit(g, t){ const P = S.pay; if (!P) return; const n = payQuitN(), g0 = S.gold; S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); if (!offline) goldRoll(g0, S.gold, 2200); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，${t || '跟前一位勇者結清了'}`); } }
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
 function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
+  if (h.jl) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, jl:1 }; return; }   // §惡-8 關著的那個月不發薪，欠的先停住
   if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月在養傷，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
   let due = Math.round(P.due + P.owe) + held; if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */
   const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
   const n = Math.min(due, payCan()); S.gold -= n; finAdd('pay', -n); h.wallet += n;   /* 89-6：先留維護費 */ if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
   const lack = due - n, keep1 = Math.min(held, lack); P.held = keep1;   // 錢不夠時，記著的那筆最後才發，不算欠薪
   P.last = { d:S.day, n, due, held:keep1, owe:lack - keep1, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0), avg:Math.round(P.avg || 0) }; P.avg = P.avg ? P.avg * .7 + n * .3 : n; /* v22.96：avg＝之前幾個月平均拿多少，月結卡挑「特別多／很少」那句 */ /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = lack - keep1;
-  if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
-  if (P.owe > 0) { P.oweN = (P.oweN || 0) + 1; adj('trust', -10); adj('mood', -10);
-    ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`);
-    // 他講的那句放在月結卡上（檢查員 C：月底那一輪他多半在睡，不在地圖上冒話）
-    if (P.oweN >= 2) { h.strikeDays = Math.max(h.strikeDays || 0, 1); P.oweN = 0; ev('warn', '欠薪', `連著兩個月欠薪，${h.name}不肯出門了`);
-      if (!S.poach && h.trust < 85 && !hasT(h, 'loyal')) { S.poach = { k:'owe', W:['owe'], r:'金獅事務所', st:0, wk:1, at:dk() + 1 }; S.poachY = curY(); } /* §G2-薪 v22.84（開發者 12/20「全做」）：連欠兩個月，別家也來挖角（走挖角那套：開條件、打感情牌、尊重他） */ } }
+  if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，錢補上就馬上發給他`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
+  if (P.owe > 0) { const mo = P.last.mo = Math.min(3, (S.debtDays || 0) + 1); adj('trust', mo > 1 ? -5 : -4); adj('mood', mo > 1 ? -5 : -4);   // §G2-缺（方絢 12/24）：第幾個月發不出來（dark.js 接著演）。不罷工、別家也不來挖角
+    ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，錢補上就馬上發給他`); }
   else { P.oweN = 0; ev('good', '勇者薪酬', keep1 > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}，養傷時記著的還有 ${fmt(keep1)} 金，之後再發` : n > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}` : `${h.name}這個月的勇者薪酬都拿去還你了`); } }
 
-// §I4-4 周轉不靈（方絢 12/23「高利貸 現在的觸發條件太高了」，選 3 個月）：連續 3 個月缺錢就問，問過一次至少隔 8 個月；月結卡、年終卡、演出都看完才跳
-const CRIS_MO = 3, CRIS_GAP = 8;
-let CRIS_T = 0;   // 畫面空下來多久了（毫秒）
-const crisOwe = () => !!S.pay && S.pay.g === S.gen && S.pay.owe > 0 && S.gold < S.pay.owe;   // 還欠他薪酬、而且錢不夠補（他養傷時沒發薪，錢夠就不算）
-const crisTut = () => S.wk < 1 && S.day <= S.crisDue && !!(tutCur || S.tut && S.tut.on && (S.tut.line || S.tut.fk));   // 教學在帶路就先讓它講；過了第一週還放著不理就不再等。教學關掉時帶路的記號會留著，所以要連有沒有開一起看
+// §G2-缺 月結卡、年終卡、演出都看完，畫面空下來了沒（dark.js 沒錢的三個月用；原本問四選一的那套拿掉）
+const crisTut = () => S.wk < 1 && S.day <= (S.dkQ ? S.dkQ.d : 0) && !!(tutCur || S.tut && S.tut.on && (S.tut.line || S.tut.fk));   // 教學在帶路就先讓它講；過了第一週還放著不理就不再等。教學關掉時帶路的記號會留著，所以要連有沒有開一起看
 function crisFree(){ const h = H(); return !!h && !offline && !OFFP && !S.needPick && !S.q && !MC_W && !mcAgain() && !mtHold() && !S.f9Yr && !['dead', 'retired', 'left', 'dying'].includes(h.act) && !LFE && !DR && !S.awM && !AW_ON && !CBS && !ROADV && !TS && !(typeof gwHold === 'function' && gwHold()) && !RAID && !TA && !hmOn() && !S.tourShow && !crisTut() && !fstPend() && !uiBusy() && !popBusy() && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv'); }
-function crisTick(){ if (!S || !S.crisDue) { CRIS_T = 0; return; } if (!offline && !OFFP && S.gold >= 0 && !crisOwe()) { S.crisDue = 0; return; }   /* 等的時候錢已經補上：不問了 */ if (performance.now() < 8000 /* 剛打開先等離線補算 */ || !crisFree()) { CRIS_T = 0; return; } CRIS_T += 500; if (CRIS_T < 1500) return;
-  CRIS_T = 0; S.crisAt = S.crisDue - 1; S.crisDue = 0; S.debtDays = 0;
-  ask('crisis', '（事務所周轉不靈，錢不夠用好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); popMark(); renderAll(); save(); }
-setInterval(() => { try { crisTick(); } catch (e) { console.error(e); } }, 500);
 
 // ================= 每天開始：勇者決定今天做什麼 =================　§A1 §A2-4 §F3
 function dayStart(){
@@ -427,6 +418,7 @@ function dayStart(){
   if (offline && (h.dlv || h.dlv2) && typeof dlvOff === 'function') dlvOff(h);   // v22.05：離線補算前，帶路那段直接算完
   if (offline && h.act === 'mission' && h.mission && h.mission.story && h.mission.lv && h.mission.lv.done) { resolveMission(); if (H() !== h || ['dead', 'retired', 'left'].includes(h.act)) return; }   // §故-2-3-演：打完停在現場等著問你時就離線：這件算做完，回來再補問
   if (h.act === 'mission' && offline && isFight(h.mission)) offMisHold(h);   // v21.32（開發者 12/11「離線＝勇者自己種田」，清單 118）：要打的委託先放下（進度留著），他回家照平常過日子，你回來再接著打
+  if (typeof DKR !== 'undefined' && DKR.week(h)) return;   // §G2-缺 這週跟你去幫村子修柵欄
   if (!offline && offMisBack(h)) return;   // v21.92：接回來的這一週從頭算，不先扣一週（原本剩 1 週的救援、採集會當場結案，人還沒出門）
   if (!offline && h.act === 'mission' && typeof gateBub === 'function') gateBub(h);   // v22.69（試跑 v22.68，開發者 12/19「錢以外的都修」）：守門出來滿一個月的泡泡，他出任務中也問（原本排程一直有委託，他一直沒空、泡泡一直沒冒）
   if (h.act === 'mission') {
@@ -994,14 +986,6 @@ const QH = {
       return; }
     if (d.fake && h.act !== 'left') h.scTruth = { d:S.day + ri(3, 6), hit:d.hit, i, ag:S.rivals[d.ai || 0].n, ai:d.ai || 0 };
     if (!d.fake && att === 'unfair' && i === 3 && chance(.3)) { h.scLie = { d:S.day + ri(3, 8), hit:d.hit, k:d.k }; if ((S.office.intel || 0) >= 5) { h.scLie.d = S.day + 1; h.scLie.hit = Math.round(d.hit * .5); ev('warn', '情報站', `檔案櫃裡的紀錄跟${h.name}說的對不上：這次${pron(h)}可能沒說實話`); } } },   // v22.16：情報站 5 級，說謊馬上看得出來、早點爆傷得少   // v17.78：真的有做卻喊冤，你又力挺 → 三成機率之後證據曝光
-  crisis(i, d){ const h = H();
-    if (i < 0 && !d.warned) { ask('crisis', '（最後通知：銀行說再不處理，就要拍賣事務所的設備。你再不決定，會自動幫你借高利貸。）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], { warned:1 }, 3); return; }
-    if (i < 0) i = 1;
-    if (i === 3) { S.gold += 2000; enterUnderworld('財務危機時接受了地下商會的幫忙'); ev('warn', '地下', '地下商會給了你 2,000 金，不收利息，只說「之後要幫點小忙」'); return; }
-    if (i === 0) { const ks = Object.keys(S.office).filter(k => S.office[k] > 0).sort((a, b) => S.office[b] - S.office[a]);
-      if (ks.length) { const k = ks[0]; f5Flush('built', k); S.office[k]--; const g = Math.round(officeCost(k, S.office[k]) * .5); S.gold += g; ev('warn', '變賣', `你賣掉了${OFFICE[k].n}的設備，拿回 ${fmt(g)} 金`); } else i = 1; }
-    if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', `你借了高利貸 1,500 金，之後每個月要還 ${LOAN_PAY} 金，共 2,200 金`); }
-    if (i === 2) { f5Flush(); S.build = null; ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.healOwe = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
     if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '抽成降了' : '抽成本來就沒那麼高，維持不變'}：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
@@ -1382,7 +1366,7 @@ function runQueue0(hr){
     const it = S.queue[0];
     if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
     if (it.kind === 'dun' && cbOpen() && cbFar(h)) { goHome(); h.qGo = dk(); return true; }   // §A2-5-1：人在王都，坑洞也先回村再去
-    if (it.kind === 'dun') { S.queue.shift(); h.st.self++; dunGo(h); return true; }   // §F3-洞：走到草原的坑洞（dungeon.js）
+    if (it.kind === 'dun') { S.queue.shift(); h.st.self++; dunGo(h, it); return true; }   // §F3-洞：走到草原的坑洞（dungeon.js）
     if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; const g5s = typeof g5GoSay === 'function' && !offline && g5GoSay(it.z); startHunt(it.z); h.st.self++; if (!offline && !g5s) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
     if (!offline && (qInVil(it) || (it.z >= 0 && it.z < 2 && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都，草原、森林的委託也先回村 */) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）
     const r = it.agreed || it.defSure /* §D6-5：放下牌子、花錢接回來的，不再問肯不肯去 */ ? 'go' : reactTo(it);
@@ -1576,7 +1560,7 @@ const SC_UNFAIR = { fight:['是對方先拉我的！', '他也有弄翻東西，
   noshow:['那天我明明跟他們說過要改期', '是他們自己沒把時間講清楚'], bribe:['那是謝禮！我只是忘了說', '商會的東西是他們自己放在門口的'], fraud:['我只是幫阿可介紹朋友，我哪知道是假貨', '我自己也買到假貨了啊'] };
 function scLine(h, k, att, fake){
   if (att === 'sorry') return L('scandalAsk');
-  if (att === 'shrug') return pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : []));
+  if (att === 'shrug') return heroSay(pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : [])));   // 這句是當題目問的，不會經過 say，先換成他的口氣（§I7-8）
   return pickS(['又不是我的錯！', '報紙只寫了一半……', '那些記者根本沒問過我'].concat(SC_UNFAIR[k] || [], fake ? ['我根本沒做這種事！', '這是誰編的？那天我人根本不在那裡'] : [])); }
 function revealScandal(k, leak, fake, ai = 0){
   const h = H(); if (youth(h)) k = ({ drunk:'prank', affair:'crush' })[k] || k;   // v21.50 少年：酒後鬧事→玩過頭、緋聞→少年緋聞
@@ -1712,11 +1696,11 @@ function dayEnd(){
   if (was === 'hunt' || was === 'home') { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
   if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; h.postWake = dk() + 1; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
-  if (was !== 'visit') { heroShop(); if (typeof campBuy === 'function') campBuy(h); }   // §I2-5c（方絢 12/23「修」）：人在老家那幾週不逛街、不強化、不送禮、不完成心願，回來再做   // v21.05（野-5）：存夠了自己買帳篷
+  if (was !== 'visit' && !h.jl) { heroShop(); if (typeof campBuy === 'function') campBuy(h); }   // §I2-5c（方絢 12/23「修」）：人在老家那幾週不逛街、不強化、不送禮、不完成心願，回來再做   // v21.05（野-5）：存夠了自己買帳篷
   if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟
   if (ME && typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
-    if (h.act === 'visit') h.awayLast = S.day;   // v20.99（12/8 試跑：回老家兩個月一回來就說很久沒陪）：他不在村子的日子不算
+    if (h.act === 'visit' || h.jl) h.awayLast = S.day;   // v20.99（12/8 試跑：回老家兩個月一回來就說很久沒陪）：他不在村子的日子不算
     { const last = Math.max(h.born, h.awayLast ?? -99, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x)));
       if (!h.l12 || h.l12.d !== last) h.l12 = { d:last, k:h.kills || 0, lv:h.lv, b:Object.values(S.bz || {}).reduce((a, b) => a + (b.v || 0), 0), ok:S.day - last <= 1 ? 1 : 0 };   // v22.59：記下上次一起之後的起點（你出門幾次、他打了幾隻、升了幾級），很久沒陪他那段照這個講；舊存檔中途才記的不算（ok:0）
       if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
@@ -1747,10 +1731,8 @@ function dayEnd(){
   // 事務所開銷與周轉
   if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:upkZ(), n:zgUpk(upkZ()) };   /* §G3：月結卡那行寫（礦坑 +500） */ if (typeof cbRent === 'function') cbRent();   /* §A2-5-1：王都分部房租 */ }
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
-  if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) healTick();   // §D4-4：最後才還神官
-  if (ME) { const owe = crisOwe(); S.debtDays = S.gold < 0 || owe && !offline ? (S.debtDays || 0) + 1 : owe ? S.debtDays || 0 : 0;   // 先留維護費以後，錢不夠會變成欠他薪酬、不會變負的，欠薪的月份也算周轉不靈；離線時欠薪只記著，不加月數
-    if (!S.debtDays) S.crisDue = 0; else if (!offline && S.debtDays >= CRIS_MO && S.day - (S.crisAt ?? -99) >= CRIS_GAP && !(S.q && S.q.key === 'crisis')) S.crisDue = S.day + 1; }   // §I4-4 周轉不靈（方絢 12/23 選 3 個月）：先記著，月結卡看完才問（crisTick）
+  if (ME && typeof DKR !== 'undefined') DKR.month(h);   // §G2-缺 沒錢的第幾個月：先記著，月結卡看完才演
   // 口碑：勇者累不累，大家都看在眼裡
   if (ME) { repAdd(h.burn > 70 ? -.25 : h.burn < 35 ? .08 : 0, h.burn > 70 ? '勇者長期過勞' : '勇者被照顧得很好', true);
     repCold(h); repBandTick(h); }
@@ -1783,7 +1765,7 @@ function dayEnd(){
   // 人際與兩難
   if (ME && !offline && !S.q && !retWait() /* 退休那題還在排：不再擲別的大事 */ && !(S.f4P || []).length /* 流行病等一下就要問了 */ && !S.plgAsk && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
   // 偶發好壞事
-  if (ME && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
+  if (ME && !h.jl && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託
   if (S.day - S.offerDay >= 5) refreshOffers();   // v19.9：情報站不再多委託
   // 太安逸也會出事：一直很舒服，會開始無聊、想冒險
@@ -2213,7 +2195,7 @@ function npcFavor(){
   const h = H(), c = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'merc', 'fan'].includes(n.role) && n.aff >= 25 && !((n.sick || 0) > dk()) && !n.owe);
   if (!c.length) return;
   const n = pick(c), z = Math.max(0, Math.min(topZ(), bestSafeZone()));
-  const k = pick(n.role === 'mayor' ? ['donate', 'donate', 'escort'] : h.wallet >= 150 && !stkNow(h) /* 罷工要薪水的時候沒有人來跟他借錢 */ ? ['escort', 'herb', 'loan'] : ['escort', 'herb']);
+  const k = pick(n.role === 'mayor' ? typeof DKR !== 'undefined' && DKR.lock() ? ['escort'] /* §G2-缺 欠薪時不來要捐款 */ : ['donate', 'donate', 'escort'] : h.wallet >= 150 && !stkNow(h) /* 罷工要薪水的時候沒有人來跟他借錢 */ ? ['escort', 'herb', 'loan'] : ['escort', 'herb']);
   if (k === 'donate') { const g = 300 + rkx() * 200; ask('donate', `（村長${n.name}慢慢走進事務所：「村裡的${pick(vbGot('school') ? ['橋', '水車', '學堂屋頂'] : ['橋', '水車'] /* §村-2：學堂還沒蓋好，不會壞 */)}啊……壞了呢。事務所……能不能捐個 ${fmt(g)} 金啊……」）`, [`捐 ${fmt(g)} 金`, '捐一半', '婉拒'], { id:n.id, g }, 2); return; }
   if (k === 'loan') { const g = Math.min(ri(100, 300), Math.round(h.wallet * .6)); ask('npcLoan', `${n.name}跟我借 ${g} 金，說${pick(['店裡周轉不過來', '家裡有人生病', '想進一批貨'])}……要借嗎？`, ['借吧，朋友有難', '別借，錢會要不回來', '你自己決定'], { id:n.id, g }, 2); return; }
   const w = k === 'escort' ? [`護送${thp(n)}去鄰村`, '護送'] : [`去${ZONES[z].n}採一種藥草`, '採藥草'];
@@ -2328,7 +2310,7 @@ const LINES = {
   goneBack:{ all:['我回來了……讓你擔心了', '……我只是需要一個人靜一靜'] },
 };
 // v20.49（開發者 12/7「參考對話台詞庫的用詞、語氣」：Claude Doc 奇幻經營遊戲 對話台詞庫）：短句、自我吐槽、「……」後面反轉補一刀。
-// 照主個性分四種說話風格：just＝正直天然呆（勇敢、忠誠、探路）、vain＝愛面子（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
+// 照主個性分四種說話風格：just＝正經（勇敢、忠誠、探路）、vain＝傲嬌（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
 const VOICE_OF = { brave:'just', loyal:'just', curious:'just', proud:'vain', hot:'big', rash:'big', calm:'lazy', careful:'lazy', timid:'just', cheery:'big' };
 const voiceOf = h => VOICE_OF[(h && h.trait) || ''] || 'just';
 Object.assign(LINES, {
@@ -2557,8 +2539,8 @@ function quote(base, who){
 function aidBuy(h){ if (!hasP(h, 'lame') || (h.aid || 0) >= 2 || careHas('caid') /* 12/24：你已經付錢、等著拿給他，他就不自己買 */) return false; const c = [300, 2000][h.aid || 0];
   if (!(h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3))) return false; h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return true; }
 // 剛受重傷、還沒躺下那一刻說的話：只喊痛，不提醫生、祭司、病床（那些等躺好、醫生看過才說，both.js lameTick）
-const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'] };
-const hurtOw = () => pickS(HURT_OW[voiceOf(H())] || HURT_OW.just);
+const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'], timid:['好、好痛……我、我還在嗎……？', '不要怕……不要怕……我在跟自己說……'], sunny:['嘿嘿……好像，玩得太大了……', '沒事沒事！……只是，有點站不起來。'] };
+const hurtOw = () => pickS(HURT_OW[tnVoice(H())] || HURT_OW.just);
 function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
@@ -3015,6 +2997,7 @@ function regrets(h){
 const happyOf = rg => 100 - rg.reduce((a, r) => a + r.lv, 0) * 10;
 
 // ================= 結局與下一代 =================　§J1 §J2 §J3
+const SV_END = '收下遣散費，離開了村子', svIs = h => !!h && h.act === 'left' && h.endWhy === SV_END;   // §J2-6 付遣散費換一位（sever.js）
 function openEnd(){
   const h = H();
   if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
@@ -3023,9 +3006,9 @@ function openEnd(){
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
-  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
-  const cands = S.cands || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
-  S.cands = cands;
+  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  const c0 = S.cands, cands = c0 || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
+  S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
 }
 // v17.81 結局新版（design-wip design/ui/草圖_結局.png）：①他的一生 ②選下一位勇者
@@ -3084,7 +3067,8 @@ function makeCands(){
   // v21.49（開發者 12/12）：接班名單改成七種來歷——自己人（徒弟、他的孩子、前代的孩子）有就一定出現；外來的看口碑來 1～3 位；粉絲、公會新人不再當候選人。
   // 外來的一人一個長處一個代價：長處多強看訓練室、代價多輕看招待所、選人時看不看得到代價看情報站。數字都是暫定。
   if (h.child && h.child.born == null) h.child.born = S.day;   // 舊存檔的孩子沒有記生日，當成剛出生
-  if (kidAt(h)) { const o = kidCand(h); if (o) out.push(o); }   // v21.57：出去闖蕩的，信來往得好才回來
+  if (svIs(h)) {}   /* §J2-6 付遣散費請走的：他的孩子這次不來，留在村子裡 */
+  else if (kidAt(h)) { const o = kidCand(h); if (o) out.push(o); }   // v21.57：出去闖蕩的，信來往得好才回來
   else if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的孩子`, trust:75, kid:1,
     pro:'一開始就很信任你，接下爸媽的武器和馬' });
   S.wards = (S.wards || []).filter((w, i, A) => { const ok = kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i; if (!ok && w.pupil) S.npcs.filter(x => x.gone === 'ward' && x.name === w.name).forEach(x => { x.gone = 'away'; }); return ok; });   // 過了青年就過自己的日子去了，不再來
@@ -3109,7 +3093,7 @@ function makeCands(){
 function nextGen(i){
   if (H() && ((H().bag || []).length || matAny(H()))) try { bagHome(true); } catch (e) { console.error(e); }   // 前一位身上背著的寶箱、素材先收進倉庫，不會跟著不見
   const n = S.cands[i], old = H(), local = !n.kidOut && !!(n.master || n.kid || n.ward || n.fanId || n.exRival != null || n.vbKid /* 聽過前代講故事的村裡孩子 */); /* 本來就住村子裡的（出外闖蕩過才回來的孩子 kidOut 照樣從村口走進來） */ n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
-  if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name, pa:famKid(old) });   // v21.49：還太小的孩子留在村子裡長大
+  if (old.child && (kidAge(old.child) < DEBUT_AGE || svIs(old) && old.child.out == null /* §J2-6：大一點還在家的也留著，之後會來 */)) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name, pa:famKid(old) });   // v21.49：還太小的孩子留在村子裡長大
   famSign(n, old);   // §B7 簽約就開一份家人紀錄（跟教學沒有關係）
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
   if (n.ward) S.npcs.filter(x => x.gone === 'ward' && x.name === n.ward).forEach(x => { x.gone = 'hero'; });   // 前代的徒弟長大接班
@@ -3117,13 +3101,13 @@ function nextGen(i){
   if (old.supply) { if (old.supply.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + old.supply.p; old.supply = null; S.gold += 20; finAdd('svc', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
-  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.gateLose = S.bossLose = null; S.crisDue = S.debtDays = 0;   /* §I4-4：缺錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
-  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了被公會停權過的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.gateLose = S.bossLose = null; S.debtDays = 0; S.dkQ = null; S.dkAsk = null; S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.ugPr = null; S.agTasks = (S.agTasks || []).filter(t => !t.ug);   /* §惡-8：那些人不會找上新來的 */   /* §G2-缺：沒錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
+  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了被公會停權過的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.poach = null; S.prom = []; S.bigQ = []; /* §J2-6（檢查員）：別家正在找前一位談、你答應前一位的事、他還沒來談的大事，都不留給新來的 */ S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
-  S.npcs.forEach(x => { if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
+  S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
   kidWed(n); kidLeft(n, old);   // v21.57
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;
@@ -3141,6 +3125,7 @@ function nextGen(i){
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次
   const say1 = t => { if (!offline && typeof flFirst === 'function') { t = flVoice(t); addMsg('hero', t); } else say(t); return t; };
   if (S.rep < 35) say1(pickS(['聽說你很會壓榨人……希望只是謠言', '我先說好，我不接送死的工作']));
+  else if (svIs(old) && !old.svBad) say1('聽說上一位，你好好送他走了');   // §J2-6
   let hi; if (n.kidOut) hi = '老闆，我小時候常在你桌子底下睡覺。現在換我站在前面了。'; else if (n.master) hi = '師父常常提起你。從今天起，請多指教。'; else hi = pickS(['你就是我的經紀人？請多指教！', '聽說你很會帶人，別讓我失望喔']);
   delete n.kid; delete n.kidOut; hi = say1(hi); if (typeof flFirst === 'function') flFirst(local, hi);
   if (old.act === 'retired') ev('good', '教練', `${old.name}留在村裡當教練，前 5 年經驗 +20%，也可以找${pron(old)}一起出任務`);
@@ -3298,7 +3283,7 @@ function retireHint(h){ if (h.retHint) return false; h.retHint = S.day + 1; h.re
   ev('warn', '退休', `${h.name}第一次提起退休的事`); logLife('第一次跟經紀人提起退休'); if (!offline) say(`老闆……${W.hint}。我在想，再做一年左右，就差不多了`); return true; }
 // 每個月月底看一次（dayEnd）。回傳 true＝他已經退休了
 // §J5-1
-function retireTick(h){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;
+function retireTick(h){ if (!h || h.jl || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;
   const left = tenureMo(h) - (servedMo(h) + 1);
   if (left <= 9 && !h.retHint) { retireHint(h); return false; }   // 平常是年終那天第一次提（yearEnd）；年終沒趕上的在這裡補
   if (h.retHint && left > 0 && S.day >= (h.retNext || 0) && !offline && !S.q) { h.retNext = S.day + ri(3, 4); say(pick(retireWhy(h)).again); return false; }

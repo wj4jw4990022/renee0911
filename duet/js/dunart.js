@@ -58,6 +58,76 @@ function moleKing(pose, tone, f) {
   else { arm(cx - 15, 32 + (f ? 1 : 0), 0); arm(cx + 15, 32 + (f ? 1 : 0), 0); }
   return g.out().cv();
 }
+// ---- §F3-洞-2 金錢副本頭目：貪吃金蟾（方絢 12/24 看過草圖「可以」）。只有最外圈是兩格粗，身體裡用同色系深淺分開（方絢 12/24「怪物都只有外框是兩格粗的線條」）；bare＝不畫屁股下的金幣堆（跳起來的時候金幣堆留在原地）----
+function toad(pose, f, bare){
+ const g=grid(62,56),cx=31,angry=pose==='wind',tired=pose==='tired',slam=pose==='slam';
+ let B='#7da446',D='#52743a',L='#a9c964';if(angry){B='#c9603a';D='#8a3428';L='#ef9a62';}
+ const Y='#f2c14e',YL='#fff3a0',YD='#c98f2c',be='#f3e3ae',beD='#d6bd7c';
+ const dn=tired?5:slam?6:angry?-2:f?1:0, ry=(tired?11:slam?10:angry?15:13), rx=tired||slam?19:angry?17:17.4, by=33+dn*.6;
+ // 金幣堆
+ if(!bare){g.ell(cx,47,27,6,YD);g.ell(cx,46,26,5,Y);[[-26,1],[-22,-1],[22,-1],[26,1],[-15,3],[-8,4],[0,4],[8,4],[15,3]].forEach(([a,b],i)=>{g.ell(cx+a*.94,47+b,2.8,1.8,'#a8701f');g.ell(cx+a*.94,46.4+b,2.4,1.3,i&1?YL:'#ffd96a');});}
+ // 後腿
+ [-1,1].forEach(s=>{g.ell(cx+s*17,by+6,6.5,6,D);g.ell(cx+s*16.5,by+5,5,4.6,B);g.ell(cx+s*18,43,5,1.8,L);});
+ // 身體
+ g.ell(cx,by,rx,ry,D);g.ell(cx-1,by-1,rx-1.8,ry-1.8,B);g.ell(cx-7,by-ry*.55,6,3,L,1);
+ // 肚子
+ g.ell(cx,by+5,rx-6,ry-6,beD);g.ell(cx-1,by+4,rx-7.5,ry-7.4,be);
+ [1,4,7].forEach(k=>{if(k<ry-4)g.rect(cx-6+k*.4,by+k+2,12-k*.8,1,beD);});
+ // 背上的金幣疙瘩
+ [[-13,-5],[13,-5],[-15,1],[15,1]].forEach(([a,b])=>{g.ell(cx+a,by+b,2.6,2.6,YD);g.ell(cx+a-.4,by+b-.4,1.9,1.9,Y);g.set(cx+a-1,by+b-1,YL);});
+ // 凸眼睛
+ const ey=by-ry+1;[-1,1].forEach(s=>{const x=cx+s*8;g.ell(x,ey,5,4.8,D);g.ell(x-.4,ey-.4,4,3.8,B);
+  if(tired){g.rect(x-2,ey,5,1,'#262b44');g.set(x-s*2,ey+1,'#262b44');}
+  else{g.ell(x,ey,2.9,2.9,angry?'#fff0a0':'#ffe27a');g.rect(x-(angry?0:2),ey-(angry?1:0),angry?1:4,angry?3:2,angry?'#e02a1a':'#262b44');if(!angry)g.set(x-2,ey-1,'#fff');
+   if(angry)for(let i=0;i<6;i++){g.set(x+s*(i-2),ey-3-i*.4,'#5e1f1c');}}});
+ // 嘴
+ const my=by-ry+8;
+ if(angry){g.ell(cx,my+3,9.6,4.8,D);g.ell(cx,my+3,8.6,3.8,'#7a1c26');g.ell(cx,my+5,5,1.8,'#f0718a');}
+ else if(tired){for(let i=-9;i<=9;i++)g.set(cx+i,my+(Math.abs(i)>6?1:0),D);g.rect(cx+1,my+1,5,f?8:7,'#f0718a');g.rect(cx+3,my+2,1,4,'#cf4a68');[-1,1].forEach(s=>g.rect(cx+s*12-1,my,3,2,'#f28a7a'));}
+ else if(slam){g.rect(cx-9,my,19,1,D);}
+ else for(let i=-11;i<=11;i++)g.set(cx+i,my+(Math.abs(i)>8?-1:0),D);
+ if(pose==='idle'){g.ell(cx,my+2,5,5,D);g.ell(cx,my+2,4,4,YD);g.ell(cx-.4,my+1.6,3.2,3.2,Y);g.rect(cx-1,my,2,4,YD);g.rect(cx-3,my,1,2,YL);}
+ // 前腳
+ if(angry)[-1,1].forEach(s=>{g.ell(cx+s*20,21,4,8,D);g.ell(cx+s*20,20,2.8,7,B);g.ell(cx+s*20,14,4,3.4,B);[-1,0,1].forEach(i=>{const X=cx+s*20+i*5;g.rect(X-(i>0?2:i<0?0:1),10-(i?0:1),2,4,B);g.ell(X,8-(i?0:2),1.6,1.6,L);});});
+ else [-1,1].forEach(s=>{const x=cx+s*(slam?15:10);g.ell(x,42,3.6,4,D);g.ell(x,41,2.6,3,B);[-1,0,1].forEach(i=>g.ell(x+i*3,45,1.6,1.3,L));});
+ return g.out().cv();}
+// 金蟾坐的金幣堆（跳起來時留在原地）
+const coinPile = () => { const g = grid(62, 18), cx = 31; g.ell(cx, 9, 27, 6, '#c98f2c'); g.ell(cx, 8, 26, 5, '#f2c14e'); [[-26, 1], [-22, -1], [22, -1], [26, 1], [-15, 3], [-8, 4], [0, 4], [8, 4], [15, 3], [-12, -2], [4, -3], [12, -1]].forEach(([a, b], i) => { g.ell(cx + a * .94, 9 + b, 2.8, 1.8, '#a8701f'); g.ell(cx + a * .94, 8.4 + b, 2.4, 1.3, i & 1 ? '#fff3a0' : '#ffd96a'); }); return g.out().cv(); };
+// ---- §F3-洞-3 材料副本頭目：背礦大蝸牛（方絢 12/24 看過草圖「可以」）：殼上卡滿石頭、木頭、晶石；外框規矩同上 ----
+function snail(pose, f){
+ const g=grid(72,62),angry=pose==='wind',tired=pose==='tired',slam=pose==='slam';
+ let S='#a77a55',SD='#6f4a3a',SL='#d3a878';const B0='#d9b98c',BD='#a88460',BL='#f6e0b8';let B=B0;
+ if(angry){S=mix(S,'#e84537',.4);SD=mix(SD,'#8a1f1a',.4);SL=mix(SL,'#ff8a6a',.4);B=mix(B,'#ff8a6a',.4);}
+ const dn=angry?-3:tired?3:slam?1:f?1:0,sx=42+(angry?2:0),sy=32+dn;
+ const cry=(x,y,h,c,d,l)=>{for(let j=0;j<h;j++){const w=Math.min(3,1+Math.floor(j/2));g.rect(x-w,y-h+j,w*2,1,c);g.rect(x-w,y-h+j,1,1,l);g.rect(x+w-1,y-h+j,1,1,d);}g.rect(x-3,y,6,4,c);g.rect(x+2,y,1,4,d);g.rect(x-3,y,1,4,l);};
+ // 殼上的東西先畫（被殼壓住底）
+ cry(sx-9,sy-10,8,'#6fc3df','#3d87ad','#d3f6ff');cry(sx+1,sy-14,10,'#b58be0','#7a55a8','#ead6ff');
+ g.ell(sx+11,sy-11,5,4.4,'#6d7486');g.ell(sx+10,sy-12,3.6,3,'#a0a8b8');g.rect(sx+8,sy-14,2,1,'#d6dce6');
+ g.rect(sx+13,sy-5,8,4,'#8a5a3a');g.rect(sx+13,sy-5,8,1,'#c98a4a');g.ell(sx+20.5,sy-3,1.8,2.2,'#e2ac6a');
+ // 身體（腳）
+ const my=52;g.ell(37,my,26,3.6,BD);g.ell(36,my-1,25,2.8,B);for(let i=14;i<60;i+=5)g.rect(i,my+1,2,1,BD);
+ // 殼
+ g.ell(sx,sy+5,17,15.4,SD);g.ell(sx-1,sy+4,15.4,13.8,S);g.ell(sx-6,sy-3,6,3.4,SL,1);
+ // 螺旋
+ for(let a=0;a<15.5;a+=.06){const r=1+a*.78;g.set(sx+1+Math.cos(a)*r*1.04,sy+5+Math.sin(a)*r*.95,mix(S,SD,.75));}
+ [[-10,8],[9,10],[4,-6]].forEach(([a,b],i)=>{const c=['#6fc3df','#f2c14e','#6fc3df'][i];g.rect(sx+a,sy+b,3,3,c);g.set(sx+a,sy+b,'#fff');});
+ // 頭
+ const hx=slam?13:angry?19:17,hy=tired?47:slam?45:angry?31:37+(f?1:0);
+ if(!slam&&!tired){g.ell((hx+23)/2+1,(hy+50)/2,6.4,(52-hy)/2,BD);g.ell((hx+23)/2,(hy+50)/2,5,(52-hy)/2-1,B);}else{g.ell(22,48,8,5,B);}
+ g.ell(hx,hy,8,6.8,BD);g.ell(hx-.6,hy-.6,6.8,5.7,B);g.ell(hx-3,hy-3,3,1.4,BL);
+ // 觸角眼
+ [[-5,-1],[4,1]].forEach(([a,s])=>{const L=tired?4:slam?6:9;for(let j=0;j<L;j++)g.rect(hx+a+s*j*.25-1,hy-5-j,2,1,BD);const ex=hx+a+s*L*.25,ey=hy-6-L;
+  g.ell(ex,ey,2.9,2.9,'#fff');if(tired)g.rect(ex-2,ey,4,1,'#262b44');else if(angry){g.ell(ex,ey,2.9,2.9,'#fff0a0');g.rect(ex-1,ey,2,2,'#e02a1a');for(let i=-3;i<4;i++)g.set(ex+i,ey-1-i*s*.5,'#8a1f1a');}else g.rect(ex-1,ey-1,2,3,'#262b44');});
+ // 嘴、腮紅
+ if(angry){g.ell(hx-1,hy+2,3.8,2.5,BD);g.ell(hx-1,hy+2,2.8,1.6,'#8a1f2a');g.rect(hx-3,hy,1,2,'#fff');g.rect(hx,hy,1,2,'#fff');}
+ else if(slam){g.ell(hx-2,hy+2,2.4,1.6,'#7a4a34');}
+ else if(tired){g.rect(hx-4,hy+2,6,1,'#7a4a34');g.rect(hx-3,hy+3,3,f?4:3,'#f0718a');}
+ else{g.rect(hx-4,hy+2,5,1,'#7a4a34');g.set(hx+1,hy+1,'#7a4a34');}
+ g.rect(hx+3,hy+1,2,1,'#f28a7a');
+ return g.out().cv();}
+
+// 副本入場券：右上角、小卡、按鈕用；sp＝特殊票券（紫色）
+const ticket = sp => { const g = grid(22, 14), B = sp ? '#b58be0' : '#f2c14e', L = sp ? '#ead6ff' : '#fff3a0', K = sp ? '#7a55a8' : '#c98f2c'; g.rect(2, 2, 18, 10, B); g.rect(2, 2, 18, 1, L); g.rect(2, 11, 18, 1, K); [[2, 6], [2, 7], [19, 6], [19, 7]].forEach(([x, y]) => g.set(x, y, null)); for (let y = 3; y < 11; y += 2) g.set(14, y, K); g.rect(5, 5, 7, 4, L); g.rect(6, 6, 5, 2, K); return g.out().cv(); };
 const hat = () => { const g = grid(36, 16), cx = 18, hy = 8; g.ell(cx, hy + 3, 15, 2.8, '#c98f2c'); g.ell(cx, hy + 2, 14.6, 2.2, '#f2c14e'); g.ell(cx, hy - 1, 8, 5, '#f2c14e'); g.ell(cx - 2, hy - 3, 4, 2, '#ffe08a'); g.rect(cx - 8, hy + 1, 17, 1, '#d5463a'); return g.out().cv(); };
 // 小地鼠（提議）
 const miniMole = () => rows(['....aaaa....', '..aaabbaaa..', '.aabbbbbbaa.', '.abkbbbbkba.', '.abkbppbkba.', 'paabcppcbaap', 'pwabcccccawp', 'wwaacwwcaaww', '..aaccccaa..', '..aaaaaaaa..', '...pp..pp...'], { a: '#6f4e55', b: '#96706a', c: '#f6d8b2', k: '#262b44', p: '#f0718a', w: '#fff6e0' });
@@ -108,5 +178,5 @@ function caveCv(open) {
   }
   return c;
 }
-return { OL, mkCv, mix, moleKing, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
+return { OL, mkCv, mix, moleKing, toad, snail, coinPile, ticket, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
 })();

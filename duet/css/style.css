@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12251055') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12251055') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12251930') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12251930') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2589,8 +2589,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .lflt2 button{display:flex;align-items:center;justify-content:center;min-height:36px;padding:0 2px} #app .sb .lflt2 button span{font-size:14px;white-space:nowrap}
 #app .gic { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; white-space:nowrap; } #app .gic img { flex:none; }
 #app .sb .t8s .gic { flex-direction:row; display:inline-flex; }
-#app .cvr { display:flex; align-items:center; gap:8px; } #app .cvr .cvi { flex:none; width:36px; display:flex; justify-content:center; } #app .cvr .cvm { flex:1; min-width:0; } #app .cvr .cvm small { display:block; font-size:12px; line-height:1.3; color:var(--mu, #8a7068); } #app .cvn { margin-left:8px; }
-#app .cvr { margin:0 0 8px; padding:8px 10px; min-height:64px; } #app .sb .pst { display:flex; align-items:center; gap:6px; margin:0 0 8px; flex-wrap:wrap; } #app .cvr .pbw small { white-space:nowrap; }
+#app .sb .pst { display:flex; align-items:center; gap:6px; margin:0 0 8px; flex-wrap:wrap; }
 /* v21.20 故事線 */
 #app .qbox .qbst { display:inline-block; background:#f8c844; border:2px solid #3f2631; border-radius:4px; padding:0 6px; font-size:12px; font-weight:normal; color:#3f2631; margin:0 0 2px 6px; }
 #app .qbox .qbsm { font-size:12px; color:#8a7068; margin-left:4px; font-weight:normal; }
@@ -3427,6 +3426,12 @@ button, .pb b, .pb small { text-wrap:balance; }
 .dgn .dcard p { margin:8px 0 0; font-size:14px; color:#6b4e33; }
 @media (max-height:700px) { .dgn .dpanel { min-height:160px; padding:8px 10px; } .dgn .dsay { font-size:15px; margin-bottom:6px; } .dgn .dbtn { min-height:46px; } .dgn .dbtn.dodge, .dgn .dbtn.go, .dgn .dbtn.wait { min-height:60px; } }
 @media (prefers-reduced-motion:reduce) { .dgn .dbtn, .dgn .dcard, .dgn .dcard li, .dgn .dban.in { animation:none !important; } }
+/* §F3-洞-票：右上「副本票 2」、選副本的三大格 */
+.dgn .dtk { position:absolute; right:8px; top:calc(12px + env(safe-area-inset-top)); z-index:4; display:flex; align-items:center; gap:6px; padding:4px 10px; font-size:16px; line-height:1.3; zoom:var(--z, 1); } .dgn .dtk[hidden] { display:none; } .dgn .dtk canvas { height:21px; image-rendering:pixelated; }
+.dtj { display:inline-block; animation:dtJ .5s steps(6) both; } @keyframes dtJ { 0% { transform:none; } 35% { transform:translateY(-7px) scale(1.45); color:#d5463a; } 100% { transform:none; } }
+#mBox .dtn { display:inline-flex; align-items:center; gap:4px; }
+#mBox .dnp .dnk { display:flex; align-items:center; gap:10px; width:100%; min-height:84px; padding:8px 10px; text-align:left; } #mBox .dnk .dki { flex:none; width:76px; display:grid; place-items:center; } #mBox .dnk .dkt { display:flex; flex-direction:column; gap:3px; min-width:0; } #mBox .dnk b { font-size:17px; } #mBox .dnk small { font-size:14px; }
+@media (prefers-reduced-motion:reduce) { .dtj { animation:none; } }
 #mBox .dnp { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; } #mBox .dnp .qbtn { width:100%; min-height:52px; margin-top:4px; }
 #mBox .dnr { display:flex; justify-content:space-between; width:100%; font-size:16px; border-bottom:2px solid #e2cb98; padding-bottom:4px; }
 #mBox .dnm { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; width:100%; } #mBox .dnm button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; min-height:52px; } #mBox .dnm small { font-size:13px; }
@@ -3597,3 +3602,78 @@ button, .pb b, .pb small { text-wrap:balance; }
 .tvb { position:absolute; z-index:3; zoom:var(--z, 1); box-sizing:border-box; background:#fff; border:3px solid #3f2631; padding:5px 10px; font-size:17px; line-height:1.35; color:#3b2616; max-width:300px; width:max-content; transform:translate(-50%, -100%); pointer-events:none; box-shadow:2px 3px 0 rgba(63,38,49,.35); text-align:left; }
 .tvb::before, .tvb::after { content:''; position:absolute; left:var(--t, 50%); border:solid transparent; border-bottom-width:0; } .tvb::before { top:100%; margin-left:-10px; border-width:11px 10px 0; border-top-color:#3f2631; } .tvb::after { top:calc(100% - 1px); margin-left:-6px; border-width:7px 6px 0; border-top-color:#fff; }
 .tvb.big { font-size:22px; background:#fff2a0; white-space:nowrap; } .tvb.big::after { border-top-color:#fff2a0; }
+
+/* §K2-7-1 左上角「甲」（方絢 12/25）：日期天氣在左、時間靠右；金幣一格有框；小窗左右貼邊、上下一條線；在做什麼那一行放最下面，點了收掉或打開小窗 */
+#app .tcol .tcard { width:196px; min-height:0; padding:0; gap:0; cursor:pointer; -webkit-user-select:none; user-select:none; }
+#app .tcol .tci { padding:3px 6px 5px; gap:3px; } #app .tci #date { line-height:20px; gap:2px; } #app #date .dtT { margin-left:auto; }
+#app .tcl { gap:4px; } #app .tcl .tmc { position:relative; flex:1 1 auto; min-width:0; height:24px; box-sizing:border-box; display:flex; align-items:center; gap:4px; padding:0 5px; background:#fffaf0; border:2px solid #3f2631; border-radius:4px; color:#3f2631; }
+#app #meWin { height:68px; overflow:hidden; flex:none; box-sizing:border-box; border-top:3px solid #3f2631; background:#cfe6f5; display:flex; flex-direction:column; justify-content:flex-end; } #app .tcard.mean #meWin { transition:height .24s steps(8); }
+#app #meSc { flex:none; width:100%; height:62px; border:0; border-bottom:3px solid #3f2631; box-sizing:content-box; object-fit:cover; }
+#app .tcard.mesh #meWin { height:3px; }
+#app #meTg { display:flex; align-items:center; gap:5px; width:100%; min-height:27px; padding:2px 4px 2px 7px; margin:0; background:none; border:0; border-radius:0; color:#3f2631; font:inherit; font-size:12px; text-align:left; cursor:pointer; position:relative; } #app #meTg::after { content:''; position:absolute; left:0; right:0; top:0; bottom:-12px; }
+#app #meTg.w { background:#ffe27a; animation:meTgw .5s steps(2) 3; } @keyframes meTgw { 50% { background:#fffaf0; } }
+#app #meTg .meq { flex:none; line-height:0; } #app #meTg .meq[hidden] { display:none; } #app #meTg #meT2 { flex:1; min-width:0; margin:0; line-height:16px; }
+#app #meTg .mea { flex:none; width:20px; height:18px; box-sizing:border-box; border:2px solid #3f2631; border-radius:4px; background:#fffaf0; font-size:9px; line-height:14px; text-align:center; font-weight:400; } #app #meTg:active .mea { background:#ffe27a; }
+@media (prefers-reduced-motion:reduce) { #app .tcard.mean #meWin { transition:none; } #app #meTg.w { animation:none; } }
+/* §K2-9-2 右上鈴鐺、選單、副本看起來 36 大（方絢 12/25「可以縮小一點」），手指按得到的範圍照舊 44 */
+#app .bell.pb, #app nav #bMenu, #app nav #bMenu.on, #app .qkcol .qkb { width:36px; height:36px; min-height:0; } #app .bell.pb { right:54px; }
+#app .bell.pb::after, #app nav #bMenu::after, #app .qkcol .qkb::after { content:''; position:absolute; inset:-7px; } #app .qkcol .qkb { position:relative; }
+#app .qkcol { top:calc(58px + env(safe-area-inset-top) / var(--z, 1)); gap:12px; } #app .qkcol .qkb img { width:28.5px; height:25.5px; }
+#app .bell #bellN, #app nav #bMenu .bdg { min-width:17px; height:17px; font-size:12px; line-height:13px; top:-8px; right:-8px; } #app nav #bMenu .nwt { right:auto; left:-8px; }
+/* §E1-5a §E1-5b §K4-店：五種卷軸、四種石頭、今天的貨（scroll5.js、stones.js、dayshop.js） */
+.gem5 { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; } .gem5 img { image-rendering:pixelated; }
+#mBox .s5l { margin:0 2px 10px; color:#3f2631; font-size:15px; line-height:1.6; } #mBox .s5l img, #mBox .s5wp .lk img { vertical-align:middle; margin-right:4px; }
+#mBox .s5w { margin:8px 4px 0; color:#6b452d; font-size:12px; line-height:1.5; }
+#mBox .smsc.sm5 { gap:4px; } #mBox .smsc.sm5 > * { padding:6px 1px; }
+#app #shB .shc2.s5r { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; min-height:58px; padding:6px 12px; text-align:left; } #app #shB .shc2.s5r.dim { background:#ece2d0; } #app #shB .shc2.s5r.dim > img { opacity:.6; }
+#app #shB .s5r .s5n { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; } #app #shB .s5r .s5n small { flex:none; text-align:left; font-size:16px !important; line-height:1.3; } #app #shB .s5r .s5n i { font-style:normal; font-size:13px; line-height:1.4; color:#6b452d; } #app #shB .s5r .s5n em { font-style:normal; color:#c0392b; }
+#app #shB .shc2.s5r > b { flex:none; align-self:center; margin-left:auto; padding:2px 6px; font-size:14px; white-space:nowrap; } #app #shB .shc2.s5r.dim > b { background:#dccfb0; }
+#app #shB .shtop2 .s5go { flex:none; min-height:44px; padding:4px 10px; font-size:14px; } #app #shB .shtop2 .s5h { flex:none; white-space:nowrap; }
+#app #shB .dsc { display:block; width:100%; box-sizing:border-box; margin:0 0 10px; border:3px solid #3f2631; border-radius:8px; image-rendering:pixelated; } #app #shB .dsl { display:flex; flex-direction:column; gap:8px; }
+#mBox .s5gp { display:flex; gap:8px; margin:0 0 8px; } #mBox .s5gp > button { flex:1; min-height:44px; }
+#mBox .s5ls .sml { min-height:40px; margin:0 0 6px; padding:6px 12px; } #mBox .s5ls .sml > b { flex:1; } #mBox .s5ls .sml small { display:inline; font-size:13px; } #mBox .s5ls .sml img { vertical-align:middle; margin-right:4px; }
+#mBox .s5wp span small { display:block; font-size:12px; color:#6b452d; } #mBox .s5wp .lk { background:#e6dcf7; border-radius:4px; padding:0 4px; } #mBox .s5wp em { display:block; margin-top:4px; font-style:normal; font-weight:700; }
+#mBox .s5t { margin:0 0 10px; padding:6px 10px; background:#fff; border:3px solid #3f2631; border-radius:8px; color:#3f2631; font-size:14px; line-height:1.5; } #mBox .s5t > div { padding:4px 0; } #mBox .s5t > div + div { border-top:2px solid #e8dcc4; } #mBox .s5t span { display:block; }
+/* 買到：錢飛過去、東西跳進木箱 */
+.s5fly { position:absolute; left:50%; top:66%; width:0; height:0; z-index:9999; pointer-events:none; } .s5fly img { position:absolute; image-rendering:pixelated; }
+.s5fly .s5c { left:-90px; top:-20px; opacity:0; animation:s5c .45s calc(var(--i) * .09s) ease-out; } @keyframes s5c { 0%{opacity:1; transform:translate(0,30px)} 60%{opacity:1; transform:translate(52px,-24px)} 100%{opacity:0; transform:translate(86px,10px)} }
+.s5fly .s5i { left:-24px; top:-40px; animation:s5i 1s .1s ease-in both; } @keyframes s5i { 0%{transform:scale(.4); opacity:0} 20%{transform:scale(1); opacity:1} 55%{transform:translateY(-26px)} 90%{transform:translateY(44px) scale(.8); opacity:1} 100%{transform:translateY(50px) scale(.6); opacity:0} }
+.s5fly .s5b { position:absolute; left:-34px; top:20px; width:68px; height:36px; box-sizing:border-box; border:4px solid #3f2631; border-radius:4px; background:linear-gradient(#f0c48a 0 6px, #d29a62 6px 16px, #a8694a 16px 19px, #d29a62 19px); animation:s5b 1.5s both; } @keyframes s5b { 0%{opacity:0; transform:translateY(12px)} 15%{opacity:1; transform:none} 66%{transform:none} 72%{transform:translateY(4px) scaleY(.9)} 80%{transform:none; opacity:1} 100%{opacity:0} }
+.s5fly > b { position:absolute; left:28px; top:-10px; color:#fff; font-size:20px; text-shadow:2px 0 #3f2631, -2px 0 #3f2631, 0 2px #3f2631, 0 -2px #3f2631; animation:s5i 1s .1s ease-in both; }
+/* 轉移：左邊舊的飛到右邊新的 */
+#app .cfmv .cfa { position:absolute; left:50%; bottom:6px; margin-left:-34px; width:68px; height:36px; image-rendering:pixelated; } #app .cfmv .cfi { position:absolute; bottom:44px; } #app .cfmv .mva { left:calc(50% - 92px); } #app .cfmv .mvb { left:calc(50% + 44px); } #app .cfmv .mvs { position:absolute; left:50%; top:10px; margin-left:-15px; animation:cfFloat .8s ease-in-out infinite alternate; }
+#app .cfmv .mvd { position:absolute; left:calc(50% - 70px); bottom:64px; width:9px; height:9px; background:#ffe14a; box-shadow:0 0 0 2px #c07a10; opacity:0; animation:mvd .55s ease-in-out both; } @keyframes mvd { 0%{opacity:0; transform:none} 15%{opacity:1} 50%{transform:translate(68px,-34px)} 90%{opacity:1} 100%{opacity:0; transform:translate(136px,0)} }
+#app .cfmv.mvok .mva { filter:saturate(.4) brightness(.85); } #app .cfmv.mvok .mvb { animation:fgBump .3s steps(2) 2; }
+/* §J2-6 付遣散費換一位勇者：檔案最下面那一行、小卡 */
+#app .sb .svgo { display:block; margin:2px auto 8px; min-height:44px; padding:8px 16px; background:none; border:0; box-shadow:none; color:#6b452d; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+#mBox .svl { margin:0 0 10px; padding:4px 12px; background:#fff; border:3px solid #3f2631; border-radius:8px; } #mBox .svr { display:flex; gap:10px; padding:7px 0; font-size:14px; line-height:1.4; } #mBox .svr + .svr { border-top:2px solid #eadfc8; } #mBox .svr b { flex:none; width:72px; font-weight:normal; color:#6b452d; } #mBox .svr span { color:#3f2631; }
+#mBox .svw { margin:0 0 10px; padding:8px 12px; background:#fde8cf; border:3px solid #3f2631; border-radius:8px; color:#a8321f; font-size:14px; line-height:1.4; }
+#mBox .smb.svno { background:#fffdf7; }
+/* §K4-鑽 §K4-券：左上角的鑽石、鑽石頁、票券頁、加成券（gemshop.js） */
+#app .tcl #gemC { flex:0 1 auto; min-width:62px; margin:0; font:inherit; font-size:14px; cursor:pointer; } #app .tcl #gemC[hidden] { display:none; } #app .tcl #gemC b { color:#1f6ba8; font-weight:400; } #app .tcl #gemC img { image-rendering:pixelated; flex:none; } #app .tcl #gemC::after { content:''; position:absolute; inset:-12px -8px -4px 0; }
+#app .tcl #gemC.pop { animation:gemPop .5s steps(6); } @keyframes gemPop { 40% { transform:scale(1.25); background:#d2f7ff; } }
+.gemfl { position:fixed; z-index:9999; width:24px; height:24px; margin:-12px 0 0 -12px; image-rendering:pixelated; pointer-events:none; animation:gemfl .9s ease-in both; } @keyframes gemfl { 0% { transform:scale(.3); opacity:0; } 25% { transform:translateY(-18px) scale(1.2); opacity:1; } 40% { transform:translateY(-18px); } 100% { transform:translate(var(--dx), var(--dy)) scale(.7); opacity:1; } }
+#app #shB .gspk { display:grid; grid-template-columns:1fr 1fr; gap:10px; } #app #shB .gspk > button { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; min-height:112px; padding:10px 6px; background:#fff; color:#3f2631; } #app #shB .gspk > .hot { grid-column:1 / -1; background:#fff6cc; } #app #shB .gspk b { font-size:16px; } #app #shB .gspk i { font-style:normal; font-size:14px; padding:2px 10px; background:#f8c844; border:2px solid #3f2631; border-radius:4px; } #app #shB .gsst { display:flex; }
+#app #shB .gsmc { display:block; width:100%; margin:0 0 10px; padding:8px 12px; background:#fff; color:#3f2631; text-align:left; } #app #shB .gsmc.on { background:#eef9e4; } #app #shB .gsmc.dim { background:#ece2d0; } #app #shB .gsmh { display:flex; align-items:center; gap:10px; padding-bottom:8px; border-bottom:2px dashed #e2d2aa; } #app #shB .gsmh .s5n { flex:1; display:flex; flex-direction:column; gap:2px; } #app #shB .gsmh .s5n small { font-size:16px; } #app #shB .gsmh .s5n i { font-style:normal; font-size:13px; color:#6b452d; } #app #shB .gsmh > b { flex:none; padding:2px 8px; font-size:14px; background:#f8c844; border:2px solid #3f2631; border-radius:4px; } #app #shB .gsmc.on .gsmh > b { background:#a8dc8a; }
+#app #shB .gsli { display:grid; grid-template-columns:1fr 1fr; gap:4px 6px; padding-top:8px; } #app #shB .gsli i { display:flex; align-items:center; gap:4px; font-style:normal; font-size:12px; white-space:nowrap; }
+#app #shB .gsrs { display:block; width:100%; min-height:44px; margin-top:6px; background:none; border:0; color:#6b452d; font:inherit; font-size:13px; text-align:center; } #app #shB .gsgo { flex:none; min-height:44px; padding:4px 10px; font-size:14px; } #app #shB .s5r.gson { background:#eef9e4; }
+#mBox .gstk { display:flex; align-items:center; gap:10px; width:100%; } #mBox .gstk > span { flex:1; text-align:left; } #mBox .gstk u { flex:none; width:26px; height:26px; line-height:22px; border:2px solid #3f2631; border-radius:4px; background:#fff; text-align:center; text-decoration:none; color:#fff; } #mBox .gstk.on u { background:#4f9e3c; }
+#app .qkcol .qkbs { flex-direction:column; height:44px; gap:0; } #app .qkcol .qkbs img { width:24px; height:24px; margin:-3px 0 -4px; } #app .qkcol .qkbs small { font-size:12px; line-height:12px; white-space:nowrap; color:#3f2631; } #app .qkcol .qkbs.low { background-color:#f9c0b4; }
+@media (prefers-reduced-motion:reduce) { .gemfl, #app .tcl #gemC.pop { animation:none; } .gemfl { display:none; } }
+
+/* §惡-8 擦不掉的稱號（深色牌） */
+.dkRow { display:inline-flex; align-items:center; white-space:nowrap; }
+#end .lfh .dkRow { display:flex; flex-basis:100%; justify-content:center; margin:4px 0; }
+.dkTag { display:inline-block; padding:1px 10px; font-size:14px; background:#3f3a4c !important; color:#f3e6c8 !important; border:2px solid #1f1a28; border-radius:4px; }
+.dkOk { color:#2f7a3a; margin-left:4px; font-size:14px; }
+.dkNo { opacity:.75; }
+/* §K總-10-11 台詞的字有語氣（js/tone.js）：整句先排好、看不見，再一個一個亮 */
+.tnc { opacity:0; } .tnc.on { opacity:1; }
+.tn-sad { transition:opacity .35s ease-out; }
+.tn-laugh.on, .tn-fear.on { position:relative; animation:tnShake .24s steps(1) infinite; } .tn-fear.on { --a:.035em; } .tn-laugh.on { --a:.06em; }
+.tn-angry.on, .tn-shout.on { position:relative; --a:.05em; animation:tnShake .16s steps(1) 2; } .tn-angry.on { --a:.09em; }
+.tn-glad.on { position:relative; animation:tnHop .24s ease-out 1; animation-delay:0s !important; }
+.tnend .tnc, .tn-laugh.tn-calm.on { animation:none; }
+@keyframes tnShake { 0% { top:var(--a); left:calc(var(--a) * -1); } 25% { top:calc(var(--a) * -1); left:var(--a); } 50% { top:0; left:calc(var(--a) * -1); } 75% { top:var(--a); left:var(--a); } 100% { top:0; left:0; } }
+@keyframes tnHop { 0%, 100% { top:0; } 50% { top:-.22em; } }
+@media (prefers-reduced-motion:reduce) { .tnc { animation:none !important; } }

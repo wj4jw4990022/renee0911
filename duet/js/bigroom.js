@@ -171,6 +171,7 @@ function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return
   else if (!wet) for (let i = 0; i < 9; i++) { const y = (i * 23 + now / 90) % (F - 30); g.fillStyle = 'rgba(255,250,220,.6)'; g.fillRect((i * 31 + Math.round(Math.sin(now / 900 + i) * 3)) % 60 + 25, F - y, 1, 1); }   // 灰塵
   if (E.fx === 'conf' && here) for (let i = 0; i < 26; i++) { g.fillStyle = ['#f7c94a', '#e84537', '#6eaadc', '#7dc06c', '#ff8fb0'][i % 5]; g.fillRect((i * 37 + Math.round(Math.sin(now / 300 + i) * 3)) % w, F - 52 + (i * 29 + now / 28) % 76, 2, i % 2 ? 1 : 2); }
   if (E.fx === 'petal' && here) for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#ffb0c8' : '#ff8fb0'; g.fillRect((i * 29 + Math.round(now / 70)) % w, F - 40 + (i * 23 + now / 45) % 64, 2, 1); }
+  { const hs = here && hushAt(now); if (hs && !hs[0]) hushBub(g, meX, F - 7, hs[1]); else if (hs && !P.gone && !bs.gone) { hushBub(g, hx, hy - 20, hs[1]); return; } }
   if (!here || P.gone || bs.gone || P.emoOff || (P.fx && !P.emo) || (P.arm && P.arm[2] > 6)) return;   // 走到了頭上才冒表情；手舉起來或正在做動作時先收掉；說對冒愛心、說錯冒怒氣
   const nm = EMO_OF[em], s = nm && emoStrip(nm); if (s) { const fr = s.e.n > 1 ? Math.floor(now / 260) % s.e.n : 0; g.drawImage(s.cv, fr * s.e.w, 0, s.e.w, s.e.h, Math.round(hx + 3 - s.e.w / 2), Math.round(hy - 19 - s.e.h - jy - (P.hop || 0)), s.e.w, s.e.h); }
   const up = Math.floor(now / 350) % 2; if (DR.emo === 'love') [[-17, -26], [18, -30], [-12, -38]].forEach(([a, b], i) => heart(g, hx + a, hy + b - (i + up) % 2)); else if (DR.emo === 'angry') [[-15, -24], [18, -28]].forEach(([a, b]) => vein(g, hx + a, hy + b - up)); }
@@ -187,18 +188,22 @@ function brLoop(now){ requestAnimationFrame(brLoop); const d = Math.min(100, Mat
   if (DR && DR.ty) brType(d); if (DR && now - lastD > 60) { lastD = now; brErr(DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); } }
 let bad = 0; const brErr = t => { try { brDraw(t); } catch (e) { if (!bad++) console.error(e); } };
 requestAnimationFrame(brLoop);
+// §K總-10-11 難過的話說完：你頭上「……」→ 他頭上「……」，一件大事最多一次；換下一句就收掉
+const BR_SAD = [1, 2, 15, 16, 22, 23, 25];   // 受重傷、差點死掉、朋友出事……：正在談難過的事
+function hushBub(g, x, y, n){ x = Math.round(x) - 8; y = Math.round(y) - 13; g.fillStyle = OL; g.fillRect(x, y + 1, 18, 9); g.fillRect(x + 1, y, 16, 11); g.fillRect(x + 6, y + 10, 5, 2); g.fillRect(x + 7, y + 12, 3, 1); g.fillStyle = '#fff'; g.fillRect(x + 2, y + 2, 14, 7); g.fillRect(x + 7, y + 9, 3, 1); g.fillRect(x + 8, y + 10, 1, 1); g.fillStyle = OL; for (let i = 0; i < n; i++) g.fillRect(x + 4 + i * 4, y + 5, 2, 2); }
+const hushAt = now => { const t = DR.hs ? now - DR.hs - 350 : -1; if (t < 0) return null; const k = t < 1500 ? 0 : 1, q = t - k * 1500; return q > 1500 || t > 3000 ? null : [k, Math.min(3, Math.floor(q / TN.hush) + 1)]; };
 // 他走到了（或你點一下跳過走路）
 function brHere(){ if (!DR || !DR.wk) return; const f = DR.wk; DR.wk = null; const d = $('thea'); if (d) d.classList.remove('walk'); f(); }
 // 一個字一個字寫：整句先排好位置（看不見），再一個一個亮；寫完才輪到選項或「點一下繼續」
 // 一句話裡的動作和字照順序來（y.q：{a} 動作、{to} 寫到第幾個字）；全部做完才輪到選項或「點一下繼續」
 function brType(d){ const y = DR.ty; let it = y.q[0]; if (!it) return brTyped(); if (it.a) { y.at += d; if (y.at >= BA[it.a].ms) { baDone(it); y.q.shift(); y.at = 0; if (!y.q.length) brTyped(); } return; }
-  y.t += d; while (y.i < it.to && y.t >= y.sp) { y.t -= y.sp; y.el[y.i++].style.opacity = 1; } if (y.i >= it.to) { y.q.shift(); y.t = 0; if (!y.q.length) brTyped(); } }
-function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.q.forEach(it => { if (it.a) baDone(it); }); y.el.forEach(e => e.style.opacity = 1); const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('thHold'); DR.okAt = performance.now() + 600; if (y.auto) y.auto(); }
+  const P = y.P; y.t += d; while (y.i < it.to && y.t >= P.dl[y.i]) { y.t -= P.dl[y.i]; y.T.show(y.i++); } if (y.i && P.gd[y.i - 1]) y.T.dot(y.i - 1, Math.min(1, (Math.floor(y.t / P.gd[y.i - 1] * 3) + 1) / 3)); if (y.i >= it.to && y.t >= (y.i >= P.n ? P.dl[P.n] : y.i ? P.gd[y.i - 1] : 0)) { y.q.shift(); y.t = 0; if (!y.q.length) brTyped(); } }   // 快慢、大小照語氣（tone.js）
+function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.q.forEach(it => { if (it.a) baDone(it); }); if (y.T) y.T.all(); if (y.P && y.P.sad && !y.auto && !DR.hsN) { DR.hsN = 1; DR.hs = performance.now(); } const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('thHold'); DR.okAt = performance.now() + 600; if (y.auto) y.auto(); }
 window.brEarly = () => !!DR && performance.now() < (DR.okAt || 0);   // 點、點、點看故事時，不會不小心替他選了第一個
 window.brDrop = () => (BR_EV[brEv()] || {}).drop; window.brPrize = () => (BR_EV[brEv()] || {}).prize; window.brHold = () => (BR_EV[brEv()] || {}).hold; window.brDraw = brDraw; window.brIcon = brIcon; window.brHere = brHere; window.brTyped = brTyped;
 // el＝字幕那格；list＝baSeg 拆好的一列；auto＝這句只有動作沒有話，做完自己往下
-window.brWrite = (el, list, auto) => { let n = 0, sm = 0, H = ''; const q = []; list.forEach(x => { if (x.small) { sm = 1; return; } if (x.a) { q.push(x); return; } const t = [...x.say]; H += t.map(c => `<span style="opacity:0${sm ? ';font-size:.8em' : ''}">${esc(c)}</span>`).join(''); n += t.length; q.push({ to:n }); }); if (el) el.innerHTML = H;
-  DR.ty = { el:el ? [...el.children] : [], i:0, t:0, at:0, q, auto, sp:Math.min(75, 3000 / Math.max(1, n)) }; $('thPan').classList.add('ty'); };
+window.brWrite = (el, list, auto) => { let n = 0, sm = 0, tx = ''; const q = [], em = []; DR.hs = 0; list.forEach(x => { if (x.small) { sm = 1; return; } if (x.a) { q.push(x); return; } const t = [...x.say]; tx += x.say; t.forEach(() => em.push(sm ? .8 : 1)); n += t.length; q.push({ to:n }); }); const P = tonePlan(tx, H(), { hint:BR_SAD.includes(+DR.no) ? 'sad' : '', cap:DR.slow ? 9000 : 7000, tn:DR.slow ? { k:'sad', at:DR.slow } : undefined }), T = el ? toneDom(el, P, em) : null;
+  DR.ty = { P, T, i:0, t:0, at:0, q, auto }; $('thPan').classList.add('ty'); };
 // 字很多、螢幕很矮時：整塊縮一點，不蓋到兩個人的腳
 window.brFit = () => { const p = $('thPan'), c = $('thea'); if (!p || !c) return; p.style.zoom = ''; const W = c.clientWidth, Hh = c.clientHeight, h = 98 * Hh / Math.max(1, W), room = Hh * (1 - (Math.round(h * .347) + 17) / h) + 34 * Hh / 852, ph = p.getBoundingClientRect().height; if (ph > room) p.style.zoom = Math.max(.7, room / ph) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1); };
 window.BR_EV = BR_EV;

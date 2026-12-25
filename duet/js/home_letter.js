@@ -5,7 +5,7 @@
 //   之後：h.fam.mom＝媽媽的狀況 { st:'sick' 收到信、還不知道結果／'ok' 好轉／'dead' 過世, d:哪個月, w:哪一週 }（「家人紀錄」接著用）；過世後（momDead）不說媽媽還在的話（momSay／momFix）；h.famQ＝那週的自言自語、那個月的月結卡用安靜的句子
 //   r：ok 好轉、gone 過世（趕上最後一面／沒讓他回去）、late 沒趕上
 'use strict';
-const FAM_L = {   // 四種說話風格：熱血正直、愛面子、大嗓門愛吃、懶洋洋
+const FAM_L = {   // 四種說話風格：正經、傲嬌、大嗓門愛吃、懶洋洋
   letter:{ just:'信上寫：媽媽今天喝了半碗粥。我會好好照顧她。', vain:'信上寫：我這邊沒事，你不用一直等我的信。……謝謝你讓我回來。', big:'信上寫：我煮了湯。媽媽說太鹹，可是她有喝。', lazy:'信上寫：我這幾天都沒睡。……坐在旁邊看著她，比較安心。' },
   ok:{ just:['我回來了。媽媽退燒了，會罵我瘦了！', '她叫我帶這個給你，說謝謝你讓我回家。'], vain:['……我回來了。她好多了，我也沒有很擔心。', '這個給你。她一定要我親手拿給你。'], big:['{叫你}！我媽好了！她昨天自己走去餵雞！', '這籃是她裝的。她說你一定要吃完。'], lazy:['我回來了……她好多了。我終於睡得著了。', '這個給你。很重，我一路抱回來的。'] },
   gone:{ just:['……我回來了。媽媽走了。我有陪在她旁邊。', '這是她種的，最後一次收的。她說要給你。'], vain:['……她走了。我沒有在她面前哭，忍到最後。', '這個給你。她說，謝謝你讓我回去。'], big:['{叫你}……我媽走了。她最後還問我吃飽了沒。', '這是她種的。……我自己捨不得吃，給你。'], lazy:['……我回來了。她走的時候很安靜，像睡著一樣。', '這是她院子裡的。我想，放在這裡也好。'] },
@@ -17,7 +17,8 @@ const FAM_L = {   // 四種說話風格：熱血正直、愛面子、大嗓門�
 const famMom = (h, st) => { h.fam = h.fam || {}; h.fam.mom = { st, d:S.day, w:dk() }; };
 const momDead = h => !!(h && h.fam && h.fam.mom && h.fam.mom.st === 'dead');
 let FAM_AT = 0, FAM_IN = 0;   // 他說完話是什麼時候（不存檔）；正在說這幾句（不經過 momSay）
-const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => say(String(t).replace(/\{叫你\}/g, callYou(H())))); } finally { TALKN--; FAM_IN--; } };
+const famSadL = t => [...Object.values(FAM_L.gone), ...Object.values(FAM_L.late)].some(a => a.includes(t)) || FAM_L.noGone.includes(t);   // 媽媽走了那幾句：整句慢慢講（§K總-10-11）
+const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => { const s = String(t).replace(/\{叫你\}/g, callYou(H())); if (famSadL(t)) bubSplit(s).forEach(x => BUB_GRIEF.add(x)); say(s); }); } finally { TALKN--; FAM_IN--; } };
 const famLines = (h, D) => { const v = voiceOf(h); return D.w === 2 ? (D.r === 'ok' ? FAM_L.noOk[v] : FAM_L.noGone) : FAM_L[D.r][v]; };
 
 // 還在問你、在路上、在老家、等第二封信、還沒說完：這段時間不寫開心的家書、不說「一切都好」、不再約回老家
@@ -68,7 +69,7 @@ function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'd
   if (h.famLater && !famBusy() && famIn(h)) { const L = h.famLater; delete h.famLater; famTalk([L.t]); }
   const D = h.famDue; if (!D) return; if ($('thea')) { FAM_AT = performance.now(); return; }   // 整頁劇情開著：等看完再算他講完了沒
   if (!D.said) { if (!trip && !famBusy()) famSay(h); return; }
-  if ((!BUB.cur && !BUB.q.length && performance.now() - FAM_AT > 1500) || performance.now() - FAM_AT > 15000) { famApply(h); renderAll(); } }
+  if ((!BUB.cur && !BUB.q.length && performance.now() - FAM_AT > 1500) || performance.now() - FAM_AT > 45000 /* 難過的話講得慢（§K總-10-11），等他說完 */) { famApply(h); renderAll(); } }
 setInterval(() => { try { famTick(); } catch (e) { console.error(e); } }, 400);
 { const d0 = dayStart; dayStart = function(){ if (offline) try { famTick(); } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
 

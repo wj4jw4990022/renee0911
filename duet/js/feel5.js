@@ -58,7 +58,7 @@ LFED.rank = { x:() => VD.office, dur:() => 15500, leg:'在事務所門口', crow
     // 村民圍過來拍手
     [[-62, 0], [-46, 1], [74, 2], [60, 3], [-78, 4]].forEach(([d, i]) => { const w = lfeW(el, 3300 + i * 380, 5600 + i * 380, X + d + (d < 0 ? -56 : 56), X + d); if (el < 3300 + i * 380) return; const o = lfeWho(L, i), y = Y + (i % 2 ? 5 : 1); flA(flK(el, 3300 + i * 380, 3700 + i * 380), () => { const yy = flMan(o, w.x, y, now, { left:d > 0, moving:w.mv, hop:done ? flHop(flLoop(el, 9900 + i * 130, 1100), 5) : null, expr:done ? 'happy' : 'normal' }); if (done && !w.mv) flClap(o, w.x, yy, now, i); }); });
     if (done) flConf(X, Y, el, 9900, 40, 82);
-    if (lfeIn(el, 1500, 3500)) lfeSay(gx, Y - 42, '公會送新招牌來了！'); if (lfeIn(el, 4300, 6200)) lfeSay(gx, Y - 42, `恭喜升格「${rk}」！`); if (lfeIn(el, 6500, 8300)) lfeSay(hx + 4, hy - 34, '再高一點……好！'); if (lfeIn(el, 12000, 14600)) lfeSay(hx, Y - 44, '這是我們的招牌！');
+    if (lfeIn(el, 1500, 3500)) lfeSay(gx, Y - 42, '公會送新招牌來了！'); if (lfeIn(el, 4300, 6200)) lfeSay(gx, Y - 42, `恭喜升格「${rk}」！`); if (lfeIn(el, 6500, 8300)) lfeSay(hx + 4, hy - 34, SIX('左邊，再高一點。……好。', '再高一點！……我說好才好！', '再高！！再高！！好！！', '……差不多就好。好。', '會、會掉下來嗎……', '再高一點……停！好漂亮！'), h); if (lfeIn(el, 12000, 15100)) lfeSay(hx, Y - 44, SIX('……這塊招牌，我們一起扛。', '哼，早就該換了。……你看，真的好亮。', '這是我們的招牌！！我們的！！', '……掛這麼高，不能偷懶了。', '上面……真的是我們的名字……', '你好呀，新招牌！以後請多指教！'), h);
     if (el >= 10000) flBan(rk, A.x, A.y - 28, flBack(flK(el, 10000, 10350)) * (1 - flK(el, 14600, 15000)), el); } };
 
 // ---------- 二、設施（H3）：外面加蓋的樣子 ----------
@@ -92,7 +92,12 @@ function f5Crew(x, w, cx, lift, Y, now){
 const f5SiteDraw = now => { const b = S && S.build, O = b && f5Of(); if (!b || !O || O.x - 90 > cam.x + 200 / cam.z || O.x + O.w + 90 < cam.x - 200 / cam.z) return; f5Site(b.k, b.was, now, O); };
 
 // 蓋好那天：布蓋著，你和他一人拉一邊繩子，數三二一拉下來
-const F5_BL = { intel:['以後各地的消息，會飛到這裡！', '咕咕！'], dorm:['徒弟有自己的房間了！'], lounge:['收工後，這裡可以喝一杯！'], guest:['客人可以住下來了！'], gym:['我今天就要來練！'] };
+const F5_BL = {   // 揭幕那一刻他說的話；六種個性各說各的，畫面上要說的時候才挑
+  intel:() => SIX('以後各地的消息，會先飛到這裡。', '哼，以後誰都瞞不了我們。', '好多鴿子！！以後什麼都知道！！', '……鴿子早上會叫嗎。會叫啊。', '牠、牠們會不會啄我……', '鴿子你好！每一隻都要取名字！'),
+  dorm:() => SIX('徒弟的房間，要比我的亮。', '徒弟有房間了。……我才沒有羨慕。', '徒弟有自己的房間了！！晚上不准吵！！', '……徒弟的床，看起來比我的軟。', '這樣，徒弟晚上就不會怕了……', '徒弟有房間了！我可以來串門子！'),
+  lounge:() => SIX('收工以後，有地方好好坐下了。', '這位子是我的。……先說好了。', '收工後來這裡喝！！第一杯我請！！', '……這張椅子，我等很久了。', '這、這裡好安靜，我喜歡……', '收工後，來這裡講笑話！'),
+  guest:() => SIX('客人來了，有地方可以好好休息。', '客人能住了。……不准弄亂喔。', '客人都來住！！越多越好！！', '……客人的床，我先幫忙試一下。', '會、會有不認識的人來住嗎……', '快來個客人！我準備好歡迎了！'),
+  gym:() => SIX('今天就開始練。', '哼，我要第一個用！', '現在就練！！誰跟我比！！', '……離床這麼近，沒有藉口了。', '那個木人……好像在看我……', '我今天就要來練！跟木人做朋友！') };
 // 橫幅寫在新設施上面多高（從地面算）；他說話的泡泡多高：矮的設施貼近他的頭，高的（情報站、招待所）放高一點，不蓋住剛揭幕的東西
 const f5BanY = (O, hh) => O.gy - Math.max(hh + 13, 58), f5SayUp = hh => hh > 32 ? 44 : 38;
 // 揭幕時鏡頭要往上移多少（村子往下），橫幅才會整條落在左上小卡、右上「跳過」的下面；照當下的小卡位置和鏡頭遠近算，手機高矮都對得上
@@ -110,7 +115,7 @@ LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math
     flMan(h, a.x - (ph ? 5 : 0), Y, now, { moving:a.mv, armF:ten || ph ? 2 : cheer ? 4 : 0, armB:cheer ? 4 : 0, sq:ph ? 2 : 0, hop:cheer ? flHop(flLoop(el, pull + 700, 900), 7) : null, expr:rv ? 'happy' : 'normal' });
     [[-58, 0], [54, 1], [-72, 2]].forEach(([d, i]) => { const c = lfeW(el, 900 + i * 300, 2900 + i * 300, X + d + (d < 0 ? -40 : 40), X + d); flA(flK(el, 900 + i * 300, 1300 + i * 300), () => { const y = flMan(lfeWho(L, i), c.x, Y + 4, now, { left:d > 0, moving:c.mv, expr:rv ? 'happy' : 'normal' }); if (rv && !c.mv) flClap(lfeWho(L, i), c.x, y, now, i); }); });
     if (rv) { const cy = O.gy - hh / 2; flBurst(X, cy, el, pull + 700, 22, ['#ffe14d', '#ffffff', '#8fe08a', '#8fc4f0'], 7, 60, 900); flConf(X, Y, el, pull + 750, 30, 60); for (let i = 0; i < 4; i++) flTwk(x + (i * 7) % w, O.gy - hh + 4 + (i * 11) % hh, ((el + i * 370) % 1500) / 700); flBan(T, X, f5BanY(O, hh), flBack(flK(el, pull + 800, pull + 1150)) * (1 - flK(el, 11700, 12100)), el); }
-    if (lfeIn(el, 1500, 3100)) lfeSay(f.x, Y - 42, '蓋好了！請你們來揭幕'); if (lfeIn(el, 3200, 3700)) lfeSay(a.x, Y - f5SayUp(hh), '三！'); if (lfeIn(el, 3700, 4200)) lfeSay(a.x, Y - f5SayUp(hh), '二！'); if (lfeIn(el, 4200, pull + 200)) lfeSay(a.x, Y - f5SayUp(hh), '一！'); if (lfeIn(el, 7200, 10800)) lfeSay(a.x, Y - f5SayUp(hh), F5_BL[k][0]); } };
+    if (lfeIn(el, 1500, 3100)) lfeSay(f.x, Y - 42, '蓋好啦！來，布給你們拉！'); if (lfeIn(el, 3200, 3700)) lfeSay(a.x, Y - f5SayUp(hh), '三！'); if (lfeIn(el, 3700, 4200)) lfeSay(a.x, Y - f5SayUp(hh), '二！'); if (lfeIn(el, 4200, pull + 200)) lfeSay(a.x, Y - f5SayUp(hh), '一！'); if (lfeIn(el, 7200, 10800)) lfeSay(a.x, Y - f5SayUp(hh), F5_BL[k](), h); } };
 
 // ---------- 三、年度大賞、拍賣會：頁面上半部的舞台換成會動的（172×112 格） ----------
 const F5_RW = 172, F5_RH = 112; let F5_RM = null;
@@ -157,7 +162,7 @@ function f5AwardShow(aw){ const h = H(); let i = 0; AW_ON = 1; if (DR || $('thea
   const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]), rvA = (k, s) => { const n = npc(k); return n && n.alive && !n.gone ? n : fakeLook(k + (n ? 'b' : ''), s); }, rv = rvA('rival', 'm'), rv2 = rvA('rival2', 'f'), tO = performance.now(); let tR = 0;
     const nom = ag ? [[S.rivals[0].n, '金獅', [F5_BOSS[0]]], [agName() + '事務所', '你家', [bossP(), h]], [S.rivals[1].n, '銀月', [F5_BOSS[1]]]] : [[rv.name || '金獅的勇者', '金獅', pal ? [rv, F5_BOSS[0]] : [rv]], [h.name, '你家', pal ? [h, bossP()] : [h]], [rv2.name || '銀月的勇者', '銀月', pal ? [rv2, F5_BOSS[1]] : [rv2]]];
     const none = !a[1] && /^從缺/.test(a[2]), win = a[1] ? 1 : none ? -1 : a[4] === 2 ? 2 : 0, wn = a[1] ? (pal ? `${agName()}＆${h.name}` : ag ? agName() + '事務所' : h.name) : none ? '從缺' : a[2].replace(/（.*$/, '');
-    const say0 = a[1] && !a[3] ? `謝謝大家……<br>最要謝謝的，是${esc(agName())}老闆。` : a[1] && a[3] ? '……老闆，大家都知道了喔' : pickS(none ? ['今年沒有人得獎啊……', '明年換我們上台！'] : ['恭喜他們……', '下次一定是我們！', '嗯，明年再來']);
+    const say0 = a[1] && !a[3] ? `謝謝大家……<br>最要謝謝的，是${esc(agName())}老闆。` : a[1] && a[3] ? '……老闆，大家都知道了喔' : heroSay(pickS(none ? ['今年沒有人得獎啊……', '明年換我們上台！'] : ['恭喜他們……', '下次一定是我們！', '嗯，明年再來']));   // 直接寫在頁面上，先換成他的口氣（§I7-8）
     e10Pop(`<div class="f5w">${f5Cv('f5Aw')}<div class="pb ns f5t">${esc(a[0].replace(/^年度/, ''))}</div><div class="f5b" id="f5B">得獎的是……</div></div>
       <div class="f5n">${nom.map((x, k) => `<span class="pb ns${k === 1 ? ' me' : ''}" data-k="${k}"><b>${x[1]}</b>${esc(x[0].slice(0, 6))}</span>`).join('')}</div>
       <div class="tbh f5s" id="f5S"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${say0}</div></div>

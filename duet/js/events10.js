@@ -30,7 +30,7 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
 function aucLots(h){   // 這次賣什麼（拍賣預告頁先看得到，capnew.js）
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
-  lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:SCR_N[2], d:'三成成功，成功時隨機一行詞條變強', base:2000 });
+  lots.push(s5Lot());   // §E1-5c（方絢 12/24）：高階卷軸、方塊不再拍賣，換成精英素材
   if (typeof setLot === 'function' && setLotZ() != null /* §F3-洞：有副本的區不賣 */ && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
   lots.push(!h.horse && !careHas('chbuy') && !careHas('chorse') && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   return lots; }
@@ -42,7 +42,7 @@ function auctionTick(h){
 // §J5-序：換月那一刻的拍賣會等月結卡看完；大會年等「該怎麼打」答完、比完。S.aucW＝哪一週開的；這一週都沒空開（關掉遊戲）就算了
 setInterval(() => { try { if (!S || !S.aucW || offline || OFFP) return; if (S.aucW !== dk() || !S.auc) { S.aucW = 0; S.auc = null; return; }
   if (S.q || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || defLive() /* §D6-4 */ || S.tourShow || S.tour && (S.tour.wait || S.tour.due === dk()) || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qBed(q) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
-const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
+const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'em' ? L.v : L.k, 56) : IC('寶物', 4);
 let AUC_W = 0;   // 槌子還沒敲完：先不響付錢的聲音（sfx.js sfxGold）
 let AUC_GAP = -9999;   // 剛換下一頁的那一下（ui.js popWhenFree 不插進來）
 function aucShow(sold){
@@ -53,7 +53,7 @@ function aucShow(sold){
   const who = [[S.rivals[0].n, '金獅'], [S.rivals[1].n, '銀月'], ['神秘買家', '神秘買家'], ['me', '你']];
   const F5 = typeof f5AucStage === 'function' ? f5AucStage(sold) : null;   // §H0-細：台上會動的那一格（feel5.js）
   openPop(`<div class="f5w f5h">${f5Cv('f5Au')}<div class="f5l">${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</div><div class="f5b" id="aucBoom">${sold ? '一次、兩次……' : bub}</div></div>
-    <div class="aun"><b class="f18">${esc(L.n)}${L.k === 's2' ? scrTip(2, 1) : ''}</b><small>效果：${esc(L.d)}</small></div>
+    <div class="aun"><b class="f18">${esc(L.n)}</b><small>效果：${esc(L.d)}</small></div>
     <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${gIC(fmt(A.cur))}</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
     <div class="aug f5g">${who.map(([k, t]) => `<div class="pb ns${k === 'me' ? ' me' : ''}"><b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
     <div class="tbh${sold ? ' f5s' : ''}" id="aucSay"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(sold ? (A.by === 'me' ? '買到了！是我們的了！' : A.by ? '被買走了……下次再來' : '沒有人要買啊') : pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
@@ -85,7 +85,7 @@ function aucWin(L, p){
   const h = H(), A = S.auc; if (S.gold < p) { A.log.push('錢不夠，得標無效'); return; }
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
   if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
-  if (L.k === 'cube' || L.k === 's2') { S.mat = S.mat || {}; S.mat[L.k === 'cube' ? 'cube' : 's2'] = (S.mat[L.k === 'cube' ? 'cube' : 's2'] || 0) + 1; }
+  if (L.k === 'em') { S.mat = S.mat || {}; S.mat[L.v] = (S.mat[L.v] || 0) + 3; }
   if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進事務所的套裝櫃，到裝備頁給他穿'); }   // v22.04
   if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; h.horse.auc = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
@@ -126,7 +126,7 @@ function raceRun(mode){
 function awardShow(aw){ f5AwardShow(aw); }
 // ================= 結局：阿雷的一生（K4-6f 甲）→ 接班・選下一代（K4-6e 甲） =================
 const LIFE_IC = t => /簽約|簽下/.test(t) ? '互動' : /冠軍|武鬥/.test(t) ? '金牌' : /結婚|交往/.test(t) ? '戀人' : /大賞|最佳/.test(t) ? '代表作' : /退休|開店/.test(t) ? '休息' : /打倒|擊敗|精英|魔王/.test(t) ? '危險' : /傷|醜聞/.test(t) ? '生病' : '生平';
-const lastWord = h => h.act === 'dead' ? (h.trust >= 70 ? '「……老闆，謝謝你。」' : '「……」') : h.trust >= 80 ? '「老闆，跟你一起的日子，很好。」' : h.trust >= 50 ? '「這些年，謝謝你照顧。」' : '「……就這樣吧。」';
+const lastWord = h => h.svSay ? `「${h.svSay}」` : h.act === 'dead' ? (h.trust >= 70 ? '「……老闆，謝謝你。」' : '「……」') : h.trust >= 80 ? '「老闆，跟你一起的日子，很好。」' : h.trust >= 50 ? '「這些年，謝謝你照顧。」' : '「……就這樣吧。」';
 let CAND_SEL = null;
 function endView(h, tag, rg, happy, cands){
   const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)), hw = happy >= 70 ? ['g', '他這一生過得很幸福'] : happy >= 40 ? ['y', '有一些遺憾，但大致上是好的'] : ['r', '他過得很辛苦'];
@@ -134,8 +134,8 @@ function endView(h, tag, rg, happy, cands){
   if (endStep === 0) {
     const L = (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
-      <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
-      <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
+      <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}${typeof DKB !== 'undefined' ? DKB.tag(h.tag) : ''}<small>當了 ${yrs} 年勇者</small></span></div></div>
+      <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>${h.tag && typeof DKB !== 'undefined' ? `<div class="pb ns lfw ${h.tag.ok ? 'g' : 'r'}">${DKB.endW(h.tag)}</div>` : ''}
       <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>
@@ -159,15 +159,16 @@ function endView(h, tag, rg, happy, cands){
   $('end').querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { const v = +b.dataset.cs; CAND_SEL = v < 0 || CAND_SEL === v ? null : v; endView(h, tag, rg, happy, cands); });
   $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => nextGen(+b.dataset.pk)); }
 // ================= 挖角（對-3）：不跳視窗通知，都是他的言行；他走進事務所說，你選怎麼留 =================
-const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'], owe:['薪酬一直拖著沒發', '金獅事務所', '月底準時發薪酬'] };   // §G2-薪 v22.84：欠薪也是挖角的理由
+const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'] };
 function poachWhy(h){ const L = []; if (['seiko', 'etf'].includes(h.goal) || dw(h, 'wealth')) L.push('money'); if (S.day - (h.lastHurt ?? -99) < 6) L.push('danger'); if (h.stress > 70 || (h.burn || 0) > 60) L.push('tired');
-  if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }   // v22.88（Duet 薪酬試玩：只欠一個月就被挖角，跟說明「連欠兩個月」不合）：欠薪的挖角只走月結那條（payDay 連欠兩個月）
+  if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }   // §G2-缺（方絢 12/24）：欠薪不會引來挖角
 function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk() + 1; }   /* 舊的照月記的，改成下週 */
   if (!P) { if (S.day - (h.joined ?? h.born) < 12 || h.act === 'mission' || (S.poachY || -1) === curY()) return; const W = poachWhy(h); if (W.length < 2) return;
     const p = .03 * W.length * (1 - h.trust / 120) * (S.rep >= 55 ? .7 : 1) * ((S.infamy || 0) >= 50 ? .5 : 1) * (hasT(h, 'loyal') ? .1 : 1) * (1 + S.fame / 3000); if (!chance(p)) return;
-    const k = W.includes('owe') ? 'owe' : W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
+    const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我${youth(h) ? '吃飯' : '喝酒'}。」`);   /* v21.50 少年 */ if ((S.office.intel || 0) >= 3) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
+  if (P.st === 1 && !(typeof DR !== 'undefined' && DR) && !$('mission').classList.contains('on') && !(S.bigQ || []).some(x => x.no === 14)) { P.st = 0; P.at = dk() + 1; return; }   // 他來談的那張卡按 ✕ 或關掉遊戲，沒回他：下週再問（原本永遠停在這裡）
   if (P.st === 0 && dk() >= P.at && !defWeek() /* §D6-5：怪物潮那週先守村，下週再談 */ && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
   if (P.st === 2 && dk() >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
