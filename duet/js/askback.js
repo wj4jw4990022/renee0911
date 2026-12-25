@@ -16,7 +16,7 @@ const AB_TOUR = ['你不在的時候，武鬥大會開始報名了！我跟公�
 let AB_ON = 0, AB_LINE = '', AB_SAY = '', AB_BUSY = 0;   // 只在記憶裡：正在問大會、報名頁上的旁白（不是他說的）、他多說的那一句、畫面上一次有東西是什麼時候
 // §J5-序（方絢 12/24）：在線上換月時也走這條：A.lv＝你人在（不講「你不在的時候」），A.wk＝月結卡看完就直接演的那一週；過了那一週照離線補問的走法
 function abLive(){ const A = abS(); A.tour = A.lv = curY(); A.wk = dk() + 1; }
-const abIn = () => !!(S.ab && S.ab.lv === curY()), abHere = h => heroMapRaw(h) === 'vil' && !['gone', 'private', 'visit'].includes(h.act) && !h.jailed && !h.dlv && !(h.mission && h.mission.rescue);   // 正要去救人：回來再演
+const abIn = () => !!(S.ab && S.ab.lv === curY()), abHere = h => heroMapRaw(h) === 'vil' && !['gone', 'private', 'visit'].includes(h.act) && !h.dlv && !(h.mission && h.mission.rescue);   // 正要去救人：回來再演
 const abSay = h => abIn() ? '' : byeNm(AB_TOUR[lmV(h)] || AB_TOUR[0]);
 const abTourOk = () => !!(S.ab && S.ab.tour === curY() && [8, 9].includes(S.day % 12) && !(S.tour && S.tour.y === curY()));   // 9 月、10 月還來得及
 const abQ = () => (S.bigQ || []).some(x => x.no === 9 && x.ctx && x.ctx.ab), abDrop = () => { S.bigQ = (S.bigQ || []).filter(x => !(x.no === 9 && x.ctx && x.ctx.ab)); };
@@ -37,7 +37,7 @@ function abTick(){
   if (abBusy(h)) { AB_BUSY = now; return; } if (now - AB_BUSY < 6000 && !(abLast() && A.def == null)) return;   // 最後一週一有空檔就問（剛關掉小卡、剛答完題的 6 秒 popBusy 照樣等）
   if (A.def != null) { A.def = null; popMark(); ask('defPrep', '（你不在的時候，村民說森林裡的魔物越來越多。怪物潮下個月就要來了，到時候他最好在村子裡。要怎麼準備？）', DEF_OPTS, { back:1 }, 1); renderAll(); save(); return; }   // back：不倒數（map.js qWaits）
   if (!A.tour || h.lv < 3) return; const hr = hourOf(), last = abLast(); if ((hr < 8 || hr >= 21.5) && !last) return;
-  const bed = h.act === 'bed' || h.bedDays > 0, far = ['gone', 'private', 'visit'].includes(h.act) || !!h.jailed, vil = heroMapRaw(h) === 'vil', oct = S.day % 12 === 9, sad = famGrief(h), me = cbMe();
+  const bed = h.act === 'bed' || h.bedDays > 0, far = ['gone', 'private', 'visit'].includes(h.act), vil = heroMapRaw(h) === 'vil', oct = S.day % 12 === 9, sad = famGrief(h), me = cbMe();
   // 走不過來的不等了，直接開報名頁：養傷；10 月出遠門、晚上還沒回村、手上的委託一直沒做完。家裡剛出事、你們一起住王都時再等等，10 月最後一週才開
   const go = bed || (oct && (far || (hr >= 20 && (!vil || busyAway(h))))) || (last && (!vil || busyAway(h) || sad || me || hr >= 20));   // 最後一週不限晚上：開 3 倍、10 倍時晚上那一段一下就過了
   if (go) { if ((sad || (me && !vil)) && !last) return; abDrop(); AB_ON = 1; AB_LINE = sad ? '武鬥大會還在報名，你可以先決定' : bed || vil || me ? '' : `${h.name}現在不在村裡，你可以先替${pron(h)}決定`; AB_SAY = AB_LINE ? '' : abSay(h); tourRegPop(tourFee()); return; }

@@ -144,8 +144,8 @@ function endView(h, tag, rg, happy, cands){
     $('endNext').onclick = () => { endStep = 1; CAND_SEL = null; endView(h, tag, rg, happy, cands); $('end').scrollTop = 0; };
     $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; if (a.innerHTML) a.scrollIntoView({ block:'center', behavior:'smooth' }); /* 按鈕固定在下面，照片長在內容最底：捲過去才看得到 */ };
     return; }
-  const rel = c => !!(c.master || c.kid || c.fanId || c.ward), badge = c => c.master && c.ward ? '前代的徒弟' : c.master ? '徒弟' : c.kid ? '孩子' : c.ward ? '前代的孩子' : /不得志/.test(c.tag) ? '對手的勇者' : /遠方/.test(c.tag) ? '遠方來的' : c.fanId ? '粉絲' : /公會/.test(c.tag) ? '公會新人' : /慕名/.test(c.tag) ? '慕名而來' : /前科/.test(c.tag) ? '有前科的人' : /流浪/.test(c.tag) ? '流浪者' : (c.tag || '').replace(/（.*）/g, '').slice(0, 5);
-  const quote = c => c.master ? '「師父常說你是個好老闆。」' : c.kid ? `「我會跟${h.act === 'dead' ? '爸媽' : '家裡'}一樣努力的。」` : c.fanId ? `「我從小就看著${h.name}！」` : /慕名/.test(c.tag) ? '「聽說你們事務所很有名。」' : /前科/.test(c.tag) ? '「給我一次機會就好。」' : '「我會努力的！」';
+  const rel = c => !!(c.master || c.kid || c.fanId || c.ward), badge = c => c.master && c.ward ? '前代的徒弟' : c.master ? '徒弟' : c.kid ? '孩子' : c.ward ? '前代的孩子' : /不得志/.test(c.tag) ? '對手的勇者' : /遠方/.test(c.tag) ? '遠方來的' : c.fanId ? '粉絲' : /停權/.test(c.tag) ? '停權過的人' : /公會/.test(c.tag) ? '公會新人' : /慕名/.test(c.tag) ? '慕名而來' : /流浪/.test(c.tag) ? '流浪者' : (c.tag || '').replace(/（.*）/g, '').slice(0, 5);
+  const quote = c => c.master ? '「師父常說你是個好老闆。」' : c.kid ? `「我會跟${h.act === 'dead' ? '爸媽' : '家裡'}一樣努力的。」` : c.fanId ? `「我從小就看著${h.name}！」` : /慕名/.test(c.tag) ? '「聽說你們事務所很有名。」' : /停權/.test(c.tag) ? '「給我一次機會就好。」' : '「我會努力的！」';
   const trustW = t => t >= 70 ? '比較信任你' : t >= 45 ? '還在觀察你' : '對你有點戒心';
   // §J2-1 長處、代價寫到信任的那句，照他現在真的有多信任你寫（以「一開始」那格為準；口碑、招待所會讓外來的人更信任你，口碑差會讓自己人也猶豫）
   const candTx = (c, t) => c.trust >= 70 ? t.replace('不太信任你', '本來不太信任你，打聽過你以後放心了').replace('人生地不熟，一開始對誰都有戒心', '人生地不熟，不過打聽過你，放心多了')
@@ -242,7 +242,8 @@ function ev10After(h, o, win){
     else { adj('mood', -15 * loseMood(h)); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); injure('light', '決鬥時被打傷'); } }
   if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3) && !S.pupil) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學本事`); } }
     else { addFame(-40); const r = pick(S.rivals); if (r) { r.fame += 30; S.rvRookies = (S.rvRookies || []).concat(o.rookie); } ev('bad', '新秀挑戰', `${h.name}輸給了新人${o.rookie}，${o.rookie}被${r ? r.n : '別家'}簽走了`); logLife(`輸給新人${o.rookie}`); } }
-  if (o.defW) { dfEnd(o, win); S.defPend = null; if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
+  if (o.defW) { dfEnd(o, win); S.defPend = null; S.defEnd = dk();   /* 這週剛守完村：徽章故事下週再演（crook.js） */
+    if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）

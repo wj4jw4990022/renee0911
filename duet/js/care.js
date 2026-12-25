@@ -1,13 +1,13 @@
 // §I2 §B5 §K4-1　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · care.js：照顧他，改成你親自陪他做（開發者 12/15「照顧頁面的討論」→ 草圖兩張「可以」→「做」）
 //   規格樹 K4「照顧頁改成你親自陪他做」、玩法樹索引；草圖 docs/草圖/照顧頁/
-//   ・他會自己開口（身體、錢包快空、想變強）：受傷／健康低 → 陪去診所；舊傷 → 陪去做復健；魔藥上癮 → 陪去神殿；錢包快空 → 拿錢袋給他；卡住了 → 陪去鬥技場特訓
+//   ・他會自己開口（身體、錢包快空、想變強）：受傷／健康低 → 陪去診所；舊傷 → 陪去做復健；錢包快空 → 拿錢袋給他；卡住了 → 陪去鬥技場特訓
 //   ・照顧頁那幾行你也能先按，按了一樣演；送馬、幫他住好一點做成驚喜（牽馬在門口等他、週末扛箱子幫他搬家）
 //   ・演出接 lifev.js 的排隊（他在村子、沒在睡、沒別的演出才演，演的時候時鐘停住）；錢在決定的時候就扣，效果演完才算
 //   ・演不了（離線補算、他一直不在村子、過了兩週）就不演，照實算效果、訊息寫一行
 'use strict';
-const CARE_K = ['cdoc', 'crehab', 'cquit', 'cpick', 'ctrain', 'callow', 'caid', 'chorse', 'cmove', 'cback'];
-Object.assign(LFE_TTL, { cdoc:2, crehab:2, cquit:2, cpick:3, ctrain:2, callow:2, caid:2, chorse:4, cmove:2, cback:2 });
+const CARE_K = ['cdoc', 'crehab', 'cpick', 'ctrain', 'callow', 'caid', 'chorse', 'cmove', 'cback'];
+Object.assign(LFE_TTL, { cdoc:2, crehab:2, cpick:3, ctrain:2, callow:2, caid:2, chorse:4, cmove:2, cback:2 });
 const careHid = h => h ? `${h.name}|${h.born}` : '';   // 換代以後，上一代排著的事不算到新勇者身上
 const careFree = h => !!h && !busyAway(h) && !h.mission && !['dead', 'retired', 'left', 'dying'].includes(h.act);   // 人在、能去
 const careDocC = h => 80 + h.lv * 20, careCoachC = h => 150 + h.lv * 40, careRehabC = h => 1500 + h.lv * 80;
@@ -27,10 +27,6 @@ const CARE_FX = {
     if (!careFree(h)) return careRefund(h, it, `${h.name}不在，復健沒做成`);
     h.perks = h.perks.filter(x => x !== what); h.bedDays = Math.max(h.bedDays || 0, 3); setAct('bed'); adj('trust', 6); adj('mood', 8);
     ev('good', '復健', `${h.name}做完復健療程，${what === 'scar' ? '舊傷' : '後遺症'}治好了`); logLife(`做了復健療程，治好${what === 'scar' ? '舊傷' : '後遺症'}`); },
-  cquit(h, it){ if (!h.addict) return careRefund(h, it, '他已經戒掉了');
-    if (!careFree(h)) return careRefund(h, it, `${h.name}不在，沒去成神殿`);
-    h.addict = 0; h.bedDays = Math.max(h.bedDays || 0, 2); setAct('bed'); h.quitPick = 1; affAdd('priest', 5); adj('trust', 6);
-    ev('good', '戒癮', `${h.name}在神殿受了祝福，接下來兩週在診所休養，茵祭司每天去陪${pron(h)}戒魔藥`); logLife('在茵祭司陪伴下戒掉魔藥'); },
   cpick(h){ adj('trust', 2); adj('mood', 4); },
   ctrain(h, it){ if (!careFree(h) || h.act === 'bed') return careRefund(h, it, `${h.name}走不開，特訓沒去成`);
     h.trainDays = 0; setAct('train'); if (it.me && it.played) adj('trust', 2); },
@@ -60,7 +56,7 @@ function careTick(){ if (!S || !S.careP || !S.careP.length) return; const h = H(
   done.forEach(it => { try { if (it.hid && it.hid !== careHid(h)) { if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); sys(`換了新勇者，原本排著的事沒做成，${fmt(it.paid)} 金退回事務所`); } } else if (CARE_FX[it.k]) CARE_FX[it.k](h, it); } catch (e) { console.error(e); } }); if (typeof renderAll === 'function') renderAll(); }
 function careWatch(){ const h = S && H(); if (!h || offline) return;
   if (h.lv !== h.cLv) { h.cLv = h.lv; h.cLvWk = dk(); }   // 記下上次升級是哪一週（想特訓：卡住很久才開口）
-  if (h.quitPick && !(h.bedDays > 0) && h.act !== 'bed') { h.quitPick = 0; careQ('cpick'); } }
+}
 setInterval(() => { try { careTick(); careWatch(); } catch (e) { console.error(e); } }, 500);
 // 要離線補算時：排著的先照實算掉（不演），效果算在你離開那一刻，不是補算完才算
 { let on = false; const cu = () => { if (on || typeof catchUp !== 'function') return on; const c0 = catchUp;
@@ -74,7 +70,6 @@ const careAdv = h => { if (typeof payS !== 'function') return 0; const P = payS(
 const CARE_ASK = [
   { id:'doc', gap:2, c:h => clinicOn() /* §D4-2b 第一個月診所還沒開 */ && careHurt(h) && !(h.bedDays > 0) && h.act !== 'bed' && !careHas('cdoc'), t:() => '老闆……可以陪我去診所嗎？', o:h => [`陪你去（${fmt(careDocC(h))} 金）`, `給你錢自己去（${fmt(careDocC(h))} 金）`, '先睡一覺看看'] },
   { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= 3 && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
-  { id:'quit', gap:8, c:h => !!h.addict && !careHas('cquit'), t:() => '我……想把魔藥戒掉', o:() => ['陪你去神殿（600 金）', '再忍一下'] },
   { id:'broke', gap:4, c:h => (h.wallet || 0) < (careAdv(h) ? 100 : 30) && !careHas('callow'),   /* v22.88（Duet 薪酬試玩，開發者選推薦「放寬預支」）：這個月有累積薪酬時，錢包少於 100 就問預支（原本 30，幾乎碰不到） */ t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？月底發的時候再扣' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支 ${fmt(careAdv(h))} 金給你`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
   { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
@@ -86,12 +81,11 @@ function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (
 for (let i = DQ.length - 1; i >= 0; i--) if (['ache', 'broke'].includes(DQ[i].id)) DQ.splice(i, 1);
 const carePay = (c, fin = 'shop') => { if (S.gold < c) { toast('錢不夠'); return false; } S.gold -= c; finAdd(fin, -c); return true; };
 QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
-  const K = { doc:'cdoc', rehab:'crehab', quit:'cquit', broke:'callow', train:'ctrain' }[id]; if (K && careHas(K)) return;   // 頁面上已經排好了：不再付一次
+  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K && careHas(K)) return;   // 頁面上已經排好了：不再付一次
   if (id === 'doc') { const c = careDocC(h);
     if (i === 0 || i === 1) { if (!carePay(c)) return; if (h.act === 'bed') return CARE_FX.cdoc(h, { me:1 }); careQ('cdoc', { ask:1, me:i === 0 ? 1 : 0, paid:c }); }
     else { h.lzWant = { day:dk(), k:'sleep' }; if (i < 0 && h.wallet >= c) { h.wallet -= c; if (typeof wlAdd === 'function') wlAdd(h, 'other', -c, '看醫生'); careQ('cdoc', { me:0, wallet:c }); } } return; }   // 不說話：錢夠就自己去
   if (id === 'rehab') { const c = careRehabC(h); if (i === 0 && carePay(c)) careQ('crehab', { ask:1, paid:c }); return; }
-  if (id === 'quit') { if (i === 0) { if (carePay(600)) careQ('cquit', { ask:1, paid:600 }); } else adj('mood', -2); return; }
   if (id === 'broke') { const adv = d.adv || 0, j = adv ? i - 1 : i;   // 有預支時第一個選項是預支，其他往後一格
     if (adv && i === 0) { if (S.gold < adv) { toast('錢不夠'); say('沒關係，我再撐一下'); return; } const P = payS(); S.gold -= adv; finAdd('pay', -adv); P.due -= adv; P.advM = S.day; h.wallet += adv; if (typeof wlAdd === 'function') wlAdd(h, 'case', adv, '預支勇者薪酬'); adj('trust', 2); ev('', '勇者薪酬', `預支了 ${fmt(adv)} 金薪酬給${h.name}，月底發的時候扣掉`); if (!offline) say(pickS(['謝啦老闆，救了我一命', '太好了，這樣藥水買得起了', '月底記得扣喔，謝啦'])); return; }
     if (j === 0) { if (carePay(100, 'care')) { CARE_FX.callow(h, {}); if (!offline) { buyFx([{ ic:'金幣', t:'+100' }]); say(pickS(['謝謝老闆，我會省著用', '太好了，今天可以吃飽了', '……謝謝。你都沒問我花去哪了'])); } } else say('沒關係，我再撐一下'); } else adj('mood', -2); return; }   // 方絢 12/22（第二階段試跑第 13 條）：他當面開口、你答應，當場就給（頭上彈出金幣牌子）。照顧頁按「多給 100」照舊由你走去拿給他
@@ -113,8 +107,6 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
     add({ k:'rehab', sec:0, ic:'醫務室', n:'復健療程', s:`治好${what}・要躺 3 週`, c:careRehabC(h),
       d:`你陪${P}去診所做復健，治好${what}，要在診所躺 3 週。${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, fx:['治好' + what, '心情 ＋', '信任 ＋'],
       opts:[['rehab', '陪他去', w('你一起走去診所（有畫面）')]], done:careHas('crehab') ? '已經排好了' : '', why:clinicLv() < 3 ? '診所要捐到 3 級' : away }); }
-  if (h.addict) add({ k:'quit', sec:0, ic:'醫務室', n:'戒魔藥', s:'陪他去神殿・休養 2 週', c:600, d:`你陪${P}走上神殿，${carePriest().name || '祭司'}陪${P}戒掉魔藥。之後在診所休養 2 週，你再去接${P}。`, fx:['戒掉魔藥', '信任 ＋'],
-    opts:[['quit', '陪他去', w('你一起走去神殿（有畫面）')]], done:careHas('cquit') ? '已經排好了' : '', why:away });
   if (hasP(h, 'lame') && (h.aid || 0) < 2) { const a = h.aid || 0;
     add({ k:'aid', sec:0, ic:'上升', n:['拐杖', '魔導義足'][a], s:'跛腳走路輕鬆一點', c:[300, 2000][a], d:`跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}。`, fx:['戰力 ＋', '心情 ＋', '信任 ＋'],
       opts:[['aid', '拿給他', '你在門口拿給他（有畫面）']], done:careHas('caid') ? '已經排好了' : '' }); }
@@ -160,7 +152,6 @@ function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if 
   if (k === 'cself') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c, me:0 }); return true; }
   if (k === 'c') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c }); return true; }
   if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < 3 || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
-  if (k === 'quit') { if (!h.addict || careHas('cquit') || !careFree(h)) return true; if (pay(600)) careQ('cquit', { paid:600 }); return true; }
   if (k === 'aid') { const a = h.aid || 0; if (a >= 2 || careHas('caid')) return true; const c = [300, 2000][a]; if (pay(c)) careQ('caid', { a, paid:c }); return true; }
   if (k === 'horse') { hsGift(); return true; }   /* §I5 12/22：你先挑毛色、鬃毛、取名字，最後才付錢（horse.js）；下午他收工回來才演 */
   if (k === 'm') { if (careHas('callow')) return true; if (!pay(100)) return true; careQ('callow', { paid:100, fin:'care' }); return true; }
@@ -202,16 +193,7 @@ Object.assign(LFED, {
       rPerson('doctor', X + 14, Y, true); lfeSp(h, w.x, Y, now, { moving:w.mv, expr:el >= 11600 ? 'happy' : 'nervous' }); if (me) lfeSp(me, w.x - 16, Y, now, { moving:w.mv });
       if (lfeIn(el, 8600, 11600)) lfeSay(X + 14, Y - 44, '要在這裡躺三週，好好復健');
       if (el >= 11600) { lfeSay(X - 4, Y - 44, '謝謝老闆……我會努力的'); emoAt('開心', X - 4, Y - 24, now); careDim(L, el, 13800, 14500, 99999); } } },
-  // ⑥ 戒癮：陪他走上神殿，茵祭司接他進去
-  cquit:{ x:() => VD.office, dur:() => 16000, leg:'你陪他去神殿', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = lfeMe(); L.endX = VD.clinic; L.endT = VT.clinic || 0; L.ids = [carePriest().id].filter(x => x != null); },
-    draw(L, el, now, h){ if (el < 5600) { careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? '我……想把魔藥戒掉' : '……你都知道了啊', '我陪你，別怕', { expr:'sad', emo:'難過' }); careDim(L, el, 4800, 5600, 6400); return; }
-      careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.temple) careAt(L, 'temple', VT.temple || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4), inA = lfeFade(el, 12500, 14000);
-      lfeSp(carePriest(), X + 14, Y, now, { left:true }); if (me) lfeSp(me, w.x - 18, Y, now, { moving:w.mv });
-      ctx.save(); ctx.globalAlpha = 1 - inA; const k = lfeW(el, 12500, 14000, X - 4, X + 6); lfeSp(h, el >= 12500 ? k.x : w.x, Y, now, { moving:w.mv || k.mv, expr:'sad' }); ctx.restore();
-      if (lfeIn(el, 8600, 11000)) lfeSay(X + 14, Y - 44, '願光守著你。這兩週到診所好好休養，我每天去陪你');
-      if (lfeIn(el, 11000, 12800)) lfeSay(X - 4, Y - 44, '……我會撐過去的');
-      if (me && lfeIn(el, 13000, 15200)) lfeSay(X - 22, Y - 44, '加油'); careDim(L, el, 15200, 16000, 99999); } },
-  // 兩週後在神殿門口等你接
+  // 診所門口等你接（原本接在戒魔藥後面，12/24 戒魔藥拿掉，目前沒有地方會用到）
   cpick:{ x:() => VD.clinic, t:VT.clinic || 0, dur:() => 10500, leg:'你去診所接他', start:L => { L.me = lfeMe(); L.endX = L.X - 6; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me; lfeSp(h, X - 2, Y, now, { left:true, expr:el >= 5000 ? 'happy' : 'normal' });
       if (me) { const m = lfeW(el, 0, 3000, X - 80, X - 18); lfeSp(me, m.x, Y, now, { moving:m.mv }); }
@@ -270,7 +252,7 @@ Object.assign(LFED, {
       if (el >= 5000) { lfeSay(X - 4, Y - 44, '……先搬回來了。謝謝老闆讓我住過'); emoAt('難過', X - 4, Y - 24, now); } } },
 });
 // 你在現場時，左上那格寫你在哪
-Object.assign(LFE_ME, { cdoc:n => `陪${n}去診所`, crehab:n => `陪${n}去做復健`, cquit:n => `陪${n}去神殿`, cpick:n => `去診所接${n}`, ctrain:n => `陪${n}去鬥技場特訓`, callow:n => `拿零用錢給${n}`, caid:n => `在事務所門口`, chorse:n => `牽著馬等${n}回來`, cmove:n => `幫${n}搬家` });
+Object.assign(LFE_ME, { cdoc:n => `陪${n}去診所`, crehab:n => `陪${n}去做復健`, cpick:n => `去診所接${n}`, ctrain:n => `陪${n}去鬥技場特訓`, callow:n => `拿零用錢給${n}`, caid:n => `在事務所門口`, chorse:n => `牽著馬等${n}回來`, cmove:n => `幫${n}搬家` });
 // 演的時候 lfeStart 收集的 ids 只看 D.ids；神殿那段的祭司在 start 裡補上（lifev 的 lfeDraw 會把用到的村民從街上收起來）
 // 拄拐杖：他有拐杖（還沒換義足）時，在村子和野外走路都拄著
 { const s0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ const r = s0.apply(this, arguments);

@@ -28,7 +28,7 @@ function vbNext(h){ if (!h || vbNow()) return null; const i = VBK.findIndex(k =>
   if (i && S.day - vbOf(VBK[i - 1]).op < VBN.gap) return null; return k; }
 
 // ---------- 村長來談 ----------
-const vbFree = () => !offline && !S.paused && !S.q && !(S.qq || []).length && !(S.bq && S.bq.open) && !S.agOut && !(typeof ME !== 'undefined' && ME.bed) && !LFE && !(typeof TS !== 'undefined' && TS) && !(typeof DR !== 'undefined' && DR) && !(typeof MEET !== 'undefined' && MEET.q && !MEET.done)
+const vbFree = () => !cbFight(H()) /* 打魔王、守門、守村、正在打怪：村長先不來、也不演（跟商會同一條，v23.44） */ && !offline && !S.paused && !S.q && !(S.qq || []).length && !(S.bq && S.bq.open) && !S.agOut && !(typeof ME !== 'undefined' && ME.bed) && !LFE && !(typeof TS !== 'undefined' && TS) && !(typeof DR !== 'undefined' && DR) && !(typeof MEET !== 'undefined' && MEET.q && !MEET.done)
   && !(typeof VRAID !== 'undefined' && VRAID) && !uiHold() && !uiBusy() && !popHold() && !popBusy() && !mtHold() && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !document.querySelector('#opCv, #thea, #end.on, #dying.on');
 function vbAsk(){ const h = H(); if (!vbLive(h) || (S.gen || 1) < VBD.tree.gen) return; const hr = hourOf(); if (wkOf() < VBN.askWk || hr < 9 || hr >= 18) return;
   const k = vbNext(h), my = npc('mayor'); if (!k || !my || !my.alive || my.gone || (my.sick || 0) > dk() || famGrief(h) || h.act === 'bed' || S.build && (S.f5P || []).length) return; const D = VBD[k], c = D.p[0]; if (S.gold < c + payNeed() || !vbFree()) return;

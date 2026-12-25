@@ -28,7 +28,7 @@ const KID_R = [['叫他記得吃飯', '我有吃飯。今天吃兩碗。', 4], [
 const kidFill = (t, h, x = {}) => String(t).replace(/\{孩子\}/g, (h.child || {}).name || '').replace(/\{勇者\}/g, h.name).replace(/\{爸媽\}/g, kidPa(h)).replace(/\{爺\}/g, h.sex === 'f' ? '奶奶' : '爺爺').replace(/\{錢\}/g, x.g || '').replace(/\{級\}/g, x.lv || '');
 
 // 勇者現在方便說話：人在村子、醒著、沒別的事
-const kidFree = () => { const h = H(); return byeFree() && !sleeping() && !heroHidden(h) && !bqSleep(h) && !h.jailed && !h.mission && heroMap(h) === 'vil' && !BYS; };
+const kidFree = () => { const h = H(); return byeFree() && !sleeping() && !heroHidden(h) && !bqSleep(h) && !h.mission && heroMap(h) === 'vil' && !BYS; };
 // 一封信：整封收在紀錄的「信」
 function kidMail(h, body, r){ const c = h.child; addMsg('ev', `${c.name}寄來「${body}」`, '信'); const m = S.msgs[S.msgs.length - 1]; m.to = kidPa(h); if (r === 1) m.kr = c.name; m.rd = r === 0 ? 1 : 0; return m; }   // r：1＝可以回一句、0＝他會當面跟你說（標成看過）、2＝只是新的一封
 const kidBody = (c, t) => { const p = c.pre ? c.pre : ''; c.pre = null; return p + t; };

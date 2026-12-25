@@ -55,13 +55,13 @@ function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.
 // 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
 function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }
 let SET_WAIT = 0;
-const setFree = h => h && h === H() && !busyAway(h) && !h.jailed && !['dead', 'dying', 'retired', 'left', 'hunt'].includes(h.act) && (typeof inVil !== 'function' || inVil(h));
+const setFree = h => h && h === H() && !busyAway(h) && !['dead', 'dying', 'retired', 'left', 'hunt'].includes(h.act) && (typeof inVil !== 'function' || inVil(h));
 if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || SET_WAIT) return; const h = H(); if (!h || h.setQ == null) return;
   if ((h.setShow || {})[h.setQ] || setCount(h, h.setQ) < 4) { delete h.setQ; return; } if (!setFree(h)) return;
   SET_WAIT = 1; popWhenFree(() => { SET_WAIT = 0; const z = h.setQ; if (z == null || !setFree(h) || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; h.setShow[z] = S.day; delete h.setQ; setFullShow(h, z); }); } catch (e) { SET_WAIT = 0; } }, 2500);
 // 他離開、換下一代：身上的套裝件收回事務所（套-7）
 // 套-7 補（開發者 12/15「要」）：鬧翻離開（挖角、切割、撕約、舉報、不告而別）而且誠實低的，六成會偷偷帶走身上一件（挑最好的那件），其他照樣收回
-const SET_BAD = /挖角|切割|鬧翻|撕毀合約|舉報|再也沒有回來/;
+const SET_BAD = /挖角|切割|鬧翻|撕毀合約|舉報|跟公會說了以後離開|再也沒有回來/;
 function setReturn(old){ if (!old || !old.gear) return 0; let n = 0, took = null;
   const worn = SET_SLOTS.map(s => [s, old.gear[s]]).filter(([, it]) => setOf(it) != null);
   if (worn.length && old.act === 'left' && SET_BAD.test(old.endWhy || '') && hx(old, 'H') < .35 && chance(.6)) { const [s, it] = worn.slice().sort((a, b) => b[1].c - a[1].c || (b[1].f || 0) - (a[1].f || 0))[0]; took = it; old.gear[s] = null;

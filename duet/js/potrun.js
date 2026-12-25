@@ -11,7 +11,7 @@
 const PR_FEE = { near:15, far:20 }, PR_LOW = 2;
 const PR_P = { seed:'potrun-boy', name:'', sex:'m', age:14, _cloth:'#4a7fc1' };   // 跑腿的（驛站的小弟）
 let PRSEL = null, PRV = null, PR_EST = null, PR_SIDE = 0;   // PR_SIDE：跑腿的最後站在他哪一邊（站在他背後、不跟怪物疊）
-const prBad = h => !h || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act);
+const prBad = h => !h || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act);
 const prAway = h => !!h && heroMap(h) !== 'vil';   // 他人在外面（野外、據點、營地）
 const prMode = h => typeof supFar === 'function' && supFar(h) ? 'far' : 'near';
 const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && h.campZ >= 0 ? h.campZ : h.act === 'mission' && h.mission && !h.mission.ug ? h.mission.z : -1;
