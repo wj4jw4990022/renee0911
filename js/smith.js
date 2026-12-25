@@ -139,7 +139,7 @@ const smOne = () => smNb() && S.day < 2;
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   const nb = smNb(), up = smUpOn(), sc = !up && typeof scrTabOn === 'function' && scrTabOn();   /* §E1-5：貼卷軸不用等強化開 */ if (up ? SM.tab === 'scr' : SM.tab === 'up' || SM.tab === 'scr' && !sc) SM.tab = up ? 'up' : 'make';
-  let o = !up && !sc ? '' : !up ? `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'scr' ? ' g' : ''}" data-b="sm_t_scr">貼卷軸</button></div>` : `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button>${typeof cnTab === 'function' ? cnTab() : ''}</div>`;
+  let o = !up && !sc ? '' : !up ? `<div class="tb2"><button class="${SM.tab === 'make' ? 'g' : ''}" data-b="sm_t_make">打造</button><button class="${SM.tab === 'scr' ? 'g' : ''}" data-b="sm_t_scr">貼卷軸</button></div>` : `<div class="tb2"><button class="${SM.tab === 'make' ? 'g' : ''}" data-b="sm_t_make">打造</button><button class="${SM.tab === 'up' ? 'g' : ''}" data-b="sm_t_up">強化</button>${typeof cnTab === 'function' ? cnTab() : ''}</div>`;
   if (SM.tab === 'shop') { if (typeof cnOn === 'function' && cnOn('smith')) return o + cnShopView(h); SM.tab = 'make'; }
   const tile = (code, img, nm, tx, ok) => `<button class="smk" data-b="${code}"><span>${img}</span><span class="smkt">${nm}<small class="${ok ? 'ok' : ''}">${tx}</small></span></button>`;
   if (SM.tab === 'make') {
@@ -213,7 +213,7 @@ function smithMakePop(){ const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), 
 // §E1-5a：這件的哪幾行已經到上限（全身加起來）；給 add＝再貼一張會超過上限的那幾行
 const capList = (h, sl, it, add) => { const raw = capRaw(h, sl, it); return [...new Set((it.x || []).filter(e => { const k = e[0] === 'spd' ? 'aspd' : e[0], hit = capHit(raw, k); return add ? !hit && CAP2[k] != null && raw[k] + add * scrMul(k) > CAP2[k] : hit; }).map(e => `${STAT_N[e[0]] || e[0]} ${CAP2[e[0] === 'spd' ? 'aspd' : e[0]]}%`))]; };
 function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; const f = it.f || 0, um = SM.um === 'scr' || !smUpOn() ? 'scr' : 'up', X = it.x || []; if (it.wp && typeof washPick === 'function') { washPick(SM.fs); return; }   /* §E1-5b：洗鍊抽完還沒選 */
-  const tabs = !smUpOn() ? '' : `<div class="smtab"><button class="${um === 'up' ? 'on' : ''}" data-sm="um:up">強化</button><button class="${um === 'scr' ? 'on' : ''}" data-sm="um:scr">貼卷軸</button></div>`;
+  const tabs = !smUpOn() ? '' : `<div class="tb1"><button class="${um === 'up' ? 'on' : ''}" data-sm="um:up">強化</button><button class="${um === 'scr' ? 'on' : ''}" data-sm="um:scr">貼卷軸</button></div>`;
   const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
   if (um === 'up') { const need = forgeNeed(it), p = forgeP(it), jump = fgJump(f), nx = Object.assign({}, it, { f:f + 1 });
     const no = f >= FORGE_MAX ? '強化到頂了' : forgeLack(need) ? '素材不夠' : S.gold < p ? '錢不夠' : '';
