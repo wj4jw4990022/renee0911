@@ -45,9 +45,9 @@ const dropT = (k, a) => a > 1 ? `${OFFICE[k].n}會從 ${a} 級降到 ${a - 1} �
 const PG = {
   // 第 2 個月底：他走進來問
   m2:h => { const g = DKR.owe(), k = DKR.fac(g), nx = k ? `下個月底還是補不上，${OFFICE[k].n}會降一級，賣掉的錢拿來${roundN(P0() && P0().owe) > 0 ? '發他的薪水' : '補事務所欠的'}。` : '下個月底還是補不上，村長會先幫你付清，你和他要幫村子做工一週。';
-    return { n:'他走進來', at:'傍晚・事務所', must:1, seq:[nar('m2', { m:'in' }, `你在算這個月的帳。還差 ${fmt(g)} 金。`, { min:1600 }), me('m2', { e:'緊張' }, '甲2問')], ask:{ sc:'m2', c:{}, t:'他站在桌子旁邊，等你說話。', o:[opt('say', '老實說'), opt('hand', '答應他會補上')] },
+    return { n:'他走進來', at:'傍晚・事務所', must:1, seq:[nar('m2', { m:'in' }, `還差 ${fmt(g)} 金。你又算了一遍，還是一樣。|腳步聲停在桌子旁邊。`, { min:1600 }), me('m2', { e:'緊張' }, '甲2問')], ask:{ sc:'m2', c:{}, t:'他站在桌子旁邊，等你說話。', o:[opt('say', '老實說'), opt('hand', '答應他會補上')] },
       pick:i => { S.dkQ = null; adj('trust', i ? 1 : 3); if (!i) adj('stress', 3); S.dkAsk = dk(); h.dkSay = i; logLife('問老闆是不是快沒錢了');
-        return [nar('m2', { ch:i, r:1 }, i ? '你跟他說，錢會補上的。' : '你把帳本轉過去給他看。', { min:1100 }), me('m2', { ch:i, e:i ? '開心' : '認真' }, i ? '甲2會補上' : '甲2老實說', { r0:1500 }), nar('m2', { ch:i }, nx, { r0:1500 })]; },
+        return [nar('m2', { ch:i, r:1 }, i ? '「錢會補上的。」你說。|說得太快了一點。' : '你把帳本轉過去給他看。|他看得很慢，一行一行看。', { min:1100 }), me('m2', { ch:i, e:'認真' }, i ? '甲2會補上' : '甲2老實說', { r0:1500 }), nar('m2', { ch:i }, nx, { r0:1500 })]; },
       end:() => ev('warn', '快沒錢了', `還差 ${fmt(g)} 金。${nx}`) }; },
   // 第 3 個月最後一週：最後一次提醒
   w3:h => { const out = h.bedDays > 0 || h.hw || heroMap(h) !== 'vil' ? 1 : 0, g = DKR.gap(), o = Math.max(1, g), k = DKR.fac(o), go = willGo(h, S.day + 1), T = k ? `月底補不上，${dropT(k, S.office[k])}。` : '月底補不上，村長會先幫你付清，你和他要幫村子做工一週。';
@@ -57,11 +57,11 @@ const PG = {
       end:() => { ev('warn', '最後一週', `還差 ${fmt(g)} 金。${T}${go ? `這次再發不出來，${h.name}會離開。` : ''}`); if (PG.dun) { PG.dun = 0; setTimeout(() => { try { if (!ckPageOn() && !gone(H())) dunPop(); } catch (e) {} }, 900); } } }; },
   // 第 3 個月底：設備搬走，或村長先付
   m3:h => { const o = DKR.owe(), k = DKR.fac(o), P = P0(), pay = roundN(P && P.owe), go = !!h.dkWarn && h.dkClr != null, first = !go;
-    const bye = go ? [nar('ml', {}, '他把行李放在門口。', { min:900 }), me('ml', {}, '甲4離開')] : [];
+    const bye = go ? [nar('ml', {}, '他把行李放在門口。|比你想的還要小一包。', { min:900 }), me('ml', {}, '甲4離開')] : [];
     if (!k) return { n:'村長來了', at:'事務所門口', must:1, seq:[np('t0', { m:'in' }, '村長', pay ? 'n村長_先付' : 'n村長_先付帳', { min:1800 }), nar('t0', { pay:1 }, pay ? `村長先把欠他的 ${fmt(pay)} 金付清了。` : `村長先把事務所欠的 ${fmt(o)} 金付清了。`, { min:1500 })].concat(go ? bye : [me('t0', { pay:1, e:'難過' }, '甲3再一次', { r0:1500 }), nar('t0', { pay:1, e:'認真' }, S.dkFn ? '村口的柵欄又被風吹倒了。下週白天，你們要去修，那週不能接委託。' : '下週白天，你們要去村口修柵欄，那週不能接委託。', { r0:1500 })]),
       end:() => { settle(h, pay, null, go); if (!go) { h.dkWork = dk() + 1; h.dkWs = 0; h.dkWp = 0; S.dkFn = 0; ev('warn', '去幫村子做工', `村長先付清了。下週你和${h.name}要去村口修柵欄，做完就兩清`); } } };
     const a = S.office[k], room = OFFICE[k].n;
-    return { n:'搬走的設備', at:`事務所・${room}`, must:1, seq:[nar('mv', { k, a, b:a - 1 }, `村民來把${room}的設備搬上車。`, { min:7300 }), np('mv', { k, a, b:a - 1, done:1 }, '村民', 'n村民_搬設備'), nar('mp', { no:pay ? 0 : 1 }, pay ? `賣的錢當場發給他。欠的 ${fmt(o)} 金都清了。` : `賣的錢剛好補上事務所欠的 ${fmt(o)} 金。`, { min:1500 })].concat(pay ? [me('mp', {}, '甲3收到錢', { r0:1500 })] : []).concat(first ? [me('mp', { no:pay ? 0 : 1 }, '甲3再一次', { r0:1500 })] : bye),
+    return { n:'搬走的設備', at:`事務所・${room}`, must:1, seq:[nar('mv', { k, a, b:a - 1 }, `村民來把${room}的設備搬上車。|最後一件搬上去的時候，沒有人說話。`, { min:7300 }), np('mv', { k, a, b:a - 1, done:1 }, '村民', 'n村民_搬設備'), nar('mp', { no:pay ? 0 : 1 }, pay ? `賣的錢當場發給他。欠的 ${fmt(o)} 金都清了。` : `賣的錢剛好補上事務所欠的 ${fmt(o)} 金。`, { min:1500 })].concat(pay ? [me('mp', {}, '甲3收到錢', { r0:1500 })] : []).concat(first ? [me('mp', { no:pay ? 0 : 1 }, '甲3再一次', { r0:1500 })] : bye),
       end:() => { settle(h, pay, k, go); ev('bad', '清債', `${a > 1 ? `${room}從 ${a} 級降到 ${a - 1} 級` : `${room}整間搬空了`}，欠的 ${fmt(o)} 金都清了`); } }; },
   // 做工那週：早上開始、傍晚做完
   t1:h => ({ n:'修柵欄', at:'早上・村口', must:1, seq:[nar('t1', {}, '村口的柵欄倒了一排。你搬木頭，他釘釘子。', { min:2600 }), me('t1', { m:'mid' }, '甲工開始', { r0:3000 })], end:() => { h.dkWs = 1; h.dkW0 = Math.min(15, hourOf()); } }),
