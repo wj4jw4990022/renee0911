@@ -119,8 +119,8 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
 // §C2 守門是那區最強怪的幾倍：[血, 攻擊, 建議戰力]。草原 1.6；森林 1.35（方絢 12/22「三個都改」）
 // §C2-難（方絢 12/25「好，以你的建議改」）：荒地到雪山，第一次去多半會輸，再練一天左右或藥水帶滿多半會贏。
-//   照 12/24 試跑存檔裡戰士、盜賊到那區時的能力算出來的，還沒實際跑過；雪山以後沒有存檔，是往上推的。藥水要能撐一場，攻擊加得比血多
-const GATE_X = [[1.6, 1.6, 1.6], [1.35, 1.35, 1.35], [4.5, 8, 2.3], [8, 11, 4.05], [10.5, 22, 6.9], [10, 21, 7.4]];
+//   照 12/24 試跑存檔裡戰士、盜賊到那區時的能力算出來的，還沒實際跑過；雪山以後沒有存檔，是往上推的。守門走野外那套打法，打人還會再乘 HUNT_HURT（五倍），攻擊的倍數已經把它算進去
+const GATE_X = [[1.6, 1.6, 1.6], [1.35, 1.35, 1.35], [4.5, 1.6, 2.3], [8, 2.2, 4.05], [10, 4.4, 6.9], [10, 4.2, 7.4]];
 const gateD = z => z === 6 ? BOSS2.D : ZONES[z].D * CELL_D[3] * GATE_X[z][2];   // 建議戰力：有機會打贏、但不穩的那個數字；魔王城沒有守門，照深淵魔王
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 const gateMine = z => Math.round(earnG(gateGold(z)) * cutOf('hunt') / 100);   // 事務所真的拿到的那份（跟 sim.js earn(…, 'hunt') 同一個算法）
@@ -204,6 +204,7 @@ function gateLoseTidy(z){ const mine = q => !!q && (q.key === 'gateAsk' || q.key
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
 function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || power(h), n:T.pt }; gateLoseTidy(z); if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
+  if (how === 'dusk') ev('warn', '守門', `打到天黑還沒打倒${ZONES[z].n}的守門${GATE_N[z]}，${h.name}先收工，可以再挑戰`);
   return how === 'run' ? pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來']) : ''; }   // §D4-4：這句跟性格動作一起說（combat.js step2）
 // §C2-輸（方絢 12/23 看過順序表選「照順序表改，一起推上線」）：打輸以後，戰力比輸的那次多一成、或過了 4 週，他才會再自己去、來問你（原本傷一好就又去，一直輸）；打成重傷的，4 週從下床那天算（原本躺 3 到 5 週，下床時早就滿了）；你自己排的不擋。每一區分開記，換代清掉（sim.js nextGen）
 const gateBed = h => { const L = S.gateLose; if (L) for (const z in L) if (dk() - L[z].d <= 1 /* 打輸完就接著躺的才算；過幾週因為別的事躺床不重算 */) L[z].d = dk(); };   // 還躺著、今天下床：4 週重新算（dayStart 每週叫）
@@ -211,13 +212,13 @@ const gateBed = h => { const L = S.gateLose; if (L) for (const z in L) if (dk() 
 //   L＝輸的那次 { p 戰力, n 出發時幾瓶血量藥水, run 那幾天送過藥水 }；舊存檔沒記 n 的不寫
 const loseTip = (h, L, D, boss) => { if (!L || L.n == null) return ''; if (L.n < POT_MAX) return L.n > 0 ? `上次只帶 ${L.n} 瓶藥水，帶滿 ${POT_MAX} 瓶再去` : `上次沒帶藥水，帶滿 ${POT_MAX} 瓶再去`;
   if (boss && !L.run) return '上次藥水喝完就撐不住了，晚上記得送藥到據點';
-  const to = Math.max(D * 1.15, L.p * 1.15); return power(h) < to ? `還差一點，再練幾級，戰力到 ${pwN(to)} 比較穩` : ''; };
+  const to = Math.max(D * 1.15, L.p * 1.15); return power(h) < to ? `${power(h) >= to * .8 ? '還差一點，再練幾級' : '還要再練'}，戰力到 ${pwN(to)} 比較穩` : ''; };
 const bossLoseK = o => o.boss2 ? 'b2' : o.rv ? 'rv' : 'b1';
 const gateRest = (h, z) => { const L = (S.gateLose || {})[z]; return !!L && dk() - L.d < 4 && power(h) < L.p * 1.1; };
 // 方絢 12/24 選「話改老實」：海岸、雪山戰力不到建議的 1.3 倍，卡片寫有點難，他也照著說有點難
-const gateHard = (h, z) => z >= 4 && power(h) / gateD(z) < 1.3;
+const gateHard = (h, z) => z >= 2 && power(h) / gateD(z) < 1.3;
 // 守門卡、探路用同一套字：海岸以後的守門比較難，1.6 倍才寫機會大
-const gateHint = (z, r, eq) => { const hard = z >= 4; return r >= (hard ? 1.6 : 1.3) ? ['cg', '打得贏機會大', 3] : r >= 1 ? ['gty', hard && r < 1.3 ? '有點難，可能受傷' : '有機會，可能受傷', hard && r < 1.3 ? 1 : 2] : eq ? ['gty', hard ? '有點難，可能受傷' : '勢均力敵，可能受傷', 1] : ['cr', '很危險，可能重傷', 0]; };
+const gateHint = (z, r, eq) => { const hard = z >= 2;   /* §C2-難：荒地、礦坑也變難了，跟海岸、雪山用同一套字 */ return r >= (hard ? 1.6 : 1.3) ? ['cg', '打得贏機會大', 3] : r >= 1 ? ['gty', hard && r < 1.3 ? '有點難，可能受傷' : '有機會，可能受傷', hard && r < 1.3 ? 1 : 2] : eq ? ['gty', hard ? '有點難，可能受傷' : '勢均力敵，可能受傷', 1] : ['cr', '很危險，可能重傷', 0]; };
 // v22.66（12/18 討論決定 2）：守門出來滿 2 週、他打得過，就自己把守門排到排程最前面（原本只有沒事自己去打怪時才會想去，一直有委託就一直不去）
 function gateAuto(h){ try { if (offline || S.gateCh != null || gateQ() || h.bedDays > 0 || (typeof tNew === 'function' && tNew())) return;   /* v22.70：新手 2 個月他不自己去挑守門 */ const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const K = (S.gateUpK = S.gateUpK || {}); if (K[z] == null) { K[z] = dk(); return; } if (dk() - K[z] < 2 || gateRest(h, z) || power(h) / gateD(z) < gateNeed(h) || S.queue.length >= Q_MAX) return;

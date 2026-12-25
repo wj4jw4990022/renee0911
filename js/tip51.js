@@ -39,7 +39,7 @@ function gateTipDraw(ctx, z, gx0, ty, now){ if (!gateTipOn(z)) { GT_HAND = null;
   GT_HAND = { z, x0:gx - 26, y0:ly - 4, x1:gx + 26, y1:gy + 14 }; }   // 牌子、手指、守門整塊都點得到
 // ② 第一次打開守門小卡：多一段說明、「排進排程」黃框閃（wild.js gatePop）
 function gateTipNote(z, h){ if (z !== 0 || S.gateTip !== 1) return ''; S.gateTip = 2; GT_HAND = null;
-  return `<div class="pb gttip f14">排進排程，${esc(h.name)}下週就去<span${TIPA('問號', '不排會怎樣', `你不排的話，守門出來滿 2 週、${esc(h.name)}${z >= 4 ? '想去試試' : '覺得打得過'}（戰力 ${pwN(gateD(z) * gateNeed(h))} 以上）時，${esc(pron(h))}會自己排到最前面。打輸過的話，會先練一陣子。帶幾瓶藥水更穩。`)}>${IC('問號', 2)}</span></div>`; }   // v22.66（12/18 討論決定 2、10）：說明收進問號
+  return `<div class="pb gttip f14">排進排程，${esc(h.name)}下週就去<span${TIPA('問號', '不排會怎樣', `你不排的話，守門出來滿 2 週、${esc(h.name)}${z >= 2 ? '想去試試' : '覺得打得過'}（戰力 ${pwN(gateD(z) * gateNeed(h))} 以上）時，${esc(pron(h))}會自己排到最前面。打輸過的話，會先練一陣子。帶幾瓶藥水更穩。`)}>${IC('問號', 2)}</span></div>`; }   // v22.66（12/18 討論決定 2、10）：說明收進問號
 // ③ 排進去了：他回一句，排程那格閃一下（ui.js 排程格 qfl）
 function gateTipDone(z, it){ if (z !== 0) return false; S.gateTip = 3; if (it) it.fl = Date.now();
   if (!offline) say(`好！我帶上藥水，輪到就去打${GATE_N[z]}`); return true; }

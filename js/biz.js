@@ -158,7 +158,7 @@ const ASK_T = { r:'報酬多三成', s:'受傷的醫藥費客戶出', f:'做完�
 function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
   if (pg && !c.po && !e.rv) { const warn = (bzS(e.k).push || 0) >= 2;
     return bzPop(`<div class="f16 bzw">挑一樣跟客戶要。沒談成也照樣接得到${warn ? `，但已經連兩次沒談成，再一次${B.n}會有點不高興` : ''}。</div>
-      <div class="bzmo">${Object.keys(ASK_T).filter(a => (a !== 's' || c.D > 0 || c.ag === 'trial') && (!bzNb() || a === 'r')).map(a => `<button class="pb" data-bz="nego_${a}_${i}"><b>${a === 'f' ? `做完多 ${10 * (e.t + 1)} 名聲` : ASK_T[a]}</b><small>${askP(e.k, e.t, a)}% 談成</small></button>`).join('')}</div>
+      <div class="bzmo">${Object.keys(ASK_T).filter(a => (a !== 's' || c.D > 0 || c.ag === 'trial') && (!bzNb() || a === 'r') && (a !== 'r' || misPay(c, 1.3 * (c.ag ? c.gold || 0 : c.reward || 0)) > misPay(c)) /* §G7-1a：已經到這一區的上限，不給談多三成 */).map(a => `<button class="pb" data-bz="nego_${a}_${i}"><b>${a === 'f' ? `做完多 ${10 * (e.t + 1)} 名聲` : ASK_T[a]}</b><small>${askP(e.k, e.t, a)}% 談成</small></button>`).join('')}</div>
       <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, misD(c))).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
@@ -172,7 +172,7 @@ function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) ret
 function bzPop(html, t, ic = '任務'){ openPop(html, t, ic); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); }); }
 function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
   if (w === 'a') { if (b.a >= 70 || chance(b.a / 100 + .25)) { ev('good', '搶客人', `你跟${BIZ[e.k].n}的交情夠，案子還是給你`); rvLog(`硬搶贏${e.rv}：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.rv = null; } else { ev('warn', '搶客人', `「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}拿走了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}搶走`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; } }
-  if (w === 'b') { rvLog(`降價一成，${e.rv}放手：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.c.reward = Math.round((e.c.reward || 0) * .9); e.c.gold = Math.round((e.c.gold || 0) * .9); e.rv = null; }
+  if (w === 'b') { { const cp = misCap(e.c) && misPay(e.c) < (e.c.ag ? e.c.gold : earnG(e.c.reward || 0)); if (cp) { const k = misPay(e.c) / (e.c.ag ? e.c.gold : earnG(e.c.reward)); e.c.reward = (e.c.reward || 0) * k; e.c.gold = (e.c.gold || 0) * k; } } /* §G7-1a：超過上限的先壓到上限，再少一成 */ rvLog(`降價一成，${e.rv}放手：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.c.reward = Math.round((e.c.reward || 0) * .9); e.c.gold = Math.round((e.c.gold || 0) * .9); e.rv = null; }
   if (w === 'c') { ev('warn', '搶客人', `你把「${e.c.n.replace(/^[^：]*：/, '')}」讓給${e.rv}了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」讓給${e.rv}`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; }
   bizCasePop(i); }
 function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c, b = bzS(e.k), h = H(); if (c.scout != null && gateWon(c.scout)) { closeMission(); scoutDrop(); renderAll(); return; }

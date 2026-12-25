@@ -76,6 +76,7 @@ function prTick(){ const r = S && S.potRun; if (!r) return; const h = H(); if (!
   if (prBad(h)) { for (const [k, , ...F] of PT) F.forEach((f, i) => { if (r.p[f]) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + r.p[f]; }); S.gold += r.fee; finAdd('svc', r.fee);   // 去不成：藥水放回櫃子、跑腿費退回來
     ev('', '緊急送藥', `藥送到時${h.name}不在，藥水放回事務所的櫃子，${r.far ? '驛站' : '跑腿'}費退回來了`); return; }
   let n = 0; for (const [k, , ...F] of PT) F.forEach((f, i) => { const u = r.p[f] || 0; if (!u) return; const room = Math.max(0, POT_MAX - potAll(h, k)), g = Math.min(u, room); h[f] = (h[f] || 0) + g; n += g; if (u > g) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + u - g; });
+  if (h.mission && ['pots', 'potM', 'potL'].some(f => r.p[f])) h.mission.potIn = 1;   // §C2-輸：這件委託期間真的送到過血量藥水
   adj('trust', 1); ev('good', '緊急送藥', `${r.far ? '驛站' : '跑腿的'}把${prDesc(r.p)}交給${h.name}了`);
   if (offline) return;
   if (prAway(h)) PRV = { t:performance.now(), n, from:r.far ? 1 : 0 };   // 野外演遞藥
