@@ -43,19 +43,20 @@ function ydFin(h, quiet){ const y = h && h.yard, b = y && y.b; if (!b) return; c
 function ydWeek(h){ const b = ydB(h); if (offline && b && dk() + 1 >= b.at + YD_WK) ydFin(h, 1); }
 const ydGone = h => !h || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 // 早上他人在村子、沒受傷、沒別的事
-const ydCan = h => !ydGone(h) && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done) && !ydUp() /* 在塔上、泡湯 */ && !llOn() && !WR && !sitOn(h) && !lzAt(h, 'chat') && !lzAt(h, 'date') /* 跟人聊到一半、道別、顧小孩、約會 */ && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
+const ydCan = h => !ydGone(h) && !stkOn(h) /* 罷工中 */ && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done) && !ydUp() /* 在塔上、泡湯 */ && !llOn() && !WR && !sitOn(h) && !lzAt(h, 'chat') && !lzAt(h, 'date') /* 跟人聊到一半、道別、顧小孩、約會 */ && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
 let YD_SAID = null;   // 說了要蓋，等那句話看完才扣錢
 function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H(); if (!h || ydGone(h)) { YD_SAID = null; return; } const now = performance.now(), hr = hourOf();
-  if (YD_SAID) { const t = saveTarget(h); if (YD_SAID.h !== h.gen || !t || t.k !== 'yard' || t.i !== YD_SAID.i || h.wallet < t.t || ydB(h) || h.bedDays > 0 || h.hw || famGrief(h) || retWait() || heroHidden(h)) { YD_SAID = null; return; }   // 說完到付錢之間出了事：這次不蓋，改天再說
+  if (YD_SAID) { const t = saveTarget(h); if (YD_SAID.h !== h.gen || !t || t.k !== 'yard' || t.i !== YD_SAID.i || h.wallet < t.t || ydB(h) || h.bedDays > 0 || h.hw || famGrief(h) || retWait() || heroHidden(h) || stkNow(h)) { YD_SAID = null; return; }   // 說完到付錢之間出了事：這次不蓋，改天再說
     if (now - YD_SAID.at > 1500 && !LFE && lfeRun() && !(BUB.cur && BUB.cur.t === YD_SAID.t) && !BUB.q.includes(YD_SAID.t)) { YD_SAID = null; ydPay(h, t); } return; }   // 那句話收掉了才扣錢
   if (LFE) return;
   if (h.hcSay && !h.hcOk && dk() > h.hcSay && hr >= 7 && hr < 20 && !BUB.cur && !sleeping() && lfeRun() && !popHold() && !heroHidden(h) && !V.inside && !h.fighting && h.act !== 'bed') { h.hcOk = 1; say('錢賺得多，家裡要花的也變多了。'); return; }
   const y = h.yard, b = ydB(h);
-  if (b) { const w = dk() - b.at - YD_WK; if (w < 0) return; if (w >= YD_TTL) { ydFin(h, 1); return; }
+  if (b) { if (dk() - b.at > YD_WK && (stkOn(h) || S.f4Wk === dk())) b.at = dk() - YD_WK;   /* 蓋好了、他在罷工，或這週已經演過別的大事：不算進等的期限 */ const w = dk() - b.at - YD_WK; if (w < 0) return; if (w >= YD_TTL) { ydFin(h, 1); return; }
     if (hr >= 6.7 && hr < 22 /* 試跑 12/24：他天天出門、八點多才到家，只等白天會等到過期都沒演 */ && ydCan(h) && (hr < 12 || lfeCanShow(h)) /* 中午以後不把他從屋裡拉出來，等他走在外面 */ && !(S.f9P || []).some(e => e.k === 'f9bday') /* 生日晚會先 */ && lfeMe() && !f4Wait() && S.f4Wk !== dk() && !(S.f4P || []).length && !(S.f5P || []).length && (!h.leg || !V.exiting)) { flOut(); lfeStart({ k:'yard', i:b.i, at:dk() }, 0); } return; }
   const t = saveTarget(h); if (!t || t.k !== 'yard' || h.wallet < t.t || (y && y.last != null && dk() - y.last < YD_GAP)) { h.ydW = null; return; }
+  if (stkOn(h)) { h.ydW = null; return; }   // 罷工中不說「錢存夠了」
   if (h.ydW == null) h.ydW = dk(); const late = dk() - h.ydW >= WK;   // 錢夠了、但早上一直有事（或一直在外地）：等滿一個月，白天、晚上回村也說
-  if (hr >= 6.7 && hr < (late ? 22 : 12) && (late || !bigAny() && !(S.lfeQ || []).some(x => x.k === 'house') /* 新家還沒帶你看過 */) && !BUB.cur && !V.inside && ydCan(h)) { const w = `錢存夠了！${YD[t.i].say}。`; YD_SAID = { h:h.gen, i:t.i, at:now, t:w }; say(w); } }
+  if (hr >= 6.7 && hr < (late ? 22 : 12) && S.f4Wk !== dk() /* 這週已經演過大的：下週再說 */ && !(S.f5P || []).length /* 招牌、設施揭幕先 */ && (late || !bigAny() && !(S.lfeQ || []).some(x => x.k === 'house') /* 新家還沒帶你看過 */) && !BUB.cur && !V.inside && ydCan(h)) { const w = `錢存夠了！${YD[t.i].say}。`; YD_SAID = { h:h.gen, i:t.i, at:now, t:w }; say(w); } }
 setInterval(() => { try { ydTick(); } catch (e) { console.error(e); } }, 500);
 { const t0 = tfFlushOff; tfFlushOff = function(){ t0.apply(this, arguments); YD_U.k = null; YD_U.p = 0; /* 回來時不會還浮在塔上 */ const h = S && H(), b = h && ydB(h); if (b && dk() >= b.at + YD_WK) ydFin(h, 1); }; }   // 離線要補算之前：已經蓋好、還沒演的先寫掉
 
