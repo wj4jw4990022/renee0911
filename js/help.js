@@ -48,13 +48,13 @@ const PG_HELP = {
     ['時間', '多少錢', '每個付一點工錢。做好了，下面訊息列會說。'],
     ['事務所', '放哪', '放在工坊材料架，不佔倉庫。打造時自己拿；不夠也能跟鐵匠直接買。']],
   'gear/shop':[
-    ['金幣', '買東西', '藥水、強化卷軸。錢事務所付，東西放倉庫。'],
-    ['素材', '強化卷軸', () => `貼在裝備上，隨機一行詞條變強。越高階加越多，也越容易失敗；失敗只用掉卷軸，裝備不會壞，能貼的次數也不會少。初階一張 200 金、中階 1,000 金${GEM.on() ? '，高階、特階用鑽石買' : ''}。傳說只有打魔王才會掉。`],
-    ['時間', '一天幾張', '初階不限。其他每種一天最多 5 張，手機時間早上 6 點重新算。卷軸不能賣掉。']],
+    ['金幣', '買東西', () => `${shFull() ? '藥水、強化卷軸' : '藥水'}。錢事務所付，東西放倉庫。`],
+    ['素材', '強化卷軸', () => !shFull() ? '' : `貼在裝備上，隨機一行詞條變強。越高階加越多，也越容易失敗；失敗只用掉卷軸，裝備不會壞，能貼的次數也不會少。初階一張 200 金、中階 1,000 金${GEM.on() ? '，高階、特階用鑽石買' : ''}。傳說只有打魔王才會掉。`],
+    ['時間', '一天幾張', () => !shFull() ? '' : '初階不限。其他每種一天最多 5 張，手機時間早上 6 點重新算。卷軸不能賣掉。']],
   'gear/day':[
     ['商隊', '商隊', '停在草原入口，點攤子或從商店都看得到。看你手機的時間，早上 6 點換一批新貨。素材一天只有一份。'],
-    ['寶物', '少見的東西', '偶爾會多帶一樣平常買不到的，當天沒買就帶走了。'],
-    ['素材', '石頭', () => GEM.on() ? '洗鍊石、加格石、轉移石、鎖定石輪流擺，用鑽石買，一天有上限。打魔王也有機會掉，不能賣掉。' : '洗鍊石、加格石、轉移石、鎖定石，打魔王有機會掉，不能賣掉。']],
+    ['寶物', '少見的東西', () => S.day < DS_OLD ? '' : '偶爾會多帶一樣平常買不到的，當天沒買就帶走了。'],
+    ['素材', '石頭', () => !DS_ST.some(k => dsh().st[k]) ? '' : GEM.on() ? '洗鍊石、加格石、轉移石、鎖定石輪流擺，用鑽石買，一天有上限。打魔王也有機會掉，不能賣掉。' : '洗鍊石、加格石、轉移石、鎖定石，打魔王有機會掉，不能賣掉。']],
   'gear/gem':[
     ['金幣', '鑽石', () => `每天打開遊戲送 ${GS_NUM.day} 顆，手機時間早上 6 點重新算，沒打開的那天不補。可以買高階、特階卷軸、石頭和票券。`],
     ['時間', '月卡', () => `買了先給一筆，之後 ${GS_NUM.mcD} 天每天給，哪天沒打開，下次一起補。用著的時候經驗多一成。兩種月卡一次只能用一種，到期不會自動扣款。`],
@@ -120,8 +120,8 @@ const helpSet = () => { const P = typeof pron === 'function' && H() ? pron(H()) 
   ['說明書', '怎麼玩', `你是勇者的經紀人，不能直接操控${P}。設定方針、接委託、花錢、說話來影響${P}。${P}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。`],
   ['信任', '信任與提示', `${P}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。信任越高，${P}越會在聊天、一起出去時跟你說心裡的事。`]]; };
 const helpKey = () => sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0] ? SUBS[sheetT][0][0] : ''));
-const helpOf = k => k.startsWith('set/') ? helpSet() : PG_HELP[k];
-function helpPop(){ const k = helpKey(), L = helpOf(k); if (!L) return; const nm = (() => { const m = typeof mbFind === 'function' && mbFind(...k.split('/')); const t = m && MB[m] && MB[m].tabs.find(x => x[0] + '/' + x[1] === k); return t ? t[2] : '這頁'; })();
+const helpOf = k => { const L = k.startsWith('set/') ? helpSet() : PG_HELP[k]; return L && L.filter(x => typeof x[2] !== 'function' || x[2]()); };   // 還沒有的東西（空字）不列
+function helpPop(){ const k = helpKey(), L = helpOf(k); if (!L) return; const nm = (() => { const m = typeof mbFind === 'function' && mbFind(...k.split('/')); const t = m && MB[m] && MB[m].tabs.flatMap(x => x[4] || [x]).find(x => x[0] + '/' + x[1] === k); return t ? t[2] : '這頁'; })();
   openPop(`<div class="hlpw">${L.map(([ic, t, d], i) => (d = typeof d === 'function' ? d() : d, '') + `<div class="hlp" style="animation-delay:${i * 70}ms"><span class="hlpi">${IC(ic, 3) || IC('說明書', 3)}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('')}</div>`, `${nm}・這頁在做什麼`, '問號', true, 1); }
 // 右上那顆：有說明的頁才出現；看過的頁不再跳一下
 function helpBtn(){ const b = $('shHelp'); if (!b) return; const k = helpKey(), ok = sheetT !== 'menu' && !!helpOf(k) && !(sheetT === 'quest' && SS('biz') && typeof bzNb === 'function' && bzNb()); b.hidden = !ok; if (!ok) return;

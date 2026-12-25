@@ -38,7 +38,7 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = smPick(h), B =
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
   if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg, `打造${SLOT_N[SM.sl] || '裝備'}（買本體）`); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
-  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c), sz = c < 6 ? setMakeZ(SM.sl, z, add) : null; if (sz != null) it.set = sz;   /* §套-2：套裝件最高到神話，做出遠古就是一般的遠古裝備；不換的話 showLoot 會收進套裝櫃 */ ancCount(z, add, c); smReset(); fgKeep(it);   /* §E3-9：還沒選換上或不換之前先記在存檔 */
+  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = Math.max(firstGear() ? 1 : 0 /* 教學的第一件保證優良以上（featq.js） */, wpick(craftRow(SM.sl, z, add))), it = mkItem(h, SM.sl, z, c), sz = c < 6 ? setMakeZ(SM.sl, z, add) : null; if (sz != null) it.set = sz;   /* §套-2：套裝件最高到神話，做出遠古就是一般的遠古裝備；不換的話 showLoot 會收進套裝櫃 */ ancCount(z, add, c); smReset(); fgKeep(it);   /* §E3-9：還沒選換上或不換之前先記在存檔 */
   (h.made = h.made || {})[SM.sl + '_' + z] = 1;   /* 檢查員 7：記在這位勇者身上，換代不算 */   /* v23.07（Duet v23.06 第 1 局：剛做好換上，清單還寫「還差 3 個零件」）：記下這區這格做過 */
   forgeAnim(h, it, c, z); renderAll(); save(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下、遠古 3 下；深淵也是 3 下大成功，再多第四下（§E3-9 方絢 12/22） ----------

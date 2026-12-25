@@ -487,7 +487,7 @@ function matCard(k){ if (matNoSell(k)) return matCardNs(k); const n = (S.mat || 
     <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(sp(k)))}</b></div>${ns ? `<div><span>不能賣的</span><b>${ns} 個（掉寶券多掉的，只能打造）</b></div>` : ''}<div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
     <div class="pb ofc mtb msq"><div><span>賣幾個</span><span class="mkp"><button class="pb" id="mcK0" aria-label="少一個">－</button><b id="mcQ">${q}</b><button class="pb" id="mcK1" aria-label="多一個">＋</button><button class="pb mqa" id="mcAll">全部</button></span></div>
       <div><span>可以拿到</span><b id="mcG">${gIC(fmt(sp(k) * q))}</b></div></div>
-    ${(() => { const g = matGo(k); return `<div class="mgo">${g ? `<button class="pb ns" id="mcGo">${g[0]} ›</button>` : ''}<button class="pb ns" id="mcSell">看賣東西 ›</button></div>`; })()}
+    ${(() => { const g = matGo(k); return `<div class="mgo">${g ? `<button class="pb ns" id="mcGo">${g[0]} ›</button>` : ''}${shFull() ? '<button class="pb ns" id="mcSell">看賣東西 ›</button>' : ''}</div>`; })()}
     <div class="mcb"><button class="pb au" id="mcNow" ${q ? '' : 'disabled'}>賣 ${q} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
   $('popOk').style.display = 'none';
   const upd = d => { q = Math.max(0, Math.min(fr, d)); const e = $('mcQ'); e.textContent = q; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
@@ -495,7 +495,7 @@ function matCard(k){ if (matNoSell(k)) return matCardNs(k); const n = (S.mat || 
   upd(q);
   $('mcK0').onclick = () => upd(q - 1); $('mcK1').onclick = () => upd(q + 1); $('mcAll').onclick = () => upd(fr);
   $('mcNo').onclick = closeMission;
-  { const g = matGo(k), go = $('mcGo'); if (go && g) go.onclick = () => { closeMission(); g[1](); }; $('mcSell').onclick = () => { closeMission(); openSheet('gear', 'sell'); }; }   // v22.11（快速跳轉 ②）
+  { const g = matGo(k), go = $('mcGo'); if (go && g) go.onclick = () => { closeMission(); g[1](); }; if ($('mcSell')) $('mcSell').onclick = () => { closeMission(); openSheet('gear', 'sell'); }; }   // v22.11（快速跳轉 ②）
   $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.min(q, matFree(k)); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = sp(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 // §E1-5a（方絢 12/24）：卷軸和石頭不能賣，小卡只留「能做什麼」和「拿去用」
 function matCardNs(k){ const n = (S.mat || {})[k] || 0, g = matGo(k);
