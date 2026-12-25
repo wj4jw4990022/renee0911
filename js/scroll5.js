@@ -101,7 +101,7 @@ function shTalk(){ if (!shIn5()) SH_SAY = ''; else if (!SH_SAY && !scn().a && !n
 const shGoBtn = () => SH_SAY === 'b' ? `<button class="pb au s5go" data-b="sh_gosm">去找鐵匠 ›</button>` : '';
 // 一種一行：成功率、價錢；買滿、買不起的也照樣看得到（點進去小卡寫為什麼）
 function scrRow(t){ const k = 's' + t, o = SH5[k], gem = o.g != null, full = shLeft(k) <= 0, noG = gem && !GEM.on(), poor = !full && !noG && (gem ? GEM.have() < o.g : S.gold < o.p);
-  return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${full ? s5T : `成功率 ${scrOdds(t)}・加 ${Math.round(SCR_V[t] * 100)}%${poor ? `<em>${gem ? GEM.open() ? `還差 ${o.g - GEM.have()} 顆` : '荒地以後才買得到鑽石' : `還差 ${fmt(o.p - S.gold)} 金`}</em>` : ''}`}</i></span><b>${noG ? '打魔王拿' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
+  return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${full ? s5T : poor && gem && !GEM.open() ? '<em>荒地以後才買得到鑽石</em>' : `成功率 ${scrOdds(t)}・${poor ? `<em>還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}</em>` : `加 ${Math.round(SCR_V[t] * 100)}%`}`}</i></span><b>${noG ? '打魔王拿' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
 function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(), lf = shLeft(k, rec); let bub = ''; if (t && !scn().r && !noTut()) { scn().r = 1; bub = '可能會失敗，但裝備不會壞。'; }
   const h = H(), room = SLOTS7.some(sl => scrRoom(h, sl));
   s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[`成功率 <b>${scrOdds(t)}</b>，成功時隨機一行詞條 <b>${scrPlus(t)}</b>（血量、魔力加倍）`, t ? '失敗只用掉卷軸，次數不會少，裝備不會壞' : '貼上去會用掉 1 次能貼的次數', ...(o.lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 張，早上 6 點重新算` : `今天買滿 ${o.lim} 張了，${s5T}`] : []), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
@@ -150,5 +150,5 @@ function s5Goods(){ if (!S || S.scr5g) return; S.scr5g = 1; const c = S.mt && S.
   const e = S.vg && S.vg.ev; if (e && e.it === 's2') { e.it = 'mat3'; e.p = cvP3(e.mz); }
   [S.auc, S.aucPre].forEach(A => { if (A && A.lots) A.lots = A.lots.map(L => L.k === 'cube' || L.k === 's2' ? s5Lot() : L); }); }
 // 換好以後第一次打開：跳一頁說換成什麼（關掉教學的也要看，手上的東西變了）；沒有舊卷軸就不跳。那天不再介紹別的
-setInterval(() => { try { if (!S || !S.scrNew || offline || OFFP || performance.now() < 6000 || S.needPick || !H() || !zgFree(23)) return; const N = S.scrNew, L = []; if (N.b) L.push(`舊的高階 ${N.b} 張，換成傳說 ${N.b * 3} 張。`); if (N.a) L.push(`舊的中階 ${N.a} 張，換成新的高階 ${N.a + N.add} 張${N.add ? `（多送 ${N.add} 張）` : ''}。`);
+setInterval(() => { try { if (!S || !S.scrNew || offline || OFFP || performance.now() < 6000 || S.needPick || !H() || !zgFree(23)) return; const N = S.scrNew, L = []; if (N.b) L.push(`舊的高階 ${N.b} 張，換成傳說 ${N.b * 3} 張。`); if (N.a) L.push(`舊的中階 ${N.a} 張，換成高階 ${N.a + N.add} 張。${N.add ? `\n其中多送 ${N.add} 張。` : ''}`);
   popMark(); flipCard(matImgTag('s4', 80), '卷軸分成五種了', [L.join('\n')], () => { delete S.scrNew; const D = S.dsh = S.dsh || {}; D.rd = shDay(); save(); }); } catch (e) { console.error(e); } }, 1500);

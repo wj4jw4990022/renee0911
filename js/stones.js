@@ -34,7 +34,7 @@ function washGo(sl, lock){ const h = H(), it = gearOf(h)[sl]; if (!it || it.wp |
 function washPick(sl){ const h = H(), it = gearOf(h)[sl]; if (!it || !it.wp) return; const N = it.wp.x, lk = it.wp.lk, p0 = pwWith(h, sl, it, it.x), p1 = pwWith(h, sl, it, N), row = (L, o) => L.map((e, i) => `<span class="${i === lk ? 'lk' : ''}">${i === lk ? matImgTag('xlock', 16) : ''}${lineT(e)}</span>`).join('');
   openPop(`<div class="smh"><span>${gearImg(h, sl, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>要留哪一個？</small></div></div>
     <div class="fgcmp s5wp"><div><b>舊的</b>${row(it.x)}<em>戰力 ${pwN(p0, 1)}</em></div><div class="ye"><b>新的</b>${row(N)}<em class="${p1 > p0 + .005 ? 'cg' : p1 < p0 - .005 ? 'cr' : ''}">戰力 ${pwN(p1, 1)}</em></div></div>
-    <div class="fgbt"><button class="smb fgg" id="wpO">留舊的</button><button class="smb" id="wpN">換新的</button></div>`, `洗鍊・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
+    <div class="fgbt"><button class="smb${p1 < p0 - .005 ? '' : ' fgg'}" id="wpO">留舊的</button><button class="smb${p1 < p0 - .005 ? ' fgg' : ''}" id="wpN">換新的</button></div>`, `洗鍊・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('popX').style.display = 'none'; $('mission').onclick = null;   // 一定要選一個
   const end = nw => { if (!it.wp) return; if (nw) it.x = it.wp.x; delete it.wp; closeMission(); renderAll(); save(); if (nw) { const d = Math.round(p1 * 100) - Math.round(p0 * 100); if (d) pwAnim(Math.round(p0 * 100), d); } }; $('wpO').onclick = () => end(0); $('wpN').onclick = () => end(1); }
 let WSW = 0; setInterval(() => { try { if (!S || offline || OFFP || WSW || performance.now() < 6000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act) || CFX) return; const sl = SLOTS7.find(s => gearOf(h)[s] && gearOf(h)[s].wp); if (!sl || document.querySelector('#mission.on')) return;
@@ -46,10 +46,11 @@ function oddsPop(back){ const p = n => `${Math.round(1000 / n) / 10}%`, N = ['�
     <div class="f14 mu bznt">同一件不會重複。血量、魔力的數字是兩倍</div><button class="smb" id="odB">‹ 回上一步</button>`, '洗鍊石・機率', IC('問號', 2), true, 1); $('odB').onclick = back; }
 
 // ================= 轉移石：換裝備時，卷軸加的搬過去 =================
-// 怎麼放：點數大的先放；先找名字一樣的那一行，沒有就照順序，跳過已經到上限的。放不下的留在舊的那件
-function mvPlan(h, sl, cur, it){ const X = (it.x || []).map(e => [e[0], e[1], scrRec(e).slice()]), sx = Math.min(SX_MAX, (it.sx || 0) + (cur.sx || 0)), R = (cur.x || []).flatMap(e => scrRec(e).map(p => [e[0], p])).sort((a, b) => b[1] - a[1]), raw = X.length ? capRaw(h, sl, it) : {};
-  let room = Math.max(0, SCR_SLOTS[it.c || 0] + sx - (it.su || 0)), n = 0, no = 0; const ok = k => !capHit(raw, k);
-  R.forEach(([k, p]) => { const e = room > 0 && (X.find(x => x[0] === k && ok(k)) || X.find(x => ok(x[0]))); if (!e) { no++; return; } const v = p * scrMul(e[0]); e[1] += v; e[2].push(p); if (raw[e[0]] != null) raw[e[0]] += v; room--; n++; });
+// 怎麼放：點數大的先放。舊的一行對新的一行：先對名字一樣的，剩下的照順序對還沒用到的那幾行（不會全部疊在第一行）；對到的那行到上限了，就往下一行找。放不下的留在舊的那件
+function mvPlan(h, sl, cur, it){ const X = (it.x || []).map(e => [e[0], e[1], scrRec(e).slice()]), sx = Math.min(SX_MAX, (it.sx || 0) + (cur.sx || 0)), R = (cur.x || []).flatMap((e, i) => scrRec(e).map(p => [i, p])).sort((a, b) => b[1] - a[1]), raw = X.length ? capRaw(h, sl, it) : {};
+  let room = Math.max(0, SCR_SLOTS[it.c || 0] + sx - (it.su || 0)), n = 0, no = 0; const ok = k => !capHit(raw, k), L0 = (cur.x || []).map(e => scrRec(e).length ? X.findIndex(x => x[0] === e[0]) : -2), used = new Set(L0.filter(j => j >= 0));
+  let q = 0; const to = L0.map(j => { if (j !== -1 || !X.length) return j; let m = X.findIndex((_, i) => !used.has(i)); if (m < 0) m = q++ % X.length; used.add(m); return m; });
+  R.forEach(([i, p]) => { const e = room > 0 && X.map((_, n) => X[(to[i] + n) % X.length]).find(x => ok(x[0])); if (!e) { no++; return; } const v = p * scrMul(e[0]); e[1] += v; e[2].push(p); if (raw[e[0]] != null) raw[e[0]] += v; room--; n++; });
   return { x:X.map(e => e[2].length ? e : [e[0], e[1]]), n, no, sx, any:n > 0 || X.length > 0 && sx > (it.sx || 0) }; }
 const mvCan = (h, sl, cur, it) => stN('xmove') > 0 && (h.mvN || 0) < MV_MAX && (it.x || []).length > 0 && mvPlan(h, sl, cur, it).any;
 // 真的搬：扣一顆，舊的那件卷軸加的拿掉；回傳哪幾行變了
@@ -60,7 +61,7 @@ function keepAsk(h, sl, cur, it, eq, later){ if (cur.wp) { later(); washPick(sl)
   openPop(`${smBub(`身上這件貼過卷軸。直接換的話，卷軸加的不會跟過去。`)}
     <div class="fgcmp s5wp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span>${(cur.x || []).map(e => `<span>${lineT(e)}</span>`).join('')}</div><div class="ye"><b>新的</b><span>${esc(itemName(h, it))}</span>${can ? it.x.map(e => `<span>${lineT(e)}</span>`).join('') : '<span class="mu">沒有附帶能力</span>'}</div></div>
     ${kn ? `<button class="smb" id="kaM" ${can && P.any ? '' : 'disabled'}>${!can ? '普通裝備搬不過去' : !P.any ? scrGot(cur) || cur.sx ? '新的那件放不下了' : '以前貼的，分不出加了多少，搬不過去' : '搬過去再換'}</button>` : ''}
-    <div class="fgbt"><button class="smb fgg" id="kaL">先不換</button><button class="smb${kn ? ' fgg' : ''}" id="kaE">直接換</button></div><div class="smno">先不換的話，新的那件會先收著。${set ? '' : '直接換，舊的會回收。'}</div>`, `換裝備・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
+    <div class="fgbt"><button class="smb fgg" id="kaL">先不換</button><button class="smb${kn ? ' fgg' : ''}" id="kaE">直接換</button></div><div class="smno">先不換：新的會先收著${set ? '' : '<br>直接換：舊的會回收'}</div>`, `換裝備・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('popX').onclick = later; $('mission').onclick = null; $('kaL').onclick = later; $('kaE').onclick = () => eq(); if ($('kaM')) $('kaM').onclick = () => mvAsk(h, sl, cur, it, eq, later); }
 function mvAsk(h, sl, cur, it, eq, later){ const P = mvPlan(h, sl, cur, it), n = stN('xmove'), used = h.mvN || 0, full = used >= MV_MAX, o = SH5.xmove, rec = shRec(), q = { k:'xmove', rec, n:1, g:o.g, now:1 }, why = n || full ? '' : shWhy(q);
   openPop(`<div class="smh"><span>${matImgTag('xmove', 40)}</span><div><b>搬到新的這件</b><small>有 ${n} 顆轉移石・${esc(h.name)}還能用 ${Math.max(0, MV_MAX - used)} 顆</small></div></div>

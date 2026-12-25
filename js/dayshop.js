@@ -22,6 +22,7 @@ function dsGoods(rec){ const D = dsh(), g = rec.g = rec.g || {}, z = dsZ(), one 
 const DS_D = { cube:'附帶能力重抽一次', xadd:'貼滿了，多貼 1 次', xmove:'搬卷軸加的能力', xlock:'洗鍊前先鎖一行' };
 const DS_L = { tk:['沒有副本票的時候，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
   xadd:['貼滿的裝備可以再多貼 1 次，還要有卷軸才能貼', `一件最多用 ${SX_MAX} 顆`], xmove:['換裝備時，把卷軸加的搬到新的那件', `一位勇者最多用 ${MV_MAX} 顆`], xlock:['洗鍊的時候一起用，鎖住 1 行不會變', '附帶能力要有 2 行以上才能用'] };
+const dsNm = k => k === 'tk' ? '副本入場券' : matName(k);
 const dsWhy = (o, rec) => shWhy({ k:o.k, rec, one:o.one, n:o.one ? o.n0 : 1, [o.g != null ? 'g' : 'p']:o.g ?? o.p }), dsSold = (o, rec) => o.one ? !!rec.b[o.one] : shLeft(o.k, rec) <= 0;
 
 // ---------- 頁面 ----------
@@ -30,10 +31,10 @@ function dayView(){ if (!DS) { const rec = shRec(); dsGoods(rec); let say = ''; 
   const rec = DS.rec, L = dsGoods(rec), gem = L.some(o => o.g != null);
   return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${shFace()}</span><b class="f14">${esc(shName())}：「${esc(DS.say)}」</b>${gem ? `<small class="s5h">${gemIC(GEM.have())}<br>測試用</small>` : ''}</div>
     <canvas id="dsCv" class="dsc" width="${DSW}" height="${DSH}" aria-label="商店的攤位"></canvas>
-    <div class="dsl">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 s5r${w ? ' dim' : ''}" data-b="sh_day_${i}">${matImgTag(o.k, 32)}<span class="s5n"><small>${esc(matName(o.k))}${o.one ? ` ×${o.n0}` : ''}</small><i>${s ? o.one ? '早上 6 點換新的' : s5T : `${o.d}${w ? `<em>${esc(w)}</em>` : ''}`}</i></span><b>${s && o.one ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }).join('')}</div>`; }
+    <div class="dsl">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 s5r${w ? ' dim' : ''}" data-b="sh_day_${i}">${matImgTag(o.k, 32)}<span class="s5n"><small>${esc(dsNm(o.k))}${o.one ? ` ×${o.n0}` : ''}</small><i>${s ? o.one ? '早上 6 點換新的' : s5T : w ? `<em>${esc(w)}</em>` : o.d}</i></span><b>${s && o.one ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }).join('')}</div>`; }
 function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null, lf = o.one ? 0 : shLeft(o.k, rec), lim = !o.one && SH5[o.k].lim;
   const L = o.one ? [o.one === 'u' ? '裝備跳階升星要用的素材' : '打造、加工用的素材', '今天只有這一份，早上 6 點換新的'] : [...DS_L[o.k], ...(lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 顆，早上 6 點重新算` : `今天買滿 ${lim} 顆了，${s5T}`] : [])];
-  s5Card({ k:o.k, one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube', late(){ DS = null; },
+  s5Card({ k:o.k, nm:dsNm(o.k), one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube', late(){ DS = null; },
     ok(){ if (DS === D0 && $('dsCv') && !(typeof pref !== 'undefined' && !pref.fx)) { DS.fx = { i, t0:performance.now(), gem, k:o.k }; if (typeof SFX === 'function') { SFX('coin'); SFX('chest_drop', { v:.5, d:620 }); } } else shFly(o.k, 1, gem); } }); }
 
 // ---------- 攤位的畫面：瑪莎站在櫃台後面，貨擺在墊子上。那天第一次打開，布一塊一塊掀開 ----------
@@ -53,7 +54,7 @@ function dsDraw(g, t){ const OL = '#3f2631', W = DSW, R = (x, y, w, h, c) => { g
   const hop = f && t - f.t0 > 300 && t - f.t0 < 620 ? -3 : 0, who = shTao() || (DS.fk = DS.fk || fakeLook('瑪莎')); g.drawImage(kenCanvas(who, 'idle', 0, 'happy', false), W / 2 - 24, 49 - KEN_FOOT + (hop || Math.floor(t / 520) % 2));
   // 櫃台
   R(0, 48, W, DSH - 48, OL); R(0, 50, W, 5, '#e8b27a'); R(0, 50, W, 1, '#ffd9a0'); R(0, 55, W, 1, '#8f5a3c'); R(0, 56, W, DSH - 58, '#a8694a'); for (let x = 20; x < W; x += 28) R(x, 57, 1, DSH - 60, '#85503a');
-  const X = [[W / 2 + 34], [38, 134], [24, 60, 138], [20, 52, 120, 152]][L.length - 1] || [], a = t - DS.t0;
+  const X = [[W / 2 + 34], [38, 134], [22, 54, 138], [20, 52, 120, 152]][L.length - 1] || [], a = t - DS.t0;
   L.forEach((o, i) => { const x = X[i], mine = f && f.i === i, q = mine ? t - f.t0 : 9e9, sold = dsSold(o, DS.rec), im = dsImg(o.k), w0 = im.naturalWidth || 16, sc = w0 > 24 ? .5 : 1, w = w0 * sc, h = (im.naturalHeight || 16) * sc;
     // 賣掉的那個：先跳起來，再掉進前面的木箱
     if (!sold || mine && q < 850) { let y = 51 - h; if (mine && q > 300) { const p = Math.min(1, (q - 300) / 550); y += -Math.sin(p * Math.PI) * 22 + p * 6; } else R(x - 7, 50, 14, 1, '#b9774a'); if (im.complete && im.naturalWidth) g.drawImage(im, Math.round(x - w / 2), Math.round(y), w, h); }
@@ -80,5 +81,5 @@ function dsTick(){ if (!S || offline || OFFP || DS_ON || performance.now() < 600
   if (noTut()) { if (DS) return; dsOpen(k); ev('good', '商店', k === 'mat' ? '商店多了「今天的貨」，每天早上 6 點換' : `商店多了一格：${t === '商店多了一樣' ? '升星用的素材' : t}`); return; }   // 關掉教學：不跳卡，一樣一天多一格
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || (S.tut && S.tut.fk) || hourOf() < 8 || !zgFree() || zgHold() || g5ArmWk() || dunWant() || S.featNew && (!S.featQ || featNext(S.day))) return;
   DS_ON = 1; popMark(); const go = GEM.on() || k === 'mat' || k === 'up' ? () => { FNW_IN = 'shop'; openSheet('gear', 'day'); } : null;
-  flipCard(matImgTag(ic, 80), t, pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); dsOpen(k); ev('good', '新功能', t); renderAll(); }, go); }
+  flipCard(matImgTag(ic, 80), t, pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); dsOpen(k); ev('good', '新功能', `新功能：${t === '商店多了一樣' ? '商店「今天的貨」多了一格' : t}`); renderAll(); }, go); }
 setInterval(() => { try { dsTick(); } catch (e) { DS_ON = 0; console.error(e); } }, 2000);
