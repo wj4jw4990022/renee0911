@@ -5,8 +5,8 @@
 const VLK_T = [[2, '山坡上', ['grave', 'mayor', 'temple', 'arena']], [1, '民宅區', ['house', 'home']], [0, '大街', ['inn', 'tavern', 'stage', 'office', 'guild', 'smith', 'tailor', 'shop', 'clinic', 'stable', 'station', 'gate']]];
 const VLK_N = { office:'事務所', guild:'公會', station:'驛站' };
 const vlkMid = b => b.x + b.w / 2;
-const vlkAll = () => [...VSLOTS, ...VBLK];   // §村-1～3：揭幕過的大樹、學堂、故事館也能點過去看（VBLK 在 vbuild.js）
-const vlkSlots = t => [...VSLOTS.filter(b => b.t === t && VLK_T.find(r => r[0] === t)[2].includes(b.k)), ...VBLK.filter(b => b.t === t && vbGot(b.vb))];
+const vlkAll = () => [...VSLOTS, ...VBLK];   // §村-1～3：開工以後的大樹、學堂、故事館也能點過去看（還沒開工的不列）（VBLK 在 vbuild.js）
+const vlkSlots = t => [...VSLOTS.filter(b => b.t === t && VLK_T.find(r => r[0] === t)[2].includes(b.k)), ...VBLK.filter(b => b.t === t && vbBuilt(b.vb))];
 const vlkNear = (t, x) => vlkSlots(t).sort((a, b) => Math.abs(vlkMid(a) - x) - Math.abs(vlkMid(b) - x))[0] || null;
 // 他現在在哪一棟（在屋裡時他的位置就在門口，一樣算得出來）；人在野外＝null
 function vlkHere(h){ if (heroMap(h) !== 'vil' || V.x == null || heroHidden(h)) return null; return vlkNear(V.st ? V.st.to : V.t || 0, villagePos(h)[0]); }
