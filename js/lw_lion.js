@@ -92,8 +92,10 @@ LW.add('號', { n:'十七號', can:h => h.exRival === 0,
   ],
   wall(g, now, c, h, w){ lionWall(g, w.s, h); },
   start(h){ const L = sprLooks(h); h.lw.d.look = { hair:L.hair, skin:L.skin }; },
-  keep(g, now, k){ if (k.s >= 1) lionWall(g, k.s, { look:(k.d && k.d.look) || { hair:'#5a4a3a', skin:'#f0c098' } }); },
+  keep(g, now, k){ if (k.s >= 1) lionWall(g, k.s, { look:(k.d && k.d.look) || { hair:'#5a4a3a', skin:'#f0c098' } }, k.cu && k.s >= 6 ? k.cu : null, 1); },
+  // 退休以後，新勇者來的第一天，他寄一個杯子來，上面畫著新勇者的臉
+  keepT(h, k){ if (k.s < 6 || k.cu || k.no || hourOf() < 8 || hourOf() > 18) return; if (S.day - (h.joined ?? h.born ?? S.day) > 1 || !(S.npcs || []).some(n => n.id === 'elder' + k.g && n.alive)) { k.no = 1; return; } const L = sprLooks(h); k.cu = { look:{ hair:L.hair, skin:L.skin } }; SFX('letter', {}); ev('good', '寄來的杯子', `${k.n || '上一位勇者'}寄來一個杯子，上面畫著${h.name}的臉。杯子放上了牆邊的架子`); save(); },
 });
 // 牆上的小架子：杯子、剪報
-function lionWall(g, s, p){ if (s < 1) return; const x = 6, y = 20, q = (a, b, c, d, k) => { g.fillStyle = k; g.fillRect(a, b, c, d); }; q(x - 1, y - 1, s >= 6 ? 34 : 22, 4, OL); q(x, y, s >= 6 ? 32 : 20, 2, '#c98a5a'); const m = [p].concat(s >= 6 ? [LI()] : []); m.forEach((o, i) => g.drawImage(mug(o), x + 2 + i * 15, y - 13)); if (s >= 2) { const f = (X, two) => { q(X - 1, 5, 16, 13, OL); q(X, 6, 14, 11, '#fbf0d8'); q(X + 1, 7, 12, 7, '#e8c890'); if (two) { q(X + 3, 8, 3, 5, lk(p).hair); q(X + 8, 8, 3, 5, '#f2b83a'); } else { q(X + 5, 8, 4, 5, '#e8a83a'); q(X + 5, 13, 1, 1, SHOE); q(X + 8, 13, 1, 1, SHOE); } }; f(58); if (s >= 5) f(75, 1); } }
+function lionWall(g, s, p, cu, kp){ if (s < 1) return; LWW.mugs(g, [p].concat(s >= 6 ? [LI()] : [], cu ? [cu] : []).map(o => { const l = lk(o); return { hair:l.hair, skin:l.skin }; })); if (s >= 2 && !kp) LWW.clips(g, s >= 5 ? 2 : 1, lk(p).hair); }   // 位置在 lwwall.js
 })();

@@ -110,6 +110,5 @@ LW.add('爸', { n:'你比較認識他', mon:[3, 20, 36, 52, 67, 79], can:h => /�
   keep(g, now, k){ if (k.s >= 1) dadWall(g, k.s, null, k.d || {}); },
 });
 // 牆上：舊照片（他的爸爸和你）、桌邊的相簿、第 4 段起的箱子、第 6 段起大家都在的那一張
-function dadWall(g, s, h, d){ if (s < 1) return; const q = (a, b, c, e, k) => { g.fillStyle = k; g.fillRect(Math.round(a), Math.round(b), c, e); }, ph1 = (x, y, L, bg) => { const w = L.length * 5 + 5; q(x - 1, y - 1, w + 2, 13, OL); q(x, y, w, 11, '#fff6e4'); q(x + 1, y + 1, w - 2, 9, bg); q(x + 1, y + 7, w - 2, 3, '#7ab85a'); L.forEach(([a, b], i) => { q(x + 3 + i * 5, y + 3, 4, 3, a); q(x + 3 + i * 5, y + 5, 4, 1, '#f0c098'); q(x + 3 + i * 5, y + 6, 4, 3, b); }); };
-  const f = (d.look || {}).hair || '#8a5a36', m = sprLooks(ME).hair, u = h ? sprLooks(h).hair : d.uh || f; if (h && !d.uh) d.uh = u; ph1(58, 5, [[f, '#a8383a'], [m, '#7a5a9a']], '#a8dcf4'); if (s >= 6) ph1(76, 5, [[u, '#5a8a4a'], ['#a8383a', '#a8383a'], [m, '#7a5a9a']], '#c8ecfa'); q(5, 19, s >= 4 ? 30 : 16, 4, OL); q(6, 20, s >= 4 ? 28 : 14, 2, '#c98a5a'); q(7, 12, 11, 7, OL); q(8, 13, 9, 5, '#7a3a44'); q(9, 13, 7, 3, '#fbf0d8'); if (s >= 4) { q(21, 9, 13, 10, OL); q(22, 10, 11, 8, '#a8743f'); q(22, 12, 11, 1, '#7a4f2a'); q(26, 13, 3, 2, '#f2c14e'); q(23, 8, 8, 2, '#fff6de'); } }
+function dadWall(g, s, h, d){ if (s < 1) return; const f = (d.look || {}).hair || '#8a5a36', m = sprLooks(ME).hair, u = h ? sprLooks(h).hair : d.uh || f; if (h && !d.uh) d.uh = u; if (h) LWW.old(g, f, m); LWW.chest(g, s >= 4); if (s >= 6) LWW.fam(g, u, '#a8383a', m); }   // 位置在 lwwall.js；中間那位只看得到披風
 })();

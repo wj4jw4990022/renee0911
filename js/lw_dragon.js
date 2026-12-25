@@ -107,21 +107,19 @@ LW.add('龍', { n:'他沒打過龍', can:h => /遠方國度/.test(String(h.rel |
         return [...L, nar('y6o', {}, '啵！小小一顆牙齒，掉在他的手心。', { min:900, sfx:'pluck' }), me('y6o', { k:1 }, '6D'), nar('y6s', {}, '小龍打了一個噴嚏，把彩帶吹上了天。', { min:2600, sfx:'blow' }), me('y6s', { k:1 }, '6E'), nar('y6n', {}, '龍要走了。牠用鼻子，輕輕碰了他一下。', { min:1700 }), said('y6n', { k:1 }, '', '下次要刷牙。'), nar('y6a', {}, '牠們飛走了。他一直看著天空。', { min:2600 }), me('y6a', { e:'開心' }, '6F', { r0:2600 }), nar('y6e', {}, '他把大牙齒留在石像的手上，脖子換成小的那顆。'), me('y6e', {}, '6G'), nar('y6e', { ct:1 }, '貓走過來，坐在他的腳邊。他沒有躲。', { min:1600 })]; },
       end:() => ev('good', '龍來了', `石像拿著鉗子和一顆大牙齒。${h.name}脖子上，換成小的那顆`) }; } },
   ],
-  wall(g, now, c, h, w){ if (w.s >= 4) flagW(g); },
-  keep(g, now, k){ if (k.s >= 4) flagW(g); },
+  wall(g, now, c, h, w){ if (w.s >= 4) LWW.flag(g); },
+  keep(g, now, k){ if (k.s >= 4) LWW.flag(g); },
   vil(now, h, w){ sqV(now, w.s, w.lm, w.d.fm, w.end); },
   keepV(now, k){ sqV(now, k.s, null, k.d && k.d.fm, k.s >= 6); },
 });
-// 事務所牆上：翻過去掛的旗子
-function flagW(g){ const q = (a, b, c, d, k) => { g.fillStyle = k; g.fillRect(a, b, c, d); }; q(59, 4, 18, 4, OL); q(60, 5, 16, 2, '#c98a5a'); q(61, 7, 14, 13, OL); q(62, 7, 12, 11, '#d8c8a8'); for (let x = 64; x < 74; x += 3) q(x, 8, 1, 9, '#c0ae8a'); q(63, 18, 4, 1, '#d8c8a8'); q(69, 18, 4, 1, '#d8c8a8'); }
 // 廣場：彩帶（第 1 段那個月）、紙做的龍頭、石像（頭上常常有貓）；走完以後每年有一天龍飛過
 const HD = i => pHead(i), sV = {};
 const stV = s => sV[s] || (sV[s] = (() => { const o = statue('pl'), c = document.createElement('canvas'); c.width = o.width; c.height = o.height; const g = c.getContext('2d'); g.drawImage(o, 0, 0); if (s) { const t = tooth(); g.drawImage(t, 25, 14); } return c; })());
 function sqV(now, s, lm, fm, end){ if (s < 1) return; const X = VD.stage, gy = V_BASE + VOFF[VT.stage || 0], hr = hourOf(), d = dk();
   if (s === 1 && lm != null && S.day - lm <= 1 && LW.seen(X)) { ctx.save(); ctx.translate(Math.round(X - 49), Math.round(gy - 66)); [0, 97].forEach(x => { ctx.fillStyle = OL; ctx.fillRect(x - 1, 0, 5, 68); ctx.fillStyle = '#a8703f'; ctx.fillRect(x, 1, 3, 66); }); bunt((x, y, a, b, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x), Math.round(y), a, b); }, 98, 2, now); ctx.restore(); }
   if (s >= 2 && s < 5 && LW.seen(X + 60)) for (let i = 0; i < 3; i++) { const x = X + 48 + i * 13, y = gy + 6 - i % 2 * 5; ctx.fillStyle = OL; ctx.fillRect(x - 2, y - 14, 4, 14); ctx.fillStyle = '#a8703f'; ctx.fillRect(x - 1, y - 13, 2, 13); LW.sit(HD(i), x, y - 11 + Math.round(Math.sin(now / 400 + i))); }
-  if (s >= 5 && LW.seen(X - 62)) { LW.sit(stV(s >= 6 ? 1 : 0), X - 62, gy + 4); if (d % 3 !== 1 && hr > 7 && hr < 19) LW.sit(cat(0), X - 62, gy - 55); }
-  if (end && fm != null && S.day % 12 === fm && d % 4 === 1 && hr >= 14 && hr < 15) { const k = hr - 14, x = X + 260 - 520 * k; if (LW.seen(x)) LW.sit(fly(Math.floor(now / 200) % 2), x, gy - 96 + Math.sin(now / 500) * 3); } }
+  if (s >= 5 && LW.seen(X - 62)) { LW.sit(stV(s >= 6 ? 1 : 0), X - 62, gy + 4); if (d % 3 !== 1 && hr > 7 && hr < 19) LW.sit(cat(0), X - 63, gy - 52); }
+  if (end && fm != null && S.day % 12 === fm && d % 4 === 1 && hr >= 14 && hr < 15) { const k = hr - 14, x = X + 260 - 520 * k; if (LW.seen(x)) LW.sit(fly(Math.floor(now / 200) % 2), x, gy - 58 + Math.sin(now / 500) * 3); } }
 // 每年龍飛過的那一天：村民說一句，已經習慣了
 { let sn = -1; setInterval(() => { try { if (!S || !S.hero || offline) return; const w = LW.of(H()), k = w && w.r === '龍' && w.end ? { d:w.d } : (S.lwKeep || []).find(x => x.r === '龍' && x.s >= 6), fm = k && k.d && k.d.fm; if (fm == null || S.day % 12 !== fm || dk() % 4 !== 1 || hourOf() < 14 || sn === dk() || S.lwFly === dk()) return; if (w && w.r === '龍' && w.lm === S.day) return; sn = S.lwFly = dk(); const L = LWL['龍']['6N3'].none; ev('good', '龍飛過去了', `村民說：「${L[S.gen * 7 % L.length]}」`); save(); } catch (e) {} }, 3000); }
 })();

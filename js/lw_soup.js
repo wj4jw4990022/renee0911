@@ -79,7 +79,7 @@ LW.add('湯', { n:'奶奶的湯', can:h => LW.homeFar(h), start:h => { h.goal = 
       end:() => ev('', '會爆炸的湯', `${h.name}在煮奶奶的湯。湯勺掛在事務所的牆上`) }) },
     { out:1, op:{ h:[7, 11.5], m:1, l:'2A', e:'疑惑' }, pg:h => ({ n:'少一個味道', at:'廣場噴水池・早上', seq:[nar('w2a', { m:'in' }, '廣場上，三個村民在等他的湯。', { min:1700 }), nar('w2a', { cups:1, odd:1 }, '三個人喝了一口，臉都怪怪的。'), np('w2a', { cups:1, odd:1 }, '村民', '2N1'), np('w2a', { cups:1, odd:1 }, '村民', '2N2'), me('w2a', { cups:1, he:'疑惑' }, '2B')],
       ask:{ sc:'w2a', c:{ cups:1, he:'疑惑' }, t:'要加什麼進去？', o:[opt('hand', '村民給的蘿蔔'), opt('bag', '他打怪帶回來的蘑菇'), opt('hand', '你口袋裡的薑糖')] },
-      pick:i => { LW.done(h, 2, i, `在廣場煮湯，加了${['蘿蔔', '蘑菇', '薑糖'][i]}`); return [nar('w2c', { ch:i }, ['湯變成橘色。', '湯變成紫色，冒出一圈一圈的煙。', '湯變成金色，熱熱的。'][i], { min:2600 }), me('w2c', { ch:i }, ['2C', '2D', '2E'][i], { r0:2700, min:900 }), np('w2f', { ch:i }, '小孩', '2N3', { min:1600 }), me('w2f', { ch:i, shy:1 }, '2F', { r0:1800 })]; },
+      pick:i => { h.said = h.goal; h.revealed = true; LW.done(h, 2, i, `在廣場煮湯，加了${['蘿蔔', '蘑菇', '薑糖'][i]}`); return [nar('w2c', { ch:i }, ['湯變成橘色。', '湯變成紫色，冒出一圈一圈的煙。', '湯變成金色，熱熱的。'][i], { min:2600 }), me('w2c', { ch:i }, ['2C', '2D', '2E'][i], { r0:2700, min:900 }), np('w2f', { ch:i }, '小孩', '2N3', { min:1600 }), me('w2f', { ch:i, shy:1 }, '2F', { r0:1800 })]; },
       end:() => ev('good', '少一個味道', `${h.name}的湯，有人要再一碗。食譜貼在湯勺旁邊`) }) },
     { op:{ h:[7, 18], l:h => h.lw.go ? '老闆，馬車來了。' : LW.L('3A'), e:'驚訝' }, soon:4, pg:(h, w) => { if (w.go) return shopPage(h); const m = dead('mom'); return { n:'老家寄來的信', at:'事務所', seq:[np('w3a', {}, m ? '爸爸的信' : '媽媽的信', m ? '3N2' : '3N1'), me('w3a', { e:'緊張' }, '3B')],
       ask:{ sc:'w3a', c:{ e:'緊張' }, t:'他想回老家看看。', o:[opt('go', '現在一起去'), opt('back', '下個月再去')] },
@@ -101,12 +101,10 @@ LW.add('湯', { n:'奶奶的湯', can:h => LW.homeFar(h), start:h => { h.goal = 
   ],
   // 事務所牆上：湯勺、食譜；最後那塊招牌
   wall(g, now, c, h, w){ soupWall(g, w.s, w.ch, w.s !== 3 || w.end); },
-  keep(g, now, k){ soupWall(g, k.s, k.ch, 1); },
+  keep(g, now, k){ soupWall(g, k.s, k.ch, 1, 1); },
   // 門口：第 3 段演完、還沒演第 4 段，鍋子已經種了花；第 4 段以後花留在門口
   vil(now, h, w){ if (w.s < 3) return; const m = months3(h, w); if (w.s === 3 && !m) return; const x = VD.office + 27, y = V_BASE + VOFF[VT.office || 0] + 6; if (!LW.seen(x)) return; if (w.s === 3) { LW.sit(pot(''), x, y); LW.sit(flowers(), x, y - 13); } else if (S.weather !== 'snow') LW.sit(flowers(), x, y); },
 });
 const months3 = (h, w) => w.lk != null && dk() - w.lk >= 4;
-const WALL = {};
-function mini(k, c, sc){ return WALL[k] || (WALL[k] = (() => { const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(c.width * sc)); o.height = Math.max(1, Math.round(c.height * sc)); const g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height); return o; })()); }
-function soupWall(g, s, ch, on){ if (s < 1) return; if (on) g.drawImage(ladle(), 61, 6); if (s >= 2) g.drawImage(recipe(TASTE[ch[2] ?? 1]), 71, 8); if (s >= 6) { const c = sign(SG[ch[6] || 0]); g.drawImage(c, 34, 30); } }
+function soupWall(g, s, ch, on, kp){ if (s < 1) return; if (on) LWW.ladle(g); if (s >= 2 && !kp) LWW.recipe(g, TASTE[ch[2] ?? 1]); if (s >= 6) LWW.sign(g, SG[ch[6] || 0]); }   // 位置在 lwwall.js
 })();

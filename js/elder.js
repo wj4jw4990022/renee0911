@@ -12,9 +12,10 @@ const ELV_GIFT = {   // 人生目標 → 小東西、第 1／2／3 年各一句
   etf:['plant', '我家陽台種的。房租是澆水。', '它生小的了，分你一盆。', '家裡放不下了。我買房子不是為了放人嗎？'],
   slash:['box', '商隊給的。這次我真的只是顧貨。', '很遠的地方買的。名字我唸不出來。', '我不跑商隊了。這是最後一盒。'],
   cert:['scroll', '我寫了一個「慢」。寫了三天。', '今年寫「停」。寫一下就好了。', '今年是空白的。你自己寫。'],
+  soup:['soup', '趁熱喝。我沒有在看你的表情。', '今年換我試新的味道。……好喝就點頭。', '奶奶說過，湯要大家一起喝。快坐。'],
   filial:['pie', '照我媽的做法烤的。形狀不要看。', '今年沒有焦。……底下不要翻。', '做法我寫下來了，放在盒子裡。'],
 };
-const ELV_GN = { basket:'一籃自己種的菜', bottle:'一瓶自家的酒', cup0:'', plant:'一盆小盆栽', box:'一盒點心', scroll:'一張他寫的字', pie:'一個派' };
+const ELV_GN = { soup:'一鍋湯', basket:'一籃自己種的菜', bottle:'一瓶自家的酒', cup0:'', plant:'一盆小盆栽', box:'一盒點心', scroll:'一張他寫的字', pie:'一個派' };
 const ELV_TT = { shop:'開小店', health:'種田', filial:'回老家幫忙', seiko:'到處玩', etf:'收房租', slash:'幫商隊顧貨', cert:'訓練場教練' };   // 接在稱號後面的短寫法
 const ELV_JOB = { shop:'在村裡開了一間小店', health:'在村子邊種田', filial:'在老家的田裡幫忙', seiko:'到處玩，錢花完才回來', etf:'在家裡收房租', slash:'偶爾幫商隊顧貨', cert:'在訓練場當教練' };
 // 他會記得的事（sim.js KEEP 的好事）：[對新勇者說, 只有你在時說（沒寫就把「你老闆」換成「你」）]
@@ -35,10 +36,14 @@ const ELV_WED = '我結婚那天，你老闆比我還緊張。';
 const ELV_BAD = '我們以前也吵過架。……吵完還是一起吃飯。';
 const ELV_RE = { just:'請再說一次他最後做的那件事。我想照著學。', big:'然後呢？快講，後來怎樣！', lazy:'老闆，你怎麼都沒說過。', vain:'……你講到他的時候，聲音都不一樣耶。以後也會這樣講我嗎？' };
 const ELV_BYE = ['明年再來。茶不要換喔。', '你都沒變耶。……我膝蓋變很多。', '照片要收好。我以後會忘記，你不會。'];
+// §B8：走完人生故事的前代，帶來的東西和第一句話不一樣
+const elvLw = (e, r) => !!(e && e.lw && e.lw.r === r && e.lw.s >= 6), elvGk = e => elvLw(e, '湯') ? 'soup' : e.goal;
+const elvHi = e => elvLw(e, '單') ? '我先去看了一下椅子。……有人坐。' : elvLw(e, '龍') ? '等一下，我先跟貓打招呼。' : '';
 const elvDuo = t => t[1] || t[0].replace(/你老闆/g, '你');
 
 // ---------- 圖（外框兩格，furn 會自己描；草圖二） ----------
 const ELV_F = {
+  soup:() => furn('elv_soup', 14, 10, (s, r) => { r(1, 2, 12, 8, '#6a6474'); r(0, 1, 14, 2, '#8b8698'); r(2, 0, 10, 1, '#e8a04c'); s(4, 0, '#6aa84a'); s(8, 0, '#fff0c0'); r(2, 4, 1, 4, '#a8a4b4'); r(-1, 4, 1, 3, '#52465c'); r(14, 4, 1, 3, '#52465c'); }),
   basket:() => furn('elv_basket', 13, 7, (s, r) => { r(0, 2, 13, 5, '#bd6c4a'); r(0, 2, 13, 1, '#eaa56c'); for (let x = 2; x < 13; x += 3) r(x, 4, 1, 3, '#763b36'); r(1, -1, 3, 3, '#e8762c'); s(2, -2, '#6aa84a'); r(5, -2, 4, 4, '#6aa84a'); r(6, -2, 2, 1, '#9ccf6a'); r(10, -1, 3, 3, '#f4eee0'); s(11, -2, '#6aa84a'); }),
   bottle:() => furn('elv_bottle', 6, 12, (s, r) => { r(2, 0, 2, 1, '#c8a878'); r(2, 1, 2, 3, '#4a7a5a'); r(0, 4, 6, 8, '#4a7a5a'); r(1, 5, 1, 5, '#8fc48a'); r(1, 7, 5, 3, '#f4eee0'); r(3, 8, 1, 1, '#e84537'); }),
   cup0:() => furn('elv_cup0', 6, 5, (s, r) => { r(0, 0, 6, 5, '#6eaadc'); r(1, 0, 4, 1, '#52607c'); r(1, 2, 1, 2, '#cce2f4'); }),
@@ -60,7 +65,8 @@ function elvE(e, y, x, yb, now, opt = {}){ const n = Math.min(3, y); lfeSp(e, x,
 // ---------- 退休那天：抄一份往事、拍第一張照片（換代時你和他之間的事原本會不見） ----------
 const elvWall = e => (S.wall || []).find(x => 'elder' + x.gen === e.id);
 const elvGen = e => +String(e.id).replace('elder', '');
-function elvPack(old, e){ e.ev0 = S.day; e.call = typeof callYou === 'function' ? callYou(old) : '老闆'; e.mk = old.kills || 0; e.elvL = 0; if (old.farZ != null && old.farT - (old.born || 0) <= 1) e.farZ = old.farZ;
+function elvPack(old, e){ e.ev0 = S.day; if (old.lw && old.lw.r) e.lw = { r:old.lw.r, s:old.lw.s, ch:old.lw.ch };   // §B8
+   e.call = typeof callYou === 'function' ? callYou(old) : '老闆'; e.mk = old.kills || 0; e.elvL = 0; if (old.farZ != null && old.farT - (old.born || 0) <= 1) e.farZ = old.farZ;
   e.kp = (old.keep || []).filter(k => k.s > 0 && ELV_KEEP[k.k]).map(k => ({ k:k.k, d:k.d })); e.kbad = (old.keep || []).some(k => k.s < 0) ? 1 : 0;
   e.big = (old.log || []).filter(x => x.t && (ELV_BIG.some(b => b[0].test(x.t)) || (old.wedMe && /^和(.+)結婚$/.test(x.t)))).map(x => ({ d:x.d, t:x.t })).slice(-20); }
 { const n0 = nextGen; nextGen = function(i){ const old = H(), c = S.cands && S.cands[i], kid = !!(c && c.kid), r = n0.apply(this, arguments);
@@ -120,7 +126,7 @@ function elvMonth(h){ if (S.elvG && S.elvG.d !== S.day) S.elvG = null;
     if (!e || (Q.k === 'cup' ? e.cup : !e.alive || e.ill)) S.elv = null;
     else if (offline) Q.off = 1;
     else if (Q.off) { Q.off = 0; Q.d = S.day; }   // 你不在的時候輪到的：回來再等一個月，只補一次
-    else if (Q.d < S.day) { S.elv = null; if (Q.k === 'mail') { const g = ELV_GIFT[e.goal]; e.lastVis = S.day; ev('good', '前代來信', `${e.name}從後山寄來${(g && ELV_GN[g[0]]) || '一封信'}：「路太遠，今年用寄的。」`); } else if (Q.k !== 'cup') ev('', '前代', `${e.name}來過事務所，你剛好在忙，他說明年再來`); else e.cup = 1; } }
+    else if (Q.d < S.day) { S.elv = null; if (Q.k === 'mail') { const g = ELV_GIFT[elvGk(e)]; e.lastVis = S.day; ev('good', '前代來信', `${e.name}從後山寄來${(g && ELV_GN[g[0]]) || '一封信'}：「路太遠，今年用寄的。」`); } else if (Q.k !== 'cup') ev('', '前代', `${e.name}來過事務所，你剛好在忙，他說明年再來`); else e.cup = 1; } }
   if (S.elv) return;
   const a = E.filter(e => e.alive && !e.ill && e.elvY).sort((x, y) => elvGen(x) - elvGen(y))[0], c = !a && E.find(e => !e.alive && e.cupDue && !e.cup && S.day - (e.diedAt ?? -9) >= 1);
   if (a) { S.elv = { id:a.id, y:a.elvY, k:a.far ? 'mail' : 'vis', d:S.day, off:offline ? 1 : 0 }; a.elvY = 0; }   // 一個月只來一位，另一位排下個月
@@ -138,12 +144,12 @@ function elvPend(){ const Q = S && S.elv, h = S && H(); if (!Q || offline || elv
   const away = h.act === 'bed' || (!vil && (h.act !== 'hunt' || h.fighting || T));   // 正要走回村子的不算（等他到了三個人一起）
   if (hr >= 14 && away && !big && !bsBack()) return;   /* §D4-2d：你在床邊陪他，先走回事務所 */ if (hr >= 14 && away && !big) return elvGo(Q, e, h, 0);
   if (hr >= 17 && vil && V.inside && !h.fighting) elvGo(Q, e, h, 0, 1); }   // 人在村子，可是這個月都沒空出來
-function elvGo(Q, e, h, here, near){ const k = Q.k === 'vis' && !here ? 'duo' : Q.k, G = ELV_GIFT[e.goal] || ELV_GIFT.seiko, n = clamp(Q.y, 1, 3), call = e.call || '老闆';
+function elvGo(Q, e, h, here, near){ const k = Q.k === 'vis' && !here ? 'duo' : Q.k, G = ELV_GIFT[elvGk(e)] || ELV_GIFT.seiko, n = clamp(Q.y, 1, 3), call = e.call || '老闆';
   const leg0 = legTxt(h), it = { k:'elder', id:e.id, m:k, y:Q.y, here, g:G[0], call }; lfeStart(it, 0); if (!LFE || LFE.k !== 'elder') return; const L = LFE; L.leg0 = leg0; L.h = here ? h : null; L.b = 0; L.bt = 0; L.lines0 = [];
   const B = L.B = [], add = (s, ms, o = {}) => B.push({ s, ms, ...o });
   if (k === 'vis' || k === 'duo') { const T = L.T = elvTale(e, k === 'duo'), pu = here && h.master === e.name, kd = here && e.kidG === S.gen;
-    if (k === 'vis') { add('walk', 3400); add('hi', 2600, { w:'e', t:`${call}，我來坐坐。` }); add('join', 2400); }
-    add('gift', 4200, { w:'e', t:(k === 'duo' ? `${call}，我來坐坐。` : '') || G[n], veil:1 }); if (k === 'duo') { add('gift', 4200, { w:'e', t:G[n] }); add('sit', 4200, { w:'e', t:near ? `${h.name}在忙啊。沒關係，我們先喝。` : `${h.name}又不在啊。跟我以前一樣。` }); } else add('sit', 2600);
+    if (k === 'vis') { add('walk', 3400); add('hi', 2600, { w:'e', t:elvHi(e) || `${call}，我來坐坐。` }); add('join', 2400); }
+    add('gift', 4200, { w:'e', t:(k === 'duo' ? elvHi(e) || `${call}，我來坐坐。` : '') || G[n], veil:1 }); if (k === 'duo') { add('gift', 4200, { w:'e', t:G[n] }); add('sit', 4200, { w:'e', t:near ? `${h.name}在忙啊。沒關係，我們先喝。` : `${h.name}又不在啊。跟我以前一樣。` }); } else add('sit', 2600);
     add('tale', 4800, { w:'e', t:T.t }); if (T.pic) add('pic', 3600);
     if (k === 'vis') { add('re', 3800, { w:'h', t:pu ? '師父，這個你講過三次了。' : kd ? `${e.sex === 'f' ? '媽' : '爸'}，你在家都沒講過這個。` : ELV_RE[voiceOf(h)] || ELV_RE.just }); add('pose', 2000, { veil:1 }); }
     add('photo', 4200, { shot:1 }); if (k === 'vis') { add('bye', 3600, { w:'e', t:ELV_BYE[n - 1] }); add('leave', 3200); } else add('last', 3800, { w:'e', t:ELV_BYE[n - 1] }); }

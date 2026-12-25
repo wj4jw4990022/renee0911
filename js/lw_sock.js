@@ -108,6 +108,8 @@ LW.add('襪', { n:'一隻襪子', mon:[3, 20, 36, 46, 67, 79], can:h => LW.homeF
   tick(h, w){ if (w.s === 5 && dk() - (w.d.ml = w.d.ml ?? dk()) >= 10) { w.d.ml = dk(); ev('good', '寄來的襪子', `又寄來一雙新襪子，沒有寫字。${h.name}穿在腳上`); save(); } },
   vil(now, h, w){ if (w.s < 1) return; winV(now, w); if (w.s >= 2) vilV(now, w.s, w.end); },
   keepV(now, k){ if (k.s >= 6) vilV(now, 6, 1); },
+  // 換了勇者，阿澤照樣來賣襪子；第一次遇到新的勇者，問他一句
+  keepT(h, k){ if (k.s < 6 || k.q || S.day - (h.joined ?? S.day) < 1 || hourOf() < 9 || hourOf() > 16 || dk() % 4 !== 1 || S.weather === 'rain' || S.weather === 'snow' || S.weather === 'storm' || heroMap(h) !== 'vil' || heroHidden(h)) return; k.q = 1; ev('good', '賣襪子的阿澤', `阿澤推著車經過，問${h.name}：「你有兄弟嗎？手要牽好。」`); save(); },
 });
 // 窗邊的襪子：第 1 段掛一隻、第 4 段收下來、第 5 段又掛上、第 6 段兩隻
 function winV(now, w){ if (w.s === 4) return; const x = VD.home + 16, y = V_BASE + VOFF[VT.home || 0] - 14; if (!LW.seen(x)) return; ctx.fillStyle = OL; ctx.fillRect(x - 8, y - 12, w.s >= 6 ? 24 : 16, 1); const u = Math.round(Math.sin(now / 600)); LW.sit(sock('r'), x + u, y); if (w.s >= 6) LW.sit(sock('r'), x + 10 + u, y); }

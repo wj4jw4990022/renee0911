@@ -33,11 +33,12 @@ function draw(h){ const W = want(h), L = (W.length === 1 && W[0] === last() ? ['
   return one || pick(n.length ? n : L); }
 function assign(h){ if (!h || h.lw || gone(h) || S.needPick) return; const r = draw(h); if (!r) { h.lw = { r:'', s:0, ch:{}, d:{} }; return; }
   h.lw = { r, s:0, ch:{}, d:{} }; (S.lwU = S.lwU || []).includes(r) || S.lwU.push(r); if (S.lwU.length >= KEYS.length) S.lwU = [r]; if (R[r].start) R[r].start(h); save(); }
+LW.own = h => LW.is('師', h) && (S.npcs || []).some(n => n.role === 'elder' && n.alive && n.name === h.lw.d.m);   // 走「差三下」而且師父還在
 LW.fresh = o => want(o).some(r => !used(r)) ? 1 : 0;   // sim.js makeCands：外面來的，先給還沒走過的來歷
 
 // ================= 輪到第幾段 =================
 const tgt = (h, i) => { const w = of(h), r = R[w.r], M = r.mon || MON; let m = i === 0 && r.first && S.gen === 1 ? r.first : M[i]; if (i === 5 || r.early && i === r.seg.length - 1) try { m = Math.min(m, tenureMo(h) - N.retire); } catch (e) {} return m; };
-const mourn = () => !!(S.graveGo || (S.byeL || []).length || S.byeV || (S.lfeQ || []).some(x => x.k === 'grave'));
+const mourn = () => !!(elderIll() || S.day - (S.fnAt ?? -99) <= 1 ||S.graveGo || (S.byeL || []).length || S.byeV || (S.lfeQ || []).some(x => x.k === 'grave'));
 const wet = () => S.weather === 'rain' || S.weather === 'snow';
 const pid = (r, i) => 'w' + KEYS.indexOf(r) + i;
 LW.pid = pid;
@@ -83,9 +84,9 @@ LW.seen = x => Math.abs(x - cam.x) < 180 / cam.z + 40;
 LW.sit = (c, x, y, a) => { ctx.save(); if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); ctx.restore(); };
 
 function hold(h){ const f = S.lwLk; if (!f || f.g !== S.gen) { if (f) S.lwLp = f; const l = sprLooks(h); S.lwLk = { g:S.gen, n:h.name, sex:h.sex, c:h.cls, sd:sprSeed(h), look:{ hair:l.hair, skin:l.skin, style:l.style } }; }   // 記住上一位的樣子：他過世或離開以後，「你比較認識他」的回憶和照片還畫得出來
-  const o = S.lwHold, w = h.lw; if (o && o.g !== S.gen) { if (o.s >= 1 && R[o.r] && (R[o.r].keep || R[o.r].keepV)) { S.lwKeep = (S.lwKeep || []).filter(k => k.r !== o.r).concat({ r:o.r, s:o.s, ch:o.ch, d:o.d }); } S.lwHold = null; }
-  if (w && w.r) S.lwHold = { g:S.gen, r:w.r, s:w.s, ch:w.ch, d:w.d }; }
-function tick(){ if (!S || !S.hero || offline) return; const h = H(); if (!h || gone(h)) return; hold(h); if (!h.lw) assign(h); run('tick'); }
+  const o = S.lwHold, w = h.lw; if (o && o.g !== S.gen) { if (o.s >= 1 && R[o.r] && (R[o.r].keep || R[o.r].keepV)) { S.lwKeep = (S.lwKeep || []).filter(k => k.r !== o.r).concat({ r:o.r, s:o.s, ch:o.ch, d:o.d, g:o.g, n:o.n }); } S.lwHold = null; }
+  if (w && w.r) S.lwHold = { g:S.gen, n:h.name, r:w.r, s:w.s, ch:w.ch, d:w.d }; }
+function tick(){ if (!S || !S.hero || offline) return; const h = H(); if (!h || gone(h)) return; hold(h); if (!h.lw) assign(h); run('tick'); (S.lwKeep || []).forEach(k => { const f = R[k.r] && R[k.r].keepT; if (f) try { f(h, k); } catch (e) { err(e); } }); }
 setInterval(() => { try { tick(); } catch (e) { err(e); } }, 1000);
 LW.assign = assign;
 })();

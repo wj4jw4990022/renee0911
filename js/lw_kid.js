@@ -55,7 +55,7 @@ sc('m6k', (g, q, bx, w, h, F, t, c) => { const p = K1(c.rt, 500, 2400), ch = c.c
 LW.scenes(S0);
 
 const K = () => H().lw.d.k || '小米';
-LW.add('人', { n:'他藏了一個人', mon:[3, 14, 28, 46, 63, 79], first:7, start:h => { h.lw.d.k = '小米'; h.lw.d.x = chance(.5) ? 'f' : 'm'; },
+LW.add('人', { n:'他藏了一個人', mon:[3, 14, 28, 46, 63, 79], first:7, start:h => { h.kidWish = 'no'; h.readyKid = 0;  h.lw.d.k = '小米'; h.lw.d.x = chance(.5) ? 'f' : 'm'; },
   seg:[
     { op:{ h:[18, 21.5], t:'老闆，我先回家吃飯了。', e:'緊張' }, pg:h => ({ n:'兩份晚餐', at:'他住的地方・晚上', seq:[nar('m1w', {}, '這兩週，他每天傍晚都買兩份晚餐。', { min:2600 }), me('m1w', {}, '1A', { r0:4300 }), nar('m1c', { o:.02, kd:'no', sn:1 }, '晚上，他的門裡面，有人打了一個噴嚏。', { min:1200 }), me('m1c', { o:.02, kd:'no', e:'緊張' }, '1B'), said('m1c', { o:.5, kd:'peek' }, '？？？', '……喵。', { min:1000 }), me('m1c', { kd:'leg', sad:1 }, '1C'), ...(S.gen === 1 ? [me('m1c', { kd:'leg', sad:1 }, '8A')] : [])],
       ask:{ sc:'m1c', c:{ kd:'leg', sad:1 }, t:'{k}躲在他的腳後面，抓著他的褲子。'.replace('{k}', K()), o:[opt('hand', '多拿一張椅子來'), opt('say', `問${K()}叫什麼名字`.replace('小米', '孩子')), opt('say', '你應該早點告訴我')] },

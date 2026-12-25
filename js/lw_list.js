@@ -100,13 +100,15 @@ LW.add('單', { n:'還不完的名單', first:7,
   ],
   // 第三、第四個名字用寫信的：第 3 段以後兩三個月、五六個月各收到一封回信，自己劃掉
   tick(h, w){ if (w.s < 3 || w.lk == null) return; const d = w.d, g = dk() - (d.w3 = d.w3 ?? w.lk); [['la', 10, '第三個名字回信了。信裡只畫了一間修好的房子'], ['lb', 22, '第四個名字回信了。信裡夾著一片曬乾的葉子']].forEach(([k, n, t]) => { if (!d[k] && g >= n) { d[k] = 1; ev('good', '名單', `${t}。${h.name}自己把名字劃掉`); save(); } }); },
-  wall(g, now, c, h, w){ if (w.s >= 1 && w.s < 6) wallWh(g); if (w.s >= 6) g.drawImage(bask(0), 8, 6); },
+  wall(g, now, c, h, w){ if (w.s >= 1 && w.s < 6) LWW.whistle(g); if (w.s >= 6) LWW.basket(g); },
   vil(now, h, w){ gateV(now, w.s, h); },
+  keep(g, now, k){ if (k.s >= 6) LWW.basket(g); },
   keepV(now, k){ gateV(now, k.s, null); },
 });
-const wallWh = g => { g.fillStyle = OL; g.fillRect(62, 6, 4, 4); g.fillStyle = '#d29628'; g.fillRect(63, 7, 2, 2); g.fillStyle = '#c8482e'; for (let i = 0; i < 6; i++) { g.fillRect(63 - (i >> 1), 10 + i, 1, 1); g.fillRect(64 + (i >> 1), 10 + i, 1, 1); } g.drawImage(wh(), 57, 15); };
 // 村口：椅子、燈；第 6 段以後哨子掛在旁邊的木樁；晚上有人輪流坐
 function gateV(now, s, h){ if (s < 4) return; const x = VD.gate + 24, y = V_BASE + VOFF[VT.gate || 0] + 5; if (!LW.seen(x)) return; const hr = hourOf(), nt = hr >= 18.5 || hr < 6; LW.sit(chair(), x, y); if (nt && S.weather !== 'rain' && S.weather !== 'snow') { const L = [VA, VB, VC2], m = L[dk() % 3]; drawSprite(ctx, m, x + 1, y - 5, false, now, { moving:false, noEmo:true, sit:true }); } LW.sit(lantern(nt ? 1 : 0), x + 15, y + 1); if (nt) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .26 + Math.sin(now / 300) * .03; ctx.fillStyle = '#ffb040'; disc(ctx, x + 15, y - 5, 12); ctx.restore(); } if (s >= 6) { ctx.fillStyle = OL; ctx.fillRect(x - 14, y - 22, 5, 23); ctx.fillStyle = '#a8703f'; ctx.fillRect(x - 13, y - 21, 3, 22); LW.sit(wh(), x - 11, y - 11); } }
 // 哨子留在村口：半夜魔物闖村時，有人先吹
-{ const e = typeof TEV !== 'undefined' && TEV.find(x => x.k === 'nightRaid'); if (e) { const f0 = e.fire; e.fire = function(h){ S.lwNo = S.day; const w = h && h.lw, on = w && w.r === '單' ? w.s >= 6 : (S.lwKeep || []).some(k => k.r === '單' && k.s >= 6); if (on && !offline) { SFX('whistle', {}); ev('warn', '嗶——！', '村口有人先吹了哨子'); } return f0.apply(this, arguments); }; } }
+const mine = () => { const h = H(), w = h && h.lw; return !!w && w.r === '單' && w.lm === S.day && w.s > 0; };   // 這個月演過這條故事
+{ const s0 = stvStart; stvStart = function(k){ if (k === 'vil') { if (mine()) return; S.lwNo = S.day; } return s0.apply(this, arguments); }; const d0 = stvDone; stvDone = function(k){ if (k === 'vil') S.lwNo = S.day; return d0.apply(this, arguments); }; }   // 鐵匠的故事（也有一張名單）：同一個月不撞在一起
+{ const e = typeof TEV !== 'undefined' && TEV.find(x => x.k === 'nightRaid'); if (e) { const f0 = e.fire, c0 = e.cond; e.cond = function(){ return !mine() && c0.apply(this, arguments); }; e.fire = function(h){ S.lwNo = S.day; const w = h && h.lw, on = w && w.r === '單' ? w.s >= 6 : (S.lwKeep || []).some(k => k.r === '單' && k.s >= 6); if (on && !offline) { SFX('whistle', {}); ev('warn', '嗶——！', '村口有人先吹了哨子'); } return f0.apply(this, arguments); }; } }
 })();
