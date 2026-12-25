@@ -297,7 +297,7 @@ function tfMoonDraw(now){ const h = H(); if (!moonOut(h)) return; const m = h.mo
 { const l0 = legTxt; legTxt = function(h){ if (h === H() && moonOut(h)) return '在據點門口跟銀月的勇者聊天'; return l0(h); }; }
 { const e0 = emoKey; emoKey = function(h, expr, lying, now){ if (!lying && S && h === H() && h.thiefMad != null && dk() === h.thiefMad && hourOf() < 12) return 'angry'; return e0(h, expr, lying, now); }; }   // 隔天早上發現藥水被偷
 
-// 他新說的話：四種口氣（照 voice_hero2.js 的格式：正直、愛面子、豪爽、懶散）
+// 他新說的話：四種口氣（照 voice_hero2.js 的格式：正經、傲嬌、豪爽、懶散）
 hsV({
   '哈……哈啾！':['哈……哈啾！……沒事，我還撐得住！', '哈……哈啾！……剛剛那個不算。', '哈……哈啾！！！好大一聲！！', '哈……哈啾……好想躺著。'],
   '家裡的藥水少了一半……可惡的小偷！':['家裡的藥水少了一半……可惡的小偷！我一定要抓到他！', '……藥水少了一半。不是我沒鎖門喔。', '藥水少了一半！！哪個小偷！！給我出來！！', '……藥水少了一半。……算了，又要去買了。'],

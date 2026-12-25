@@ -128,7 +128,7 @@ function tvPlaque(c, x, y, p){ const q = (a, b, w, h, k) => { c.fillStyle = k; c
   for (let i = 0; i < 3; i++) { q(3, 6 - i * 2, 7, 1, '#ffffff'); q(4, 7 - i * 2, 5, 1, '#8b9bb4'); } c.fillStyle = '#3f2631'; c.font = '8px Cubic11, sans-serif'; c.textAlign = 'center'; c.fillText(String(p.v), x + 18, y + 8); c.textAlign = 'left'; }
 function tvPlqIn(){ const T = S && S.tav, p = T && T.pl && T.pl.length ? T.pl.reduce((a, b) => b.v > a.v ? b : a) : null; if (p) tvPlaque(ctx, 9, 35, p); }   // 平常那間酒館的牆被架子、窗戶佔滿了，掛在吧台前面那塊木板上（map.js、grass5.js 畫完吧台就叫）
 
-// ---------- 台詞的四種說法：你的（熱血、溫柔、冷酷、呆滯）、他的（正直、愛面子、大嗓門、懶散） ----------
+// ---------- 台詞的四種說法：你的（熱血、溫柔、冷酷、呆滯）、他的（正經、傲嬌、大嗓門、懶散） ----------
 meV({
   '走，一起':['走！一起去！我來倒最滿的！', '走吧，一起去～小莎一定很忙。', '走。早點忙完早點回來。', '……走，一起……要帶杯子嗎……'],
   '走，我幫你':['走！我幫你！今天一定贏！', '走吧，我幫你扶著，別緊張喔。', '走。摔破要賠。', '……走，我幫你……盤子要頂在頭上嗎……'],
