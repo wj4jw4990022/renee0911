@@ -163,8 +163,8 @@ window.hidPage = q => { if (PG) return PG.q === q; const E = HID.find(x => x.id 
   loop(performance.now()); return true; };
 // 按了「晚點再談」以後，從回答列回來：a＝選了第幾個（直接演結尾）；沒選就整頁重新打開
 window.hidResume = (q, a) => { if (S.q !== q) return; evShown = null; if (!hidPage(q)) return; if (a >= 0) { const it = $('thIntro'); if (it) it.remove(); PG.d.classList.remove('intro'); PG.wt = PIC.in; PG.step = 'ask'; choose(a); } };
-function write(html){ $('thSub').innerHTML = html; const el = $('thSub').querySelector('.thL'), t = [...el.textContent]; el.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join(''); PG.ty = { el:[...el.children], i:0, t:0, sp:Math.min(60, 3200 / Math.max(1, t.length)) }; $('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
-function typed(){ const y = PG && PG.ty; if (!y) return; PG.ty = null; y.el.forEach(e => e.style.opacity = 1); $('thPan').classList.remove('ty'); $('thOpts').classList.remove('thHold'); PG.ok = performance.now() + 600; if (PG.step === 'text') PG.step = 'ask'; else if (PG.step === 'line') PG.step = 'end'; }
+function write(html, who){ $('thSub').innerHTML = html; const el = $('thSub').querySelector('.thL'), pl = tonePlan(el.textContent, who, { nar:!who, cap:who ? 6000 : 3200 }); PG.ty = { P:pl, T:toneDom(el, pl), t:0 };   /* 他說的照語氣；旁白照平常 */ $('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
+function typed(){ const y = PG && PG.ty; if (!y) return; PG.ty = null; y.T.all(); $('thPan').classList.remove('ty'); $('thOpts').classList.remove('thHold'); PG.ok = performance.now() + 600; if (PG.step === 'text') PG.step = 'ask'; else if (PG.step === 'line') PG.step = 'end'; }
 function opts(){ const { q, E } = PG, ic = HID_IC[E.id]; $('thOpts').className = 'thOpts thHold'; $('thOpts').innerHTML = q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="thO${pr ? ' qpoor' : ''}" data-o="${i}"><i style="background-image:url(${hidIcon(ic[i])})"></i><div><span>${esc(optTx(o)[0])}</span>${pr ? '<small class="cr">錢不夠</small>' : ''}</div></button>`; }).join('');
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = e => { e.stopPropagation(); if (PG && PG.ty) { typed(); return; } if (!PG || PG.step !== 'ask' || performance.now() < PG.ok) return; choose(+b.dataset.o); }); }
 function choose(i){ const { q, E } = PG; if (S.q !== q) { shut(); return; } if (optPoor(q.opts[i], q, i)) { toast('錢不夠'); return; }
@@ -174,8 +174,8 @@ function loop(){ const P = PG; if (!P) return; if (!P.d.isConnected) { PG = null
   if (P.res == null && P.step !== 'bye' && S.q !== P.q) { shut(); return; }   // 問題被別的地方收掉了（換一份存檔、結束）
   P.t += dt; if (P.step === 'intro' && P.t >= PIC.card) { const it = $('thIntro'); if (it && !it.classList.contains('out')) it.classList.add('out'); if (P.t >= PIC.card + 500) { if (it) it.remove(); P.d.classList.remove('intro'); P.d.classList.add('walk'); P.step = 'walk'; } }
   if (P.step === 'walk') { P.wt += dt; if (P.wt >= PIC.in + 450) { P.step = 'text'; opts(); write(`<div class="thL">${esc(clean(P.q.text))}</div>`); P.d.classList.remove('walk'); } }
-  if (P.res != null) { P.rt += dt; if (P.step === 'act' && P.rt >= 1300) { P.step = 'line'; const h = H(); P.d.classList.remove('walk'); write(`<div class="thN"><b>${esc(h ? h.name : '')}</b><small>${esc(h ? moodNow(h) : '')}</small></div><div class="thL">${esc(P.say)}</div><div class="thTap">點一下繼續 ▾</div>`); } }
-  if (P.ty) { const y = P.ty; y.t += dt; const n = Math.min(y.el.length, Math.floor(y.t / y.sp)); while (y.i < n) y.el[y.i++].style.opacity = 1; if (y.i >= y.el.length) typed(); }
+  if (P.res != null) { P.rt += dt; if (P.step === 'act' && P.rt >= 1300) { P.step = 'line'; const h = H(); P.d.classList.remove('walk'); write(`<div class="thN"><b>${esc(h ? h.name : '')}</b><small>${esc(h ? moodNow(h) : '')}</small></div><div class="thL">${esc(P.say)}</div><div class="thTap">點一下繼續 ▾</div>`, h); } }
+  if (P.ty) { const y = P.ty; y.t += dt; y.T.upd(y.t); if (y.t >= y.P.ms) typed(); }
   draw(now); }
 // 收起來：淡暗 → 拿掉整頁 → 淡亮，人還站在原本的地方；done＝選完了
 function shut(done){ const P = PG; if (!P || P.step === 'bye') return; P.step = 'bye'; fadeOn(); popMark(); setTimeout(() => { if (PG === P) kill(); renderReplies(); renderAll(); fadeOff(); if (done && P.res != null) setTimeout(() => back(P.E.id), 250); }, 620); }

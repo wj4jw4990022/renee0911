@@ -17,7 +17,8 @@ const FAM_L = {   // 四種說話風格：熱血正直、愛面子、大嗓門�
 const famMom = (h, st) => { h.fam = h.fam || {}; h.fam.mom = { st, d:S.day, w:dk() }; };
 const momDead = h => !!(h && h.fam && h.fam.mom && h.fam.mom.st === 'dead');
 let FAM_AT = 0, FAM_IN = 0;   // 他說完話是什麼時候（不存檔）；正在說這幾句（不經過 momSay）
-const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => say(String(t).replace(/\{叫你\}/g, callYou(H())))); } finally { TALKN--; FAM_IN--; } };
+const famSadL = t => [...Object.values(FAM_L.gone), ...Object.values(FAM_L.late)].some(a => a.includes(t)) || FAM_L.noGone.includes(t);   // 媽媽走了那幾句：整句慢慢講（§K總-10-11）
+const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => { const s = String(t).replace(/\{叫你\}/g, callYou(H())); if (famSadL(t)) bubSplit(s).forEach(x => BUB_GRIEF.add(x)); say(s); }); } finally { TALKN--; FAM_IN--; } };
 const famLines = (h, D) => { const v = voiceOf(h); return D.w === 2 ? (D.r === 'ok' ? FAM_L.noOk[v] : FAM_L.noGone) : FAM_L[D.r][v]; };
 
 // 還在問你、在路上、在老家、等第二封信、還沒說完：這段時間不寫開心的家書、不說「一切都好」、不再約回老家
@@ -68,7 +69,7 @@ function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'd
   if (h.famLater && !famBusy() && famIn(h)) { const L = h.famLater; delete h.famLater; famTalk([L.t]); }
   const D = h.famDue; if (!D) return; if ($('thea')) { FAM_AT = performance.now(); return; }   // 整頁劇情開著：等看完再算他講完了沒
   if (!D.said) { if (!trip && !famBusy()) famSay(h); return; }
-  if ((!BUB.cur && !BUB.q.length && performance.now() - FAM_AT > 1500) || performance.now() - FAM_AT > 15000) { famApply(h); renderAll(); } }
+  if ((!BUB.cur && !BUB.q.length && performance.now() - FAM_AT > 1500) || performance.now() - FAM_AT > 45000 /* 難過的話講得慢（§K總-10-11），等他說完 */) { famApply(h); renderAll(); } }
 setInterval(() => { try { famTick(); } catch (e) { console.error(e); } }, 400);
 { const d0 = dayStart; dayStart = function(){ if (offline) try { famTick(); } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
 

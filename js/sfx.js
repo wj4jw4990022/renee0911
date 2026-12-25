@@ -47,9 +47,9 @@ function SFX(n, o = {}){ try {
 // 講話聲（方絢 12/20 選「講話 A」）：泡泡裡每露出一個字響一聲（map.js bubType），標點不響。每個人固定一個音高（研究報告：動物森友會、Undertale 一聽就知道誰在講）：
 // 女生高、男生低、路人中間，勇者再照名字上下差一點；每聲只在這個音高附近小跳一下
 const TALK_ST = [0, 1, -1, 2, 0];
-function sfxTalk(who){ const sex = who && typeof who === 'object' ? who.sex : who; let base = sex === 'f' ? 1.12 : sex === 'm' ? .74 : .92;
+function sfxTalk(who, o){ const sex = who && typeof who === 'object' ? who.sex : who; let base = sex === 'f' ? 1.12 : sex === 'm' ? .74 : .92;
   if (who && who.name) { let k = 0; for (const c of who.name) k = (k * 31 + c.codePointAt(0)) % 997; base *= 2 ** ((k % 5 - 2) / 12); }
-  SFX('talk', { r:base * 2 ** (TALK_ST[Math.floor(Math.random() * 5)] / 12), gap:40 }); }
+  SFX('talk', { r:base * 2 ** (TALK_ST[Math.floor(Math.random() * 5)] / 12) * (o && o.r || 1), v:o && o.v || 1, gap:40 }); }   // o：難過低一點、大喊大聲一點（tone.js toneTalk）
 const sfxR = (a = .94, b = 1.06) => a + Math.random() * (b - a);   // 一樣的聲音每次音高差一點，比較不機械
 // 一直放的聲音（雨）：on＝要不要放
 const SFX_LOOP = {};

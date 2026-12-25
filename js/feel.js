@@ -47,15 +47,15 @@ function flAge(L, key, x, y, now){ let e = L.find(q => q.key === key && Math.abs
     const F = emoFrame(nm, now); if (!F) return; const { s, i } = F, k = flBack(Math.max(.12, a / 220)), w = s.e.w * pe * k, hh = s.e.h * pe * k; c.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, Math.round(x - w / 2), Math.round(yB - hh), Math.round(w), Math.round(hh)); }; }
 // 台詞：框先彈出來，字一個一個出來（跟平常說話一樣）
 akSay = function(x, y, t){ if (t == null || t === '') return; t = String(t); const m = ctx.getTransform(); ctx.save(); const r0 = cv.width / 360, sx = (m.a * x + m.c * y + m.e) / r0, sy = (m.b * x + m.d * y + m.f) / r0;
-  const age = flCalm ? 1e4 : flAge(FL.say, t.replace(/\d+/g, '#') /* 倒數的數字在變，還是同一句 */, sx, sy, performance.now()), n = Math.floor(Math.max(0, age - 90) / Math.min(45, 1100 / t.length)), z = age < 170 ? .55 + .45 * flBack(age / 170) : 1;
-  ctx.setTransform(r0, 0, 0, r0, 0, 0); ctx.textAlign = 'left'; ctx.font = '13px GenSen, Cubic11, sans-serif'; const w0 = 360, L = akWrap(t, 230), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 20, hh = 9 + L.length * 17, bx = Math.round(clamp(sx - w / 2, 5, Math.max(5, w0 - 5 - w))), by = Math.round(sy - 5 - hh), tx = clamp(sx, bx + 12, bx + w - 12);
+  const age = flCalm ? 1e4 : flAge(FL.say, t.replace(/\d+/g, '#') /* 倒數的數字在變，還是同一句 */, sx, sy, performance.now()), TP = tonePlan(t, null, { cap:1600 }), z = age < 170 ? .55 + .45 * flBack(age / 170) : 1;
+  ctx.setTransform(r0, 0, 0, r0, 0, 0); ctx.textAlign = 'left'; ctx.font = '13px GenSen, Cubic11, sans-serif'; const w0 = 360, TL = toneLay(ctx, TP, 230), O = 2.6, w = TL.w + 20, hh = 9 + TL.h, bx = Math.round(clamp(sx - w / 2, 5, Math.max(5, w0 - 5 - w))), by = Math.round(sy - 5 - hh), tx = clamp(sx, bx + 12, bx + w - 12);
   if (sx < -40 || sx > w0 + 40) { ctx.restore(); return; }
   if (typeof SCE !== 'undefined') SCE.oc.unshift([bx, by, w, hh + 8]);   // 晚上的燈光避開台詞
   if (z !== 1) { ctx.translate(tx, sy); ctx.scale(z, z); ctx.translate(-tx, -sy); }
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
   ctx.fillStyle = AK_OL; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 5 - O, by + hh - 1); ctx.lineTo(tx + 5 + O, by + hh - 1); ctx.lineTo(tx, sy + 2); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); ctx.beginPath(); ctx.moveTo(tx - 5, by + hh - O - .5); ctx.lineTo(tx + 5, by + hh - O - .5); ctx.lineTo(tx, sy - 2); ctx.closePath(); ctx.fill();
-  let q = n; ctx.fillStyle = AK_OL; L.forEach((s, i) => { if (q > 0) ctx.fillText(s.slice(0, q), bx + 10, by + 18 + i * 17); q -= s.length; }); ctx.restore(); };
+  ctx.fillStyle = AK_OL; tonePaint(ctx, TP, Math.max(0, age - 90), bx + 10, by + 5, 230); ctx.restore(); };   // 字照語氣出來（tone.js；演出長度固定，最多 1.6 秒跑完）
 // 晚上、清晨的演出：台詞、表情、光留到夜色蓋好之後才畫
 const flTop = f => { FL.top.push(f); };
 // 演出的時候，路過的村民往兩邊讓開，不站在主角前面

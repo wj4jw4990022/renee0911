@@ -3604,3 +3604,13 @@ button, .pb b, .pb small { text-wrap:balance; }
 .dkTag { display:inline-block; padding:1px 10px; font-size:14px; background:#3f3a4c !important; color:#f3e6c8 !important; border:2px solid #1f1a28; border-radius:4px; }
 .dkOk { color:#2f7a3a; margin-left:4px; font-size:14px; }
 .dkNo { opacity:.75; }
+/* §K總-10-11 台詞的字有語氣（js/tone.js）：整句先排好、看不見，再一個一個亮 */
+.tnc { opacity:0; } .tnc.on { opacity:1; }
+.tn-sad { transition:opacity .35s ease-out; }
+.tn-laugh.on, .tn-fear.on { position:relative; animation:tnShake .24s steps(1) infinite; } .tn-fear.on { --a:.035em; } .tn-laugh.on { --a:.06em; }
+.tn-angry.on, .tn-shout.on { position:relative; --a:.05em; animation:tnShake .16s steps(1) 2; } .tn-angry.on { --a:.09em; }
+.tn-glad.on { position:relative; animation:tnHop .24s ease-out 1; animation-delay:0s !important; }
+.tnend .tnc, .tn-laugh.tn-calm.on { animation:none; }
+@keyframes tnShake { 0% { top:var(--a); left:calc(var(--a) * -1); } 25% { top:calc(var(--a) * -1); left:var(--a); } 50% { top:0; left:calc(var(--a) * -1); } 75% { top:var(--a); left:var(--a); } 100% { top:0; left:0; } }
+@keyframes tnHop { 0%, 100% { top:0; } 50% { top:-.22em; } }
+@media (prefers-reduced-motion:reduce) { .tnc { animation:none !important; } }
