@@ -21,8 +21,8 @@ window.ckPlay = D => { if (P || !D || el('thea') || el('opCv') || offline) retur
   d.onclick = e => { if (!P || e.target.closest('.thTop, [data-o]')) return; if (P.st === 'intro') { if (P.t > 400) P.t = Math.max(P.t, TITLE); return; } if (P.ty) { typed(); return; } if (P.st === 'beat' && performance.now() > P.ok && P.bt >= (P.b.min || 0)) next(); };
   requestAnimationFrame(loop); return true; };
 function dropTitle(){ const it = el('thIntro'); if (it) it.remove(); P.d.classList.remove('intro'); }
-// 一段話拆成幾句（字裡的「|」，方絢 12/25「像在寫小說，要有情緒轉折」）：點一下說下一句，畫面接著演，不從頭來。選項上面那句（ask.t）不拆
-const cut = L => L.flatMap(b => b && typeof b.t === 'string' && b.t.includes('|') ? b.t.split('|').map((t, i) => Object.assign({}, b, { t }, i ? { more:1, sfx:null } : null)) : [b]);
+// 一段話拆成幾句（字裡的「|」，方絢 12/25「像在寫小說，要有情緒轉折」）：點一下說下一句，畫面接著演，不從頭來。min 寫成 [ ]＝每一句各自最少演到第幾毫秒；sfxI＝聲音掛在第幾句。選項上面那句（ask.t）不拆
+const cut = L => L.flatMap(b => b && typeof b.t === 'string' && b.t.includes('|') ? b.t.split('|').map((t, i) => Object.assign({}, b, { t, min:Array.isArray(b.min) ? b.min[i] || 0 : b.min, sfx:i === (b.sfxI || 0) ? b.sfx : null }, i ? { more:1 } : null)) : [b]);
 function next(){ if (!P) return; P.i++; if (P.i < P.L.length) { beat(P.L[P.i]); return; } if (P.ch == null && P.D.ask) ask(); else shut(1); }
 const NM = t => typeof byeNm === 'function' ? byeNm(String(t)) : t;   // 記者、櫃台換人了：寫現在那位的名字
 const nameOf = b => b.who ? `<div class="thN"><b>${esc(NM(b.who))}</b></div>` : '';
