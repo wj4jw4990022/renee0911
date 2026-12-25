@@ -124,7 +124,7 @@ const MON_SPEC = { charge:'衝撞：比較容易爆擊（三成，一般怪一�
 const ZPW2 = [12, 39, 88, 166, 310, 362, 649];   // 各區「建議戰力」＝剛追上那一區的平均勇者戰力（危險度、任務難度都照這個比）
 const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
 const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
-const BOSS_ST = { 0:{ hp:20000 * .6 * BAL_ZM[2] * BAL_LONG /* v21.22：跟著建議戰力 500 → 300 降成六成 */, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG, atk:175 * BAL_ZM[6] / BAL_LONG, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
+const BOSS_ST = { 0:{ hp:20000 * .6 * BAL_ZM[2] * BAL_LONG /* v21.22：跟著建議戰力 500 → 300 降成六成 */, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG * 1.6, atk:175 * BAL_ZM[6] / BAL_LONG * 4 /* §C3-難（方絢 12/25）：第一次多半會輸，再練約 10 級，或帶滿中瓶以上的藥水、晚上再送一次多半會贏；算出來的，還沒實際跑過 */, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
 // v18.3（21:37 開發者：一隻怪平均打 4～5 下）：怪物血量、金幣、經驗 ×MON_HPX；攻擊 ×MON_ATKX；受傷：（這下掉的比例 − INJ_T）× INJ_K
 const MON_HPX = 2.2, MON_ATKX = .6, AGGRO_R = 46;
 const MOB_ON = z => z !== 0;   // v22.47（開發者 12/17「改」；12/16「目前只有草原的怪物不會主動打勇者」）：草原的怪不圍上來，只有他正在打的那隻還手；其他區照舊圍攻
@@ -597,7 +597,10 @@ const defMon = z => { const i = defPick(z), m = zMon(z, i); m.i = i; return m; }
 //   怪物潮：不準備 45%、只蓋柵欄 65%、全力準備 85%；半夜闖村 65%。算的時候當他滿魔力、藥水至少 4 瓶（最多算 10 瓶）、傷好一半：他有傷、藥水不到 4 瓶，真的打起來就比較容易輸
 const DEF_WIN = [.45, .65, .85], RD_WIN = .65, TUNE_POT = [4, 10];
 const DEF_RD = 15.8;   // 村口一天能打多久：八點半打到傍晚，扣掉怪走過來的時間，量出來大約 65 到 69 下（試跑 v23.35）。沒打完晚上回家睡一覺血滿，隔天接著打（simMission）
-const defWin = P => DEF_WIN[P && P.fence ? (P.merc ? 2 : 1) : 0];
+// §D6-2a（方絢 12/25「可以」）：練得比那一區強，守村多贏一點。戰力到那區守門建議戰力的七成開始加，一點二倍加滿（魔王城照深淵魔王）
+//   最多：不準備 60%、只蓋柵欄 80%、全力準備 95%、半夜闖村 80%
+const DEF_UP = [.15, .15, .1], RD_UP = .15, defStr = (h, z) => h && z >= 0 ? clamp((power(h) / gateD(z) - .7) / .5, 0, 1) : 0;
+const defWin = (P, h, z) => { const i = P && P.fence ? (P.merc ? 2 : 1) : 0; return DEF_WIN[i] + DEF_UP[i] * defStr(h, z); };
 const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:clamp(potTot(h), ...TUNE_POT), potM:0, potL:0, pvT:defOpt(h).pv });
 // 怪物潮的試打跟村口真的打同一套：只有正在打的那隻還手（草原不圍攻）、藥水（血量、魔力）照他帶的大小瓶算、仙人掌的刺也算、快倒下時先喝藥水
 const defOpt = h => { const n = potTot(h); return { noMob:1, live:1, mpots:Math.round(((h.mpPots || 0) * PV.m[0] + (h.mpM || 0) * PV.m[1] + (h.mpL || 0) * PV.m[2]) / PV.m[0]), pv:h.pvT ? h.pvT : n ? ((h.pots || 0) * PV.h[0] + (h.potM || 0) * PV.h[1] + (h.potL || 0) * PV.h[2]) / n : PV.h[0] }; };
@@ -658,7 +661,7 @@ const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（�
 const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag];
 function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; if (wqOk(o)) { wqInit(h, o); return; }   /* §演-7 方絢 12/23：怪一直都在，委託只決定去哪、做什麼 */ defReady(h, o); const z = misMZ(o), k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, q = [];   /* 檢查員 12/16：村口防衛戰（怪物潮）照舊用建議戰力調強 */   // v22.46（開發者 12/16 選甲「委託打的就是那層原本的怪」）：怪的強弱跟野外那層平常一樣，不再照委託難度另外調強調弱
-  if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
+  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pw0 = power(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; e.cell = o.cell || 0; q.push(e); }
   else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));   // §D6-2：4 隻＋帶頭的強敵，強弱已經調好（沒有 mk 的是舊存檔排著的，照舊）
@@ -687,6 +690,7 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && re
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
+  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || power(H()), n:o.pt0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
   L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok && L.w) wqLost(H(), o);   // §演-7：帶到一半失敗
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）

@@ -60,6 +60,7 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   const q = { key, text, opts, data:data || {}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) };
   if (typeof qSkip === 'function' && qSkip(q)) return;   // 一週一題的額度用完：他自己決定（v20.82、v21.49 照舊）
   if (bqLeft(key) < .8) { bqAuto(q, false); return; }   // v21.51：太晚了，泡泡剛冒出來就要收，不問
+  if (typeof CKB !== 'undefined' && CKB.eve() && key !== 'tutHi') { if (/^lz/.test(key)) bqAuto(q, false); else if (key === 'purse' || key === 'pguard') bqAuto(q, true);   /* 已經演出來了：他自己決定，留一行紀錄 */ else bqKeep(q, H()); return; }   // §惡-7 今晚他有事要說：小事不問（該問的改天早上再問），不然「？」等一整晚，那段演不到
   if (cnTourDay() && !/^lz/.test(key)) { bqKeep(q, H()); return; }   // §名-2：比賽那天不冒新的，該問的改天早上再問
   if (S.bq || cnTourOn() || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
   S.bq = { q, hn:H().name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
@@ -115,6 +116,7 @@ const BQ_BEDK = ['kid', 'gateBub'], BQ_BEDD = ['stage', 'sharpen', 'hair', 'home
 // 先收起來、不替你選（住院、武鬥大會那天共用）
 function bqKeep(q, h){ const k = q.key;
   if (k === 'letter') h.ltrDue = { t:q.data.t, d:S.day };
+  else if (k === 'gateBub' && (S.bqBed || []).some(x => x.q.key === 'gateBub')) return;   // 已經收了一份
   else if (BQ_BEDK.includes(k) || (k === 'daily' && BQ_BEDD.includes((q.data || {}).id))) (S.bqBed = S.bqBed || []).push({ q, hn:h.name });
   else if (k === 'g5arm') g5().armD = 1;   // 今晚不比了，不會自己跑去比完
   else if (k === 'tavgo') {}   // §I2-10：改天他再約

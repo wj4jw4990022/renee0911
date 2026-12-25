@@ -136,7 +136,7 @@ function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${gwGo(z) ? `${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}` : `${ZONES[z + 1].n}才會開放`}`);
   if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][topI(z)][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，${gwGo(z) ? '出口' : ZONES[z + 1].n}才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = gateHint(z, r, Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
-  const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
+  const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying';   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
   const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">${gwGo(z) ? `打倒它，才能沿著小路往${ZONES[z + 1].n}` : `打倒它，${ZONES[z + 1].n}就開放`}</small></div>
     <div class="pb ofc mtb"><div><span>建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>開${ZONES[z + 1].n}・事務所拿 ${fmt(gateMine(z))} 金<span${TIPA('問號', '打贏、打輸', `打贏：${gwGo(z) ? `往${ZONES[z + 1].n}的路打開` : `${ZONES[z + 1].n}開放`}，大獎一共 ${fmt(earnG(gateGold(z)))} 金，照打怪的分法，事務所拿 ${fmt(gateMine(z))} 金、其他歸${pron(h)}，紀錄「打倒${ZONES[z].n}守門」。打輸：可能受傷，養好可以再來。`)}>${IC('問號', 2)}</span></b></div><div><span>打輸</span><b>可能受傷</b></div></div>
@@ -150,7 +150,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
     if (ok && !offline && h.act !== 'hunt') say(pickS([`好，排進去了，輪到就去打${GATE_N[z]}`, `${GATE_N[z]}是吧……排好了，到時候我去`, '守門排進行程了，我會先準備好'])); renderAll(); }; }
 // v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
-  const D = ZONES[z].D * CELL_D[3] * sgD(), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
+  const D = ZONES[z].D * CELL_D[3] * sgD(), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying', pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, eUntil(e) - dk()) + 1} 週</small></div>
     <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
@@ -505,7 +505,7 @@ const postSleep = h => { if (!postIn(h)) return false; const hr = hourOf(); retu
 // v20.37（開發者「跟進到野外房屋，卻沒有進房子，也沒有像在家裡一樣的動畫」）：住據點時走到門口就進屋（畫面上藏起來，小窗格演屋裡）
 const postIn = h => { const z = postZ(h); if (!z || !(h.act === 'post' || (h.act === 'mission' && mPhase(h) === 'camp'))) return false; if (offline) return true; const [x, y] = campPos(z); return Math.hypot(h.x - x - 9, h.y - y - 1) < 4; };
 // v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
-function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; if (S.tour && S.tour.delayed && !S.agOut) return false;   /* §名-2：大會在等，你回來了：收工回村，不住據點 */ return z >= 3 || h.sta < 30 || h.hp < .45; }
+function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; if (S.tour && S.tour.delayed && !S.agOut) return false;   /* §名-2：大會在等，你回來了：收工回村，不住據點 */ if (vbEveIn()) return false;   /* §村-3 */ return z >= 3 || h.sta < 30 || h.hp < .45; }
 function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;
   const fee = Math.min(8, h.wallet); h.wallet -= fee; if (typeof outAdd === 'function') outAdd(z, 1);   // 採集工分地區（12/15）：他住那區據點，那區交情加一點
   if (!offline) say(pickS(z >= 3 ? [`今晚住${OUTPOST_N[z]}，明天直接從這裡出發`, `回村太遠了，在${OUTPOST_N[z]}睡一晚`] : [`走不動了……今晚住${OUTPOST_N[z]}`, `腳在抖，先在${OUTPOST_N[z]}睡一晚，明天再回去`])); }
@@ -537,6 +537,7 @@ const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' 
 // 收工時決定今晚在不在外面睡
 function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (S.tour && S.tour.delayed && !S.agOut) return false;   // §名-2：大會在等，收工就回村
+  if (vbEveIn()) return false;   // §村-3：今晚要去故事館坐
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
@@ -554,7 +555,7 @@ function campStart(h){ const z = h.zone, c = h.cell || 0, [x, y] = campXY(z, c);
 function campMorning(h){
   if (offline) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; return false; }   // 你不在的時候他收營回家過日子
   const z = h.campZ; if (!(z >= 0) || !zoneOpen(z)) { campEnd(h); goHome(); return true; }
-  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
+  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || vbEveIn() /* §村-3 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
     campEnd(h); if (S.queue.length && runQueue()) return true;
     goHome(); say(pickS(h.hp < .5 ? ['傷還沒好，先回村子', '撐不住了，收營回去'] : h.sta < 35 ? ['睡不太好……今天回去', '帳篷睡久了腰好痠，回去了'] : ['收營，回村子囉', '好，我回去'])); return true; }
   if ([S.q, ...(S.qq || [])].some(q => q && q.key === 'campFetch')) return true;   // 還在問要不要派人去接，先待在營地
@@ -608,7 +609,7 @@ function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ 
   const vTab = `<button class="pb mzt${MAPZ === 'v' ? ' g' : ''}" data-mz="v">村子</button>`;   // v21.60（開發者 12/13 選甲）：多一頁「村子」
   if (MAPZ === 'v') { openPop(`<div class="mzts">${vTab}${ZONES.map((Z, i) => `<button class="pb mzt${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('')}</div>${vlkPage(h)}`, '小地圖', '往上', 1, 1); $('mBox').classList.remove('gosheet');
     $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = b.dataset.mz === 'v' ? 'v' : +b.dataset.mz; cellCard(mode); });
-    $('mBox').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => vlkGo(VSLOTS[+b.dataset.vl])); $('popX').onclick = () => { MAPZ = null; closeMission(); }; return; }
+    $('mBox').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => vlkGo(vlkAll()[+b.dataset.vl])); $('popX').onclick = () => { MAPZ = null; closeMission(); }; return; }
   if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;
   const z = MAPZ, top = cellOpen(z), here = (h.act === 'hunt' && h.zone === z) || (h.act === 'mission' && h.mission && h.mission.z === z) ? cellOf(z) : -1;
   const tabs = ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('');

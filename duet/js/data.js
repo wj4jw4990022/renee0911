@@ -58,12 +58,13 @@ const TEV = [
 ];
 // §A3-4：他今晚住據點（或王都分部）、或今天早上在那裡醒來：村子裡才有的小事不發生（酒館之夜、宿醉、早起練功、河邊約會、旅館外的狗仔、半夜闖村）
 const atPost = h => !!h && (h.act === 'post' || !!h.campOut || (h.postWake === dk() && !inVil(h)));   // 紮營的早上也一樣；當天回到村子了就照常
+['date', 'sendoff', 'lunch'].forEach(k => { const e = TEV.find(x => x.k === k); if (!e) return; const c0 = e.cond; e.cond = h => !(typeof CKB !== 'undefined' && CKB.fight(h)) && c0(h); });   // §惡-7-2
 ['dawnRun', 'hangover', 'date', 'tavern', 'paparazzi', 'nightRaid'].forEach(k => { const e = TEV.find(x => x.k === k), c0 = e.cond; e.cond = h => !atPost(h) && c0(h); });
 function planTimed(){
   S.tev = null; if (offline || !chance(.4) || (typeof t1Safe === 'function' && t1Safe())) return;   // v22.58：新手第一個月不擲一天裡定時的小事（tut1.js）
   const h = H(), ok = TEV.filter(e => { try { return e.cond(h); } catch (err) { return false; } });
   // 白天會變的狀態（例如晚上才在酒館），也讓它有機會被排到
-  ['tavern', 'insomnia', 'nightRaid', 'paparazzi'].concat(atPost(h) && h.partner ? ['date'] : []).forEach(k => { if (!ok.some(e => e.k === k) && chance(.3)) ok.push(TEV.find(e => e.k === k)); });
+  ['tavern', 'insomnia', 'nightRaid', 'paparazzi'].concat(atPost(h) && h.partner && !(typeof CKB !== 'undefined' && CKB.fight(h)) ? ['date'] : []).forEach(k => { if (!ok.some(e => e.k === k) && chance(.3)) ok.push(TEV.find(e => e.k === k)); });
   if (!ok.length) return;
   const wt = e => e.k === 'dawnRun' ? .4 : e.k === 'nightRaid' ? .5 : 1;
   let r = Math.random() * ok.reduce((a2, e) => a2 + wt(e), 0), e = ok[0];
@@ -276,7 +277,7 @@ const HEX = {   // v19.0：內在 6 值改名（B4 12/2 23:16～23:20）
   C:{ n:'自律', hi:'自律', lo:'隨性' }, O:{ n:'保守／敢嘗試', hi:'敢嘗試', lo:'保守' },
 };
 const HEX_TXT = {
-  H:{ lo:'圓滑', hi:'老實', loE:'可能對你說謊、瞞著你接私活，也比較容易被詐騙拖下水', hiE:'不太會說謊，不會私吞，但叫他去臥底會很痛苦' },
+  H:{ lo:'圓滑', hi:'老實', loE:'可能對你說謊、瞞著你接私活，也比較容易幫人介紹到假貨', hiE:'不太會說謊，不會私吞，但叫他接檯面下的案子會很痛苦' },
   E:{ lo:'不太有感', hi:'敏感', loE:'被罵被誇都不太有感，很獨立', hiE:'被罵特別受傷、被誇特別開心，朋友戀人出事影響很大' },
   X:{ lo:'內向', hi:'外向', loE:'交朋友慢，綜藝通告、見面會會讓他很痛苦', hiE:'交朋友快，喜歡上節目、見面會' },
   A:{ lo:'記仇', hi:'隨和', loE:'被罵會記仇，容易跟村民起衝突，談抽成很硬', hiE:'不記仇、好商量' },
@@ -331,17 +332,21 @@ const rankName = (r = rankOf()) => RANKS[r][1];   // v19.0：惡名高不再換�
 // 各級解鎖（索引從 0 開始）
 const UNLOCK = { contract:1, moreAg:2, intel:4, nominate:5, royal:8, draftPass:9, coach:11, abroad:12, foreign:13, legend:14 };
 const hasU = k => rankOf() >= UNLOCK[k];
-const officeMax = k => k === 'dorm' ? (rankOf() >= 10 ? 3 : rankOf() >= 6 ? 2 : rankOf() >= 3 ? 1 : 0) : k === 'guest' && rankOf() < 4 ? 0 : hasU('coach') || topZ() >= 4 ? 5 : hasU('royal') || topZ() >= 3 ? 4 : 3;   // v19.9（設-4）：員工宿舍第 4／7／11 級；招待所第 5 級開放
+// §H3-6 設施 6 級：第 4 位勇者起、走到魔王城、那一間已經 5 級（情報站、交誼廳、招待所、後院）。固定價，之後好調；其他地方用設施等級算加成的，最多照 5 級算（facEf）
+const FAC6_P = { gym:42700, lounge:48700, intel:54800, guest:60900 };
+const facSix = k => !!FAC6_P[k] && !!S && (((S.office || {})[k] || 0) >= 6 || (S.build && S.build.k === k && S.build.was >= 5) || (S.gen || 1) >= 4 && topZ() >= 6 && ((S.office || {})[k] || 0) >= 5);
+const facEf = k => Math.min(5, ((S && S.office) || {})[k] || 0);
+const officeMax = k => k === 'dorm' ? (rankOf() >= 10 ? 3 : rankOf() >= 6 ? 2 : rankOf() >= 3 ? 1 : 0) : k === 'guest' && rankOf() < 4 ? 0 : hasU('coach') || topZ() >= 4 ? (facSix(k) ? 6 : 5) : hasU('royal') || topZ() >= 3 ? 4 : 3;   // v19.9（設-4）：員工宿舍第 4／7／11 級；招待所第 5 級開放
 // 資金調緊（方絢 12/23）：走到礦坑開 4 級、走到海岸開 5 級（名聲先到也照舊開）。到上限時小卡寫要走到哪裡才會再開
 const facWait = () => officeMax('gym') < 4 ? '走到礦坑才能再升' : '走到海岸才能再升';
 // v22.16（開發者 12/15「關於事務所建築的討論」，草圖 docs/草圖/事務所建築/）：留五間——情報站、徒弟的房間、交誼廳（廚房併進來當吧台）、招待所、後院訓練場；醫務室拿掉，改成捐錢給村裡的診所（CLINIC）
 // 每升一級房間裡多一樣看得到的東西；每升一級 ×2.5；每間每級每月維護 5 金
 const OFFICE = {
-  intel: { n:'情報站', base:900, d:['鴿子信箱和布告牆：每個月鴿子帶一封情報信回來', '村裡的眼線：交情好的村民來報消息，跑業務的交情算高一級', '地圖桌：對手來挖角、報上要出醜聞，你會提早知道', '線索櫃：故事線下一章等得短一半', '勇者檔案櫃：他偷偷接私活、喊冤說謊，你馬上看得出來'] },
+  intel: { n:'情報站', base:900, d:['鴿子信箱和布告牆：每個月鴿子帶一封情報信回來', '村裡的眼線：交情好的村民來報消息，跑業務的交情算高一級', '地圖桌：對手來挖角、報上要出醜聞，你會提早知道', '線索櫃：故事線下一章等得短一半', '勇者檔案櫃：他偷偷接私活、喊冤說謊，你馬上看得出來', '感謝信牆：鴿子帶回他幫過的人的消息'] },
   dorm:  { n:'徒弟的房間', base:500, max:3, d:['床和書桌：徒弟住進來，學得快（一年約 2 級）', '武器架：徒弟接班時多帶師父一個特點', '窗台練習角：徒弟學得更快（一年約 3 級）'] },
-  lounge:{ n:'交誼廳', base:800, d:['小吧台：請喝一杯在這裡喝，比酒館便宜、更紓壓', '牌桌：他會約村民朋友、戰鬥夥伴來喝酒打牌', '爐灶：你煮宵夜給他；壓力很高的晚上他會自己來睡沙發', '暖爐沙發區：一次可以約兩個朋友', '每年一次派對：全村的人都來，交情一起漲'] },
-  guest: { n:'招待所', base:1000, d:['一間客房：應酬改成請客戶來住，你陪吃晚餐，交情多五成', '兩間：交情好的客戶會自己帶機密案上門', '貴賓房：貴族、王室的客戶會親自來住', '外國客人房：跨國客戶來住，帶來國外的案子', '頂樓套房：故事線最後一章，神秘客人上門'] },
-  gym:   { n:'後院訓練場', base:700, d:['木樁：他有空就自己來後院練，升級快一點', '箭靶：練得更有效', '對練場：傭兵或熟人來跟他對打，徒弟也跟著練', '場地整平：練完不那麼累', '每年一次院內比武：村民來看，打贏了名聲漲'] },
+  lounge:{ n:'交誼廳', base:800, d:['小吧台：請喝一杯在這裡喝，比酒館便宜、更紓壓', '牌桌：他會約村民朋友、戰鬥夥伴來喝酒打牌', '爐灶：你煮宵夜給他；壓力很高的晚上他會自己來睡沙發', '暖爐沙發區：一次可以約兩個朋友', '每年一次派對：全村的人都來，交情一起漲', '歷代合照：牆上掛你帶過的每一位'] },
+  guest: { n:'招待所', base:1000, d:['一間客房：應酬改成請客戶來住，你陪吃晚餐，交情多五成', '兩間：交情好的客戶會自己帶機密案上門', '貴賓房：貴族、王室的客戶會親自來住', '外國客人房：跨國客戶來住，帶來國外的案子', '頂樓套房：故事線最後一章，神秘客人上門', '家人的房間：老家的人每年來住幾天'] },
+  gym:   { n:'後院訓練場', base:700, d:['木樁：他有空就自己來後院練，升級快一點', '箭靶：練得更有效', '對練場：傭兵或熟人來跟他對打，徒弟也跟著練', '場地整平：練完不那麼累', '每年一次院內比武：村民來看，打贏了名聲漲', '歷代木劍架：前代回來陪他練一個下午'] },
 };
 // 村裡的診所：事務所捐錢升級（取代原本的醫務室）；舊存檔的醫務室等級直接算捐過同一級
 const CLINIC = { n:'村裡的診所', base:800, d:['加一張病床：重傷少躺 1 週、急救費 85 折', '藥櫃補滿：少躺 2 週、急救費 7 折', '復健室：少躺 3 週、55 折，可以陪他來做復健', '多請一位醫生：倒下時救回來的機會變高', '門口掛上事務所的名字：每年一次免費治好一個舊傷，名聲漲一點'] };
@@ -406,16 +411,16 @@ const upkZ = () => { const z = topZ(); return z > 2 && S.hero && typeof caseTop 
 const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (typeof zgUpk === 'function' ? zgUpk(upkZ()) : 0));
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）
 const SCANDALS = [
-  { k:'ug', n:'地下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}幫地下勢力辦事的消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名
-  { k:'affair', n:'緋聞',     w:h => youth(h) || famNoLove(h) /* §B7 */ ? 0 : (hx(h, 'X') * .5 + dw(h, 'romance')) * (h.partner ? 1.2 : .6), t:h => `${h.name}被拍到深夜和神秘人進出旅館`, fame:25 },
+  { k:'ug', n:'檯面下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}接了檯面下的案子，消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名
+  { k:'affair', n:'緋聞',     w:h => youth(h) || famNoLove(h) /* §B7 */ ? 0 : (hx(h, 'X') * .5 + dw(h, 'romance')) * (h.partner ? 1.2 : .6), t:h => `${h.name}被拍到跟人分吃一串糖葫蘆，走了三條街`, fame:25 },
   { k:'drunk',  n:'酒後鬧事', w:h => youth(h) ? 0 : hx(h, 'E') * (h.act === 'drink' ? 2 : .6) + (hasP(h, 'drinker') ? .5 : 0), t:h => `${h.name}在酒館喝醉，砸壞了桌椅`, fame:20 },
-  { k:'fight',  n:'鬥毆',     w:h => (1 - hx(h, 'A')) * .9, t:h => `${h.name}在市集跟人起衝突，把對方打傷`, fame:30 },
-  { k:'bribe',  n:'收賄',     w:h => (1 - hx(h, 'H')) * .9, t:h => `${h.name}被爆收了商會的錢，打表演賽故意放水`, fame:40 },
+  { k:'fight',  n:'吵架鬧大', w:h => (1 - hx(h, 'A')) * .9, t:h => `${h.name}在市集跟人吵架，弄翻了攤子`, fame:30 },
+  { k:'bribe',  n:'收禮沒說', w:h => (1 - hx(h, 'H')) * .9, t:h => `${h.name}被發現收了商會的禮物，沒有跟公會說`, fame:40 },
   { k:'noshow', n:'放鴿子',   w:h => (1 - hx(h, 'C')) * .7, t:h => `${h.name}沒出席答應好的商會活動`, fame:15 },
   // v21.50 少年：另有 prank 玩過頭、crush 少年緋聞（js/youth.js 加進來）
-  { k:'fraud',  n:'牽扯詐騙', w:h => { const m = npc('marco'); return m && m.alive && m.aff >= 40 ? 1.2 : 0; }, t:h => `${h.name}被發現幫旅行商人阿可拉人頭`, fame:45 },
+  { k:'fraud',  n:'介紹到假貨', w:h => { const m = npc('marco'); return m && m.alive && m.aff >= 40 ? 1.2 : 0; }, t:h => `${h.name}介紹朋友去跟旅行商人阿可買東西，結果是假貨`, fame:45 },
 ];
-const officeCost = (k, l) => Math.round(OFFICE[k].base * Math.pow(2.5, l) * FAC_P / 10) * 10;   // v19.9（設-3）：每升一級 ×2.5
+const officeCost = (k, l) => l === 5 && FAC6_P[k] ? FAC6_P[k] : Math.round(OFFICE[k].base * Math.pow(2.5, l) * FAC_P / 10) * 10;   // v19.9（設-3）：每升一級 ×2.5
 const NPC_POOL = [['麵包店的', '小蜜', 'f', .1], ['神殿見習生', '阿諾', 'm', .15], ['獵人', '阿森', 'm', .3], ['花店的', '小薇', 'f', .1], ['旅館的', '阿頓', 'm', .1], ['藥師', '小芙', 'f', .1],
   ['農家的', '阿巴', 'm', .2], ['裁縫店的', '小緹', 'f', .1], ['吟遊詩人', '阿羅', 'm', .1], ['牧場的', '小蓓', 'f', .15]];
 // v8：村子裡有功能的人
@@ -463,7 +468,7 @@ function canComp(n){
 const compCost = n => n.role === 'merc' ? Math.round((80 + H().lv * 25) * (n.aff >= 50 ? .7 : 1)) : 0;
 const compMul = id => { const n = id && npc(id); if (!n || !n.alive) return 1; if (compFights(n)) return 1 + (n.pw || 0);   // 戰鬥夥伴：多一份攻擊
   const h = H(), s = hStats(h); return power2(h, compApply(s, n)) / Math.max(.01, power2(h, s)); };   // v18.55：村民＝加能力換算成戰力
-const canFightComp = o => o.D && !o.ug && (!o.ag || ['border', 'hunt', 'exam'].includes(o.ag));   // v18.55：地下委託不能帶夥伴
+const canFightComp = o => o.D && !o.ug && (!o.ag || ['border', 'hunt', 'exam'].includes(o.ag));   // v18.55：檯面下的案子不能帶夥伴
 const RIVAL_AG = ['金獅事務所', '銀月經紀社'];
 function makeNpcs(){
   const pool = [...NPC_POOL].sort(() => Math.random() - .5).slice(0, 3);

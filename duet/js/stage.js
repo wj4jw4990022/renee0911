@@ -36,7 +36,7 @@ function stgAsk(h){ const s = stgDue(h); if (!s || offline || S.q || S.bq || qUs
   const G = STG[s], d = { id:'stage', s }; if (qAway({ key:'daily', data:d })) return false;
   h.lifeSt = s; h.stgAt = S.day; ask('daily', G.ask[voiceOf(h)], G.o, d, 1); return true; }
 function stgAns(i, d){ const h = H(), G = STG[d.s]; if (!h || !G) return;
-  if (i < 0 || !G.o[i]) { if (!bqSleep(h) && !heroHidden(h) && !h.jailed && !['dead', 'retired', 'left', 'dying', 'bed', 'visit'].includes(h.act)) say(G.mut[voiceOf(h)]); return; }
+  if (i < 0 || !G.o[i]) { if (!bqSleep(h) && !heroHidden(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'visit'].includes(h.act)) say(G.mut[voiceOf(h)]); return; }
   h.stgSay = { s:d.s, i, t:G.o[i] }; adj('mood', [3, 2, 2][i]); adj('trust', [0, 2, 1][i]);
   setTimeout(() => { if (H() !== h) return; TALKN++; try { say(G.re[i][voiceOf(h)]); } catch (e) {} finally { TALKN--; } }, 900); }
 // 快退休那次（大事 28）：你那時候回過他，開場就先提
