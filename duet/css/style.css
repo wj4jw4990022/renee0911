@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12252351') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12252351') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12260000') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12260000') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -1073,7 +1073,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .achr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;padding:6px 4px;font:inherit;color:inherit}
 .achr span{display:flex;flex-direction:column}
 .achr.lk{opacity:.55}
-.dexr{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.zr:has(.dexr) { align-items:flex-start; flex-wrap:nowrap; } .zr:has(.dexr) > b { flex:none; }
+.dexr{display:flex;flex:1;min-width:0;flex-wrap:wrap;gap:4px;margin-left:auto}
 .dexc{padding:2px 6px}
 .dexc.lk{opacity:.5}
 .dexc.g{background:#d7f0c8}
@@ -1312,7 +1313,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .agr { display:flex; align-items:center; gap:8px; } #app .sb .agl { flex:none; width:76px; text-align:center; padding:4px 0; background-color:#e8def6; font-size:16px; }
 #app .sb .agb { flex:1; display:flex; gap:3px; } #app .sb .agb i { flex:1; height:16px; border:2px solid var(--ol); background:#fff; } #app .sb .agb i.on { background:#8c6ec8; }
 #app .sb .agr button { flex:none; padding:4px 10px; font-size:14px; } #app .sb .agr small { flex:none; width:72px; text-align:center; font-size:12px; color:var(--muted); }
-#app .sb .agfs { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #app .sb .agf { display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 2px; background-color:#fff; } #app .sb .agf small { font-size:14px; } #app .sb .agf .etag { font-size:12px; padding:0 6px; }
+#app .sb .agfs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; } #app .sb .agf { display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 2px; background-color:#fff; } #app .sb .agf small { font-size:14px; } #app .sb .agf .etag { font-size:12px; padding:0 6px; }
 #app .sb .clb { display:grid; grid-template-columns:1fr 1fr; gap:14px 12px; padding:16px 12px; margin-bottom:10px; background-color:#c98a54; background-image:radial-gradient(#b57442 1.2px, transparent 1.4px); background-size:9px 9px; }
 #app .sb .clc { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 6px 18px; background-color:#fff; } #app .sb .clc.off { background-color:#ece7dc; }
 #app .sb .clc .clp { position:absolute; top:-7px; left:50%; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#de4646; border:2px solid var(--ol); }
@@ -1791,9 +1792,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .pmtg { flex:none; min-width:76px; padding:1px 8px; font-size:12px; text-align:center; border:2px solid #3f2631; border-image:none; border-radius:4px; box-shadow:0 2px 0 #a8949a; }
 #app .sb .pmtg.y { background:#f8c844; } #app .sb .pmtg.b { background:#a8c8f0; } #app .sb .pmtg.mu { background:#ece2bf; }
 #app .sb .pmno { text-align:center; font-size:14px; color:#a08a6a; padding:10px 0; }
-#app .sb .pmg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+#app .sb .pmg { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
 #app .sb .pmo { display:flex; align-items:center; gap:4px; padding:4px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#ece2bf; box-shadow:0 3px 0 #a8949a; color:#3f2631; min-width:0; }
-#app .sb .pmo .pmi { width:34px; height:34px; } #app .sb .pmo small { flex:1; font-size:12px; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#app .sb .pmo .pmi { width:34px; height:34px; } #app .sb .pmo small { flex:1; min-width:0; font-size:12px; line-height:1.3; text-align:left; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 :is(#mission, #mIn) .pmm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } :is(#mission, #mIn) .pmm > div { display:flex; gap:12px; padding:6px 0; font-size:14px; } :is(#mission, #mIn) .pmm span { width:96px; flex:none; text-align:right; color:#6b452d; } :is(#mission, #mIn) .pmm b { flex:1; font-weight:normal; }
 :is(#mission, #mIn) .pmn { text-align:center; color:#6b452d; margin-top:12px; line-height:1.8; } :is(#mission, #mIn) .pmb button:not(.au) { background-color:#fde8cf; }
 /* v19.98 倉庫 → 素材：照定案草圖 06-01 甲的樣子（白底圓角深框、下緣陰影；格子米色深框、數量白色小牌右下；分類小鈕選中淡藍；說明淡黃） */
@@ -1952,13 +1953,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .vtop .vtc { width:60px; height:60px; }
 #app .sb .vtl { background:#f8c844; border:2px solid #3f2631; border-image:none; border-radius:4px; filter:none; font-weight:normal; color:#3f2631; line-height:13px; }
 #app .sb .vtw img { border-radius:3px; background:#a8c8f0; }
-#app .sb .vsh { background:#8a5a36; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; padding:8px 6px 0; } #app .sb .vsh .bzc { color:#fff3d6; text-align:center; }
-#app .sb .vshg { column-gap:0; row-gap:0; border-bottom:0; padding-bottom:0; }
-#app .sb .vsi { flex-direction:row; align-items:center; justify-content:flex-start; gap:4px; padding:8px 2px; border-bottom:8px solid #e8a874; min-width:0; }
+#app .sb .vsh { display:block; background:#8a5a36; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; padding:8px 6px 0; } #app .sb .vsh .bzc { color:#fff3d6; text-align:center; }
+#app .sb .vshg { grid-template-columns:repeat(3, minmax(0, 1fr)); column-gap:0; row-gap:0; border-bottom:0; padding-bottom:0; }
+#app .sb .vsi { flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; padding:8px 2px; border-bottom:8px solid #e8a874; min-width:0; }
 #app .sb .vsi span { flex:none; width:36px; height:36px; display:flex; align-items:center; justify-content:center; padding:0; background:#fdf0d8; border:3px solid #3f2631; border-image:none; border-radius:4px; filter:none; }
 #app .sb .vsi:disabled span { background:#a0663c; color:#fff3d6; } #app .sb .vsi span b { font-weight:normal; font-size:18px; }
-#app .sb .vsi small { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; line-height:1.2; color:#fff3d6; }
-#app .sb .vsi small i { font-style:normal; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; border-radius:4px; padding:0 4px; font-size:12px; }
+#app .sb .vsi small { flex:1; width:100%; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; line-height:1.2; color:#fff3d6; }
+#app .sb .vsi small b { font-weight:normal; } #app .sb .vsi:disabled { opacity:1; } #app .sb .vsi:disabled > * { opacity:.5; } #app .sb .vsi small i { order:9; margin-top:auto; white-space:nowrap; font-style:normal; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; border-radius:4px; padding:0 4px; font-size:12px; }
 /* v20.14 事務所 → 名聲：照定案草圖 05-04 甲（等級卡淡黃、左邊黃色大等級牌、名聲條；口碑五格選中綠、評語寫在那格上面、五格下面各寫名字；三家名聲條；成就 6×2 有的淡黃、沒有的灰；階梯小卡拿到的淡黃、現在那級亮黃、還沒的白） */
 #app .sb .fmc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .fmc .bzc { color:#6b452d; text-align:center; }
 #app .sb .fmlv.fmc { background:#fff6c8; } #app .sb .fmlv b { font-weight:normal; } #app .sb .fmlv small { color:#6b452d; }
@@ -2215,7 +2216,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .csl { width:96px; } #app .sb .csl small { white-space:normal; line-height:1.25; }   /* v21.01：字改 14 後寶箱架左欄放不下，放寬、可換行 */
 #app .sb .qsf { flex-wrap:wrap; row-gap:4px; } #app .sb .qst, #app .sb .qs2 .qkd { padding:0 4px; }   /* v21.01：字改 14 後委託卡底下一排放不下，金額擠出框 → 放不下就換到下一行 */
 #app .sb .csl { width:118px; }   /* v21.01：寶箱架左欄兩行放得下 */
-#app .sb .ckh, #app .sb .hfgo { all:unset; display:flex; flex-direction:column; gap:inherit; cursor:pointer; } #app .sb .ckh { align-items:center; flex:1; }   /* v21.01：點了跳頁的資訊，外觀不變 */
+#app .sb .ckh, #app .sb .hfgo { all:unset; display:flex; flex-direction:column; gap:inherit; cursor:pointer; } #app #shB .pb:is(.ckh, .hfgo) { box-shadow:none; } #app .sb .ckh { align-items:center; flex:1; }   /* v21.01：點了跳頁的資訊，外觀不變 */
 #app .sb .hf2 .hfgo { gap:6px; }
 #app .sb .ofc.pcar .pcf { background:none; border:none; box-shadow:none; padding:0; cursor:pointer; }
 #app .sb .ckh { gap:0; }
@@ -2370,7 +2371,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ofc.agst2 { flex-direction:row; align-items:center; gap:8px; } #app .sb .agst2 > span { flex:none; } #app .sb .agst2 .agvo { flex:1; margin:0; } #app .sb .agst2 .agvo button { padding:3px 0; }
 #app .sb .ag2 .agr { margin:3px 0; } #app .sb .ag2 .agl { padding:1px 0; font-size:16px; } #app .sb .ag2 .agb i { height:14px; } #app .sb .ag2 .agr button { padding:1px 10px; font-size:14px; }
 #app .sb .ag2 .agf { flex-direction:row; flex-wrap:wrap; justify-content:center; gap:2px 3px; padding:3px 2px 5px; } #app .sb .ag2 .agf img, #app .sb .ag2 .agf canvas { width:20px !important; height:20px !important; } #app .sb .ag2 .agf small { white-space:nowrap; }
-#app .sb .ag2 .agf .etag { flex-basis:100%; margin:0 8px; }
+#app .sb .ag2 .agf .etag { flex-basis:100%; margin:0 8px; justify-content:center; }
 /* v21.02 設定一頁放完（甲）：拆「遊戲」「存檔和其他」；第幾代那張卡收一行 */
 #app .sb .stcard { padding:4px 10px; } #app .sb .stcard .ofr > div { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; } #app .sb .stcard .scl { min-height:0; padding:3px 6px; border-top-width:3px; flex-direction:row; gap:2px; }   /* 跟排程格子同名 scl，舊規則把它撐成 84 高（bug 表 #62 同類） */
 #app .sb .sgp { margin-bottom:8px; } #app .sb .sli { min-height:40px; } #app .sb .ssec { margin:2px 2px 4px; } #app .sb .sreset { height:40px; margin-bottom:4px; } #app .sb .stFoot { margin:6px 0 0; }
@@ -2814,7 +2815,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tsbar.tsan .tsc span.on { animation:tsCell .35s steps(3) both; animation-delay:var(--d); } @keyframes tsCell { 0%{background:#efe8da;color:#a89a88;transform:scale(1)} 60%{background:#fff;transform:scale(1.12)} 100%{background:var(--s0);color:#3f2631;transform:scale(1)} }
 #app .tsbar .tsl { display:flex; justify-content:space-between; gap:6px; font-size:14px; color:#b0a494; } #app .tsbar .tsl.on { color:#3f9a3d; font-weight:700; } #app .tsbar .tsl small { text-align:right; }
 #app .tsbar .tst { font-size:14px; color:#8a8070; }
-#app .tsbx { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; } #app .tsbx button { display:flex; align-items:center; gap:6px; padding:6px; text-align:left; } #app .tsbx button span:last-child { display:flex; flex-direction:column; min-width:0; }
+#app .tsbx { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; } #app .tsbx button { display:flex; align-items:center; gap:6px; padding:6px; text-align:left; } #app .tsbx button span:last-child { display:flex; flex-direction:column; min-width:0; line-height:1.3; }
 #app .tsmk { display:flex; align-items:center; gap:6px; margin:4px 0; padding:6px 8px; border:2px solid #b8860b; border-radius:6px; background:#fff7d6; font-size:14px; } #app .tsmk svg { position:static !important; flex:none; } #app .tsmk.off { border-color:#d9ccb4; background:#faf5ea; color:#8a8070; }
 #app .tsln { display:flex; align-items:center; gap:6px; margin-top:8px; padding:4px 8px; background:#fff7d6; border-radius:6px; } #app .tsln svg { position:static !important; } #app .tsln small { color:#8a8070; }
 #app .tslt { margin-bottom:8px; }
