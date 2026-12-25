@@ -63,8 +63,8 @@ const de = N.debt, ZH = '阿正', COLN = '討債的人', chO = (h, a) => a[(cur(
 T.debt = { first:'sg1', can:() => S.dqZ == null || S.dqZ === S.gen };   // 先來玩一次（sg0），過 8 週才來借錢；同一家人一個存檔只遇到一次
 const payOff = () => { S.gold -= de.owe; finEv(-de.owe, `替${ZH}還的錢`); fx(de.pay); }, PAID = [nar('gb', { paid:1 }, '討債的人數完錢，把那張紙撕掉。', { min:3300 }), np('gb', { paid:1 }, COLN, 'n討債_走', { r0:3300, min:2000 }), nar('gb', { paid:1 }, '他站起來走了。門口的椅子空了。', { r0:5300 })];
 Object.assign(PG, {
-  sg0:h => ({ must:1, n:'老朋友來了', at:'早上・事務所門口', seq:[np('gk', { m:'in' }, ZH, 'n阿正_好久', { min:2400 }), me('gk', {}, '債小時候'), nar('gk', { br:1 }, `${ZH}把麵包分成兩半，大的那一半給${h.name}。`, { min:1900 }), np('gk', { half:1 }, `${ZH}的孩子`, 'n孩子_來玩'), np('gk', { bye:1 }, ZH, 'n阿正_寫信', { min:1400 }), nar('gk', { bye:1 }, '孩子一邊揮手，一邊咳嗽。', { r0:1400, min:5200 })],
-    end:() => { Q(h).plan = { k:'debt', w:dk() + de.meet, s0:dk() }; S.dqZ = S.gen; fx(de.meetFx); logLife(`老朋友${ZH}帶著孩子來看他`); ev('good', '老朋友來了', `${ZH}帶著孩子來看${h.name}，還帶了麵包`); } }),
+  sg0:h => ({ must:1, n:'老朋友來了', at:'早上・事務所門口', seq:[np('gk', { m:'in' }, ZH, 'n阿正_好久', { min:2400 }), me('gk', {}, '債小時候'), nar('gk', { br:1 }, `${ZH}把麵包分成兩半，大的那一半給${h.name}。`, { min:1900 }), np('gk', { half:1 }, `${ZH}的孩子`, 'n孩子_來玩'), np('gk', { bye:1 }, ZH, 'n阿正_寫信', { min:1400 }), nar('gk', { bye:2 }, '孩子一邊揮手，一邊咳嗽。', { min:5200 })],
+    end:() => { S.agTasks = (S.agTasks || []).filter(x => !x.ug || x.last); Q(h).plan = { k:'debt', w:dk() + de.meet, s0:dk() }; S.dqZ = S.gen; fx(de.meetFx); logLife(`老朋友${ZH}帶著孩子來看他`); ev('good', '老朋友來了', `${ZH}帶著孩子來看${h.name}，還帶了麵包`); } }),
   sg1:h => ({ n:'他簽的名字', at:'傍晚・事務所', seq:[nar('ga', { p:0 }, `上次帶麵包來的${ZH}又來了。這次只有他一個人，手上拿著一張紙。`, { min:1800 }), np('ga', { p:1 }, ZH, 'n阿正_借錢'), me('ga', { p:1 }, '債想簽')],
     ask:{ sc:'ga', c:{ p:1 }, t:'他們在等你說話。', sure:SURE, o:[['hand', '讓他簽', `${ZH}不還的話，要我們還 ${fmt(de.owe)} 金`], ['back', '不讓他簽', `${ZH}會走，${h.name}會有點失望`], ['coin', `直接借他 ${fmt(de.lend)} 金`, `付 ${fmt(de.lend)} 金，可能不會還`, cant(de.lend)]] },
     pick:i => { h.dqSg = i;
@@ -90,7 +90,7 @@ Object.assign(PG, {
     if (i === 1) return { must:1, n:'神殿的階梯', at:'早上・神殿', seq:[nar('gg', { m:'in' }, `${h.name}去神殿看${ZH}的孩子。`, { min:2400 }), np('gg', { ask:1 }, `${ZH}的孩子`, 'n孩子_爸爸', { min:1000 }), nar('gg', { e:'難過' }, `${h.name}說不出話。他一直坐在旁邊，沒有走。`, { min:2400 })], end:() => { over(h); fx(de.tellEnd); logLife(`在神殿陪${ZH}的孩子坐著`); ev('bad', '神殿的階梯', '孩子還在等爸爸回來'); } };
     return { must:1, n:'摺好的被子', at:'早上・事務所門口', seq:[nar('gi', {}, `門口放著${h.name}的被子，摺得很整齊。`, { min:2600 }), nar('gi', {}, '旁邊有一張紙條：「我去做工，換回來了。」', { r0:2600, min:2200 }), nar('gi', {}, '遠遠的路上，一大一小兩個人走遠了。', { r0:4600, min:1600 }), me('gi', {}, '債被子', { r0:7000 })], end:() => { over(h); fx(de.moveEnd); logLife('被子回來了'); ev('', '摺好的被子', `${ZH}去做工，把${h.name}的被子換回來了`); } }; },
 });
-Object.assign(OPN, { sg0:{ h:[6.5, 12], m:1, l:'老闆，我的老朋友來了！', e:'開心' }, sg1:{ h:[17.5, 21.5], l:'老闆，阿正來了。你可以聽他說一下嗎？', e:'疑惑' }, sgl:{ h:[6.5, 10], m:1, l:'老闆，有信。', e:'疑惑' }, sg2:{ h:[6.5, 10], m:1, l:'老闆，門口有人坐著。', e:'緊張' }, sg3:{ h:[19, 22.3], l:'老闆，我找到他了。', e:'難過' },
+Object.assign(OPN, { sg0:{ h:[6.5, 11], m:1, l:'老闆，我的老朋友來了！', e:'開心' }, sg1:{ h:[17.5, 21.5], l:'老闆，阿正來了。你可以聽他說一下嗎？', e:'疑惑' }, sgl:{ h:[6.5, 10], m:1, l:'老闆，有信。', e:'疑惑' }, sg2:{ h:[6.5, 10], m:1, l:'老闆，門口有人坐著。', e:'緊張' }, sg3:{ h:[19, 22.3], l:'老闆，我找到他了。', e:'難過' },
   sge:{ h:[6.5, 10], m:1, get l(){ return chO(H(), ['老闆，有人來找我們。', '老闆，陪我去一趟神殿好不好？', '老闆，門口有東西。']); }, e:'無言' } });
 // 討債的人白天坐在事務所門口：村民繞開，他走過去會停一下
 const CX = () => VD.office + 37, sitC = h => { const c = cur(h); return !!(c && c.k === 'debt' && (c.s === 'sg3' && c.sit || c.s === 'sg2' && dk() >= c.at)); };
