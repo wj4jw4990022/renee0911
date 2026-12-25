@@ -2455,14 +2455,14 @@ function tourTick(hr){ const T = S.tourShow; if (!T) return;
   if (hr >= T.start + 7) { tourApply(T.pl); save(); renderAll(); } }
 function tourTxt(){ const T = S.tourShow, k = tourRound(), hr = hourOf(), mm = T.pl.my[k];
   if (hr < T.start) return `武鬥大會 ${fmtH(T.start)} 開打，在鬥技場準備`;
-  if (!mm) return `武鬥大會${TRN[k]}（${H().name}在場邊觀戰）`;
+  if (!mm) return '在場邊看武鬥大會';
   if (hr < tR(k) + 2) return `武鬥大會${TRN[k]}：對上${mm.ag ? mm.ag + '的' : ''}${mm.n}`;
   return `武鬥大會${TRN[k]}：${mm.win ? '贏了！' : '輸了……'}`; }
 function drawTourShow(now){
   try {
     const k = tourRound(); if (k < 0) return; const T = S.tourShow, bx = VD.arena, hr = hourOf(), mm = T.pl.my[k], cols = ['#c0563f', '#3f6ea0', '#5a9a5a', '#c87aa0', '#d8a02e', '#7a6ac0'];
     arenaShow(now, 'tour');   // v17.49：彩旗、大旗、觀眾、對手（Kenney 路人）
-    nameTag(ctx, '武鬥大會・' + TRN[k], bx, 52, 'hero');
+    nameTag(ctx, '武鬥大會・' + (mm ? TRN[k] : '在場邊看'), bx, 52, 'hero');
     if (mm && hr >= tR(k) + 2) pxSay(V.x ?? bx, 112, mm.win ? '勝！' : '敗……');
   } catch (e) { if (!scnErr++) console.error(e); }
 }

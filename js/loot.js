@@ -221,7 +221,7 @@ function showLoot(h, it, ch){
   const anim = ch.t != null;   // v21.10：開寶箱才有動畫（打造好了照舊）
   const isSet = it.set != null, oldSet = cur && cur.set != null, mvF = ch.mvF ? fgMoveF(h, it, sl) : 0;   // v22.04（套-7）：套裝件是事務所的：換下來、不換都收進事務所的套裝櫃，不回收
   // §E3-9（12/25 試玩要修的 8 件）：換上去戰力會變低的，黃色按鈕改放在「不換」
-  const weak = (() => { if (!cur) return false; const g = gearOf(h), p0 = power(h); g[sl] = mvF ? Object.assign({}, it, { f:mvF }) : it; let p1 = p0; try { p1 = power(h); } finally { g[sl] = cur; } return p1 < p0 - .005; })();
+  const weak = (() => { if (!cur) return false; const g = gearOf(h), p0 = power(h); g[sl] = mvF ? Object.assign({}, it, { f:mvF }) : it; let p1 = p0; try { p1 = power(h); } finally { g[sl] = cur; } return Math.round(p1 * 100) < Math.round(p0 * 100); })();
   const html = `<div style="text-align:center;margin-bottom:6px">${anim ? `${chestStage(ch.t, ch.z, gearImg(h, sl, it, 48))}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>${anim ? '<div class="cxr">' : ''}
     ${isSet && typeof setBarHtml === 'function' ? (() => { const g2 = Object.assign({}, gearOf(h), { [sl]:it }); return `<div class="tslt">${setBarHtml(it.set, setCount(h, it.set, g2), { g:g2, noTip:1 })}<div class="f14 mu">套裝件是事務所的，借他穿；他離開時會還回來</div></div>`; })() : ''}
     <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, mvF ? `新的（搬過去 +${mvF}）` : '新的', mvF ? Object.assign({}, it, { f:mvF }) : it, sl, cur || null)}</div>${mvF ? `<div class="f14 cg" style="text-align:center;margin-top:4px">換上的話，身上那件的 +${mvF} 會整個搬到新的上面</div>` : ''}
