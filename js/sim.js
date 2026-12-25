@@ -184,10 +184,7 @@ function addMsg(kind, text, tag){
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
-// v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
-function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(), tm = H() && H().trait === 'timid' /* 膽小的不喊這句 */; if (!tm && (S.justW == null || w - S.justW >= 2)) { S.justW = w; return t; }
-  const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
-const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只在去看他那頁說話 */) return; text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只在去看他那頁說話 */) return; text = byeNm(typeof heroSay === 'function' ? heroSay(text) : text); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
