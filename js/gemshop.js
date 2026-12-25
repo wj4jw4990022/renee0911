@@ -37,7 +37,7 @@ const gsBuys = () => { try { return JSON.parse(localStorage.getItem(GS_KEY) || '
 // ================= 每天送的鑽石、月卡 =================
 const mcOf = () => { const G = S && S.gem, M = G && G.mc; return M && GS_NUM.mc[M.k] ? M : null; };
 const mcLeft = () => { const M = mcOf(); return M ? Math.max(0, GS_NUM.mcD - Math.max(0, shDay() - M.d0)) : 0; };   // 還有幾天（含今天）
-const gsFree = () => !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE) && !(typeof popBusy === 'function' && popBusy());
+const gsFree = () => !(V.look && V.look.car) && !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE) && !(typeof popBusy === 'function' && popBusy());
 // 有新的一天就給：登入的只給今天，月卡把沒打開的日子一起補（買幾天就是幾天）
 function gsDaily(){ const G = gsG(); if (!G || !GEM.net() || !gsFree()) return; const d = shDay(); if (G.d != null && d <= G.d) return; G.d = d; let n = GS_NUM.day; const M = mcOf(); let end = null;
   if (M) { const C = GS_NUM.mc[M.k], pass = Math.max(0, d - M.d0), days = Math.min(GS_NUM.mcD, pass + 1); if (days > M.got) { n += (days - M.got) * C.day; M.got = days; }
@@ -113,7 +113,7 @@ const matNs = k => Math.min((S.mns && S.mns[k]) || 0, (S.mat || {})[k] || 0), ma
 // ---------- 每秒：券的時間、帶著券出門的、每天的鑽石 ----------
 let GS_T = 0;
 // 券的時間什麼時候停：暫停、切走、離線，還有看小卡、問話、整頁演出、他過世或在選人的時候
-const bstStop = () => S.paused || document.hidden || !!S.q || !!document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea') || $('app').classList.contains('drama') || ['dead', 'dying', 'retired', 'left'].includes(H().act);
+const bstStop = () => S.paused || uiHold() || document.hidden || !!S.q || !!document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea') || $('app').classList.contains('drama') || ['dead', 'dying', 'retired', 'left'].includes(H().act);
 function gsTick(){ const now = performance.now(), dt = Math.min(2000, now - GS_T); GS_T = now; if (!S || offline || OFFP || S.needPick || !H()) { bstChip(); return; }
   if (GEM.on() && typeof AST_BUY !== 'undefined' && !AST_BUY.gs) { AST_BUY.gs = 1; AST_BUY.ready = () => GEM.open(); AST_BUY.pay = n => GEM.net() && GEM.pay(n); }   // 體力補滿（agsta.js）
   if (typeof DUN_AD !== 'undefined' && !DUN_AD.gs) { DUN_AD.gs = 1; DUN_AD.free = () => !!(GEM.on() && S.gem && S.gem.na); }   // 去廣告（duntix.js）
@@ -136,7 +136,7 @@ DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買�
 const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${full ? s5T : poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${gemIC(o.g)}</b></button>`; }).join('')}</div>`;
 const BST_L = { bx:['他拿到的經驗多五成'], bd:['打怪掉的素材和寶箱多五成', '多掉的素材只能打造，不能賣', '魔王掉的卷軸、石頭和金幣不會變多'] };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);
-  s5Card({ k, nm:B.n, rec, g1:o.g, L:[...BST_L[k], `用 ${B.min} 分鐘，暫停或關掉遊戲就停住`, lf > 0 ? `一天買 ${o.lim} 張、用 ${B.use} 張，早上 6 點重新算` : `今天買過了，${s5T}`] }); }
+  s5Card({ k, nm:B.n, rec, g1:o.g, L:[...BST_L[k], `用 ${B.min} 分鐘，暫停或關掉遊戲就停住`, lf > 0 ? `一天買 ${o.lim} 張、用 ${B.use} 張，手機早上 6 點重新算` : `今天買過了，${s5T}`] }); }
 
 // ---------- 倉庫「票券」頁 ----------
 const spN = () => (S && S.dun && S.dun.sp) || 0, tktOn = () => !!S && (!!S.gt || spN() > 0);
