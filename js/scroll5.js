@@ -1,11 +1,11 @@
 // §E1-5a §E1-5c　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · scroll5.js：強化卷軸分成五種（方絢 12/24、12/25）——貼上去的規則、鑽石（測試用，沒有真的收款）、每天能買幾張、魔王掉落、舊存檔換算、這些東西的圖示
-//   規劃和事件順序表：Claude 文件「強化卷軸：詳細規則和事件順序表」「每天換商品的商店頁」；四種石頭怎麼用在 stones.js，「今天的貨」分頁在 dayshop.js
+//   規劃和事件順序表：Claude 文件「強化卷軸：詳細規則和事件順序表」「每天換商品的商店頁」；四種石頭怎麼用在 stones.js，商隊在 dayshop.js
 'use strict';
 // ---------- 容易改的數字（標「暫定」的還沒跟方絢談） ----------
 const GEM_T0 = 300;   // 暫定：測試用的鑽石，荒地打開那一刻給一次
 // 價錢和一天最多買幾個：p＝金幣、g＝鑽石、lim＝一天上限（沒寫＝不限）
-const SH5 = { s0:{ p:200 }, s1:{ p:1000, lim:5 }, s2:{ g:4, lim:5 }, s3:{ g:6, lim:5 }, cube:{ g:5, lim:5 }, xadd:{ g:10, lim:3 }, xmove:{ g:15, lim:2 }, xlock:{ g:5, lim:3 }, tk:{ g:4 } };
+const SH5 = { s0:{ p:200 }, s1:{ p:1000, lim:5 }, s2:{ g:8, lim:5 }, s3:{ g:12, lim:5 }, cube:{ g:10, lim:5 }, xadd:{ g:20, lim:3 }, xmove:{ g:30, lim:2 }, xlock:{ g:10, lim:3 }, tk:{ g:8 } };   // 鑽石價錢照價目表（方絢 12/25「好 先這樣 但要試跑」）
 // 打倒一次副本頭目掉什麼（%），一次最多一樣；大魔王（守門、骸骨魔王、深淵魔王）是 BDROP_BIG 倍
 const BDROP = [['s1', 4], ['s2', 2], ['s3', 1], ['s4', .5], ['cube', 2], ['xadd', .5], ['xmove', .5], ['xlock', .5]], BDROP_BIG = 5;
 const SX_MAX = 2;   // 一件裝備最多用幾顆加格石
@@ -28,7 +28,10 @@ const S5ART = (() => { const OL = '#3f2631';
     s0:scr({ p:'#fffaf0', m:'#efe0bd', n:'#cdb88c', w:'#4f9e5c' }, ['........', '........', '........', '...ww...', '...ww...']), s1:scr({ p:'#b9e2ff', m:'#5fb0f2', n:'#3a7fc8' }, ['........', '...ww...', '...ww...', '........', '........', '...ww...', '...ww...']),
     s2:scr({ p:'#dcc6ff', m:'#a070dc', n:'#7448b0' }, ['........', '...ww...', '...ww...', '........', '.ww..ww.', '.ww..ww.']), s3:scr({ p:'#ffb8a8', m:'#e2483e', n:'#a82c30' }, ['........', '.ww..ww.', '.ww..ww.', '........', '........', '.ww..ww.', '.ww..ww.']),
     s4:scr({ p:'#fff6b8', m:'#f8c23c', n:'#d08a1e', r:'#d23c46', R:'#d23c46', g:'#ffe25a', a:'#fff6b8', b:'#f0b030' }, ['........', '...ww...', '...ww...', '.wwwwww.', '..wwww..', '..wwww..', '.ww..ww.'], 1),
-    // 入場券：左右各缺一個小口的票
+    // 商隊偶爾帶來的：力量藥劑（紅色藥水，中間一個往上的箭頭）、寶箱鑰匙
+    cvb:art(['...kKKk...', '...kKKk...', '...wccg...', '...wccg...', '..wrrrrd..', '.wrryyrrd.', 'wrryyyyrrd', 'rryyyyyyrd', 'rrrryyrrrd', 'rrrryyrrrd', '.rrryyrrd.', '..rrrrdd..'], { k:'#d09a5e', K:'#a8703c', w:'#ffffff', c:'#ffd0c4', g:'#e0a898', r:'#f0563e', d:'#b8322c', y:'#ffe25a' }),
+    cvk:art(['..yyyy......', '.yWWyyo.....', 'yW..yyo.....', 'yy...yo.....', 'yyy.yyyyyyyy', '.yyyyyoooooo', '..ooo..yo.yo', '.......oo.oo'], { y:'#ffd84a', W:'#fff6c0', o:'#d0942a' }),
+    // 特殊票券：左右各缺一個小口的票
     tk:art(['BBBBBBBBBBBB', 'LLLLLLLLKLLL', 'BBBBBBBBBBBB', '.BLLLLLBKBB.', '.BLKKKLBBBB.', 'BBLLLLLBKBBB', 'BBBBBBBBBBBB', 'KKKKKKKKKKKK'], { B:'#b58be0', L:'#ead6ff', K:'#7a55a8' }) };
   Object.keys(o).forEach(k => { MAT_IMG[k === 'gem' ? 'gem5' : k] = o[k].toDataURL(); delete MAT_IMGEL[k]; }); return o; })();
 const gemIC = (n, z = 16) => `<span class="gem5"><img src="${MAT_IMG.gem5}" width="${z}" height="${z}" alt="鑽石">${fmt(n)}</span>`;
@@ -51,11 +54,13 @@ function shRec(d = shDay()){ const L = S.shd = S.shd || [], f = x => L.find(r =>
   const r = { d, b:{} }; L.push(r); L.sort((a, b) => a.d - b.d); if (L.length > 400) L.shift(); return r; }
 const shLeft = (k, rec = shRec()) => { const o = SH5[k]; return o && o.lim ? Math.max(0, o.lim - (rec.b[k] || 0)) : 99; };
 const matRoom = k => k === 'tk' || (S.mat || {})[k] > 0 || matUsed() < matCap();
-const s5T = '明天早上 6 點再來';
+const s5T = '手機早上 6 點再來';   // 現實的時間，不是遊戲裡的
+// 只看不建：現在算哪一天、那天的那一筆（地圖、選單的「新」用；真的打開頁面才由 shRec 建）
+const shPeek = (d = shDay()) => { const L = (S && S.shd) || [], f = x => L.find(r => r.d === x), last = L[L.length - 1]; return f(d) || f(d + 1) || f(d + 2) || (last && SRV_OFF == null && d < last.d ? last : last && d < L[0].d ? L[0] : null); }, shNow = () => { const r = shPeek(); return r ? r.d : shDay(); };
 // 現在為什麼不能買（空字串＝可以買）。o＝{ p 或 g：總價, k, n:買幾個, rec, lim1:一天只有一份 }
 function shWhy(o){ const { k, rec } = o, gem = o.g != null;
   if (gem && !GEM.on()) return '打魔王拿'; if (gem && !GEM.open() && !(GEM.have() > 0)) return '走到荒地以後才買得到鑽石';
-  if (o.one ? rec.b[o.one] : shLeft(k, rec) < o.n) return o.one ? '賣完了' : s5T; if (!o.now /* 換裝備時買了馬上用掉，不佔格子 */ && !matRoom(k)) return '倉庫滿了，先清一格或擴充倉庫';
+  if (o.one ? rec.b[o.one] : shLeft(k, rec) < o.n) return o.one ? '賣完了' : s5T; if (o.no) { const w = o.no(); if (w) return w; } if (!o.give && !o.now /* 換裝備時買了馬上用掉，不佔格子 */ && !matRoom(k)) return '倉庫滿了，先清一格或擴充倉庫';
   if (gem && !GEM.net()) return '連上網路才能買'; if (gem && GEM.have() < o.g) return `還差 ${o.g - GEM.have()} 顆鑽石`; if (!gem && S.gold < o.p) return `還差 ${fmt(o.p - S.gold)} 金`; return ''; }
 // 真的買：回傳空字串＝買到了。用金幣買的照小卡那一天算；用鑽石買的過了早上 6 點 10 分就不賣舊的那一批
 let S5BUSY = 0;
@@ -63,7 +68,7 @@ async function shPay(o){ if (S5BUSY) return '…'; const w = shWhy(o); if (w) re
   if (o.g != null) { S5BUSY = 1; let ok = false; try { ok = await gemChk(); } finally { S5BUSY = 0; } if (!ok) return '連不上網路，等一下再試'; const d = shDay(); if (d > o.rec.d + 1 || d === o.rec.d + 1 && (shMs() % 864e5) > 6e5) return '換新的貨了'; const w2 = shWhy(o); if (w2) return w2; if (!GEM.pay(o.g)) return '鑽石不夠'; }
   else { S.gold -= o.p; finAdd('shop', -o.p); }
   o.rec.b[o.one || o.k] = (o.rec.b[o.one || o.k] || 0) + (o.one ? 1 : o.n);
-  if (o.k === 'tk') { const D = dun(); D.sp = (D.sp || 0) + o.n; } else { S.mat = S.mat || {}; S.mat[o.k] = (S.mat[o.k] || 0) + o.n; } save(); return ''; }
+  if (o.give) o.give(); else if (o.k === 'tk') { const D = dun(); D.sp = (D.sp || 0) + o.n; } else { S.mat = S.mat || {}; S.mat[o.k] = (S.mat[o.k] || 0) + o.n; } save(); return ''; }
 
 // ---------- 店主說話（瑪莎；村民接手開店以後用那位村民） ----------
 const shTao = () => typeof npc === 'function' ? S.npcs.find(n => n.alive && n.shop) : null, shName = () => { const t = shTao(); return t ? t.name : '瑪莎'; };
@@ -73,16 +78,17 @@ const shBub = t => `<div class="fgak"><span class="prf">${shFace()}</span><div c
 const scn = () => (S.scn = S.scn || {}), noTut = () => !!(S.tut && !S.tut.on);   // 關掉教學的人：這些話都不說，規則在問號裡
 
 // ---------- 買一種的小卡（卷軸、石頭、入場券；素材也用這張，dayshop.js） ----------
+// 不進素材倉庫的（商隊的藥劑、鑰匙、寶物）多三個：no() 現在為什麼不能買、give() 買到後怎麼給、sub 名字下面那行
 // o＝{ k, one:一天只有一份的記號, n0:一份幾個, p1／g1:一個的價錢, rec, tl:小字, L:[說明], note, ok(買了幾個) }
 let S5C = null;
 function s5Card(o){ S5C = o; o.n = o.n || 1; s5Draw(); }
 function s5Draw(){ const o = S5C, gem = o.g1 != null, mx = o.one ? 1 : Math.min(99, shLeft(o.k, o.rec)), n = o.n = Math.max(1, Math.min(o.n, Math.max(1, mx))), tot = (gem ? o.g1 : o.p1) * n;
-  const q = { k:o.k, rec:o.rec, one:o.one, n:o.one ? o.n0 : n, [gem ? 'g' : 'p']:tot }, why = o.msg || shWhy(q), have = o.k === 'tk' ? (typeof dun === 'function' && dun().sp) || 0 : (S.mat || {})[o.k] || 0, u = o.k === 'tk' || /^s\d$/.test(o.k) ? '張' : isStone(o.k) ? '顆' : '個', pr = x => gem ? gemIC(x) : gIC(fmt(x));
-  openPop(`${o.bub ? shBub(o.bub) : ''}<div class="smh"><span>${matImgTag(o.k, 40)}</span><div><b>${esc(o.nm || matName(o.k))}${o.one ? ` ×${o.n0}` : ''}</b><small>${o.one ? '' : `一${u} ${pr(gem ? o.g1 : o.p1)}・`}${o.k === 'tk' ? '有' : '倉庫有'} ${have} ${u}</small></div></div>
+  const q = { k:o.k, rec:o.rec, one:o.one, no:o.no, give:o.give, n:o.one ? o.n0 : n, [gem ? 'g' : 'p']:tot }, why = o.msg || shWhy(q), have = o.k === 'tk' ? (typeof dun === 'function' && dun().sp) || 0 : (S.mat || {})[o.k] || 0, u = o.k === 'tk' || /^s\d$/.test(o.k) ? '張' : isStone(o.k) ? '顆' : '個', pr = x => gem ? gemIC(x) : gIC(fmt(x));
+  openPop(`${o.bub ? shBub(o.bub) : ''}<div class="smh"><span>${matImgTag(o.k, 40)}</span><div><b>${esc(o.nm || matName(o.k))}${o.one ? ` ×${o.n0}` : ''}</b><small>${o.sub != null ? esc(o.sub) : `${o.one ? '' : `一${u} ${pr(gem ? o.g1 : o.p1)}・`}${o.k === 'tk' ? '有' : '倉庫有'} ${have} ${u}`}</small></div></div>
     <div class="s5l">${o.L.map(x => `<div>${x}</div>`).join('')}</div>${o.odds ? `<button class="sml" id="s5O"><b>看機率</b><span>›</span></button>` : ''}
     ${o.one ? '' : `<div class="crcnt"><button class="pb ns" id="s5m" aria-label="少一${u}" ${n <= 1 ? 'disabled' : ''}>－</button><b>${n}</b><button class="pb ns" id="s5p" aria-label="多一${u}" ${n >= mx ? 'disabled' : ''}>＋</button></div>`}
     <button class="smb" id="s5B" ${why ? 'disabled' : ''}>${why ? esc(why) : `買 ${pr(tot)}`}</button>
-    <div class="smno">${why ? '&nbsp;' : gem ? `買完剩 ${GEM.have() - tot} 顆鑽石（測試用的，不用花錢）` : `買完剩 ${fmt(S.gold - tot)} 金`}</div>${o.law ? `<div class="s5w">${GEM_LAW}</div>` : ''}`, `商店・${o.nm || matName(o.k)}`, IC('金幣', 2), true, 1);
+    <div class="smno">${why ? '&nbsp;' : gem ? `買完剩 ${GEM.have() - tot} 顆鑽石（測試用的，不用花錢）` : `買完剩 ${fmt(S.gold - tot)} 金`}</div>${o.law ? `<div class="s5w">${GEM_LAW}</div>` : ''}`, `${o.ti || '商店'}・${o.nm || matName(o.k)}`, IC('金幣', 2), true, 1);
   const st = d => { o.n = n + d; o.msg = ''; s5Draw(); }; if ($('s5m')) { $('s5m').onclick = () => st(-1); $('s5p').onclick = () => st(1); } if ($('s5O')) $('s5O').onclick = () => oddsPop(() => s5Draw());
   $('s5B').onclick = async () => { { const now = Date.now(); if (now - shopT < 500) return; shopT = now; } const b = $('s5B'); if (gem) { b.disabled = true; b.textContent = '連線中……'; } const r = await shPay(q); if (r === '…') return;
     if (r === '換新的貨了') { if (S5C === o && b.isConnected) closeMission(); toast(r); if (o.late) o.late(); renderAll(); return; }
@@ -104,7 +110,7 @@ function scrRow(t){ const k = 's' + t, o = SH5[k], gem = o.g != null, full = shL
   return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${full ? s5T : poor && gem && !GEM.open() ? '<em>荒地以後才買得到鑽石</em>' : `成功率 ${scrOdds(t)}・${poor ? `<em>還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}</em>` : `加 ${Math.round(SCR_V[t] * 100)}%`}`}</i></span><b>${noG ? '打魔王拿' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
 function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(), lf = shLeft(k, rec); let bub = ''; if (t && !scn().r && !noTut()) { scn().r = 1; bub = '可能會失敗，但裝備不會壞。'; }
   const h = H(), room = SLOTS7.some(sl => scrRoom(h, sl));
-  s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[`成功率 <b>${scrOdds(t)}</b>，成功時隨機一行詞條 <b>${scrPlus(t)}</b>（血量、魔力加倍）`, t ? '失敗只用掉卷軸，次數不會少，裝備不會壞' : '貼上去會用掉 1 次能貼的次數', ...(o.lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 張，早上 6 點重新算` : `今天買滿 ${o.lim} 張了，${s5T}`] : []), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
+  s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[`成功率 <b>${scrOdds(t)}</b>，成功時隨機一行詞條 <b>${scrPlus(t)}</b>（血量、魔力加倍）`, t ? '失敗只用掉卷軸，次數不會少，裝備不會壞' : '貼上去會用掉 1 次能貼的次數', ...(o.lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 張，手機早上 6 點重新算` : `今天買滿 ${o.lim} 張了，${s5T}`] : []), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
     ok:n => { const S1 = scn(); shFly(k, n, gem); if (!S1.b) S1.b = 1; if (!S1.t && !noTut() && (typeof sheetOk !== 'function' || sheetOk('gear', 'smith'))) { S1.t = 1; SH_SAY = 'b'; } save(); } }); }
 const shBuy5 = k => k === 'gosm' ? (SH_SAY = '', scrGo(null), true) : /^s\d$/.test(k) ? (scrBuy(k), true) : /^day_\d$/.test(k) ? (dayBuy(+k[4]), true) : false;   // cards.js shopBuy 先問這裡
 // 帶去鐵匠的「貼卷軸」：t＝先選好哪一種
@@ -143,11 +149,10 @@ function scrOld(o){ if (!o || o.scr5) return; o.scr5 = 1; const h = o.hero || {}
 function itOld(it){ const R = COL_RANGE[it.c]; if (!(it.su > 0) || !R) return; let left = it.su; it.x.forEach(e => { if (e[2]) return; const m = scrMul(e[0]); let v = Math.floor((e[1] - R[1] * m) / m); const L = []; while (v > 0 && left > 0) { const p = Math.min(12, v); L.push(p); v -= p; left--; } if (L.length) e[2] = L; });
   // 次數比超過的部分多：剩下的每次當成初階的 2 點，從離最小值最遠的那行扣；連 2 點都放不下的就分不出來了
   while (left > 0) { const b = e => (e[1] / scrMul(e[0])) - scrRec(e).reduce((a, p) => a + p, 0) - R[0], e = it.x.filter(x => b(x) >= 2).sort((p, q) => b(q) - b(p))[0]; if (!e) break; (e[2] = e[2] || []).push(2); left--; } }
-// 已經擺出來的舊貨（商隊、旅店客人、拍賣和預告的高階卷軸、方塊）換成別的（要等存檔放好才知道開到哪一區）
+// 已經擺出來的舊貨（旅店客人、拍賣和預告的高階卷軸、方塊）換成別的（要等存檔放好才知道開到哪一區）
 const s5Lot = () => { const z = Math.min(6, Math.max(0, topZ())), k = 'e' + z; return { k:'em', v:k, n:`${matName(k)} 3 個`, d:'裝備跳階加星、打造時的好料', base:Math.round(matPrice(k) * 3 * 1.25 / 10) * 10 }; };   // 暫定：精英素材 3 個，起標＝賣價的 1.25 倍
 const cvP3 = z => Math.round(matPrice(matKey(z, 3)) * 2 * 2.5);   // 暫定：遠方強敵素材 2 個，賣價的 2.5 倍（跟商隊原本的材料一樣）
-function s5Goods(){ if (!S || S.scr5g) return; S.scr5g = 1; const c = S.mt && S.mt.caravan; if (c && c.stock) c.stock = c.stock.map(k => k === 's2' ? 'mat3' : k);
-  const e = S.vg && S.vg.ev; if (e && e.it === 's2') { e.it = 'mat3'; e.p = cvP3(e.mz); }
+function s5Goods(){ if (!S || S.scr5g) return; S.scr5g = 1; const e = S.vg && S.vg.ev; if (e && e.it === 's2') { e.it = 'mat3'; e.p = cvP3(e.mz); }
   [S.auc, S.aucPre].forEach(A => { if (A && A.lots) A.lots = A.lots.map(L => L.k === 'cube' || L.k === 's2' ? s5Lot() : L); }); }
 // 換好以後第一次打開：跳一頁說換成什麼（關掉教學的也要看，手上的東西變了）；沒有舊卷軸就不跳。那天不再介紹別的
 setInterval(() => { try { if (!S || !S.scrNew || offline || OFFP || performance.now() < 6000 || S.needPick || !H() || !zgFree(23)) return; const N = S.scrNew, L = []; if (N.b) L.push(`舊的高階 ${N.b} 張，換成傳說 ${N.b * 3} 張。`); if (N.a) L.push(`舊的中階 ${N.a} 張，換成高階 ${N.a + N.add} 張。${N.add ? `\n其中多送 ${N.add} 張。` : ''}`);

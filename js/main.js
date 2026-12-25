@@ -80,7 +80,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); E.day = dk(); E.at = hr + .15; }
-const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「今天先到這裡」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -136,7 +136,7 @@ let OFFP = null;   // 等著補算的那一段（只在記憶裡）：base＝離
 function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
 function offGo(){ const P = OFFP; if (!P) return; if (!S || $('end').classList.contains('on') || $('dying').classList.contains('on')) { OFFP = null; return; }
   if ($('mission').classList.contains('on')) { setTimeout(offGo, 500); return; }
-  try { ROADV = null; /* §I5-2 12/22：趕路畫面演到一半離開很久，先收掉，不然時間停住、整段離線都沒算 */ if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
+  try { if (V.look && V.look.car) V.look = null; /* §K4-店：正看著商隊時離開也一樣先收掉 */ ROADV = null; /* §I5-2 12/22：趕路畫面演到一半離開很久，先收掉，不然時間停住、整段離線都沒算 */ if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
   try { catchUp(P.base); } finally { OFFP = null; } save(); renderFeed(); renderAll(); }
 const allIn = () => document.readyState === 'complete' ? Promise.resolve() : new Promise(r => { const go = () => setTimeout(r, 250); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true }); else go(); });
 document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { roadEnd(); /* §I5-2：切走時趕路直接算到了 */ save(); cloudSave(JSON.stringify(S), true); }

@@ -1255,7 +1255,7 @@ function mapClick(x, y){
     return;
   }
   const mt = S.mt || {};
-  if (mt.caravan && f3CarUp() && x > CARX - 58 && x < CARX + 34 && y > CARY - 30 && y < CARY + 9) return openCaravan();   // 馬車和攤子都點得到（feel3.js 重畫）
+  if (dshOn() && f3CarUp() && x > CARX - 58 && x < CARX + 34 && y > CARY - 30 && y < CARY + 9) return openCaravan();   // 商隊：馬車和攤子都點得到（feel3.js 畫、dayshop.js 開頁面）
   if (typeof GT_HAND !== 'undefined' && GT_HAND && gateOn(GT_HAND.z) && ZONES[GT_HAND.z].map === view && x >= GT_HAND.x0 && x <= GT_HAND.x1 && y >= GT_HAND.y0 && y <= GT_HAND.y1) return gatePop(GT_HAND.z);   // v22.51：點守門頭上的手指、「點牠」也打開守門小卡
   if (typeof dunHit === 'function' && dunHit(x, y, view)) return dunPop();   // §F3-洞
   for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && y < gateY(gz) + 8 && y > gateY(gz) - 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
@@ -1281,15 +1281,12 @@ function openNpcPop(id){
 const LOST_GAP = 24, lostOk = () => S.lostW == null || dk() - S.lostW >= LOST_GAP;
 // 每天：地圖上的事
 function mapTick(){
-  S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null };
+  S.mt = S.mt || { chests:[], elite:null, lost:null };
   const mt = S.mt, tz = topZ(), bz = bestSafeZone(), near = () => ri(Math.max(0, bz - 1), Math.min(tz, bz + 1)), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
   if (mt.lost && S.day > mt.lost.until) { if (!offline) news('warn', `在${ZONES[mt.lost.z].n}迷路的旅人一直沒被找到`); mt.lost = null; }
-  if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
   mt.chests = mt.chests.filter(c => c.z <= tz);
   if (mt.chests.length < 3 && chance(.1)) { const z = near(), R = ZONES[z].rect; mt.chests.push({ z, cell:ri(0, cellOpen(z)), t:rollChestT(z), mimic:chance(.15) ? 1 : 0, x:rand(R[0] + 30, R[2] - 30), y:monGY(z) }); }   // v20.41：寶箱放在路面上、記住在哪一層和哪種箱；一成五是寶箱怪
   if (!mt.lost && lostOk() && chance(.035)) { S.lostW = dk(); const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
-  if (!mt.caravan && chance(.04)) { const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= tz && !H().charms.includes(k));
-    mt.caravan = { until:S.day + ri(2, 4), t:tk.length ? pick(tk) : null }; if (!offline) ev('good', '商隊', '一支遠方來的商隊在草原紮營，點地圖上的商隊可以逛逛'); }
   // 天氣（隔天）
   const mo = (S.day + 1) % 12;
   S.weather = [11, 0, 1].includes(mo) ? (chance(.45) ? 'snow' : 'clear') : [4, 5].includes(mo) ? (chance(.55) ? 'rain' : 'clear') : [6, 7].includes(mo) ? (chance(.12) ? 'storm' : chance(.2) ? 'rain' : 'clear') : chance(.15) ? 'rain' : 'clear';
@@ -1300,7 +1297,7 @@ function mapTick(){
 // v22.46（開發者 12/16「每週抽 每週20%出現」）：遊蕩精英改成每週抽一次、兩成出現（原本每月底 4%）；待 4～8 週（原本 4～8 個月，一次只有一隻，待太久每週抽也抽不到）
 const eUntil = e => e.untilW ?? ((e.until ?? S.day) * WK + WK - 1);   // 舊存檔的精英記的是月，換成週
 // §C2 §C2-1
-function eliteTick(){ const mt = S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null }, tz = topZ(), bz = bestSafeZone(), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
+function eliteTick(){ const mt = S.mt = S.mt || { chests:[], elite:null, lost:null }, tz = topZ(), bz = bestSafeZone(), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
   if (mt.elite) { mt.elite.untilW = eUntil(mt.elite); if (offline) mt.elite.untilW = Math.max(mt.elite.untilW, dk() + 1);   /* v21.32（清單 121）：你不在的時候精英不走 */ if (dk() > mt.elite.untilW) mt.elite = null; }
   if (!mt.elite && chance(.2) && !(typeof t1Safe === 'function' && t1Safe()) /* v22.71（AI 試跑 v22.70 第 4 條）：新手期不冒遊蕩精英（突發的事，會跟新功能卡擠在同一個早上） */ && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, untilW:dk() + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
 }
@@ -1360,10 +1357,6 @@ function elxTick(now, dt){
 }
 // 世界座標畫一個表情泡泡（泡泡底部在 yb）
 function emoAt(nm, x, yb, now){ const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; drawEmo(ctx, nm, Math.round(t.a * x + t.e), Math.round(t.d * yb + t.f), now, Math.max(1, Math.round(.8 * t.a))); ctx.restore(); }
-function openCaravan(){ const c = S.mt && S.mt.caravan; if (!c) return; const h = H();   // v21.19：跟 商店 › 商隊 同一份貨
-  openPop(caravanView(h), '商隊', '商隊', 1);
-  $('mBox').querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { cvBuy(b.dataset.cv, +b.dataset.cp); closeMission(); openCaravan(); });
-}
 
 // ================= v17：角色造型（粗描邊平塗 Q 版，24×32；大頭貼＝上半身特寫） =================
 const SPR_OUT = '#262230', SPR_INK = '#262230', SPR_SCALE = .75;   // 地圖上每個造型像素＝0.75 個世界單位（C 中、像素對齊）
