@@ -47,14 +47,14 @@ function oddsPop(back){ const p = n => `${Math.round(1000 / n) / 10}%`, N = ['�
 
 // ================= 轉移石：換裝備時，卷軸加的搬過去 =================
 // 怎麼放：點數大的先放。舊的一行對新的一行：先對名字一樣的，剩下的照順序對還沒用到的那幾行（不會全部疊在第一行）；對到的那行到上限了，就往下一行找。放不下的留在舊的那件
-function mvPlan(h, sl, cur, it){ const X = (it.x || []).map(e => [e[0], e[1], scrRec(e).slice()]), sx = Math.min(SX_MAX, (it.sx || 0) + (cur.sx || 0)), R = (cur.x || []).flatMap((e, i) => scrRec(e).map(p => [i, p])).sort((a, b) => b[1] - a[1]), raw = X.length ? capRaw(h, sl, it) : {};
-  let room = Math.max(0, SCR_SLOTS[it.c || 0] + sx - (it.su || 0)), n = 0, no = 0; const ok = k => !capHit(raw, k), L0 = (cur.x || []).map(e => scrRec(e).length ? X.findIndex(x => x[0] === e[0]) : -2), used = new Set(L0.filter(j => j >= 0));
+function mvPlan(h, sl, cur, it){ const su = Math.min(it.su || 0, scrSlots(it)) /* 次數減半以前貼的可能超過上限：當成剛好貼滿（跟 smithAdd 一樣） */, X = (it.x || []).map(e => [e[0], e[1], scrRec(e).slice()]), sx = Math.min(SX_MAX, (it.sx || 0) + (cur.sx || 0)), R = (cur.x || []).flatMap((e, i) => scrRec(e).map(p => [i, p])).sort((a, b) => b[1] - a[1]), raw = X.length ? capRaw(h, sl, it) : {};
+  let room = Math.max(0, SCR_SLOTS[it.c || 0] + sx - su), n = 0, no = 0; const ok = k => !capHit(raw, k), L0 = (cur.x || []).map(e => scrRec(e).length ? X.findIndex(x => x[0] === e[0]) : -2), used = new Set(L0.filter(j => j >= 0));
   let q = 0; const to = L0.map(j => { if (j !== -1 || !X.length) return j; let m = X.findIndex((_, i) => !used.has(i)); if (m < 0) m = q++ % X.length; used.add(m); return m; });
   R.forEach(([i, p]) => { const e = room > 0 && X.map((_, n) => X[(to[i] + n) % X.length]).find(x => ok(x[0])); if (!e) { no++; return; } const v = p * scrMul(e[0]); e[1] += v; e[2].push(p); if (raw[e[0]] != null) raw[e[0]] += v; room--; n++; });
   return { x:X.map(e => e[2].length ? e : [e[0], e[1]]), n, no, sx, any:n > 0 || X.length > 0 && sx > (it.sx || 0) }; }
 const mvCan = (h, sl, cur, it) => stN('xmove') > 0 && (h.mvN || 0) < MV_MAX && (it.x || []).length > 0 && mvPlan(h, sl, cur, it).any;
 // 真的搬：扣一顆，舊的那件卷軸加的拿掉；回傳哪幾行變了
-function mvDo(h, sl, cur, it){ const P = mvPlan(h, sl, cur, it), x0 = it.x; matTake('xmove', 1); h.mvN = (h.mvN || 0) + 1; it.x = P.x; it.su = (it.su || 0) + P.n; if (P.sx) it.sx = P.sx; if (it.su >= scrSlots(it)) scn().f = 1;
+function mvDo(h, sl, cur, it){ const P = mvPlan(h, sl, cur, it), x0 = it.x; matTake('xmove', 1); h.mvN = (h.mvN || 0) + 1; it.su = Math.min(it.su || 0, scrSlots(it)) + P.n; it.x = P.x; if (P.sx) it.sx = P.sx; if (it.su >= scrSlots(it)) scn().f = 1;
   cur.x = cur.x.map(e => [e[0], e[1] - scrRec(e).reduce((a, p) => a + p, 0) * scrMul(e[0])]); cur.su = 0; delete cur.sx; delete cur.sn; return P.x.map((e, i) => [e[0], x0[i][1], e[1]]).filter(([, a, b]) => a !== b); }
 // 要換掉貼過卷軸的那件，先問：搬過去再換／直接換／先不換。eq＝真的換上、later＝新的那件先收著
 function keepAsk(h, sl, cur, it, eq, later){ if (cur.wp) { later(); washPick(sl); return; } const kn = sdHas('xmove') || stN('xmove') > 0, can = (it.x || []).length > 0, P = can ? mvPlan(h, sl, cur, it) : null, set = cur.set != null;
