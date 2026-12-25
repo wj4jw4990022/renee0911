@@ -74,7 +74,8 @@ LW.next = (beats, ask, pickF) => { beats.ask = Object.assign({}, ask, { sc:'L' +
 { const r0 = retireTick; retireTick = function(h){ const w = of(h); if (w && !w.end && w.s >= 4 && !offline && tenureMo(h) - (servedMo(h) + 1) <= 0 && !(h.retAsked || h.retStay)) { if ((w.rd || 0) < N.wait) { w.rd = (w.rd || 0) + 1; return false; } } return r0.apply(this, arguments); }; }
 
 // ================= 場景放進同一張表、村子裡看得到的東西 =================
-LW.scenes = S0 => { for (const k in S0) if (S0[k] && S0[k].d) { const E = S0[k]; CKSC['L' + k] = (g, q, bx, w, h, F, t, c) => E.d(g, q, bx, w, h, F, t, c); } };
+const SC = {};
+LW.scenes = S0 => { for (const k in S0) if (S0[k] && S0[k].d) { const E = S0[k]; if (SC[k] && SC[k] !== E) console.error('人生故事的場景名字重複：' + k); SC[k] = E; CKSC['L' + k] = (g, q, bx, w, h, F, t, c) => E.d(g, q, bx, w, h, F, t, c); } };
 const err = e => { if (!LW.err) { LW.err = 1; console.error(e); } }, run = (f, ...a) => { try { const w = of(H()); if (w && R[w.r][f]) R[w.r][f](...a, H(), w); } catch (e) { err(e); } };
 { const o0 = PIP_DRAW.office; PIP_DRAW.office = function(h, now, c){ o0.apply(this, arguments); run('wall', ctx, now, c); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keep; if (f) try { f(ctx, now, k); } catch (e) { err(e); } }); }; }   // 事務所牆上
 { const c0 = DKB.chair; DKB.chair = now => { c0(now); run('vil', now); if (S.lwKeep) S.lwKeep.forEach(k => { const f = R[k.r] && R[k.r].keepV, w = of(H()); if (f && !(w && w.r === k.r && w.s >= 1)) try { f(now, k); } catch (e) { err(e); } }); }; }   // 村子裡的地上
