@@ -79,7 +79,8 @@ const vbYr = () => { const b = vbOf('tree'); if (!b || b.op == null) return 0; c
 const VBLK = VBK.map(k => ({ k:'vb_' + k, vb:k, t:VBG[k].t, x:VBG[k].X - VBG[k].w / 2, w:VBG[k].w, i:0, n:{ tree:'大樹', school:'學堂', hall:'故事館' }[k] }));   // 地圖「村子」那頁的格子（vlook.js）
 // 還沒揭幕的：蓋到哪就畫到哪，三期都好了是蓋著布的樣子
 const vbCloth = k => VB.memo('cl' + k, () => { const w = k === 'tree' ? 78 : VBG[k].w + 8, h = k === 'tree' ? 38 : VBG[k].h + 6; return VB.raw(w, h, r => { r(-2, -2, w + 4, h + 4, '#3f2631'); r(0, 0, w, h, '#d9d2f0'); r(0, 0, w, 2, '#f4f0ff'); for (let x = 9; x < w - 4; x += 12) r(x, 4, 2, h - 6, '#b9aede'); r(0, Math.round(h * .45), w, 5, '#e0574a'); r(0, Math.round(h * .45), w, 1, '#f08a78'); }); });
-const vbPic = k => { const b = vbOf(k), c = b && b.op == null ? (b.n >= 3 ? vbCloth(k) : k === 'tree' ? VB.tree(0, vbSea()) : VB.stage(k, Math.max(1, b.n))) : k === 'tree' ? VB.tree(vbYr(), vbSea()) : VB[k](false); return c._u = c._u || c.toDataURL(); };
+const vbPile = () => VB.memo('pile', () => VB.raw(40, 20, r => { [[0, 15, 26], [2, 10, 22], [4, 5, 18]].forEach(([x, y, w]) => { r(x - 2, y - 2, w + 4, 9, '#3f2631'); r(x, y, w, 5, '#b07c46'); r(x, y, w, 1, '#d8a468'); r(x + w - 3, y, 3, 5, '#e8c088'); }); r(31, 1, 3, 19, '#3f2631'); r(28, 0, 12, 9, '#3f2631'); r(30, 2, 8, 5, '#f4eee0'); }));   // 還沒蓋好第一期：一堆木料和一塊牌子
+const vbPic = k => { const b = vbOf(k), c = b && b.op == null ? (b.n >= 3 ? vbCloth(k) : !b.n ? vbPile() : k === 'tree' ? VB.tree(0, vbSea()) : VB.stage(k, b.n)) : k === 'tree' ? VB.tree(vbYr(), vbSea()) : VB[k](false); return c._u = c._u || c.toDataURL(); };
 const vbTH = () => [26, 44, 56, 66][vbYr()];   // 大樹現在多高
 
 // ---------- 畫（村子座標；g 可以是左上小畫面） ----------
@@ -99,7 +100,8 @@ function vbBack(g, now){ if (!S || !S.vb) return; const x = cam.x, hw = 200 / ca
 function vbMini(g, x, hw, now){ if (S && S.vb) VBK.forEach(k => { if (vbOf(k) && vbSee(k, x, hw)) vbDraw(g, k, now); }); }
 function vbTap(k){ if (k === 'tree') { const n = vbRib().length; toast(n ? `大樹：樹枝上綁著 ${n} 位前代的締帶` : '大樹：等第一條締帶'); } else if (k === 'school') toast('村子學堂：早上八點上學，下午三點放學'); else { const L = vbItems().map(o => `${o.w.name}的${o.nm}`); toast(L.length ? `歷代故事館：${L.join('、')}` : '歷代故事館'); } }
 // 工地：正在做的那一期（晚上收工只剩一盞燈）；已經做好的部分在 vbDraw
-function vbSite(now){ const k = vbNow(), b = k && vbOf(k); if (!b || !b.w || dk() < b.w.at || vbShow() || !vbSee(k, cam.x, 200 / cam.z)) return; const { X, gy, w, h } = VBG[k], Y = vbY(k), hr = hourOf(), i = b.w.i, tree = k === 'tree', tall = !tree && i > 0, W = tree ? 54 : w, H1 = h + 4, x = X - W / 2, lift = tall ? gy - H1 * .42 : Y - 1;
+function vbSite(now){ const k = vbNow(), b = k && vbOf(k); if (!b || !b.w || vbShow() || !vbSee(k, cam.x, 200 / cam.z)) return; const { X, gy, w, h } = VBG[k], Y = vbY(k), hr = hourOf(), i = b.w.i, tree = k === 'tree', tall = !tree && i > 0, W = tree ? 54 : w, H1 = h + 4, x = X - W / 2, lift = tall ? gy - H1 * .42 : Y - 1;
+  if (dk() < b.w.at) { [-25, 6].forEach((o, n) => { for (let j = 0; j < 3 - n; j++) f5Plank(x + (n ? W + o : o), gy - 3 - j * 3, 17); }); return; }   // 剛付錢、明天才開工：木料先送到
   if (tall) f5Scaf(x, gy, W, H1); else if (tree && !i) lfeArt(X - 12, gy - 3, [[0, 0, 24, 4, '#8a5a34'], [2, 0, 20, 1, '#b07a48']]); for (let j = 0; j < 3; j++) f5Plank(x - 25, gy - 3 - j * 3, 17);
   const wk = clamp(Math.min((hr - 7) / .35, (18 - hr) / .35), 0, 1); if (wk < 1) flA(1 - wk, () => { flPx(X - 1, lift - 9, 2, 3, FL_C.k); lfeArt(X - 2, lift - 6, [[0, 0, 4, 4, '#ffd27a']]); }); if (wk > 0) flA(wk, () => f5Crew(x, W, X, lift, Y, now)); }
 // 孩子上學、放學（§村-2）：7 點半從各家跑來、8 點敲鐘進門；下午 3 點敲鐘跑回家。下雨撐傘

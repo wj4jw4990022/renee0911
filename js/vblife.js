@@ -122,8 +122,11 @@ const vbTieUp = g => { const v = vbMut(); if (!(v.rib = v.rib || []).includes(g)
 const vbGstK = h => { const F = famOf(h), P = vbFmP(h); return !P.length ? (vbPal() ? 'pal' : '') : F.home === 'village' && P.some(n => npc(n.id)) ? 'near' : 'fam'; };
 function vbDue(h){ const hr = hourOf(), day = hr >= 6.7 && hr < 17, late = hr >= 6.7 && hr < 20.5, dry = !f9Wet(), V0 = S.vb || {}, E = V0.eve, wk1 = S.f4Wk !== dk(), k0 = vbNow(), b0 = k0 && vbOf(k0);
   if (E && E.at === dk() && !E.ok && hr >= 18.8 && hr < 23.3) return { s:'eve' };
+  // 揭幕最先（白天）；罷工中不算等的日子。送家人回老家排在它後面，不然兩邊會互相等
+  const opn = !!(b0 && b0.n >= 3 && dry); if (!(b0 && b0.n >= 3) || typeof stkOn === 'function' && stkOn(h)) delete V0.w; else if (opn && wk1) V0.w = V0.w || dk();
+  if (wk1 && opn && V0.w && day) return { s:'open', b:k0 };
   const g = V0.g; if (g) { const it = { gk:'fam', fid:vbFmP(h).map(n => n.id).filter(i => npc(i)) }; if (!g.din && hr >= 18 && hr < 22) return { s:'gst2', ...it }; if (dk() >= g.at + VBN.stay && hr >= 6.7 && hr < 20) return { s:'gst3', ...it }; }
-  if (!wk1) return null; if (b0 && b0.n >= 3 && dry) { V0.w = V0.w || dk(); if (day || dk() - V0.w >= 2 && late) return { s:'open', b:k0 }; } else if (V0.w && !(b0 && b0.n >= 3)) delete V0.w;
+  if (!wk1) return null; if (opn && V0.w && dk() - V0.w >= 2 && late) return { s:'open', b:k0 };
   if (vbGot('tree') && dry && day) { const w = (S.wall || []).find(x => x.gen < S.gen && !vbRib().includes(x.gen)); if (w) return { s:'tie', g:w.gen }; }
   if (vb6('lounge') && V0.pho !== S.gen && vbHad(h) >= (V0.pho == null ? 0 : 1) && late) return { s:'photo' };
   if (V0.tw === dk() && hr >= 9.7 && hr < 11.8) return { s:'tell', kid:ri(0, 3) };
@@ -135,8 +138,8 @@ function vbDue(h){ const hr = hourOf(), day = hr >= 6.7 && hr < 17, late = hr >=
     if (k === 'gst' && !(S.gStay && S.gStay.until >= dk()) && !g) { const t = vbGstK(h); if ((t === 'near' || t === 'pal') && hr >= 18 && hr < 22) { const p = vbPal(); return { s:'gst2', gk:t, id:t === 'pal' ? p.id : undefined, fid:t === 'pal' ? [] : vbFmP(h).map(n => n.id) }; } if (t === 'fam' && o(m)) return { s:'gst1', gk:t }; } }
   return null; }
 // 換月的卡片、頒獎、急報、大會、拍賣會和其他問題都走完，他在村子、醒著、沒受傷，你也在，才演
-// 揭幕排在掛招牌、設施揭幕、房子加蓋前面（方絢 12/25）：今天演得到的話，那幾段先等；怪物潮、魔王這種急的還是先
-const vbOpenDue = () => { const h = H(), k = S.vb && vbNow(), b = k && vbOf(k), hr = hourOf(); return !!b && b.n >= 3 && !offline && S.f4Wk !== dk() && !f9Wet() && hr < (S.vb.w && dk() - S.vb.w >= 2 ? 20.5 : 17) && heroMapRaw(h) === 'vil' && !(h.bedDays > 0) && !h.hw && !famGrief(h) && !f4Wait() && !(S.f4P || []).length && !(typeof stkOn === 'function' && stkOn(h)); };
+// 揭幕排在掛招牌、設施揭幕、房子加蓋前面（方絢 12/25）：今天演得到的話，那幾段先等；怪物潮、魔王這種急的還是先。最多讓三週，三週都揭不成就讓別的先演
+const vbOpenDue = () => { const h = H(), k = S.vb && vbNow(), b = k && vbOf(k), hr = hourOf(); return !!b && b.n >= 3 && !offline && S.f4Wk !== dk() && !(S.vb.w && dk() - S.vb.w >= 3) && !!lfeMe() && !h.wedGo && !h.wedOn && !retWait() && !(S.f9P || []).some(e => e.k === 'f9bday') && !f9Wet() && hr < (S.vb.w && dk() - S.vb.w >= 2 ? 20.5 : 17) && heroMapRaw(h) === 'vil' && !(h.bedDays > 0) && !h.hw && !famGrief(h) && !f4Wait() && !(S.f4P || []).length && !(typeof stkOn === 'function' && stkOn(h)); };
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!F5_KS.includes(it.k) || !vbOpenDue()) return k0(it, h); it.at = Math.max(it.at, dk()); const r = k0(it, h); it.hr = 99; return r; }; }
 { const t0 = ydTick; ydTick = function(){ if (S && S.vb && H() && !YD_SAID && !LFE && vbOpenDue()) return; return t0.apply(this, arguments); }; }
 const vbReady = (h, any, open) => ydCan(h) && !!lfeMe() && !f4Wait() && !(S.qq || []).length && !(S.f4P || []).length && (open || !(S.f5P || []).length) && !(S.f9P || []).some(e => e.k === 'f9bday') && !mtHold() && !(typeof VRAID !== 'undefined' && VRAID) && !S.elv && (!h.leg || !V.exiting) && (any || hourOf() < 12 || lfeCanShow(h));
