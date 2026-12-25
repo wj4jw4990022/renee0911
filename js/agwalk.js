@@ -42,7 +42,7 @@ const agTalkD = (k, a) => { const d = BIZ[k].t[a === 'talk' ? 0 : a === 'wine' ?
 // 錢：車費只有搭馬車才付
 { const c0 = bzCost; bzCost = function(k, a, g){ const c = c0(k, a, g); if (bzHost(k, a)) return c; return c - BIZ[k].fare + (agModeOf(k) === 'coach' ? agFare(k) : 0); }; }
 BIZ.out.fare = 120; BIZ.mer.fare = 200; BIZ.noble.fare = 200;   // 車費（開發者 12/15 選丙）
-BIZ.mer.at = '王都的商會'; BIZ.noble.at = '王都'; BIZ.out.at = '森林入口的據點';
+BIZ.mer.at = '王都的商會'; BIZ.noble.at = '王都'; Object.defineProperty(BIZ.out, 'at', { get:() => typeof OUTPOST_N !== 'undefined' && OUTPOST_N[agOutDz()] || '據點', configurable:true, enumerable:true });   // 去哪一區的據點就寫哪一個（原本一律寫森林入口）
 const hrTxt = h => h < .75 ? '不到 1 小時' : `約 ${Math.round(h * 2) / 2} 小時`;
 // 小卡上的時間：「走路約 2 小時＋談半週」
 function agTimeTxt(k, a){ return bzHost(k, a) ? '不用出門' : `談 ${dayTxt(agTalkD(k, a))}`; }   // 第二張只寫談多久，路上多久到第三張看

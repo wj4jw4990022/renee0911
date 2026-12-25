@@ -9,7 +9,7 @@ const cbFarIn = h => !!h && cbOpen() && Math.abs(h.x - cbDoorX()) < 5 && Math.ab
 const capBedOn = h => !!(h && h.capBed && h.act === 'bed'), capBedIn = h => capBedOn(h) && !h.hw && cbFarIn(h);
 
 // ================= 你在哪：他出村去王都，你跟著去；他回到村子，你也回來 =================
-const cbPayMe = () => { if (agHs()) return; const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); };
+const cbPayMe = () => { if (agHs()) return; const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); if (f > 0) ev('', '馬車', `你跟${H().name}一起走，你搭馬車付了 ${f} 金`); };
 { const s0 = staTick; staTick = function(h, hr){ try { if (S.cb && !offline && h === H()) { if (!cbOpen()) S.cb.me = 0; else if (!S.agOut) { if (cbFar(h)) { if (!S.cb.me) { S.cb.me = 1; if (S.cb.on !== dk()) cbPayMe(); } } else if (S.cb.me && h.x <= GX + 2) { S.cb.me = 0; cbPayMe(); } } cbHurtTick(h, hr); } if (h && h.capBaby && h === H() && !cbFar(h) && h.x <= GX + 2) { h.capBaby = 0; if (h.married && !h.child) kidBorn(h); }   /* 小孩出生：到家了才演、才寫 */ } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 { const c0 = catchUp; catchUp = function(){ const r = c0.apply(this, arguments); try { if (S.cb) S.cb.me = cbOpen() && cbFar(H()) && !(S.agOut && !S.agOut.cap) ? 1 : 0; } catch (e) {} return r; }; }
 // 一起趕路：你也要去的時候，畫面上兩個人；一個騎馬、一個搭車就一起到，約 1 小時

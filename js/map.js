@@ -1204,7 +1204,8 @@ function drawMap(now){
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { ENC_AT = performance.now(); const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
   ffRest();   // §D1-5：他頭上的字、升級光圈都畫完了，位置放回去
   if (V.look && bub && vOff(180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z)) bub = null;   // v21.60：他不在畫面裡，話不要貼在畫面邊上
-  if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2, h);
+  if (bub) { let by = SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2; if (GBAR && h.target && h.target.gate && performance.now() - GBAR.at < 4000 && GBAR.y < by && GBAR.y + 40 > by - 30) by = Math.max(110, GBAR.y - 6);   // 打守門：話移到守門血條上面，不擋血條（v23.44 試跑）
+    drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, by, h);
     const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { t:bub[0], x0:t.a * q.x + t.e, x1:t.a * (q.x + q.w) + t.e, y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && TURN && TURN.ph === 'npc') TURN.q = 0;
   if (NPC_BUB && view === 'vil' && !bub) { const bx = 180 + (NPC_BUB[1] - cam.x) * cam.z, by = SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2, t = ctx.getTransform(), q = BQ_R && performance.now() - BQ_R.at < 250 ? BQ_R : null;
@@ -2342,6 +2343,7 @@ function resolveMission(){
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
   if (o.story && typeof stAfter === 'function') stAfter(h, o, !!o.won);   // v21.20：故事線這章做完
   if ((o.rookie || o.defW || o.duel) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
+  if (o.boss || o.boss2) try { bossAfter(h, o); } catch (e) { console.error(e); }   // §C2-輸
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
@@ -3314,7 +3316,7 @@ const PIP_DRAW = {
   office(h, now){ RM('my_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); },
   capbed(h, now){ cbSick(h, now); },
   post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1; if (c && c.cb) { cbRoom(h, now, sl, mood); return; }   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
-    rmBack('cot'); RM('bed_rent', 6, 48); RM('table', 60, 48); RM('mug', 64, 38); RM('lamp', 48, 41);
+    rmBack('cot'); { const G0 = { 2:'#efd7a2', 3:'#978979', 4:'#4a9ad0', 5:'#f2f7fb', 6:'#3a2d48' }[c && c.z]; if (G0 && !rNight()) { pR(82, 20, 1, 3, G0); pR(85, 20, 5, 3, G0); } }   /* 窗外的地面照那一區 */ RM('bed_rent', 6, 48); RM('table', 60, 48); RM('mug', 64, 38); RM('lamp', 48, 41);
     if (sl) { rLie(h, 17, now, 'blk_rent'); rmDimK('cotZ', now); rZ(24, 12, now); return; }
     drawSprite(ctx, h, 52, 47, false, now, { moving:false, noEmo:true }); rmDimK('cot', now); if (mood === 2) pBubble(58, 6, now, 'heart'); else if (mood === 0) pBubble(58, 6, now, '…'); },
   camp(h, now){ RM('bg_camp', 0, 54); for (let i = 0; i < 14; i++) if ((Math.floor(now / 500) + i) % 5) pR((i * 37) % 100, (i * 13) % 28, 1, 1, '#ffffff');
@@ -3391,10 +3393,11 @@ function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   if (k === 'house') return { roof:'#7a7a8a', wall:'#e0c8a0', t:'plaster', ch:1, n:1 };
   if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster', n:1 };
   if (k === 'capbed' || k === 'post' && c.cb) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §A2-5-1：王都分部樓上的小房間
-  if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1, n:1 };
+  if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1, n:1, z:c.z || 0 };   // z＝哪一區的據點：外面畫那一區的遠景和地面，雪山的屋頂積雪
   return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
 // v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地
 // 用村子房子同一套畫法（bldPainter）；村子的房子描一格邊，這裡再往內多描一圈＝兩格
+let GBAR = null;   // 守門的血條這一刻畫在哪（combat.js drawHuntFx 記）
 const shellChY = W => Math.max(1, Math.round(5 + 29 * clamp((W - 26 - W * .8) / (W * .2), 0, 1)) - 12);   // 煙囪頂的高度：照屋頂斜面算，露出來 12 格
 BLD_ART.pipShell = (P, o) => { const { W } = P, ry = SHELL_RY, eave = 34;
   if (o.ch) P.chimney(W - 30, shellChY(W), 7, 26, '#9a6a54');   // §美-1 v23.09（第 9 條）：房間多的時候屋頂斜面比較低，煙囪跟著往下接到屋頂上，不再浮在空中
@@ -3402,6 +3405,7 @@ BLD_ART.pipShell = (P, o) => { const { W } = P, ry = SHELL_RY, eave = 34;
   P.roof(0, W - 1, 5, eave, o.roof, { top:.2 });
   P.win(Math.round(W / 2) - 4, 17, 8, 8, '#6a4428', { sill:false });   // 閣樓小窗（晚上會亮）
   for (let i = 0; i < (o.n || 1); i++) P.rect(ROOM_X(i) - 2, ry - 2, ROOM_X(i) + 101, ry + 55, BLD_INK);   // 切開的地方：每間外面一圈兩格粗的墨色框
+  if (o.z === 5) for (let x = 0; x < W; x++) { let y = 0; while (y < SHELL_H && !P.G[y][x]) y++; if (y >= eave + 2) continue; const n = y < shellChY(W) + 2 && y < 8 ? 2 : 4 + (x * 7 % 5 === 0 ? 1 : 0); for (let i = 0; i <= n; i++) if (P.G[y + i] && P.G[y + i][x]) P.set(x, y + i, i === n ? '#bcd4e6' : '#f6fbff'); }   // 積雪
   const G = P.G, edge = [];   // 外圍再往內描一圈：加上村子那一圈，邊框兩格粗
   for (let y = 0; y < SHELL_H; y++) for (let x = 0; x < W; x++) if (G[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !(G[y + b] && G[y + b][x + a]))) edge.push([x, y]);
   edge.forEach(([x, y]) => P.set(x, y, BLD_INK)); };
@@ -3550,16 +3554,18 @@ function pipShellScene(h, now, c, o, t0, bot){
   const n = o.n || 1, SW = SHELL_WN(n), k = Math.min(360 / 116, (bot - t0) / (SHELL_H + 14)); if (k < 2.2) return false;   // 太矮（面板打開）就照舊只畫屋內
   const hr = hourOf(), mode = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', cv = bldCanvas('pipShell', SW, SHELL_H, mode, o);
   // 鏡頭位置（房子座標：看哪一間的中間）
+  const zs = o.z > 0 && SCE_Z[o.z];
   const cur = Math.max(0, o.cur || 0), key = n > 1 ? o.rooms.join(',') + '|' + o.roof : '', at = i => ROOM_X(i) + 51;
   if (key !== HCAM.key || !key) { HCAM.key = key; HCAM.cur = cur; HCAM.dur = 0; }
   else if (cur !== HCAM.cur) { const t = HCAM.dur ? Math.min(1, (now - HCAM.t0) / HCAM.dur) : 1, e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); HCAM.from = HCAM.dur ? HCAM.from + (at(HCAM.cur) - HCAM.from) * e : at(HCAM.cur); HCAM.cur = cur; HCAM.t0 = now; HCAM.dur = HCAM_MS * Math.max(1, Math.abs(at(cur) - HCAM.from) / 106); }
   const tt = HCAM.dur ? Math.min(1, (now - HCAM.t0) / HCAM.dur) : 1, ee = tt < .5 ? 2 * tt * tt : 1 - 2 * (1 - tt) * (1 - tt), walking = tt < 1, camX = walking ? HCAM.from + (at(cur) - HCAM.from) * ee : at(cur);
   const w = cv.width * k, hh = cv.height * k, X = Math.round(180 - camX * k), Y = Math.round(t0 + (bot - t0 - hh) * .6), gy = Y + hh - Math.round(2 * k), q = Math.max(1, Math.round(k));
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  { ctx.save(); ctx.scale(q, q); try { sc4Pip(Math.ceil(360 / q), Math.round(gy / q), now, o.city); } finally { ctx.restore(); } }   // 天空、遠山跟大畫面同一片；§A2-5-1 王都分部：窗外是王都的屋頂和外城牆（scene4.js）
+  { ctx.save(); ctx.scale(q, q); try { sc4Pip(Math.ceil(360 / q), Math.round(gy / q), now, o.city, zs ? o.z : 0); } finally { ctx.restore(); } }   // 天空、遠山跟大畫面同一片；§A2-5-1 王都分部：窗外是王都的屋頂和外城牆（scene4.js）
   if (o.city) { ctx.fillStyle = '#8f8a86'; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = '#6f6a6a'; ctx.fillRect(0, gy, 360, q); for (let j = 0, y = gy + 3 * q; y < SH; y += 6 * q, j++) { ctx.fillRect(0, y, 360, q); for (let x = j % 2 * 8 * q - 8 * q; x < 360; x += 16 * q) ctx.fillRect(x, y, q, 6 * q); } }   // 石板路
+  else if (zs) { ctx.fillStyle = zs.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = 'rgba(40,44,80,.22)'; ctx.fillRect(0, gy, 360, q); for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? 'rgba(40,60,100,.1)' : 'rgba(255,255,255,.55)'; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, (1 + i % 2) * q, q); } }   // 別區的據點：那一區的地面
   else { ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q); }   // 草地
-  if (!o.city) for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
+  if (!o.city && !zs) for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
   try { drawWeather(now); } catch (e) {}   // v21.76：屋外下雨下雪，跟村子同一套（畫在房子後面）
   ctx.drawImage(cv, X, Y, w, hh);
   const na = pipNightA(); if (na > 0) { ctx.fillStyle = `rgba(10,16,40,${na})`; ctx.fillRect(0, 0, 360, SH);

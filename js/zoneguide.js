@@ -35,7 +35,7 @@ const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託�
 const zgUpOk = h => { const it = typeof g5W === 'function' && g5W(h); return !!it && featOn('craft') && featOn('up') && S.gold >= forgeP(it) && !forgeLack(forgeNeed(it)); };
 function zgForest(h){ const Z = zg(), f = Z.f, P1 = '從草原最右邊的小路，就能走到森林入口。';
   if (zgStrong(h)) { zgCard('兩棵樹', '森林入口可以去了', [P1, ZG_TAKE()], zgGo); return; }
-  const up = zgUpOk(h); zgCard('兩棵樹', '森林入口可以去了', [P1, `森林入口建議戰力 ${pwN(zgD())}，\n他現在 ${pwN(power(h))}。${up ? `先強化到 ${pwN(zgD())} 再去。` : '先在草原再練一下。'}`],
+  const up = zgUpOk(h); zgCard('兩棵樹', '森林入口可以去了', [P1, `森林入口建議戰力 ${pwN(zgD())}，\n他現在 ${pwN(powerN(h))}。${up ? `先強化到 ${pwN(zgD())} 再去。` : '先在草原再練一下。'}`],
     () => { f.st = 1; f.cm = S.day; if (up && zgLead()) { Z.lead = 'up'; Z.ld = dk(); Z.f0 = g5W(H()).f || 0; } }); }
 function zgWait(h){ if (dunWant() || dunWk() || S.featWk === dk()) return false;   /* §F3-洞：跟地震、下洞同一週就往後一週 */ const f = zg().f; if (f.ok == null && zgStrong(h)) f.ok = dk();
   if (f.ok != null ? dk() > f.ok : S.day - f.cm >= 2) { if (!zgFree()) return true; zgCard('兩棵樹', '可以去森林了', [(f.ok != null ? '他夠強了，可以去森林了。' : '還有點危險，先去入口就好。') + ZG_TAKE()], zgGo); return true; } return false; }

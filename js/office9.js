@@ -59,7 +59,7 @@ function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) =
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
 const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '你賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
-  crystal:['預言水晶', '情報站的情報多一點', '地下的機密案'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
+  crystal:['預言水晶', '情報站的情報多一點', '地下的機密案'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你，最高到 60', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
 const V_NEED = [0, 1, 3, 5, 7];
 const vault = () => (S.vault = S.vault || {});
 function vaultAdd(k, quiet){ if (!TREASURES[k] && !SHOPT[k]) return; const V = vault(), T0 = TREASURES[k], nm = T0 ? T0.n : SHOPT[k][0]; if (!V[k]) { V[k] = { lv:1, dup:0, who:[] }; if (!quiet) ev('good', '寶物', `「${nm}」放進寶物庫了`); return; }
