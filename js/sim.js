@@ -301,7 +301,7 @@ function adj(k, v){
 const loseMood = h => h.trait === 'cheery' ? .5 : 1;   // §B4-1 方絢 12/22：樂天的人輸了、受傷，心情只掉一半
 function gainExp(n){
   const h = H(); n *= BAL_EXP;   // v20.39：升級放慢（數值平衡）
-  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12; if (h.fastLv) n *= 1 + h.fastLv;   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
+  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12; if (h.fastLv) n *= 1 + h.fastLv; if (typeof gemXp === 'function') n *= gemXp();   /* §K4-券：月卡、經驗券 */   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
   h.exp += n; const lv0 = h.lv;
   while (h.exp >= expNeed(h.lv)) {
     h.exp -= expNeed(h.lv); h.lv++; h.hp = 1;

@@ -80,6 +80,6 @@ let DS_ON = 0;
 function dsTick(){ if (!S || offline || OFFP || DS_ON || performance.now() < 6000 || S.needPick || S.scrNew) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act) || !featOn('shop')) return; const D = dsh(); if (D.rd === shDay()) return; const x = dsDue(); if (!x) return; const [k, ic, t, pg] = x;
   if (noTut()) { if (DS) return; dsOpen(k); ev('good', '商店', k === 'mat' ? '商店多了「今天的貨」，每天早上 6 點換' : `商店多了一格：${t === '商店多了一樣' ? '升星用的素材' : t}`); return; }   // 關掉教學：不跳卡，一樣一天多一格
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || (S.tut && S.tut.fk) || hourOf() < 8 || !zgFree() || zgHold() || g5ArmWk() || dunWant() || S.featNew && (!S.featQ || featNext(S.day))) return;
-  DS_ON = 1; popMark(); const go = GEM.on() || k === 'mat' || k === 'up' ? () => { FNW_IN = 'shop'; openSheet('gear', 'day'); } : null;
+  DS_ON = 1; popMark(); const go = GEM.on() || k === 'mat' || k === 'up' ? () => { FNW_IN = 'shop'; openSheet('gear', k === 'bst' ? 'shop' : 'day'); } : null;
   flipCard(matImgTag(ic, 80), t, pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); dsOpen(k); ev('good', '新功能', `新功能：${t === '商店多了一樣' ? '商店「今天的貨」多了一格' : t}`); renderAll(); }, go); }
 setInterval(() => { try { dsTick(); } catch (e) { DS_ON = 0; console.error(e); } }, 2000);

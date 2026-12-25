@@ -86,7 +86,8 @@ function meSetup(){ if ($('meSc')) return; const T = $('tcard'), w = document.cr
 // 收起來記在存檔（S.meSh）：下次打開照舊，新遊戲是打開的
 function meShut(on){ if (on) S.meSh = 1; else delete S.meSh; meRow(); if (typeof save === 'function') save(); }
 // 收著的時候有人來找你：那一行變黃、多一個問號，不會自己打開
-function meRow(){ const T = $('tcard'), b = $('meTg'); if (!T || !b || !S) return; const sh = !!S.meSh, v = S.q ? qWho(S.q) : null, w = sh && !offline && !!(v ? !v.hero : byeDoor());
+function meRow(){ const T = $('tcard'), b = $('meTg'); if (!T || !b || !S) return; const sh = !!S.meSh, w = sh && !offline && /(來找你|來敲門|在門口等你)$/.test($('meT2').textContent);   // 看那一行寫什麼，顏色和字一定對得上
+ 
   T.classList.toggle('mesh', sh); if (b.classList.contains('w') !== w) { b.classList.toggle('w', w); b.querySelector('.meq').hidden = !w; }
   const a = b.querySelector('.mea'), t = sh ? '▼' : '▲'; if (a.textContent !== t) { a.textContent = t; b.setAttribute('aria-expanded', sh ? 'false' : 'true'); b.setAttribute('aria-label', sh ? '打開經紀人小窗' : '收起經紀人小窗'); } }
 // v20.88（開發者 12/8 選乙）：晚上 10 點到早上 6 點，你在事務所後面的小房間睡；半夜有人來就敲門把你叫醒，答完躺回去睡
