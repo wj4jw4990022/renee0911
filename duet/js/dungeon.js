@@ -71,7 +71,7 @@ function dunPop(k, note){ const L = dunKs(); if (k == null && L.length > 1) { du
 const dunWaitR = k => { const R = S.dun && S.dun.run; return !!R && (R.k || 0) !== k; };   // 別的副本有一趟沒打完：要先打完那趟
 function dunPick(L){ openPop(`<div class="dnp">${L.map(k => `<button class="pb dnk" data-dk="${k}"><span class="dki">${dunBoss(k)}</span><span class="dkt"><b>${DUN_KN[k]}</b><small>${dunGet(k)}</small><small class="dtn">${dtkImg()}副本入場券 ${dtkN(k)} 張${dunWaitR(k) ? `・先把${DUN_KN[S.dun.run.k || 0]}打完` : dunQ(k) ? '・排好了' : ''}</small></span></button>`).join('')}</div>`, '草原的坑洞', IC('危險', 2), 0, 1);
   document.querySelectorAll('#mBox [data-dk]').forEach(b => b.onclick = () => dunPop(+b.dataset.dk)); }
-function dunPopK(k, note, many){ const h = H(), D = dun(), P = power(h), need = dunNeed(k), q = dunQ(k), full = S.queue.length >= Q_MAX, go = D.go === dk(), R = D.run, mine = !!R && (R.k || 0) === k, n = dtkN(k), sp = dtkSp(k), row = (a, b, c = '') => `<div class="dnr"><span>${a}</span><b class="${c}">${b}</b></div>`;
+function dunPopK(k, note, many){ const h = H(), D = dun(), P = powerN(h), need = dunNeed(k), q = dunQ(k), full = S.queue.length >= Q_MAX, go = D.go === dk(), R = D.run, mine = !!R && (R.k || 0) === k, n = dtkN(k), sp = dtkSp(k), row = (a, b, c = '') => `<div class="dnr"><span>${a}</span><b class="${c}">${b}</b></div>`;
   const fr = !!sp && DUN_AD.free() && dtkAdOk(k) /* 買了去廣告：免費的先領，再用特殊票券 */, out = !mine && !n && (!sp || fr), no = go || q || R && !mine || out || full, ad = out && !q && !go && !R;
   const tx = go ? '他今天就要去' : R && !mine ? `先把${DUN_KN[R.k || 0]}打完` : q ? '已經排好了' : out ? '副本入場券用完了' : full ? '排程滿了，有空位再排' : mine ? '接著上次打，排進排程' : n ? '排進排程' : '用 1 張特殊票券，排進排程';
   openPop(`<div class="dnp" data-dkind="${k}">${k ? dunBoss(k, 2) : dunImg(4)}

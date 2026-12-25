@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12251957') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12251957') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12252351') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12252351') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -147,11 +147,6 @@ nav button svg { stroke:currentColor; }
 .sheet.on { transform:none; }
 .sh { display:flex; align-items:center; padding:12px 14px 8px; gap:8px; flex:none; }
 .sh b { flex:1; font-size:16px; font-weight:400; }
-.subs { display:flex; gap:6px; padding:0 14px 8px; overflow-x:auto; flex:none; scrollbar-width:none; }
-.subs::-webkit-scrollbar { display:none; }
-.subs button { flex:none; font-size:14px; padding:6px 12px; min-height:36px; border-radius:999px; background:#fbf0d2; border:1px solid #b08a55; color:var(--muted); position:relative; }
-.subs button.on { background:#5bb05a; border-color:#3b7f3c; color:#fff; }
-.subs button i { position:absolute; top:2px; right:4px; width:7px; height:7px; border-radius:4px; background:var(--red); }
 .alerts { display:flex; gap:6px; padding:0 12px 6px; overflow-x:auto; flex:none; scrollbar-width:none; }
 .alerts::-webkit-scrollbar { display:none; } .alerts:empty { display:none; }
 .al { flex:none; font-size:12px; border-radius:999px; padding:4px 11px; min-height:28px; background:#ece0f5; border:1px solid #6b5aa8; white-space:nowrap; }
@@ -297,7 +292,6 @@ input[type=range] { width:100%; accent-color:#f2c14e; }
 .qgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:stretch; }
 .qgrid .qcard { width:auto; min-width:0; }
 .qgrid .qcard .qn { font-size:14px; }
-.subs.intabs { position:sticky; top:0; z-index:3; background:#f3e0b2; margin:0 -14px 6px; padding:6px 14px 8px; }
 .pgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 6px; }
 .pt { background:none; border:none; padding:4px 0; display:flex; flex-direction:column; align-items:center; gap:3px; min-height:44px; }
 .pt .pa { position:relative; width:46px; height:46px; border-radius:23px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#fff; }
@@ -622,8 +616,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app:not(.chatx) .chat:has(#replies.asking) { height:330px; }
 #app .chh, #app:not(.chatx) .chh { display:flex; align-items:center; gap:8px; padding:6px 12px 6px; }
 #app .ff, #app:not(.chatx) .ff { visibility:visible; flex:1; display:flex; gap:8px; overflow:visible; }
-#app .ff .fbtn { width:46px; height:38px; min-height:0; padding:0; display:flex; align-items:center; justify-content:center; font-size:16px; border-radius:0; clip-path:none; box-shadow:none; color:var(--text); filter:drop-shadow(3px 3px 0 var(--shd)); }
-#app .ff .fbtn.g { background-color:var(--ok); color:#fff; text-shadow:0 2px 0 var(--okd); }
 #app .tbtn { display:flex; align-items:center; gap:6px; height:38px; padding:0 12px; font-size:16px; filter:drop-shadow(3px 3px 0 var(--shd)); }
 #app .chH { height:14px; }
 #app #feed { padding:6px 14px 8px; gap:8px; }
@@ -719,7 +711,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .rbar, #app .hud, #app .bell, #app .mtabs, #app .act, #app .stage .alerts, #app .arow, #app .chat, #app nav, #app .sheet, #app .tipbox, #app .toast, #tmenu .tbox, :is(#mission, #mIn) .box, #evp > * { zoom:var(--z, 1); }
 /* v17.63：對話區的按鈕縮小（篩選、互動、三個選項） */
 #app .ff, #app:not(.chatx) .ff { gap:6px; }
-#app .ff .fbtn { width:36px; height:30px; font-size:14px; filter:drop-shadow(2px 2px 0 var(--shd)); }
 #app .tbtn { height:30px; padding:0 10px; gap:4px; font-size:14px; filter:drop-shadow(2px 2px 0 var(--shd)); }
 #app .chh, #app:not(.chatx) .chh { padding:4px 12px; }
 #app .qopts3 button { min-height:36px; font-size:14px; }
@@ -858,10 +849,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .hxc.lk { background-color:#efe2c2; }
 .dsr { gap:10px; padding:2px 0; }
 .hnow summary { list-style:none; cursor:pointer; } .hnow summary::-webkit-details-marker { display:none; }
-.lsub, .lflt { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
+.lflt { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
 .lflt { grid-template-columns:repeat(5, minmax(0, 1fr)); }
-.lsub button, .lflt button { height:36px; display:flex; align-items:center; justify-content:center; gap:4px; padding:0; font-size:14px; filter:drop-shadow(3px 3px 0 var(--shd)); }
-.lsub button.g, .lflt button.g { background-color:var(--ok); }
+.lflt button { height:36px; display:flex; align-items:center; justify-content:center; gap:4px; padding:0; font-size:14px; filter:drop-shadow(3px 3px 0 var(--shd)); }
+.lflt button.g { background-color:var(--ok); }
 .lf3 { justify-content:space-around; } .lf3 .num b { font-size:18px; }
 #app .sb .tline.pb { padding:8px 12px; }
 
@@ -1088,10 +1079,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .dexc.g{background:#d7f0c8}
 .npb{flex-wrap:wrap}
 /* v17.103：互動選單「日常／交情」兩頁 */
-#tmenu .tpg { display:flex; gap:8px; margin:0 0 10px; }
-#tmenu .tpg button { flex:1; min-height:32px; font-size:14px; color:var(--text); background:var(--paper); position:relative; }
-#tmenu .tpg button.on { background-color:var(--ok); color:#fff; text-shadow:0 2px 0 var(--okd); }
-#tmenu .tpg .tdot { position:absolute; top:4px; right:6px; width:8px; height:8px; background:#e84537; border:2px solid var(--ol); }
 #tmenu .tc2.tlk { opacity:.55; }
 /* v17.104：歷代卡片的相簿 */
 #app .sb .walb { align-self:flex-start; display:flex; align-items:center; gap:4px; padding:4px 10px; margin-top:4px; background:var(--paper); color:var(--text); }
@@ -1211,7 +1198,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #thea .thL { font-size:18px; line-height:1.6; text-align:center; } #thea .thTap { font-size:12px; color:#c9b088; text-align:right; margin-top:4px; }
 /* 小事：他的話在頭上泡泡，下面只放選項 */
 #app #replies .qask { display:block; align-self:center; max-width:92%; margin:0 auto 6px; padding:6px 14px; background:#fff6e0; border:2px solid #3f2631; border-radius:8px; box-shadow:0 2px 0 #3f2631; font-size:16px; text-align:center; color:#3f2631; }   /* v20.68（開發者 12/7「明明沒說話卻跳出選項」）：括號開頭的題目（旁白，例如他要去哪）不會變成頭上泡泡，要寫在選項上面 */
-#app .ff .fbtn { width:auto; padding:0 12px; }
 /* ===== v19.4 第 5 批：小地圖＝換地方小卡（上面選路線、下面一層一層錯開、藤蔓連起來） ===== */
 :is(#mission, #mIn) .mzts { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; }
 :is(#mission, #mIn) .mzt { padding:2px 10px; font-size:14px; color:var(--text); } :is(#mission, #mIn) .mzt.g { background-color:var(--gold); } :is(#mission, #mIn) .mzt.gy { opacity:.45; }
@@ -1436,7 +1422,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .agnm { display:flex; gap:6px; margin:4px 0; } #end .agnm input { flex:1; min-width:0; height:44px; padding:0 8px; font:inherit; font-size:18px; border:3px solid var(--ol); background:#fff; color:var(--text); } #end .agnm button { flex:none; min-height:44px; padding:0 10px; font-size:16px; }
 #end .agpv > div small.agtg { color:#7a5ac8; }
 #end .agpv > div { min-width:0; align-items:stretch; } #end .agpv canvas { flex:none; width:104px; height:104px; } #end .agpv small { font-size:12px; }
-#end .agtb { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #end .agtb button { min-height:44px; padding:0; font-size:16px; } #end .agtb button.on { background-color:#7a5ac8; color:#fff; }
 #end .agbx { display:flex; flex-direction:column; gap:10px; padding:10px; background-color:#fff; } #end .aglb { font-size:14px; color:var(--muted); text-align:center; }
 #end .agg4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #end .agg4 button { display:flex; justify-content:center; padding:4px 2px; background-color:#fff; } #end .agg4 button.on { background-color:#b9dcf7; } #end .agg4 canvas { width:44px; height:44px; image-rendering:pixelated; }
 #end .agbx .agsw { justify-content:center; gap:8px; } #end .agbx .agsw button { width:36px; height:36px; }
@@ -1466,9 +1451,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #sheet .shTag { padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:var(--tagc); color:#fff; font-size:16px; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #app #sheet .shNm { color:#5c4a37; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #app #sheet #shX { width:40px; height:40px; flex:none; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; font-size:18px; box-shadow:0 3px 0 rgba(63,38,49,.3); }
-#app #sheet #shS.subs { gap:6px; padding:2px 12px 10px; }
-#app #sheet #shS.subs button { font-size:14px; padding:2px 10px; min-height:30px; border:3px solid #3f2631; border-radius:6px; background:#f1e2c2; color:#3f2631; box-shadow:0 2px 0 rgba(63,38,49,.25); text-shadow:none; clip-path:none; }
-#app #sheet #shS.subs button.on { background:var(--tagc); color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25); }
 /* v19.25 檔案、裝備照 K4-1b 第三版、K4-1c：這幾塊要橫排（原本被 .ofc 的直排蓋掉，變成頭像在上、裝備一整排直下來） */
 #app .sb .ofc.hf1, #app .sb .ofc.hf2, #app .sb .ofc.gdoll { flex-direction:row; }
 #app .sb .hf1 { align-items:flex-start; } #app .sb .hfav { flex:none; padding:2px; border:3px solid #3f2631; border-radius:6px; background:#f6dcb0; }
@@ -1484,7 +1466,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzts { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px; }
 #mBox .mzts .mzt { padding:6px 0; font-size:16px; color:#3f2631; justify-content:center; }
 #mBox .mzts .mzt.g { background:#4f9a4f; color:#fff; } #mBox .mzts .mzt.gy { opacity:.55; }
-#mBox .mzdex { display:block; width:100%; margin:8px 0; padding:8px; font-size:16px; color:#3f2631; }
 #mBox .mzcard { position:absolute; inset:0; z-index:5; background:rgba(42,26,20,.35); display:flex; align-items:flex-start; justify-content:center; padding:56px 10px 10px; overflow:auto; }
 #mBox .mzc { position:relative; width:100%; max-width:420px; background:#fff6e0; border:4px solid #3f2631; border-radius:10px; }
 #mBox .mzc .mzx { position:absolute; top:8px; right:8px; width:36px; height:36px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; }
@@ -1547,7 +1528,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #feed .evbox .evb { text-align:center; font-size:14px; color:#3f2631; }
 #app #feed .evbox .evb b { color:#4f9a4f; font-weight:400; }
 #app #feed .evbox .evi { width:40px; height:40px; align-self:center; } #app #feed .evbox .evi img { width:28px; height:auto; }
-#app.chatx .chh .fbtn.g { background:#3f6ea0; color:#fff; }
 /* v19.30 待辦照定案草圖 07-02 甲：鈴鐺下面掉下一張清單，三段顏色 */
 #alerts.open { background:#fff6e0; border:4px solid #3f2631; border-radius:10px; padding:8px; box-shadow:0 4px 0 rgba(63,38,49,.3); }
 #alerts .alh { display:flex; align-items:baseline; gap:8px; justify-content:center; padding:2px 0 6px; color:#3f2631; } #alerts .alh small { color:#5c4a37; font-size:12px; }
@@ -1628,7 +1608,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #feed .mailr .evi { flex:none; width:40px; height:40px; display:flex; align-items:center; justify-content:center; border:2px solid #3f2631; border-radius:6px; background:#f6e7c8; }
 #app #feed .mailr .evc { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; } #app #feed .mailr b { font-size:14px; font-weight:400; color:#3f2631; } #app #feed .mailr small { font-size:12px; color:#7a5a48; }
 #app #feed .mailr .mnew { margin-left:12px; font-size:12px; color:#3f2631; }
-#app .ff .fbtn.nw { position:relative; } #app .ff .fbtn.nw::after { content:''; position:absolute; right:-5px; top:-5px; width:10px; height:10px; background:#de4646; border:2px solid #3f2631; border-radius:50%; }
 #ltrov { position:absolute; inset:0; z-index:30; background:rgba(63,38,49,.35); display:flex; justify-content:center; padding:24px 0; overflow-y:auto; } #ltrov .ltr { margin:auto; flex:none; }   /* v21.57：放中間、太長可以捲 */
 #ltrov .ltr { width:84%; background:#fffdf6; border:3px solid #3f2631; border-radius:4px; box-shadow:0 4px 0 rgba(63,38,49,.35); padding:12px 16px 18px; display:flex; flex-direction:column; gap:0; }
 #ltrov .ltt { text-align:center; font-size:16px; font-weight:400; margin-bottom:8px; color:#3f2631; }
@@ -1659,12 +1638,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app.chatx .chh { padding:10px 12px 6px; row-gap:10px; }
 #app.chatx .chh::before { padding:3px 14px; border:3px solid #3f2631; border-radius:4px; background:#5ca0e8; color:#fff; font-size:16px; line-height:24px; text-shadow:-1.5px 0 #3f2631, 1.5px 0 #3f2631, 0 -1.5px #3f2631, 0 1.5px #3f2631; box-shadow:inset 0 2px 0 #badaf6, inset 0 -4px 0 #3468c4, 0 3px 0 rgba(63,38,49,.55); }
 #app.chatx .chh .chx { width:36px; height:36px; border:3px solid #3f2631; border-radius:4px; background:#fff1e0; color:#3f2631; font-size:16px; font-weight:400; box-shadow:inset 0 -4px 0 #e6cfb0, 0 3px 0 rgba(63,38,49,.55); filter:none; }
-#app.chatx .chh .ff { gap:8px; }
-#app.chatx .ff .fbtn { width:61px; height:30px; padding:0; border:3px solid #3f2631; border-image:none; border-radius:4px; background:#e2d2aa; color:#3f2631; font-size:14px; filter:none; box-shadow:inset 0 2px 0 #f2e9d2, inset 0 -4px 0 #c4b48c, 0 3px 0 rgba(63,38,49,.55); text-shadow:none; }
-#app.chatx .ff .fbtn b { font-weight:400; }
-#app.chatx .ff .fbtn.g { background:#5ca0e8; color:#fff; box-shadow:inset 0 2px 0 #badaf6, inset 0 -4px 0 #3468c4, 0 3px 0 rgba(63,38,49,.55); text-shadow:-1px 0 #3f2631, 1px 0 #3f2631, 0 -1px #3f2631, 0 1px #3f2631; }
-#app.chatx .ff .fbtn.nw::after { right:-7px; top:-7px; width:8px; height:8px; background:#de4646; border:2px solid #3f2631; border-radius:2px; }
-#app.chatx .ff .fbtn.nw::after { width:7px; height:7px; border-radius:50%; right:-6px; top:-6px; }
 /* v19.39（定案草圖 01-01 小事、01-03）：你的回答從最近一句上方浮起——上面一條金色時間條，下面選項直的一排（滿寬、高 36、字 14 置中），第一個金色、其他奶油色，最後（不說話）字淡一點 */
 #app .chat { display:flex; flex-direction:column; }
 #app:not(.chatx) #replies { order:-1; border:none; padding:0 6px 8px; background:none; }
@@ -1733,7 +1706,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzr2.g { background:#f7c64a; } #mBox .mzr2.nx { background:#e8d9b2; } #mBox .mzr2.gy { background:#cdbfa3; } #mBox .mzr2.gy .mzn, #mBox .mzr2.gy small { color:#6f6250; }
 #mBox .mzr2.go { grid-template-columns:7.5em 1fr auto; grid-template-rows:auto; padding:12px 14px; } #mBox .mzr2.go .mzn { grid-column:1; } #mBox .mzr2.go small { grid-column:2; grid-row:1; margin:0; font-size:14px; } #mBox .mzr2.go .mzf { display:none; }
 #mBox .mzv2 { height:8px; position:relative; z-index:1; } #mBox .mzv2 img { height:14px; margin-top:-3px; image-rendering:pixelated; display:block; }
-#mBox .mzhint { margin-top:14px; padding:12px 14px; background:#fff; border:3px solid #3f2631; font-size:14px; line-height:1.7; color:#3f2631; text-align:left; }
 #mBox .mzgo { font-size:14px; color:#3f2631; margin:0 0 8px 4px; }
 
 /* v19.69（定案草圖 02-09）：點勇者的選單——鈕 114×35、字 16 不加粗、圖示大一點；名字白牌在腳下 */
@@ -2323,8 +2295,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .bzgo { min-height:46px; margin:2px 0 6px; }
 #app .sb .bzpol2 { all:unset; display:block; width:fit-content; margin-left:auto; color:#6b452d; cursor:pointer; padding:2px 4px; }
 #app #shB .bzk .bzkn b { white-space:nowrap; font-size:16px!important; letter-spacing:-.5px; } #app .sb .bzk { gap:4px; padding:4px 4px; }
-#app #shS .tnw { font-style:normal; background:#d8402e; color:#fff; border-radius:6px; padding:0 4px; margin-left:3px; font-size:12px!important; vertical-align:2px; }
-#app #shS .tnw { display:inline-block; vertical-align:middle; line-height:15px; padding:0 3px; margin:-2px 0 0 4px; border-radius:4px; position:static; width:auto; height:auto; min-width:0; font-size:12px!important; color:#fff; overflow:visible; }
 #app #shB.sb > :last-child { margin-bottom:0; }
 /* v21.02 一頁放完：助理 甲 */
 #app .sb .asg3 { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
@@ -2622,7 +2592,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .lgt .lgb { padding:2px 8px; border:3px solid #3f2631; border-radius:6px; background:#fff6c8; font-weight:bold; font-size:14px; color:#3f2631; font-family:inherit; }
 .lgt tr.cur td { background:#fff6c8 !important; } .lgt tr.pk { cursor:pointer; }
 .lgt .tag { font-size:12px; padding:1px 5px; border-radius:4px; background:#3e8948; color:#fff; margin-left:4px; }
-.lgtab { display:flex; gap:8px; margin-bottom:8px; } .lgtab button { flex:1; padding:4px; font-size:14px; font-family:inherit; } .lgtab button.on { background:#fff6c8; font-weight:bold; }
 .lgp { font-size:14px; text-align:center; }
 .hfwl { border:0; background:none; font-family:inherit; cursor:pointer; padding:0; color:inherit; }
 .rc .rcbuy { font-style:normal; font-size:12px; color:#3e8948; }   /* v21.22 本體可買 */
@@ -2713,7 +2682,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .vlb .n { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #mBox .vlb.h { background:#f7c64a; }
 #mBox .vlb .d { position:absolute; right:-5px; top:-6px; width:16px; height:16px; background:#ffd23f; border:3px solid #3b2a20; border-radius:50%; box-sizing:border-box; }
-#mBox .vlb .f { position:absolute; left:-2px; top:-2px; width:26px; height:26px; } #mBox .vlb .f img { width:100%; height:100%; border-radius:0; }
+#mBox .vlb .f { position:absolute; left:2px; top:9px; width:24px; height:24px; } #mBox .vlb .f img { width:100%; height:100%; border-radius:0; }
 #app > .vlkb { position:absolute; left:10px; z-index:6; zoom:var(--z, 1); height:30px; max-width:176px; box-sizing:border-box; margin:0; padding:0 10px; display:flex; align-items:center; gap:6px; background:#fff1c9; border:3px solid #3f2631; border-radius:0; box-shadow:4px 4px 0 rgba(63,38,49,.45); font:inherit; font-size:14px; color:#3f2631; cursor:pointer; }
 #app > .vlkb[hidden] { display:none; } #app.drama > .vlkb { visibility:hidden; }
 #app > .vlkb span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -2722,16 +2691,40 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #mission #mBox.tutpop { padding-bottom:14px; } #app #mission #mBox.tutpop .mtb { gap:2px; } #app #mission #mBox.tutpop .mtb > div { padding:1px 2px; }
 #mBox .d[hidden] { display:none; }
 /* 小地圖分兩頁：「村莊」「野外」大頁籤、「村子｜王都」（vlook.js，§K2-5） */
-#mBox:has(.vlp) { min-height:min(85%, calc(100% - 96px)); }   /* 每一頁一樣高：換頁時頁籤不會上下跳 */
-#mBox .vlp { display:grid; grid-template-columns:1fr 1fr; gap:8px; border-bottom:4px solid #3f2631; padding:0 4px; margin-bottom:2px; }
-#mBox .vlpb { position:relative; height:44px; margin:0; padding:0; background:#e6cfa8; border:4px solid #3f2631; border-bottom:0; border-radius:8px 8px 0 0; font:inherit; font-size:18px; color:#6b4a3a; cursor:pointer; }
-#mBox .vlpb.g { background:#f7c64a; color:#3f2631; }
-#mBox .vls { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-#mBox .vls .mzt { position:relative; padding:6px 0; font-size:16px; color:#3f2631; justify-content:center; background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
-#mBox .vls .mzt.g { background:#3e8948; color:#fff; } #mBox .vls .mzt.gy { opacity:.6; } #mBox .vlb.gy { filter:grayscale(1); opacity:.6; }
+/* §K4-0-1 全遊戲共用的分頁樣子（方絢 12/25「我喜歡地圖這個分頁的顯示方式，其他的也改成這樣」）：要改樣子只改這一段，小地圖和其他頁一起變
+   第一層 .tb1（小地圖叫 .vlp）＝大頁籤：選中黃色、沒選中淺棕、下面一條粗線；第二層 .tb2（小地圖叫 .vls）＝大頁籤下面再分的小按鈕：選中綠色
+   .d＝有事的黃點；.tnw＝「新」或幾個，都掛在右上角，不佔字的位置 */
+#mBox .vlp, :is(#app, #tmenu) .tb1 { display:flex; gap:8px; overflow:visible; border-bottom:4px solid #3f2631; padding:0 4px; margin:0 0 2px; }
+#mBox .vlpb, :is(#app, #tmenu) .tb1 > button { position:relative; flex:1 1 0; min-width:0; height:max(44px, calc(36px / var(--z, 1))); /* 小手機整個介面會縮小，按的地方至少留 36 */ min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:center; white-space:nowrap; background:#e6cfa8; border:4px solid #3f2631; border-bottom:0; border-image:none; border-radius:8px 8px 0 0; clip-path:none; box-shadow:none; text-shadow:none; filter:none; font:inherit; font-size:18px; font-weight:700; line-height:1.2; color:#6b4a3a; cursor:pointer; }
+#mBox .vlpb.g, :is(#app, #tmenu) .tb1 > button:is(.on, .g) { background:#f7c64a; color:#3f2631; }
+:is(#app, #tmenu) .tb1 > button:disabled { background:#e4dccb; color:#857868; opacity:1; cursor:default; }   /* 鎖住的：淡一點，但看得到字 */
+:is(#app, #tmenu) .tb1:has(> :nth-child(4)) { gap:4px; padding:0 2px; } :is(#app, #tmenu) .tb1:has(> :nth-child(4)) > button { flex:1 1 auto; font-size:16px; }   /* 四個以上：字小一號、照字數分寬，一排放得下 */
+#mBox .vls, :is(#app, #tmenu) .tb2 { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:6px; }
+#mBox .vls .mzt, :is(#app, #tmenu) .tb2 > button { position:relative; min-height:max(36px, calc(32px / var(--z, 1))); margin:0; padding:4px 0; display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; font:inherit; font-size:16px; color:#3f2631; background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; text-shadow:none; cursor:pointer; }
+#mBox .vls .mzt.g, :is(#app, #tmenu) .tb2 > button.g { background:#3e8948; color:#fff; } #mBox .vls .mzt.gy { opacity:.6; } #mBox .vlb.gy { filter:grayscale(1); opacity:.6; }
 #mBox .vls em { font-style:normal; font-size:12px; margin-left:6px; padding:0 5px; background:#de4646; color:#fff; border:2px solid #3f2631; }
-#mBox :is(.vlpb, .vls .mzt) .d { position:absolute; right:-5px; top:-6px; width:16px; height:16px; background:#ffd23f; border:3px solid #3b2a20; border-radius:50%; box-sizing:border-box; }
+#mBox :is(.vlpb, .vls .mzt) .d, :is(#app, #tmenu) :is(.tb1, .tb2) > button > .d { position:absolute; left:auto; right:-5px; top:-6px; width:16px; height:16px; background:#ffd23f; border:3px solid #3b2a20; border-radius:50%; box-sizing:border-box; }
+:is(#app, #tmenu) .tb1 > button > .tnw { position:absolute; left:auto; right:-5px; top:-9px; width:auto; min-width:20px; height:20px; box-sizing:border-box; padding:0 4px; background:#de4646; border:2px solid #3f2631; border-radius:6px; color:#fff; font-style:normal; font-size:12px; font-weight:700; line-height:16px; text-align:center; z-index:1; }
 #mBox :is(.vlpb, .vls .mzt) .f { position:absolute; left:8px; top:50%; width:26px; height:26px; margin-top:-13px; } #mBox :is(.vlpb, .vls .mzt) .f img { width:100%; height:100%; border-radius:0; }
+/* 小地圖自己的調整（高度照它自己的算式，固定 44） */
+#mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:0; padding:6px 0; }
+/* 卡片只跟內容一樣高：頁籤跟 ✕ 同一排（不另外放「小地圖」標題），每一頁都照村子那頁的高度（--vr 幾排房子、--vs 有沒有王都那排，vlook.js vlkFit） */
+#app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 40px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
+#mission #mBox:has(.vlp) .mh { position:sticky; top:0; height:0; min-height:0; padding:0 12px 0 0; margin:0; background:none; border:0; z-index:3; justify-content:flex-end; align-items:flex-start; } /* 不佔高度；卡片要捲時 ✕ 還在 */ #mission #mBox:has(.vlp) .mx { flex:none; margin-top:8px; } #mBox:has(.vlp) .mh > :not(.mx) { display:none; }
+#mission #mBox:has(.vlp) .mbd { gap:6px; padding:8px 14px 0; }
+#mBox:has(.vlp) .vlp { padding-right:58px; } /* 右邊留給 ✕ */
+#mBox:has(.vlp) .vls .mzt.gy { opacity:1; background:#cdbfa3; color:#6f6250; } #mBox:has(.vlp) .vls .mzt.gy.g { background:#7f8a72; color:#fff; } /* 不用透明，黃點才看得清楚 */
+#mBox:has(.vlp) .vlr { margin-bottom:0; } #mBox:has(.vlp) .vlg { margin:0 0 -2px; line-height:18px; } #mBox:has(.vlp) .vlt { margin:0; line-height:18px; }
+#mBox:has(.vlp) .vlt.r { text-align:right; margin-bottom:-24px; } /* 跟第一排的小標題同一行 */
+#mBox:has(.vlp) .mzcard { padding:8px 8px 10px; } #mBox:has(.vlp) .mzc .dexh { margin-bottom:4px; } #mBox:has(.vlp) .mzdg { gap:5px; } #mBox:has(.vlp) .mzc .mzd { padding-top:3px; padding-bottom:3px; } #mBox:has(.vlp) .mzts { margin:0; } #mBox:has(.vlp) .mzts .dx { background:#f7e3a0; }
+#mBox .vlb .n { line-height:1.4; } #mBox .vlb { height:64px; padding:3px 0 1px; } #mBox .vlb img.b { height:34px; margin-bottom:1px; }
+#mBox .vlb.h img.b { margin-left:24px; max-width:50px; } /* 他的臉放左邊，房子往右讓開 */
+/* 各頁擺的位置 */
+#app #sheet #shS.tb1 { margin:6px 12px; } #app #sheet #shS.tb1:empty { margin:0 12px; padding:0 0 6px; border:0; }   /* 只有一頁的：不留那條線；留 6 高，教學框要量它的下緣（tut.js） */
+#app .sb .tb2 { margin:0 0 10px; }
+#mBox .tb1, #tmenu .tb1 { margin:6px 0 10px; } #tmenu .tb1 { gap:6px; padding:0 2px; } #tmenu .tb1 > button { font-size:16px; letter-spacing:-.5px; }   /* 互動小卡窄，字小一號 */
+#end .tb1 { margin:0; }
+#app.chatx .chh .ff.tb1 { gap:8px; margin:2px 0 0; }
 /* v21.70（開發者 12/13 交際頁草圖甲）：找誰兩格一排、去做什麼一行一種、人在外面時一張大卡 */
 #app .sb .bzsec { margin:2px 2px 5px; } #app .sb .bznt { line-height:1.6; margin:0 2px 10px; }
 #app .sb .bzg.bzg2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
@@ -2782,12 +2775,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .smk { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; background:#fff; border:3px solid #3f2631; border-radius:8px; box-shadow:0 4px 0 #a8949a; text-align:left; color:#3f2631; } #app .sb .smk img { image-rendering:pixelated; display:block; }
 #app .sb .smkt { flex:1; min-width:0; } #app #shB .smkt { font-size:16px !important; line-height:1.35; } #app #shB .smkt small { display:block; font-size:14px !important; font-weight:normal !important; color:#6b452d; } #app #shB .smkt small.ok { color:#2f7a3a; }
 #mBox .smm { display:flex; gap:8px; margin:0 0 10px; } #mBox .smm > * { flex:1; min-width:0; width:auto; margin:0; padding:8px 4px; display:flex; flex-direction:column; align-items:center; gap:1px; text-align:center; font-size:14px; line-height:1.35; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:none; color:#3f2631; }
-#mBox .smm .ye { background:#e2f2dc; } #mBox .smm .no { background:#fbdcd8; } #mBox .smm .by { background:#fff3c8; } #mBox .smm b { font-weight:normal; } #mBox .smm .no b { color:#c0392b; } #mBox .smm small { font-size:12px; color:#6b452d; } #mBox .smsc .on { background:#b9d4f5; }
+#mBox .smm .ye { background:#e2f2dc; } #mBox .smm .no { background:#fbdcd8; } #mBox .smm .by { background:#fff3c8; } #mBox .smm b { font-weight:normal; } #mBox .smm .no b { color:#c0392b; } #mBox .smm small { font-size:12px; color:#6b452d; white-space:nowrap; } #mBox .smsc .on { background:#b9d4f5; }
 #mBox .sml { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin:0 0 8px; padding:8px 12px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:none; color:#3f2631; font-size:16px; text-align:left; } #mBox .sml b { font-weight:normal; white-space:nowrap; } #mBox .sml span { margin-left:auto; color:#6b452d; font-size:14px; text-align:right; }
 #mBox .smx { display:flex; flex-wrap:wrap; gap:6px 12px; margin:0 0 10px; padding:0 4px; font-size:14px; color:#3f2631; max-height:150px; overflow:auto; } #mBox .smx i { display:inline-block; width:14px; height:14px; margin-right:5px; border:2px solid #3f2631; vertical-align:-2px; } #mBox .smx small { color:#6b452d; font-size:14px; }
 #mBox .smx button { display:flex; align-items:center; gap:4px; width:auto; margin:0; min-height:40px; padding:4px 10px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:none; color:#3f2631; font-size:14px; } #mBox .smx button.on { background:#b9d4f5; }
 #mBox .smb { display:flex; align-items:center; justify-content:center; gap:4px; width:100%; min-height:50px; margin:4px 0 6px; background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; color:#3f2631; font-size:16px; } #mBox .smb:disabled { background:#e8dcc4; color:#8a7460; opacity:1; }
 #mBox .smno { text-align:center; color:#6b452d; font-size:14px; margin-top:6px; }
+#mBox .smby { display:flex; flex-direction:column; gap:2px; line-height:1.5; } #mBox .smby > span { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0 12px; } #mBox .smby b { font-weight:normal; white-space:nowrap; } #mBox .smby .s3q { font-style:normal; display:inline-flex; margin-left:-4px; }
 #mBox .smh { display:flex; align-items:center; gap:12px; margin:0 0 12px; } #mBox .smh > span { flex:none; padding:6px; background:#fff; border:3px solid #3f2631; border-radius:8px; } #mBox .smh b { font-size:16px; font-weight:normal; } #mBox .smh small { display:block; font-size:14px; color:#6b452d; } #mBox .smh small.ok { color:#2f7a3a; font-size:14px; }
 #app .sb .smkt, #app .sb .smkt small { white-space:nowrap; }
 /* v21.85 跑業務：一個人一行，點了才跳小卡 */
@@ -3006,7 +3000,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* ===== v22.27 介面整理（標準樣式＝業務頁的一行小卡 .bzp/.ckr；字級不動、按鈕至少 44px 高） ===== */
 /* ① 頁首變薄：標題列、分頁那排上下的空白收掉；「相關」不在上面了（#shR 一直收著，改成清單最下面一行 .ckrel） */
 #app #sheet .sh { padding:10px 12px 4px; }
-#app #sheet #shS.subs { padding:0 12px 6px; }
 #app #sheet .shR { display:none !important; }
 #app .sb .ckrel { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px; padding:6px 0 0; border-top:2px dashed #c9ad86; overflow-x:visible; scrollbar-width:none; }   /* v22.70（試跑 v22.70）：放不下就換行，不再往右藏（身上裝備頁的「商店」被切掉一半、看不出能滑） */
 #app .sb .ckrel::-webkit-scrollbar { display:none; }
@@ -3170,7 +3163,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .gtier.g10 { border-color:#f2c14e; }
 .gtier::after { content:''; position:absolute; right:-5px; top:-5px; width:6px; height:6px; background:#fff; box-shadow:0 0 0 2px #3f2631; transform:rotate(45deg); }
 .gtier.g10::after { background:#ffe14a; }
-#mBox .smtab { display:flex; gap:6px; margin:0 0 10px; } #mBox .smtab button { flex:1; min-height:42px; font-size:16px; font-weight:700; background:#efe6d2; border:3px solid #3f2631; border-radius:8px; color:#3f2631; } #mBox .smtab button.on { background:#f8c844; }
 #mBox .smup { margin:0 0 8px; padding:8px 10px; background:#fff; border:3px solid #3f2631; border-radius:8px; color:#3f2631; } #mBox .smup b { display:block; font-size:18px; } #mBox .smup span { display:block; font-size:15px; } #mBox .smup i { font-style:normal; color:#3f9a3d; font-weight:700; } #mBox .smup small { display:block; font-size:13px; color:#7a6450; }
 #mBox .smup.jp { background:#fff4cc; } #mBox .smup.jp b { color:#b8860b; }
 #app .cfu .cfc { position:absolute; left:50%; top:-20px; margin-left:calc(var(--cx) - 8px); opacity:0; animation:cfCoin .55s ease-in forwards; } @keyframes cfCoin { 0%{opacity:1; transform:translate(0,0)} 85%{opacity:1; transform:translate(calc(var(--cx) * -1), 82px)} 100%{opacity:0; transform:translate(calc(var(--cx) * -1), 88px) scale(.5)} }
@@ -3521,7 +3513,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* §K5-1「你是誰」頁（方絢 12/23）：上面整條事務所、你站在裡面；五個頁籤；小圖放大 */
 #end .agpv { flex-direction:column; align-items:stretch; gap:8px; } #end .agpv canvas { width:100%; height:auto; aspect-ratio:86 / 40; box-sizing:border-box; background:#ecdebe; }
 #end .agpv small.agtg { color:#7a5ac8; text-align:center; font-size:12px; } #end .agpv > div.agnm { flex-direction:row; margin:0; } #end .agpv .agnm .agrd { background-color:#f7d76a; }
-#end .agtb { grid-template-columns:repeat(5, 1fr); }
 #end .agbx .agsw { gap:6px; display:grid; grid-template-columns:repeat(6, 40px); } #end .agbx .agsw button { width:40px; height:40px; }
 #end .agrp canvas { width:100%; height:auto; aspect-ratio:36 / 26; max-width:108px; } #end .aghp button { padding:2px; } #end .agg4.aghp canvas { width:72px; height:54px; }
 #end .agfp button { display:flex; flex-direction:column; align-items:center; gap:0; padding:3px 2px; background-color:#fff; font-size:13px; } #end .agfp button.on { background-color:#b9dcf7; } #end .agfp canvas { width:72px; height:54px; image-rendering:pixelated; }
@@ -3626,10 +3617,10 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #meTg .meq { flex:none; line-height:0; } #app #meTg .meq[hidden] { display:none; } #app #meTg #meT2 { flex:1; min-width:0; margin:0; line-height:16px; }
 #app #meTg .mea { flex:none; width:20px; height:18px; box-sizing:border-box; border:2px solid #3f2631; border-radius:4px; background:#fffaf0; font-size:9px; line-height:14px; text-align:center; font-weight:400; } #app #meTg:active .mea { background:#ffe27a; }
 @media (prefers-reduced-motion:reduce) { #app .tcard.mean #meWin { transition:none; } #app #meTg.w { animation:none; } }
-/* §K2-9-2 右上鈴鐺、選單、副本看起來 36 大（方絢 12/25「可以縮小一點」），手指按得到的範圍照舊 44 */
-#app .bell.pb, #app nav #bMenu, #app nav #bMenu.on, #app .qkcol .qkb { width:36px; height:36px; min-height:0; } #app .bell.pb { right:54px; }
-#app .bell.pb::after, #app nav #bMenu::after, #app .qkcol .qkb::after { content:''; position:absolute; inset:-7px; } #app .qkcol .qkb { position:relative; }
-#app .qkcol { top:calc(58px + env(safe-area-inset-top) / var(--z, 1)); gap:12px; } #app .qkcol .qkb img { width:28.5px; height:25.5px; }
+/* §K2-9-2 右上鈴鐺、選單、副本看起來 40 大（方絢 12/25「可以縮小一點」，36 太小改回大一點），手指按得到的範圍 50，手機瀏覽器矮的時候也有 44 */
+#app .bell.pb, #app nav #bMenu, #app nav #bMenu.on, #app .qkcol .qkb { width:40px; height:40px; min-height:0; } #app .bell.pb { right:58px; }
+#app .bell.pb::after, #app nav #bMenu::after, #app .qkcol .qkb::after { content:''; position:absolute; inset:-8px; } #app .qkcol .qkb { position:relative; }
+#app .qkcol { top:calc(60px + env(safe-area-inset-top) / var(--z, 1)); gap:12px; } #app .qkcol .qkb img { width:31.5px; height:28px; }
 #app .bell #bellN, #app nav #bMenu .bdg { min-width:17px; height:17px; font-size:12px; line-height:13px; top:-8px; right:-8px; } #app nav #bMenu .nwt { right:auto; left:-8px; }
 /* §E1-5a §E1-5b §K4-店：五種卷軸、四種石頭、今天的貨（scroll5.js、stones.js、dayshop.js） */
 .gem5 { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; } .gem5 img { image-rendering:pixelated; }
@@ -3669,7 +3660,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #shB .gsli { display:grid; grid-template-columns:1fr 1fr; gap:4px 6px; padding-top:8px; } #app #shB .gsli i { display:flex; align-items:center; gap:4px; font-style:normal; font-size:12px; white-space:nowrap; }
 #app #shB .gsrs { display:block; width:100%; min-height:44px; margin-top:6px; background:none; border:0; color:#6b452d; font:inherit; font-size:13px; text-align:center; } #app #shB .gsgo { flex:none; min-height:44px; padding:4px 10px; font-size:14px; } #app #shB .s5r.gson { background:#eef9e4; }
 #mBox .gstk { display:flex; align-items:center; gap:10px; width:100%; } #mBox .gstk > span { flex:1; text-align:left; } #mBox .gstk u { flex:none; width:26px; height:26px; line-height:22px; border:2px solid #3f2631; border-radius:4px; background:#fff; text-align:center; text-decoration:none; color:#fff; } #mBox .gstk.on u { background:#4f9e3c; }
-#app .qkcol .qkbs { flex-direction:column; height:44px; gap:0; } #app .qkcol .qkbs img { width:24px; height:24px; margin:-3px 0 -4px; } #app .qkcol .qkbs small { font-size:12px; line-height:12px; white-space:nowrap; color:#3f2631; } #app .qkcol .qkbs.low { background-color:#f9c0b4; }
+#app .qkcol .qkbs { flex-direction:column; height:46px; gap:0; } #app .qkcol .qkbs img { width:24px; height:24px; margin:-3px 0 -4px; } #app .qkcol .qkbs small { font-size:12px; line-height:12px; white-space:nowrap; color:#3f2631; } #app .qkcol .qkbs.low { background-color:#f9c0b4; }
 @media (prefers-reduced-motion:reduce) { .gemfl, #app .tcl #gemC.pop { animation:none; } .gemfl { display:none; } }
 
 /* §惡-8 擦不掉的稱號（深色牌） */

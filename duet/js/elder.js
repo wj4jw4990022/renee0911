@@ -33,7 +33,7 @@ const ELV_BIG = [
 ];
 const ELV_WED = '我結婚那天，你老闆比我還緊張。';
 const ELV_BAD = '我們以前也吵過架。……吵完還是一起吃飯。';
-const ELV_RE = { just:'真的嗎！我也要當那種勇者！', big:'然後呢？快講，後來怎樣！', lazy:'老闆，你怎麼都沒說過。', vain:'……原來老闆一直都是這樣的人。' };
+const ELV_RE = { just:'請再說一次他最後做的那件事。我想照著學。', big:'然後呢？快講，後來怎樣！', lazy:'老闆，你怎麼都沒說過。', timid:'原來你以前也帶過別人……那時候，你有人陪嗎？', cheery:'你藏這個故事藏好久……我還以為你只會算錢。', vain:'……你講到他的時候，聲音都不一樣耶。以後也會這樣講我嗎？' };
 const ELV_BYE = ['明年再來。茶不要換喔。', '你都沒變耶。……我膝蓋變很多。', '照片要收好。我以後會忘記，你不會。'];
 const elvDuo = t => t[1] || t[0].replace(/你老闆/g, '你');
 
@@ -145,7 +145,7 @@ function elvGo(Q, e, h, here, near){ const k = Q.k === 'vis' && !here ? 'duo' : 
     if (k === 'vis') { add('walk', 3400); add('hi', 2600, { w:'e', t:`${call}，我來坐坐。` }); add('join', 2400); }
     add('gift', 4200, { w:'e', t:(k === 'duo' ? `${call}，我來坐坐。` : '') || G[n], veil:1 }); if (k === 'duo') { add('gift', 4200, { w:'e', t:G[n] }); add('sit', 4200, { w:'e', t:near ? `${h.name}在忙啊。沒關係，我們先喝。` : `${h.name}又不在啊。跟我以前一樣。` }); } else add('sit', 2600);
     add('tale', 4800, { w:'e', t:T.t }); if (T.pic) add('pic', 3600);
-    if (k === 'vis') { add('re', 3800, { w:'h', t:pu ? '師父，這個你講過三次了。' : kd ? `${e.sex === 'f' ? '媽' : '爸'}，你在家都沒講過這個。` : ELV_RE[voiceOf(h)] || ELV_RE.just }); add('pose', 2000, { veil:1 }); }
+    if (k === 'vis') { add('re', 3800, { w:'h', t:pu ? '師父，這個你講過三次了。' : kd ? `${e.sex === 'f' ? '媽' : '爸'}，你在家都沒講過這個。` : v6(ELV_RE, h) || ELV_RE.just }); add('pose', 2000, { veil:1 }); }
     add('photo', 4200, { shot:1 }); if (k === 'vis') { add('bye', 3600, { w:'e', t:ELV_BYE[n - 1] }); add('leave', 3200); } else add('last', 3800, { w:'e', t:ELV_BYE[n - 1] }); }
   else if (k === 'mail') { add('mail', 3000, { veil:1 }); add('mail', 5200, { w:'g', t:`${e.name}的信：路太遠，今年用寄的。` }); }
   else { add('cup', 3200, { veil:1 }); add('cup', 4600, { w:here ? 'h' : 'm', t:here ? '這杯是他的。' : '這杯是你的。' }); add('cup', 2600); }

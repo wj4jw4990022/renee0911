@@ -2,11 +2,11 @@
 // 勇者經紀人 · sever.js：付遣散費，換一位勇者（方絢 12/25「遣散費這個部分是要花鑽石的」「可以拉到九十台幣」＝60 顆）
 //   事件順序表：專案資料夾 改動日誌/事件順序表_付遣散費換勇者.md
 //   勇者 › 檔案最下面一行「換一位勇者 ›」→ 先看會怎樣 → 再確認一次 → 對網路時間 → 扣鑽石、他離開（同一刻存檔）→ 事務所門口告別 → 他的一生 → 選下一代
-//   鑽石（GEM，js/scroll5.js）還沒進線上版：沒有 GEM 或還沒走到荒地，這一行就不出現
+//   單機版（GEM_ON 關掉）沒有這一行；看過鑽石介紹、或荒地開了才出現，第一次按還沒看過介紹就先介紹（關掉教學的人不跳介紹，直接開小卡）
 'use strict';
 const SV_NUM = { gem:60 };   // 遣散費幾顆鑽石（方絢 12/25）；簽下幾個月才能換：不限制，當天就能換（方絢 12/25）
 // SV_END、svIs（他是不是收了遣散費走的）在 sim.js：開遊戲時停在結局的存檔，這個檔還沒載入就要用到
-const svOn = () => typeof GEM !== 'undefined' && GEM.open();
+const svOn = () => typeof GEM !== 'undefined' && GEM.on() && (GEM.open() || zoneOpen(2));   // 荒地開了就看得到；還沒看過鑽石介紹，第一次按會先跳介紹卡（v23.44 試跑：找不到這顆）
 const svBad = h => h.burn > 60 || h.trust < 25;   // 走了會到處說壞話（跟 sim.js die 同一條）
 const svGem = (n, z = 16) => typeof gemIC === 'function' ? gemIC(n, z) : `${fmt(n)} 顆鑽石`;
 
@@ -48,7 +48,7 @@ function svWhy(h){ if (!h || offline || ['dead', 'retired', 'left', 'dying'].inc
 let SV_BUSY = 0, SV_TK = 0;   // SV_TK：每開一次卡加一，連線中關掉卡片就不算
 const svHead = (h, a, b) => `<div class="smh"><span>${pimg(h)}</span><div><b>${a}</b><small>${b}</small></div></div>`;
 const svRow = (a, b, c = '') => `<div class="svr${c}"><b>${a}</b><span>${b}</span></div>`;
-function svPop(){ const h = H(); if (!svOn() || !h) return; const why = svWhy(h), g = GEM.have(), poor = g < SV_NUM.gem, home = h.married || (h.child && h.child.out == null), pp = S.pupil && typeof pupilN === 'function' ? S.pupil.name : '';
+function svPop(){ const h = H(); if (!svOn() || !h) return; if (!GEM.open()) { GEM.intro(() => { if (H() === h && GEM.open()) svPop(); }); return; } const why = svWhy(h), g = GEM.have(), poor = g < SV_NUM.gem, home = h.married || (h.child && h.child.out == null), pp = S.pupil && typeof pupilN === 'function' ? S.pupil.name : '';
   SV_TK++; SV_BUSY = 0;
   openPop(`${svHead(h, `請${esc(h.name)}離開，換一位新勇者`, '他會收下遣散費，不再回來')}
     <div class="svl">${svRow('留給新勇者', '錢、設施、寶物、走過的路')}${svRow('重新開始', `等級、裝備${h.horse ? '、馬' : ''}、跟你的信任`)}${svRow('不會消失', '你的帳本和名聲')}

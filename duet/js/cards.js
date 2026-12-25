@@ -65,7 +65,7 @@ const CKP = {
       { n:'個性', ic:ckIc('個性'), s:ckTx(hx.querySelector('.hxi')), nodes:[hx] },
       tal && { n:'天賦', ic:ckIc('代表作'), s:'六格，相處越久看得越多', nodes:[tal] },
       cr && { n:'最在乎的事', ic:ckIc('心情'), s:ckTx(cr).replace('最在乎的事', '').replace(/^1/, '').slice(0, 26), nodes:[cr] }].filter(Boolean) }; },
-  'hero/life': B => { const K = ckKids(B), sb = ckCh(B, '.lsub'), fl = ckCh(B, '.lflt'); if (!sb || !fl) return; const i = K.indexOf(fl), sum = K[1];
+  'hero/life': B => { const K = ckKids(B), sb = ckCh(B, '.tb2'), fl = ckCh(B, '.lflt'); if (!sb || !fl) return; const i = K.indexOf(fl), sum = K[1];
     return { keep:[sb], cards:[
       sum && sum !== fl && { n:'這一代', ic:ckIc('生平'), s:[...sum.querySelectorAll('small, b')].map(ckTx).filter(x => x && !/當勇者/.test(x)).join(' ').replace(/(\d)\s*([^\d\s])/g, '$1 $2').slice(0, 30), nodes:[sum] },
       { n:'年表', ic:ckIc('排程'), s:`${ckOnBtn(fl) || '全部'}・${ckTx(K[i + 1]).slice(0, 20)}`, nodes:K.slice(i) }].filter(Boolean) }; },
@@ -200,8 +200,8 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
 //   ②帶誰一起去（不帶／一人一行，傭金、休息中寫在右邊），點一個人就滑回 ①。
 //   還沒推上線（方絢 12/24「這個頁面很亂」，選「照草圖改，兩邊都換」）：跑業務帶回來的、委託頁點的都走這一張（原本 sim.js openMission 另外排一頁，拿掉）。① 三塊＝委託（困難度、報酬兩格放大）、他（戰力和建議戰力放一起、狀況一行字）、一個人去或誰一起去，最下面一定有「排進排程」。
 CK.mis = { o:null, st:0, say:{} };
-function ckMisSay(h, o, d, fd, cn){ const k = o.id + '|' + (cn ? cn.id : '') + '|' + d.i + fd.i; if (CK.mis.say[k]) return CK.mis.say[k];
-  const t = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
+function ckMisSay(h, o, d, fd, cn){ const bs = o.boss || o.boss2, k = o.id + '|' + (cn ? cn.id : '') + '|' + d.i + fd.i; if (CK.mis.say[k]) return CK.mis.say[k];
+  const t = bs && (cn || fd.i < 2) ? (cn ? `有${cn.name}在，我比較放心。` : pick(['對手是魔王，我會小心的。', '魔王跟平常的怪不一樣，我不敢大意。'])) : cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
   return (CK.mis.say[k] = t); }
 function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffer.id !== o.id) { mComp = null; st = 0; } mOffer = o; CK.mis.o = o; CK.mis.st = st = st || 0;
   const nb = typeof featOn === 'function' && !featOn('comp'),   /* v22.70（開發者 12/19 選「教學期間收成一頁」）：新手教學期間出發前只有一頁：難不難、在哪、你分多少、他一句話，直接「排進排程」；建議戰力、帶誰一起去等教學結束跳翻頁卡（FEAT id 19）才出現 */
@@ -209,14 +209,15 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const Z = o.z >= 0 ? ZONES[o.z] : null, mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子', left = o.until ? o.until - S.day : null;
   const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板';
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = misLen(h, o);   /* §F1-10 v23.07 */   // 檢查員 12/18：單位是週，跟排程頁同一套算法（含找東西多的那週）
-  const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h));
+  const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h)), self = showComp && !!o.D && fd.i >= 1 && S.npcs.some(n => canComp(n) && n.role !== 'merc');   /* 他覺得難的時候，會自己找朋友一起去（sim.js prepComp） */
+  const bs = !!(o.boss || o.boss2);   // 打魔王：再強也不寫「簡單」「小事一樁」（v23.44 試跑，差點讓新手沒準備就去）
   const etaEnd = qEndWk(h);   // v22.88（檢查員）：指定週的休假不把新委託推到後面
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
   const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : h.bedDays > 0 || h.act === 'bed' ? '' : '精神好', h.bedDays > 0 ? '養傷中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : ''].filter(Boolean).join('・');
   const full = S.queue.length >= Q_MAX, goB = `<button class="smb" id="mGo" ${full ? 'disabled' : ''}>${IC('排程', 2)}${full ? '排程滿了' : '排進排程'}</button>`;
   const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [],   /* v22.90（Duet v22.89 第 2 局：三件都選鐵牙，只有第一件去）：已經排了別件的同伴不能再選 */ cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
   let html;
-  if (st === 0) { const raw = o.ag ? o.gold : (o.reward || 0), tot = misPay(o, raw), add = tot - raw, mine = Math.round(tot * pct / 100), dc = di < 0 ? '' : ['cg', 'co', 'cr'][di], pt = potTot(h), He = pron(h);
+  if (st === 0) { const raw = o.ag ? o.gold : (o.reward || 0), tot = misPay(o, raw), add = tot - raw, mine = Math.round(tot * pct / 100), dc = di < 0 ? '' : [bs ? 'co' : 'cg', 'co', 'cr'][di], pt = potTot(h), He = pron(h);
     const tip = o.ag ? `這件報酬 ${fmt(tot)} 金，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(mine)} 金（${pct}%）給${h.name}，事務所留 ${fmt(tot - mine)} 金${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, '')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;   /* §G2-寫：報酬只寫總數（v23.04），整格可以點（v22.84） */
     const inf = nb ? [esc(mLoc)] : [`<i class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</i>`, esc(mLoc), left != null ? `<i class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</i>` : ''].filter(Boolean);
     const meTip = `現在${stt || '沒什麼不舒服'}，身上有 ${pt} 瓶藥水。${fd.i !== d.i ? `${He}自己覺得比實際${fd.i < d.i ? '簡單' : '難'}。` : ''}`;
@@ -225,17 +226,17 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
       ${(o.boss || o.boss2) && !o.defB ? (t => t ? `<div class="dpl co">${t}</div>` : '')(loseTip(h, (S.bossLose || {})[bossLoseK(o)], misShow(o), 1)) : ''}
       ${o.nego ? `<div class="dpl${o.nego.ok ? ' cg' : ''}">${o.nego.ok ? `談成了！${esc(o.nego.t)}` : '沒談成，照原本的條件接'}${o.nego.ok && o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '<small>報酬已經是這一區最高的了</small>' : o.nego.ok && o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83：談好處的結果 */}
       ${!nb && typeof misBoard === 'function' ? misBoard(o) /* v22.81：委託人的話（js/event_more.js），教學期間不出 */ : ''}
-      <div class="dp2"><div><small>困難度</small><b class="${dc}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b></div><div class="dpg" data-tipup="2"${TIPA('金幣', '報酬', tip)}><small>報酬${add > 0 ? `<em class="cg">（含加成 +${fmt(add)}）</em>` : ''}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</small><b>${IC('金幣', 2)}${fmt(tot)}<u>›</u></b></div></div></div>
+      <div class="dp2"><div><small>困難度</small><b class="${dc}">${di < 0 ? '不用打' : [bs ? '不好打' : '簡單', bs ? '不好打' : '普通', '困難'][di]}</b></div><div class="dpg" data-tipup="2"${TIPA('金幣', '報酬', tip)}><small>報酬${add > 0 ? `<em class="cg">（含加成 +${fmt(add)}）</em>` : ''}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</small><b>${IC('金幣', 2)}${fmt(tot)}<u>›</u></b></div></div></div>
     <div class="dpc dpm"${nb ? '' : ` data-tipup="2"${TIPA('體力', h.name, meTip)}`}><span class="dpf">${pimg(h)}</span><div><div class="dpn"><b>${esc(h.name)}</b><div class="mbub2">${esc(ckMisSay(h, o, d, fd, cn))}</div></div>
       ${nb ? '' : `${o.D ? `<small>戰力 ${pwN(power(h))}${cn && compFights(cn) ? `＋${esc(cn.name)}` : ''}（建議 <i class="${dc}">${pwN(misShow(o))}</i>）</small>` : ''}<small>${[stt, o.D && !pt ? '<i class="cr">沒帶藥水</i>' : ''].filter(Boolean).join('・')}<u>›</u></small>`}</div></div>
     ${nb ? '' : !showComp ? `<div class="dpc dpw"><b>這件${He}一個人去</b></div>`
       : cn ? `<button class="dpc dpw on" data-ckm="who"><span class="dpf">${pimg(cn)}</span><span><b>${esc(cn.name)}一起去</b><small>${compFights(cn) ? `幫打 +${Math.round(cn.pw * 100)}%` : esc(compBuffTxt(cn))}・${compCost(cn) ? `傭金 ${fmt(compCost(cn))}` : '不用錢'}</small></span><u>換 ›</u></button>`
       : none ? `<div class="dpc dpw"><span><b>${He}一個人去</b><small>交情到「朋友」以上的人，才願意陪著出任務</small></span></div>`
-      : `<button class="dpc dpw" data-ckm="who"><span><b>${He}一個人去</b>${di === 2 && comps.length ? '<small class="cr">找人幫忙比較穩</small>' : ''}</span><u>找人一起去 ›</u></button>`}
+      : `<button class="dpc dpw" data-ckm="who"><span><b>${He}一個人去</b>${di === 2 && comps.length ? '<small class="cr">找人幫忙比較穩</small>' : ''}${self ? `<small>${He}可能會自己找朋友一起去</small>` : ''}</span><u>找人一起去 ›</u></button>`}
     ${typeof bstRow === 'function' && !nb ? bstRow(o) : ''}
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${goB}`; }
-  else { const ok = o.D ? `建議 ${pwN(misShow(o))}，${d.i === 0 ? '應該沒問題' : d.i === 1 ? (power(h) >= misShow(o) ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
+  else { const ok = o.D ? `建議 ${pwN(misShow(o))}，${d.i === 0 ? (bs ? '打得過，但不能大意' : '應該沒問題') : d.i === 1 ? (power(h) >= misShow(o) ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
     html = `<div class="ckhd ckhdm"><button class="pb ns ckbk" data-ckm="back"><b>‹ 回上一步</b></button><span class="pb ns ckt"><b>帶誰一起去</b></span></div>
     <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去${sel(!mComp)}</b><span></span></button>
     ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small>${sel(mComp === n.id)}</b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}
@@ -249,3 +250,4 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const g = $('mGo'); if (g) g.onclick = e => { e.stopPropagation(); CK.mis.o = null; if (typeof bstTake === 'function') bstTake(o); enqueue(o); };
   if (typeof bstRowBind === 'function') bstRowBind(M, o);
   M.classList.remove('ckmv', 'ckbkL'); void M.offsetWidth; M.classList.add('ckmv'); }
+ckMis = dayPw(ckMis);   // §B-戰力：跟建議戰力比，用平常的（夜貓子不分白天晚上）

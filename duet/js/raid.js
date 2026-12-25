@@ -77,7 +77,7 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
     if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
     let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
     if (br === 'lancer' && first) sw += TEMPO;
-    if (h.cls === 'archer' && tu(4, '二連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
+    if (h.cls === 'archer' && tu(4, '三連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
     if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
     let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
     const e = { t, k:'h', f:foes.indexOf(cur), d:0, cr:0, sk:Object.keys(F)[0] || null, hs:[] };   // hs：每一下的傷害（§D1-5：畫面一下一下跳數字；只多記，不影響輸贏）

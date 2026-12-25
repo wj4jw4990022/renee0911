@@ -172,7 +172,7 @@ const G5_TU = { n:'g5up', when:() => true, at:() => { const q = s => document.qu
 // 按下「強化」、錢扣了（smith.js smithForge 叫）：他在村子、有空才演；不行就照平常的短動畫，下次再演
 function g5Shine(h, sl, it, pw0){ const G = g5(); if (sl === 'w') G.upg = 0;   // 武器強化過了，黃框收掉；這次演不了（他不在村裡、太晚）就下次再演
   if (G.up !== 1 || sl !== 'w' || !g5G1() || !g5Smith() || S.agOut || S.q || LFE || lfeBusy() || h.gjob || h.act === 'mission' || heroMapRaw(h) !== 'vil' || heroHidden(h) && !V.inside || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) return false; const hr = hourOf(); if (hr < 8 || hr >= 22) return false;
-  G.up = 2; G.upg = 0; closeMission(); if (sheetT) closeSheet(); if (V.inside) { V.inside = null; h.alpha = 1; } const d = Math.round((power(h) - pw0) * 100), W0 = 1200, D0 = W0 + GJ_DONE, J = { t:'forge', sl:'w', at:0 };
+  G.up = 2; G.upg = 0; closeMission(); if (sheetT) closeSheet(); if (V.inside) { V.inside = null; h.alpha = 1; } const d = Math.round((powerN(h) - pw0) * 100), W0 = 1200, D0 = W0 + GJ_DONE, J = { t:'forge', sl:'w', at:0 };
   g5Play({ leg:'在鐵匠鋪看老葛打亮武器', mute:/打亮/, x:VD.smith, t:VT.smith || 0, dur:D0 + 6400, ids:[g5Smith().id], endX:VD.smith - 4, meT:() => `陪${H().name}在鐵匠鋪打亮武器`,
     end(){ if (!offline) { ev('good', '強化', `老葛把${h.name}的武器打亮了，+${it.f}`); renderAll(); save(); } },
     draw(T, p, now, h){ const X = T.x, Y = T.y, k = dlyK(p, 0, W0), x = X - 46 * (1 - k), mv = p < W0, q = p - D0;

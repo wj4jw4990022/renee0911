@@ -130,7 +130,7 @@ CKB.eve = () => { if (offline || hourOf() < 12 || S.agOut || heroMap(H()) !== 'v
 // ================= 每週（只算你在的時候） =================
 function ckWeek(h){ if (h.jl) return;   // §惡-8
   const c = CKB.cause(h); let k = ckOf(h); MW.w = -1;
-  if (k && k.s === 0 && !k.end && CKB.clear(h, k.c)) { delete h.ck; h.ckN = 0; k = null; }   // 還沒演第一段，原因就解決了：當作沒事
+  if (k && k.s === 0 && !k.end && CKB.clear(h, k.c)) { missClr('b1'); delete h.ck; h.ckN = 0; k = null; }   // 還沒演第一段，原因就解決了：當作沒事
   if (k && k.s === 8 && k.r === 1 && !CKB.mate()) k.r = 2;   // 那位同伴不在了：補名字那段跳過
   if (k && !k.end) { k.wt = (k.wt || 0) + 1; if (k.s === 5 && k.wt === 2) ev('warn', '公會', `公會在找${h.name}，他先留在村子，還沒出發的委託晚一點再做`);
     if (CKB.work(h) && okH(h)) k.br = Math.min(k.s === 6 ? .9 : 1, (k.br || 0) + (k.fix ? .5 : 1.02 / Math.max(2, (k.ban0 || 8) - 1)));   // 還沒去看過他：最後一塊石頭等你來
@@ -156,19 +156,29 @@ function banStart(h){ S.agTasks = (S.agTasks || []).filter(x => !x.ug || x.last)
 { const p0 = heroPlan; heroPlan = function(){ if (H() && CKB.ban(H()) && H().sta >= 35) return; return p0.apply(this, arguments); }; }
 CKB.banTxt = h => CKB.ban(h) ? `停權中・剩 ${h.ck.ban} 週` : '';
 // ================= 開場、整頁 =================
+// §惡-7-7 「！」沒點、或整頁演到一半關掉：待辦留一條「還有話想跟你說」。S.ckMiss＝{ id:哪一段, w:哪一週, g:哪一代, who:誰開口 }
+//   點了只是讓「！」再冒一次（這週還來得及才算），不直接跳進整頁，也不改原本「下一週再來」的規則
+const missClr = id => { if (S && S.ckMiss && (id == null || S.ckMiss.id === id)) S.ckMiss = null; };
+CKB.missSet = id => { const O = OPN[id], n = O && O.w && (S.npcs || []).find(x => x.role === O.w && x.alive && !x.gone); S.ckMiss = { id, w:dk(), g:S.gen, who:n ? n.name : H().name }; }; CKB.missClr = missClr;
+CKB.miss = h => { const M = S && S.ckMiss; return M && M.g === S.gen && h && !h.jl && !['dead', 'retired', 'left', 'dying'].includes(h.act) && OPN[M.id] ? M : null; };
+CKB.missGo = () => { const h = H(), M = CKB.miss(h); if (!M || offline || ckPageOn() || (window.hidOpening && hidOpening())) return; const O = OPN[M.id], far = () => toast(`過一陣子，${M.who}會再來找你`), soon = () => toast(`${M.who}晚一點會再來找你`);
+  if (hourOf() >= O.h[1] || heroMap(h) !== 'vil' && hourOf() >= O.h[0]) return far(); const no = S.ckNo; S.ckNo = null; if (CKB.due() !== M.id) { S.ckNo = no; return far(); }
+  MW.w = -1; save(); if (hourOf() < O.h[0]) return soon(); setTimeout(() => { if (S && S.ckMiss === M && !ckPageOn() && !(window.hidOpening && hidOpening())) soon(); }, 1800); };
+// 那一段早就輪不到了（隔了一個多月、這週什麼都不擋，輪到的卻不是它）：那條收掉
+const missOld = h => { const M = S.ckMiss; if (!M) return; if (M.g !== S.gen) { S.ckMiss = null; return; } if (dk() - M.w <= 5 || wkOf() === 0 || S.weather === 'snow' || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h) || h.mission || h.offMis) return; if (CKB.due() !== M.id) S.ckMiss = null; };
 let W = null, WAITH = { w:-1, h:0 }, WAITG = false;   // WAITG：傍晚有事要說，先到事務所門口等，不進酒館、不進家門（不然那一整晚都演不到）
 const inHr = O => { const t = hourOf(); return t >= O.h[0] && t < O.h[1]; };
 const rainOn = () => { if (!S.ckWx || S.ckWx[0] !== dk()) S.ckWx = [dk(), S.weather || 'clear', S.day]; S.weather = 'rain'; };
 function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function') return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (S.ckDrop) { delete S.ckDrop; if (CKB.ban(h)) { CKB.dropJobs(S); S.qKey = S.queue.map(x => x.id).join(','); } }
   if (S.ckW !== dk()) { const one = S.ckW != null && dk() - S.ckW === 1 && !S.ckOff; S.ckOff = 0; S.ckW = dk(); if (S.ckWx && S.ckWx[0] !== dk()) { if (S.weather === 'rain' && S.ckWx[2] === S.day) S.weather = S.ckWx[1]; S.ckWx = null; } if (h.sweep && !h.swD && h.sweep < dk()) h.sweep = dk();   // 那週他不在、受傷、你離線：延到這週
-    if (one) { ckWeek(h); if (CKB.week) CKB.week(h); /* §惡-11、惡-12 dark3.js */ } save(); }
+    if (one) { ckWeek(h); if (CKB.week) CKB.week(h); /* §惡-11、惡-12 dark3.js */ } missOld(h); save(); }
   if (typeof cpyHold === 'function' && cpyHold()) return;   // §I2-11「今天先到這裡」停著：什麼都先不開
   if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(), O = OPN[id]; WAITG = !!O && inHr(O) && !O.br && hourOf() >= 17.5; if (WAITG && CKB.wait(h) && WAITH.w !== dk()) WAITH = { w:dk(), h:hourOf() }; if (!O || !inHr(O)) return; if (O.br && !CKB.atBr() && !(H().ck && H().ck.wt >= 4)) return; if (typeof BUB !== 'undefined' && BUB.cur) { CKB.hold = performance.now() + 1500; return; }   // 他正在說話，這句說完再來（排在後面的話先等，map.js）
   if (O.rain) rainOn();   // 他說「下雨了」的時候地圖真的在下；下週天氣照舊
-  hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : O.e || (['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0), no:O.w ? O.no || '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); }); }
-function play(id){ const h = H(); if (CKB.due() !== id) return false; const D = PG[id](h); D.id = id; if (OPN[id].rain) rainOn(); const p0 = D.pick, e0 = D.end; let done = 0; const mark = () => { if (done) return; done = 1; S.ckEw = dk(); if (h.ck) h.ck.d = S.day; MW.w = -1; };
-  if (p0) D.pick = i => { mark(); return p0(i); }; D.end = () => { mark(); if (e0) e0(); if (typeof renderAll === 'function') renderAll(); }; D.quit = () => { S.ckNo = dk(); MW.w = -1; }; return ckPlay(D); }
+  hidCustom({ k:'ck', hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : O.e || (['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0), no:O.w ? O.no || '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); CKB.missSet(id); }); }
+function play(id){ const h = H(); if (CKB.due() !== id) return false; const D = PG[id](h); D.id = id; if (OPN[id].rain) rainOn(); const p0 = D.pick, e0 = D.end; let done = 0; const mark = () => { if (done) return; done = 1; missClr(id); S.ckEw = dk(); if (h.ck) h.ck.d = S.day; MW.w = -1; };
+  if (p0) D.pick = i => { mark(); return p0(i); }; D.end = () => { mark(); if (e0) e0(); if (typeof renderAll === 'function') renderAll(); }; D.quit = () => { S.ckNo = dk(); CKB.missSet(id); MW.w = -1; }; return ckPlay(D); }
 CKB.play = play; CKB.PG = PG; CKB.OPN = OPN; CKB.okH = okH; CKB.later = ckLater;
 setInterval(() => { try { tick(); } catch (e) { if (!CKB.err) { CKB.err = 1; console.error(e); } } }, 500);
 // 離線：演到一半先收掉；這幾週不算

@@ -57,6 +57,11 @@ const subOf = h => { const b = brOf(h); return b ? b.sub : C2CLS[h.cls].sub; };
 const jobName2 = h => { const b = brOf(h); return b ? b.n[Math.min(2, h.job - 1)] : CLS[h.cls].n; };
 
 // 九種能力
+// §B-戰力：夜貓子晚上打得好、早上第一個小時慢，畫面上的戰力和「比建議戰力」一律用平常的數字，不會一個晚上跳來跳去。真的打、他自己做決定照舊用當下的
+//   powerN＝平常的戰力；dayPw(f)＝整頁都照平常的算
+let NIGHT_OFF = 0;
+function powerN(h){ NIGHT_OFF++; try { return power(h); } finally { NIGHT_OFF--; } }
+function dayPw(f){ return function(){ NIGHT_OFF++; try { return f.apply(this, arguments); } finally { NIGHT_OFF--; } }; }
 function hStats(h){
   const c = C2CLS[h.cls] || C2CLS.warrior, b = brOf(h), g = gearOf(h), wt = WTYPE[wTypeOf(h)], job = h.job || 0;
   // v18.3（21:42 開發者）：基礎只有攻擊、防禦、血量；速度、爆擊、閃避、連擊、回復、格擋從 0 開始，全靠裝備
@@ -82,7 +87,7 @@ function hStats(h){
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
   if (h.health < 50) atk *= .85;
   if (hasT(h, 'rash')) s.aspd += h.trait === 'rash' ? 5 : 2.5;   // v19.0：急躁出手稍快
-  if (hasP(h, 'night') && typeof hourOf === 'function' && S) { const hr = hourOf(); if (hr >= 18 || hr < 6) atk *= 1.1; else if (hr < 8) atk *= .9; }   // 夜貓子：晚上打得好、早上第一個小時慢
+  if (hasP(h, 'night') && !NIGHT_OFF && typeof hourOf === 'function' && S) { const hr = hourOf(); if (hr >= 18 || hr < 6) atk *= 1.1; else if (hr < 8) atk *= .9; }   // 夜貓子：晚上打得好、早上第一個小時慢
   const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp')) * fb.hp * fb.all;
   s.atk = atk; s.hp = hp; s.tk = fb.take; s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;   // tk＝衣服強化：受到的傷害再乘這個（不算進防禦上限）
   return s;
@@ -161,7 +166,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
 // v22.56（開發者 12/17「技能現在不是改有魔力就使用嗎？」）：→「說明可以改技能的效果或威力」：說明字只寫效果和威力，拿掉舊的「每 N 次交手」（現行是 v18.25／v18.44 起每次交手魔力夠就一半機會放）
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------　§D2 §B1
 const SKILL = {
-  warrior:[['重擊', '傷害 ×2']], archer:[['二連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
+  warrior:[['重擊', '傷害 ×2']], archer:[['三連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
   knight:[['鐵壁', '之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一個月一次，致命傷剩 1 血，接下來 3 次傷害不扣血，毒也算，撤退只算輕傷']],
   lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '之後 4 次怪不能回擊'], ['犧牲', '扣 10% 血，傷害 ×2.5']],
@@ -287,7 +292,7 @@ function step2(){
   if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw += TEMPO;   // 長槍搆得遠：先出手（v18.40：傷害減半，先打兩下）
   const rf = 0;   // v22.39：遠程先手＝他的第一下（怪物還在路上，見 monTurns），不再多打一下、傷害照平常（原本 v18.43：多一下、傷害不減半）
-  if (h.cls === 'archer' && tryUse(4, '二連射')) { sw += 2; }
+  if (h.cls === 'archer' && tryUse(4, '三連射')) { sw += 2; }
   if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) { sw += L45 ? 4 : 2; }
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) { sw += 2; }
   if (M.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
@@ -440,6 +445,7 @@ function drawHuntFx(now){
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
     const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && (g.m.gate || g.m.hd) ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    if (g.m && g.m.gate) GBAR = { y:by, at:performance.now() };
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
@@ -533,7 +539,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
     let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
     const rf = 0; if (br === 'lancer' && first) sw += TEMPO;   // v22.39：遠程先手＝第一下（怪物還在路上，見 monTurns），不再多打一下
-    if (h.cls === 'archer' && tu(4, '二連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
+    if (h.cls === 'archer' && tu(4, '三連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
     if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
     let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
     const hit = (mul, cr0) => { if (!pure && Math.random() < Math.max(0, cur.ev - s.hit / 100)) return; let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
@@ -665,7 +671,7 @@ const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（�
 const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag];
 function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; if (wqOk(o)) { wqInit(h, o); return; }   /* §演-7 方絢 12/23：怪一直都在，委託只決定去哪、做什麼 */ defReady(h, o); const z = misMZ(o), k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, q = [];   /* 檢查員 12/16：村口防衛戰（怪物潮）照舊用建議戰力調強 */   // v22.46（開發者 12/16 選甲「委託打的就是那層原本的怪」）：怪的強弱跟野外那層平常一樣，不再照委託難度另外調強調弱
-  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pv0 = defOpt(h).pv; o.pw0 = power(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
+  if (o.boss || o.boss2) { o.pt0 = potTot(h); o.pv0 = defOpt(h).pv; o.pw0 = powerN(h); const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; e.cell = o.cell || 0; q.push(e); }
   else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));   // §D6-2：4 隻＋帶頭的強敵，強弱已經調好（沒有 mk 的是舊存檔排著的，照舊）
@@ -694,13 +700,13 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && re
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
-  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || power(H()), n:o.pt0, pv:o.pv0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
+  if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || powerN(H()), n:o.pt0, pv:o.pv0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
   L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok && L.w) wqLost(H(), o);   // §演-7：帶到一半失敗
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
 // v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
-function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(misShow(o) || 0), prog = n ? `打倒 ${k}／${n} 隻` : o.lv && o.lv.w ? wqTxt(o) : '';
-  const gap = D && pw < D ? `戰力 ${pwN(power(h))}，建議 ${pwN(misShow(o))}` : '';
+function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(powerN(h)), D = Math.round(misShow(o) || 0), prog = n ? `打倒 ${k}／${n} 隻` : o.lv && o.lv.w ? wqTxt(o) : '';
+  const gap = D && pw < D ? `戰力 ${pwN(powerN(h))}，建議 ${pwN(misShow(o))}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
   if (r.why === 'crop') return '農田的收成被怪物啃光了';   // v21.05
   if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
@@ -745,7 +751,7 @@ function mStep(){
   let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);
   const first = L.first; L.first = 0;
   if (br === 'lancer' && first) sw += TEMPO;
-  if (h.cls === 'archer' && tryUse(4, '二連射')) sw += 2;
+  if (h.cls === 'archer' && tryUse(4, '三連射')) sw += 2;
   if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2;
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) sw += 2;
   if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);

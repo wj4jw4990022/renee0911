@@ -26,13 +26,13 @@ const split = (h, p) => p.his > 0 && p.mine > 0 ? `事務所 ${fmt(p.mine)}、${
 const after = p => { if (typeof DKR === 'undefined') return ''; const g = S.gold; S.gold -= p.mine; let d = 0; try { d = DKR.gap(); } finally { S.gold = g; } return d > 0 ? `。付了以後，月底還差 ${fmt(d)} 金` : ''; };
 function give(h){ const g = h.fg, p = plan(h); g.amt = p.amt; g.r = p.r; g.n = (g.n || 0) + 1; S.gold -= p.mine; if (p.mine) finEv(-p.mine, '半夜送到搬貨工家的錢'); if (p.his) { h.wallet -= p.his; wlAdd(h, 'other', -p.his, '半夜送到搬貨工家的錢'); } }
 // 第 2、3 次（ask 完馬上算）
-const month = (h, k) => { let sent = 0; const p = plan(h), no = why(p), last = k === N.m - 1; return { must:1, n:last ? '最後一次' : '又一個月', at:'晚上・事務所', seq:(last ? [nar('fb', {}, '這是最後一次了。|這次過後，搬貨工就快回來了。', { min:900 })] : []).concat([me('fb', {}, last ? '頂第三次' : '頂第二次', { min:600 })]),
+const month = (h, k) => { let sent = 0; const p = plan(h), no = why(p), last = k === N.m - 1; return { must:1, n:`第 ${k + 1} 次，共 ${N.m} 次`, at:'晚上・事務所', seq:(last ? [nar('fb', {}, '這是最後一次了。|這次過後，搬貨工就快回來了。', { min:900 })] : []).concat([me('fb', {}, last ? '頂第三次' : '頂第二次', { min:600 })]),
   ask:{ sc:'fb', c:{}, t:'他在等你說話。', sure:'再按一次才算。真的要？', o:[['bag', '送過去', `付 ${fmt(p.amt)} 金（${split(h, p)}）${after(p)}`, no], ['back', no ? '這個月送不出去' : '這個月不送', '他媽媽那裡，這個月什麼都沒有']] },
   pick:i => { const g = h.fg; g.k = k + 1; g.lw = dk();
     if (i === 0) { sent = 1; give(h); fx(N.more); if (last) g.sc = 1; logLife('半夜又把錢放在搬貨工家門口'); const G = last ? 'scarf' : 'soup', c = { p:0, g:G };
       return [nar('fd', c, '半夜，他又跑到搬貨工家門口。', { min:2400 }), nar('fd', c, last ? '門口疊著一條圍巾，是手織的。|紙條上寫著：「給你的。冬天可以戴。」' : '門口放著一碗湯，還在冒煙。|紙條上寫著：「跑這麼遠，喝一點再走。」', { r0:2500 }), me('fd', c, last ? '頂圍巾' : '頂湯', { r0:3000 }), ckHush('你')]; }
     fx(N.skip); logLife('這個月，沒有送錢去搬貨工家'); const c = { p:1, no:last ? 'scarf' : 'soup' };
-    return [nar('fd', c, last ? '半夜，他媽媽拿著剛織好的圍巾，把門打開。|門口沒有人，也沒有錢袋。' : '半夜，他媽媽端著一碗湯，把門打開。|門口沒有人，也沒有錢袋。', { min:[2000, 2600] }), nar('fd', Object.assign({ sh:1 }, c), '她站了很久，才把門關上。', { min:4300 }), me('fb', {}, last && g.n < 2 ? '頂又沒送' : '頂沒送', { min:600 }), ckHush('你')]; },
+    return [nar('fd', c, last ? '門又開了。這次，他媽媽手上拿著剛織好的圍巾。|路上沒有人，也沒有錢袋。' : '半夜，他媽媽端著一碗湯，把門打開。|門口沒有人，也沒有錢袋。', { min:[2000, 2600] }), nar('fd', Object.assign({ sh:1 }, c), last ? '她抱著圍巾走回去，門輕輕關上了。' : '她站了很久，才把門關上。', { min:4300 }), me('fb', {}, last && g.n < 2 ? '頂又沒送' : '頂沒送', { min:600 }), ckHush('你')]; },
   end:() => { const g = h.fg; ev('warn', last ? '最後一次' : '又一個月', sent ? `你們又把 ${fmt(g.amt)} 金放在搬貨工家門口` : '這個月，搬貨工家門口什麼都沒有'); } }; };
 const PG = {
   // ①② 衛兵抓錯人 → 晚上他來問你

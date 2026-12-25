@@ -184,10 +184,7 @@ function addMsg(kind, text, tag){
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
-// v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
-function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(), tm = H() && H().trait === 'timid' /* 膽小的不喊這句 */; if (!tm && (S.justW == null || w - S.justW >= 2)) { S.justW = w; return t; }
-  const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
-const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只在去看他那頁說話 */) return; text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只在去看他那頁說話 */) return; text = byeNm(typeof heroSay === 'function' ? heroSay(text) : text); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
@@ -352,7 +349,7 @@ const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1)
 // §G7-1a（方絢 12/25「我覺得可以」）：一件委託，事務所最多分到海岸 2,700、雪山 3,500、魔王城 4,300 金；草原到礦坑沒有上限；魔王、守村不算
 //   misPay＝這件真的付的整筆（職業、護符加成後，超過上限就壓下來）；卡片上寫的、入帳的都用這一個
 const MIS_CAP = [0, 0, 0, 0, 2700, 3500, 4300];
-const misCap = o => o && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.share !== 0 && MIS_CAP[o.z] || 0;
+const misCap = o => o && o.sc ? Math.min(MIS_CAP[o.z] || 1e9, MIS_CAP[5]) : o && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.share !== 0 && MIS_CAP[o.z] || 0;
 function misPay(o, g){ const raw = g != null ? g : o.ag ? o.gold || 0 : o.reward || o.gold || 0, all = o.ag ? raw : earnG(raw), cap = misCap(o); return cap ? Math.min(all, Math.round(cap / (o.ag ? 1 - agShare(o) : cutOf(srcOf(o)) / 100))) : all; }
 const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
@@ -1187,8 +1184,12 @@ const qSeasonN = n => isFall() ? String(n).replace('守衛草原的麥田', '守
 function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) o.n = qSeasonN(o.n); }; (S.offers || []).forEach(f); (S.queue || []).forEach(f); (S.bizBack || []).forEach(e => f(e.c)); (S.wantQ || []).forEach(x => f(x.o)); }
 // §F1 87-43（試玩：布告欄和帶回來的案子同名，排程和紀錄分不出是哪件）：排好的、正在做的、帶回來還沒決定的同名也先避開；都用過了才只避開板上的
 const nmBare = x => String((x && x.n) || '').replace(/^[^：]*：/, '');
+// §G7-1b（方絢 12/25 選「不超過雪山同難度的委託」）：最新開到雪山時，礦坑和海岸的委託不比雪山好賺——同樣幾週，最多跟雪山同一層一樣；雪山那一層還沒開，就跟雪山開到最深的那層比
+//   只算新掛出來的；已經接的、掛著的照原本寫的價錢。o.sc＝這件的上限也照雪山的（礦坑本來沒有上限）
+const snOld = z => topZ() === 5 && (z === 3 || z === 4), snMark = o => { if (o && snOld(o.z) && !o.boss && !o.boss2 && !o.rv) o.sc = 1; return o; };
+const layerPay = (z, c) => snOld(z) ? Math.min(layerGold(z, c), layerGold(5, Math.min(c, cellOpen(5)))) : layerGold(z, c);
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), busy = new Set([...S.offers, ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), H() && H().mission].map(nmBare)), L = layerNames(z, c).map(qSeasonN), fr0 = L.filter(x => !nmUsed.includes(x)), fr1 = fr0.filter(x => !busy.has(x)), fr = fr1.length ? fr1 : fr0, nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
-  return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }; }
+  return snMark({ id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }); }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
@@ -1209,12 +1210,13 @@ function refreshOffers(){
   for (let i = 0; i < nHi; i++) { const [z, c] = boardCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
   { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = 1, days = ri(4, 6);   /* v22.46：怪跟那層一樣強，困難改成要打的多（週數加倍、每週報酬減半，總數照舊） */   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
-    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerGold(z, c) * qWk(z, days) * 1.3 * rk * qRk(z)), hard:1 }); } }   // v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
+    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 1.3 * rk * qRk(z)), hard:1 }); } }   // v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, xD:BOSS2.xD, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
   if (typeof postOffers === 'function') postOffers();   // v19.16：據點委託板
   if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
+  S.offers.forEach(o => { if (o.sc == null && !o.biz && !o.vg) snMark(o); });
   agSweep();   // v21.99（編-4b）：舊的事務所任務整套拿掉，只留清掉過期的
   tmSweep();   // v18.52：限時的報酬 ×1.3
   $('dQuest').classList.add('on');
@@ -2313,64 +2315,68 @@ const LINES = {
 // 照主個性分四種說話風格：just＝正經（勇敢、忠誠、探路）、vain＝傲嬌（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
 const VOICE_OF = { brave:'just', loyal:'just', curious:'just', proud:'vain', hot:'big', rash:'big', calm:'lazy', careful:'lazy', timid:'just', cheery:'big' };
 const voiceOf = h => VOICE_OF[(h && h.trait) || ''] || 'just';
+// §I7-8 膽小、開朗有自己的說法就用，沒有才借正經、豪邁的。物件用 timid／cheery 兩格；陣列用第 5、6 格（[正經, 傲嬌, 豪邁, 懶散, 膽小, 開朗]）
+const own6 = h => h && (h.trait === 'timid' || h.trait === 'cheery') ? h.trait : '';
+const v6 = (o, h) => (own6(h) && o[own6(h)]) || o[voiceOf(h)];
+const a6 = (L, h) => (own6(h) && L[own6(h) === 'timid' ? 4 : 5]) || L[Math.max(0, ['just', 'vain', 'big', 'lazy'].indexOf(voiceOf(h)))];
 Object.assign(LINES, {
   go:{ all:['好！那我出發囉', '那我去{z}看看！', '出門囉，晚餐等我'],
-    just:['出發！{z}的村民們還在等我！……應該有吧？', '今天也要為了正義和業績努力！', '我出門了！如果我沒回來，記得幫我餵……我沒有養東西。'],
-    vain:['等一下，我頭髮有沒有翹？……好，出發。', '今天要是有人畫我，記得叫他畫左邊。', '{z}？好吧，至少那邊光線不錯。'],
-    big:['出門打架囉！晚餐要有肉！', '吼！{z}的怪給我排好隊！', '便當我帶了兩個，一個是點心。'],
-    lazy:['……出門了。下班時間我會準時回來。', '{z}啊……來回走路算工時嗎？', '我去上班了。世界今天也麻煩你自己撐一下。'] },
+    just:['我出發去{z}了。路程分三段，第一段是走出村口。', '我出門了。晚餐前回來，我跟神殿的鐘對過時間了。', '出發前確認一下。村口出去，是往左還是往右？'],
+    vain:['走了啦，不用送。……你也別整天坐著，起來走走。', '晚餐要等我啦。不是想跟你吃，是怕你又隨便吃。', '去{z}？好啦。……回來再跟你說那邊什麼樣子。'],
+    big:['出門打架囉！晚餐要有肉！', '我去{z}了！！背包塞太滿，扣子又崩掉一顆……走了！！', '便當我帶了兩個，一個是點心。'],
+    lazy:['……出門了。下班時間我會準時回來。', '{z}啊……來回走路算工時嗎？', '我去{z}了。路我昨晚就畫好了，可以少走一段。'], timid:['我出門了……回來的路，我昨晚就先想好了。', '那、那我去{z}看看……只是看看，看完就回來。', '我去了……你在家記得把窗戶關好，換我擔心你。'], cheery:['出發囉！我跟早上的太陽說好了，它負責照路。', '去{z}囉！那邊的路應該想我想很久了。', '晚餐等我喔。我會用「老闆，我好餓」這句開門。'] },
   off:{ all:['收工！', '今天到這裡，回去吃飯'],
-    just:['今天也守護了正義！還有幾隻史萊姆。', '收工！村子今天也很和平，應該是我的功勞。'],
-    vain:['收工。今天的我，姿勢應該都很好看。', '回去了。衣服沾到泥巴，這不能上報。'],
+    just:['收工。收工。今天打倒的，我都數過了。', '……哈。回程時影子比我先到村子，所以我笑了。'],
+    vain:['村子今天很和平，收工。你也能早點睡了吧？', '衣服弄髒了，別、別盯著看！洗衣服我自己來。'],
     big:['收工！肚子餓到可以吃下一頭野豬！', '回家吃飯！今天打得好爽！'],
-    lazy:['下班。一分鐘都不會多留。', '收工……這是我今天最熟練的技能。'] },
+    lazy:['下班。一分鐘都不會多留。', '收工……這是我今天最熟練的技能。'], timid:['收、收工了……回去的路比較黑，我先點火把。', '今天到這裡就好。不是我怕喔，是樹影開始變長了。'], cheery:['收工！今天的我已經賣完了，明天請早。', '回去吃飯囉。腳說它下班了，我只好陪它。'] },
   lunch:{ all:['午餐時間！', '先吃個便當', '肚子餓了，休息一下', '今天的便當是{b}'],
-    just:['午休！正義也需要吃飯！', '我把一半便當分給路邊的貓了。……牠只吃了配菜。'],
-    vain:['吃飯要找好看的角度。……這顆石頭可以。', '午餐不能吃太多，等一下還要見人。'],
-    big:['吼！肉呢！……喔，在便當裡。', '便當吃完了。第二個便當也吃完了。'],
-    lazy:['午休。這是合約保障的權利。', '吃飯的時候，怪物也該下班吧。'] },
+    just:['午休。附近有一隻貓，我問過牠，牠不吃飯糰。', '我找了一截樹樁。坐之前有先拍兩下，算是打招呼。'],
+    vain:['午休啦，又不是偷懶。……吃快點，早點回去找你。', '我又沒有挑位子。……只是坐這裡，看得到公會的屋頂。'],
+    big:['午餐！！帶了十人份……沒人跟我搶，有點寂寞。', '便當吃完了。第二個便當也吃完了。'],
+    lazy:['午休。這是合約保障的權利。', '吃飯的時候，怪物也該下班吧。'], timid:['先吃飯……我背對大石頭坐，後面就不會有東西。', '今天是{b}……我先看一下裡面……好，沒有東西在動。'], cheery:['午餐時間！我宣布這根倒下的樹是今天的餐桌。', '今天是{b}！我跟它打招呼，它沒回，大概害羞。'] },
   enc:{ all:['路上被怪物偷襲，打跑了', '趕路時跳出一隻怪，嚇我一跳', '擋路的，一下解決'],
-    just:['路上有怪！順手討伐了！可以算業績嗎？', '牠擋在路中間，我請牠讓開，牠不聽。'],
-    vain:['偷襲我？至少等我站好姿勢啊。', '打跑了。剛剛那招有人看到嗎？'],
+    just:['路上有一隻怪撲過來。我先打招呼，牠沒回，就打跑了。', '牠從草叢跳出來，我還沒站穩。請問這算偷襲嗎？'],
+    vain:['才、才沒有被嚇到！……只是怕牠跟到事務所來。', '擋路的打跑了。反正這條路你也會走，順手啦。'],
     big:['有怪擋路！吼！……跑掉了，可惜，看起來很好吃。', '一拳就飛走了！今天手感超好！'],
-    lazy:['擋路的。處理掉了，沒另外收錢。', '路上又有怪。這條路的管理單位是誰。'] },
+    lazy:['擋路的。處理掉了，沒另外收錢。', '路上又有怪。這條路的管理單位是誰。'], timid:['嚇、嚇我一跳……打跑了，可是我的心還在跑。', '牠撲過來那一下我都沒抖，現在才開始抖。'], cheery:['突然跳出來打招呼，我回禮回得有點用力。', '……牠跑得比來的時候快，應該是有急事。'] },
   rain:{ all:['這點雨算什麼！'],
-    just:['下雨了！正義是防水的！', '雨很大，但村民的委託更大！……我其實不知道我在說什麼。'],
-    vain:['……我的頭髮。我的頭髮！', '淋濕的勇者也是一種風格。應該吧。'],
+    just:['雨很大，但不影響任務。漏水的只有左腳，右腳正常。', '這點雨不算什麼。我問過路邊的青蛙，牠也同意。'],
+    vain:['這點雨算什麼！……你出門有帶傘吧？', '淋一點雨又不會怎樣。倒是你那邊屋頂，有沒有在漏？'],
     big:['下雨就是天然的洗澡！吼！', '雨聲好大，聽不到我肚子叫，剛好。'],
-    lazy:['下雨天打怪，這要加錢。', '雨天適合躺著，不適合工作。我只是說說。'] },
+    lazy:['下雨天打怪，這要加錢。', '雨天適合躺著，不適合工作。我只是說說。'], timid:['這點雨……沒關係，我比較怕打雷，現在還沒有。', '我沒事，只是濕了。不知道你那邊有沒有下……'], cheery:['下雨了！天空在幫我洗武器，免費的。', '雨好大，我決定今天是「頭髮自己捲」紀念日。'] },
   chest:{ all:['有寶箱！', '是{c}！', '寶箱！我最喜歡開寶箱了', '今天運氣不錯'],
-    just:['寶箱！裡面會不會有正義？', '是{c}！我要先確認它不是別人掉的。……附近沒人，那我收下了。'],
-    vain:['{c}！撿寶箱的這一刻，應該要有人畫下來。', '有寶箱。開的時候我要擺好姿勢。'],
+    just:['有寶箱。我先敲了三下，沒有人回應，裡面是{c}。', '是{c}。……哈。蓋子嘎了一聲，好像在說請拿。'],
+    vain:['是{c}。哼，我又用不到，你拿去啦。', '才不是特地繞路找的！是{c}啦，帶回去給你看。'],
     big:['寶箱！裡面有肉乾嗎！', '是{c}！吼吼吼！'],
-    lazy:['寶箱。今天終於有一件好事。', '{c}……希望裡面是錢，不是任務。'] },
+    lazy:['寶箱。今天終於有一件好事。', '{c}……希望裡面是錢，不是任務。'], timid:['有寶箱……先敲敲看，裡面不會有東西回敲吧？', '是{c}……真的是給我的嗎？我再看一次。'], cheery:['哇，{c}！我猜了半天，沒有一個猜對，太好了。', '寶箱！我先跟它握個手，它嘴巴閉得好緊。'] },
   mimic:{ all:['寶箱……咬人！？', '這不是寶箱，是寶箱怪！'],
-    just:['寶箱怪！牠一定是被詛咒的寶箱！我來解救你！', '寶箱在咬我！這也算討伐嗎！'],
-    vain:['寶箱怪咬到我的披風了！這件很貴！', '不准咬臉！'],
+    just:['……這個寶箱有牙齒。一共二十六顆，我剛才被咬時數的。', '請鬆口。這樣不對，你是寶箱，應該被打開才對。'],
+    vain:['才、才沒有嚇到！……下次你開寶箱前，先叫我。', '不准咬，聽到沒！還好開它的是我，不是你。'],
     big:['寶箱咬我！我也要咬回去！', '這寶箱有牙齒！……能吃嗎？'],
-    lazy:['……我就知道，天下沒有白撿的寶箱。', '寶箱怪。今天果然還是上班日。'] },
+    lazy:['……我就知道，天下沒有白撿的寶箱。', '寶箱怪。今天果然還是上班日。'], timid:['寶箱有、有牙齒……我剛剛還差點跟它說謝謝。', '我早就覺得它太新了……手還是自己伸出去。'], cheery:['這寶箱好熱情，我還沒開，它就先開了。', '我本來要說「你好呀」……它先張嘴了。'] },
   mimicWin:{ all:['寶箱怪裡面真的有寶物！', '嚇死我了……不過有賺到'],
-    just:['寶箱怪安息了，寶物我會好好用的！', '打贏了！牠最後好像有點感動。'],
-    vain:['贏了。剛剛那場，我的表情應該很帥。', '寶物到手，披風也只破了一點點。'],
-    big:['打贏了！裡面沒有肉！……但有裝備，也行。', '吼！寶箱怪也不過如此！'],
-    lazy:['寶箱怪的寶物，算這個月的獎金嗎？', '解決了。下次請寶箱先自我介紹。'] },
+    just:['寶箱怪不動了。我向牠道謝之後，才把寶物拿出來。', '打贏了，裡面真的有寶物。我把牠的牙印也記進紀錄了。'],
+    vain:['嚇、嚇一跳而已！……寶物先放你那邊，我拿著會弄丟。', '有賺到就好啦。……也不是不能分你一半。'],
+    big:['打贏了！裡面沒有肉！……但有裝備，也行。', '啊？！寶箱咬我！……打贏了，裡面真的有寶物！！'],
+    lazy:['寶箱怪的寶物，算這個月的獎金嗎？', '解決了。下次請寶箱先自我介紹。'], timid:['裡面真的有東西……是給我的嗎？可以拿嗎？', '寶物我先抱著，手等一下再抖。'], cheery:['咬我一口，賠我一箱寶物，這筆生意划算。', '嘿嘿，原來它是在幫我保管寶物。'] },
   lvUp:{ all:['我變強了！', '升級了！', '感覺力氣變大了'],
-    just:['升級了！正義的力量增加了！', '我變強了！可以保護更多人，還有更多委託！'],
-    vain:['升級了！公會的排行榜要記得更新。', '變強了。這種事要讓大家知道才行。'],
-    big:['升級了！晚餐要加一塊肉！', '吼！力氣變大了！門把又被我拔下來了！'],
-    lazy:['升級了。可以更快打完，更早下班。', '變強了。這樣是不是可以少打幾隻？'] },
+    just:['升級了。水桶現在提得動兩桶，以前是一桶半。', '我變強了。請問是哪一部分變強，公會會發說明嗎？'],
+    vain:['變強了又怎樣。……這樣你就不用一直替我擔心了吧。', '力氣大一點而已。事務所的重東西，以後都留給我搬。'],
+    big:['升級了！晚餐要加一塊肉！', '變強了！！剛剛拍樹想打氣，樹倒了。抱歉啊樹。'],
+    lazy:['升級了。可以更快打完，更早下班。', '變強了。這樣是不是可以少打幾隻？'], timid:['變、變強了……我再握一次拳看看。', '力氣變大了……這樣下次就能把別人拉出來了。'], cheery:['拳頭偷偷長大了一號，回去給你量量看。', '升級了！我的影子好像也長高一點。'] },
 });
 // 每組台詞額外照主個性加一種說法（就算這組沒有特別寫，也照舊）
 for (const k of ['thanks', 'missionWin', 'agWin', 'hurtLight', 'hurtHeavy', 'restDay', 'praised', 'cheered', 'provoked']) Object.assign(LINES[k], ({
-  thanks:{ just:['收到！為了正義和合約！', '好！老闆說的就是正義！……大概。'], vain:['好，但我要先換件衣服。', '可以，記得幫我宣傳。'], big:['好！做完可以吃肉嗎！', '交給我！吼！'], lazy:['好。這個有算在工時裡吧？', '……知道了。這要加錢，但我先做。'] },
-  missionWin:{ just:['任務完成！村民們都很感動！應該吧！', '任務完成！雖然順便打壞了一點東西。'], vain:['完成了，但頭髮亂掉了。畫師會畫好看一點嗎？', '委託人請畫師幫我們畫了一張。我的姿勢很完美。'], big:['任務完成！委託人請我吃了三碗飯！', '打完了！肚子好餓！'], lazy:['完成了。請款單我放你桌上。', '任務結束。我的下班時間也開始了。'] },
-  agWin:{ just:['事務所的名聲，我用正義打響了！'], vain:['大家都在看我。今天這件衣服選對了。'], big:['打完了！好爽！還有嗎！'], lazy:['完成。下一件可以排在下個月嗎？'] },
-  hurtLight:{ just:['小傷！正義的勳章！……還是有點痛。', '被咬了一口。我原諒牠了，但還是痛。'], vain:['……不准笑。也不准畫下來。', '臉沒事吧？臉沒事就好。'], big:['才這點傷！吼！……可以幫我吹一下嗎。', '被抓了一下，那隻我晚點要吃掉。'], lazy:['受傷了。這算職災吧。', '小傷。但請假的理由夠了。'] },
-  hurtHeavy:{ just:['老闆……如果我躺著，正義誰來守護……', '這次傷得很重……但我還是勇者，對吧？'], vain:['……不要讓任何人看到我現在的樣子。', '我要躺幾天。期間請對外說我在閉關。'], big:['……痛死了。可以多給我一份肉嗎。', '我不怕痛！……我只是現在不想講話。'], lazy:['傷成這樣，這個月的業績就算了吧。', '我要躺著。這次是真的，不是偷懶。'] },
-  restDay:{ just:['休假！我要去幫麵包師傅提菜！……這不算工作吧？'], vain:['今天要好好保養，明天才好看。'], big:['放假！吃到飽！吼！'], lazy:['今天是我最喜歡的日子。什麼都不做的日子。'] },
-  praised:{ just:['被誇了！這是正義的勝利！'], vain:['……再說一次。大聲一點。'], big:['嘿嘿！被誇了！可以加肉嗎！'], lazy:['被誇不會漲薪水，但我收下了。'] },
-  cheered:{ just:['嗯！我又可以為正義努力了！'], vain:['……謝謝。這段不准說出去。'], big:['你人真好！我留一塊肉給你！只咬了一口！'], lazy:['……好啦，再撐一下。就一下。'] },
-  provoked:{ just:['被說只會打史萊姆……史萊姆也是很重要的！'], vain:['他說我只會打史萊姆？他連打史萊姆都打得不好看。'], big:['吼！誰說的！叫他出來！'], lazy:['讓他說。說完他也不會幫我付房租。'] },
+  thanks:{ just:['收到。我複述一次：先去，再做，最後回來。沒有問題。', '好的，交給我。出發前我會把你說的話寫在手背上。'], vain:['好啦好啦，我去就是了。你交代的，我又不會不做。', '才不是因為是你介紹的才接！……好啦，我去了。'], big:['好！做完可以吃肉嗎！', '交給我！吼！'], lazy:['好。這個有算在工時裡吧？', '……知道了。這要加錢，但我先做。'], timid:['好……我去。萬一不行，可以先回來問你嗎？', '收到。我先把退路畫在地圖上，再出發。'], cheery:['收到！我的腳已經先轉向門口了。', '謝謝老闆～我學你說：「交給你了。」好，收到。'] },
+  missionWin:{ just:['任務完成。委託人說了三次謝謝，我都有回禮。', '完成了，比預計的簡單。……哈。因為我預計得太難了。'], vain:['報酬一枚都沒少。……今晚你也吃好一點啦。', '沒什麼了不起啦。今天也平安回來了，這樣你滿意了吧。'], big:['任務完成！委託人請我吃了三碗飯！', '打完了！肚子好餓！'], lazy:['完成了。請款單我放你桌上。', '任務結束。我的下班時間也開始了。'], timid:['回來了。委託人有笑……我偷看好幾眼，是真的。', '完成了……路上都沒事，連影子都很乖。'], cheery:['任務完成，報酬入袋，錢包今天胖了一圈。', '搞定！簡單到我有點想再去一次。'] },
+  agWin:{ just:['任務完成。事務所的名字，我在路上向四個人介紹過了。'], vain:['這種程度又沒什麼。事務所的招牌，總不能讓你丟臉嘛。'], big:['打完了！好爽！還有嗎！'], lazy:['完成。下一件可以排在下個月嗎？'], timid:['事務所的名字，我有大聲說喔……以我來說算大聲。'], cheery:['報告老闆！任務完成，事務所的名字我念得好響亮。'] },
+  hurtLight:{ just:['擦破了一點皮。我已經清洗、上藥、包好，照這個順序。', '被咬了一口。牠應該不是故意的，我還是跟牠說了不行。'], vain:['小傷啦，你幹嘛那個表情。……好啦，藥你幫我塗。', '才、才不痛！明天休息一天，你也順便休息啦。'], big:['才這點傷！吼！……可以幫我吹一下嗎。', '被抓了一下，那隻我晚點要吃掉。'], lazy:['受傷了。這算職災吧。', '被劃一下而已。藥我出門前就塞在口袋了。'], timid:['嘶……沒事，小傷。是血自己先嚇到我的。', '我沒事……就是藥敷上去，換我想哭一下。'], cheery:['受了點小傷，還好傷到的是我比較不常用的那邊。', '擦破皮而已，哈哈……先不說這個，那邊的雲好圓。'] },
+  hurtHeavy:{ just:['醫生說要靜養。我會照做。……我不知道怎麼做才對。', '我要躺幾天。這期間的委託，請先幫我一件一件記著。'], vain:['……不用說話。陪我一下就好。', '連翻身都會痛。……別走太遠就好。'], big:['……痛死了。可以多給我一份肉嗎。', '我不怕痛！……我只是現在不想講話。'], lazy:['傷成這樣，這個月的業績就算了吧。', '我要躺著。這次是真的，不是偷懶。'], timid:['我沒事……只是要先躺一下，躺很久的那種一下。', '對不起，要躺一陣子了……晚上蠟燭可以先別吹嗎？'], cheery:['我現在是一塊很認真的木板，翻面要先預約。', '躺著我最拿手了，嘿嘿……欸，窗外那隻鳥又來了。'] },
+  restDay:{ just:['今天休假。「什麼都不做」已排進行程，正在執行。'], vain:['放假就是要賴床啦。你也別整天坐在桌子前面。'], big:['放假！吃到飽！吼！'], lazy:['今天是我最喜歡的日子。什麼都不做的日子。'], timid:['今天不用出門……門閂確認過了，被子也拉到鼻子了。'], cheery:['今天我要跟床好好聊一整天。'] },
+  praised:{ just:['謝謝。是哪一部分做得好？我想記下來，下次照做。'], vain:['少、少來了！……剛剛那句，你再說一次。'], big:['嘿嘿！被誇了！可以加肉嗎！'], lazy:['……呵。你看到的那部分，還不是最好的。'], timid:['你、你突然誇我……我會一路想到睡著。'], cheery:['被誇了耶。我要把這句夾在口袋裡，下雨天拿出來看。'] },
+  cheered:{ just:['我好多了。剛才那段話，請讓我抄下來，以後照著用。'], vain:['誰要你多嘴。……不過，再坐一下也可以。'], big:['你人真好！我留一塊肉給你！只咬了一口！'], lazy:['……好啦，再撐一下。就一下。'], timid:['嗯……我再撐一下。你在的話，好像比較不怕黑了。'], cheery:['聽完肩膀輕了一半，另一半我留著當紀念。'] },
+  provoked:{ just:['他說我只會打史萊姆。這樣不對。我回去列一張清單給他。'], vain:['隨便他怎麼說啦。……下次讓他看看，你挑的人沒有錯。'], big:['叫他出來！！……桌子拍裂了。先賠桌子，再找他。'], lazy:['讓他說。說完他也不會幫我付房租。'], timid:['他說我只會躲……我是會躲，可是我也會回來。'], cheery:['他說得真好笑，我記下來了，連標點都記。'] },
 })[k]);
 // v20.91（開發者 12/8「每個人的口氣更有獨特性」）：主個性的說法 ×3、性格小語氣 ×1、大家都會說的 ×1（主個性寫得少時，大家都會說的比例自然變高）
 let vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };   // v20.94：主風格 ×5（開發者「四種人太相似」）
@@ -2539,7 +2545,7 @@ function quote(base, who){
 function aidBuy(h){ if (!hasP(h, 'lame') || (h.aid || 0) >= 2 || careHas('caid') /* 12/24：你已經付錢、等著拿給他，他就不自己買 */) return false; const c = [300, 2000][h.aid || 0];
   if (!(h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3))) return false; h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return true; }
 // 剛受重傷、還沒躺下那一刻說的話：只喊痛，不提醫生、祭司、病床（那些等躺好、醫生看過才說，both.js lameTick）
-const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'], timid:['好、好痛……我、我還在嗎……？', '不要怕……不要怕……我在跟自己說……'], sunny:['嘿嘿……好像，玩得太大了……', '沒事沒事！……只是，有點站不起來。'] };
+const HURT_OW = { just:['……我回來了。今天的報告，請讓我明天再交。', '擡我回來的人，一共兩位。請幫我……謝謝他們。'], vain:['別看了，也別走。陪我一下。', '……先別跟別人說。只要你知道就好。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'], timid:['好、好痛……我、我還在嗎……？', '不要怕……不要怕……我在跟自己說……'], sunny:['嘿嘿……好像，玩得太大了……', '沒事沒事！……只是，有點站不起來。'] };
 const hurtOw = () => pickS(HURT_OW[tnVoice(H())] || HURT_OW.just);
 function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
@@ -2680,6 +2686,7 @@ function wishTick(){
 }
 // 下一區開了，他來找你講（大事 8）：打贏守門的隔天就排（zoneguide.js），月底那次是舊存檔補的
 function zoneBig(h, tz){ if (typeof elderNewZone === 'function') try { elderNewZone(tz); } catch (e) { console.error(e); }
+  if (Object.keys(S.cellK || {}).some(k => k.startsWith(tz + '_') && S.cellK[k] > 0)) return;   // 已經在那裡打過了：不再說「還不太敢去」（v23.44 試跑）
   const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); }
 function newWish(){
   const h = H(); const pool = [];
@@ -2871,7 +2878,7 @@ function openTalkMenu(pg){
   const cells = nb ? (talkPg === 1 ? tcell('meal') : tcell('praise')) : talkPg === 1 ? MEET_TALK.map(tcell).join('') + bondCells(h) + `<button class="pb tc2 thl" data-hlf="1">${IC('說話', 2)}<b>心裡話</b><i>${hk ? hk + ' 件 ›' : '還沒有 ›'}</i></button>` : MSG_TALK.map(tcell).join('');   // v21.02（I2-互 ②）：日常 7 格、交情 9 格
   if (talkPg === 0) h.msgSeen = [...new Set(seen.concat(['ask', 'rest']))];
   if (talkPg === 1 && !nb) bondSeen(h);   // 先畫好「新」，再記成看過（分頁上的紅點就不會亮）
-  const tabs = typeof BOND === 'undefined' || !nbPg1 ? '' : `<div class="tpg">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="pb ns${talkPg === i ? ' on' : ''}" data-pg="${i}">${n}${i === 1 && !nb && bondNew(h) ? '<span class="tdot"></span>' : ''}</button>`).join('')}</div>`;
+  const tabs = typeof BOND === 'undefined' || !nbPg1 ? '' : `<div class="tb1">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="${talkPg === i ? 'on' : ''}" data-pg="${i}">${n}${i === 1 && !nb && bondNew(h) ? '<i class="d"></i>' : ''}</button>`).join('')}</div>`;
   const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodNow(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
@@ -3007,7 +3014,7 @@ function openEnd(){
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
   if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
-  const c0 = S.cands, cands = c0 || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
+  const c0 = S.cands, cands = c0 ? c0.map(newTr) : makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
 }
@@ -3087,9 +3094,11 @@ function makeCands(){
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
   const keep = Math.min(5, out.length);
-  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; })).map(newTr)];
 }
 // §J2
+// 新勇者剛來時信任最高多少（方絢 12/25 選「最高 60」；名單上和簽約那一刻都照這個，村裡已經在帶的勇者不動）
+const NEW_TR = 60, newTr = n => { if (n.trust > NEW_TR) n.trust = NEW_TR; return n; };
 function nextGen(i){
   if (H() && ((H().bag || []).length || matAny(H()))) try { bagHome(true); } catch (e) { console.error(e); }   // 前一位身上背著的寶箱、素材先收進倉庫，不會跟著不見
   const n = S.cands[i], old = H(), local = !n.kidOut && !!(n.master || n.kid || n.ward || n.fanId || n.exRival != null || n.vbKid /* 聽過前代講故事的村裡孩子 */); /* 本來就住村子裡的（出外闖蕩過才回來的孩子 kidOut 照樣從村口走進來） */ n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
@@ -3101,7 +3110,7 @@ function nextGen(i){
   if (old.supply) { if (old.supply.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + old.supply.p; old.supply = null; S.gold += 20; finAdd('svc', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
-  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.gateLose = S.bossLose = null; S.debtDays = 0; S.dkQ = null; S.dkAsk = null; S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.ugPr = null; S.agTasks = (S.agTasks || []).filter(t => !t.ug);   /* §惡-8：那些人不會找上新來的 */   /* §G2-缺：沒錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
+  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ newTr(n); S.gen = n.gen; S.gateLose = S.bossLose = S.ckMiss = null; S.debtDays = 0; S.dkQ = null; S.dkAsk = null; S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.ugPr = null; S.agTasks = (S.agTasks || []).filter(t => !t.ug);   /* §惡-8：那些人不會找上新來的 */   /* §G2-缺：沒錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了被公會停權過的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.poach = null; S.prom = []; S.bigQ = []; /* §J2-6（檢查員）：別家正在找前一位談、你答應前一位的事、他還沒來談的大事，都不留給新來的 */ S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
@@ -3119,7 +3128,7 @@ function nextGen(i){
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
   $('end').classList.remove('on');
   // §A2-演 v23.13（方絢 12/23）：前一位走到一半的位置、釣魚、抓小偷都不留給新來的；畫面暗一下，第一眼就是他提著行李進村
-  if (!offline) { closeSheet(); S.lz = null; CH = null; EPC = null; EPQ = []; S.evening = null; V.look = V.pan = null; if (VD.office != null) { const late = hourOf() >= 22.5; trReset(late ? VD.home : local ? VD.office : VD.gate - 4); if (late) { V.t = VT.home || 0; V.inside = V.pk = 'home'; V.p = 1; V.fa = 0; } } V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
+  if (!offline) { closeSheet(); S.lz = null; CH = null; EPC = null; EPQ = []; S.evening = null; V.homeAt = 0; V.look = V.pan = null; if (VD.office != null) { const late = hourOf() >= 22.5; trReset(late ? VD.home : local ? VD.office : VD.gate - 4); if (late) { V.t = VT.home || 0; V.inside = V.pk = 'home'; V.p = 1; V.fa = 0; } } V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
   sys(`── 第 ${n.gen} 代 ──`);
   sys(`你和${n.name}簽下了經紀約`);
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次

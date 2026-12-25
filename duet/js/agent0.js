@@ -34,7 +34,7 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd
     <div class="pb agpv"><canvas id="agBig" width="86" height="40"></canvas>
       <div class="agnm"><input id="agName" maxlength="6" value="${esc(M.name)}"><button class="pb" data-am="rn|">換名字</button><button class="pb agrd" data-am="rall|">全部隨機</button></div>
       <small class="agtg" id="agPvN">${AG_RACE[M.race][0]}・以前當過${M.was}（${AG_WAS[M.was]}）・說話${AG_VOICE[M.voice || 'soft']}</small></div>
-    <div class="agtb">${TABS.map((n, i) => `<button class="pb ns${i === tab ? ' on' : ''}" data-am="tab|${i}">${n}</button>`).join('')}</div>
+    <div class="tb1">${TABS.map((n, i) => `<button class="${i === tab ? 'on' : ''}" data-am="tab|${i}">${n}</button>`).join('')}</div>
     <div class="pb agbx">${pane}</div>
     <small class="agno">選好就不能再改長相</small>
     <button class="pb tgo" data-am="ok|">就這樣，去事務所</button></div>`;
