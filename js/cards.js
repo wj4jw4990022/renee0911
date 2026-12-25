@@ -62,9 +62,9 @@ const CKP = {
       ...ckBtns(q4, { hf_pw:'戰力', hf_hex:'個性', hf_heart:'說話', hf_ttl:'代表作' })] }; },
   'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];
     return { cards:[
-      { n:'個性', ic:ckIc('個性'), s:ckTx(hx.querySelector('.hxi')), nodes:[hx] },
+      { n:'個性', ic:ckIc('個性'), s:ckKids(hx.querySelector('.hxi')).map(ckTx).filter(Boolean).join('・'), nodes:[hx] },
       tal && { n:'天賦', ic:ckIc('代表作'), s:'六格，相處越久看得越多', nodes:[tal] },
-      cr && { n:'最在乎的事', ic:ckIc('心情'), s:ckTx(cr).replace('最在乎的事', '').replace(/^1/, '').slice(0, 26), nodes:[cr] }].filter(Boolean) }; },
+      cr && { n:'最在乎的事', ic:ckIc('心情'), s:[...cr.querySelectorAll('.dsr')].map(x => ckTx(x.querySelector('b:not(.mu)'))).join('・'), nodes:[cr] }].filter(Boolean) }; },
   'hero/life': B => { const K = ckKids(B), sb = ckCh(B, '.tb2'), fl = ckCh(B, '.lflt'); if (!sb || !fl) return; const i = K.indexOf(fl), sum = K[1];
     return { keep:[sb], cards:[
       sum && sum !== fl && { n:'這一代', ic:ckIc('生平'), s:[...sum.querySelectorAll('small, b')].map(ckTx).filter(x => x && !/當勇者/.test(x)).join(' ').replace(/(\d)\s*([^\d\s])/g, '$1 $2').slice(0, 30), nodes:[sum] },
@@ -79,11 +79,11 @@ const CKP = {
     const lv = ckCh(B, '.fmlv'), r = rankOf();   // v22.27（介面整理 ③）：上面那張事務所等級大按鈕也變成一行小卡（點了照舊開等級小卡）
     return { hide:[lv].filter(Boolean), cards:[
       lv && { n:esc(RANKS[r][1]), ic:ckIc('名聲'), s:[ckTx(lv.querySelector('em')), ckTx(lv.querySelector('div > small')).replace(/\s*›$/, '')].filter(Boolean).join('・'), tag:`第 ${r + 1} 級`, tc:2, tap:lv },
-      { n:'口碑', ic:ckIc('名聲'), s:ckTx(c2).split('良心')[0].replace('口碑', '').trim(), nodes:[c2] },
+      { n:'口碑', ic:ckIc('名聲'), s:ckTx(c2.querySelector('.fmh b')), nodes:[c2] },
       ac && { n:'事務所的成就', ic:ckIc('代表作'), s:ckTx(ac).replace('事務所的成就', '').replace('全部 ›', '').trim(), nodes:[ac] }].filter(Boolean) }; },
   'office/comp': B => { const r = ckCh(B, '.rk2'), s2 = ckCh(B, '.sec2'), g = ckCh(B, '.rvg'); if (!r) return;
     return { cards:[
-      { n:'同業排名', ic:ckIc('名聲'), s:ckTx(r).split('第 1')[0], nodes:[r] },
+      { n:'同業排名', ic:ckIc('名聲'), s:ckTx(r.querySelector('.ofr b')), nodes:[r] },
       g && { n:'每個地方的對手', ic:ckIc('對手'), s:[...g.children].map(x => ckTx(x).split('交情')[0]).join('、'), tag:`${g.children.length} 個`, tc:1, nodes:[s2, g].filter(Boolean) }].filter(Boolean) }; },
   'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
     return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
