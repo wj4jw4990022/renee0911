@@ -3003,7 +3003,7 @@ function drawEpisode(now){
 // 難過的話後面要不要接一個「……」：後面本來就停一下的、有別的事在等他說完的（故事要開、教學、收工順序、問你話、回老家）都不接
 const bubHush = (t, h) => bubSad(t, h) && !(typeof RXM !== 'undefined' && RXM.st && RXM.kind === 'sad') /* 旁邊有村民：他先沉默，再輪到勇者 */ && !/…$/.test(t) && !(BUB.q[0] || '').startsWith('…') && !TURN && !S.q && !S.bq && !(S.tut && S.tut.line) && !(typeof CKB !== 'undefined' && CKB.hold > performance.now()) && !(typeof TRIP !== 'undefined' && TRIP && TRIP.st === 'talk');
 // §F4-序-1（方絢 12/25「回村莊的台詞顯示太久了」）：字跑完以後再停多久（毫秒）。剛走進村口的 45 秒內、或收工那一串還沒走完，用短的；其他時候照舊。難過的話、被擔架擡回來照舊
-const BUB_STAY = { min:3500, base:2200, ch:160 }, BUB_HOME = { min:1600, base:1200, ch:80, win:45000 };   // 數值暫定，等方絢選
+const BUB_STAY = { min:3500, base:2200, ch:160 }, BUB_HOME = { min:1100, base:1000, ch:34, win:45000 };   // 回村：方絢 12/25 選「3 秒」（17 個字那句，含跑字）
 const bubHome = (h, now) => !offline && heroMapRaw(h) === 'vil' && !carryOn() && (!!TURN || V.homeAt > 0 && now >= V.homeAt && now - V.homeAt < BUB_HOME.win);
 const bubStay = (n, P, h, now) => { const B = !P.sad && !(BUB_PART.get(P.t) || {}).sad /* 整段難過、切成兩個泡泡的 */ && bubHome(h, now) ? BUB_HOME : BUB_STAY; return Math.max(B.min, B.base + n * B.ch); };
 // §F4-序-2：點他頭上的話＝這一句先收掉，接下一句（他問你話、一直掛著的那種不收；剛冒出來 0.3 秒內不算，免得手滑）
