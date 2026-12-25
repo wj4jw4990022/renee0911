@@ -36,6 +36,8 @@ function vlkTop(h){ const w = vlkWhere(h), vil = typeof MAPZ === 'string', inV =
   return `<div class="vlp"><button class="vlpb${vil ? ' g' : ''}" data-mt="v">${vlkF(inV, h)}<b>村莊</b>${vlkI(!vil && (vlkDots().size || vlkCapDot()), 't')}</button><button class="vlpb${vil ? '' : ' g'}" data-mt="w">${vlkF(w === 'w', h)}<b>野外</b></button></div>`; }
 function vlkSub(h){ if (!vlkCap()) return ''; const c = MAPZ === 'c', w = vlkWhere(h);   // 沒租過分部：只有村子，不多一排按鈕
   return `<div class="vls"><button class="pb mzt${c ? '' : ' g'}" data-mz="v">${vlkF(w === 'v', h)}村子${vlkI(c && vlkDots().size, 'v')}</button><button class="pb mzt${c ? ' g' : ''}${capOn() ? '' : ' gy'}" data-mz="c">${vlkF(w === 'c', h)}王都${S.capSeen ? '' : '<em>新</em>'}${vlkI(!c && vlkCapDot(), 'c')}</button></div>`; }
+// 卡片高度：照村子有幾排房子算，每一頁都一樣高，換頁不會跳（css #mBox:has(.vlp)）
+function vlkFit(){ $('mBox').style.setProperty('--vr', VLK_T.reduce((a, [t]) => a + Math.ceil(vlkSlots(t).length / 4), 0)); $('mBox').style.setProperty('--vs', vlkCap() ? 1 : 0); }
 function vlkTabs(mode){ const B = $('mBox'); B.querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { const k = b.dataset.mz; MAPZ = k === 'v' || k === 'c' ? k : +k; cellCard(mode, 1); });
   B.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const k = b.dataset.mt; MAPZ = MAPL[k] ?? (k === 'v' ? 'v' : vlkWildZ(H())); cellCard(mode, 1); }); }
 // 王都那一頁：九棟，照上中下三層排；點一棟鏡頭過去
@@ -44,12 +46,12 @@ function vlkCapHere(h){ if (vlkWhere(h) !== 'c') return null; if (cnAway(h)) ret
   const t = CAPG.reduce((a, y, i) => Math.abs(y - h.y) < Math.abs(CAPG[a] - h.y) ? i : a, 0); return CAPB_L.filter(b => b.t === t).sort((a, b) => Math.abs(CAP.x0 + a.nx - h.x) - Math.abs(CAP.x0 + b.nx - h.x))[0] || null; }
 const vlkCapPic = b => b.img ? (BFRONT[b.img] || [])[2] : (CAPART[b.art] || [])[2];
 function vlkCapPage(h){ const me = vlkCapHere(h), on = capOn();
-  return `<div class="vlt">${on ? '點一棟，鏡頭就過去' : '分部關著，補清房租就能用（在「業務」頁）'}</div>` + VLC_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${CAPB_L.filter(b => b.t === t).map(b => { const p = vlkCapPic(b), is = b === me;
+  return `<div class="vlt${on ? ' r' : ''}">${on ? '點一棟，鏡頭就過去' : '分部關著，補清房租就能用（在「業務」頁）'}</div>` + VLC_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${CAPB_L.filter(b => b.t === t).map(b => { const p = vlkCapPic(b), is = b === me;
     return `<button class="vlb${is ? ' h' : ''}${on ? '' : ' gy'}" data-vc="${CAPB_L.indexOf(b)}">${p ? `<img class="b" src="${p}" alt="">` : ''}<span class="n">${b.id === 'branch' ? '分部' : esc(b.n)}</span>${vlkF(is, h)}</button>`; }).join('')}</div>`).join(''); }
 // 鏡頭過去王都那一棟（cap：看野外這一段；不用 me，那是「鏡頭跟著你」。高度照那一層的路面，跟 branch.js cbLook 同一套）
 function vlkGoCap(b){ vlkGo({ x:CAP.x0 + b.nx - 1, w:2, t:0, y:128 - (CAPG[0] - CAPG[b.t]) }); Object.assign(V.look, { cap:1 }); }
 function vlkPage(h){ const D = vlkDots(), me = vlkHere(h), hm = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
-  return `<div class="vlt">${vlkWhere(h) === 'c' && !vlkCap() ? `${esc(h.name)}在王都` : '點一棟，鏡頭就過去・黃點＝那裡有事'}</div>` + VLK_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${vlkSlots(t).map(b => { const F = BFRONT[fName(b.k, b.i, stageOf(), hm)], on = D.has(b), is = b === me;
+  return `<div class="vlt r">${vlkWhere(h) === 'c' && !vlkCap() ? `${esc(h.name)}在王都` : '點一棟，鏡頭就過去・黃點＝那裡有事'}</div>` + VLK_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${vlkSlots(t).map(b => { const F = BFRONT[fName(b.k, b.i, stageOf(), hm)], on = D.has(b), is = b === me;
     return `<button class="vlb${is ? ' h' : ''}" data-vl="${VSLOTS.indexOf(b)}">${F ? `<img class="b" src="${F[2]}" alt="">` : ''}<span class="n">${esc(vlkName(b, h))}</span><i class="d" role="img" aria-label="有事"${on ? '' : ' hidden'}></i>${is ? `<span class="f">${pimg(h)}</span>` : ''}</button>`; }).join('')}</div>`).join(''); }
 const vlkOpen = () => MAPZ != null && $('mission').classList.contains('on') && !!$('mBox').querySelector('.vlp');   // 小地圖開著（不管哪一頁）
 // 他在野外時村子沒在更新，打開小地圖後才補上「現在誰在哪」，黃點跟著重看
