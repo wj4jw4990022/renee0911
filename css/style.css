@@ -1466,7 +1466,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzts { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px; }
 #mBox .mzts .mzt { padding:6px 0; font-size:16px; color:#3f2631; justify-content:center; }
 #mBox .mzts .mzt.g { background:#4f9a4f; color:#fff; } #mBox .mzts .mzt.gy { opacity:.55; }
-#mBox .mzdex { display:block; width:100%; margin:8px 0; padding:8px; font-size:16px; color:#3f2631; }
 #mBox .mzcard { position:absolute; inset:0; z-index:5; background:rgba(42,26,20,.35); display:flex; align-items:flex-start; justify-content:center; padding:56px 10px 10px; overflow:auto; }
 #mBox .mzc { position:relative; width:100%; max-width:420px; background:#fff6e0; border:4px solid #3f2631; border-radius:10px; }
 #mBox .mzc .mzx { position:absolute; top:8px; right:8px; width:36px; height:36px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; }
@@ -1707,7 +1706,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzr2.g { background:#f7c64a; } #mBox .mzr2.nx { background:#e8d9b2; } #mBox .mzr2.gy { background:#cdbfa3; } #mBox .mzr2.gy .mzn, #mBox .mzr2.gy small { color:#6f6250; }
 #mBox .mzr2.go { grid-template-columns:7.5em 1fr auto; grid-template-rows:auto; padding:12px 14px; } #mBox .mzr2.go .mzn { grid-column:1; } #mBox .mzr2.go small { grid-column:2; grid-row:1; margin:0; font-size:14px; } #mBox .mzr2.go .mzf { display:none; }
 #mBox .mzv2 { height:8px; position:relative; z-index:1; } #mBox .mzv2 img { height:14px; margin-top:-3px; image-rendering:pixelated; display:block; }
-#mBox .mzhint { margin-top:14px; padding:12px 14px; background:#fff; border:3px solid #3f2631; font-size:14px; line-height:1.7; color:#3f2631; text-align:left; }
 #mBox .mzgo { font-size:14px; color:#3f2631; margin:0 0 8px 4px; }
 
 /* v19.69（定案草圖 02-09）：點勇者的選單——鈕 114×35、字 16 不加粗、圖示大一點；名字白牌在腳下 */
@@ -2684,7 +2682,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .vlb .n { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #mBox .vlb.h { background:#f7c64a; }
 #mBox .vlb .d { position:absolute; right:-5px; top:-6px; width:16px; height:16px; background:#ffd23f; border:3px solid #3b2a20; border-radius:50%; box-sizing:border-box; }
-#mBox .vlb .f { position:absolute; left:-2px; top:-2px; width:26px; height:26px; } #mBox .vlb .f img { width:100%; height:100%; border-radius:0; }
+#mBox .vlb .f { position:absolute; left:2px; top:9px; width:24px; height:24px; } #mBox .vlb .f img { width:100%; height:100%; border-radius:0; }
 #app > .vlkb { position:absolute; left:10px; z-index:6; zoom:var(--z, 1); height:30px; max-width:176px; box-sizing:border-box; margin:0; padding:0 10px; display:flex; align-items:center; gap:6px; background:#fff1c9; border:3px solid #3f2631; border-radius:0; box-shadow:4px 4px 0 rgba(63,38,49,.45); font:inherit; font-size:14px; color:#3f2631; cursor:pointer; }
 #app > .vlkb[hidden] { display:none; } #app.drama > .vlkb { visibility:hidden; }
 #app > .vlkb span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -2693,7 +2691,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #mission #mBox.tutpop { padding-bottom:14px; } #app #mission #mBox.tutpop .mtb { gap:2px; } #app #mission #mBox.tutpop .mtb > div { padding:1px 2px; }
 #mBox .d[hidden] { display:none; }
 /* 小地圖分兩頁：「村莊」「野外」大頁籤、「村子｜王都」（vlook.js，§K2-5） */
-#mBox:has(.vlp) { min-height:min(85%, calc(100% - 96px)); }   /* 每一頁一樣高：換頁時頁籤不會上下跳 */
 /* §K4-0-1 全遊戲共用的分頁樣子（方絢 12/25「我喜歡地圖這個分頁的顯示方式，其他的也改成這樣」）：要改樣子只改這一段，小地圖和其他頁一起變
    第一層 .tb1（小地圖叫 .vlp）＝大頁籤：選中黃色、沒選中淺棕、下面一條粗線；第二層 .tb2（小地圖叫 .vls）＝大頁籤下面再分的小按鈕：選中綠色
    .d＝有事的黃點；.tnw＝「新」或幾個，都掛在右上角，不佔字的位置 */
@@ -2709,6 +2706,19 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox :is(.vlpb, .vls .mzt) .d, :is(#app, #tmenu) :is(.tb1, .tb2) > button > .d { position:absolute; left:auto; right:-5px; top:-6px; width:16px; height:16px; background:#ffd23f; border:3px solid #3b2a20; border-radius:50%; box-sizing:border-box; }
 :is(#app, #tmenu) .tb1 > button > .tnw { position:absolute; left:auto; right:-5px; top:-9px; width:auto; min-width:20px; height:20px; box-sizing:border-box; padding:0 4px; background:#de4646; border:2px solid #3f2631; border-radius:6px; color:#fff; font-style:normal; font-size:12px; font-weight:700; line-height:16px; text-align:center; z-index:1; }
 #mBox :is(.vlpb, .vls .mzt) .f { position:absolute; left:8px; top:50%; width:26px; height:26px; margin-top:-13px; } #mBox :is(.vlpb, .vls .mzt) .f img { width:100%; height:100%; border-radius:0; }
+/* 小地圖自己的調整（高度照它自己的算式，固定 44） */
+#mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:0; padding:6px 0; }
+/* 卡片只跟內容一樣高：頁籤跟 ✕ 同一排（不另外放「小地圖」標題），每一頁都照村子那頁的高度（--vr 幾排房子、--vs 有沒有王都那排，vlook.js vlkFit） */
+#app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 40px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
+#mission #mBox:has(.vlp) .mh { position:sticky; top:0; height:0; min-height:0; padding:0 12px 0 0; margin:0; background:none; border:0; z-index:3; justify-content:flex-end; align-items:flex-start; } /* 不佔高度；卡片要捲時 ✕ 還在 */ #mission #mBox:has(.vlp) .mx { flex:none; margin-top:8px; } #mBox:has(.vlp) .mh > :not(.mx) { display:none; }
+#mission #mBox:has(.vlp) .mbd { gap:6px; padding:8px 14px 0; }
+#mBox:has(.vlp) .vlp { padding-right:58px; } /* 右邊留給 ✕ */
+#mBox:has(.vlp) .vls .mzt.gy { opacity:1; background:#cdbfa3; color:#6f6250; } #mBox:has(.vlp) .vls .mzt.gy.g { background:#7f8a72; color:#fff; } /* 不用透明，黃點才看得清楚 */
+#mBox:has(.vlp) .vlr { margin-bottom:0; } #mBox:has(.vlp) .vlg { margin:0 0 -2px; line-height:18px; } #mBox:has(.vlp) .vlt { margin:0; line-height:18px; }
+#mBox:has(.vlp) .vlt.r { text-align:right; margin-bottom:-24px; } /* 跟第一排的小標題同一行 */
+#mBox:has(.vlp) .mzcard { padding:8px 8px 10px; } #mBox:has(.vlp) .mzc .dexh { margin-bottom:4px; } #mBox:has(.vlp) .mzdg { gap:5px; } #mBox:has(.vlp) .mzc .mzd { padding-top:3px; padding-bottom:3px; } #mBox:has(.vlp) .mzts { margin:0; } #mBox:has(.vlp) .mzts .dx { background:#f7e3a0; }
+#mBox .vlb .n { line-height:1.4; } #mBox .vlb { height:64px; padding:3px 0 1px; } #mBox .vlb img.b { height:34px; margin-bottom:1px; }
+#mBox .vlb.h img.b { margin-left:24px; max-width:50px; } /* 他的臉放左邊，房子往右讓開 */
 /* 各頁擺的位置 */
 #app #sheet #shS.tb1 { margin:8px 12px; } #app #sheet #shS.tb1:empty { margin:0 12px 6px; padding:0; border:0; }   /* 只有一頁的：不留那條線 */
 #app .sb .tb2 { margin:0 0 10px; }
