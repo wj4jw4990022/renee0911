@@ -50,11 +50,10 @@ const tvChen = () => { const n = npc('chen'); return n && n.alive && !((n.sick |
 function tvNext(){ const T = tav(); if (!T.tut.cup) return 'cup'; if (!T.tut.dish) return S.day >= (T.c0 ?? S.day) + TVN.gap ? 'dish' : null; return T.last === 'cup' ? 'dish' : 'cup'; }
 // 比腕力、把武器打亮都教過了才開始（只有第一代有這兩件；一直沒輪到的，第 12 個月起不等）
 const tvTaught = () => { if ((S.gen || 1) !== 1) return true; if (S.day < TVN.mo) return false; const G = g5(); return S.day >= 11 || G.arm != null && !!G.armD && G.up != null; };
-function tvDue(h){ const T = tav(); if (!tvTaught() || S.day - (T.h0 ?? S.day) < ((S.gen || 1) === 1 ? 0 : TVN.newMo) || T.m === S.day || T.aw === dk() || wkOf() < 1 || T.ak && T.ak[0] === S.day && T.ak[1] >= TVN.asks) return false;
+function tvDue(h){ const T = tav(); if (stkOn(h) /* 他在罷工：不邀你去酒館 */ || !tvTaught() || S.day - (T.h0 ?? S.day) < ((S.gen || 1) === 1 ? 0 : TVN.newMo) || T.m === S.day || T.aw === dk() || wkOf() < 1 || T.ak && T.ak[0] === S.day && T.ak[1] >= TVN.asks) return false;
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || S.lfeWk === dk()) return false;   // 這週有新東西：跳過
   if ((S.gen || 1) === 1 && (g5Hold() || g5().arm === dk() || g5().eve === dk())) return false;   // 比腕力、打亮武器那些先
   if (typeof CKB !== 'undefined' && CKB.eve() || S.ckEw === dk() || S.vb && S.vb.eve && S.vb.eve.at === dk()) return false;   // §惡-7：今晚他有事要跟你說、這週剛說完；§村-3：今晚要去故事館坐。不邀
-  if (S.vb && S.vb.eve && S.vb.eve.at === dk()) return false;   // §村-3：今晚要去故事館坐，不邀
   return !!tvNext() && !!tvTao() && !!tvChen() && !(h.date && h.date.day === dk()) && !S.agOut && !g5Nite(h) && !famGrief(h) && !(h.bedDays > 0) && h.hp > .4 && !h.treat && !h.wash && !h.ring && !(h.lzWant && h.lzWant.day === dk() && h.lzWant.k === 'sleep') && !(S.lz && S.lz.day === dk() && (S.lz.bye || S.lz.k === 'sleep')); }
 function tvAsk(h){ const hr = hourOf(); if (hr < TVN.from || hr >= TVN.to || S.bq || S.q || !tvDue(h) || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, TVN.from))) return;
   const k = tvNext(), T = tav(); T.aw = dk(); T.ak = T.ak && T.ak[0] === S.day ? [S.day, T.ak[1] + 1] : [S.day, 1];
