@@ -157,5 +157,5 @@ const cvP3 = z => Math.round(matPrice(matKey(z, 3)) * 2 * 2.5);   // 暫定：�
 function s5Goods(){ if (!S || S.scr5g) return; S.scr5g = 1; const e = S.vg && S.vg.ev; if (e && e.it === 's2') { e.it = 'mat3'; e.p = cvP3(e.mz); }
   [S.auc, S.aucPre].forEach(A => { if (A && A.lots) A.lots = A.lots.map(L => L.k === 'cube' || L.k === 's2' ? s5Lot() : L); }); }
 // 換好以後第一次打開：跳一頁說換成什麼（關掉教學的也要看，手上的東西變了）；沒有舊卷軸就不跳。那天不再介紹別的
-setInterval(() => { try { if (!S || !S.scrNew || offline || OFFP || performance.now() < 6000 || S.needPick || !H() || !zgFree(23)) return; const N = S.scrNew, L = []; if (N.b) L.push(`舊的高階 ${N.b} 張，換成傳說 ${N.b * 3} 張。`); if (N.a) L.push(`舊的中階 ${N.a} 張，換成高階 ${N.a + N.add} 張。${N.add ? `\n其中多送 ${N.add} 張。` : ''}`);
-  popMark(); flipCard(matImgTag('s4', 80), '卷軸分成五種了', [L.join('\n')], () => { delete S.scrNew; const D = S.dsh = S.dsh || {}; D.rd = shDay(); save(); }); } catch (e) { console.error(e); } }, 1500);
+setInterval(() => { try { if (!S || !S.scrNew || offline || OFFP || performance.now() < 6000 || S.needPick || !H() || S.featWk === dk() /* 這週已經介紹過別的 */ || !zgFree(23)) return; const N = S.scrNew, L = []; if (N.b) L.push(`舊的高階 ${N.b} 張，換成傳說 ${N.b * 3} 張。`); if (N.a) L.push(`舊的中階 ${N.a} 張，換成高階 ${N.a + N.add} 張。${N.add ? `\n其中多送 ${N.add} 張。` : ''}`);
+  popMark(); flipCard(matImgTag('s4', 80), '卷軸分成五種了', [L.join('\n')], () => { delete S.scrNew; S.featWk = S.featDay = dk(); const D = S.dsh = S.dsh || {}; D.rd = shDay(); save(); }); } catch (e) { console.error(e); } }, 1500);

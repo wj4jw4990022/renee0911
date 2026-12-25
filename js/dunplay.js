@@ -121,9 +121,9 @@ async function sRest(v){ hero.crouch = 1; agent.x = 154; say('他在洞口坐下
 async function sBye(){ clearBub(); dun().go = null; dun().gsp = 0; D.fade.style.opacity = 1; await wait(450); close(); dunHome(0); }
 // 打贏之後：還有票就問再打一次；票用完了，太累、受傷就停，不然給看廣告的按鈕（廣告接好之前不會出現）；都沒有就回村。回傳 1＝已經去打下一趟
 async function after(K, txt, home){ const h = H(); let note = '';
-  for (;;) { const fit = dunFit(h, Math.min(1, h.hp + DUN_NUM.rest)), n = dtkN(K), sp = dtkSp(K), ad = dtkAdOk(K), H1 = { t:home, c:'' };
+  for (;;) { const fit = dunFit(h, Math.min(1, h.hp + DUN_NUM.rest)), n = dtkN(K), sp = dtkSp(K), ad = dtkAdOk(K), fr = ad && DUN_AD.free() /* 買了去廣告：免費的先領 */, H1 = { t:home, c:'' };
     let j = 1, use = 0; if (!fit) { clearBub(); bub(hero, h.sta < DUN_NUM.needSta ? '今天先到這裡，我有點累了。' : '今天先到這裡，傷要先養好。', 1e9, 0, K ? 26 : 54); await choose(txt, [{ ...H1, c:'au' }]); }
-    else if (n || sp) { use = !n; j = await choose(txt, [{ t:n ? '再打一次' : '用特殊票券再打一次', s:n ? `副本入場券還有 ${n} 張` : `還有 ${dun().sp} 張，每個副本一天最多用 ${DUN_NUM.spMax} 張`, c:'au' }, H1], 2); }
+    else if (n || sp && !fr) { use = !n; j = await choose(txt, [{ t:n ? '再打一次' : '用特殊票券再打一次', s:n ? `副本入場券還有 ${n} 張` : `還有 ${dun().sp} 張，每個副本一天最多用 ${DUN_NUM.spMax} 張`, c:'au' }, H1], 2); }
     else if (ad) { j = await choose(txt + note, [{ t:dtkAdT(K).split('\n')[0], s:dtkAdT(K).split('\n')[1], c:'au' }, H1]); if (!j) { const ok = await dtkAd(K); note = '這次沒有拿到。'; if (!ok) continue; tkt(1); await wait(600); /* 看完直接接著打，不用再按 */ } }
     else await choose(`${txt}今天的副本入場券用完了，${dtkWhen()}。`, [{ ...H1, c:'au' }]);
     if (j) return 0; const b = hero.hp; clearBub(); D.fade.style.opacity = 1; dunAgain(K, use); await wait(500); follow(null); await sRun(Math.max(1, Math.round(h.hp * hero.max) - b)); return 1; } }

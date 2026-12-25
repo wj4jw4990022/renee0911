@@ -72,7 +72,7 @@ const dunWaitR = k => { const R = S.dun && S.dun.run; return !!R && (R.k || 0) !
 function dunPick(L){ openPop(`<div class="dnp">${L.map(k => `<button class="pb dnk" data-dk="${k}"><span class="dki">${dunBoss(k)}</span><span class="dkt"><b>${DUN_KN[k]}</b><small>${dunGet(k)}</small><small class="dtn">${dtkImg()}副本入場券 ${dtkN(k)} 張${dunWaitR(k) ? `・先把${DUN_KN[S.dun.run.k || 0]}打完` : dunQ(k) ? '・排好了' : ''}</small></span></button>`).join('')}</div>`, '草原的坑洞', IC('危險', 2), 0, 1);
   document.querySelectorAll('#mBox [data-dk]').forEach(b => b.onclick = () => dunPop(+b.dataset.dk)); }
 function dunPopK(k, note, many){ const h = H(), D = dun(), P = power(h), need = dunNeed(k), q = dunQ(k), full = S.queue.length >= Q_MAX, go = D.go === dk(), R = D.run, mine = !!R && (R.k || 0) === k, n = dtkN(k), sp = dtkSp(k), row = (a, b, c = '') => `<div class="dnr"><span>${a}</span><b class="${c}">${b}</b></div>`;
-  const out = !mine && !n && !sp, no = go || q || R && !mine || out || full, ad = out && !q && !go && !R;
+  const fr = !!sp && DUN_AD.free() && dtkAdOk(k) /* 買了去廣告：免費的先領，再用特殊票券 */, out = !mine && !n && (!sp || fr), no = go || q || R && !mine || out || full, ad = out && !q && !go && !R;
   const tx = go ? '他今天就要去' : R && !mine ? `先把${DUN_KN[R.k || 0]}打完` : q ? '已經排好了' : out ? '副本入場券用完了' : full ? '排程滿了，有空位再排' : mine ? '接著上次打，排進排程' : n ? '排進排程' : '用 1 張特殊票券，排進排程';
   openPop(`<div class="dnp" data-dkind="${k}">${k ? dunBoss(k, 2) : dunImg(4)}
     ${k === 1 ? `<div class="f16">${dunGet(1)}</div>` : ''}${row(`建議戰力（${dunNeedN(k)}）`, pwN(need))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(need) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
@@ -195,9 +195,9 @@ function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.n
   if (D.st === 0) { if (zgFree()) dunCard(); return; }
   if (D.go === dk()) { if (dunNear(h) && !(h.leg) && zgFree(24)) dunRun(h); return; }
   if ((dunBags().length || D.mk) && !DUN_AWAY.includes(h.act) && h.act !== 'hunt' && inVil(h) && !(h.bedDays > 0) && !S.agOut && zgFree(23)) { DGN.open(dunBags().length ? 'ident' : 'make', D.mk); return; }
-  if (D.s3 != null && !D.seen.sh3 && dk() > D.s3 && D.sh >= DUN_SH && S.featWk !== dk() && hourOf() >= 10 && !dunWant() && zgFree()) { dunSh3(); return; }
+  if (D.s3 != null && !S.scrNew /* 卷軸換算那張先跳 */ && !D.seen.sh3 && dk() > D.s3 && D.sh >= DUN_SH && S.featWk !== dk() && hourOf() >= 10 && !dunWant() && zgFree()) { dunSh3(); return; }
   // §F3-洞-2、§F3-洞-3 新副本：換月的月結卡看完、這週沒有別的新東西，才跳介紹卡
-  const nk = dunDue(); if (nk && dunShow() && !g5ArmWk() /* 留給比腕力那週 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !dunWant() && !dunWk() && zgFree()) { dunNewK(nk); return; }
+  const nk = dunDue(); if (nk && !S.scrNew && dunShow() && !g5ArmWk() /* 留給比腕力那週 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !dunWant() && !dunWk() && zgFree()) { dunNewK(nk); return; }
   // §F3-洞-2 上個月欠薪：這個月提醒一次還有免費次數（不提廣告）
   const PL = S.pay && S.pay.g === S.gen && S.pay.last; if (PL && PL.owe > 0 && S.pay.owe > 0 && D.ow !== S.day && !nk && dunHas(1) && dtkFree(1) > 0 && !dunQ(1) && D.go == null && dunFit(h) && dk() > (D.rw ?? -1) /* 他去得了才提醒 */ && dunShow() && !mcAgain() && zgFree()) { D.ow = S.day; ev('', '坑洞', '金錢副本今天還有免費次數'); toast('金錢副本今天還有免費次數'); save(); } }
 setInterval(() => { try { dunTick(); } catch (e) { console.error(e); } }, 1000);
