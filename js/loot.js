@@ -107,7 +107,7 @@ function hpMpTick(h, hr, dt){
   if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
   const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || postIn(h) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
-const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
+const SKCOST = { 重擊:5, 偷襲:5, 三連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
   治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20, 逆守之刃:10 };   // v18.55：逆守之刃
 
 // ---------- 掉落 ----------　§E1 §E2
@@ -169,7 +169,7 @@ const GEAR_AB = { cri:['#ff8a7a', '#e84537', '#a8281f'], reg:['#8ee08a', '#3fae4
 const topAb = it => { let b = null, bv = -1; (it && it.x || []).forEach(([k, v]) => { const w = k === 'hpp' || k === 'mp' ? v / 2 : v; if (GEAR_AB[k] && w > bv) { bv = w; b = k; } }); return b; };
 const icKey = (h, sl) => sl === 'w' ? wTypeOf(h) : sl === 'sub' ? subOf(h) : sl === 'acc2' ? 'acc' : sl;
 const GIC_URL = {};
-// v19.6（K6-1 定稿 design-wip design/ui/k4/草圖_K6-1_裝備地區材質_定稿.png）：本體顏色＝哪一區；弓身、杖身的木頭也換色；格子左下角一顆那區顏色的小寶石
+// v19.6（K6-1 定稿 design-wip design/ui/k4/草圖_K6-1_裝備地區材質_定稿.png）：本體顏色＝哪一區；弓身、杖身的木頭也換色
 const ZRAMP = [['#bd6c4a', '#763b36', '#3f2631'], ['#e38628', '#ba662a', '#7a3123'], ['#5a6988', '#3e4e6e', '#262b44'], ['#79a7e8', '#4f749c', '#3d5782'], ['#ebf3f6', '#c0cbdc', '#8c9cb5'], ['#99d8f8', '#00c6f4', '#009adc'], ['#d176d0', '#9b4ca3', '#3d212d']];
 const GWOOD = { '#eaa56c':0, '#bd6c4a':1, '#763b36':2 };
 function gearGrid(key, ab, z){ const ic = GEARIC[key]; if (!ic) return null; const c3 = z != null && ZRAMP[z] ? ZRAMP[z] : ab ? GEAR_AB[ab] : ic.d, wood = z != null && (key === 'bow' || key === 'staff');
@@ -177,11 +177,10 @@ function gearGrid(key, ab, z){ const ic = GEARIC[key]; if (!ic) return null; con
 function gearURL(key, ab, z, c = 0){ const dk7 = c === 7, k = key + '|' + ab + '|' + z + (dk7 ? '|7' : ''); if (GIC_URL[k]) return GIC_URL[k]; const g = gearGrid(key, ab, z); if (!g) return '';
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const x = cv.getContext('2d');
   g.forEach((r, y) => r.forEach((c, xx) => { if (c) { x.fillStyle = dk7 ? g8Dark(c) : c; x.fillRect(xx, y, 1, 1); } })); return GIC_URL[k] = cv.toDataURL(); }
-// v22.53（開發者 12/17）：地區的點點從左下搬到右上，左下留給星星
-const gemSvg = (z, w) => { const c = ZRAMP[clamp(z, 0, 6)]; return `<svg width="${w}" height="${w}" viewBox="0 0 8 8" style="position:absolute;right:-2px;top:-2px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" fill="#fff"/><path d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z" fill="#3f2631"/><path d="M2 2h4v2h-4z" fill="${c[0]}"/><path d="M2 4h4v2h-4z" fill="${c[1]}"/></svg>`; };
+// 地區的點點拿掉了（方絢 12/25「箭圖示右上角被擋住」）：哪一區看名字（木製、銅製、鐵製…）和圖示本體的顏色
 // v22.53：星星（新畫，外框兩格粗）
 let FG_STAR = null; const fgStarImg = () => FG_STAR || (FG_STAR = (() => { const S5 = ['....#....', '...###...', '#########', '.#######.', '..#####..', '.###.###.', '.##...##.']; return pxArt(13, 11, (x, y) => { const r = S5[y - 2], c = r && r[x - 2]; return c === '#' ? (y <= 4 ? '#fff3a0' : '#ffd23a') : null; }, 1); })());
-const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined, it ? it.c : 0)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it && it.c === 6 ? g8Shine(icKey(h, sl), clamp(it.z, 0, 6)) : ''}${it ? gemSvg(it.z, Math.round(z * .38)) : ''}${it && it.set != null && typeof setMark === 'function' ? setMark(it.set, z) : ''}${it && fgStar(it.f) ? `<i class="gstar">${`<img src="${fgStarImg()}" alt="">`.repeat(fgStar(it.f))}</i>` : ''}</span>`;   /* v22.53：跳階過幾次，左下排幾顆星（最多 5 顆） */   // v22.04：套裝件左上盾牌、右下「所」
+const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined, it ? it.c : 0)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it && it.c === 6 ? g8Shine(icKey(h, sl), clamp(it.z, 0, 6)) : ''}${it && it.set != null && typeof setMark === 'function' ? setMark(it.set, z) : ''}${it && fgStar(it.f) ? `<i class="gstar">${`<img src="${fgStarImg()}" alt="">`.repeat(fgStar(it.f))}</i>` : ''}</span>`;   /* v22.53：跳階過幾次，左下排幾顆星（最多 5 顆） */   // v22.04：套裝件左上盾牌、右下「所」
 const turnG = G => G.map((row, y) => row.map((_, x) => G[15 - x][y]));
 // 舉起來的手：從第 top 排畫到原本的手，膚色拿身體現在的（生氣、生病會變色）；put(x, y, 顏色)，座標是身體 16×16 的格子
 function armUp(B, top, put){ const m = {}; for (let y = 6; y < 10; y++) for (let x = 5; x < 11; x++) { const c = B[y][x]; if (c && c !== '#3f2631') m[c] = (m[c] || 0) + 1; }

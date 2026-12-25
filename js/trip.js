@@ -51,7 +51,7 @@ function trOut(h, k){ const wild = !trVil(h);
 { const p0 = privReturn; TR_P0 = p0; privReturn = function(){ const h = H();
   if (offline || TRIP || !h || h.tripPend) { h && (h.tripPend = null); return p0(); }
   h.tripPend = 'priv'; trHome(h); trReset(VD.gate - 2); TRIP = trNew({ k:'private', ph:'in', st:'walk', goal:'office', p0 }); }; }
-function trHome(h){ h.x = h.tx = GX; h.y = h.ty = GY; V.lastRaw = 'vil'; }   // 人在野外出去的：回來時先放回村口（不然畫面要等他在野外的位置）
+function trHome(h){ h.x = h.tx = GX; h.y = h.ty = GY; V.lastRaw = 'vil'; V.homeAt = performance.now(); /* §F4-序-1：回村的話停短一點 */ }   // 人在野外出去的：回來時先放回村口（不然畫面要等他在野外的位置）
 // 出走：回不回來照原本的機率；回來了就從村口低著頭走回事務所，你在門口
 { const g0 = goneReturn; goneReturn = function(){ const h = H();
   if (h && h.tripFun) { h.gNote = null;   // 環遊大陸回來：坐馬車回來（一定會回來，不走出走那條「可能不回來」的機率）

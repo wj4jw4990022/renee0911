@@ -349,7 +349,7 @@ $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
 let UIZ = 1, UIK = 1;   // v19.35：照 K3 螢幕大小定案，寬 393 就是草圖原尺寸（原本整體再縮成 0.82）
 // §K總-5
-function fitZoom(){ const ah = $('app').clientHeight || innerHeight; UIZ = clamp(Math.min(($('app').clientWidth || 393) / 393, ah / 852), .6, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); document.documentElement.style.setProperty('--zb', UIZ); }   // v19.80（開發者 12/6「記得我說的，當畫面變矮的時候，依比例進行調整」）：整個介面照寬（393＝1 倍）和高（852＝1 倍）比較小的那個縮放，畫面變矮就跟著縮小（最小 0.6）   // v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：功能列、對話框、回村子／小地圖、他在做什麼那條照螢幕「高度」放大（手機 852 高＝1 倍），電腦視窗寬但不高時不會大到蓋住勇者
+function fitZoom(){ const ah = $('app').clientHeight || innerHeight; const hz = ah / 852; UIZ = clamp(Math.min(($('app').clientWidth || 393) / 393, hz < 1 ? Math.sqrt(hz) : hz /* 方絢 12/25「整體縮小了有點太多」：手機瀏覽器有網址列（高約 665）本來縮到 78%，改成縮到 88% */), .6, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); document.documentElement.style.setProperty('--zb', UIZ); }   // v19.80（開發者 12/6「記得我說的，當畫面變矮的時候，依比例進行調整」）：整個介面照寬（393＝1 倍）和高（852＝1 倍）比較小的那個縮放，畫面變矮就跟著縮小（最小 0.6）   // v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：功能列、對話框、回村子／小地圖、他在做什麼那條照螢幕「高度」放大（手機 852 高＝1 倍），電腦視窗寬但不高時不會大到蓋住勇者
 // v17.71 iPhone 主畫面 App：畫面高度有時少了狀態列那一截（底下露出深色條），改用螢幕高度撐滿
 function fitH(){ try { if (!navigator.standalone) return; const port = innerHeight >= innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const h = Math.max(innerHeight, full) + 'px', a = $('app'); a.style.bottom = 'auto'; a.style.height = h; document.documentElement.style.height = h; document.body.style.height = h; } catch (e) {} }

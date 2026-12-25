@@ -86,7 +86,7 @@ function bqOpen(){ const b = S.bq; if (!b || S.q) { if (b && S.q) toast('先回�
   renderReplies(); bqDraw(); }
 // 點框外面：先不回答，泡泡還在
 function bqShut(){ const q = S.q; if (!q || !q.bub) return; S.q = null; if (S.bq && S.bq.q.bid === q.bid) { S.bq.open = 0; S.bq.q = q; } renderReplies(); bqDraw(); }
-document.addEventListener('pointerdown', e => { try { if (!S || !S.q || !S.q.bub) return; const t = e.target; if (t.closest && (t.closest('#qbox') || t.closest('#bqb') || t.closest('.tutx, .tutc, [data-tut-x], [data-tut-k]'))) return; /* 教學框的 ✕ 不算框外面 */ bqShut(); } catch (err) {} }, true);
+document.addEventListener('pointerdown', e => { try { if (!S || !S.q || !S.q.bub) return; const t = e.target; if (t.closest && (t.closest('#qbox') || t.closest('#bqb') || t.closest('#meTg') /* 左上小窗那一行：點了只是打開 */ || t.closest('.tutx, .tutc, [data-tut-x], [data-tut-k]'))) return; /* 教學框的 ✕ 不算框外面 */ bqShut(); } catch (err) {} }, true);
 // 點他：選單最前面多一顆「回答」
 { const c0 = cmdOptions; cmdOptions = function(h){ const o = c0(h); return S && S.bq && !S.bq.open && !S.q ? [['bubAns', '回答', '說話'], ...o] : o; }; }
 { const d0 = doCmd; doCmd = function(k){ if (k === 'bubAns') { bqOpen(); return; } return d0(k); }; }
