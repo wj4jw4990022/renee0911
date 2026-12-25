@@ -10,11 +10,11 @@ const TN = {
   sp:{ norm:62, laugh:105, shout:48, sad:140, fear:85, angry:150, shy:115, glad:56, tired:110, low:80 },   // 每種語氣一個字幾毫秒
   comma:90, stop:200, sComma:300, sStop:500,                                  // 平常、難過：「，」「。」後面多停多久
   dot:90, sDot:250, sDotEnd:500, hush:280, hushEnd:1100,                      // 「……」每一點：平常、難過；沉默那一幕
-  laugh:{ big:[1.7, 1.4, 1.22, 1.12], npc:[1.45, 1.25, 1.12], just:[1.35, 1.2, 1.1], vain:[1.12], lazy:[.92, .92, .92, .92], timid:[.9, .9, .9, .9], sunny:[1.3, 1.18, 1.08] },   // 第幾個「哈」放多大
-  shout:{ big:1.22, npc:1.14, just:1.14, vain:1.06, lazy:1, timid:1.04, sunny:1.14 }, quiet:.9, angry:1.12, fear:.95, low:.86, shy:.7,                                       // shy：最後一個字縮到多小
+  laugh:{ big:[1.7, 1.4, 1.22, 1.12], npc:[1.45, 1.25, 1.12], just:[1.12, 1.05, 1], vain:[1.12], lazy:[.92, .92, .92, .92], timid:[.9, .9, .9, .9], sunny:[1.3, 1.18, 1.08] },   // 第幾個「哈」放多大
+  shout:{ big:1.22, npc:1.14, just:1.06, vain:1.14, lazy:1, timid:1.04, sunny:1.14 }, quiet:.9, angry:1.12, fear:.95, low:.86, shy:.7,                                       // shy：最後一個字縮到多小
   cut:650,                                                                    // 吞回去停多久
-  slow:{ lazy:1.2, big:.9 },                                                  // 懶散的講得慢、大嗓門的講得快
-  shakeWho:{ big:1.3, npc:.9, just:.8, sunny:.8 },                          // 誰大笑時會抖（沒寫＝不抖：愛面子、懶散、膽小）
+  slow:{ lazy:1.2, just:1.08, big:.9 },                                                  // 懶散的講得慢、正經的一字一字講清楚、大嗓門的講得快
+  shakeWho:{ big:1.3, npc:.9, sunny:.8 },                          // 誰大笑時會抖（沒寫＝不抖：正經、傲嬌、懶散、膽小）
   shock:700,                                                                  // 「？！」之後愣多久
   shake:{ laugh:1, shout:.6, angry:.9, fear:.55 }, still:1000,                // 抖幾格；整句說完多久以後停下來
 };
@@ -27,7 +27,7 @@ const TN_GLAD = /太好了|好開心|好高興|成功了|贏了|做到了|謝謝
 const TN_TIRED = /好累|累死|好睏|想睡|呵欠|累了|沒力/;
 const TN_PUN = /[\s，。！？、…「」『』（）～—,.!?~()：；]/;
 const tnCalm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-// 誰在說：勇者照六種個性（正直 just、愛面子 vain、豪邁 big、懶散 lazy、膽小 timid、開朗 sunny；跟 crook.js voc 同一套），其他人用 npc
+// 誰在說：勇者照六種個性（正經 just、傲嬌 vain、豪邁 big、懶散 lazy、膽小 timid、開朗 sunny；跟 crook.js voc 同一套），其他人用 npc
 const tnVoice = w => w && typeof w === 'object' && w.trait && typeof voiceOf === 'function' ? { timid:'timid', cheery:'sunny' }[w.trait] || voiceOf(w) : 'npc';
 const TN_C = new Map();
 function tonePlan(t, who, o = {}){ t = String(t); const vo = tnVoice(who), key = [t, vo, o.nar ? 1 : 0, typeof o.tn === 'object' && o.tn ? o.tn.k + '@' + o.tn.at : o.tn || '', o.hint || '', o.cap || 0, o.hush ? 1 : 0].join('|'); let P = TN_C.get(key); if (P) return P;
@@ -41,6 +41,7 @@ function toneMake(t, vo, o){ const ch = [...t], n = ch.length, kd = Array(n).fil
     if (!o.nar && !(o.tn === 'norm')) for (let q = 0; q < n; q++) if (/[哈嘿呵嘻]/.test(ch[q])) { let e = q; while (e < n && ch[e] === ch[q]) e++; if (e - q >= 2 || ch[q] === '哈' && /[！。～，…]/.test(ch[e] || '！')) { const L = ch[q] === '哈' ? TN.laugh[vo] || TN.laugh.npc : [1.16, 1]; const lk = ch[q] === '哈' ? 'laugh' : 'glad'; /* 嘿嘿嘿嘿：一個一個跳，不抖 */ for (let x = q; x < e; x++) { kd[x] = lk; sz[x] = L[lk === 'glad' ? (x - q) % 2 : Math.min(x - q, L.length - 1)] * (lk === 'laugh' && x - q >= L.length && L[L.length - 1] > 1 ? .95 : 1); } } q = e - 1; }
     let par = 0; for (let q = 0; q < n; q++) { if (ch[q] === '（') par = 1; if (par && !o.tn) kd[q] = 'low'; if (ch[q] === '）') par = 0; } }
   if (vo === 'timid' && !o.nar && !o.tn && /…+[？。]?$/.test(t)) { let e = n; while (e > 0 && /[…？。]/.test(ch[e - 1])) e--; let s = e; while (s > 0 && !/[。！？…]/.test(ch[s - 1])) s--; if (e - s >= 4) for (let x = s; x < e; x++) if (kd[x] !== 'laugh') kd[x] = 'shy'; }   // 膽小的話尾越說越小
+  if (vo === 'vain' && !o.nar && !o.tn && !kd.includes('sad')) { let e = n; while (e > 0 && /[…。！？～]/.test(ch[e - 1])) e--; let s = e; while (s > 0 && ch[s - 1] !== '…') s--; if (s > 0 && e - s >= 3) for (let x = s; x < n; x++) if (kd[x] === 'norm') kd[x] = 'shy'; }   // 傲嬌的說到「……」後面的真心話，越說越小聲（方絢 12/25「傲嬌改為傲嬌」）
   for (let q = 0; q < n; q++) if (kd[q] === 'shy') { let e = q; while (e < n && kd[e] === 'shy') e++; for (let x = q; x < e; x++) sz[x] = 1 - (1 - TN.shy) * (x - q) / Math.max(1, e - q - 1); q = e - 1; }
   if (vo === 'big' && !o.nar) for (let q = 0; q < n; q++) if (kd[q] === 'sad') sz[q] = TN.quiet;   // 平常最吵的人，難過時反而小聲
   const big = n > 60 ? .5 : 1; let any = 0;
@@ -59,6 +60,7 @@ function toneSeg(s, vo, o, pre){ const ex = (s.match(/[！!]/g) || []).length;
   if (!/[^…。！？!?，\s]/.test(s)) return pre === 'sad' || o.hint === 'sad' ? 'sad' : 'norm';
   if (TN_ANGRY.test(s) && ex) return 'angry'; if (/！！/.test(s) || vo === 'big' && ex) return 'shout';
   if (!TN_NOSAD.test(s)) { if (TN_SAD.test(s) && !(vo === 'lazy' && /對不起/.test(s) && o.hint !== 'sad')) return 'sad'; if (o.hint === 'sad' && (/…/.test(s) || TN_SAD2.test(s))) return 'sad'; if (pre === 'sad' && /^…|…$/.test(s)) return 'sad'; }
+  if (vo === 'vain' && /(^|[，…「。])([\u4e00-\u9fff])、\2/.test(s)) return 'shout';   // 傲嬌的結巴是急著否認，不是害怕：放大，不發抖
   if (/(^|[，…「。])([\u4e00-\u9fff])、\2/.test(s) || TN_FEAR.test(s) && !TN_NOFEAR.test(s) && !/[？?]/.test(s) && (ex || /…/.test(s))) return 'fear';
   if (TN_TIRED.test(s) && !ex) return 'tired'; if (ex && TN_GLAD.test(s)) return 'glad'; return 'norm'; }
 // 過了 ms 毫秒：露出幾個字、最後一個「…」露出幾成

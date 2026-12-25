@@ -2304,7 +2304,7 @@ const LINES = {
   goneBack:{ all:['我回來了……讓你擔心了', '……我只是需要一個人靜一靜'] },
 };
 // v20.49（開發者 12/7「參考對話台詞庫的用詞、語氣」：Claude Doc 奇幻經營遊戲 對話台詞庫）：短句、自我吐槽、「……」後面反轉補一刀。
-// 照主個性分四種說話風格：just＝正直天然呆（勇敢、忠誠、探路）、vain＝愛面子（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
+// 照主個性分四種說話風格：just＝正經（勇敢、忠誠、探路）、vain＝傲嬌（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
 const VOICE_OF = { brave:'just', loyal:'just', curious:'just', proud:'vain', hot:'big', rash:'big', calm:'lazy', careful:'lazy', timid:'just', cheery:'big' };
 const voiceOf = h => VOICE_OF[(h && h.trait) || ''] || 'just';
 Object.assign(LINES, {
