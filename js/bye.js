@@ -71,7 +71,7 @@ const byeSpot = () => bsOn() && BS.st === 'in' && BS.g === 'clinic' ? 'clinic' :
 const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT[byeSpot()] || 0) && Math.abs(p.x - (VD[byeSpot()] + 18)) < 6; };
 // 地圖 drawVillage：這位村民現在該走去哪（別層先走階梯）；n＝村民、p＝他的位置、home＝平常站的地方、myT＝那是第幾層
 let BYE_HOME = null;   // 剛道別完的那位：當天晚一點才回家，從事務所門口走回去（不放進存檔）
-function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), gap = t - (p.sT || 0) > 1500; p.sT = t; if (w && w.id === n.id) { p.byeB = 1; if (gap && hourOf() > 9.5) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; }   /* 剛剛沒在看村子：他早就走到了 */ return { door:VD[byeSpot()] + 18, t:VT[byeSpot()] || 0, stay:1 }; }
+function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), gap = t - (p.sT || 0) > 1500; p.sT = t; if (w && w.id === n.id) { p.byeB = 1; if (gap && hourOf() > 9.5) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; p.cl = null; p.y = p.ty = V_WALK; }   /* 樓梯走到一半的也收掉，不然會多下一層，整個畫面停住。剛剛沒在看村子：他早就走到了 */ return { door:VD[byeSpot()] + 18, t:VT[byeSpot()] || 0, stay:1 }; }
   if (p.byeB) { if ((p.t || 0) === myT) { p.byeB = 0; p.tx = home; return null; } return { door:home, t:myT, stay:1 }; } return null; }
 // 頭上的「？」（跟勇者的「？」同一個意思：點了才談）、答應的事能做時那棟上面的小黃點
 const BYE_B = { chen:'smith', tao:'tavern', guild:'guild', priest:'temple', mayor:'mayor' };
@@ -136,7 +136,7 @@ function byeGrave(g, W, Hh, now, st, o){ const hr = hourOf(), dn = hr >= 19 || h
 function byeTalk(){ const n = byeWait(); if (!n || !byeAtDoor(n)) return; if (!byeFree(1)) return toast('先回答眼前這件事，再去找他'); sprSeed(n); const B = BYE[n.id], c = SUCC[n.id], old = byeP(n), tier = n.aff >= 65 ? 0 : n.aff >= 40 ? 1 : 2, aff0 = n.aff, why = `${c.t}${n.name}退休了`;
   closeSheet(); VC_Q = 1; let nw; try { succeed(n, why, aff0); sprSeed(n); nw = byeP(n); } finally { VC_Q = 0; }
   const rid = old.rid = n.byeOld; delete n.byeOld; S.byeV = null; old.id = rid;
-  { const p = vilPos.get(n.id); if (p) { if (performance.now() - (p.sT || 0) > 1500) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; }   /* 從左上那格談的：他們是從事務所門口離開 */ vilPos.set(rid, { ...p, x:p.x + 12, tx:p.x + 12, byeB:1, outT:null, a:1 }); p.byeB = 1; BYE_HOME = { id:rid, day:dk() }; } }
+  { const p = vilPos.get(n.id); if (p) { if (performance.now() - (p.sT || 0) > 1500) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; p.cl = null; p.y = p.ty = V_WALK; }   /* 樓梯走到一半的也收掉，不然會多下一層，整個畫面停住。從左上那格談的：他們是從事務所門口離開 */ vilPos.set(rid, { ...p, x:p.x + 12, tx:p.x + 12, byeB:1, outT:null, a:1 }); p.byeB = 1; BYE_HOME = { id:rid, day:dk() }; } }
   if (tier < 2) S.byeO = { tier, id:n.id, rid, n:old.name }; S.byeAt = S.day; const F = { n:old.name, s:n.name }, f = t => byeFill(t, F);
   const st = [{ p:old, t:f(B.hi[tier]) }]; if (tier < 2) st.push({ p:old, t:f(B.old) }); st.push({ p:old, t:f(B.intro) }, { p:nw, t:f(B.succ) }); if (tier < 2) st.push({ p:old, t:tier ? '我沒什麼要交代的。你路過的時候，進來陪我坐一下就好。' : f(B.ask) }); else st.push({ p:old, t:f(B.end) });
   BYE_CL = byeSpot() === 'clinic' ? 1 : 0;
