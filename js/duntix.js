@@ -1,10 +1,10 @@
 // §F3-洞-票 §F3-洞-2 §F3-洞-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
-// 勇者經紀人 · duntix.js：三個副本共用的數字、副本票、金錢副本的階、材料副本的素材（方絢 12/24 定案；事件順序表在 Claude 文件「副本次數方案和事件順序表」）
+// 勇者經紀人 · duntix.js：三個副本共用的數字、副本入場券、金錢副本的階、材料副本的素材（方絢 12/24 定案；事件順序表在 Claude 文件「副本次數方案和事件順序表」）
 //   副本編號 k：0 套裝（草帽地鼠王）、1 金錢（貪吃金蟾）、2 材料（背礦大蝸牛）。存檔都在 S.dun（dungeon.js 開頭有寫）
 'use strict';
 // ================= 要調數值，只改這一張表（方絢 12/24「先把玩法都做好，再調整數值」）=================
 const DUN_NUM = {
-  free:2,        // 每天早上送幾張副本票（每個副本各自算）
+  free:2,        // 每天早上送幾張副本入場券（每個副本各自算）
   adMax:3,       // 每個副本一天最多靠廣告（或去廣告直接領）多幾張
   spMax:3,       // 每個副本一天最多用幾張特殊票券
   hour:6,        // 現實時間早上幾點換新票
@@ -19,9 +19,7 @@ const DUN_NUM = {
 
 const DUN_KN = ['套裝副本', '金錢副本', '材料副本'], DUN_BN = ['草帽地鼠王', '貪吃金蟾', '背礦大蝸牛'];
 
-// ================= 副本票：照現實時間，每天早上 6 點換新的 =================
-// S.dun.t＝{ 哪一天:{ u:[用掉幾張], a:[看廣告多幾張], s:[用掉幾張特殊票券] } }，每一天各記一筆；S.dun.sp＝手上的特殊票券（可以留著，每個副本都能用）
-const dtkDay = (t = tNow()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4 - DUN_NUM.hour * 36e5) / 864e5);
+// ================= 副本入場券：照現實時間，每天早上 6 點換新的 ==========const dtkDay = (t = tNow()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4 - DUN_NUM.hour * 36e5) / 864e5);
 // 每天次數的紀錄（副本票、以後的每日商店共用）：B＝{ 哪一天:那天的紀錄 }，回到記過的那天就接著用那天的，改時區、改手機時間不會重算
 //   沒記過的那天：後一兩天記過（時區往回改）→ 用那筆；沒網路又比記過的最後一天早（時間往回調）→ 用最後那筆；比最早那筆還早 → 用最早那筆；其他才開新的一天
 function dayRec(B, d, mk){ if (B[d]) return B[d]; const K = Object.keys(B).map(Number).sort((a, b) => a - b), n = [d + 1, d + 2].find(x => B[x]); if (n != null) return B[n];
@@ -31,7 +29,7 @@ const dtk = () => { const D = dun(); return dayRec(D.t = D.t || {}, dtkDay(), ()
 const dtkN = k => { const t = dtk(); return Math.max(0, DUN_NUM.free + t.a[k] - t.u[k]); };
 const dtkSp = k => Math.max(0, Math.min(dun().sp || 0, DUN_NUM.spMax - dtk().s[k]));
 const dtkOk = k => dtkN(k) > 0 || dtkSp(k) > 0;
-// 用掉一張：先用副本票，用完才用特殊票券（要玩家答應過，sp＝1）
+// 用掉一張：先用副本入場券，用完才用特殊票券（要玩家答應過，sp＝1）
 function dtkPay(k, sp){ const t = dtk(); if (dtkN(k) > 0) { t.u[k]++; return 1; } if (sp && dtkSp(k) > 0) { dun().sp--; t.s[k]++; return 2; } return 0; }
 const dtkWhen = () => `${new Date(tNow()).getHours() < DUN_NUM.hour ? '今天' : '明天'}早上 ${DUN_NUM.hour} 點再來`;
 const dtkFree = k => Math.max(0, DUN_NUM.free - dtk().u[k]);   // 今天送的還剩幾張（不算看廣告的）
@@ -42,7 +40,7 @@ const dunFit = (h, hp = h.hp) => hp >= DUN_NUM.needHp && h.sta >= DUN_NUM.needSt
 const DUN_AD = { on:0, ready:() => false, show:async () => false, free:() => false };
 const dtkAdN = k => Math.max(0, DUN_NUM.adMax - dtk().a[k]);
 const dtkAdOk = k => dtkAdN(k) > 0 && (DUN_AD.free() || navigator.onLine !== false && DUN_AD.ready());
-const dtkAdT = k => DUN_AD.free() ? `直接領 1 張副本票\n今天還能領 ${dtkAdN(k)} 次` : `看廣告，多 1 張副本票\n今天還能看 ${dtkAdN(k)} 次`;
+const dtkAdT = k => DUN_AD.free() ? `直接領 1 張副本入場券\n今天還能領 ${dtkAdN(k)} 次` : `看廣告，多 1 張副本入場券\n今天還能看 ${dtkAdN(k)} 次`;
 async function dtkAd(k){ if (DUN_AD.on || !dtkAdOk(k)) return false; let ok = DUN_AD.free(); if (!ok) { DUN_AD.on = 1; /* 播的時候遊戲停住（dungeon.js dunOn） */ try { ok = await DUN_AD.show(); } catch (e) { console.error(e); } finally { DUN_AD.on = 0; } }
   if (!ok) return false; dtk().a[k]++; save(); return true; }
 
