@@ -64,7 +64,7 @@ const shutUp = h => !!(h && h.dq && (h.dq.noHeart || dk() < (h.dq.cold || 0)));
 const de = N.debt, ZH = '阿正', COLN = '討債的人', chO = (h, a) => a[(cur(h) || {}).ch] ?? a[0];
 T.debt = { first:'sg1', can:() => S.dqZ == null || S.dqZ === S.gen };   // 先來玩一次（sg0），過 8 週才來借錢；同一家人一個存檔只遇到一次
 const oweC = () => (cur(H()) || {}).owe ?? 1800;   // 簽的時候寫多少就是多少（舊存檔簽的是 1,800）
-const payOff = () => { S.gold -= oweC(); finEv(-oweC(), `替${ZH}還的錢`); fx(de.pay); }, PAID = [nar('gb', { paid:1 }, '討債的人數完錢，把那張紙撕掉。', { min:3300 }), np('gb', { paid:1 }, COLN, 'n討債_走', { r0:3300, min:2000 }), nar('gb', { paid:1 }, '他站起來走了。門口的椅子空了。', { r0:5300 })];
+const payOff = () => { S.gold -= oweC(); finEv(-oweC(), `替${ZH}還的錢`); fx(de.pay); }, PAID = [nar('gb', { paid:1 }, '討債的人數完錢，把那張紙撕掉。', { min:3300 }), np('gb', { paid:1 }, COLN, 'n討債_走', { r0:3300, min:900 }), nar('gb', { paid:2 }, '他走了。門口的椅子空了。', { r0:3300, min:2000 })];
 // 他自己還清了（一半機會）：開頭跟「不見了」一樣，讓人先以為完了
 const back = h => ({ must:1, n:'門口的人', at:'早上・事務所門口', seq:[nar('gb', {}, `一個拿算盤的人，坐在事務所門口。|他把紙攤開。上面有${h.name}的名字。`, { min:1800 }), np('gb', {}, COLN, 'n討債_今天'), me('gb', {}, '債自己扛'), nar('gm', { p:0 }, '路的那一頭，有人一直跑過來。', { min:2600 }), np('gm', { p:0 }, ZH, 'n阿正_錢在這', { r0:2600 }), nar('gm', { p:1 }, '討債的人數了很久。|一個都沒有少。他把那張紙撕掉。', { min:[2400, 7400] }), np('gm', { p:2 }, ZH, 'n阿正_每天怕'), me('gm', { p:2 }, '債還了', { r0:1200 }), nar('gm', { p:3 }, '孩子從後面跑出來，手上抱著麵包。|這次，一聲都沒有咳。', { min:[2200, 2600] }), np('gm', { p:3 }, `${ZH}的孩子`, 'n孩子_我揉的', { r0:2600 }), me('gm', { p:4 }, '債接麵包', { min:1500 })],
   end:() => { over(h); fx(de.okFx); h.dqBr = { w:dk(), n:0, v:de.br.v, t:de.br.t }; kinPop(h, `攻擊 +${de.br.v}%`, '打怪時・兩年'); logLife(`${ZH}把錢還清了，孩子的病也好了`); ev('good', `${ZH}還清了`, `吃了他家的麵包，兩年內打怪攻擊 +${de.br.v}%（守門和魔王不算）`); } });

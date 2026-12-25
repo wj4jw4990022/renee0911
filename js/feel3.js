@@ -32,18 +32,19 @@ mimicDraw = function(e, dx, kind, now){ const h = H(), X = ELX, d = h.x < e.x ? 
 // ---------- 二、收工橫幅（F4）：牌子從上面掉下來晃兩下，數字往上跑，金幣蹦出來；他伸個懶腰 ----------
 const f3Num = (n, k) => Math.round(n * k);
 drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D = 4200; if (q > D) { RES = null; return; }
-    const w = 256, X = 180, out = flIO(flK(q, D - 420, D)), on = (b, yy) => yy < b.y + b.h + 10 && yy + 62 > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
-    if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - 74 >= 96 ? b.y - 74 : b.y + b.h + 44; RES.y = y0; }   // 不蓋住他頭上的話（照原本）
+    const w = 256, bh = RES.ok && RES.lv ? 78 : 62 /* 升級另外寫一行，牌子加高 */, X = 180, out = flIO(flK(q, D - 420, D)), on = (b, yy) => yy < b.y + b.h + 10 && yy + bh > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
+    if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - bh - 12 >= 96 ? b.y - bh - 12 : b.y + b.h + 44; RES.y = y0; }   // 不蓋住他頭上的話（照原本）
     const y = Math.round(RES.y), good = RES.ok || RES.mini, k = flO(flK(q, 520, 1500)), dn = flCalm ? 1 : flBack(flK(q, 0, 380)), sw = flCalm ? 0 : Math.sin(q / 115) * .045 * Math.exp(-q / 480), C = new Map();
     ctx.save(); ctx.translate(X, y - 30); ctx.rotate(sw); ctx.translate(-X, -(y - 30) - (1 - dn + out) * (y + 80));   // 從畫面上面放下來、再拉上去，不用半透明（粗框疊在一起會變髒）
     [-84, 84].forEach(d => { const n = Math.ceil((y + 40) / 4); flPx(X + d - 2, y - 2 - n * 4, 5, n * 4, FL_C.k); for (let i = 1; i <= n; i++) flPx(X + d - 1, y - 1 - i * 4, 3, 2, i % 2 ? '#e2b679' : '#b47c48'); });   // 兩條繩子
-    akSign(X - w / 2, y - 4, w, 62); [-84, 84].forEach(d => { flPx(X + d - 3, y - 6, 7, 6, FL_C.k); flPx(X + d - 1, y - 4, 3, 2, '#ffe68a'); });
+    akSign(X - w / 2, y - 4, w, bh); [-84, 84].forEach(d => { flPx(X + d - 3, y - 6, 7, 6, FL_C.k); flPx(X + d - 1, y - 4, 3, 2, '#ffe68a'); });
     const T = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……', col = good ? '#f7c94a' : '#e8695a'; ctx.font = '16px Cubic11, sans-serif'; const ws = [...T].map(c => ctx.measureText(c).width); let tx = X - ws.reduce((a, b) => a + b, 0) / 2;
     [...T].forEach((c, i) => { const j = q - 260 - i * 60; if (j > 0) akTitle(c, tx + ws[i] / 2, y + 17 - (good && j < 260 ? Math.sin(j / 260 * Math.PI) * 6 : 0), 16, col); tx += ws[i]; });
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const mid = (t, yy) => ctx.fillText(t, X - ctx.measureText(t).width / 2, yy);
     mid(RES.mini ? `${RES.n} · 打倒 ${f3Num(RES.kills, k)} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n, y + 34); ctx.fillStyle = '#7a5a48';
     const g = f3Num(RES.gold || 0, k), f = f3Num(RES.fame || 0, k);
-    mid(RES.mini ? `今天打怪賺了 ${fmt(f3Num(RES.earn, k))} 金${RES.cut ? ` · 事務所分到 ${fmt(f3Num(RES.cut, k))}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(g)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${f}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}` : `名聲 ${RES.fame >= 0 ? '+' : ''}${f}${RES.hurt ? ' · 受傷了' : ''}`, y + 48);
+    mid(RES.mini ? `今天打怪賺了 ${fmt(f3Num(RES.earn, k))} 金${RES.cut ? ` · 事務所分到 ${fmt(f3Num(RES.cut, k))}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(g)} 金${RES.fame ? ` · 名聲 ${RES.fame > 0 ? '+' : ''}${f}` : ''}` : [RES.fame ? `名聲 ${RES.fame > 0 ? '+' : ''}${f}` : '', RES.hurt ? '受傷了' : ''].filter(Boolean).join(' · ') || '名聲沒有變', y + 48);
+    if (bh > 62) { ctx.fillStyle = '#3f2631'; mid(`${RES.hn}升到 Lv${RES.lvN}`, y + 63); }
     ctx.restore();
     if (good && !flCalm) { FL.gr = 2; try { for (let i = 0; i < 14; i++) { const t = (q - 520 - flR(i) * 420) / 1000; if (t < 0 || t > 1.1) continue; const s = i % 2 ? 1 : -1, cx = X + s * (60 + t * (30 + flR(i + 9) * 60)), cy = y + 6 - t * (90 + flR(i + 3) * 60) + 190 * t * t, fl = Math.floor(q / 70 + i) % 3; flA(t > .8 ? (1.1 - t) / .3 : 1, () => { const cw = fl === 1 ? 2 : 6; flPx(cx - cw / 2 - 2, cy - 3, cw + 4, 6, FL_C.k); flPx(cx - cw / 2, cy - 5, cw, 10, FL_C.k); flPx(cx - cw / 2, cy - 3, cw, 6, '#f7c94a'); if (fl !== 1) flPx(cx - 2, cy - 2, 2, 2, '#fff3a0'); }); } } finally { FL.gr = 0; } }
   } catch (e) { ctx.globalAlpha = 1; if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; } };

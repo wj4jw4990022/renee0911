@@ -3,6 +3,8 @@
 'use strict';
 const sq10 = (v, c) => `<span class="sq10">${Array.from({ length:10 }, (_, i) => `<i class="${i < Math.round(v / 10) ? 'on' : ''}" style="${i < Math.round(v / 10) ? `background:${c}` : ''}"></i>`).join('')}</span>`;
 // ---------- 勇者 → 檔案：一個畫面放完，細節點了跳小卡；框裡的字置中 ----------
+// §惡-11：阿正家的麵包、跟孩子團聚的攻擊加成，看得到還剩多久
+const hfBuff = h => { const L = []; if (brdMul(h) > 1) L.push(`麵包：打怪攻擊 +${h.dqBr.v}%（還有約 ${Math.max(1, Math.ceil((h.dqBr.w + h.dqBr.t - dk()) / WK))} 個月，守門和魔王不算）`); if (typeof kinAtk === 'function' && kinAtk(h)) L.push(`團聚：攻擊 +${kinAtk(h)}%`); return L.length ? [['加成', L.join('、')]] : []; };
 function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof expNeed === 'function' ? expNeed(h.lv) : 100, yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1, km = S.day - h.born;
   const okHex = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k), seen = Object.keys(HEX).filter(okHex).length;
   const titles = Object.keys(S.ach || {}).length, hurt = h.bedDays > 0 ? `養傷中（還要 ${h.bedDays} 週）` : h.health < 50 ? '身體不太好' : '沒事', scar = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n);
@@ -11,9 +13,10 @@ function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof ex
   const wy = whyRow(h);   // §B5-3-1：心情原因那一行
   return `<div class="pb ns ofc hf1"><span class="hfav">${pimg(h)}</span><div class="hfm"><div class="hfn"><b class="f22">${esc(h.name)}</b><button class="num s hfwl" data-b="hf_wl">${IC('金幣', 1)}<b>${fmt(h.wallet)}</b> ›</button></div>${h.title ? `<span class="pb ns hft">${esc(h.title)}</span>` : ''}${typeof DKB !== 'undefined' ? DKB.tag(h.tag) : ''}<small>人類・${esc(jobName(h))}・Lv ${h.lv}・第 ${yrs} 年</small><small class="hfxl">升級進度 ${Math.round(clamp(h.exp / need * 100, 0, 100))}%</small>${sq10(clamp(h.exp / need * 100, 0, 100), '#4a78c0').replace('sq10', 'sq10 hfx')}</div></div>
     <div class="pb ns ofc hf2${wy ? ' wy' : ''}"><div><button class="pb ns hfgo" data-b="jp_gear_pot"><div class="hfr"><span>體力</span>${sq10(h.sta, '#3c8c46')}</div><div class="hfr"><span>健康</span>${sq10(h.health, '#4a6a8a')}</div></button><div class="hfr" data-tipup="1"${TIPA('信任', `信任 ${Math.round(h.trust)}`, trustTxt(h))}><span>信任</span>${sq10(h.trust, '#2f6fa8')}<b hidden>${Math.round(h.trust)}</b></div><div class="hfr"><span>傷病</span><b>${hurt}${scar.length ? `（${scar.join('、')}）` : ''}</b></div></div>${wy ? `<div class="wyp">${moodNow(h)}</div>${wy}` : `<div class="hfl"><small>最近</small><b>${moodNow(h)}</b></div>`}</div>
-    <div class="pb ns ofc hf3">${[[`${h.name}怎麼看你`, trustTxt(h).replace(h.name, '')], ['心願', w], ['個性', `${TRAITS[h.trait].n}（主）・${TRAITS[h.trait2].n}（副）`], ['人生目標', goal], ['特點', (h.perks || []).filter(p => PERKS[p] && !PERKS[p].bad).map(p => PERKS[p].n).join('・') || '沒有']].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    <div class="pb ns ofc hf3">${[[`${h.name}怎麼看你`, trustTxt(h).replace(h.name, '')], ['心願', w], ['個性', `${TRAITS[h.trait].n}（主）・${TRAITS[h.trait2].n}（副）`], ['人生目標', goal], ['特點', (h.perks || []).filter(p => PERKS[p] && !PERKS[p].bad).map(p => PERKS[p].n).join('・') || '沒有'], ...hfBuff(h)].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
     <div class="hf4 hf4q"><button class="pb ns" data-b="hf_pw"><b>戰力 ${pwN(power(h), 1)}</b><small>九種能力 ›</small></button><button class="pb ns" data-b="hf_hex"><b>內在 ${seen}/6</b><small>看出來的 ›</small></button><button class="pb ns" data-b="hf_heart"><b>心裡話 ${hlKnown(h)}/5</b><small>他說過的 ›</small></button><button class="pb ns" data-b="hf_ttl"><b>稱號 ${titles}</b><small>全部稱號 ›</small></button></div>`; }   // v19.87：照定案草圖 03-01，拿掉下面照顧／生平／寶物一排（寶物在「裝備與寶物」、生平從「稱號」進、照顧在神殿診所）
 // v20.44（開發者 12/7 選甲）：九種能力、內在改在勇者頁裡面打開（不另外跳視窗），上面「‹ 返回」回原本那頁；換分頁或關掉選單就收起來
+const hfNight = h => hasP(h, 'night') ? `<br>${esc(h.name)}是夜貓子：晚上 6 點後攻擊比較強，早上 6～8 點比較弱。這裡寫的是平常的` : '';
 let hfIn = null;
 const hfOn = () => !!hfIn && hfIn.tab === sub.hero;
 function hfInView(h){ const back = `<button class="pb ns" data-b="hf_back" style="align-self:flex-start;margin-bottom:10px;padding:4px 14px">‹ 返回${hfIn.tab === 'gear' ? '裝備' : '檔案'}</button>`, row = L => `<div class="pb ns ofc hf3">${L.map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('')}</div>`;
@@ -21,7 +24,7 @@ function hfInView(h){ const back = `<button class="pb ns" data-b="hf_back" style
   if (hfIn.k === 'pw') { const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone(), col = (t, L) => `<div class="pb ns ofc pw2c"><b class="pw2h">${t}</b>${L.map(([a, b]) => `<div class="pw2r"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;   // v21.01（開發者 12/8 選甲）：返回和戰力同一排；進攻、防守左右兩欄
     return `<div style="display:flex;flex-direction:column"><div class="pb ns ofc pw2t"><button class="pb ns" data-b="hf_back">‹ 返回</button><b class="f22">戰力 ${pwN(power(h), 1)}</b><small class="mu">在 ${CELL_N[z][cellOf(z)]} ${pwN(zD(z))}</small></div>
       <div class="pw2">${col('進攻', [['攻擊', Math.round(s.atk)], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['連擊', Math.round(s.cmb) + '%']])}${col('防守', [['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['閃避', Math.round(s.eva) + '%'], ['格擋', Math.round(s.blk) + '%'], ['回復', Math.round(s.reg) + '%']])}</div>
-      <div class="f14 mu" style="text-align:center">裝備、寶物、等級、年紀都會影響</div></div>`; }
+      <div class="f14 mu" style="text-align:center">裝備、寶物、等級、年紀都會影響${hfNight(h)}</div></div>`; }
   const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k);
   return `<div style="display:flex;flex-direction:column">${back}<b class="f14" style="margin:0 2px 4px">看出來的</b>${row(Object.keys(HEX).map(k => [HEX[k].n, esc(ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`)]))}
     <b class="f14" style="margin:0 2px 4px">在乎的事</b>${row((h.des || []).map((k, i) => [`在乎的事 ${i + 1}`, esc(desKn(h, i) ? `${DESIRES[k].n}：${famTxt(DES_FX[k] || DESIRES[k].d, famOf(h))}` : i === 0 ? '？（許心願時會知道）' : '？（聊心事時會知道）')]))}</div>`; }
@@ -32,7 +35,7 @@ function hlFileRows(h, row){ const F = h.heartF || {}, q = n => h.trust >= HL_TR
   return `<b class="f14" style="margin:0 2px 4px">他跟你說過的事</b>${row(L)}`; }
 function statsPop(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
   const L = [['攻擊', Math.round(s.atk)], ['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['閃避', Math.round(s.eva) + '%'], ['連擊', Math.round(s.cmb) + '%'], ['回復', Math.round(s.reg) + '%'], ['格擋', Math.round(s.blk) + '%']];
-  openPop(`<div class="f16" style="text-align:center;margin-bottom:8px">戰力 ${pwN(power(h), 1)}（建議：${CELL_N[z][cellOf(z)]} ${pwN(zD(z))}）</div><div class="st9">${L.map(([a, b]) => `<span class="pb ns"><small>${a}</small><b>${b}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-top:8px">裝備、寶物、等級、年紀都會影響</div>`, '九種能力', '戰力'); }
+  openPop(`<div class="f16" style="text-align:center;margin-bottom:8px">戰力 ${pwN(power(h), 1)}（建議：${CELL_N[z][cellOf(z)]} ${pwN(zD(z))}）</div><div class="st9">${L.map(([a, b]) => `<span class="pb ns"><small>${a}</small><b>${b}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-top:8px">裝備、寶物、等級、年紀都會影響${hfNight(h)}</div>`, '九種能力', '戰力'); }
 function hexPop(h){ const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k);
   openPop(`<div class="pb ofc mtb">${Object.keys(HEX).map(k => `<div><span>${HEX[k].n}</span><b>${ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`}</b></div>`).join('')}</div>
     <div class="pb ofc mtb">${(h.des || []).map((k, i) => `<div><span>在乎的事 ${i + 1}</span><b>${desKn(h, i) ? `${DESIRES[k].n}：${famTxt(DES_FX[k] || DESIRES[k].d, famOf(h))}` : i === 0 ? '？（許心願時會知道）' : '？（聊心事時會知道）'}</b></div>`).join('')}</div>`, '內在', '個性'); }
@@ -183,3 +186,5 @@ function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'pm') { if (b === 'all') { PROMALL = !PROMALL; renderSheet(); return true; } if (b === 'v') { promPop(+c); return true; } }
   if (a === 'al') { if (b === 'v') { albPop(h, +c); return true; } ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
   return false; }
+// §B-戰力：這幾頁的戰力和九種能力都寫平常的（夜貓子晚上、早上的加減不算進來，combat.js dayPw）
+heroFileView = dayPw(heroFileView); hfInView = dayPw(hfInView); statsPop = dayPw(statsPop); heroGearView = dayPw(heroGearView); schedPop = dayPw(schedPop); questListView = dayPw(questListView); layerCard = dayPw(layerCard);
