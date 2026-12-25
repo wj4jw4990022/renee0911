@@ -14,7 +14,7 @@ button, a.b { display:block; width:100%; min-height:48px; margin:8px 0 0; paddin
 <h1>寫信小幫手</h1><p style="margin:0">填好以後，照最下面三步貼上去，大約 10 分鐘內玩家就收得到。</p>
 <div class="c"><h2>1. 寫一封信</h2><div class="r seg"><button type="button" id="kN" class="on" aria-pressed="true">公告</button><button type="button" id="kG" aria-pressed="false">送鑽石</button></div>
 <label>標題 <small>12 個字以內最好看</small><input id="ti" maxlength="24"></label><label>內容<textarea id="tx" maxlength="600"></textarea></label>
-<div id="gb" hidden><label>送幾顆鑽石<input id="gm" type="number" min="1" max="9999" step="1" inputmode="numeric"></label></div>
+<div id="gb" hidden><div class="r seg" id="pre"><button type="button" data-n="10">小禮 10</button><button type="button" data-n="20">賠償 20</button><button type="button" data-n="30">節日 30</button></div><label>送幾顆鑽石<input id="gm" type="number" min="1" max="9999" step="1" inputmode="numeric"></label></div>
 <div class="r"><label>哪天開始<input id="fr" type="datetime-local"></label><label>放幾天<input id="dy" type="number" min="1" max="365" inputmode="numeric"></label></div>
 <div id="nb"><label class="k"><input type="checkbox" id="pp" checked><span>玩家打開遊戲時，自動跳出來一次</span></label><label>這是哪一版的公告？ <small>跟遊戲更新一起發才要填，例如 23.45。玩家更新到那一版才看得到</small><input id="ve" placeholder="不用就空著" inputmode="decimal"></label></div>
 <div id="err" role="alert"></div><button type="button" id="add">放進信箱清單</button></div>
@@ -22,7 +22,8 @@ button, a.b { display:block; width:100%; min-height:48px; margin:8px 0 0; paddin
 <div class="c"><h2>3. 發出去</h2><ol style="padding-left:22px;margin:0"><li><button type="button" id="cp">複製全部</button></li><li><a class="b" id="gh" target="_blank" rel="noopener" href="https://github.com/wj4jw4990022/renee0911/edit/main/mail/letters.json">打開 GitHub 的信箱檔</a>把裡面的字全部選起來刪掉，貼上剛剛複製的。</li><li>按右上角綠色的「Commit changes」，就發出去了。</li></ol><p><small>已經發出去的信，不要改它的編號，不然領過的人會再領一次。收回禮物：在清單按「拿掉」再發一次；已經領走的收不回來。</small></p></div>
 </main><script>
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]); let D = null, gift = false, dirty = false;
-const DEF = { gift:14, news:30 };   // 沒改的話放幾天
+const DEF = { gift:14, news:30 };   // 沒改的話放幾天（方絢 12/25）
+$('pre').onclick = e => { const b = e.target.closest('[data-n]'); if (b) $('gm').value = b.dataset.n; };   // 平常送幾顆（方絢 12/25）：按了填進去，還能改
 const pad = n => String(n).padStart(2, '0'), loc = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 $('fr').value = loc(new Date()); $('dy').value = DEF.news;
 function kind(g){ if (g !== gift) $('dy').value = g ? DEF.gift : DEF.news; gift = g; $('kN').classList.toggle('on', !g); $('kG').classList.toggle('on', g); $('kN').setAttribute('aria-pressed', !g); $('kG').setAttribute('aria-pressed', g); $('gb').hidden = !g; $('nb').hidden = g; } $('kN').onclick = () => kind(false); $('kG').onclick = () => kind(true);
