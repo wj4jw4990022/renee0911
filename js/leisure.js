@@ -35,6 +35,7 @@ function lsWhere(h){ if (!h || offline || heroMap(h) !== 'vil' || V.x == null) r
   return ['pray', 'horse', 'shop', 'kids', 'guild', 'train', 'stars'].includes(z.k) && lzAt(h, z.k) ? lz(z.k, z.k, e) : null; }
 // 從 a 點到 e 點平均切成幾段，現在在第幾段
 function lsCut(h, g, a, e, hr, o){ let L = LS_LIST[g]; const wet = llWet(); if (g === 'walk') L = S.weather === 'snow' ? ['walk', 'wcold', 'walk', 'wcold', 'wstretch'] : wet ? ['walk', 'wrain', 'walk', 'wrain'] : llWinter() ? L.map(x => x === 'wsplash' ? 'wcold' : x) : L; if (lsLow(h)) L = L.filter(x => !LS_LOUD.includes(x));
+  const fit = Math.max(1, Math.floor((e - a) / (o && o.rm ? .94 : .5))); if (fit < L.length) L = fit === 1 ? L.slice(0, 1) : [...L.slice(0, fit - 1), L[L.length - 1]];   // 時間不夠（很晚才開始）就少演幾段，每段都看得完、話說得完；最後那段留著
   const n = L.length, w = Math.max(.05, (e - a) / n), i = clamp(Math.floor((hr - a) / w), 0, n - 1); return Object.assign({ g, L, i, a:a + i * w, b:a + (i + 1) * w, id:a, p:clamp((hr - a) / (e - a), 0, 1) }, o); }
 
 // ---------- 每格往前走（畫圖的地方只看，不改：同一格可能畫兩次） ----------
@@ -51,8 +52,10 @@ function lsFrame(now){ const dt = Math.min(100, Math.max(0, now - (LS_T0 || now)
 const LS_CUE = { wsplash:[700, 1800, 'splash', .3], pcandle:[900, 1e9, 'torch', .35], pack:[900, 1500, 'pick_mat', .25], sbag:[300, 1e9, 'pick_mat', .35], tnut:[1250, 2600, 'ui_pick', .25], tmore:[400, 1e9, 'pick_mat', .3] };
 // 這一段說哪一句：三週內說過的不說，都說過就只做動作；剩的時間看不完也不說；心情很差時只說安靜的那幾句
 function lsPick(h, z, s){ const T = LS_T[s.act]; if (!T || s.mute || z && z.with && !z.talk && LZ_TALK[z.k] || lsLow(h) && !s.act.startsWith('low')) return;
-  const nt = hourOf() >= 18.5, A = [llVi(h), 6].filter(i => llOld('l_' + s.act + i) >= LS_OLD && (nt || T[i][0] !== '*')); if (!A.length) return; const i = A.length > 1 && chance(.7) ? A[0] : pick(A), t = T[i].replace('*', ''), P = LS_P[s.act] && pick(LS_P[s.act]); let a = s.u;
-  if (P) { s.says.push({ w:'p', a, b:a + llMs(P), t:P }); a += llMs(P) + 300; } s.says.push({ w:'h', a, b:a + llMs(t), t, id:'l_' + s.act + i }); if (a + llMs(t) - s.u > s.left) s.says = []; }
+  const nt = hourOf() >= 18.5, A = [llVi(h), 6].filter(i => llOld('l_' + s.act + i) >= LS_OLD && (nt || T[i][0] !== '*')); if (!A.length) return; if (A.length > 1 && !chance(.7)) A.reverse();
+  const P = LS_P[s.act] && pick(LS_P[s.act]), a = s.u, b = P ? a + llMs(P) + 300 : a;
+  for (const i of A) { const t = T[i].replace('*', ''); if (b + llMs(t) - a > s.left) continue;   // 太長看不完：換另一句短的
+    if (P) s.says.push({ w:'p', a, b:b - 300, t:P }); s.says.push({ w:'h', a:b, b:b + llMs(t), t, id:'l_' + s.act + i }); return; } }
 const lsSaid = w => { const s = LS; return s && lsOn() && !llHold() ? s.says.find(c => c.w === w && s.u >= c.a && s.u < c.b) : null; };
 const lsX = s => s.x1 == null ? null : s.t >= s.tw ? s.x1 : s.x0 + (s.x1 - s.x0) * (s.tw ? s.t / s.tw : 1);
 function lsTxt(h){ if (!LS || LL && !LL.inn || LS.off && LS.g !== 'home') return ''; const t = LS.act === 'lie' ? '' : LS_N[LS.act] || ''; return t.replace('{馬}', (h.horse || {}).name || '馬'); }
