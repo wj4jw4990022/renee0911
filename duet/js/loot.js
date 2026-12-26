@@ -393,7 +393,7 @@ function matKill(h, z, m, pos, bossK, rv){
   if (t === 3 && !m.head && chance(MAT_ELITE)) { gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]); gm('e' + z, 1); }
   if (m.head && chance(.1)) gainMat(h, 's0', 1, pos);
   if (chance(SCR_DROP0)) gainMat(h, 's0', 1, pos, MON2[z][i][0]);   // §E1-5c：一般怪只掉初階卷軸
-  if (chance(POT_DROP) && (h.pots || 0) < POT_MAX) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
+  if (chance(POT_DROP) && potRoom(h, 'pots') > 0) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
 }
 // 撿到：放進勇者身上（走進村口自動放進倉庫）；稀有的寫一句動態
 function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats[k] || 0) + n;
@@ -543,10 +543,10 @@ function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q
 const POT_RCP = [{ n:'血量藥水', f:'pots', m:[['0_0', 2]], g:10 }, { n:'體力藥水', f:'staPots', m:[['0_1', 2], ['1_1', 1]], g:10 }, { n:'魔力藥水', f:'mpPots', m:[['1_0', 2], ['2_0', 1]], g:15 }];
 const potIc = i => IC(['照顧', '體力藥水', '魔力藥水'][i], 2), rcpG = r => Math.round(r.g * potDisc());   // v18.55：做藥水的工錢也打折
 // v22.53（開發者 12/17「也能一次做多瓶」）：最多能做幾瓶＝身上還能帶的、錢、每種素材夠做的，取最少
-const potCan = (h, r) => { const M = S.mat || {}, g = rcpG(r); return Math.max(0, Math.min(POT_MAX - (h[r.f] || 0), g > 0 ? Math.floor(S.gold / g) : 99, ...r.m.map(([k, n]) => Math.floor((M[k] || 0) / n)))); };
+const potCan = (h, r) => { const M = S.mat || {}, g = rcpG(r); return Math.max(0, Math.min(potRoom(h, r.f), g > 0 ? Math.floor(S.gold / g) : 99, ...r.m.map(([k, n]) => Math.floor((M[k] || 0) / n)))); };
 function potCraftView(h){ const M = S.mat || {};
   return `<div class="pb ofc"><div class="ofr" style="gap:6px">${IC('醫務室', 2)}<b class="f16">診所做藥水</b><span class="rsp"></span><span class="f14 mu">用素材做，比買便宜</span></div>
-    ${POT_RCP.map((r, i) => { const full = (h[r.f] || 0) >= POT_MAX, lack = r.m.find(([k, n]) => (M[k] || 0) < n), dis = full || !!lack || S.gold < rcpG(r);
+    ${POT_RCP.map((r, i) => { const full = !potRoom(h, r.f), lack = r.m.find(([k, n]) => (M[k] || 0) < n), dis = full || !!lack || S.gold < rcpG(r);
       return `<div class="ofr zr" style="gap:6px;flex-wrap:wrap">${potIc(i)}<b class="f16" style="min-width:72px">${r.n}</b>
         <span class="f14" style="flex:1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center">${r.m.map(([k, n]) => `<span style="white-space:nowrap">${matImgTag(k, 24)}<b class="${(M[k] || 0) >= n ? 'cg' : 'cr'}">${M[k] || 0}/${n}</b></span>`).join('')}<span style="white-space:nowrap">＋${gIC(rcpG(r))}</span></span>
         <span style="display:flex;flex-direction:column;gap:4px"><button class="pb au${!i && S.potHL && !dis ? ' pthl' : ''}" data-b="mt_p_${i}" ${dis ? 'disabled' : ''} style="min-width:64px;min-height:44px;font-size:16px">${full ? '帶滿了' : '做一瓶'}</button>${potCan(h, r) >= 2 ? `<button class="pb au" data-b="mt_pa_${i}" style="min-width:64px;min-height:40px;font-size:15px">做 ${potCan(h, r)} 瓶</button>` : ''}</span></div>`; }).join('')}

@@ -2208,7 +2208,7 @@ function favorDone(o, ok){
   const h = H(), n = npc(o.favor); if (!n || !n.alive) return;
   if (ok) { affAdd(n.id, 15); adj('mood', 6);
     const g = n.role === 'priest' ? '一瓶祝福過的藥水' : n.shop ? `${n.shop}的招待券` : n.role === 'smith' ? '一塊好磨刀石' : '親手做的便當';
-    if (n.role === 'priest' || chance(.4)) h.pots++;
+    if (n.role === 'priest' || chance(.4)) potGot(h, 'pots', 1);
     ev('good', '人情', `${h.name}幫了${n.name}的忙，${thp(n)}送了${g}當謝禮`); remember('helped', { n:n.name });
     if (!offline) say(pickS([`${n.name}一直跟我道謝，有點不好意思`, `幫${n.name}一個忙，心情真好`])); }
   else { affAdd(n.id, -4); if (/護送/.test(o.n) && chance(.3)) n.sick = dk() + ri(2, 5); ev('warn', '人情', `${h.name}沒能幫上${n.name}的忙`); }
