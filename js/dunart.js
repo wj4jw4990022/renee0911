@@ -94,7 +94,7 @@ function toad(pose, f, bare){
  return g.out().cv();}
 // 金蟾坐的金幣堆（跳起來時留在原地）
 const coinPile = () => { const g = grid(62, 18), cx = 31; g.ell(cx, 9, 27, 6, '#c98f2c'); g.ell(cx, 8, 26, 5, '#f2c14e'); [[-26, 1], [-22, -1], [22, -1], [26, 1], [-15, 3], [-8, 4], [0, 4], [8, 4], [15, 3], [-12, -2], [4, -3], [12, -1]].forEach(([a, b], i) => { g.ell(cx + a * .94, 9 + b, 2.8, 1.8, '#a8701f'); g.ell(cx + a * .94, 8.4 + b, 2.4, 1.3, i & 1 ? '#fff3a0' : '#ffd96a'); }); return g.out().cv(); };
-// ---- §F3-洞-3 材料副本頭目：背礦大蝸牛（方絢 12/24 看過草圖「可以」）：殼上卡滿石頭、木頭、晶石；外框規矩同上 ----
+// ---- §F3-洞-3 經驗副本頭目：背晶大蝸牛（方絢 12/24 看過草圖「可以」；12/26 改經驗副本，石頭、木頭換成記憶晶石）；外框規矩同上 ----
 function snail(pose, f){
  const g=grid(72,62),angry=pose==='wind',tired=pose==='tired',slam=pose==='slam';
  let S='#a77a55',SD='#6f4a3a',SL='#d3a878';const B0='#d9b98c',BD='#a88460',BL='#f6e0b8';let B=B0;
@@ -103,8 +103,7 @@ function snail(pose, f){
  const cry=(x,y,h,c,d,l)=>{for(let j=0;j<h;j++){const w=Math.min(3,1+Math.floor(j/2));g.rect(x-w,y-h+j,w*2,1,c);g.rect(x-w,y-h+j,1,1,l);g.rect(x+w-1,y-h+j,1,1,d);}g.rect(x-3,y,6,4,c);g.rect(x+2,y,1,4,d);g.rect(x-3,y,1,4,l);};
  // 殼上的東西先畫（被殼壓住底）
  cry(sx-9,sy-10,8,'#6fc3df','#3d87ad','#d3f6ff');cry(sx+1,sy-14,10,'#b58be0','#7a55a8','#ead6ff');
- g.ell(sx+11,sy-11,5,4.4,'#6d7486');g.ell(sx+10,sy-12,3.6,3,'#a0a8b8');g.rect(sx+8,sy-14,2,1,'#d6dce6');
- g.rect(sx+13,sy-5,8,4,'#8a5a3a');g.rect(sx+13,sy-5,8,1,'#c98a4a');g.ell(sx+20.5,sy-3,1.8,2.2,'#e2ac6a');
+ cry(sx+17,sy-3,6,'#6fc3df','#3d87ad','#d3f6ff');cry(sx+10,sy-9,9,'#f2c14e','#c98f2c','#fff3a0');
  // 身體（腳）
  const my=52;g.ell(37,my,26,3.6,BD);g.ell(36,my-1,25,2.8,B);for(let i=14;i<60;i+=5)g.rect(i,my+1,2,1,BD);
  // 殼
@@ -129,11 +128,13 @@ function snail(pose, f){
 
 // 蝸牛縮進殼裡滾：只剩殼，螺旋和礦石跟著轉（f＝0～7，一圈八格）
 function shell(f){ const g = grid(48, 46), cx = 24, cy = 23, S = '#a77a55', SD = '#6f4a3a', a0 = -f * Math.PI / 4;
-  [['#6fc3df', '#d3f6ff', 0], ['#b58be0', '#ead6ff', 1.3], ['#a0a8b8', '#d6dce6', 2.6], ['#c98a4a', '#e2ac6a', 3.9], ['#f2c14e', '#fff3a0', 5.1]].forEach(([c, l, a]) => { const x = cx + Math.cos(a + a0) * 17.4, y = cy + Math.sin(a + a0) * 16.4; g.ell(x, y, 3.6, 3.4, c); g.rect(x - 2, y - 2, 2, 1, l); });
+  [['#6fc3df', '#d3f6ff', 0], ['#b58be0', '#ead6ff', 1.3], ['#6fc3df', '#d3f6ff', 2.6], ['#b58be0', '#ead6ff', 3.9], ['#f2c14e', '#fff3a0', 5.1]].forEach(([c, l, a]) => { const x = cx + Math.cos(a + a0) * 17.4, y = cy + Math.sin(a + a0) * 16.4; g.ell(x, y, 3.6, 3.4, c); g.rect(x - 2, y - 2, 2, 1, l); });
   g.ell(cx, cy, 17, 16, SD); g.ell(cx - 1, cy - 1, 15.4, 14.4, S); g.ell(cx - 6, cy - 8, 6, 3.2, '#d3a878', 1);
   for (let a = 0; a < 15.5; a += .06) { const r = 1 + a * .8; g.set(cx + Math.cos(a + a0) * r * 1.04, cy + Math.sin(a + a0) * r * .97, mix(S, SD, .75)); }
   return g.out().cv(); }
-const rock = () => rows(['..aab..', '.aAabb.', 'aAaabbc', 'aaabbbc', '.bbbcc.', '..ccc..'], { a: '#a0a8b8', A: '#d6dce6', b: '#8088a0', c: '#6d7486' });   // 蝸牛甩出來的石頭
+// 記憶晶石（藍、紫、金）和碎開後的光點：甩出來的、打贏掉的、裂縫變大時掉的
+const mem = i => rows(['...a...', '..aAb..', '..aAb..', '.aAabb.', '.aAabb.', '.aAabb.', '..aab..', '...b...'], [{ a: '#6fc3df', A: '#d3f6ff', b: '#3d87ad' }, { a: '#b58be0', A: '#ead6ff', b: '#7a55a8' }, { a: '#f2c14e', A: '#fff3a0', b: '#c98f2c' }][i]);
+const orb = () => rows(['.aa.', 'aAAa', 'aAAa', '.aa.'], { a: '#8fe6f2', A: '#ffffff' });
 // 副本入場券：右上角、小卡、按鈕用；sp＝特殊票券（紫色）
 const ticket = sp => { const g = grid(22, 14), B = sp ? '#b58be0' : '#f2c14e', L = sp ? '#ead6ff' : '#fff3a0', K = sp ? '#7a55a8' : '#c98f2c'; g.rect(2, 2, 18, 10, B); g.rect(2, 2, 18, 1, L); g.rect(2, 11, 18, 1, K); [[2, 6], [2, 7], [19, 6], [19, 7]].forEach(([x, y]) => g.set(x, y, null)); for (let y = 3; y < 11; y += 2) g.set(14, y, K); g.rect(5, 5, 7, 4, L); g.rect(6, 6, 5, 2, K); return g.out().cv(); };
 const hat = () => { const g = grid(36, 16), cx = 18, hy = 8; g.ell(cx, hy + 3, 15, 2.8, '#c98f2c'); g.ell(cx, hy + 2, 14.6, 2.2, '#f2c14e'); g.ell(cx, hy - 1, 8, 5, '#f2c14e'); g.ell(cx - 2, hy - 3, 4, 2, '#ffe08a'); g.rect(cx - 8, hy + 1, 17, 1, '#d5463a'); return g.out().cv(); };
@@ -186,5 +187,5 @@ function caveCv(open) {
   }
   return c;
 }
-return { OL, mkCv, mix, grid, moleKing, toad, snail, shell, rock, coinPile, ticket, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
+return { OL, mkCv, mix, grid, moleKing, toad, snail, shell, mem, orb, coinPile, ticket, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
 })();

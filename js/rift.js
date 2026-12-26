@@ -1,11 +1,11 @@
 // §F3-洞-裂　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · rift.js：異空裂縫（方絢 12/26「就等於有一個異空裂縫，然後就是金錢或材料副本，王都跟村莊都有入口」「放在最不起眼的地方，不擋到目前的設施位置」）
-//   草原坑洞只剩套裝副本；金錢、材料在裂縫後面。村莊：中層他家右邊的盡頭；王都：中層最右邊、樹後面。兩個入口通到同一個地方，票和進度同一份
+//   草原坑洞只剩套裝副本；金錢、經驗在裂縫後面。村莊：中層他家右邊的盡頭；王都：中層最右邊、樹後面。兩個入口通到同一個地方，票和進度同一份
 //   這裡管：地圖上的裂縫、第一次出現的演出、他走去裂縫、回到原本的入口。裡面的背景在 riftbg.js，打法在 dunplay.js，票和開放的時間在 duntix.js、dungeon.js
 'use strict';
 const RF_VX = 812, RF_CX = 787;   // 裂縫的位置：村莊（街上座標）、王都（從王都左邊算）
 Object.defineProperty(VD, 'rift', { value:RF_VX, enumerable:false }); Object.defineProperty(VT, 'rift', { value:1, enumerable:false });   // 跟池塘邊一樣：可以走到，不是房子
-// S.dun.rf＝{ v:村莊那道 0 還沒出現／1 小（只有金錢）／2 大（兩個都有）, c:1 王都那道看過了, cd:演過了、還沒看卡（1 金錢 2 材料 3 舊存檔搬家）}；S.dun.at＝今天從哪個入口進去（'v' 村莊 'c' 王都，null 是草原坑洞）
+// S.dun.rf＝{ v:村莊那道 0 還沒出現／1 小（只有金錢）／2 大（兩個都有）, c:1 王都那道看過了, cd:演過了、還沒看卡（1 金錢 2 經驗 3 舊存檔搬家）}；S.dun.at＝今天從哪個入口進去（'v' 村莊 'c' 王都，null 是草原坑洞）
 const rfS = () => { const D = dun(); return D.rf || (D.rf = { v:0, c:0, cd:0 }); };
 const rfSeen = () => !!(S && S.dun && S.dun.rf && S.dun.rf.v);
 const rfSz = () => rfS().v;
@@ -16,7 +16,7 @@ const rfAtC = () => { const D = S && S.dun; return !!D && D.go === dk() && D.at 
 const rfWay = h => cbOpen() && cbFar(h) && !cbHomeNow(h) && !h.capB ? 'c' : inVil(h) ? 'v' : '';
 const rfCan = h => { if (!rfSeen()) return false; const j = cnJob(); return !(j && j.k !== 'theater' && cbFar(h)); };   // 還沒看過裂縫先不去；當天約了大競技場、大武具店、大劇院演出：下次再去
 function rfGo(h){ const D = dun(); D.at = rfWay(h) || 'v'; D.go = dk(); if (D.at === 'c') cbStay(h, 1); else { h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.gateGo = null; h.leg = null; h.tx = GX; h.ty = GY; }
-  say(D.run ? '今天去裂縫，接著上次打！' : D.gk === 1 ? pickS(['今天去裂縫，找那隻金蟾！', '金蟾，我來了！']) : pickS(['今天去裂縫，找那隻大蝸牛！', '去敲大蝸牛的殼！'])); save(); }
+  say(D.run ? '今天去裂縫，接著上次打！' : D.gk === 1 ? pickS(['今天去裂縫，找那隻金蟾！', '金蟾，我來了！']) : pickS(['今天去裂縫，找那隻大蝸牛！', '去敲碎那些晶石！'])); save(); }
 const rfNear = h => { const D = dun(); return D.at === 'c' ? cbAt(h) : heroMap(h) === 'vil' && V.x != null && !V.inside && !V.st && (V.t || 0) === 1 && Math.abs(V.x - RF_VX) < 4; };
 // 到了就等你有空：村莊走到裂縫前面直接進去；王都先演他從分部走過去
 function rfWait(h){ if (!rfNear(h) || h.leg || !zgFree(24) || !dunShow() || document.hidden) return; if (V.look && dun().at === 'c') return; if (dun().at === 'v' || dun().run) { dunRun(h); return; } if (!rfS().c) { rfScene(4); return; } rfWalk(h); }
@@ -25,7 +25,7 @@ function rfHome(won){ const D = dun(), h = H(), at = D.at; if (!at) return false
   if (at === 'c' && cbOpen() && cbFar(h)) { cbStay(h, 1); if (!won) h.capR = dk(); } else { goHome(); h.x = GX; h.y = GY; h.leg = null; trReset(RF_VX - 14); V.t = 1; V.left = true; V.lastRaw = 'vil'; if (!won) setAct('rest'); } save(); return true; }
 
 // ================= 第一次出現 =================
-// k：1 金錢（空氣裂開）、2 材料（裂縫變大）、3 舊存檔搬家、4 王都那一道
+// k：1 金錢（空氣裂開）、2 經驗（裂縫變大）、3 舊存檔搬家、4 王都那一道
 const RF_T = { open:1700, dur:5200 };
 function rfScene(k, then){ const R = rfS(), at = k === 4 ? 'c' : 'v', z0 = k === 2 ? 1 : 0, z1 = k === 4 ? R.v : k === 2 || k === 3 && dunHas(2) ? 2 : 1, h = H();
   if (sheetT) closeSheet(); if (k === 4) R.c = 1; else { R.v = z1; R.cd = k; }   // 先記好：演到一半離開，回來直接看卡
@@ -34,14 +34,17 @@ function rfScene(k, then){ const R = rfS(), at = k === 4 ? 'c' : 'v', z0 = k ===
 function rfCam(at){ if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:at === 'c' ? { x:CAP.x0 + RF_CX - 25, w:2, t:0, y:18 } : { x:RF_VX - 21, w:2, t:1 }, hn:H().name, gen:S.gen, me:1, pit:1, rf:1 }; }
 const rfLook = () => { if (sheetT) closeSheet(); rfCam('v'); };
 // 舊存檔的一頁卡
-function rfMoved(){ const two = dunHas(2), done = () => { rfS().cd = 0; if (V.look && V.look.rf) { V.look = null; cam.snap = 1; scnFade(); } }; if (!dunTut()) { S.featWk = dk(); done(); ev('good', '異空裂縫', `${two ? '金錢副本和材料副本' : '金錢副本'}搬到異空裂縫了`); save(); return; }
-  zgCard('裂縫', '異空裂縫', [`${two ? '金錢副本和材料副本' : '金錢副本'}搬到異空裂縫了，在${H().name}家的右邊。\n票和打過的紀錄都還在。`], done); }
+function rfMoved(){ const two = dunHas(2), done = () => { rfS().cd = 0; if (two) dun().xk = 1; if (V.look && V.look.rf) { V.look = null; cam.snap = 1; scnFade(); } }; if (!dunTut()) { S.featWk = dk(); done(); ev('good', '異空裂縫', `金錢副本搬到異空裂縫了${two ? '，材料副本改成經驗副本，也在裡面' : ''}`); save(); return; }
+  zgCard('裂縫', '異空裂縫', [two ? `金錢副本搬到異空裂縫了，在${H().name}家的右邊。\n材料副本改成經驗副本，也在裡面。` : `金錢副本搬到異空裂縫了，在${H().name}家的右邊。\n票和打過的紀錄都還在。`], done); }
+// 裂縫已經看過、之前開的是材料副本的進度：講一次改成什麼（方絢 12/26「材料副本改經驗副本」）
+function dxMoved(){ const done = () => { dun().xk = 1; S.featWk = dk(); save(); }; if (!dunTut()) { done(); ev('good', '異空裂縫', '材料副本改成經驗副本了'); return; } zgCard('蝸牛', '經驗副本', [`材料副本改成經驗副本了。\n打贏大蝸牛，${H().name}會多很多經驗。`], done); }
 // 一秒看一次（dungeon.js dunTick）：卡還沒看、舊存檔要搬家、第一次在王都
 function rfTick(h){ const D = S.dun, R = rfS(); if (CBS && CBS.k === 'rift') return true;
   if (R.cd) { if (zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
-  S.queue.forEach(x => { if (x.kind === 'dun' && x.dn && x.n.startsWith('去坑洞')) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
+  S.queue.forEach(x => { if (x.kind === 'dun' && x.dn) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
   const ok = () => dunShow() && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !g5ArmWk() && !dunWant() && !dunWk() && !S.agOut && !document.hidden && zgFree();
   if (dunHas(1) && !R.v) { if (!S.scrNew && ok()) { rfScene(3); return true; } return false; }
+  if (R.v && dunHas(2) && !D.xk && ok()) { dxMoved(); return true; }
   if (R.v && !R.c && cbOpen() && cbAt(h) && !V.look && ok()) { rfScene(4); return true; }
   return false; }
 
@@ -80,8 +83,8 @@ const rfEl = () => { const r = cv.getBoundingClientRect(), K = r.width / 360, x 
 const rfHide = () => !!(CBS && CBS.k === 'rift' && CBS.both);   // 他也在裂縫旁邊看：原本那一個先不畫
 let RF_ART = null;
 { const d0 = cbDraw; cbDraw = function(now){ const A = CBS; if (A && A.k === 'rift') { try { A.walk ? rfWalkDraw(A, now) : rfOpenDraw(A, now); } catch (e) { console.error(e); if (!scnErr++) A.c = A.dur; } } return d0.apply(this, arguments); }; }
-function rfOpenDraw(A, now){ const t = A.c, v = A.at === 'v', X = v ? RF_VX : CAP.x0 + RF_CX, Y = v ? V_BASE + VOFF[1] + 4 : CAPG[1] - 3, G = Y + 7; RF_ART = RF_ART || { coin:DGA.coin(), rock:DGA.rock() };
-  if (t > RF_T.open - 60 && !A.hit) { A.hit = 1; SFX(A.kk === 2 ? 'gate_hit' : 'forge_star', { v:.8 }); const L = A.kk === 4 ? [] : A.z1 > 1 ? A.kk === 3 ? ['coin', 'rock', 'coin', 'rock'] : ['rock', 'rock', 'rock', 'rock'] : ['coin', 'coin', 'coin', 'coin', 'coin']; L.forEach((k, i) => A.bits.push({ k, t:RF_T.open + i * 170, x1:X - 12 - i * 9 + (i % 2) * 34 })); }
+function rfOpenDraw(A, now){ const t = A.c, v = A.at === 'v', X = v ? RF_VX : CAP.x0 + RF_CX, Y = v ? V_BASE + VOFF[1] + 4 : CAPG[1] - 3, G = Y + 7; RF_ART = RF_ART || { coin:DGA.coin(), rock:DGA.mem(0), mem1:DGA.mem(1) };
+  if (t > RF_T.open - 60 && !A.hit) { A.hit = 1; SFX(A.kk === 2 ? 'gate_hit' : 'forge_star', { v:.8 }); const L = A.kk === 4 ? [] : A.z1 > 1 ? A.kk === 3 ? ['coin', 'rock', 'coin', 'mem1'] : ['rock', 'mem1', 'rock', 'mem1'] : ['coin', 'coin', 'coin', 'coin', 'coin']; L.forEach((k, i) => A.bits.push({ k, t:RF_T.open + i * 170, x1:X - 12 - i * 9 + (i % 2) * 34 })); }
   if (t > RF_T.open && t < RF_T.open + 700) { const k = cbK(t, RF_T.open, RF_T.open + 700); ctx.save(); ctx.globalAlpha = 1 - k; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = 14 + k * 26; ctx.fillStyle = i % 2 ? '#e2c6ff' : '#8fe6f2'; ctx.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y - 26 + Math.sin(a) * r), 2, 2); } ctx.restore(); }
   A.bits.forEach(b => { const q = t - b.t; if (q < 0) return; const c = RF_ART[b.k], k = Math.min(1, q / 520), k2 = clamp((q - 520) / 260, 0, 1), x = X + (b.x1 - X) * k, y = Y - 26 + (G - Y + 26) * k * k - Math.sin(k2 * Math.PI) * 6 * (k2 < 1 ? 1 : 0); if (q > 480 && !b.s) { b.s = 1; SFX(b.k === 'coin' ? 'coin' : 'chest_drop', { v:.5, gap:60 }); } ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); });
   if (!A.me) return; const yw = V_WALK + VOFF[1], one = (p, x1, d, i) => { const k = cbK(t, d, d + 1500), x = x1 - 74 * (1 - k); if (k <= 0) return x1; ctx.save(); ctx.globalAlpha = Math.min(1, k * 5); drawSprite(ctx, p, Math.round(x), Math.round(yw) - (k < 1 ? cbHop(now, i) : 0), false, now + i * 60, { moving:k < 1, left:false, noEmo:true, expr:t > RF_T.open ? 'shock' : 'normal' }); ctx.restore(); return x; };
