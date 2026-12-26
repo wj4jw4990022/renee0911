@@ -42,7 +42,7 @@ function gmWk(){ if (gmN()) { S.gm = S.gm || {}; S.gm.met = 1; return; } if (!S.
   if (S.gm.l !== dk()) { S.gm.l = dk(); S.gm.w++; } if (gmBan()) return; if (gmStory() || S.gm.w > GM_WAIT) { if (gmClear()) gmQuiet(); } }   // 離線過的時間只算一週
 function gmTry(now){ if (GMT || !S.gm || S.gm.met || offline || gmStory() || gmBan()) return; const h = H(), hr = hourOf(), d = VD.guild - V.x; if (V.x == null || (V.t || 0) !== (VT.guild || 0) || !(Math.abs(d) > 12 && Math.abs(d) < 34) || hr < 8 || hr >= 18.5 || LL || LL_OUT || !gmClear() || BUB.cur || BUB.q.length || EPC || EPQ.length || llFree(h) !== 1) return;
   const n = gmAdd(), s = Math.sign(d); S.gm.met = 1; GMT = { n, s, x:VD.guild, y:V_DOOR, a:0, tx:V.x + s * 20, c:0, at:now, wk:dk() }; V.mv = false; V.left = s < 0; gmLog(n); save(); SFX('gate_open', { v:.25 }); }
-function gmEnd(){ const G = GMT; if (!G) return; GMT = null; vilPos.set('gmaster', { v:177, x:G.x, tx:G.x, y:V_WALK, ty:V_WALK, t:VT.guild || 0, w:.8 }); save(); }   // 說完從站的地方自己走回門口
+function gmEnd(){ const G = GMT; if (!G) return; GMT = null; vilPos.set('gmaster', { v:177, x:G.x, tx:G.x, y:V_WALK, ty:V_WALK, t:VT.guild || 0, w:.8 }); popMark(); save(); }   // 說完從站的地方自己走回門口
 function gmDraw(now){ if (!S || !H()) return; gmTry(now); const G = GMT; if (!G) return; const h = H();
   if (offline || G.wk !== dk() || heroMap(h) !== 'vil' || V.inside || V.x == null || V.st || Math.abs(V.x - (G.tx - G.s * 20)) > 6 || G.c > 16000) { gmEnd(); return; }
   const hold = !!S.q || S.paused || document.hidden || document.querySelector('#mission.on'), dt = hold ? 0 : Math.min(100, now - G.at); G.at = now; V.left = G.s < 0;
@@ -53,7 +53,7 @@ function gmDraw(now){ if (!S || !H()) return; gmTry(now); const G = GMT; if (!G)
   if (mv || hold) return; const t = GM_HI.replace('{n}', G.n.name), T1 = 1000 + t.length * 95;
   if (G.c < T1) { pxSay(G.x, y - 38, t); if (!G.m) { G.m = 1; npcMsg({ n:G.n.name, id:'gmaster', s:G.n.sex, a:G.n.age }, t); } }
   else { if (!G.r) { G.r = 1; say(gmRe(h)); } if (G.c > T1 + 3200) gmEnd(); } }
-{ const b0 = bqHide; bqHide = function(sc){ return !sc && !!GMT || b0(sc); }; }   // 見面時他頭上的「？」先收起來
+{ const b0 = bqHide; bqHide = function(sc){ return !sc && gmStay() || b0(sc); }; }   // 見面時他頭上的「？」先收起來
 
 // ---------- 變朋友以後：說明一次 ----------
 function gmTeach(){ if (!S.gm || S.gm.tut || !paceTut() || !gmN() || !isFr('gmaster') || gmBan() || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000 || (S.gvQ || []).some(e => e.id === 'gmaster')) return;
@@ -67,7 +67,7 @@ function gmNames(){ const h = H(); return new Set([...(S.offers || []), ...(S.qu
 // 同一種的還有哪些：[地區, 層, 名字]。打得過的換打得過的、有點危險的換有點危險的；原本那件在他還不安全的新地區，就換新地區第 1 層的；困難的換另一件困難的
 function gmCand(o, no){ const h = H(), P = powerS(h), T = caseTop(), L = [], put = (z, c, n) => { if (!no.has(nmBare({ n }))) L.push([z, c, n]); };
   if (o.hard) { const zs = new Set([o.z, ...S.offers.filter(gmEl).map(x => x.z)]); openCells().forEach(([z, c]) => { if (c >= 2 && zs.has(z) && (!caseHard(z) || P / cellD(z, c) >= .9)) put(z, c, hardN(z, c)); }); return L; }
-  const lo = o.tier === 'hi' ? .9 : 1.35, hi = o.tier === 'hi' ? 1.25 : 9, hd = caseHard(o.z); openCells().forEach(([z, c]) => { const r = P / cellD(z, c); if (z <= T && caseHard(z) === hd && (hd ? c === 0 : r >= lo && r <= hi)) layerNames(z, c).forEach(n => put(z, c, qSeasonN(n))); });
+  const lo = o.tier === 'hi' ? .9 : 1.35, hi = o.tier === 'hi' ? 1.25 : 9, hd = caseHard(o.z), r0 = P / cellD(o.z, o.cell || 0) * .8; openCells().forEach(([z, c]) => { const r = P / cellD(z, c); if (z <= T && caseHard(z) === hd && (hd ? c === 0 && r >= r0 /* 不會換到難很多的 */ : r >= lo && r <= hi)) layerNames(z, c).forEach(n => put(z, c, qSeasonN(n))); });
   if (!L.length) layerNames(o.z, o.cell || 0).forEach(n => put(o.z, o.cell || 0, qSeasonN(n))); return L; }
 function gmPick(L, o){ if (!L.length) return null; if (o.hard) return pick(L); const z0 = caseZone(), zs = [...new Set(L.map(x => x[0]))].sort((a, b) => b - a), z = zs.find(x => x <= z0) ?? zs[zs.length - 1], M = L.filter(x => x[0] === z), cs = [...new Set(M.map(x => x[1]))].sort((a, b) => b - a).slice(0, 2), c = pick(cs); return pick(M.filter(x => x[1] === c)); }   // 地區的比例跟貼公會板一樣，層數挑最深的兩層
 const gmList = () => { const no = gmNames(); return (S.offers || []).filter(o => gmEl(o) && gmCand(o, no).length); };
