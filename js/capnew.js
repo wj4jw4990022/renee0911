@@ -127,10 +127,12 @@ const CN_ROOM = {
 const cBoss = (g, now) => { cR(g, 0, 50, 26, 54, AK_OL); cR(g, 0, 50, 24, 54, '#c83a3a'); cR(g, 6, 50, 2, 54, '#8e2430'); cR(g, 16, 50, 2, 54, '#8e2430'); cS(g, bossP(), 13, 96, now, { left:false }); };
 // ================= ① 大武具店 =================
 const cnTab = () => cnOn('smith') ? `<button class="${SM.tab === 'shop' ? 'g' : ''}" data-b="sm_t_shop">大武具店</button>` : '';
+// §A2-5-2 §製-3（方絢 12/26「維持原本的價錢」）：打造改用前三層的素材後，大武具店這三種照換材料之前的素材算價：[強弱, 幾個]
+const CAP_PM = { w:[[3, 2], [2, 2]], sub:[[2, 1], [3, 1]], acc:[[1, 2], [3, 1]] };
 // 每個月 3 件：2 件菁英、1 件英雄；他的職業能穿、他現在打得動的地區；先挑身上比較差的那幾格
 function cnStock(h){ const k = [S.day, S.gen || 1, h.cls].join('|'), c = S.cb; if (c.wp && c.wp.k === k) return c.wp.L; let z = Math.max(0, Math.min(6, topZ(), safeZoneS())); while (z > 0 && h.lv < ZLV[z]) z--;
   const g = gearOf(h), sc = s => { const o = g[s]; return o ? o.z * 6 + o.c : -1; }, sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).sort(() => Math.random() - .5).sort((a, b) => sc(a) - sc(b)).slice(0, 5).sort(() => Math.random() - .5).slice(0, 3);
-  c.wp = { k, L:sls.map((s, i) => { const R = rcpOf(s, z); return { it:mkItem(h, s, z, i === 2 ? 3 : 2), p:Math.round((R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0) + R.list.filter(x => !isBody(x.k)).reduce((a, x) => a + matPrice(x.k) * x.n, 0)) * 3 / 10) * 10 }; }) }; save(); return c.wp.L; }
+  c.wp = { k, L:sls.map((s, i) => { const R = rcpOf(s, z); return { it:mkItem(h, s, z, i === 2 ? 3 : 2), p:Math.round((R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0) + (CAP_PM[s] || RCP[s].p).reduce((a, [t, n]) => a + matPrice(matKey(z, t)) * n, 0)) * 3 / 10) * 10 }; }) }; save(); return c.wp.L; }
 function cnShopView(h){ const L = cnStock(h), why = cnWhy(h); return `${why ? `<div class="pb ns ofc cnwhy f16">${esc(why)}</div>` : ''}<div class="cnsh">${L.map((x, i) => { const it = x.it, sl = slotFor(h, it), no = x.s || why; return `<button class="pb ns bzp cnit${no ? ' off' : ''}" data-cni="${i}" ${x.s ? 'disabled' : ''}><span style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}</span><span class="bzpn"><b style="color:${ICOL[it.c].tx}">${esc(itemName(h, it))}</b><small>${ICOL[it.c].n}・${smSlN(h, it.slot)}</small></span><span class="pb ns etag bzt ${x.s ? 'bzf0' : 'bzpr'}">${x.s ? '賣掉了' : gIC(x.p)}</span><i>›</i></button>`; }).join('')}</div>`; }
 function cnShopPop(i){ const h = H(), x = cnStock(h)[i]; if (!x || x.s) return; const it = x.it, sl = slotFor(h, it), cur = gearOf(h)[sl], why = cnWhy(h), poor = S.gold < x.p;
   openPop(`<div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '店裡這件', it, sl, cur || null)}</div><div style="height:8px"></div>
