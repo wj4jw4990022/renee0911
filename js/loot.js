@@ -20,7 +20,7 @@ const CHEST = [{ n:'木箱', p:1, ic:'wood' }, { n:'銀箱', p:.8, ic:'silver' }
 const CHEST_Z = [[.9, .1, 0], [.9, .1, 0], [.6, .35, .05], [.6, .35, .05], [.3, .5, .2], [.3, .5, .2], [0, .5, .5]];
 const CHEST_COL = [[.6, .35, .05, 0, 0], [0, .4, .45, .15, 0], [0, 0, .4, .45, .15]];
 const CHEST_UP = .3;   // v18.20
-const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .015, DROP_KEY = .02 /* §E1（方絢 12/26「寶箱鑰匙掉落率太高了」→ 選「少掉＋容易斷」）：5%→2% */;   // v18.15：寶箱 3%→5%、鑰匙 6%→8%；v18.47（12/1 掉落與素材）：寶箱改稀有獎勵，打怪 5%→1.5%、鑰匙 8%→5%（任務、精英怪、魔王照舊給）
+const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .015, DROP_KEY = .02 /* §E1（方絢 12/26「寶箱鑰匙掉落率太高了」→ 選「少掉＋容易斷」）：5%→2% */;   // v18.15：寶箱 3%→5%、鑰匙 6%→8%；v18.47（12/1 掉落與素材）：寶箱改稀有獎勵，打怪 5%→1.5%、鑰匙 8%→5%（精英怪、魔王照舊給；完成委託不給，12/26）
 const chestMul = h => (h && h.cls === 'thief' ? 1.5 : 1) * ((typeof t1On === 'function' && t1On()) && wkOf() >= 1 && !S.tut.chest && !((S.mt && S.mt.chests) || []).some(c => c.drop) ? 30 : 1);   // v22.58：新手第一個月第 2 週起固定撿到第一個寶箱   // v18.15（選 C）：盜賊「眼尖」撿到寶箱的機率 ×1.5
 STAT_N.mp = '魔力';
 // v18.39（12/1 17:49 開發者「寶箱與鑰匙的圖示改成kenney 的」→ 17:54「依推薦」：鑰匙維持銀色）：寶箱＝kenney-tiny-dungeon 07_05／07_07 改色（design/ui/chest/icons）；鑰匙＝kenney-tiny-town 09_09（產生：design/ui/chest/chest_key.py）
