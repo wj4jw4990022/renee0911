@@ -142,6 +142,7 @@ function vilGoal(h){
   if (errOn(h)) return [errGoal(h), 0];   // v21.73：下班先去商店買東西；87-17：櫃子有藥水先去事務所拿
   if (gjOn(h)) return ['smith', 0];   // v22.24：他自己做裝備、強化，走去鐵匠鋪拿
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
+  if (vgoOn(h)) return [VGO.k, 0];   // §F3-洞-裂 去家旁邊看怪聲、拿東西到事務所門口（dungeon.js）
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (typeof CKB !== 'undefined' && CKB.brOn && CKB.brOn(h)) return ['ckbr', 0, CK_BRY];   // §惡-7-1 停權時早上去村口修橋
   if (h.act === 'slack') return ['home', 1];
@@ -240,7 +241,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
 function vWalkTxt(h){ if (typeof VS !== 'undefined' && (GMT || VS) && gmStay()) return `在跟${(GMT || VS).n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
-  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
+  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫', rift2:'去看家旁邊的怪聲' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
 // ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================　§I2-3 §A3
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
