@@ -155,7 +155,7 @@ async function back(B, F){ if (B.x !== 292) { await hop(B, 292, 26, 340); dust(B
 async function moves(B, F, cx, seen){ return !run.k ? moleMv(B, F, cx, seen) : run.k === 1 ? toadMv(B, F, cx, seen) : snailMv(B, F, cx, seen); }
 // 金蟾：連跳幾下照地區；看過真的以後，三成機會先鼓肚子騙一次（一輪最多一次，後面一定接真的）
 async function toadMv(B, F, cx, seen){ const ms = NB.gold[run.z] || NB.gold[1], n = NB.leap[run.z] || 1, L = [{ t:'快躲！', c:'dodge' }], rev = (run.z || 1) >= NB.revFrom[1];
-  if ((seen.bar && seen.pos || !guide()) && R() < NB.fake) { const f = guide() && !seen.fake; await back(B, F); B.pose = 'puff'; mood('鼓起肚子……', 'r'); SFX('ui_ask', { r:.9 }); const tip = aim(seen, 0, rev, f); say(f ? '牠臉頰鼓鼓的，身體沒有變紅。指針停住就是騙人的，別按！' : tip || '牠鼓起肚子……'); await wait(450); if (f || tip) slow = .55; const g = await beat(L, 0, ms, 1); slow = 1; seen.fake = 1;
+  if ((seen.bar && seen.pos || !guide()) && R() < NB.fake) { const f = guide() && !seen.fake; await back(B, F); B.pose = 'puff'; mood('鼓起肚子……', 'r'); SFX('ui_ask', { r:.9 }); const tip = aim(seen, 0, rev, f || guide() && !seen.rev /* 反過來跑只在真的那招教 */); say(f ? '牠臉頰鼓鼓的，身體沒有變紅。指針停住就是騙人的，別按！' : tip || '牠鼓起肚子……'); await wait(450); if (f || tip) slow = .55; const g = await beat(L, 0, ms, 1); slow = 1; seen.fake = 1;
     if (g < 0) { barShow(0); B.pose = 'idle'; bub(B, '嗝～', 900, 0, 44); SFX('poof', { r:.6 }); parts.push(...[0, 1, 2].map(i => ({ x:B.x - 18 - i * 5, y:F - 26 - i * 3, g:-14, s:3, c:'#dff0b0', t0:T, l:700, fl:1e4 }))); await wait(500); bub(hero, any(['牠騙人！', '嚇我一跳……']), 1100); await wait(700); }
     else { hop(hero, hero.x, 14, 380); await wait(300); B.pose = 'slam'; tongue = { t0:T, x:hero.x, y:F - 10 }; SFX('hit_crit', { r:1.3 }); await wait(130); say('那是騙人的！被舌頭打到了。'); await took(3); tongue = null; barShow(0); }
     if (!await hold()) return false; }
@@ -169,7 +169,7 @@ async function leap(B, F, cx, seen, o){ await back(B, F); B.pose = 'wind'; const
 const moleMv = (B, F, cx, seen) => leap(B, F, cx, seen, { ms:NB.set[run.d], rev:run.d >= NB.revFrom[0], L:[{ t:'快躲！', c:'dodge' }], f:guide() && !seen.mbar, key:'mbar', say:'牠生氣了！', w:450 });
 // 蝸牛：滾過來要跳、甩石頭要蹲。第一次先只教滾、下一輪只教甩，兩種都看過才混著出；一輪幾招照難度
 async function snailMv(B, F, cx, seen){ const ms = NB.mat[run.d], L = [{ t:'跳起來！', c:'dodge' }, { t:'蹲下！', c:'go' }], tch = guide() && !seen.roll ? 0 : guide() && !seen.toss ? 1 : -1, n = tch < 0 ? NB.moves[run.d] : 1;
-  for (let i = 0; i < n; i++) { const m = tch < 0 ? (R() < .5 ? 0 : 1) : tch, f = tch >= 0; await back(B, F); B.pose = m ? 'wind' : 'roll'; B.fast = 0; const tip = aim(seen, f, run.d >= NB.revFrom[2]); angry(B, F, cx, tip || (m ? f ? '殼上的石頭在抖，牠要甩石頭！指針到中間時按「蹲下！」。' : '牠要甩石頭！' : f ? '牠縮進殼裡，要滾過來了！指針到中間時按「跳起來！」。' : '牠要滾過來了！')); if (!m) B.emo = null;
+  for (let i = 0; i < n; i++) { const m = tch < 0 ? (R() < .5 ? 0 : 1) : tch, f = tch >= 0; await back(B, F); B.pose = m ? 'wind' : 'roll'; B.fast = 0; const tip = aim(seen, f, run.d >= NB.revFrom[2]); angry(B, F, cx, (m ? f ? '殼上的石頭在抖，牠要甩石頭！指針到中間時按「蹲下！」。' : '牠要甩石頭！' : f ? '牠縮進殼裡，要滾過來了！指針到中間時按「跳起來！」。' : '牠要滾過來了！') + tip); if (!m) B.emo = null;
     const shk = setMv(B, F, m); await wait(i ? 350 : 550); if (f || tip) slow = .55; const g = await beat(L, m, ms, 0, shk); slow = 1; if (m) seen.toss = 1; else seen.roll = 1; B.emo = null; B.glow = null;
     if (m) await toss(B, F, g); else await roll(B, F, g); await wait(250); barShow(0); if (!await hold()) return false; }
   return true; }
