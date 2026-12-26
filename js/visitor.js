@@ -91,8 +91,8 @@ function vsDraw(now){ ratDraw(now); vsTry(now); const G = VS; if (!G) return; co
 function vsTalk(G, h, dt){ if (!G.t) { if (G.k === 'meet') { G.n = vsMeet(G.z); S.opMw = dk(); save(); /* 開口了才算認識：馬車開到一半被打斷，下次再來 */ G.t = G.P.hi; G.T1 = 1000 + G.t.length * 95; npcMsg({ n:G.n.name, id:G.n.id, s:G.n.sex, a:G.n.age }, G.t); } else { const e = S.opQ && S.opQ[G.z]; if (!e) { vsLeave(); return; } G.e = e; G.t = e.t; G.T1 = gvLen(e); } return; } G.c += dt; }
 function vsSay(G, h, now){ if (!G.t) return; const c = G.c, T1 = G.T1, e = G.e, x = G.x, y = V_WALK - 40; if (c < T1) { pxSay(x, y, G.t); return; }
   if (!e) { if (!G.r) { G.r = 1; say(gmRe(h, G.P.re)); } if (c > T1 + 3000) vsLeave(); return; }
-  const T2 = T1 + (e.v && !e.hide ? LL_POPT : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
-  if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, V_WALK - 34, c - T1)); }
+  const T2 = T1 + (e.v && !e.hide ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
+  if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, V_WALK - 34, c - T1, GV_POP)); }
   else if (c < T3) { pxSay(x, y, G.P.fr); if (!G.s2) { G.s2 = 1; toast(`和${G.n.name}變成朋友了${gvPk(G.n)}`); gvFr(e); } } else vsLeave(); }
 
 { const c0 = camTarget; camTarget = function(h, view, hm){ const r = c0.apply(this, arguments); if (VS && VS.z === 'n' && VS.ph !== 'out' && hm === 'vil' && !V.look && V.pan == null && performance.now() - VS.at < 1000) r[0] += 34; return r; }; }   // 馬車在的時候鏡頭往右讓一點，他和馬車都看得到

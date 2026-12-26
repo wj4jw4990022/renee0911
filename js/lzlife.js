@@ -262,9 +262,9 @@ function llTalk(L, h, n, vi, row, t, w){ const bad = L.bad = !L.top && chance(ll
 function llPopAt(L, h, n, v, t){ L.pal = n.id; L.pn = n; L.pv = v; L.pop = [t, t + LL_POPT]; L.cues.push([t, () => { L.popd = 1; L.pv = llGive(n.id, v); SFX(v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); }]); return t + LL_POPT; }
 // 牌子：名字＋愛心＋1／裂開的灰心 −1（草圖_聊完跳出交情.png）；彈出來、停住、淡掉。加不上去了（已經滿了）只有愛心
 const llBrk = () => haSpr('aff_brk', ['.bb.bb.', 'bBb.bbB', 'bbb.bbB', '.bb.bB.', '..b.B..', '...B...'], { b:'#a9b7cc', B:'#7482a0' });
-function llPlate(name, v, x, y, el){ const t = v ? (v > 0 ? '+' : '−') + Math.abs(v) : '', neg = v < 0, k = flBack(flK(el, 0, 220)); if (k <= 0) return;
+function llPlate(name, v, x, y, el, len = LL_POPT /* 總共多久，最後 0.3 秒淡掉 */){ const t = v ? (v > 0 ? '+' : '−') + Math.abs(v) : '', neg = v < 0, k = flBack(flK(el, 0, 220)); if (k <= 0) return;
   const m = ctx.getTransform(), d = cv.width / 360, X = (m.a * x + m.e) / d, Y = (m.d * (y - 4 * flK(el, 0, 400)) + m.f) / d, F = 11, hs = Math.round(1.5 * d) / d;   // 照畫面大小畫，字比說話的泡泡（13）小一點，不跟著鏡頭放大（方絢 12/24「字太大了」）
-  flA(1 - flK(el, LL_POPT - 300, LL_POPT), () => { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.imageSmoothingEnabled = false;
+  flA(1 - flK(el, len - 300, len), () => { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.font = F + 'px GenSen, Cubic11, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; const nw = ctx.measureText(name).width, tw = t ? ctx.measureText(t).width + 4 : 0, hw = 7 * hs, w = Math.ceil(nw + hw + tw) + 16, h = 18;
     ctx.translate(Math.round(clamp(X, w / 2 + 5, 355 - w / 2)), Math.round(Y)); ctx.scale(k, k); const x0 = -Math.round(w / 2);
     ctx.fillStyle = '#3f2631'; ctx.fillRect(x0 - 2, -h - 2, w + 4, h + 4); ctx.fillStyle = neg ? '#eef2f8' : '#fff6f0'; ctx.fillRect(x0, -h, w, h); ctx.fillStyle = '#3f2631'; ctx.fillText(name, x0 + 6, -h / 2 + .5);
