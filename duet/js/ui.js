@@ -440,7 +440,7 @@ const relKind = n => { const h = H(); return n.dark ? 'dark' : n.role === 'rival
 function relIcons(n){ const k = relKind(n);
   if (k === 'love') return IC('戀人', 2); if (k === 'rival') return IC('對手', 2); if (k === 'dark') return IC('空心', 2);
   const f = +k[1]; return [0, 1, 2].map(i => IC(i < f ? '心情' : '空心', 1)).join(''); }
-const roleBg = n => ({ pupil:'#8fae6a', tavern:'#d0607a', smith:'#5a5a5a', guild:'#3f6ea0', priest:'#8a8a8a', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#4a4a3a' }[n.role] || (n.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
+const roleBg = n => ({ pupil:'#8fae6a', tavern:'#d0607a', smith:'#5a5a5a', guild:'#3f6ea0', gmaster:'#3f5a4a', priest:'#8a8a8a', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#4a4a3a' }[n.role] || (n.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
 function npcBody(n){   // 點頭像的小框、村子裡點村民（v17.92）共用
   const h = H(), can = !n.dark && n.role !== 'rival', tags = [];
   const m = n.mate && npc(n.mate); if (m && m.alive) tags.push(n.wed ? `和${m.name}結婚了` : `和${m.name}交往中`);
@@ -884,7 +884,7 @@ function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate); }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate); }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
@@ -1279,6 +1279,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (v === 'pick') { qSel = null; sub.quest = 'q'; B.scrollTop = 0; renderSheet(); return; }
     const k = /^\d+$/.test(v) ? +v : v; qSel = qSel === k ? null : k; renderSheet(); });
   B.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { sub.quest = b.dataset.go; B.scrollTop = 0; renderSheet(); });
+  gmBind(B);   // §F3-發-長
   B.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => { if (typeof QPZ !== 'undefined') { QPZ = +b.dataset.pz; PG.qlist = 0; renderSheet(); } });   // v19.16：據點委託板
   B.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = S.offers.find(x => x.id === +b.dataset.o); if (o) openMission(o); });
   B.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const o = S.agTasks.find(x => x.id === +b.dataset.ag); if (o) openMission(o); });

@@ -58,7 +58,7 @@ async function dtkAd(k){ if (DUN_AD.on || !dtkAdOk(k)) return false; let ok = DU
 // 照哪一區算：走到的最遠那一區，但要他打得動那一區現在的頭目（連贏過的次數一起算），不然先留在原本的區。這一位去過的不會再退回來，體力、早晚讓戰力上下跳也不變。
 //   不這樣的話，一換區頭目會一口氣強兩倍；一級的新人打倒一隻就連升好幾級。S.dun.hz＝{ g:第幾代、1、2:到了哪一區 }
 const dgW = () => dun().gw || 0, dxW = () => dun().xw || 0, dkW = k => k === 2 ? dxW() : dgW();   // 這個副本算到第幾次（打贏加一、打輸退一）
-function dgZ(k = 1){ const D = dun(), g = S.gen || 1, w = dkW(k), P = power(H()); if (!D.hz || D.hz.g !== g) D.hz = { g }; const o = D.hz[k] || 1; let z = clamp(topZ(), 1, 6); while (z > o && P < dgD(w, z) * .7) z--; return D.hz[k] = z; }
+function dgZ(k = 1){ const D = dun(), g = S.gen || 1, w = dkW(k), P = power(H()); if (!D.hz || D.hz.g !== g) D.hz = { g }; const q = (D.sw || {})[k], o = D.hz[k] || Math.max(q && q.g === g ? q.z : 1, k === 1 && w > 0 && D.gz || 1); /* 舊進度沒記 hz：這一位在哪一區贏過就從那裡算 */ let z = clamp(topZ(), 1, 6); while (z > o && P < dgD(w, z) * .7) z--; return D.hz[k] = z; }
 // 追趕上一代：S.dun.tp＝{ 1、2:這一位最高打到第幾次 }、pt＝上幾代最高的（追到就拿掉，只追一次）。換代時從頭算，追到以前打贏一次算 3 次，不超過上一代
 const dkP = k => (dun().pt || {})[k] || 0;
 function dkWon(k, w){ const D = dun(), p = dkP(k), n = p > w ? Math.min(p, w + DUN_NUM.chase) : w + 1; D[k === 1 ? 'gw' : 'xw'] = n; D.tp = D.tp || {}; D.tp[k] = Math.max(D.tp[k] || 0, n); const ch = p > w ? n >= p ? 2 : 1 : 0; if (p && n >= p) delete D.pt[k]; return ch; }   // 回傳 1 追趕中、2 剛好追到

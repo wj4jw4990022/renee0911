@@ -39,7 +39,7 @@ function vcSettle(h, z){ if (S.vg) S.vg.go = null;
   const w = rand(.9, 1.1) >= z.vs.p; adj('sta', -6); gainExp(expNeed(h.lv) * (w ? .03 : .05) / BAL_EXP); if (w) { adj('mood', 4); addFame(3); } vcEv('good', '過招', w ? `${h.name}跟外地來的${z.vs.n}過了兩招，贏了` : `${h.name}跟外地來的${z.vs.n}過了兩招，輸了半招，學到一點東西`); }
 
 // ---------- 民宅住誰：固定住同一間；夫妻、孩子住一起；開店的住自己店裡 ----------
-const VC_NH = ['rival', 'rival2'], VC_OWN = { pupil:'office', priest:'temple', mayor:'mayor', tavern:'tavern', merc:'guild' };   // 有自己地方住的，晚上回自己那裡，不住民宅
+const VC_NH = ['rival', 'rival2'], VC_OWN = { pupil:'office', priest:'temple', mayor:'mayor', tavern:'tavern', merc:'guild', gmaster:'guild' };   // 有自己地方住的，晚上回自己那裡，不住民宅
 const vcLives = n => n.alive && !n.dark && !VC_NH.includes(n.role) && !VC_OWN[n.role] && !(H() && n.id === H().partner && H().married);
 // 晚上走回哪一棟、在第幾層（map.js vSch）；vcHost＝今晚請勇者吃飯的那位，早一點回家煮飯
 function vcDoor(n, HS, i){ const o = H() && n.id === H().partner && H().married ? 'home' : VC_OWN[n.role], b = !o && HS[(n.hs ?? i) % HS.length]; return o ? { door:VD[o] + ((i % 3) - 1) * 4, t:VT[o] || 0 } : { door:b.door + ((i % 3) - 1) * 4, t:b.t }; }
