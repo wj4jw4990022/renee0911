@@ -223,7 +223,7 @@ const bossLoseK = o => o.boss2 ? 'b2' : o.rv ? 'rv' : 'b1';
 function bossAfter(h, o){ const r = o.res || {}; if (o.win !== 0 || o.defB || r.why === 'quit' || !h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const L = (S.bossLose || {})[bossLoseK(o)], t = L ? loseTip(h, L, misShow(o), 1) : ''; if (t) ev('warn', `沒打倒${o.boss2 ? BOSS2.n : BOSS.n}`, t); }
 function bossWait(h){ const K = S.bossLose; if (!K || !h || h.jl || h.mission || h.offMis || typeof CKB !== 'undefined' && CKB.ban(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null; const k = K.b2 && !S.boss2Done ? 'b2' : K.b1 && !h.bossKill && bossOpen(h) ? 'b1' : ''; if (!k) return null;
   const is = o => !!o && (k === 'b2' ? o.boss2 : o.boss && !o.rv); if ((S.offers || []).some(is) || (S.queue || []).some(is)) return null; return { k, L:K[k], B:k === 'b2' ? BOSS2 : BOSS, nm:(k === 'b2' ? BOSS2 : BOSS).n, n:Math.max(1, 5 - (S.day - (S.offerDay || 0))) }; }
-function bossWaitPop(){ const h = H(), W = bossWait(h); if (!W) return; openPop(`<div class="f16">${esc(loseTip(h, W.L, W.B.xD || W.B.D, 1) || '這段時間先練強一點，藥水帶滿再去')}</div><div class="f14 mu" style="margin-top:8px">大約 ${W.n} 個月後，村長會再貼出這張委託</div>`, `再打一次${W.nm}`, '危險'); }
+function bossWaitPop(){ const h = H(), W = bossWait(h); if (!W) return; openPop(`<div class="f16">${esc(loseTip(h, W.L, W.B.D, 1) || '這段時間先練強一點，藥水帶滿再去')}</div><div class="f14 mu" style="margin-top:8px">大約 ${W.n} 個月後，村長會再貼出這張委託</div>`, `再打一次${W.nm}`, '危險'); }
 const gateRest = (h, z) => { const L = (S.gateLose || {})[z]; return !!L && dk() - L.d < 4 && power(h) < L.p * 1.1; };
 // 方絢 12/24 選「話改老實」：海岸、雪山戰力不到建議的 1.3 倍，卡片寫有點難，他也照著說有點難
 const gateHard = (h, z) => z >= 2 && power(h) / gateD(z) < 1.3;
