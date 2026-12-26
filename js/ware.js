@@ -3,7 +3,7 @@
 'use strict';
 // ---------- 藥水小中大（D3）：血量、體力、魔力 × 小中大；小級商店買，小、中、大級都能用草藥 3 個＋工錢請診所做（v21.43 起小級也行；體力只有小級，方絢 12/26）；事務所的藥水櫃，給阿雷帶 ----------
 const PT = [['h', '血量', 'pots', 'potM', 'potL'], ['s', '體力', 'staPots', 'staM', 'staL'], ['m', '魔力', 'mpPots', 'mpM', 'mpL']], PSZ = ['小', '中', '大'];
-const PV = { h:[50, 150, 400], s:[30, 50, 80], m:[15, 40, 100] },   // v21.96（開發者 12/15 選乙「血量與魔力補的數量不要用幾成，改成數字」）：血、魔力改成固定數字（原本回 4／7／10 成、5／7.5／10 成）
+const PV = { h:[50, 150, 800], s:[30, 50, 80], m:[15, 40, 60] },   // 大瓶血量 800、魔力 60（方絢 12/26，原本 400、100）；v21.96（開發者 12/15 選乙「血量與魔力補的數量不要用幾成，改成數字」）：血、魔力改成固定數字（原本回 4／7／10 成、5／7.5／10 成）
   PSHOP = { h:30, s:30, m:30 }, PFEE = [5, 50, 150];   // v21.99（開發者 12/15 選甲「藥水照回多少訂」）：小瓶 30；診所做中瓶工錢 20 → 50、大瓶 60 → 150（一樣 3 個草藥）   // v21.43（開發者 12/11 選甲）：小藥水也能用草藥做（工錢 5，暫定），離線種田的收成一開始就有用
 const potKey = (k, i) => 'pot_' + k + i, potName = (k, i) => `${PT.find(p => p[0] === k)[1]}藥水（${PSZ[i]}）`;
 const potOpen = i => i === 0 || (S && S.hero && S.hero.zonesSeen && (i === 1 ? S.hero.zonesSeen[2] : S.hero.zonesSeen[4]));   // 中＝荒地去過、大＝海岸去過
@@ -11,9 +11,11 @@ const potMk = (k, i) => !!potOpen(i) && (i === 0 || k !== 's');   // 診所做�
 const carry = (h, k, i) => h[PT.find(p => p[0] === k)[2 + i]] || 0;
 const potBox = () => (S.potBox = S.potBox || {});
 const potTot = h => (h.pots || 0) + (h.potM || 0) + (h.potL || 0);
-// 喝血量藥水：先喝最小夠用的
-function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), need = (1 - h.hp) * M, i = need >= PV.h[2] * .8 && h.potL ? 2 : need >= PV.h[1] * .8 && h.potM ? 1 : h.pots ? 0 : h.potM ? 1 : 2; const f = PT[0][2 + i]; h[f]--; const b0 = h.hp; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); if (typeof potNum === 'function' && h === H()) potNum('hp', Math.round((h.hp - b0) * M)); return true; }   /* v22.83：喝了跳紅字（野外、委託、偷襲都走這裡） */   // v21.96：少的血夠多才喝大瓶，不浪費
-function potSync(h, after){ let used = potTot(h) - after; if (typeof statPot === 'function') statPot('puH', used); for (const f of ['pots', 'potM', 'potL']) { const u = Math.min(used, h[f] || 0); h[f] = (h[f] || 0) - u; used -= u; } }
+// 喝血量藥水：先喝最小夠用的。b＝[小, 中, 大] 各幾瓶、need＝少多少血；真的打和一次算好的（fightSim、rdSim）都用這一套挑
+const potBag = h => [h.pots || 0, h.potM || 0, h.potL || 0], potPick = (b, need) => need >= PV.h[2] * .8 && b[2] ? 2 : need >= PV.h[1] * .8 && b[1] ? 1 : b[0] ? 0 : b[1] ? 1 : 2;
+// 一次算好的打完，照喝掉的 [小, 中, 大] 扣
+function potSpend(h, ub){ if (!ub) return; const n = ub[0] + ub[1] + ub[2]; if (n && typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); ['pots', 'potM', 'potL'].forEach((f, i) => { if (ub[i]) h[f] = Math.max(0, (h[f] || 0) - ub[i]); }); }
+function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), i = potPick(potBag(h), (1 - h.hp) * M); const f = PT[0][2 + i]; h[f]--; const b0 = h.hp; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); if (typeof potNum === 'function' && h === H()) potNum('hp', Math.round((h.hp - b0) * M)); return true; }   /* v22.83：喝了跳紅字（野外、委託、偷襲都走這裡） */   // v21.96：少的血夠多才喝大瓶，不浪費
 function potGive(k, i){ const h = H(), f = PT.find(p => p[0] === k)[2 + i], bk = potKey(k, i); if (!(potBox()[bk] > 0) || potAll(h, k) >= POT_MAX) return; potBox()[bk]--; h[f] = (h[f] || 0) + 1; toast(`給${h.name} 1 瓶${potName(k, i)}`); renderAll(); }
 const HERBS = i => Object.keys(S.mat || {}).filter(k => /^g\d_1$/.test(k) && S.mat[k] > 0 && (i < 2 || +k[1] >= 4));
 function potBrew(k, i){ const fee = Math.round(PFEE[i] * potDisc()); let need = 3; const hs = HERBS(i); if (hs.reduce((a, x) => a + S.mat[x], 0) < 3 || S.gold < fee || !potMk(k, i)) return;
