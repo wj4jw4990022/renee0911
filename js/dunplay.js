@@ -140,10 +140,10 @@ async function sBoss(){ const B = boss, K = kOf(), Q = KD[K], cx = K ? 8 : 0 /* 
     // 生氣：往後跳開 → 舉爪、變紅、發光
     await hop(B, 292, 8, 300); dust(B.x, F + 2, 6); B.pose = 'wind'; B.glow = T; B.emo = ['生氣', T + 1e9]; mood('生氣了！', 'r'); shake = 2; SFX('ui_ask', { r:.7, v:1.2 }); look(238 + cx, F - 14, 1.02); const f1 = guide() && !seen.dodge; say(f1 ? '牠生氣了，要放大招！按下面喊他閃開。' : '牠生氣了！'); B.mark = hero.x;
     if (f1) slow = .55; const ok = await shout('快躲！', f1 ? '按這裡，喊給他聽' : '', 'dodge', f1 ? 2600 : 1500); slow = 1; if (ok) seen.dodge = 1;
-    let safe = ok; if (ok) { bub('up', '快躲！', 900, 1); await wait(140); } else safe = R() < .5;
-    B.emo = null; const tx = hero.x + 16; if (safe) { hero.trail = 1; SFX('miss'); hop(hero, 178, 17, 380).then(() => { hero.trail = 0; hero.dir = 1; dust(hero.x, F + 2, 6); }); }
+    if (ok) { bub('up', '快躲！', 900, 1); await wait(140); }   // 沒按到就一定被打中：他自己的閃避只躲一般攻擊，躲不掉要玩家按的大招（方絢 12/26）
+    B.emo = null; const tx = hero.x + 16; if (ok) { hero.trail = 1; SFX('miss'); hop(hero, 178, 17, 380).then(() => { hero.trail = 0; hero.dir = 1; dust(hero.x, F + 2, 6); }); }
     await tween(400, k => { B.x = lerp(292, tx, k); B.jy = Math.sin(k * Math.PI) * 44; }, 'io'); B.jy = 0; B.glow = B.mark = null; B.pose = 'slam'; shake = 9; flash = .35; SFX('gate_hit', { v:1.2 }); dust(B.x - 12, F + 2, 26, 1.8); rocks();
-    if (safe) { num(hero.x, hero.y - 28, ok ? '閃開！' : '好險', '#a8f4ff', 13); if (!ok) bub(hero, '呼……差點被打到。', 1300); } else { hurt(.22 / run.r, 1); hero.down = 1; await hop(hero, 178, 12, 340); await wait(500); hero.down = 0; bub(hero, '好痛！', 900); }
+    if (ok) num(hero.x, hero.y - 28, '閃開！', '#a8f4ff', 13); else { hurt(.22 / run.r, 1); hero.down = 1; await hop(hero, 178, 12, 340); await wait(500); hero.down = 0; bub(hero, '好痛！', 900); }
     await wait(650); if (low() <= .13 && !await drink()) return sFlee(1);
     // 累了：爪子卡住 → 坐下喘氣
     B.pose = 'tired'; B.emo = ['累', T + 1e9]; mood('累了', 't'); look(233 + cx, F - 14, 1.1); const f2 = guide() && !seen.go; say(f2 ? Q.t1 + '按下面叫他多打幾下。' : Q.t2); if (f2) slow = .6; const ok2 = await shout('趁現在！', f2 ? '按這裡，叫他衝上去' : '', 'go', f2 ? 2600 : 1600); slow = 1; if (ok2) seen.go = 1;
