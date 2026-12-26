@@ -159,7 +159,7 @@ sfxWrap('procSend', (r, [k]) => { if (r === false) return; SFX(String(k)[0] === 
 
 // ---------- 事務所、業務 §K總-10-6 ----------
 sfxWrap('bizGo', (r, [k], o0) => { if (S && S.agOut && S.agOut !== o0) { SFX('go_out'); } }, () => S && S.agOut);   // 村子-4 驛馬車：在下面每 0.25 秒看他真的坐上馬車那一刻響
-sfxWrap('bizReturn', (r, a, o) => { if (o && o.k !== 'class') SFX('deal', { d:300 }); else if (o) SFX('arrive'); }, () => S && S.agOut);
+sfxWrap('bizReturn', (r, a, o) => { if (o && o.k !== 'class') SFX(o.vz && o.vz.r < 0 ? 'ui_no' : 'deal', { d:300 }); else if (o) SFX('arrive'); }, () => S && S.agOut);
 sfxWrap('bizRival', (r, [i], e0) => { if (e0 && (S.bizBack || [])[i] !== e0) SFX('lose'); }, i => (S.bizBack || [])[i]);
 sfxWrap('facBuild', (r, a, b0) => { if (S && S.build && !b0) SFX('build'); }, () => S && S.build);
 sfxWrap('poachPop', () => SFX('poach'));
