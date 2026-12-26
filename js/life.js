@@ -763,7 +763,7 @@ function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; 
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
-  if (['魔王', '精英怪', '防衛戰'].includes(tag) || /打倒/.test(text)) S.bigFt = S.day;   // §I2-3j 慶功是為了打贏怪：那晚會把那一仗演給你看
+  if (kind === 'good' && (['精英怪', '守門', '傳說', '魔王再臨'].includes(tag) && text.startsWith(H().name + '打倒了') || ['精英怪', '守門'].includes(tag) && text.startsWith(H().name + '在') && /打倒了/.test(text) || tag === '防衛戰' && /擋住了怪物潮|大勝/.test(text) || tag === '守住了')) S.bigFt = S.day;   // 只認他自己真的打贏的那幾種；打輸、他沒出戰、只是預告也用同樣的標籤，不能只看標籤。§I2-3j 慶功那晚會把那一仗演給你看
   if (kind === 'bad') H().badDay = S.day;   // v17.103：拍拍肩看時機
   if (tag === '成就' && (pipIn() || (typeof isAsleep === 'function' && isAsleep()) || heroHidden(H()))) return;   // v21.38（錯 W）：成就是月初才結算的，那時他多半在家睡覺；畫面上不是他在現場就不拍，免得月結卡的照片跟那句話對不上
   if (kind === 'good' || kind === 'bad') shotTry(text.replace(/[「」]/g, ''), ['晉升', '魔王', '精英怪', '武鬥大會', '結婚', '求婚', '噩耗', '重傷', '防衛戰', '賽馬大會', '成就'].includes(tag) ? 3 : 1);

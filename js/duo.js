@@ -32,15 +32,15 @@ function duWhere(h){ if (!h || offline || heroMap(h) !== 'vil' || V.x == null) r
   return run({ rm:'duo' }); }
 { const w0 = lsWhere; lsWhere = function(h){ const z = h && lzOn(h); return z && z.k === 'boss' ? duWhere(h) : w0(h); }; }
 { const c0 = duWhere; duWhere = function(h){ const w = c0(h), z = h && lzOn(h); if (w && w.rm === 'duo' && w.g !== 'await') DU.w = Object.assign(w, { wk:dk(), room:V.inside }); else if (z && z.k === 'boss' && z.done && V.inside && DU.w && DU.w.wk === dk() && DU.w.room === V.inside && LS && LS.rm === 'duo' && !offline) return Object.assign({}, DU.w, { mute:1 });   // 22:00 結束、他還沒走出門的那一下：畫面留在最後一段，不跳回舊的
-    if (w && w.duo === 'meal' && g5DishOn(h) && w.L.length > 1) { w.L = w.L.map((a, i) => i === w.L.length - 1 ? 'afull' : 'achat'); } return w; }; }   // 那道菜已經吃完：後面只聊天、坐著消化
+    if (w && w.duo === 'meal' && g5DishOn(h)) { w.L = w.L.map((a, i) => i === w.L.length - 1 ? 'afull' : 'achat'); } return w; }; }   // 那道菜已經吃完：後面只聊天、坐著消化
 
 // ---------- 說話 ----------
 // 一句接一句排好；剩的時間說不完的就不說，回傳排了幾句
 function duQ(s, R, a = s.u){ let n = 0, t = a; for (const [w, x, id] of R) { const d = llMs(x); if (t + d - s.u > s.left) break; s.says.push({ w, a:t, b:t + d, t:x, id }); t += d + 250; n++; } return n; }
 const duOldest = (R, k, min) => { const A = R.map(r => [llOld(k(r)), lsRnd(dk() + llOld(k(r)) + R.indexOf(r)), r]).filter(x => x[0] >= min).sort((a, b) => b[0] - a[0] || b[1] - a[1]); return A.length ? A[0][2] : null; };
 const duTier = h => h.trust < 40 ? 'lo' : h.trust < 70 ? 'mid' : 'hi';
-function duChat(h, s, min){ const T = duTier(h), r = duOldest(DU_CHAT[T], r => 'k_' + r[0], min); if (!r) return 0; const v = duV(), q = [['m', r[1][v], 'k_' + r[0]], ['h', r[2][llVi(h)]], ['m', pick(DU_AH[T])[v]]], need = llMs(q[0][1]) + llMs(q[1][1]) + 250; return need > s.left ? 0 : duQ(s, q); }
-function duLow(h, s){ const i = s.i % 3; if (s.i > 2) return; duQ(s, [['m', DU_LOW.m[i][duV()]], ...(i ? [] : [['h', DU_LOW.h[llVi(h)]]])]); }
+function duChat(h, s, min){ const T = duTier(h), r = duOldest(DU_CHAT[T], r => 'k_' + r[0], min); if (!r) return 0; const v = duV(), q = [['m', r[1][v], 'k_' + r[0]], ['h', r[2][llVi(h)]]], ah = duOldest(DU_AH[T].map((x, i) => [T + i, x]), x => 'u_' + x[0], DU_OLD), _ = ah && q.push(['m', ah[1][v], 'u_' + ah[0]]) /* 最後接的那句也不重複，沒有新的就不接 */, need = llMs(q[0][1]) + llMs(q[1][1]) + 250; return need > s.left ? 0 : duQ(s, q); }
+function duLow(h, s){ if (s.i > 2) return; const g = (A, k) => duOldest(A.map((x, i) => [i, x]), x => k + x[0], DU_OLD), m = g(DU_LOW.m, 'w_'), r = s.i ? null : g(DU_LOW.h, 'v_'); if (m) duQ(s, [['m', m[1][duV()], 'w_' + m[0]], ...(r ? [['h', r[1][llVi(h)], 'v_' + r[0]]] : [])]); }   // 也是三週內不重複，沒有新的就安靜陪著
 function duPick(h, s){ if (s.mute) return; if (lsLow(h)) return duLow(h, s); const A = DU_A[s.act]; if (['dchat', 'achat', 'bchat'].includes(s.act)) { duChat(h, s, DU_OLD); return; } if (!A || llOld('d_' + s.act) < DU_OLD) { if (s.act === 'brain' || s.act === 'bwalk') duChat(h, s, DU_OLD); return; }   // 下雨天沒地方坐：邊走邊聊
   duQ(s, [['m', A.m[duV()], 'd_' + s.act], ['h', A.h[llVi(h)]]]); }
 // 你陪他去：中間那段換成聊一聊（照交情）；心情很差的時候只陪著
@@ -87,7 +87,7 @@ function duTable(h, now){ const s = LS, A = s.act, t = s.t, k = s.k, low = lsLow
   else if (A === 'alast') { const spl = k > .55, j = spl ? 0 : Math.round(Math.sin(t / 110)), mid = (mx + hx) / 2; if (!spl) { M.armF = Q.armF = 'out'; M.expr = Q.expr = 'serious'; M.ox = 1 + (j > 0 ? 1 : 0); Q.ox = -1 - (j < 0 ? 1 : 0); } else { bite(mx, 1, M, 0); bite(hx, -1, Q, 300); } T.push(() => { if (!spl) { [[mx + 9, 1], [hx - 9, -1]].forEach(([x, d]) => { pR(Math.min(x, x + d * 7) - 1, ty - 5, 9, 3, FINK); pR(Math.min(x, x + d * 7), ty - 4, 7, 1, '#c0cbdc'); }); FD(MEAL_FS.bite(), mid - 2 + j, ty - 2); } else flTwk(mid, ty - 6, flK(k, .55, .62)); }); }
   else if (A === 'afull') { const u = t % 4400; M.ox = -1; Q.ox = 1; if (tk) chat(); else { M.armF = M.armB = 'chest'; Q.armF = Q.armB = 'chest'; M.shut = u > 2200 && u < 3600; Q.shut = u < 1700; M.sq = Math.floor(t / 900) % 2 || undefined; Q.sq = Math.floor((t + 450) / 900) % 2 || undefined; } }
   else if (tk) chat(); else { bite(mx, 1, M, 0); bite(hx, -1, Q, 1300); }   // achat：邊吃邊聊
-  const carry = ord && k > .42 && k < .985; tavBack(ctx); if (!carry) llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 26, 32);   // 小莎端菜時不會同時站在吧台後面
+  const carry = ord && k > .42 && k < .985; tavBack(ctx); if (!carry || !T0) llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 26, 32);   // 小莎端菜時不會同時站在吧台後面
   if (ord && k > .5 && k < .97) { const i = flK(k, .5, .74), b = flK(k, .78, .97), x = -10 + 70 * i - 70 * b; drawSprite(ctx, tao, Math.round(x), 45, false, now, { moving:s.go && (i < 1 || b > 0), left:b > 0, noEmo:true, armF:i < 1 ? 'out' : '' }); if (i < 1) FD(MEAL_FS.roast(), Math.round(x) + 5, 42); }   // 小莎端菜過來，放下就走
   FD(MEAL_FS.mstool(), mx - 6, yb); FD(MEAL_FS.mstool(), hx - 6, yb); const o = X => { const r = Object.assign({ moving:false, noEmo:true }, X); delete r.ox; return r; };
   drawSprite(ctx, h, hx + (Q.ox || 0), Y, false, now, o(Q)); const rd = !wait && wmMe(mx + (M.ox || 0), Y, now, o(M));
@@ -135,7 +135,7 @@ function duMe(h){ if (!lsOn() || LS.rm || !ME_F || !ME_F.at || S.agOut) return n
     case 'fcast': if (t < 2000) { o.crouch = false; if (t > 1700) o.sq = 1; else if (t > 900) clap(); break; } o.crouch = true; if (say) arm(wav); break;
     case 'flate': if (t > 1500) { const u = (t - 1500) % 4200; o.crouch = false; if (u < 1900) { both('up'); o.shut = true; } else if (say) arm(wav); break; } o.crouch = true; break;   // 他收竿，你站起來伸懶腰
     case 'fwait': o.crouch = true; if (say) arm(wav); else if (t % 4200 > 2600) arm('diag'); else o.sq = Math.floor(t / 900) % 2 || undefined; break;
-    case 'ypour': if (t % 4600 < 2200) arm(t % 4600 < 1700 ? 'diag' : 'out'); o.crouch = true; break; case 'ysip': o.crouch = true; if (say) arm(wav); break; case 'yend': o.crouch = true; if (t > 1800 && (t - 1800) % 4200 < 2000) { both('up'); o.shut = true; } else if (say) arm(wav); break;
+    case 'ypour': if (t % 4600 < 2200) arm(t % 4600 < 1700 ? 'diag' : 'out'); o.crouch = true; break; case 'ysip': o.crouch = true; if (say) arm('', wav); /* 另一隻手拿著杯子 */ break; case 'yend': o.crouch = true; if (t > 1800 && (t - 1800) % 4200 < 2000) { both('up'); o.shut = true; } else if (say) arm(wav); break;
     default: if (s.duo) { if (say && !ME_F.mv) arm(wav); if (ME_F.mv) delete o.left; return r; } return null; }
   if (say && !r.prop && !['wsplash', 'tpush', 'ypour', 'ysip', 'yend', 'fcast', 'flate', 'fwait'].includes(A) && !['wsit', 'bchat'].includes(A)) arm(wav);
   return r; }
