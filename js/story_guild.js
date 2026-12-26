@@ -11,13 +11,16 @@ const YUAN = '阿遠';   // 第一位勇者的名字，結局才說出來
 // ---------- 人 ----------
 const pen = g => (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
 // 公會長：灰鬍子、藍外套、胸口一枚公會徽章；hat＝戴著寬邊帽
-const boss = hat => (g, y) => { const r = pen(g); g.globalCompositeOperation = 'source-atop'; r(18, y + 10, 1, 5, '#8fb4dc'); r(29, y + 10, 1, 5, '#8fb4dc'); r(23, y + 10, 2, 5, '#f4eee0'); g.globalCompositeOperation = 'source-over'; r(20, y + 8, 8, 1, '#8a8690'); r(21, y + 9, 6, 1, '#a8a4ae'); r(22, y + 10, 4, 1, '#8a8690'); r(26, y + 12, 2, 2, '#f2c14e'); r(26, y + 12, 1, 1, '#fff3a0');
+const boss = (hat, bald) => (g, y) => { const r = pen(g); g.globalCompositeOperation = 'source-atop'; r(18, y + 10, 1, 5, '#8fb4dc'); r(29, y + 10, 1, 5, '#8fb4dc'); r(23, y + 10, 2, 5, '#f4eee0'); g.globalCompositeOperation = 'source-over'; if (!bald) { r(20, y + 8, 8, 1, '#8a8690'); r(21, y + 9, 6, 1, '#a8a4ae'); r(22, y + 10, 4, 1, '#8a8690'); } r(26, y + 12, 2, 2, '#f2c14e'); r(26, y + 12, 1, 1, '#fff3a0');
   if (hat) { r(19, y - 4, 10, 6, OL); r(14, y, 20, 4, OL); r(21, y - 2, 6, 3, '#4f7eb4'); r(21, y - 2, 6, 1, '#8fb4dc'); r(20, y, 8, 1, '#f2c14e'); r(16, y + 1, 16, 1, '#4f7eb4'); r(16, y + 2, 16, 1, '#34587f'); } };
 // 阿遠：披著斗篷、帽子拿下來；arm＝手臂包著布
 const mantle = arm => (g, y) => { const r = pen(g); r(16, y + 9, 16, 6, OL); r(17, y + 8, 14, 1, OL); r(18, y + 9, 12, 5, '#5b4f74'); r(17, y + 10, 14, 4, '#5b4f74'); r(18, y + 9, 12, 1, '#7a6c96'); r(28, y + 10, 3, 4, '#43385a'); r(22, y + 9, 4, 2, '#c9a24a'); if (arm) { r(16, y + 12, 4, 4, '#f4eee0'); r(16, y + 13, 4, 1, '#c8bca8'); r(18, y + 14, 1, 1, '#c9483a'); } };
 const FIRST = { seed:'stn-first', name:YUAN, sex:'m', age:22, look:{ style:'short', hair:'#6a4428', skin:'#f0c8a0' } }, NOW = { ...FIRST, _cloth:'#5b4f74', look:{ style:'short', hair:'#d8d8e4', skin:'#f0c8a0' } };
 const GM = { seed:'stg-boss', name:'公會長', sex:'m', age:57, _cloth:'#3f6ea0', look:{ style:'side', hair:'#8a8690', skin:'#eab890' } };
-Object.assign(PPL, { '1_':{ ...GM, deco:boss(0) }, '2_':{ ...GM, deco:boss(1) }, '3_':{ ...NOW, deco:mantle(0) }, '4_':{ ...NOW, deco:mantle(1) }, '5_':{ ...FIRST, _cloth:'#4a6a9a' } });   // 公會長拿著帽子、戴著帽子；阿遠現在、手臂包著布、一百二十年前
+// §F3-發-長：老倫退休、換了新的公會長，故事裡也是現在這一位（一樣的藍外套、帽子、徽章，沒有鬍子）
+const gmNow = hat => { const n = npc('gmaster'); return !n || n.seed === GM.seed ? { ...GM, deco:boss(hat) } : { ...n, role:'', name:GM.name, _cloth:GM._cloth, deco:boss(hat, 1) }; };
+[['1_', 0], ['2_', 1]].forEach(([k, hat]) => Object.defineProperty(PPL, k, { enumerable:true, get:() => gmNow(hat) }));
+Object.assign(PPL, { '3_':{ ...NOW, deco:mantle(0) }, '4_':{ ...NOW, deco:mantle(1) }, '5_':{ ...FIRST, _cloth:'#4a6a9a' } });   // 公會長拿著帽子、戴著帽子；阿遠現在、手臂包著布、一百二十年前
 // ---------- 圖 ----------
 const PLQ = ['#c98f2c', '#f2c14e', '#fff3a0'], WOOD = '#8a5a3a';
 const plate = (r, x, y) => { r(x, y, 14, 9, PLQ[1]); r(x, y, 14, 1, PLQ[2]); r(x, y + 8, 14, 1, PLQ[0]); r(x + 13, y + 1, 1, 7, PLQ[0]); r(x + 3, y + 3, 8, 1, '#7a5a24'); r(x + 4, y + 5, 6, 1, '#7a5a24'); };

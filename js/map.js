@@ -842,7 +842,7 @@ function drawVillage(now){
   const ppl = S.npcs.filter(n => n.role === 'pupil' && n.alive).concat(S.npcs.filter(n => n.role !== 'pupil')).filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
   // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
   //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
-  const hrV = hourOf(), all16 = ppl.slice(0, 16).concat(vcRet(), kidVis()), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
+  const hrV = hourOf(), all16 = ppl.slice(0, gmN() ? 17 : 16 /* §F3-發-長 公會長來了多一位，不把別人擠掉 */).concat(vcRet(), kidVis()), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
   const BW = byeWait(), vSch = (n, i) => n.kidh === 2 ? { door:GX, t:0, o:0, l:n.khr } : n.kidh ? { door:VD.home + 8, t:VT.home || 0, o:9, l:17.5 } : n.ret ? { ...vcDoor(n, HOUSES, i), ...(BYE_HOME && BYE_HOME.id === n.id && BYE_HOME.day === dk() ? { o:6, l:21.5 } : { o:10, l:15.5 }) } : ({ ...vcDoor(n, HOUSES, i), o:6 + (i % 10) * .1, l:n === BW ? 20.5 : vcHost(n) ? 17.4 : tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09 });   // v21.55：門口照他真的住哪裡（vcDoor）
   const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (n.kidh === 2) return !!p && !p.in; if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;
@@ -908,7 +908,7 @@ function drawVillage(now){
     const bubBot = tagTop != null ? Math.min(y - 27 - umb, tagTop - 1) : y - 27 - umb;
     if (!gmStay()) rxDraw(n, x, bubBot, now); if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18 - umb, tagTop - 1) : y - 18 - umb]; else if (hv != null && n.id === near && !gmStay() && !rxHold() /* §K總-10-12 正在回他：不冒閒聊的小泡泡 */ && !sleeping() && !(typeof llOn === 'function' && llOn())) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, bubBot - 11, 15, 13); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#3f2631';   /* §美-1 v23.09：路人的小泡泡也加 2 格粗框 */ ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
-  try { gmDraw(now); } catch (e) { if (!scnErr++) console.error(e); }   // §F3-發-長 公會長第一次從公會走出來：畫在村民前面（gmaster.js）
+  try { gmDraw(now); } catch (e) { GMT = null; if (!scnErr++) console.error(e); }   // §F3-發-長 公會長第一次從公會走出來：畫在村民前面（gmaster.js）
   if (hv != null && RXM.me && RXM.st && RXM.kind === 'laugh' && !BUB.cur && performance.now() >= RXM.at && performance.now() - RXM.at < 1800 && RX_EMO[rxV(h)]) emoAt(RX_EMO[rxV(h)], hv, hvy - 25, now);   // §K總-10-12 旁邊的村民大笑，他當場的表情
   byeMap(now);
 }
@@ -2997,7 +2997,7 @@ function drawEpisode(now){
     const h = H();
     if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length && !fstPend() && !(typeof llOn === 'function' && llOn())) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
     if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
-    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || fstPend() /* 新來的第一天先演完 */ || !turnNpc() /* §F4-序：看板、布條、他說完話，才輪到別人走過來 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
+    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || fstPend() /* 新來的第一天先演完 */ || gmStay() || !turnNpc() /* §F4-序：看板、布條、他說完話，才輪到別人走過來 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
     if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = typeof llOn === 'function' && llOn() ? null : EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
     if (!EPC) return; if (TURN && TURN.ph === 'npc' && TURN.c < 6000) TURN.q = 0; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
     const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = V_WALK + VOFF[V.t || 0];   // 走在路上：他站在池塘旁草地、後院裡時，不踩過水面、不穿過籬笆

@@ -71,7 +71,7 @@ const byeHold = () => !!(S.tourShow || S.tourRep /* 離線時比完，結果還�
 // 來道別的那位：8:30～20:30 走到事務所門口等你
 // §F3-發-長：「被遺忘的勇者」講到一半，公會長先不退休（故事裡還是他）；最多等到 85 歲
 const gmKeep = n => { const s = stvMe('guild'); return !!s && (s.ch > 0 || s.op || s.bk) && s.ch < 5 && n.age < 85; };
-const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id];
+const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id] && !(n.id === 'gmaster' && gmKeep(n));
 function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(typeof cbMe === 'function' && cbMe()) && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
 const byeSpot = () => bsOn() && BS.st === 'in' && BS.g === 'clinic' ? 'clinic' : 'office';   // §D4-2d：你在診所陪他，就到診所門口等你
 const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT[byeSpot()] || 0) && Math.abs(p.x - (VD[byeSpot()] + 18)) < 6; };
