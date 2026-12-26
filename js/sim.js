@@ -1628,7 +1628,7 @@ function resolveMission0(){
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {
     const pr = o.comp && npc(o.comp) && npc(o.comp).role === 'priest';
-    compAfter(o, false, d.i); gvFail(o, 'lose');   // §F3-發 沒做完扣發的人的交情
+    const gvP = gvPre(o); compAfter(o, false, d.i);
     const R0 = o.res, nd = R0 ? R0.nd : chance([.03, .12, .35][d.i] * (o.comp ? .6 : 1));   // v18：照真的打的結果
     const isResc = !!o.rescue || (typeof scnType === 'function' && scnType(o) === 'rescue');
     if (isResc && o.saved == null) o.saved = chance(.5);
@@ -1642,6 +1642,7 @@ function resolveMission0(){
       adj('mood', -15); adj('stress', 15); whyMis(0, 30); logLife(`沒能救出「${o.n}」的人質`); if (!offline) say(pickS(['……是我太弱了', '如果我再強一點，那個人就不會死了', '我救不了他……']));
     }
     if (o.favor) favorDone(o, false);
+    gvFail(o, 'lose', gvP, isResc);   // §F3-發 打輸扣發的人的交情（有人沒救回來的只寫紀錄）
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
     else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
     else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
@@ -3254,7 +3255,7 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
   const note = wp ? '天黑也不回家，陪到最後' : lead ? '走到大門就完成' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
   const can = k === 'open' && !wp && !lead && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
   return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
-    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : '叫他回來，這件就放棄了，沒有報酬'}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
+    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : `叫他回來，這件就放棄了，沒有報酬${esc(gvQuitTx(o))}`}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
       : note || can ? `<div class="tmcf"><span>${note}</span>${can ? '<button class="pb" data-b="recall">叫回來</button>' : ''}</div>` : ''}</div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o)) || wqLead(o) /* §演-7：正牽著牛羊回大門 */ || o.lv && o.lv.done) { RC_ARM = 0; return; }
   if (RC_ARM !== (o.id || 1)) { RC_ARM = o.id || 1; return; }
