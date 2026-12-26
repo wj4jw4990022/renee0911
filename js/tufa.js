@@ -80,7 +80,7 @@ function tfPost(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying']
   if (opWait(z) || OPT) return;   // §F3-發-據 他有話要先說，說完才輪到守夜
   const key = h.act === 'mission' ? 'm' + ((h.mission && (h.mission.id || h.mission.n)) || '') : 'p' + dk(); if (h.postEvK === key) return; h.postEvK = key;   // 住一次（出任務整趟算一次）只擲一次
   if (!chance(TF_P)) return;
-  const rv = npc('rival2'), L = []; if (!youth(h) && !inn && opCan(z)) L.push('guard');   // 少年不接夜班（跟 biz.js 一樣）；已經進屋就問不到了
+  const rv = npc('rival2'), L = []; if (!youth(h) && !inn && opCan(z) && !opOffice(z)) L.push('guard');   // 少年不接夜班（跟 biz.js 一樣）；已經進屋就問不到了
   if (rv && rv.alive && !rv.gone && !((rv.sick || 0) > dk())) L.push('moon'); if (!L.length) return;
   if (pick(L) === 'moon') { h.moonAt = key; return; }
   const pay = Math.round(ZONES[z].gold * 3);
@@ -162,8 +162,8 @@ const tfCapHold = () => { const h = H(), b = S && S.bq; if (!b || b.q.key !== 'p
 function tfCapDraw(now){ const h = H(), b = S.bq, on = b && b.q.key === 'pguard' && !offline, C = TF_CAP;
   if (!on && !C) return; if (!on && !C.end) C.end = now;
   const z = on ? ((b.q.data && b.q.data.z) || postZ(h)) : C.z, d = postDoor(z); if (!d) { TF_CAP = null; return; }
-  const c = C || (TF_CAP = { t:now, z, dir:Math.sign(h.x - d[0]) || 1, far:clamp(Math.min(Math.abs(h.x - d[0]), 24) - 14, 6, 10) }); { const o = !C && opDoor(z); if (o && o[0] === d[0] && OP_A[z] > .5) { c.op = o[0] + OP_X; c.to = Math.round(h.x + 14); c.dir = -1; OP_A[z] = 0; } }
-  if (c.op) { const D = c.to - c.op, L = Math.abs(D), p = L ? Math.min(1, (now - c.t) / 1000 * 22 / L) : 1; let x = c.op + D * p, mv = p < 1, left = mv ? D < 0 : true, a = 1;
+  const c = C || (TF_CAP = { t:now, z, dir:Math.sign(h.x - d[0]) || 1, far:clamp(Math.min(Math.abs(h.x - d[0]), 24) - 14, 6, 10) }); { const o = !C && opDoor(z); if (o && o[0] === d[0] && OP_A[z] > .5) { c.op = o[0] + OP_X; const s = Math.sign(h.x - d[0]) || 1, st = Math.abs(h.x - d[0]) > 24 ? d[0] + s * 24 : h.x; c.to = Math.round(st - s * 14); c.dir = s; /* 勇者會停在離門 24 格，他站在勇者和門中間、面向勇者 */ OP_A[z] = 0; } }
+  if (c.op) { const D = c.to - c.op, L = Math.abs(D), p = L ? Math.min(1, (now - c.t) / 1000 * 22 / L) : 1; let x = c.op + D * p, mv = p < 1, left = mv ? D < 0 : c.dir < 0, a = 1;
     if (c.end) { if (c.x1 == null) { c.x1 = x; c.bk = opStand(z) ? c.op : d[0]; } const B = c.bk - c.x1, e = Math.min(1, (now - c.end) / Math.max(300, Math.abs(B) / 22 * 1000)); x = c.x1 + B * e; mv = Math.abs(B) > 1; left = B < 0; if (c.bk === d[0]) a = 1 - e; if (e >= 1) { TF_CAP = null; if (c.bk === c.op) OP_A[z] = 1; else return; } }
     ctx.save(); ctx.globalAlpha = a; flSh(Math.round(x), d[1], 7, .2); drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
     if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 34, '今晚能幫忙守夜嗎？'); return; }

@@ -65,7 +65,7 @@ function opSweep(){ if (!S || !H() || offline || typeof zoneOpen !== 'function')
   if (!S.op) { S.op = {}; const top = topZ(); if (top >= 2) { const L = []; for (let z = 1; z < top; z++) if (opCan(z)) L.push(opAdd(z)); if (L.length) gvQuiet(() => ev('good', '據點', `認識了各區據點的人：${L.map(n => n.name).join('、')}`)); } }   // 舊進度：前面幾區早就去過了，合成一行；最新的那區留著當面認識
   Object.keys(S.opQ || {}).forEach(z => { const e = S.opQ[z], n = opN(z); if (!n || n.name !== e.nm || e.g !== g || e.lose && hurt || dk() - e.wk > (e.lose ? 1 : GV_KEEP)) if (!(OPT && OPT.z === +z)) opDrop(z); });
   if (OPT && performance.now() - OPT.at > 3000) { if (OPT.t) opEnd(); else OPT = null; }   // 說到一半把畫面拉走：收掉
-  { const s = stvMe('out'); if (s && (s.op || s.ch > 0 || s.bk) && (!opN(4) || opN(4).nw)) opKnow(4); }   // 據點隊長來過事務所講故事：早就認識了
+  { const s = stvMe('out'); const n = opN(4); if (s && (s.op || s.bk || s.ch > 0 && (!n || s.ch < STV_N.out)) && (!n || n.nw)) opKnow(4); }   // 據點隊長來過事務所講故事：早就認識了
   opAll().forEach(n => { if (n.aff >= 50) n.frG = g; });
   const V0 = S.opV = S.opV || {}; for (let z = 1; z <= 6; z++) { const n = opN(z); if (n && !n.nw) { delete V0[z]; continue; } if (!opCan(z)) continue; const r = ZONES[z].rect, near = heroMapRaw(h) === 'wild' && h.x >= r[0] && h.x <= r[2]; let v = V0[z];
     if (!v) { if (near) V0[z] = { w:0, l:dk() }; continue; } if (v.l !== dk()) { v.l = dk(); v.w++; } if (v.w > GM_WAIT && !(OPT && OPT.z === z)) opKnow(z); } }
