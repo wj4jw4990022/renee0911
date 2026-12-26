@@ -78,7 +78,7 @@ function vsDraw(now){ ratDraw(now); vsTry(now); const G = VS; if (!G) return; co
   if (on && (heroMap(h) !== 'vil' || V.inside || V.x == null || V.st || S.agOut || Math.abs(V.x - G.hx) > 6 || G.tt > 24000)) vsLeave();
   const dt = hold && on ? 0 : Math.min(100, now - G.at); G.at = now; G.tt += dt; if (on) V.left = G.s < 0;
   const carM = G.ph === 'in' || G.ph === 'out', car = G.z === 'n'; let mv = false, wl = G.s > 0;
-  if (on) vilPos.forEach(p => { if (p.gw === G || p.cl || p.in || (p.t || 0) !== 0) return; if (Math.abs(p.x - G.tx) <= 26) { p.gw = G; p.tx = G.tx + G.s * (34 + G.m++ * 18); p.w = 4; } else if (car && Math.abs(p.x - G.hx - VC_D) < 40) { p.gw = G; p.tx = G.hx + VC_D + 48 + G.m++ * 18; p.w = 4; } });   // 站在他們中間、停車的地方的人讓開
+  if (on) vilPos.forEach(p => { if (p.gw === G || p.cl || p.in || (p.t || 0) !== 0) return; if (Math.abs(p.x - G.tx) <= 26) { p.gw = G; p.tx = G.tx + G.s * (34 + G.m++ * 18); p.w = 4; } else if (car && Math.abs(p.x - G.hx - VC_D) < 40) { p.gw = G; p.tx = G.hx + VC_D + 48 + G.m++ * 18; p.w = 16; /* 等到馬車開走：太早走回來會被馬車擋住 */ } });   // 站在他們中間、停車的地方的人讓開
   if (G.ph === 'in') { const L = G.cx - G.hx - VC_D; G.cx -= Math.min(L, dt * clamp(L * .002 + .012, .012, .085)); if (L < .5) G.ph = 'come'; }
   else if (G.ph === 'come') { G.a = Math.min(1, G.a + dt / 350); const d = G.tx - G.x; mv = Math.abs(d) > 1 || G.y < V_WALK; G.x += clamp(d, -dt * .06, dt * .06); G.y = Math.min(V_WALK, G.y + dt * .03); if (mv) wl = d < 0; else { G.ph = 'talk'; G.c = 0; } }
   else if (G.ph === 'talk') { if (!hold) vsTalk(G, h, dt); }
