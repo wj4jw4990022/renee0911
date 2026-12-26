@@ -25,4 +25,4 @@ setInterval(() => { try { const h = S && H(); if (!h || !rxOk() || ['bed', 'dead
 // 換上新裝備
 { const e0 = equipItem; equipItem = function(h, it, sl){ const r = e0.apply(this, arguments); try { if (h === H() && rxOk() && chance(.5)) { const t = rxLine(chance(.5) ? '好事_好裝備' : '好事_換裝'); if (t) setTimeout(() => say(t), 600); } } catch (e) {} return r; }; }
 // 強化一級
-{ const f0 = forgeItem; forgeItem = function(slot){ const h = H(), it = gearOf(h)[slot], f = it ? it.f || 0 : 0; const r = f0.apply(this, arguments); try { if (it && (it.f || 0) > f && rxOk() && chance(.4)) { const t = rxLine('好事_強化成功'); if (t) setTimeout(() => say(t), 600); } } catch (e) {} return r; }; }
+{ const f0 = forgeItem; forgeItem = function(slot){ const h = H(), f = fgLv(h, slot); const r = f0.apply(this, arguments); try { if (fgLv(h, slot) > f && rxOk() && chance(.4)) { const t = rxLine('好事_強化成功'); if (t) setTimeout(() => say(t), 600); } } catch (e) {} return r; }; }

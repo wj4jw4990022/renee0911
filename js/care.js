@@ -19,7 +19,7 @@ function careQ(k, o = {}){ const h = H(); if (!h) return; S.careN = (S.careN || 
   if (offline) { it.me = 0; try { CARE_FX[k] && CARE_FX[k](h, it); } catch (e) { console.error(e); } return; }   // 你不在（離線補算）：不演，照實算
   S.careP = S.careP || []; S.careP.push(it); S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ at:dk() }, it)); }
 // 沒去成：錢退回事務所，寫一行
-function careRefund(h, it, why){ if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); } if (it.wallet > 0 && h) { h.wallet += it.wallet; if (typeof wlAdd === 'function') wlAdd(h, 'other', it.wallet, '看醫生沒去成，退回'); } sys(`${why}${it.paid > 0 ? `，${fmt(it.paid)} 金退回事務所` : it.wallet > 0 ? `，${fmt(it.wallet)} 金退回他的錢包` : ''}`); }
+function careRefund(h, it, why){ if (it.free && it.pf !== undefined) S.clinicFree = it.pf; /* §H3-2 診所免費復健沒做成：不算用掉，下個月初再看 */ if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); } if (it.wallet > 0 && h) { h.wallet += it.wallet; if (typeof wlAdd === 'function') wlAdd(h, 'other', it.wallet, '看醫生沒去成，退回'); } sys(`${why}${it.paid > 0 ? `，${fmt(it.paid)} 金退回事務所` : it.wallet > 0 ? `，${fmt(it.wallet)} 金退回他的錢包` : ''}`); }
 const CARE_FX = {
   cdoc(h, it){ if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return careRefund(h, it, `${h.name}${['gone', 'private', 'visit'].includes(h.act) ? '不在，' : ''}沒有去看醫生`); if (it.bed || h.act === 'bed') h.docBedWk = dk(); h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', it.wallet ? 1 : it.me && it.played ? 5 : 3); adj('mood', 3);
     sys(h.act === 'bed' && h.hw /* 還在走回來的路上你就離線了 */ ? `${h.name}受了傷，回到村子先看了醫生` : h.act === 'bed' && h.capBed /* 王都醫生走進分部那段已經演過，不再講一次「看了傷」 */ ? `你先付的診金，王都的醫生幫${h.name}多開了藥` : h.act === 'bed' ? `醫生${bedPlace(h) === 'home' ? '到家裡' : '到病床邊'}幫${h.name}看了傷` : it.out ? `${h.name}身體太虛弱，收工後先去看了醫生` : it.me && it.played ? `你陪${h.name}去診所看了醫生` : `${h.name}去診所看了醫生`); },
@@ -69,7 +69,7 @@ setInterval(() => { try { careTick(); careWatch(); } catch (e) { console.error(e
 const careAdv = h => { if (typeof payS !== 'function') return 0; const P = payS(); if (P.advM === S.day) return 0; const n = Math.floor(Math.min(100, P.due * .5) / 10) * 10; return n > 0 && S.gold >= n ? n : 0; };   // 檢查員：事務所錢不夠就不問預支
 const CARE_ASK = [
   { id:'doc', gap:2, c:h => clinicOn() /* §D4-2b 第一個月診所還沒開 */ && careHurt(h) && !(h.bedDays > 0) && h.act !== 'bed' && !careHas('cdoc'), t:() => '老闆……可以陪我去診所嗎？', o:h => [`陪你去（${fmt(careDocC(h))} 金）`, `給你錢自己去（${fmt(careDocC(h))} 金）`, '先睡一覺看看'] },
-  { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= 3 && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
+  { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= CLINIC.rehab && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
   { id:'broke', gap:4, c:h => (h.wallet || 0) < (careAdv(h) ? 100 : 30) && !careHas('callow'),   /* v22.88（Duet 薪酬試玩，開發者選推薦「放寬預支」）：這個月有累積薪酬時，錢包少於 100 就問預支（原本 30，幾乎碰不到） */ t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？月底發的時候再扣' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支 ${fmt(careAdv(h))} 金給你`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
   { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
@@ -106,7 +106,7 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
   if (hasP(h, 'scar') || hasP(h, 'side')) { const what = hasP(h, 'scar') ? '舊傷' : '後遺症';
     add({ k:'rehab', sec:0, ic:'醫務室', n:'復健療程', s:`治好${what}・要躺 3 週`, c:careRehabC(h),
       d:`你陪${P}去診所做復健，治好${what}，要在診所躺 3 週。${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, fx:['治好' + what, '心情 ＋', '信任 ＋'],
-      opts:[['rehab', '陪他去', w('你一起走去診所（有畫面）')]], done:careHas('crehab') ? '已經排好了' : '', why:clinicLv() < 3 ? '診所要捐到 3 級' : away }); }
+      opts:[['rehab', '陪他去', w('你一起走去診所（有畫面）')]], done:careHas('crehab') ? '已經排好了' : '', why:clinicLv() < CLINIC.rehab ? `診所要捐到 ${CLINIC.rehab} 級` : away }); }
   if (hasP(h, 'lame') && (h.aid || 0) < 2) { const a = h.aid || 0;
     add({ k:'aid', sec:0, ic:'上升', n:['拐杖', '魔導義足'][a], s:'跛腳走路輕鬆一點', c:[300, 2000][a], d:`跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}。`, fx:['戰力 ＋', '心情 ＋', '信任 ＋'],
       opts:[['aid', '拿給他', '你在門口拿給他（有畫面）']], done:careHas('caid') ? '已經排好了' : '' }); }
@@ -151,7 +151,7 @@ function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if 
   if (k === 'dself') { const c = careDocC(h); if (!careHurt(h) || careHas('cdoc') || h.act === 'bed' || !clinicOn() || !careFree(h)) return true; if (pay(c)) careQ('cdoc', { paid:c, me:0 }); return true; }   // v22.33：小卡選「給他錢自己去」
   if (k === 'cself') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c, me:0 }); return true; }
   if (k === 'c') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c }); return true; }
-  if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < 3 || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
+  if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < CLINIC.rehab || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
   if (k === 'aid') { const a = h.aid || 0; if (a >= 2 || careHas('caid')) return true; const c = [300, 2000][a]; if (pay(c)) careQ('caid', { a, paid:c }); return true; }
   if (k === 'horse') { hsGift(); return true; }   /* §I5 12/22：你先挑毛色、鬃毛、取名字，最後才付錢（horse.js）；下午他收工回來才演 */
   if (k === 'm') { if (careHas('callow')) return true; if (!pay(100)) return true; careQ('callow', { paid:100, fin:'care' }); return true; }

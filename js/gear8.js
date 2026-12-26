@@ -88,7 +88,7 @@ let FG_LIVE = 0;   // 正在演敲打（不存檔）
 const fgKeep = it => { (S.fgPend = S.fgPend || []).push({ it, g:S.gen }); }, fgDone = it => { S.fgPend = (S.fgPend || []).filter(p => p.it !== it); if (!S.fgPend.length) delete S.fgPend; };
 const fgNext = h => (S.fgPend || []).find(p => p.g === S.gen || h.lv >= ZLV[p.it.z]);   // 換代時還沒選的那件：新來的等級夠了才拿出來
 const fgTitle = (h, it) => `${ICOL[it.c].n}・${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}${h.lv < ZLV[it.z] ? `（要 ${ZLV[it.z]} 級才能穿）` : ''}`;
-function fgShow(h, it){ FG_LIVE = 0; showLoot(h, it, { title:fgTitle(h, it), head:'打造好了', mvF:1, made:1 }); }
+function fgShow(h, it){ FG_LIVE = 0; showLoot(h, it, { title:fgTitle(h, it), head:'打造好了', made:1 }); }
 // 遠古、深淵要回收之前再問一次：同一顆按鈕換字，半秒後才能按第二下（免得連點就沒了）
 function g8Sure(id, it, t){ const b = $(id); if (!b || b.dataset.sure === '2') return true; if (b.dataset.sure) return false; b.dataset.sure = '1'; b.classList.add('g8sure'); b.innerHTML = `${t}<div class="f14">${ICOL[it.c].n}很難再做出來</div>`; setTimeout(() => { b.dataset.sure = '2'; }, 600); return false; }
 const h8Ok = h => h && !['dead', 'dying', 'retired', 'left'].includes(h.act);
