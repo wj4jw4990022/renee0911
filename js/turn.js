@@ -8,7 +8,7 @@ let TURN = null;      // 只在記憶裡：{ ph, c:這一步過了多久（毫�
 let TURN_IN = 0, TURN_LV = [];   // 正在結算委託；結算時升的級先收在這裡
 const turnBusy = () => !!TURN && !offline && TURN.ph !== 'wait' && !(TURN.ph === 'bag' && (V.inside || V.look));            // 新功能卡、人生大事、小事的演出先等
 const turnHush = () => !!TURN && ['sign', 'lv', 'bag'].includes(TURN.ph);    // 他頭上的話先等
-const turnNpc = () => !TURN || ['npc', 'wait'].includes(TURN.ph);            // 門衛、村民可以說話了
+const turnNpc = () => (!TURN || ['npc', 'wait'].includes(TURN.ph)) && !gvHold();            // 門衛、村民可以說話了
 const turnBag = () => !!TURN && TURN.ph !== 'bag';                           // 進倉庫的圖示還沒輪到
 const turnGate = () => !!TURN && TURN.gate && ['sign', 'lv', 'say', 'npc'].includes(TURN.ph);   // 有人在村口迎接：他站在村口，聽完才往裡面走
 const turnStay = () => turnGate() && !offline && !V.exiting && !V.inside && V.x != null && Math.abs(V.x - VD.gate) < 6 && heroMapRaw(H()) === 'vil';   // 站著聽的時候時鐘幾乎停住（main.js slowMul）
@@ -25,7 +25,7 @@ function turnLvOut(){ const t = TURN_LV.pop(); TURN_LV = []; if (t == null) retu
 function turnRes(f){ if (offline) return f(); const t0 = performance.now(); TURN_IN = 1; TURN_LV = [];
   try { return f(); } finally { TURN_IN = 0; if (typeof RES !== 'undefined' && RES && !RES.mini && RES.t >= t0) { turnNew('sign'); if (TURN && heroMapRaw(H()) === 'vil') TURN.gate = turnWel(); /* 送人、帶牛羊回來的：走到大門才結算 */ } else turnLvOut(); } }
 // 走進村口（map.js vilTick）
-function turnHome(h){ if (offline || h.hw || h.act === 'bed') return; gvEve();   /* §F3-發 */ const w = turnWel(), E = S.evening && S.evening.lines && S.evening.lines.length;
+function turnHome(h){ if (offline || h.hw || h.act === 'bed') return; const w = turnWel(), E = S.evening && S.evening.lines && S.evening.lines.length;
   if (!w && !E && !turnBusy()) return; turnNew('say'); if (TURN.ph === 'npc') turnGo('say');   /* 在村口旁邊完成的：他還沒說，先輪他 */ TURN.gate = w; }
 // 每一格（map.js bubbleTick）
 function turnTick(now){ const T = TURN; if (!T) return; const h = H(), dt = Math.min(100, now - T.at); T.at = now;

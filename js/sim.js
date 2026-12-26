@@ -2681,7 +2681,7 @@ function wishTick(){
     ev('warn', '心願落空', `${h.name}一直想「${w.n}」，最後還是沒能實現`); remember('wishFail', { n:w.n }); repAdd(-REP_COLD.wishNo, '勇者的心願落空', true);
     if (w.k === 'boss' && (h.trait === 'brave' || h.trait === 'hot') && !h.bossKill && bossOpen(h) && cellOpen(2) >= 3 && !offline && chance(.5)) {
       say('你不讓我去，我就自己去！'); logLife(`瞞著經紀人獨自挑戰${BOSS.n}`);
-      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, cell:3, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:dk() }; h.actDays = 1; preRoll(h);
+      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, gvNo:1 /* §F3-發：他自己跑去的，不是誰拜託的 */, z:2, cell:3, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:dk() }; h.actDays = 1; preRoll(h);
     } else if (!offline) say(L('wishFail'));
     (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === w.n) p.fail = 1; }); h.wish = null; h.nextWish = ri(8, 14);
   }

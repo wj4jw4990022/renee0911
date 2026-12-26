@@ -787,7 +787,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .npw { display:flex; align-items:center; gap:10px; }
 .npn { display:flex; align-items:center; gap:6px; }
 .npb { display:flex; align-items:center; gap:10px; }
-.npa { display:flex; align-items:center; gap:6px; height:38px; padding:0 12px; font-size:14px; }
 /* 互動選單 */
 #tmenu .tbox.pb { border-radius:0; border:3px solid transparent; border-image:var(--pb-dk) 3; background:var(--paper); background-clip:padding-box; box-shadow:none; filter:drop-shadow(6px 6px 0 var(--shd)); }
 #tmenu .th { display:flex; align-items:center; gap:6px; justify-content:flex-start; }
@@ -3751,3 +3750,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 .gvq { flex:none; width:36px; height:36px; padding:0; border:0; background:none; display:flex; align-items:center; justify-content:center; }
 .gvm { height:12px; background:#fff; border:3px solid #3f2631; border-radius:4px; overflow:hidden; } .gvm i { display:block; height:100%; background:#d8304f; }
 .gvgo { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; font-size:14px; } .gvgo b { font-weight:normal; }
+#app #shB .qs4 .q4h small.gvr { font-size:12px !important; }
+#mBox .dpc .gvbn small { display:inline; font-size:12px; }

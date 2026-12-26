@@ -67,8 +67,8 @@ function heroPplView(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.
 // v19.93 定案草圖 03-03 中：點一個人跳小卡（交情四段、怎麼認識、最近、一起出任務、現在；約來交誼廳、看一起的照片）
 const MET_TXT = { pupil:'事務所的徒弟', guild:'在公會接案時認識', mayor:'村長，一進村就認識了', merc:'在野外碰到的傭兵', merchant:'來村子做生意時認識', priest:'在神殿認識', reporter:'來採訪時認識', rival:'對手事務所的勇者', rival2:'對手事務所的勇者', smith:'常去鐵匠鋪認識的', tavern:'在酒館認識', villager:'村子裡的鄰居', fan:'崇拜勇者的小孩' };
 function pplPop(h, id){ const n = npc(id); if (!n || !n.alive) return; const [c] = affWord(n), lv = [['mu', '認識'], ['cb', '朋友'], ['cg', '好朋友'], ['cp', '摯友']], sick = (n.sick || 0) > dk();
-  const fc = typeof compFights === 'function' && compFights(n), team = n.dark || n.role === 'rival' || n.role === 'rival2' ? '不會一起去' : fc ? `會幫打（+${Math.round((n.pw || 0) * 100)}%）` : '會幫忙（照職業加一項能力）';
-  const rec = sick ? '生病了' : n.gvD != null ? `${S.day - n.gvD < 1 ? '這個月' : `${S.day - n.gvD} 個月前`}${h.name}幫他完成委託` : '最近沒什麼往來';
+  const fc = typeof compFights === 'function' && compFights(n), team = n.dark || n.role === 'rival' ? '不會一起去' : fc ? `會幫打（+${Math.round((n.pw || 0) * 100)}%）` : '會幫忙（照職業加一項能力）';
+  const rec = sick ? '生病了' : n.gvD != null && n.gvG === (h.gen || S.gen) ? `${S.day - n.gvD < 1 ? '這個月' : `${S.day - n.gvD} 個月前`}${h.name}幫他完成委託` : '最近沒什麼往來';
   openPop(`<div class="pph"><span class="ppa">${pimg(n)}</span><div class="ppi"><small>${esc([n.title].filter(Boolean).join('・'))}</small><div class="ppl4">${c === 'cr' ? '<span class="pb ns etag cr on">勁敵</span>' : lv.map(([k, t]) => `<span class="pb ns etag ${k}${k === c ? ' on' : ''}">${t}</span>`).join('')}</div></div></div>
     <div class="mtb ppm">${[['怎麼認識', MET_TXT[n.role] || '在村子裡認識'], ['最近', rec], ['一起出任務', team], ['現在', sick ? `生病中，再 ${n.sick - dk()} 週` : '在村子裡']].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>${gvCard(n)}
     <div class="bzbt ppb" style="grid-template-columns:1fr"><button class="pb" id="ppAlb">看一起的照片</button></div>`, n.name, '人際');
