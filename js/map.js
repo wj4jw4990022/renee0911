@@ -2783,7 +2783,7 @@ function worldCam(h, hm, now){
   V.cx = null; CAMLOCK = !panning && !gone;
   // v19.3（12/4 12:07）：村子裡畫面放大、鏡頭上下也跟著他（看得到約 160 寬）；野外照舊（第 5 批改）
   if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] : !panning && h.x <= GX + 1.5 ? h.y : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];   // v22.38：他已經算在野外、人還站在村口（剛要出村），鏡頭照他站的高度，不跳到上一層
-  return [x, !gone && !panning && hm !== 'vil' ? h.y : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
+  return [x, !gone && !panning && hm !== 'vil' ? h.y - (inCap(h.x) ? 12 : 0) /* 王都的路比較低，鏡頭高度照舊 */ : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
 }
 // 舊存檔：寶箱、精英怪、迷路旅人不在新的路上的話，重新放到該區的路上
 function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = ZONES[o.z].rect; if (!(o.x >= R[0] && o.x <= R[2] && o.y >= R[1] - 2 && o.y <= R[3] + 2)) { o.x = rand(R[0] + 14, R[2] - 14); o.y = rand(R[1] + 6, R[3] - 4); } };

@@ -31,6 +31,13 @@ function hsCanvas(name, coat, mane){ const key = name + '|' + coat + '|' + mane;
     if (coat === '花斑色' && v === 'c' && col === B[0]) { const u = x - tx + 13; if ((n >= 8 && n <= 11 && ((u >= 3 && u <= 6) || (u >= 10 && u <= 12))) || (n === 3 && x > tx + 1 && x < tx + 4)) col = '#b0704a'; }
     g.fillStyle = col; g.fillRect(x, y, 1, 1); }
   return HS_CV[key] = c; }
+// 牽著走的四格：照站著的那張，身體不動，四條腿一前一後踏（遠的兩條腿在後面、用暗色）　§I5-1-1
+{ const R = ART.ride.horse_stand, W = R.w, H = R.h, row = y => R.px.slice(y * W, y * W + W), dk = row(14)[7];
+  const ST = [[2, 0], [0, 0], [-2, 0], [0, 1]], LEG = [[5, 5], [14, 5]];   // [往前幾格, 抬起幾格]；[從哪一欄, 幾欄寬]
+  for (let f = 0; f < 4; f++) { const g = []; for (let y = 0; y < H; y++) g.push(y < 16 ? [...row(y)] : Array(W).fill(' '));
+    [1, 0].forEach(far => LEG.forEach(([x0, w], i) => { const [s, up] = ST[(f + i * 2 + far * 2) % 4]; for (let y = 16; y < H; y++) { const sx = y < 17 ? 0 : y < 18 ? s / 2 : s, r = row(y), ty = y - up; if (ty < 16) continue;
+      for (let x = x0; x < x0 + w; x++) { const c = r[x], tx = x + sx + (far ? (i ? -2 : 2) : 0); if (c !== ' ') g[ty][tx] = far && c !== row(19)[7] ? dk : c; } } }));
+    ART.ride['horse_walk_' + f] = { ...R, px:g.map(a => a.join('')).join('') }; } }
 let HS_LK = null;   // 現在畫的是誰的馬；沒指定就是他的
 const rideCv0 = rideCanvas;
 rideCanvas = function(name, src = 'ride'){ if (src !== 'ride' || !/^horse_/.test(name)) return rideCv0(name, src); const hs = HS_LK || (S && H() && hsFix(H().horse)); return hs ? hsCanvas(name, hs.coat, hs.mane) : rideCv0(name, src); };
@@ -160,7 +167,13 @@ function hsVilRide(now, h, x, y){ const hs = h.horse; if (!hs || !hs.out || LFE)
   if (hsMount(h)) { const f = Math.floor(now / (V.st ? 220 : 90)) % 4; drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, V.left, RIDE_AX); RIDE_FRONT = ['horse_runF_' + f, x, y + 1, V.left]; return 10 - (V.st ? 0 : RIDE_LIFT[f]); }
   // 停下來時馬站在旁邊；抓小偷是用跑的，馬留在他下馬的地方
   if (CH) { if (HS_AT && HS_AT.t === V.t) drawRideSpr(ctx, 'horse_stand', HS_AT.x, V_WALK + VOFF[V.t || 0] - 1, true); return 0; }
-  if (!V.pk) { HS_AT = { x:Math.round(x + 19), t:V.t }; drawRideSpr(ctx, 'horse_stand', x + 19, y - 1, true); } return 0; }   // 他停下來時馬站在旁邊
+  if (!V.pk) { const F = hsLed(now, x), hx = Math.round(F.x), s = F.left ? -1 : 1; HS_AT = { x:hx, t:V.t }; drawRideSpr(ctx, F.mv ? 'horse_walk_' + Math.floor(now / 170) % 4 : 'horse_stand', hx, y - 1, F.left);
+    if ((x - hx) * s > 13) for (let i = 0; i < 4; i++) { ctx.fillStyle = '#3f2631'; ctx.fillRect(Math.round(hx + s * (9 + (Math.abs(x - hx) - 13) * i / 3)) - 1, y - 9 + [0, 2, 3, 2][i], 3, 2); } }   // 韁繩：從馬嘴垂到他手上
+  return 0; }
+// 他下馬以後馬跟著他：站著就站在旁邊；他在廣場散步（人走、V.mv 不動）時牽著走，差一個馬身就跟上、腳會踏，他回頭走就等他走過去再轉身（方絢 12/26「在廣場散步時，馬的腳沒有動」，原本站著的圖整張滑過去）
+let HS_F = null;
+function hsLed(now, x){ let F = HS_F; if (!F || F.t !== V.t || now - F.lt > 1000 || Math.abs(x - F.x) > 60) F = HS_F = { x:x + 19, t:V.t, left:true, at:-1e9 };
+  F.lt = now; const d = x - F.x; if (Math.abs(d) > 20) { F.x = x - Math.sign(d) * 20; F.left = d < 0; F.at = now; } F.mv = now - F.at < 260 && !S.paused; return F; }
 { const d0 = drawVilShow; drawVilShow = function(now){ try { const h = H(), hs = h && h.horse;
     if (hs && hs.out && heroMap(h) === 'vil' && !LFE && V.pk && V.pk !== 'home' && VD[V.pk] != null) drawRideSpr(ctx, 'horse_stand', VD[V.pk] + 20, V_WALK + VOFF[VT[V.pk] || 0] - 4, true);   // 他進屋，馬在門口等
   } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }

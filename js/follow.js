@@ -17,7 +17,7 @@ const otSay = o => pickS(OT_SAY[scnType(o)] || OT_SAY.guard);
 // 草原、森林＝村子大門前；王都以後＝走回王都大街的入口（從荒地、海岸那頭進來的地方），他回家本來就會經過
 const DLV_GAP = 16, DLV_BYE = 2.6;
 const dlvDestOf = z => z <= 1 ? 'vil' : 'cap';
-function dlvXY(d){ return d.dest === 'vil' ? [ENTX() + 22, WY0 + 4] : [CAP.x1 - 46, WY0 + 4]; }
+function dlvXY(d){ return d.dest === 'vil' ? [ENTX() + 22, WY0 + 4] : [CAP.x1 - 46, capY(0)]; }
 const dlvMid = o => o ? (o.id || 0) + '|' + o.n : '';
 function dlvStart(h, k, x, y, z, extra){ h.dlv = Object.assign({ k, z, dest:dlvDestOf(z), tr:[[Math.round(x), Math.round(y), 0], [Math.round(h.x), Math.round(h.y), 0]], x, y, left:h.x < x, ph:'walk', ew:0, mid:k === 'rescue' ? dlvMid(h.mission) : '' }, extra || {}); }
 // 到了沒：在對的那一段路、走過大門前那一點

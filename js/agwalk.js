@@ -80,11 +80,11 @@ function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || !(BIZ[o.k
   const u = clamp(back ? (o.d - t) : t, 0, go) / go * tot * 24;   // 回程＝從事務所出發的那條倒著走（去程可能是從陪他的地方出發）
   let a = 0; for (let i = 0; i < L.length; i++) { const s = L[i]; if (u <= a + s.hr || i === L.length - 1) { const p = clamp((u - a) / Math.max(.001, s.hr), 0, 1), x = s.x0 + (s.x1 - s.x0) * p, dir = Math.sign(s.x1 - s.x0) * (back ? -1 : 1);
       const pv = L[i - 1], nx = L[i + 1], ends = Math.min(!pv || pv.w === 'coach' ? Math.abs(x - s.x0) : 99, !nx || nx.w === 'coach' ? Math.abs(x - s.x1) : 99);   // 走出事務所、走進建築、上下馬車時淡入淡出（出村口換場景不用）
-      return { w:s.w, x, y:s.y0 != null ? s.y0 + (s.y1 - s.y0) * p : null, left:dir < 0, a:clamp(ends / 10, 0, 1), mv:true, ride:o.m === 'horse' && s.w !== 'coach', back, i, p, L }; } a += s.hr; }
+      return { w:s.w, x, y:s.y0 != null ? s.y0 + (s.y1 - s.y0) * p : s.w === 'wild' && inCap(x) ? capY(0) : null, left:dir < 0, a:clamp(ends / 10, 0, 1), mv:true, ride:o.m === 'horse' && s.w !== 'coach', back, i, p, L }; } a += s.hr; }
   return null; }
 // ---------- 地圖上畫你 ----------
 function agWalkDraw(now){ const P = agPos(); if (!P || offline) return;
-  if (V.look && V.look.me && !V.look.pit) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me && !V.look.pit) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 4 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
+  if (V.look && V.look.me && !V.look.pit) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me && !V.look.pit) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 13 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
   if (P.w === 'in' || P.w === 'coach') return;
   const y = P.w === 'vil' ? V_WALK : Math.round(P.y ?? 141), x = Math.round(P.x), hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
   ctx.save(); ctx.globalAlpha = P.a;
@@ -179,7 +179,7 @@ function agcMe(g, P, now){ const x = Math.round(P.x), y = Math.round(P.y); g.sav
   g.restore(); }
 // 你現在在地圖上哪裡走（沒有在走就回 null）
 function agcWhere(){ const o = S && S.agOut;
-  if (o) { const P = agPos(); if (!P || (P.w !== 'vil' && P.w !== 'wild')) return null; return { w:P.w, x:P.x, y:P.w === 'vil' ? V_WALK : 141, a:P.a, mv:G_MUL > 0, left:P.left, ride:P.ride }; }
+  if (o) { const P = agPos(); if (!P || (P.w !== 'vil' && P.w !== 'wild')) return null; return { w:P.w, x:P.x, y:P.w === 'vil' ? V_WALK : P.y ?? 141, a:P.a, mv:G_MUL > 0, left:P.left, ride:P.ride }; }
   if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:!!ME_F.mv, left:ME_F.left, lie:!!ME_F.lie, crouch:!!ME_F.crouch };   // 陪他走過去：你跟在他旁邊
   return null; }
 const AGC = { x:null };
