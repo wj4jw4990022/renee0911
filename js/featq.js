@@ -8,19 +8,20 @@
 const FEAT_WN = 2, FEAT_GAP = 6;   // 一週最多開幾樣、兩樣中間隔幾小時（遊戲時間）
 const DS_AT = 13;   // 商隊：第 4 個月第 2 週
 const DS_OLD = 5;   // 票券、石頭、加成券：照商隊原本來的第 6 個月起，不跟著提早（少見的一樣跟商隊一起，方絢 12/26）
+// 目標（方絢 12/26 選「重要的 10 分，其他 20 分」，一個月約 12 分鐘）：接委託、商店、打造、強化卷軸、照顧在第 1 個月第 3 週教完；其他玩法排到第 2 個月第 3 週
 // from＝有教學的人最早哪一週；hit＝碰到了沒；late＝最晚哪一週（沒碰到也開）；need＝要先有什麼
 const PC = () => (S.pc = S.pc || {});   // 碰到了沒：{ mk 做過幾件裝備, eq 第一件做好、裝備那頁等著介紹, cl 看過診所卡的那週, bz 出門談過幾次案子, ow 碰過一週打不完的委託 }
 const owNow = () => { const h = H(), o = h && h.act === 'mission' && h.mission; return !!(o && ((o.estW || 0) > 1 || (o.d0 != null && dk() > o.d0))); };
 const PACE = {
   shop:{ from:1, late:1 }, hero:{ from:2, late:2 }, sch:{ from:2, late:2 }, biz:{ from:3, hit:() => featRow('biz').c(), late:3, need:() => !(typeof t1On === 'function' && t1On()) || featRow('biz').c() /* 第一件委託接過了才教 */ },
   fin:{ from:4, late:4 }, fame:{ from:4, late:4 }, ppl:{ from:4, late:4 }, me:{ from:4, late:4 },
-  equip:{ from:0, hit:() => !!PC().eq, late:8 }, ware:{ from:0, hit:() => featRow('ware').c(), late:8 }, craft:{ from:2, hit:() => featRow('craft').c(), late:8 },
-  fac:{ from:5, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
-  care:{ from:4, hit:() => PC().cl != null || tutHas('d', 7), late:6 }, tlk:{ from:5, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:6 },
-  comp:{ from:8, late:8 }, smx:{ from:8, hit:() => (PC().mk || 0) >= 2, late:9, need:() => featOn('craft') }, otx:{ from:8, hit:() => !!PC().ow, late:10, need:() => featOn('sch') }, bzx:{ from:8, hit:() => (PC().bz || 0) >= 2, late:11, need:() => featOn('biz') },
-  cls:{ from:12, late:12, need:() => featOn('me') && featOn('bzx') }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
+  equip:{ from:0, hit:() => !!PC().eq, late:8 }, ware:{ from:0, hit:() => featRow('ware').c(), late:8 }, craft:{ from:1, hit:() => featRow('craft').c(), late:8 },
+  fac:{ from:3, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
+  care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
+  comp:{ from:3, late:3 }, otx:{ from:6, late:6, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') },
+  cls:{ from:5, late:5, need:() => featOn('me') }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
 const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me'], PACE_Q = ['why', 'mem', 'equip'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
-const PACE_ORD = ['ware', 'craft', 'fac', 'care', 'tlk', 'comp', 'smx', 'otx', 'bzx', 'cls'];
+const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'comp', 'smx', 'tlk', 'cls', 'bzx', 'otx'];
 const paceTut = () => !!(S.tut && S.tut.on && S.tut.m1);
 function paceDue(k, w = dk()){ const P = PACE[k], f = featRow(k); if (!P || !f || !H() || (S.featOpen || []).includes(fid(f)) || P.need && !P.need()) return false;
   return w >= P.late || (!paceTut() || w >= P.from) && !!(P.hit && P.hit()); }
@@ -44,7 +45,9 @@ function paceNext(w = dk()){ const one = k => paceDue(k, w) ? [k] : null; if (w 
 const featNext = () => paceNext();   // 還有沒有東西在等（商隊那隊會讓：dayshop.js）
 // 記成開了；fr＝不佔空位
 function featDone(ks, fr){ const o = S.featOpen = S.featOpen || []; ks.forEach(k => { const f = featRow(k); if (f && !o.includes(fid(f))) o.push(fid(f)); }); if (fr) { S.featDay = dk(); popMark(); } else slotTake(); }
-function paceCard(x){ if (x.length < 2) { featCard(featRow(x[0]), paceFree(x)); return; }
+function paceCard(x){ if (x[0] === 'equip' && x.length < 2 && shFull() && featOn('shop')) { popMark(); if (sheetT) closeSheet(); const f = featRow('equip');   // 第一件做好：裝備和強化卷軸一起講，馬上用得到（不佔空位）
+    flipCard(IC(MB.equip.ic, 5), f.t, [[IC(MB.equip.ic, 5), f.t, f.pg[0]], [matImgTag('s0', 80), '強化卷軸', '做好的裝備還能變強。在「商店」買強化卷軸，再到「打造」貼上去。']], () => { featDone(x, 1); ev('good', '新功能', '選單開了新功能：裝備。商店多了強化卷軸'); if (typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); return; }
+  if (x.length < 2) { featCard(featRow(x[0]), paceFree(x)); return; }
   // 幾樣一起帶過：一頁一句一樣，每頁換自己的圖和名字；收支和名聲都在事務所，合成一句
   popMark(); if (sheetT) closeSheet(); const pg = [], both = x.includes('fin') && x.includes('fame');
   x.forEach(k => { const f = featRow(k); if (both && k === 'fame') return; pg.push(both && k === 'fin' ? [IC('事務所', 5), '事務所', '賺多少、花多少、名聲多高，看這裡。'] : [IC(f.ic || MB[k].ic, 5), f.t, f.pg1 || f.pg[0]]); });
@@ -80,7 +83,7 @@ const PACE_ALL = ['shop', ...PACE_A, ...PACE_B, 'biz', 'equip', ...PACE_ORD, 'wh
 // 舊存檔補開：照新的先後，最晚那週已經過了的一次全開（整局一次）；案件簿聽到傳聞就算
 const FEAT_BY = { up:36, rv:40, book:0 };
 function featFix(){ if (S.featQ === 2) return 0; const was = S.featQ; S.featQ = 2; featMig(); if (S.day < 2) return 0; const n0 = fnwL().length;
-  for (let i = 0; i < 2; i++) PACE_ALL.forEach(k => { if (PACE[k].late < dk() && paceDue(k)) featQuiet(featRow(k)); });   // 兩輪：上課要等業務更多先開
+  for (let i = 0; i < 2; i++) PACE_ALL.forEach(k => { if (PACE[k].late < dk() && paceDue(k)) featQuiet(featRow(k)); });   // 兩輪：有的要等別樣先開
   if (!was) { FEAT.forEach(f => { if (FEAT_BY[f.k[0]] < dk() && featCan(f, S.day)) featQuiet(f); });
     if (!S.dun || S.dun.o == null /* 坑洞還沒塌出來：森林那條先補 */ || dunMonOk()) for (let i = 0; i < 8; i++) { const k = zgNext(S.day - 1); if (!k) break; const Z = zg(); zgQuiet(k, (Z.last ?? Z.hut ?? Z.m1 + 1) + 1); } }
   return fnwL().length - n0; }

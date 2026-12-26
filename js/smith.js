@@ -135,7 +135,7 @@ const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] 
 const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
 // §K0-1-2（方絢 12/22「第 3 個月起部位全列出來」）：只列一件只到第 2 個月；第 3 個月起部位和地區全列，不等介紹卡（卡只在線上跳、一週一張，常離線的人第 2 年還只看到一件）。「叫他去打」跟著部位一起開（列了那麼多件，總要按得了）；加工、加好料、捐錢照舊等卡（smNb）
-const smOne = () => smNb() && S.day < 2;
+const smOne = () => S.day < 2 && (smNb() || paceTut());   // 「素材還能怎麼用」提早到第 2 個月，前兩個月照舊只列一件
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   const nb = smNb(), up = smUpOn(), sc = !up && typeof scrTabOn === 'function' && scrTabOn();   /* §E1-5：貼卷軸不用等強化開 */ if (up ? SM.tab === 'scr' : SM.tab === 'up' || SM.tab === 'scr' && !sc) SM.tab = up ? 'up' : 'make';

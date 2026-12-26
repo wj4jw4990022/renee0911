@@ -56,16 +56,16 @@ const T1_CMD = ['cheer', 'talk'];
     return; } return n0(why, z); }; }   // 打到沒血也只是輕傷，不倒下、不瀕死（檢查員 4）
 { const j0 = injure; injure = function(kind, why){ if (kind === 'heavy' && t1Safe()) kind = 'light'; return j0(kind, why); }; }
 
-// ---------- 第 3 週要打造的那一格：零件掉落偏向那一格（真的從怪身上掉，不憑空變出來） ----------
+// ---------- 第 2 週要打造的那一格：零件掉落偏向那一格（真的從怪身上掉，不憑空變出來） ----------
 function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)) return S.tut.sl; const g = gearOf(h) || {};
   const L = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), em = L.filter(s => !g[s]);
   const best = (em.length ? em : L).slice().sort((a, b) => smLack(a, 0) - smLack(b, 0))[0]; S.tut.sl = best; return best; }
 { const k0 = matKill; matKill = function(h, z, m, pos, bossK){ k0(h, z, m, pos, bossK); try {
-    if (!t1On() || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = z === 0 && rcpOf(t1Slot(), 0).list.find(x => x.k === k);   // v22.84（Duet 五局第 2、3 局：法師、弓手整個月沒開打造）：第 3 週起不管在哪一區打倒怪，都補還缺的草原零件
+    if (!t1On() || tutHas('d', 8) || S.pc && S.pc.mk /* 第一件做好就不補了 */ || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = z === 0 && rcpOf(t1Slot(), 0).list.find(x => x.k === k);   // v22.84（Duet 五局第 2、3 局：法師、弓手整個月沒開打造）：第 3 週起不管在哪一區打倒怪，都補還缺的草原零件
     const has = x => haveOf(x.k) + ((h.mats || {})[x.k] || 0), L = rcpOf(t1Slot(), 0).list;
-    if (need && has(need) < need.n && chance(wkOf() >= 1 ? 1 : .5)) { gainMat(h, k, 1, pos); return; }
-    // 開發者 12/17「一定發生」：第 3 週起還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件
-    if (wkOf() >= 2 && !t1Make()) { const miss = L.find(x => /^0_/.test(x.k) && has(x) < x.n); if (miss) gainMat(h, miss.k, 1, pos); }
+    if (need && has(need) < need.n) { gainMat(h, k, 1, pos); return; }
+    // 開發者 12/17「一定發生」：還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件（方絢 12/26：打造提早到第 2 週，第 1 週就開始掉）
+    if (!t1Make()) { const miss = L.find(x => /^0_/.test(x.k) && has(x) < x.n); if (miss) gainMat(h, miss.k, 1, pos); }
   } catch (e) { console.error(e); } }; }
 
 // ---------- 每一格的小檢查：體力底線、第 3 週有點累、約吃飯之後開人際、寶箱、問當過經紀人嗎 ----------
