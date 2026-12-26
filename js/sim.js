@@ -33,7 +33,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -582,7 +582,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
     { const said = typeof TA_HS !== 'undefined' && TA_HS != null && dk() - TA_HS <= 1; if (said) TA_HS = null; if (!offline && !said) say(L('hurtLight')); }   // §D4-4：性格那句取代喊痛
   } else {
     h.lastHeavy = S.day; yr().hurt++;
-    h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - clinicLv()));
+    h.health = clamp(h.health - 20, 0, 100); const w0 = ri(3, 5), w1 = Math.max(1, w0 - clinicBed()), clW = h.bedDays > w1 || typeof cbFar === 'function' && cbOpen() && cbFar(h) /* 躺在王都 */ ? 0 : w0 - w1; h.bedDays = Math.max(h.bedDays, w1);   // §H3-2 clW：診所讓他少躺幾週
     if (h.heavyN == null) h.heavyN = hasP(h, 'scar') ? 1 : 0;   // 舊存檔：身上有疤＝以前重傷過
     h.heavyN++; h.heavyLog = (h.heavyLog || []).filter(d => S.day - d < 12).concat(S.day); if (typeof hurtFill === 'function') { hurtFill(h, bq1, why); const q2 = (S.bigQ || []).find(x => x.no === 2 && x.d === S.day); if (q2) hurtFill(h, q2.ctx, why); }   // v22.60：大事台詞照真的填（這一年第幾次、躺幾週）
     if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
@@ -594,7 +594,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
     } else {
       if (!hasP(h, 'scar')) h.perks.push('scar');
       h.visitDue = S.day + 1;
-      ev('bad', '重傷', `${why}，重傷臥床，要躺到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
+      ev('bad', '重傷', `${why}，重傷臥床，要躺到${bedEnd(h.bedDays)}結束${clW > 0 ? `（你捐過診所，少躺 ${clW} 週）` : ''}${hurtWhy(h)}`);
       logLife(`${why}，重傷臥床`);
       if (offline) say(L('hurtHeavy')); else { h.lameSay = h.lameSay || 2; say(hurtOw()); }   // 躺在床上才會說的那些話，等躺好再說
     }
@@ -678,7 +678,7 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
   g.fillStyle = 'rgba(16,12,18,.6)'; g.fillRect(0, 0, 120, 102);
   try { drawSprite(g, h, 60, 142 - Y0, true, 0, { moving:false, noEmo:true, expr:'sick' }); } catch (e) {} }
 const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（事務所的錢全拿去，不留欠款）
-const healCost = () => Math.round((200 + H().lv * 120) * [1, .85, .7, .55, .5, .45][clinicLv()] * (isFr('priest') ? .85 : 1));   // v17.96：每級 -15%，最多 -75%
+const healCost = () => Math.round((200 + H().lv * 120) * CLINIC.fee[clinicLv()] * (isFr('priest') ? .85 : 1));   // §H3-2 捐診所打折
 // §D4-4 重傷先救、慢慢還（方絢 12/22，順序表 專案資料夾 重傷先救_慢慢還/）：救治費一律事務所出。錢不夠：先付事務所手上的一半，其餘記在 S.healOwe，月結最後還；第 1 年照舊全拿、不留欠款
 function healPlan(){ const c = healCost(), g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
   const pay = Math.floor(g / 2); return { c, pay, owe:Math.max(0, Math.min(c - pay, HEAL_MAX - Math.round(S.healOwe || 0))), short:1 }; }
@@ -697,7 +697,7 @@ function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
   if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
-  else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + (clinicLv() >= 4 ? .15 : 0))) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
+  else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + clinicHelp())) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
 }

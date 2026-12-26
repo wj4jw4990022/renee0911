@@ -347,16 +347,26 @@ const OFFICE = {
   guest: { n:'招待所', base:1000, d:['一間客房：應酬改成請客戶來住，你陪吃晚餐，交情多五成', '兩間：交情好的客戶會自己帶機密案上門', '貴賓房：貴族、王室的客戶會親自來住', '外國客人房：跨國客戶來住，帶來國外的案子', '頂樓套房：故事線最後一章，神秘客人上門', '家人的房間：老家的人每年來住幾天'] },
   gym:   { n:'後院訓練場', base:700, d:['木樁：他有空就自己來後院練，升級快一點', '箭靶：練得更有效', '對練場：傭兵或熟人來跟他對打，徒弟也跟著練', '場地整平：練完不那麼累', '每年一次院內比武：村民來看，打贏了名聲漲', '歷代木劍架：前代回來陪他練一個下午'] },
 };
-// 村裡的診所：事務所捐錢升級（取代原本的醫務室）；舊存檔的醫務室等級直接算捐過同一級
-const CLINIC = { n:'村裡的診所', base:800, d:['加一張病床：重傷少躺 1 週、急救費 85 折', '藥櫃補滿：少躺 2 週、急救費 7 折', '復健室：少躺 3 週、55 折，可以陪他來做復健', '多請一位醫生：倒下時救回來的機會變高', '門口掛上事務所的名字：每年一次免費治好一個舊傷，名聲漲一點'] };
-const clinicLv = () => (S && S.clinicLv) || (S && S.office && S.office.clinic) || 0;   // 舊存檔還沒轉換前照醫務室等級
+// §H3-2 村裡的診所：事務所捐錢升級（方絢 12/26「15 級，約 25 萬金」）：第 1 級 1,040 金、每級約 ×1.343，捐到滿共約 25 萬金。第 3、6、9、12、15 級＝以前的第 1～5 級，中間的級數一點一點加上去
+//   fee 急救費打幾折；躺床少幾週 clinicBed；大喊求救救回來的機會 clinicHelp；免費治舊傷隔幾年一次 clinicFreeY
+const CLINIC = { n:'村裡的診所', base:800, mul:1.343, max:15, rehab:9, fee:[1, .95, .9, .85, .8, .75, .7, .65, .6, .55, .53, .52, .5, .48, .47, .45], d:[
+  '先搭好病床架：重傷三次有一次少躺 1 週、急救費 95 折', '病床鋪上床墊：重傷三次有兩次少躺 1 週、急救費 9 折', '加一張病床：重傷少躺 1 週、急救費 85 折',
+  '搬來空的藥櫃：少躺 1 週，三次有一次少躺 2 週、急救費 8 折', '藥櫃補一半：少躺 1 週，三次有兩次少躺 2 週、急救費 75 折', '藥櫃補滿：少躺 2 週、急救費 7 折',
+  '打好復健室的地基：少躺 2 週，三次有一次少躺 3 週、急救費 65 折', '砌好復健室的牆：少躺 2 週，三次有兩次少躺 3 週、急救費 6 折', '復健室：少躺 3 週、急救費 55 折，可以陪他來做復健',
+  '門口擺好看診的椅子：倒下大喊求救，救回來的機會多 5%、急救費 53 折', '醫生的包包先送到：救回來的機會多 10%、急救費 52 折', '多請一位醫生：救回來的機會多 15%、急救費 5 折',
+  '門口釘上木頭招牌：每三年免費治好一個舊傷、急救費 48 折', '招牌漆成金色：每兩年免費治好一個舊傷、急救費 47 折', '門口掛上事務所的名字：每年一次免費治好一個舊傷、急救費 45 折'] };
+const clinicLv = () => (S && S.clinicLv) || 0;
+const clinicBed = (l = clinicLv()) => Math.floor(l / 3) + (l % 3 && chance(l % 3 / 3) ? 1 : 0);   // 重傷少躺幾週（最少還是躺 1 週）；中間的級數照機會多 1 週
+const clinicHelp = (l = clinicLv()) => Math.max(0, Math.min(3, l - 9)) * .05;
+const clinicFreeY = (l = clinicLv()) => l >= 15 ? 1 : l >= 14 ? 2 : l >= 13 ? 3 : 0;
 const drinkC = () => (S && S.office && S.office.lounge || 0) >= 1 ? 50 : 80;   // 請喝一杯：交誼廳有吧台就在事務所喝，比較便宜
-const clinicCost = l => Math.round(CLINIC.base * Math.pow(2.5, l) * FAC_P / 10) * 10;
+const donR = c => { const u = c < 10000 ? 10 : 100; return Math.round(c / u) * u; };   // 捐款價錢取整：一萬以上取到百位
+const clinicCost = l => donR(CLINIC.base * Math.pow(CLINIC.mul, l) * FAC_P);
 // §E3-3 鐵匠鋪捐款（方絢 12/26「30級 40萬」）：30 級，第 1 級 650 金、每級約 ×1.1675，捐到滿共約 40 萬金。第 N 級的機率＝以前 15 級時的第 N÷2 級，第 30 級＝以前的第 15 級
 //   每 6 級換一個顏色：招牌上的鐵砧、鐵鎚圖示 1～6 綠、7～12 藍、13～18 紫、19～24 金、25～30 紅
 const SMITHY = { n:'村裡的鐵匠鋪', base:500, mul:1.1675, up:.04, max:30, knee:24, col:['銀色', '綠色', '藍色', '紫色', '金色', '紅色'] };
 const smithLv = () => (S && S.smithLv) || 0;
-const smithCost = l => { const c = SMITHY.base * Math.pow(SMITHY.mul, l) * FAC_P, u = c < 10000 ? 10 : 100; return Math.round(c / u) * u; };   // 一萬以上取到百位
+const smithCost = l => donR(SMITHY.base * Math.pow(SMITHY.mul, l) * FAC_P);
 const smTier = (l = smithLv()) => Math.ceil(l / 6);
 const smLvRow = (row, lv = smithLv()) => { if (!lv) return row; const s = Math.min(SMITHY.knee, lv) * SMITHY.up, r = row.slice(), top = row[5] > 0 ? 5 : 4; for (let i = 0; i < top; i++) { const m = row[i] * s; r[i] -= m; r[i + 1] += m; }
   if (lv > SMITHY.knee) { r[1] += r[0]; r[0] = 0; const e = (lv - SMITHY.knee) * SMITHY.up, q = r.slice(); for (let i = 1; i <= 3; i++) { const m = q[i] * e; r[i] -= m; r[i + 1] += m; } }   // 每級每種顏色 4% 往上跳一色；25 級起普通 0%（全變優良），25～30 級每級優良、菁英、英雄再各 4% 往上跳

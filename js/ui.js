@@ -1393,7 +1393,7 @@ function buy0(k){
   if (k === 'mp') { const pp = shopPotP('m'); if (S.gold < pp || !potRoom(h, 'mpPots')) return; S.gold -= pp; h.mpPots = (h.mpPots || 0) + 1; }
   if (k === 'd') { const c = 80 + h.lv * 20; if (S.gold < c || h.docM === S.day) return; h.docM = S.day; /* v17.96：一個月看一次 */ S.gold -= c; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', 3); sys('你帶' + pron(h) + '去看了醫生'); }
   if (k === 'c') { const c = 150 + h.lv * 40; if (S.gold < c) return; S.gold -= c; h.trainDays = 0; setAct('train');   /* v18.8 開發者：改成 1 個月、經驗砍半（原本 v17.110 的 2 個月） */ h.tx = 250; h.ty = 255; say(hx(h, 'C') < .3 ? '咦……特訓？非去不可嗎' : '特訓！來吧！'); }
-  if (k === 'rehab') { const c = 1500 + h.lv * 80; if (S.gold < c || clinicLv() < 3) return; const what = hasP(h, 'scar') ? 'scar' : 'side'; if (!hasP(h, what)) return;
+  if (k === 'rehab') { const c = 1500 + h.lv * 80; if (S.gold < c || clinicLv() < CLINIC.rehab) return; const what = hasP(h, 'scar') ? 'scar' : 'side'; if (!hasP(h, what)) return;
     S.gold -= c; h.perks = h.perks.filter(x => x !== what); h.bedDays = Math.max(h.bedDays, 3); setAct('bed'); adj('trust', 6); adj('mood', 8);
     ev('good', '復健', `${h.name}做完復健療程，${what === 'scar' ? '舊傷' : '後遺症'}治好了`); logLife(`做了復健療程，治好${what === 'scar' ? '舊傷' : '後遺症'}`); say('謝謝老闆……我還以為這輩子都好不了了'); }
   if (k === 'aid') { const aid = h.aid || 0, c = [300, 2000][aid]; if (aid >= 2 || S.gold < c) return; S.gold -= c; h.aid = aid + 1; adj('trust', 5); adj('mood', 6);

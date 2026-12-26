@@ -146,18 +146,19 @@ function of5Click(e){ const cv = e.currentTarget, r = cv.getBoundingClientRect()
 function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 12/21 選「事務所頁寫 10」，Duet v23.03 第 3 局：這裡寫 0、月結卡扣 10）：跟月結卡扣的同一個數字
   setTimeout(() => { const cv = document.getElementById('of5cv'); if (cv) cv.onclick = of5Click; }, 0);
   return `<div class="of5hs"><canvas id="of5cv" width="${OF5_W * 3}" height="${OF5_H * 3}" aria-label="事務所剖面圖，點一間看效果"></canvas></div>
-    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・捐了 ${cl} 級</b><small>${cl ? esc(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢讓診所變好：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
+    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・Lv ${cl}</b><small>${cl ? esc(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢讓診所變好：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
     <div class="pb ns ofc f14 bzc offt">每月維護、開銷 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 // §G2-薪 第 4、5 階段細跑第 5 條（方絢 12/23 看過順序表）：花下去以後剩的不夠月底發薪酬，小卡多一行紅字；照樣能按，不擋
 const payShort = c => { const n = payNeed(); if (DKR.lock()) return `<div class="f14 cr bzc" style="color:#b03a30">${esc(DKR.lockTxt())}</div>`;   /* §G2-缺 */ return n > 0 && S.gold >= c && S.gold - c < n + upkeep() /* 月結先留每月開銷再發薪（payCan） */ ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };
-function clinicPop(){ const l = clinicLv(), mx = officeMax('gym'), c = clinicCost(l), nx = l < Math.min(5, mx);
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">捐了 ${l} 級（最高 ${mx} 級）</b>${sqN(Math.max(3, mx), l)}</div></div>
-    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? CLINIC.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${CLINIC.d[l]}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= 5 ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
-    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="donate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${l >= 5 ? '已經捐到最高' : nx ? `捐 ${fmt(c)} 金` : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, CLINIC.n, '照顧'); }
-function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= Math.min(5, officeMax('gym')) || S.gold < c || DKR.stop()) return;
+const clLvMx = () => Math.min(CLINIC.max, officeMax('gym') * 3);   // 看事務所：平常 9 級，走到礦坑 12 級，走到海岸 15 級
+function clinicPop(){ const l = clinicLv(), mx = clLvMx(), c = clinicCost(l), nx = l < mx;
+  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）</b><span class="smlb"><i style="width:${l / CLINIC.max * 100}%"></i></span></div></div>
+    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? CLINIC.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${CLINIC.d[l]}${l + 1 >= CLINIC.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= CLINIC.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
+    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="donate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${l >= CLINIC.max ? '已經捐到最高' : nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, CLINIC.n, '照顧'); }
+function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= clLvMx() || S.gold < c || DKR.stop()) return;
   S.gold -= c; finAdd('office', -c); S.clinicLv = l + 1; S.clinicUp = { lv:l + 1, at:dk() };   // 診所外面施工一週（村子裡看得到工人）
-  if (l + 1 >= 5) addFame(10);
+  if (l + 1 >= CLINIC.max) addFame(10);
   ev('good', '診所', `你捐了 ${fmt(c)} 金給診所：${CLINIC.d[l]}`); closeMission(); renderAll(); }
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'clinic') { clinicPop(); return; } if (v === 'donate') { clinicDonate(); return; } return b0(v); }; }
 
@@ -184,8 +185,8 @@ function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx(
   S.gold -= c; finAdd('office', -c); S.smithLv = l + 1;
   if (l + 1 >= SMITHY.max) addFame(10);
   ev('good', '鐵匠鋪', `你捐了 ${fmt(c)} 金給${smName()}：鐵匠鋪 Lv ${l + 1}${smTier(l + 1) !== smTier(l) ? `，招牌上的鐵砧換成${SMITHY.col[smTier(l + 1)]}` : ''}`); closeMission(); renderAll(); }
-// 舊存檔的等級換成 30 級的算法（main.js migrate）後，紀錄寫一行，不跳卡
-setInterval(() => { try { if (!S || !S.smBack || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; const a = S.smBack; S.smBack = 0; ev('', '鐵匠鋪', `鐵匠鋪改成最高 ${SMITHY.max} 級，你捐過的 Lv ${a} 換成 Lv ${a * 2}，效果一樣`); } catch (e) { console.error(e); } }, 1500);
+// 舊存檔的鐵匠鋪、診所等級換成新的算法（main.js migrate）後，紀錄寫一行，不跳卡
+setInterval(() => { try { if (!S || !(S.smBack || S.clBack) || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; const a = S.smBack, b = S.clBack; S.smBack = S.clBack = 0; if (b) ev('', '診所', `診所改成最高 ${CLINIC.max} 級，你捐過的 Lv ${b} 換成 Lv ${b * 3}，效果一樣`); if (a) ev('', '鐵匠鋪', `鐵匠鋪改成最高 ${SMITHY.max} 級，你捐過的 Lv ${a} 換成 Lv ${a * 2}，效果一樣`); } catch (e) { console.error(e); } }, 1500);
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'smithy') { smithyPop(); return; } if (v === 'sdonate') { smithyDonate(); return; } return b0(v); }; }
 { const r0 = rarOf; rarOf = function(sl, z, add){ return smLvRow(r0(sl, z, add)); }; }   // 打造的機率照鐵匠鋪等級往上推
 { const s0 = smithBtn; smithBtn = function(c){ if (c === 'dn') { smithyPop(); return; } return s0(c); }; }
@@ -235,7 +236,7 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
       ev('good', '院內比武', win ? `事務所後院辦了比武，村民圍著看，${h.name}打贏了（名聲 +15）` : `事務所後院辦了比武，${h.name}這次輸了，大家還是玩得很開心（名聲 +5）`); }
     else if (mo === 11) { S.bout = yr; S.boutW = null; ev('', '院內比武', `${h.name}${bed ? sick : '沒空參加'}，今年的院內比武不辦了`); }
     else if (S.boutW !== yr) { S.boutW = yr; ev('', '院內比武', bed ? `${h.name}${sick}，院內比武等他好了再辦` : heroMapRaw(h) === 'vil' && h.act !== 'visit' && h.act !== 'gone' ? `${h.name}現在沒辦法參加，院內比武等他有空再辦` : `${h.name}不在村子，院內比武等他回來再辦`); } }
-  if (clinicLv() >= 5 && S.clinicFree !== yr && (hasP(h, 'scar') || hasP(h, 'side')) && !careHas('crehab') && careFree(h)) { S.clinicFree = yr; careQ('crehab', { paid:0, free:1 }); ev('good', '診所', '診所說今年免費幫他做一次復健（事務所捐的）'); }
+  const fy = clinicFreeY(); if (fy && (S.clinicFree == null || yr - S.clinicFree >= fy) && (hasP(h, 'scar') || hasP(h, 'side')) && !careHas('crehab') && careFree(h)) { S.clinicFree = yr; careQ('crehab', { paid:0, free:1 }); ev('good', '診所', '診所說這次免費幫他做復健（事務所捐的）'); }
 }
 // 招待所 5 級：故事線最後一章，神秘客人上門（一條線一次）
 function stMyst(sit){ if (!S || (S.office.guest || 0) < 5) return;
@@ -245,15 +246,19 @@ function stMyst(sit){ if (!S || (S.office.guest || 0) < 5) return;
 // ================= 村子裡看得到 =================
 // 後院練習：他站在事務所旁邊揮武器（跟鬥技場自主練習同一套動作）
 { const a0 = arenaMode; arenaMode = function(h){ const r = a0(h); if (r) return r; if (heroMap(h) === 'vil' && !V.inside && !V.mv && V.x != null && lzAt(h, 'ytrain')) return { kind:'train', fight:!lsRest() /* §I2-3h 練腳步、喝水、喘口氣那幾段不揮，時鐘照樣放慢 */ }; return null; }; }
-// 診所外觀：捐了幾級就多幾樣；剛捐的那週旁邊有工人在敲
+// §H3-2 診所外觀：每 3 級做好一樣，中間兩級先看到做一半的（床架、床墊、病床…）；剛捐的那週旁邊有工人在敲
 function clinicProps(ix, iy, w, hgt, now){ const l = clinicLv(), O = '#3f2631', R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); }, hr = hourOf();
-  if (l >= 1) { R(O, -12, hgt - 7, 12, 5); R('#ffffff', -11, hgt - 6, 10, 3); R('#d4dce6', -11, hgt - 6, 3, 2); R(O, -11, hgt - 2, 1, 2); R(O, -2, hgt - 2, 1, 2); }   // 1：門口多一張病床
-  if (l >= 2) { R(O, -26, hgt - 12, 11, 12); R('#b07848', -25, hgt - 11, 9, 10); R(O, -25, hgt - 6, 9, 1); [['#de4646', -24], ['#6fcf97', -21], ['#5ca0e8', -18]].forEach(([c, x]) => { R(c, x, hgt - 10, 2, 3); R(c, x, hgt - 5, 2, 3); }); }   // 2：藥櫃補滿
-  if (l >= 3) { R(O, w, hgt - 22, 20, 22); R('#e8eef4', w + 1, hgt - 21, 18, 21); R('#5a9a5a', w - 1, hgt - 25, 22, 4); R(O, w - 1, hgt - 25, 22, 1);   // 3：旁邊加蓋復健室
+  if (l >= 1) { R(O, -12, hgt - 7, 12, 5); R(l >= 2 ? '#ffffff' : '#b07848', -11, hgt - 6, 10, 3); if (l >= 3) R('#d4dce6', -11, hgt - 6, 3, 2); R(O, -11, hgt - 2, 1, 2); R(O, -2, hgt - 2, 1, 2); }   // 1 床架、2 床墊、3 門口多一張病床
+  if (l >= 4) { R(O, -26, hgt - 12, 11, 12); R('#b07848', -25, hgt - 11, 9, 10); R(O, -25, hgt - 6, 9, 1); [['#de4646', -24], ['#6fcf97', -21], ['#5ca0e8', -18]].forEach(([c, x]) => { if (l >= 5) R(c, x, hgt - 10, 2, 3); if (l >= 6) R(c, x, hgt - 5, 2, 3); }); }   // 4 空藥櫃、5 補一半、6 藥櫃補滿
+  if (l === 7) { R(O, w, hgt - 5, 20, 5); R('#b8b0a4', w + 1, hgt - 4, 18, 3); [2, 9, 16].forEach(x => { R(O, w + x - 1, hgt - 18, 4, 14); R('#b07848', w + x, hgt - 17, 2, 12); }); }   // 7 復健室的地基和木柱
+  if (l === 8) { R(O, w, hgt - 18, 20, 18); R('#e8eef4', w + 1, hgt - 17, 18, 17); R('#cdd6e0', w + 1, hgt - 12, 18, 1); R('#cdd6e0', w + 1, hgt - 6, 18, 1); R(O, w + 4, hgt - 14, 11, 8); R('#6a5a60', w + 5, hgt - 13, 9, 6); }   // 8 牆砌好，還沒有屋頂和窗戶
+  if (l >= 9) { R(O, w, hgt - 22, 20, 22); R('#e8eef4', w + 1, hgt - 21, 18, 21); R('#5a9a5a', w - 1, hgt - 25, 22, 4); R(O, w - 1, hgt - 25, 22, 1);   // 9：旁邊加蓋復健室
     R(O, w + 4, hgt - 17, 11, 8); R(hr >= 18 ? '#ffd27a' : '#9fd0ff', w + 5, hgt - 16, 9, 6); R(O, w + 9, hgt - 16, 1, 6); }
-  if (l >= 4 && hr >= 8 && hr < 18) { const b = Math.floor(now / 900) % 2, x = w / 2 + 12, y = hgt;   // 4：多請一位醫生，白天站在門口
+  if (l === 10 || l === 11) { const x = Math.round(w / 2) + 8, y = hgt; R(O, x, y - 6, 9, 3); R('#c08a54', x + 1, y - 5, 7, 1); R(O, x + 1, y - 3, 2, 3); R(O, x + 6, y - 3, 2, 3);   // 10 看診的椅子
+    if (l === 11) { R(O, x + 1, y - 12, 7, 6); R('#8a4a38', x + 2, y - 11, 5, 4); R('#ffffff', x + 4, y - 11, 1, 3); R('#ffffff', x + 3, y - 10, 3, 1); R(O, x + 3, y - 14, 3, 1); R(O, x + 2, y - 13, 1, 1); R(O, x + 6, y - 13, 1, 1); } }   // 11 醫生的包包
+  if (l >= 12 && hr >= 8 && hr < 18) { const b = Math.floor(now / 900) % 2, x = w / 2 + 12, y = hgt;   // 12：多請一位醫生，白天站在門口
     R('rgba(0,0,0,.2)', x - 4, y - 1, 8, 2); R(O, x - 3, y - 4, 2, 4); R(O, x + 1, y - 4, 2, 4); R(O, x - 4, y - 11 + b, 8, 8); R('#ffffff', x - 3, y - 10 + b, 6, 6); R(O, x - 4, y - 17 + b, 8, 7); R('#ffd6aa', x - 3, y - 16 + b, 6, 5); R('#3f2631', x - 3, y - 16 + b, 6, 2); }
-  if (l >= 5) { const x = w / 2 - 14, y = 2; R(O, x, y, 28, 8); R('#f2c14e', x + 1, y + 1, 26, 6); ctx.fillStyle = O; ctx.font = '5px Cubic11'; ctx.textBaseline = 'middle'; ctx.fillText(`${agName()}事務所捐`.slice(0, 7), ix + x + 2, iy + y + 4.5); }   // 5：門口掛事務所的名字
+  if (l >= 13) { const x = w / 2 - 14, y = 2; R(O, x, y, 28, 8); R(l >= 14 ? '#f2c14e' : '#b07848', x + 1, y + 1, 26, 6); if (l >= 15) { ctx.fillStyle = O; ctx.font = '5px Cubic11'; ctx.textBaseline = 'middle'; ctx.fillText(`${agName()}事務所捐`.slice(0, 7), ix + x + 2, iy + y + 4.5); } }   // 13 木頭招牌、14 漆成金色、15 掛事務所的名字
   const u = S.clinicUp; if (u && u.at === dk() && hr >= 7 && hr < 19) { const k = Math.floor(now / 250) % 2, x = -36, y = hgt;   // 剛捐：工人在旁邊敲
     R(O, x - 3, y - 4, 2, 4); R(O, x + 1, y - 4, 2, 4); R(O, x - 4, y - 11, 8, 8); R('#e09a50', x - 3, y - 10, 6, 6); R(O, x - 4, y - 17, 8, 7); R('#ffd6aa', x - 3, y - 16, 6, 5); R('#f2c14e', x - 5, y - 18, 10, 3);
     R(O, x + 3, y - (k ? 16 : 10), 2, 6); R('#8a8a9a', x + 3, y - (k ? 18 : 11), 5, 3); R('#b07848', x + 6, y - 6, 10, 6); R(O, x + 6, y - 6, 10, 1); }
