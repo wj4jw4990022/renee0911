@@ -37,7 +37,8 @@ const gsBuys = () => { try { return JSON.parse(localStorage.getItem(GS_KEY) || '
 // ================= 每天送的鑽石、月卡 =================
 const mcOf = () => { const G = S && S.gem, M = G && G.mc; return M && GS_NUM.mc[M.k] ? M : null; };
 const mcLeft = () => { const M = mcOf(); return M ? Math.max(0, GS_NUM.mcD - Math.max(0, shDay() - M.d0)) : 0; };   // 還有幾天（含今天）
-const gsFree = () => !(V.look && V.look.car) && !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE) && !(typeof popBusy === 'function' && popBusy());
+const gsFree = () => gsClear() && !(typeof popBusy === 'function' && popBusy());
+const gsClear = () => !(V.look && V.look.car) && !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE);   // 畫面上沒有別的（不看「剛跳過東西的那 6 秒」）
 // 有新的一天就給：登入的只給今天，月卡把沒打開的日子一起補（買幾天就是幾天）
 function gsDaily(){ const G = gsG(); if (!G || !GEM.net() || !gsFree()) return; const d = shDay(); if (G.d != null && d <= G.d) return; G.d = d; let n = GS_NUM.day; const M = mcOf(); let end = null;
   if (M) { const C = GS_NUM.mc[M.k], pass = Math.max(0, d - M.d0), days = Math.min(GS_NUM.mcD, pass + 1); if (days > M.got) { n += (days - M.got) * C.day; M.got = days; }
@@ -62,9 +63,9 @@ let GS_IN = 0, GS_AT = 0;   // GS_AT＝什麼時候點進卷軸那一頁：先�
 function gsIntro(){ const G = gsG(); if (!G || G.i || GS_IN || offline || OFFP) return; if (!(sheetT === 'gear' && SS('shop') && shIn5()) || !gsFree()) { GS_AT = 0; return; } if (!GS_AT) GS_AT = performance.now(); if (!noTut() && performance.now() - GS_AT < 1800) return; gsIntroGo(); }
 // 介紹卡本身：只跳一次，看完接 cb。信箱第一次領鑽石也叫這個（GEM.intro）
 function gsIntroGo(cb){ const G = gsG(); if (!G || GS_IN) return false; if (G.i) { if (cb) cb(); return false; }
-  const end = () => { GS_IN = 0; G.i = 1; /* 玩家自己點出來的不佔這週的空位；信箱叫出來的由 mailbox.js 自己佔 */ save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } if (cb) cb(); };
+  const end = () => { GS_IN = 0; G.i = 1; /* 玩家自己點出來的（強化卷軸、信箱的禮物）不佔這週的空位 */ save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } if (cb) cb(); };
   if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return true; }
-  GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', ['高階、特階卷軸要用鑽石買。', `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); return true; }
+  GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', [shFull() && featOn('shop') ? '高階、特階卷軸要用鑽石買。' : '鑽石先留著，之後在商店用得到。' /* 卷軸還沒擺出來（信箱第 2 個月就開） */, `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); return true; }
 // 給別的檔用：GEM.add(n)＝加 n 顆、存檔、左上角那格亮出來、鑽石飛進去；GEM.intro(cb)＝還沒介紹過就跳介紹卡；GEM.fly(n)＝只飛
 GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); if (sheetT) renderSheet(); gemFly(n); return true; };
 GEM.intro = cb => gsIntroGo(cb); GEM.fly = n => gemFly(n);

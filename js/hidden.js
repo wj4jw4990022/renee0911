@@ -6,6 +6,8 @@
 const hz = (h, z) => h.act === 'hunt' && h.zone === z;
 const atLz = (h, k) => typeof lzAt === 'function' && lzAt(h, k) && (k !== 'stars' || lzLie(h));   // §I2-3c：看星星等躺好了才算
 const inTv = (h, ks) => V.inside === 'tavern' && ks.some(k => lzAt2(h, k)) && !lzByed(lzOn(h));   // 12/24：酒館的兩件要等他走進酒館坐下（原本只有站在門口那一下算，幾乎碰不到）
+// 墓園那件：今晚在散步或看星星（人在路上也算）；你陪他的話，等到了那裡問的那一題答完
+const hidStroll = h => { const z = lzOn(h); return !!z && ['walk', 'stars'].includes(z.k) && !z.done && !z.dm && !lzByed(z) && !(z.with && !z.talk) && heroMap(h) === 'vil' && !famGrief(h); };
 const mon = () => S.day % 12, inSea = (...ms) => ms.includes(mon());
 const vName = () => { const v = (S.npcs || []).find(n => n.role === 'villager' && n.alive); return v ? v.name : '麵包店的小蜜'; };
 const nName = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive); return n ? n.name : ''; };
@@ -32,7 +34,7 @@ let hidWin = null;   // 賭輸贏、猜對猜錯那幾個選項這次成不成�
 const HID = [
   { id:'grave', n:'墓園的哭聲', who:'priest', hint:'晚上在村子裡散步、看星星的時候', can:h => S.day >= 2,
     clue:['最近半夜，墓園那邊有哭聲……我不敢去看。女神原諒我。', '墓園的花，每天早上都被人整理過。可是沒人承認。'],
-    cond:h => hourOf() >= 20 && (atLz(h, 'walk') || atLz(h, 'stars')),
+    cond:h => hourOf() >= 20 && hourOf() < 21.9 && hidStroll(h),   // 方絢 12/26「在廣場 卻出現墓地鬼魂」：散步在廣場、看星星在池塘邊，都不是墓園 → 輪到這件時他先走去墓園，站定了才開場（hidplay.js hidGv）
     text:h => `（深夜，${h.name}經過墓園，聽到有人在哭。是一個半透明的老冒險者，蹲在一塊沒有名字的墓碑前。「……沒有人記得我叫什麼。」）`,
     opts:['讓他坐下來，聽老冒險者說完', '去神殿把祭司叫來', '轉身就跑'],
     res:[h => { adj('mood', 6); adj('trust', 3); gainKey(2); logLife('在墓園聽一個沒有名字的冒險者說完他的故事'); return '他叫老鮑。三十年前死在森林。……他說我出手的樣子很像他。我們約好了，我會替他記得。'; },
