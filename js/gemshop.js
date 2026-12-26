@@ -139,7 +139,7 @@ const gsPaid = () => { const G = S && S.gem; if (!G) return null; return G.p0 !=
 const bstEarly = () => { const p = gsPaid(); return p != null && shNow() > p; };
 { const d0 = dsDue; dsDue = function(){ const x = DS_STEP.find(y => y[0] === 'bst'); return x && !dsh().st.bst && bstEarly() && GEM.open() && zoneOpen(2) /* 儲值過的不用等第 6 個月 */ ? x : d0(); }; }
 const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${full ? s5T : poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${gemIC(o.g)}</b></button>`; }).join('')}</div>`;
-const BST_L = { bx:['他拿到的經驗多五成'], bd:['打怪掉的素材和寶箱多五成', '多掉的素材只能打造，不能賣', '魔王掉的卷軸、石頭和金幣不會變多'] };
+const BST_L = { bx:['他拿到的經驗多五成'], bd:['打怪掉的素材和寶箱多五成', '多掉的素材只能自己用，不能賣', '魔王掉的卷軸、石頭和金幣不會變多'] };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);
   s5Card({ k, nm:B.n, rec, g1:o.g, L:[...BST_L[k], `用 ${B.min} 分鐘，暫停或關掉遊戲就停住`, lf > 0 ? `一天買 ${o.lim} 張、用 ${B.use} 張，手機早上 6 點重新算` : `今天買過了，${s5T}`] }); }
 

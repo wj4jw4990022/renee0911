@@ -3732,3 +3732,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .hfwl { padding:15px 0; margin:-15px 0; }   /* 看起來不變，手指按得到的範圍 44 */
 #app .sb .ag2 .agr:has(button) { margin:0; }
 #app #shB .ckhd ~ .shg .shc2 b { align-self:center; }
+/* §新-1 第一件缺的材料老葛送：材料從老葛那裡飛進格子 */
+.t1gm > * { position:relative; } .t1gm .t1gh { animation:fgpop .25s ease-out; }
+.t1gm > * > .t1gf { position:absolute; z-index:3; pointer-events:none; animation:t1gf .42s ease-in both; }
+@keyframes t1gf { from { transform:translate(var(--gx), var(--gy)) scale(1.25); } 55% { transform:translate(calc(var(--gx) * .4), calc(var(--gy) * .75)) scale(1.15); } to { transform:none; } }

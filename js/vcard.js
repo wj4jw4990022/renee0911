@@ -77,7 +77,7 @@ function vcWeek(){
   const sit = (S.byeT || []).some(T => T.id === 'sit'); if (S.day >= 3 && chance(sit ? .7 : .4)) vcEvent(G); }
 function vcEvent(G){ const h = H(), C = [], g = k => G.inn.findIndex(x => x.k === k);
   if (g('f') >= 0) C.push({ at:'inn', k:'spar', who:g('f'), p:rand(.8, 1.2) });
-  if (g('m') >= 0) { const mz = Math.min(6, Math.max(0, topZ()) + 1), it = pick(['mat', 'mat3', 'key']); C.push({ at:'inn', k:'sell', who:g('m'), it, mz, p:it === 'mat' ? Math.round(matPrice(matKey(mz, 1)) * 7.5) : it === 'mat3' ? cvP3(mz) : 400 }); }
+  if (g('m') >= 0) { const mz = Math.min(6, Math.max(0, topZ()) + 1), it = pick(featOn('up') ? ['mat', 'mat3', 'key'] : ['mat', 'key']);   /* 強敵的素材只拿來強化，強化還沒開就不賣（跟商隊一樣） */ C.push({ at:'inn', k:'sell', who:g('m'), it, mz, p:it === 'mat' ? Math.round(matPrice(matKey(mz, 1)) * 7.5) : it === 'mat3' ? cvP3(mz) : 400 }); }
   if (g('t') >= 0) C.push({ at:'inn', k:'job', who:g('t') });
   const rp = npc('reporter'); if (rp && rp.alive && !((rp.sick || 0) > dk()) && S.fame > 30) C.push({ at:'stage', k:'news', who:'reporter' });
   const f = G.pz.findIndex(x => x.k === 'fan'); if (f >= 0) C.push({ at:'stage', k:'sign', who:f });
