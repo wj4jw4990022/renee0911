@@ -40,7 +40,7 @@ function ffShake(a, now){ if (ffBits() && (!FGT.sh || a >= FGT.sh.a * .7)) FGT.s
 function ffShakeX(now){ const s = FGT.sh; if (!s || V.look || V.pan != null || (typeof DEV !== 'undefined' && DEV)) return 0; const k = s.a - (now - s.t) / 95; if (k <= 0) { FGT.sh = null; return 0; } return Math.sin((now - s.t) / 17 + 1.2) * k * .7; }   // 只左右晃（上下晃，地圖最下面那條接縫會露出來）
 
 // ---------- 每一次交手登記一次，時間到了放火花、塵土、金幣 ----------
-const ffUp = m => ({ up:m.z != null ? ffFly(m.z, m.ph) : MFLY.has(m.type) ? 7 : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
+const ffUp = m => ({ up:m.gate ? MFLY.has(lvType(m.z, topI(m.z))) ? 7 : 0 : m.z != null ? ffFly(m.z, m.ph) : MFLY.has(m.type) ? 7 : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
 function ffReg(fx, now){
   const tm = fxTm(fx), end = fxEnd(fx), hs = fx.hits || [{ el:1 }], E = { fx, hit:[], took:[], gh:[], n:0, k:0 }, tg = fx.tg || {};   // 精英、寶箱怪的演出沒有逐下的資料：照原本 0.3 秒打中、0.72 秒還手
   hs.forEach((x, i) => E.hit.push({ t:fx.t + (fx.hits ? tm[i] : 300), m:x.m || tg, ...ffUp(x.aoe && fx.ghosts ? fx.ghosts.find(g => g.x === x.p[0] && g.y === x.p[1]) || x.m || tg : !x.aoe && fx.ghost && fx.seg && fx.seg[0] && fx.seg[0].dead ? fx.ghost : x.m || tg), rx:x.p ? x.p[0] : tg.x, x:(x.p ? x.p[0] : tg.x) + (x.aoe && x.m && x.m.mo || 0), y:x.p ? x.p[1] : tg.y, crit:!!x.crit, miss:!!x.miss, aoe:!!x.aoe }));

@@ -137,7 +137,7 @@ function flGlow(x, y, r, a, c = '255,190,96'){ [[1, .3], [.72, .4], [.45, .5]].f
 
 // ---------- 二、升級 ----------
 const flLvT = () => { const f = typeof FXQ !== 'undefined' && FXQ.find(q => q.kind === 'lv'); return f ? performance.now() - f.t : -1; };
-{ const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (c === ctx && S && h === S.hero && !lying && !LFE && ffBits()) { const q = flLvT(); if (q >= 120 && q < 740) { const [u, s] = flHop(q - 120, 10); return d0(c, h, x, y - u, lying, now, s && opt ? Object.assign({}, opt, { sq:s }) : opt); } } return d0(c, h, x, y, lying, now, opt); }; }
+{ const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (c === ctx && S && h === S.hero && !lying && !LFE && !RIDE_FRONT /* 騎在馬上不跳，人會飄在馬上面 */ && ffBits()) { const q = flLvT(); if (q >= 120 && q < 740) { const [u, s] = flHop(q - 120, 10); return d0(c, h, x, y - u, lying, now, s && opt ? Object.assign({}, opt, { sq:s }) : opt); } } return d0(c, h, x, y, lying, now, opt); }; }
 const flRib = () => akArt('lvrib', 64, 16, r => { r(0, 5, 10, 9, '#b8412a'); r(54, 5, 10, 9, '#b8412a'); r(0, 5, 10, 1, '#d8603a'); r(54, 5, 10, 1, '#d8603a'); r(7, 11, 3, 3, '#7a2a20'); r(54, 11, 3, 3, '#7a2a20');   // 兩邊摺過去的緞帶
   r(7, 0, 50, 12, '#e8642e'); r(7, 0, 50, 4, '#ff9d3e'); r(7, 0, 50, 1, '#ffd060'); r(7, 10, 50, 2, '#c04a22'); [11, 52].forEach(x => { r(x, 4, 1, 3, '#ffe68a'); r(x - 1, 5, 3, 1, '#ffe68a'); }); });
 { const f0 = drawFx; drawFx = function(now, h, hm, view){ const I = FXQ.map((f, i) => [f, i]).filter(q => q[0].kind === 'lv'); if (!I.length || !ffBits()) return f0.apply(this, arguments);

@@ -432,6 +432,8 @@ function drawPotNum(now){ if (!POTN.length) return; const h = H(); if (!h || her
   POTN = POTN.filter(p => now - p.t < L);
   POTN.forEach(p => { const a0 = now - p.t; if (a0 < 0) return; const k = a0 / L, a = k < .2 ? k / .2 : k > .6 ? 1 - (k - .6) / .4 : 1;
     dmgText('+' + p.v, hx + 18 * z, hy - 2 * z + (p.k === 'mp' ? 18 : 0) - k * 16, p.k === 'mp' ? '#4aa8ff' : '#ff5a4a', 18, Math.max(0, a)); }); }
+// 打守門時的數字：打出去的飄在守門外側、他被打的飄在他背後那一側，不疊在「守門」牌子和臉上。回傳守門在他哪一邊（1 右、-1 左），不是守門回 0
+const gateDir = fx => { const T = fx.tg; return T && T.gate ? (T.x < H().x ? -1 : 1) : 0; };
 function drawHuntFx(now){
   const h = H(), fx = HFX; if (!fx || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
@@ -444,19 +446,19 @@ function drawHuntFx(now){
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return; if (g.m && BOSSART.has(g.m.type)) return;   /* §C3 魔王頭上已經有一條長血條，肚子上不再畫小的 */
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && (g.m.gate || g.m.hd) ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
-    if (g.m && g.m.gate) GBAR = { y:by, at:performance.now() };
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    if (g.m && g.m.gate) GBAR = { y:by - 15 * z /* 牌子的上緣 */, x:g.x, z:g.m.z, at:performance.now() };
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
   // 打出去的數字（3 倍速不顯示）；§D1-5：上一次交手的也飄完（ffOld）
   if (!fast) [...ffOld(now), fx].forEach(fx => fx.hits.forEach((x, i) => { const a0 = now - fx.t - fxTm(fx)[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
     const [mx, my] = S2((x.p || [fx.tg.x])[0], (x.p || [0, fx.tg.y])[1]);
-    const k = a0 / HIT_LIFE, a = fade(k), X = mx + (i % 2 ? 8 : -6), Y = my - 18 * z - ffOut2(k) * RISE, pz = ffPop(a0);
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(mx + gd * (16 * z + 28) + (i % 2 ? 8 : -6), 38, 322) : mx + (i % 2 ? 8 : -6), Y = my - 18 * z - ffOut2(k) * RISE, pz = ffPop(a0);
     if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.cp) dmgText(String(x.d), X + 10, Y + 6, '#ffe08a', x.crit ? 24 : 20, a); else if (x.crit) critText(String(x.d), X, Y - 2, Math.round(32 * pz), a); else dmgText(String(x.d), X, Y, '#ffffff', Math.round(24 * pz), a); }));   // v18.57：夥伴的傷害淡黃字、偏右下
   // 被打的數字、閃避、格擋
   [...ffOld(now), fx].forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
     if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
