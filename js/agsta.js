@@ -32,10 +32,10 @@ const astBuyBtn = () => astBuyOk() ? `<button class="pb ns ofc astb" data-bz="as
 function astBuyPop(){ if (!astBuyOk()) return; const full = (S.queue || []).length >= Q_MAX, w = astBuyWhy();
   bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。</div><div class="f14 mu bzc">今天還能買 ${astBuyN()} 次・你有 ${GEM.have()} 顆鑽石（測試用的，不用花錢）</div>${full ? '<div class="f14 mu bzc">他的排程已經滿了，現在談回來的案子還排不進去。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay" ${w ? 'disabled' : ''}>${w || '補滿'}</button></div>`, '補滿你的體力', '閃電'); }
 let AST_PAY = 0, AST_FX = 0;   // 正在對網路時間；剛補滿：閃電一個一個亮起來
-async function astBuy(){ if (AST_PAY || !astBuyOk() || astBuyWhy()) return false; const S0 = S, b = document.querySelector('#mBox [data-bz="astpay"]'); AST_PAY = 1; if (b) { b.disabled = true; b.textContent = '連線中……'; }
+async function astBuy(){ if (AST_PAY) return false; if (!astBuyOk() || astBuyWhy()) { closeMission(); toast(astBuyWhy() || '剛補到 1 格，沒有扣鑽石'); if (sheetT) renderSheet(); return false; } const S0 = S, b = document.querySelector('#mBox [data-bz="astpay"]'); AST_PAY = 1; if (b) { b.disabled = true; b.textContent = '連線中……'; }
   let ok = false; try { ok = await gemChk(); } catch (e) {} finally { AST_PAY = 0; } if (S !== S0) return false;
   const w = ok ? astBuyWhy() : '連不上網路，等一下再試', gone = !astBuyOk() /* 等的時候剛好補到 1 格：不用買了 */;
-  if (w || gone || !GEM.pay(AST_BUY.gem)) { if (w) toast(w); if (b && b.isConnected) closeMission(); if (sheetT) renderSheet(); return false; }
+  if (w || gone || !GEM.pay(AST_BUY.gem)) { toast(w || (gone ? '剛補到 1 格，沒有扣鑽石' : '鑽石不夠')); if (b && b.isConnected) closeMission(); if (sheetT) renderSheet(); return false; }
   const A = S.ast, d = shDay(); A.b = A.b && A.b.d >= d ? { d:A.b.d, n:A.b.n + 1 } : { d, n:1 }; A.n = AST_NUM.max; A.t = Math.max(A.t, tNow()); save(); AST_FX = performance.now(); if (typeof SFX === 'function') SFX('coin'); if (b && b.isConnected) closeMission(); renderTop(); if (sheetT) renderSheet(); return true; }
 { const b0 = bizBtn; bizBtn = function(v){ if (v === 'astbuy') return astBuyPop(); if (v === 'astpay') { astBuy(); return; } return b0(v); }; }
 
@@ -43,14 +43,14 @@ async function astBuy(){ if (AST_PAY || !astBuyOk() || astBuyWhy()) return false
 const AST_TIP = `出門談一次案子用 1 格，最多存 ${AST_NUM.max} 格。現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。應酬、免費幫忙、上課不用體力。`;
 const astTx = () => { const A = ast(); return A.n >= AST_NUM.max ? '全滿' : `再 ${astLeft()} 分鐘補 1 格`; };
 const astIn = () => { const A = ast(); return `<span class="astp${performance.now() - AST_FX < 1500 ? ' fill' : ''}">${Array.from({ length:AST_NUM.max }, (_, i) => IC('閃電', 1.5, i >= A.n)).join('')}</span><span class="astt"><b>你的體力 ${A.n}／${AST_NUM.max}</b><small>${astTx()}</small></span><span class="hq"${TIPA('問號', '你的體力', AST_TIP)}>${IC('問號', 2)}</span>`; };
-const astRow = () => S.ast ? `<div class="pb ns ofc astr">${astIn()}</div>${astBuyBtn()}` : '';   // 業務頁最上面那一行
+const astRow = () => !S.ast ? (bzNb() || fnwAt('biz') ? (AST_IN = 1, '') : '') /* 這次打開會先教「業務還能做更多」：體力等下次打開 */ : `<div class="pb ns ofc astr">${astIn()}</div>${astBuyBtn()}`;   // 業務頁最上面那一行
 const astGoTx = a => { const A = ast(); return A && a === 'talk' && A.n > 0 ? `<div class="f14 mu bznt astg">出發後，你的體力剩 ${A.n - 1} 格</div>` : ''; };   // 出發按鈕上面那一行
 
 // ---------- 第一次打開業務頁：兩頁介紹 ----------
 let AST_IN = 0;   // 這次打開業務頁已經看過別的介紹：一次只講一樣，下次再打開才講這張
 const astPage = () => sheetT === 'quest' && SS('biz');
 const astLate = () => S.day > AST_NUM.day;   // 第 4 個月起還沒介紹到：打開業務頁就講，不看這週的空位（方絢 12/26「1年3月 還沒看到」，跟 featq.js tapLate 同一個做法）
-const astDue = () => !S.ast && (S.day >= AST_NUM.day || (S.gen || 1) > 1) && featOn('biz') && !bzNb() /* 應酬、幫忙開了才介紹：用完時才有別的事能做 */ && (astLate() || (S.featNew ? slotOk() : S.featWk !== dk()) && S.featHd !== dk() && !dsFirst() && !g5ArmWk() && !zgHold()) /* 這週的空位用完了、有別的大事：下次再說（featq.js 同一套） */ && !S.agOut && !S.agPend && !S.needPick;
+const astDue = () => !S.ast && (S.day >= AST_NUM.day || (S.gen || 1) > 1) && featOn('biz') && !bzNb() && !fnwAt('biz') /* 「業務還能做更多」直接開了、還沒講：先講那張 */ /* 應酬、幫忙開了才介紹：用完時才有別的事能做 */ && (astLate() || (S.featNew ? slotOk() : S.featWk !== dk()) && S.featHd !== dk() && !dsFirst() && !g5ArmWk() && !zgHold() && !(S.tut && S.tut.on && S.tut.m1 && !S.tut.wh && S.day <= 3) /* 第 3 個月初「接下來會碰到的事」先講 */) /* 這週的空位用完了、有別的大事：下次再說（featq.js 同一套） */ && !S.agOut && !S.agPend && !S.needPick;
 function astIntro(then){ if (!astDue()) return false;
   if (AST_IN || S.q || (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) || (typeof DR !== 'undefined' && DR) || !then && popBusy() || document.querySelector('#opCv, #mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
   popMark(); flipCard(IC('閃電', 5), '你的體力', [`出門談一次案子，會用掉你 1 格體力。最多存 ${AST_NUM.max} 格。`, `現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。`], () => {
@@ -60,7 +60,7 @@ function astIntro(then){ if (!astDue()) return false;
 const AST_HELP = ['閃電', '你的體力', AST_TIP];
 function astHelp(){ const L = PG_HELP['quest/biz'], i = L.indexOf(AST_HELP); if (S.ast && i < 0) L.splice(2, 0, AST_HELP); else if (!S.ast && i >= 0) L.splice(i, 1); }
 let AST_T = '';
-setInterval(() => { try { if (!S || !H() || offline || OFFP) return; astHelp(); if (!astPage()) { AST_IN = 0; AST_T = ''; return; } if (!S.ast) { if (bzNb() || fnwAt('biz')) AST_IN = 1; /* 這次打開會先教「業務還能做更多」：體力等下次打開 */ astIntro(); return; }
+setInterval(() => { try { if (!S || !H() || offline || OFFP) return; astHelp(); if (!astPage()) { AST_IN = 0; AST_T = ''; return; } if (!S.ast) { astIntro(); return; }
   const A = ast(), t = `${A.n}_${astLeft()}`; if (t === AST_T) return; const was = AST_T; AST_T = t; if (!was) return;   // 數字變了才重畫那幾個字
   const r = document.querySelector('.astr'); if (r) { if (was[0] === '0' && A.n > 0) renderSheet(); else r.innerHTML = astIn(); }
   const g = document.querySelector('#mission.on #mBox .astw, #mission.on #mBox .astg'); if (g) bzWho(); } catch (e) { console.error(e); } }, 500);
