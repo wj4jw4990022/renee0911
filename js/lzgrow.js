@@ -35,9 +35,9 @@ function lgRow(h){ const n = Math.min(lgLeft(h), LG_NUM.rdWk); if (!n) return ''
 
 // 拿到的那一下：字先彈一下再往上飄、旁邊兩三顆亮點。畫在最上面，屋裡屋外都看得到（原本的飄字在屋裡會被房子蓋住）；不存檔
 let LGP = null; const LGP_MS = 2600;
-function lgPop(t, c){ if (offline || typeof pref !== 'undefined' && !pref.fx) return; LGP = { t, c:c || '#ffe14d', at:performance.now(), hn:H().name, lv:H().lv }; }
+function lgPop(t, c, bk){ if (offline || typeof pref !== 'undefined' && !pref.fx) return; LGP = { t, bk /* 深色底：疊在淺色的牆上也看得清楚 */, c:c || '#ffe14d', at:performance.now(), hn:H().name, lv:H().lv }; }
 function lgDraw(){ const P = LGP; if (!P) return; const h = H(), u = (performance.now() - P.at) / LGP_MS; if (!h || h.name !== P.hn || u >= 1) { LGP = null; return; } if (V.look || heroMap(h) !== 'vil' || $('evp') && $('evp').classList.contains('on')) return;
   let x = 180, y; if (V.inside) { if (!PIP.shown) return; const { top, bot } = houseBox(); y = top + (bot - top) * .4; } else { const [a, b] = arPos(h); x = clamp(180 + (a - cam.x) * cam.z, 60, 300); y = clamp(SH / 2 + (b - cam.y) * cam.z - (h.lv > P.lv ? 160 : 82), 70, SH - 20); }   // 升級的布條在下面，不疊
-  const sz = u < .05 ? 19 : u < .1 ? 13 : 15; y -= Math.min(u, .6) * 24; ctx.save(); const d = cv.width / 360; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalAlpha = u > .8 ? (1 - u) / .2 : 1; fxText(P.t, x, y, P.c, sz);
+  const sz = u < .05 ? 19 : u < .1 ? 13 : 15; y -= Math.min(u, .6) * 24; ctx.save(); const d = cv.width / 360; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalAlpha = u > .8 ? (1 - u) / .2 : 1; if (P.bk) { const W = [...P.t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 1 : .6), 0) * sz / 2 + 9, X = Math.round(x - W), Y = Math.round(y - sz * .5 - 6), hh = Math.round(sz + 12); ctx.fillStyle = '#3f2631'; ctx.fillRect(X + 2, Y, Math.round(W * 2) - 4, hh); ctx.fillRect(X, Y + 2, Math.round(W * 2), hh - 4); } fxText(P.t, x, y, P.c, sz);
   ctx.fillStyle = '#fff6a8'; const w = P.t.length * 5 + 14; [[-w, -6], [w, 3], [w - 8, -12]].forEach(([a, b], i) => { if ((Math.floor(u * 14) + i) % 3 === 0) return; const X = Math.round(x + a), Y = Math.round(y + b); ctx.fillRect(X - 1, Y - 3, 2, 6); ctx.fillRect(X - 3, Y - 1, 6, 2); }); ctx.restore(); }
 { const p0 = drawPip; drawPip = function(now){ const r = p0(now); try { lgDraw(); } catch (e) { LGP = null; if (!scnErr++) console.error(e); } return r; }; }
