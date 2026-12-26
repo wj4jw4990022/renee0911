@@ -531,7 +531,8 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   let T = 0, used = 1, over = 0, aspNow = 1, an = 0; const fsAcc = {};   // sdAcc（上面）：v22.46 委託圍攻時排在後面那隻自己的出手計時   // v22.39：魔王照舊第 2 下才出手
   let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
   const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
-  const drink = () => { if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + (o.pv || (typeof PV !== 'undefined' ? PV.h[0] : 50)) / Math.max(1, maxHp(h))); } };
+  const potV = o.pv || defOpt(h).pv;   // 一瓶補多少：照他身上大小瓶的平均（方絢 12/26 大瓶改 800：沒寫的地方原本一律當小瓶 50）
+  const drink = () => { if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + potV / Math.max(1, maxHp(h))); } };
   for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
     const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
     if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MP_POT_V); }   // v21.96：小瓶魔力 +15
@@ -610,7 +611,9 @@ const DEF_RD = 15.8;   // 村口一天能打多久：八點半打到傍晚，扣
 //   最多：不準備 60%、只蓋柵欄 80%、全力準備 95%、半夜闖村 80%
 const DEF_UP = [.15, .15, .1], RD_UP = .15, defStr = (h, z) => h && z >= 0 ? clamp((power(h) / gateD(z) - .7) / .5, 0, 1) : 0;
 const defWin = (P, h, z) => { const i = P && P.fence ? (P.merc ? 2 : 1) : 0; return DEF_WIN[i] + DEF_UP[i] * defStr(h, z); };
-const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:clamp(potTot(h), ...TUNE_POT), potM:0, potL:0, pvT:defOpt(h).pv });
+// 不到 4 瓶的，補到 4 瓶的那幾瓶當小瓶算（不然只帶 1 瓶大瓶會被當成帶 4 瓶大瓶，怪調得太強）
+const tunePv = h => { const n = potTot(h), m = TUNE_POT[0]; return n < m ? (n * defOpt(h).pv + (m - n) * PV.h[0]) / m : defOpt(h).pv; };
+const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:clamp(potTot(h), ...TUNE_POT), potM:0, potL:0, pvT:tunePv(h) });
 // 怪物潮的試打跟村口真的打同一套：只有正在打的那隻還手（草原不圍攻）、藥水（血量、魔力）照他帶的大小瓶算、仙人掌的刺也算、快倒下時先喝藥水
 const defOpt = h => { const n = potTot(h); return { noMob:1, live:1, mpots:Math.round(((h.mpPots || 0) * PV.m[0] + (h.mpM || 0) * PV.m[1] + (h.mpL || 0) * PV.m[2]) / PV.m[0]), pv:h.pvT ? h.pvT : n ? ((h.pots || 0) * PV.h[0] + (h.potM || 0) * PV.h[1] + (h.potL || 0) * PV.h[2]) / n : PV.h[0] }; };
 // 找一個倍數，讓 win(倍數) 贏的機會差不多是 p：贏了就調強一點、輸了就調弱一點，越調越細，取後半段的平均
@@ -656,7 +659,7 @@ function simMission(h, o){ defReady(h, o);
 }
 // 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
 const MP_CACHE = new Map(); let FS_DRY = 0;   // v21.49：估成功率時試打，不能把一個月一次的技能用掉
-function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(',')) + '|' + brdMul(h);
+function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(',')) + '|' + brdMul(h) + '|' + potTot(h) + '|' + Math.round(defOpt(h).pv);
   if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; try { for (let i = 0; i < 40; i++) { FS_DRY = {}; w += simMission(h, o).ok; } } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
