@@ -9,18 +9,44 @@
 // ---------- 事務所那棟現在的位置 ----------
 const f5Of = () => { const b = VSLOTS.find(q => q.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, ofStage())], t = VT.office || 0, gy = V_BASE + VOFF[t] + 2; if (!F) return null; return { x:Math.round(b.x + (b.w - F[0]) / 2), y:gy - F[1], w:F[0], h:F[1], gy, t }; };
 
-// ---------- 一、招牌（掛上去以後一直在）：每五個大階段花邊不一樣 ----------
-const F5_SG = [['#8a5a34', '#b07848', '#fff6e5', '#6cc04a'], ['#8a5a34', '#c98a50', '#fff6e5', '#5ca0e8'], ['#6a4a8a', '#9a78c0', '#fff6e5', '#c98f2c'], ['#8e2430', '#d8473a', '#fff3c0', '#f7c94a'], ['#a8781e', '#f7c94a', '#fff9dc', '#e84537']];
-const F5_SW = 30, F5_SH = 11;
-const f5Sign = st => akArt('f5_sign' + st, F5_SW, F5_SH, r => { const [a, b, c, d] = F5_SG[clamp(st, 0, 4)]; r(1, 0, F5_SW - 2, F5_SH, a); r(0, 1, F5_SW, F5_SH - 2, a); r(1, 0, F5_SW - 2, 1, b); r(0, 1, 1, F5_SH - 3, b); r(2, 2, F5_SW - 4, F5_SH - 4, c); r(2, F5_SH - 3, F5_SW - 4, 1, '#e8d2a0');
-  r(3, 3, 5, 3, d); r(4, 6, 3, 1, d); r(5, 7, 1, 1, d); r(4, 3, 1, 2, '#ffffff');   // 小盾牌（公會認可）
-  const n = clamp(st + 1, 1, 5), g = n > 4 ? 0 : 1, x0 = 9 + Math.floor((19 - n * 3 - (n - 1) * g) / 2); for (let i = 0; i < n; i++) { const x = x0 + i * (3 + g); r(x + 1, 3, 1, 4, '#c98f2c'); r(x, 4, 3, 2, '#f7c94a'); r(x + 1, 4, 1, 1, '#fff3a0'); }   // 星星：走到第幾個大階段
-  if (st >= 3) [[1, 1], [F5_SW - 3, 1], [1, F5_SH - 3], [F5_SW - 3, F5_SH - 3]].forEach(([x, y], q) => r(x, y, 2, 2, q < 2 ? '#fff3a0' : '#c98f2c')); });
+// ---------- 一、招牌（掛上去以後一直在）§H2-演 ----------
+// 方絢 12/26「事務所招牌，看不出等級感」：15 級每一級都不一樣。五個大階段＝換一塊招牌（形狀、材質、大小都換），階段裡的三級＝亮一、二、三顆大星星，還沒到的是空格
+// [牌子寬, 牌子高, 上面的裝飾多高, 下面垂的多高, 左右多出多少]
+const F5_SZ = [[27, 10, 0, 0, 0], [31, 12, 2, 0, 0], [33, 13, 6, 3, 1], [37, 14, 8, 5, 2], [41, 14, 10, 4, 5]];
+const F5_STAR = { 5:['..a..', 'abbba', '.bbb.', '.b.b.'], 7:['...a...', '..aba..', 'abbbbbc', '.bbbbc.', '.bbcbc.', '.b...c.'] };
+const f5Lit = (rk = rankOf()) => clamp(rk % 3 + 1, 1, 3);
+const f5SgBox = rk => { const [w, h, up, dn, sd] = F5_SZ[clamp(stageOf(rk), 0, 4)]; return { w, h, up, dn, sd, W:w + sd * 2, H:h + up + dn }; };
+const f5Sign = rk => { const st = clamp(stageOf(rk), 0, 4), n = f5Lit(rk), B = f5SgBox(rk); return akArt('f5_sign' + st + '_' + n, B.W, B.H, r => { const X = B.sd, Y = B.up, w = B.w, h = B.h, cx = X + (w - 1) / 2;
+  const P = (x, y, rows, pal) => rows.forEach((s, j) => [...s].forEach((c, i) => { if (pal[c]) r(x + i, y + j, 1, 1, pal[c]); }));
+  const frame = (a, b, c, f, f2) => { r(X, Y, w, h, a); r(X, Y, w, 1, b); r(X, Y, 1, h - 1, b); r(X, Y + h - 1, w, 1, c); r(X + w - 1, Y + 1, 1, h - 1, c); r(X + 2, Y + 2, w - 4, h - 4, f); r(X + 2, Y + 2, w - 4, 1, f2); };
+  if (st === 0) { // 起步：兩片撿來的舊木板釘一釘，左右不齊、有裂縫
+    r(X + 1, Y, w - 2, 5, '#9a6a3e'); r(X, Y + 5, w - 1, 5, '#8a5a34'); r(X + 1, Y, w - 2, 1, '#b98552'); r(X, Y + 5, w - 1, 1, '#6a4028'); r(X, Y + 9, w - 1, 1, '#6a4028'); r(X + 3, Y + 2, 4, 1, '#7c5230'); r(X + w - 7, Y + 7, 5, 1, '#6a4028'); r(X + w - 3, Y + 4, 1, 2, '#6a4028');
+    [[2, 2], [w - 3, 2], [2, 7], [w - 4, 7]].forEach(([x, y]) => r(X + x, Y + y, 1, 1, '#c8d0da')); }
+  else if (st === 1) { // 地方：刨平上漆的木框、藍底，上面有小屋簷
+    r(X + 3, 0, w - 6, 1, '#6aa4dc'); r(X + 1, 1, w - 2, 1, '#3f7ab8'); frame('#b07848', '#d8a468', '#7c4a28', '#2c5a90', '#234a78'); [[0, 0], [w - 2, 0], [0, h - 2], [w - 2, h - 2]].forEach(([x, y]) => r(X + x, Y + y, 2, 2, '#e8c48a')); }
+  else if (st === 2) { // 王都：銀框紫底，頂上公會盾牌，下面兩條小旗
+    [2, w - 7].forEach(x => { r(X + x, Y + h, 5, 2, '#7a4fb0'); r(X + x, Y + h + 2, 2, 1, '#5f3a90'); r(X + x + 3, Y + h + 2, 2, 1, '#5f3a90'); }); frame('#aab6c6', '#f0f5fa', '#74808f', '#4f2f7c', '#3d2263'); r(X - 1, Y + 4, 1, h - 8, '#d8e0ea'); r(X + w, Y + 4, 1, h - 8, '#74808f');
+    P(cx - 4, 0, ['.wwwwwww.', 'wppplpppw', 'wpplllppw', 'wppplpppw', 'wwpppppww', '.wwpppww.', '..wwwww..'], { w:'#f0f5fa', p:'#7a4fb0', l:'#f7c94a' }); }
+  else if (st === 3) { // 王國：金框紅底，頂上王冠，左右紅布條
+    [-2, w - 4].forEach(x => { r(X + x, Y + 5, 6, h - 1, '#c22f38'); r(X + x, Y + 5, 1, h - 1, '#e8575a'); r(X + x, Y + h + 4, 2, 1, '#c22f38'); r(X + x + 4, Y + h + 4, 2, 1, '#8e2430'); r(X + x + 2, Y + h + 3, 2, 1, '#8e2430'); }); r(X + 2, Y + 1, w - 4, h, '#a8781e'); frame('#f0b83a', '#ffe98a', '#a8781e', '#9a1f2c', '#7a1622');
+    P(cx - 6, 0, ['g.....g.....g', 'g....gyg....g', 'gg..gyyyg..gg', 'gyggyyyyyggyg', 'gyyyyyyyyyyyg', 'yyryyybyyyryy', 'yyyyyyyyyyyyy', 'ooooooooooooo'], { g:'#ffe98a', y:'#f7c94a', o:'#a8781e', r:'#e84537', b:'#5ca0e8' }); }
+  else { // 大陸：整塊金的、深藍星空底，頂上發光的大寶石，左右展開翅膀
+    [[0, 0], [1, 0]].forEach(([s]) => { const m = (x, y, ww, hh, c) => r(s ? B.W - x - ww : x, y, ww, hh, c); m(0, Y - 3, 3, 4, '#ffffff'); m(0, Y + 1, 5, 3, '#e8eef6'); m(1, Y + 4, 5, 3, '#ffffff'); m(2, Y + 7, 5, 2, '#d0dbe8'); m(3, Y + 9, 4, 2, '#ffffff'); m(1, Y - 5, 3, 3, '#ffffff'); m(3, Y - 2, 3, 4, '#f4f8fc'); });
+    r(X + 7, Y + h, w - 14, 2, '#f0b83a'); r(X + 11, Y + h + 2, w - 22, 1, '#c98f2c'); r(cx - 1, Y + h + 1, 3, 3, '#e84537'); r(cx - 1, Y + h + 1, 1, 1, '#ffb0a0'); frame('#ffd24a', '#fff6b8', '#c98f2c', '#1f2f6e', '#17224f'); [[0, 0], [w - 3, 0], [0, h - 3], [w - 3, h - 3]].forEach(([x, y]) => { r(X + x, Y + y, 3, 3, '#e84537'); r(X + x, Y + y, 1, 1, '#ffc0b0'); });
+    P(cx - 8, 0, ['.......yyy.......', '......ywccy......', 'y....ywwcccy....y', 'yy...ywcccby...yy', '.yy..ycccbby..yy.', '.ygy.yyccby..ygy.', '..yggyyybyyyggy..', '...yggggggggggy..', '...oyyyyyyyyyyo..', '....ooooooooooo..'], { y:'#fff0a0', g:'#ffd24a', o:'#c98f2c', w:'#ffffff', c:'#7fe0f4', b:'#3aa0d0' }); }
+  const k = st < 2 ? 5 : 7, rows = F5_STAR[k], gap = [2, 3, 2, 2, 3][st], tw = k * 3 + gap * 2, sx = X + Math.round((w - tw) / 2), sy = Y + Math.round((h - rows.length) / 2);
+  const off = ['#5c3a22', '#1b3a62', '#38205a', '#64101c', '#121a40'][st];
+  for (let i = 0; i < 3; i++) P(sx + i * (k + gap), sy, rows, i < n ? { a:'#fff6b8', b:'#ffd83a', c:'#e09a20' } : { a:off, b:off, c:off }); }); };
+// 招牌站在哪：牌子底邊對 yb（旗子、布條再往下垂）
+const f5Put = (g, rk, x, yb) => akPut(g, f5Sign(rk), x, yb + f5SgBox(rk).dn);
 // 掛在哪：平房掛在屋簷下，樓房掛在二樓牆上
 const f5SgAt = O => { const st = Math.max(1, Math.min(4, ofStage())); return { x:O.x + O.w / 2, y:O.y + ({ 1:31, 2:34, 3:44, 4:48 })[st] }; };
-const f5Hang = (x, y, st) => { [-10, 10].forEach(d => { flPx(x + d - 1, y - F5_SH - 3, 3, 3, FL_C.k); flPx(x + d, y - F5_SH - 3, 1, 3, '#c98f2c'); }); akPut(ctx, f5Sign(st), x, y + 2); };
+const f5Hang = (x, y, rk) => { const B = f5SgBox(rk), d0 = Math.round(B.w / 2) - 5, t = y - B.h - 3 - (B.up === 2 ? 2 : 0); [-d0, d0].forEach(d => { flPx(x + d - 1, t, 3, 3, FL_C.k); flPx(x + d, t, 1, 3, '#c98f2c'); }); f5Put(ctx, rk, x, y + 2); };
 let F5_HID = 0;   // 正在演掛招牌：牆上那塊先不畫
-const f5OldSt = it => it && it.r0 != null ? stageOf(it.r0) : stageOf(Math.max(0, rankOf() - 1));   // 還沒換之前的那塊
+const f5ShowRk = () => { const r = ((S && S.f5P) || []).find(x => x.k === 'rank'); return r && !(typeof LFE !== 'undefined' && LFE && LFE.k === 'rank' && LFE.c >= 8100) ? f5OldRk(r) : rankOf(); };   // 牆上現在掛的是第幾級的
+// 招牌佔住的幾塊 [x, y, 寬, 高]（牌子、頂上的裝飾、翅膀，含外框）：晚上的窗光不蓋到它上面（scene.js sceTop）
+const f5SgRects = O => { const rk = f5ShowRk(), B = f5SgBox(rk), st = stageOf(rk), x = Math.round(O.x + O.w / 2), y = Math.round(f5SgAt(O).y) + 2, L = x - Math.round(B.w / 2) - 2, T = y - B.h - 4, cw = [0, B.w, 13, 17, 21][clamp(st, 0, 4)], R = [[L, T, B.w + 4, B.h + 4 + (st > 3 ? B.dn : 0)]]; if (B.up) R.push([x - Math.round(cw / 2), T - B.up, cw, B.up]); if (st > 3) R.push([L - 5, T - 5, 5, 18], [L + B.w + 4, T - 5, 5, 18]); return R; };
+const f5OldRk = it => it && it.r0 != null ? it.r0 : Math.max(0, rankOf() - 1);   // 還沒換之前是第幾級
 
 const F5_GUY = [{ seed:'f5-g1', name:'', sex:'m', age:38, _cloth:'#3f6a9a' }, { seed:'f5-g2', name:'', sex:'f', age:26, _cloth:'#3f6a9a' }];
 const f5Lad = () => akArt('f5_lad', 9, 40, r => { r(0, 0, 2, 40, '#c08a54'); r(7, 0, 2, 40, '#a0703a'); for (let y = 4; y < 40; y += 7) r(2, y, 5, 2, '#c08a54'); });
@@ -33,33 +59,35 @@ const f5Disc = (x, y, r, c) => { x = Math.round(x); y = Math.round(y); for (let 
 // 一大團煙包住整棟：先畫全部的外框、再畫裡面，看起來是連在一起的一朵；k0 冒出來、k1 一顆一顆縮小散掉
 function f5Cloud(O, el){ const P = []; for (let i = 0; i < 18; i++) { const a = 3400 + (i * 37) % 170, r = Math.round((11 + (i * 7) % 5) * flBack(flK(el, a, a + 240)) * (1 - flIO(flK(el, 3950 + (i * 53) % 380, 4400 + (i * 53) % 380)))), o = flK(el, 3950, 4700); if (r > 1) P.push([O.x + (i % 6 + .5) * O.w / 6 + ((i * 5) % 7 - 3) + (i % 6 - 2.5) * o * 5, O.gy - 6 - Math.floor(i / 6) * (O.h - 14) / 2 - (i * 3) % 5 - o * 9, r]); }
   P.forEach(([x, y, r]) => f5Disc(x, y, r + 2, FL_C.k)); P.forEach(([x, y, r]) => f5Disc(x, y, r, '#e4d8d4')); P.forEach(([x, y, r]) => { if (r > 4) f5Disc(x - 1, y - 2, r - 2, '#fffaf0'); }); }
+// 名字橫幅快被左上小卡蓋住時，鏡頭要再往上移多少（照手機高度和小卡位置算；房子越高移越多）
+const f5RkCam = L => { const O = f5Of(); if (!O) return 0; const B = f5SgBox(rankOf()); return Math.max(0, -7 - f5CamTo(L, f5SgAt(O).y - 17 - B.h - B.up - 11)); };
 LFED.rank = { x:() => VD.office, dur:() => 15500, leg:'在事務所門口', crowd:5, start:L => { L.endX = L.X + 12; F5_HID = 1; },
-  cam:el => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000); return [3 * a, -4 * a - 3 * b, 1 + .04 * a + .12 * b]; },
-  draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), me = lfeMe(), st = stageOf(), A = O ? f5SgAt(O) : { x:X, y:Y - 30 }, rk = RANKS[rankOf()][1], os = f5OldSt(L.it), up = flIO(flK(el, 6300, 8100)), hung = el >= 8100, KN = [8500, 9000, 9500], done = el >= 9900, LX = A.x + 21;
+  calm:1, cam:(el, L) => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000), c = f5RkCam(L) * flIO(flTri(el, 9300, 9900, 14700, 15400)), uz = UZ || 1 /* 放大過畫面：這段照一般大小演（跟揭幕一樣），演完回到你放的大小 */; if (flCalm) return [0, -7 - f5RkCam(L), 1 / uz]; return [3 * a, -4 * a - 3 * b - c, (1 + .04 * a + .12 * b) / uz]; },
+  draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), me = lfeMe(), nr = rankOf(), or = f5OldRk(L.it), st = stageOf(nr), os = stageOf(or), B = f5SgBox(nr), A = O ? f5SgAt(O) : { x:X, y:Y - 30 }, rk = RANKS[nr][1], up = flIO(flK(el, 6300, 8100)), hung = el >= 8100, KN = [8500, 9000, 9500], done = el >= 9900, LX = A.x + Math.round(B.W / 2) + 4, EX = Math.max(0, LX - A.x - 25), SY = Math.min(Y - 42, Y - 20 - B.h - B.up);
     // 牆上：舊的拿下來、換新的
-    if (el < 5200) f5Hang(A.x, A.y, os); else if (el < 6000) { const q = flK(el, 5200, 6000); flA(1 - flK(q, .7, 1), () => akPut(ctx, f5Sign(os), A.x - 8 * q, A.y + 2 + (Y - A.y) * q * q)); }
+    if (el < 5200) f5Hang(A.x, A.y, or); else if (el < 6000) { const q = flK(el, 5200, 6000); flA(1 - flK(q, .7, 1), () => f5Put(ctx, or, A.x - 8 * q, A.y + 2 + (Y - A.y) * q * q)); }
     if (Math.max(1, st) !== Math.max(1, os) && O && lfeIn(el, 3400, 4800)) f5Cloud(O, el);   // 跨大階段：一團煙包住，散開就換成新房子（ofStage）
     // 梯子靠上去
     if (el >= 4400 && el < 13200) { const q = flBack(flK(el, 4400, 4800)), out = flK(el, 12700, 13200), lh = Y - A.y + 12; flA(1 - out, () => ctx.drawImage(f5Lad(), Math.round(LX - 5), Math.round(Y - lh * q), 13, Math.round(lh * q))); }
     // 公會兩個人擡著蓋布的新招牌從右邊走過來
-    const g = lfeW(el, 200, 2700, X + 118, X + 38), gone = lfeW(el, 13000, 15300, 0, 90), gx = g.x + gone.x, gm = g.mv || gone.mv, carry = el < 6300;
+    const g = lfeW(el, 200, 2700, X + 118, X + 38 + EX), gone = lfeW(el, 13000, 15300, 0, 90), gx = g.x + gone.x, gm = g.mv || gone.mv, carry = el < 6300;
     flMan(F5_GUY[1], gx + 27, Y + 1, now, { left:!gone.mv, moving:gm, armF:carry ? 'up' : 0, armB:carry ? 'up' : done && !gm ? (Math.floor(now / 180) % 2 ? 4 : 0) : 0, expr:'happy' });
     flMan(F5_GUY[0], gx, Y + 1, now, { left:!gone.mv, moving:gm, armF:carry ? 'up' : 0, armB:carry ? 'up' : 0, expr:'happy' });
-    if (el < 6300) { const bob = g.mv ? Math.round(Math.abs(Math.sin(now / 130)) * 1.5) : 0, sy = Y - 14 - bob; akPut(ctx, f5Sign(st), gx + 13, sy); if (el < 4300) f5Cloth(gx + 13 - 17, sy - 14, 33, 15, now, flK(el, 3500, 4250), 1); if (el >= 3700) { flBurst(gx + 13, sy - 8, el, 3700, 14, ['#ffffff', '#ffe14d', '#f7c94a'], 4, 34, 620); for (let i = 0; i < 3; i++) flTwk(gx - 2 + i * 15, sy - 12 + (i % 2) * 7, ((el - 3700 + i * 300) % 1000) / 600); } }
+    if (el < 6300) { const bob = g.mv ? Math.round(Math.abs(Math.sin(now / 130)) * 1.5) : 0, sy = Y - 14 - bob; f5Put(ctx, nr, gx + 13, sy - B.dn); if (el < 4300) f5Cloth(gx + 13 - Math.round(B.W / 2) - 1, sy - B.H - 3, B.W + 3, B.H + 4, now, flK(el, 3500, 4250), 1); if (el >= 3700) { flBurst(gx + 13, sy - 8, el, 3700, 14, ['#ffffff', '#ffe14d', '#f7c94a'], 4, 34, 620); for (let i = 0; i < 3; i++) flTwk(gx - 2 + i * 15, sy - 12 + (i % 2) * 7, ((el - 3700 + i * 300) % 1000) / 600); } }
     // 你和他：從門口走出來 → 他爬上梯子、你在下面拉繩子
     const cl = flIO(flK(el, 5300, 6300)), dn = flIO(flK(el, 10700, 11500)), hy = Y - (Y - A.y - 9) * (cl - dn), hx = X - 6 + (LX - X + 6) * flIO(flK(el, 4500, 5200)), hmv = lfeIn(el, 4500, 5200), kn = KN.findIndex(t => el >= t - 260 && el < t + 200), hit = kn >= 0 && el >= KN[kn], out = flK(el, 300, 900), cheer = el >= 11700;
     if (me) { const mx = X - 30 + 14 * flIO(flK(el, 4500, 5300)), pull = lfeIn(el, 6300, 8100); flA(out, () => flMan(me, mx, Y + 2, now, { moving:lfeIn(el, 4500, 5300), left:false, armF:pull ? (Math.floor(el / 170) % 2 ? 5 : 1) : cheer ? 4 : 0, armB:cheer ? 4 : 0, sq:pull && Math.floor(el / 170) % 2 ? 1 : 0, hop:cheer ? flHop(flLoop(el, 11700, 900), 5) : null, expr:el >= 3700 ? 'happy' : 'normal' }));
       if (pull) { for (let y = 0; y < Y - 10 - (A.y - 18); y++) flPx(mx + 7 + (A.x - 10 - mx - 7) * (1 - y / (Y - 10 - A.y + 18)), A.y - 18 + y, 1, 1, '#6a4028'); } }
     flA(out, () => flMan(h, hx, cl > 0 && dn < 1 ? hy : Y, now, { moving:hmv, left:false, sq:hit ? 1 : 0, armF:lfeIn(el, 6300, 8300) ? 4 : cheer ? 4 : 0, armB:cheer ? 4 : hung && !done ? (hit ? 'diag' : 'up') : 0, hop:cheer ? flHop(flLoop(el, 11900, 900), 6) : null, expr:el >= 3700 ? 'happy' : 'normal' }));
     // 新招牌：拉上去 → 敲三下 → 亮
-    if (el >= 6300) { const sh = hit && !flCalm ? Math.round(Math.sin(el / 22)) : 0, tl = hung ? 0 : Math.sin(el / 200) * 2; if (hung) f5Hang(A.x + sh, A.y, st); else akPut(ctx, f5Sign(st), A.x + tl, A.y + 2 + (Y - 14 - A.y) * (1 - up));
+    if (el >= 6300) { const sh = hit && !flCalm ? Math.round(Math.sin(el / 22)) : 0, tl = hung ? 0 : Math.sin(el / 200) * 2; if (hung) f5Hang(A.x + sh, A.y, nr); else f5Put(ctx, nr, A.x + tl, A.y + 2 + (Y - 14 - A.y) * (1 - up));
       if (hung && !done) { f5Ham(hx - 15, hy - (hit ? 8 : 4), hit); flGrip(h, hx, hy, hit ? 'diag' : 'up', -1); if (hit) flBurst(hx - 12, hy - 9, el, KN[kn], 8, ['#ffe14d', '#ffffff', '#ff9d3e'], kn + 2, 16, 200); }
       if (done) { flBurst(A.x, A.y - 6, el, 9900, 22, ['#ffe14d', '#ffffff', '#ff8fa8', '#8fc4f0'], 6, 62, 900); for (let i = 0; i < 4; i++) flTwk(A.x - 20 + i * 13, A.y - 14 + (i % 2) * 11, ((el + i * 330) % 1500) / 700); } }
     // 村民圍過來拍手
     [[-62, 0], [-46, 1], [74, 2], [60, 3], [-78, 4]].forEach(([d, i]) => { const w = lfeW(el, 3300 + i * 380, 5600 + i * 380, X + d + (d < 0 ? -56 : 56), X + d); if (el < 3300 + i * 380) return; const o = lfeWho(L, i), y = Y + (i % 2 ? 5 : 1); flA(flK(el, 3300 + i * 380, 3700 + i * 380), () => { const yy = flMan(o, w.x, y, now, { left:d > 0, moving:w.mv, hop:done ? flHop(flLoop(el, 9900 + i * 130, 1100), 5) : null, expr:done ? 'happy' : 'normal' }); if (done && !w.mv) flClap(o, w.x, yy, now, i); }); });
     if (done) flConf(X, Y, el, 9900, 40, 82);
-    if (lfeIn(el, 1500, 3500)) lfeSay(gx, Y - 42, '公會送新招牌來了！'); if (lfeIn(el, 4300, 6200)) lfeSay(gx, Y - 42, `恭喜升格「${rk}」！`); if (lfeIn(el, 6500, 8300)) lfeSay(hx + 4, hy - 34, SIX('左邊，再高一點。……好。', '再高一點！……我說好才好！', '再高！！再高！！好！！', '……差不多就好。好。', '會、會掉下來嗎……', '再高一點……停！好漂亮！'), h); if (lfeIn(el, 12000, 15100)) lfeSay(hx, Y - 44, SIX('……這塊招牌，我們一起扛。', '哼，早就該換了。……你看，真的好亮。', '這是我們的招牌！！我們的！！', '……掛這麼高，不能偷懶了。', '上面……真的是我們的名字……', '你好呀，新招牌！以後請多指教！'), h);
-    if (el >= 10000) flBan(rk, A.x, A.y - 28, flBack(flK(el, 10000, 10350)) * (1 - flK(el, 14600, 15000)), el); } };
+    if (lfeIn(el, 1500, 3500)) lfeSay(gx, SY, '公會送新招牌來了！'); if (lfeIn(el, 4300, 6200)) lfeSay(gx, SY, `恭喜升格「${rk}」！`); if (lfeIn(el, 6500, 8300)) lfeSay(hx + 4, hy - 34, SIX('左邊，再高一點。……好。', '再高一點！……我說好才好！', '再高！！再高！！好！！', '……差不多就好。好。', '會、會掉下來嗎……', '再高一點……停！好漂亮！'), h); if (lfeIn(el, 12000, 15100)) lfeSay(hx, Y - 44, SIX('……這塊招牌，我們一起扛。', '哼，早就該換了。……你看，真的好亮。', '這是我們的招牌！！我們的！！', '……掛這麼高，不能偷懶了。', '上面……真的是我們的名字……', '你好呀，新招牌！以後請多指教！'), h);
+    if (el >= 10000) flBan(rk, A.x, A.y - 17 - B.h - B.up, flBack(flK(el, 10000, 10350)) * (1 - flK(el, 14600, 15000)), el); } };
 
 // ---------- 二、設施（H3）：外面加蓋的樣子 ----------
 // 原本客房、徒弟的房間是一塊平面的方塊；改成跟村子同畫風的小房子（一樣大小、一樣位置）
@@ -73,7 +101,8 @@ const f5Bow = (x, y) => lfeArt(x - 6, y, [[0, 0, 5, 4, '#e84570'], [7, 0, 5, 4, 
 // 每間在外面佔哪一塊：[左, 寬, 高]
 const f5Spot = (k, O) => { if (k === 'gym') { const x = oydX0(); return [x != null ? x - 2 : O.x + O.w + 4, OYD_W + 4, 30]; } const g = facLv('guest'); return k === 'guest' ? [O.x + O.w - 1, 22, 38] : k === 'dorm' ? [O.x - 29, 22, 29] : k === 'intel' ? [O.x + O.w + (g ? 18 : 1), 18, 42] : [O.x + 3, 18, 30]; };
 function f5Props(ix, iy, w, hgt, now){ const nt = hourOf() >= 18 || hourOf() < 6, lk = facLv; if (lk('guest')) akPut(ctx, f5Hut('guest', lk('guest'), nt), ix + w + 9, iy + hgt + 2); if (lk('dorm')) akPut(ctx, f5Hut('dorm', lk('dorm'), nt), ix - 18, iy + hgt + 2); if (lk('lounge')) { const sw = Math.round(Math.sin(now / 700)); flPx(ix + 2, iy + hgt - 34, 13, 2, FL_C.k); akPut(ctx, f5Mug(), ix + 9 + sw * .5, iy + hgt - 19); }
-  const r = (S.f5P || []).find(x => x.k === 'rank'); if (!F5_HID) f5Hang(ix + w / 2, f5SgAt({ x:ix, y:iy, w }).y, r ? f5OldSt(r) : stageOf()); }
+  const rk = f5ShowRk(); if (!F5_HID) f5Hang(ix + w / 2, f5SgAt({ x:ix, y:iy, w }).y, rk);
+  if (!F5_HID && !flCalm) { const n = f5Lit(rk), t = now % 5200, i = Math.floor(t / 420); if (i < n) { const B = f5SgBox(rk), k = stageOf(rk) < 2 ? 5 : 7, gp = [2, 3, 2, 2, 3][clamp(stageOf(rk), 0, 4)]; flTwk(ix + w / 2 + (i - 1) * (k + gp), f5SgAt({ x:ix, y:iy, w }).y - B.h / 2, (t - i * 420) / 420); } } }   // 亮著的星星每五秒由左到右閃一下
 
 // 施工：鷹架、木板、三個工人（敲釘子、鋸木頭、搬木板）；晚上收工只剩鷹架和一盞燈
 const F5_WK = [0, 1, 2].map(i => ({ seed:'f5-w' + i, name:'', sex:i === 2 ? 'f' : 'm', age:[35, 48, 27][i], _cloth:['#e09a50', '#c98a3a', '#e8b45a'][i] }));
@@ -101,7 +130,9 @@ const F5_BL = {   // 揭幕那一刻他說的話；六種個性各說各的，�
 // 橫幅寫在新設施上面多高（從地面算）；他說話的泡泡多高：矮的設施貼近他的頭，高的（情報站、招待所）放高一點，不蓋住剛揭幕的東西
 const f5BanY = (O, hh) => O.gy - Math.max(hh + 13, 58), f5SayUp = hh => hh > 32 ? 44 : 38;
 // 揭幕時鏡頭要往上移多少（村子往下），橫幅才會整條落在左上小卡、右上「跳過」的下面；照當下的小卡位置和鏡頭遠近算，手機高矮都對得上
-function f5BanCam(L){ const O = f5Of(); if (!O) return 0; const z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16), B = houseBox(), top = B.top + 36, y = f5BanY(O, f5Spot(L.it.f, O)[2]) - 11; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 手機很矮時：先顧人的腳不被下面的訊息列蓋住
+function f5BanCam(L){ const O = f5Of(); return O ? f5CamTo(L, f5BanY(O, f5Spot(L.it.f, O)[2]) - 11) : 0; }
+// 橫幅上緣在 y：鏡頭要移到哪，橫幅才會在左上小卡和「跳過」下面
+function f5CamTo(L, y){ const z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16), B = houseBox(), top = B.top + 36; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 手機很矮時：先顧人的腳不被下面的訊息列蓋住
 LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math.round(x + w / 2); }, dur:() => 12500, leg:'看新蓋好的房間', crowd:3, start:L => { L.endX = L.X + 4; },
   calm:1, cam:(el, L) => { const uz = UZ || 1; /* 你放大過畫面：這段照一般大小演，橫幅和人才放得下，演完回到你放的大小 */ if (flCalm) return [0, f5BanCam(L), 1 / uz]; const a = flIO(flK(el, 800, 2600)), b = flIO(flK(el, 3000, 4600)); return [0, -5 * a + (f5BanCam(L) + 5) * b, (1 + .16 * a) / uz]; },   // 拉布之前就移好，停到最後（結尾本來就會變暗換場），橫幅收起來以前不會滑到小卡後面
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), k = L.it.f, [x, w, hh] = f5Spot(k, O), me = lfeMe(), pull = 4700, rv = el >= pull + 700, q = flIO(flK(el, pull, pull + 800)), T = `${OFFICE[k].n}${L.it.lv > 1 ? ` ${L.it.lv} 級` : ''}`;
