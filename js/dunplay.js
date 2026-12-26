@@ -132,11 +132,11 @@ async function sFlee(auto){ slow = 1; D.bar.style.display = 'none'; clearBub(); 
 
 // ================= §F3-洞-招 金蟾、蝸牛的大招：時機條（方絢 12/26；草原的地鼠王不用） =================
 const GRD = [['Perfect', '#ffd23a'], ['Great', '#8ee08a'], ['Nice', '#8fd0ff'], ['Miss', '#ff6a5a']], NB = DUN_NUM.bar;
-const barShow = v => { D.bar.style.visibility = v ? 'visible' : 'hidden'; if (v) { D.bar.lastChild.textContent = ''; D.bar.className = 'dbar'; } }, barAt = k => { D.bar.querySelector('b').style.left = k * 100 + '%'; };
+const barShow = v => { D.bar.style.visibility = v ? 'visible' : 'hidden'; }, barAt = k => { D.bar.querySelector('b').style.left = k * 100 + '%'; };
 const gradeOf = k => { const i = NB.w.findIndex(w => Math.abs(k - .5) <= w / 2); return i < 0 ? 3 : i; };
 // 跑一條，回傳 0 Perfect、1 Great、2 Nice、3 Miss。L＝按鈕、need＝要按第幾顆；fake＝指針跑到三成停住再縮回去，沒按回 -1；step(k)＝跑的時候頭目跟著動
 const beat = (L, need, ms, fake, step) => new Promise(res => { const g0 = gen, t0 = T, STOP = .3; let done = 0; barShow(1); barAt(0);
-  const kAt = () => (T - t0) / ms, end = (g, k) => { if (done || g0 !== gen) return; done = 1; barAt(cl(k, 0, 1)); btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); if (g >= 0) { D.bar.lastChild.textContent = GRD[g][0]; D.bar.className = 'dbar g' + g; num(hero.x, hero.y - 32, GRD[g][0], GRD[g][1], 16); } res(g); };
+  const kAt = () => (T - t0) / ms, end = (g, k) => { if (done || g0 !== gen) return; done = 1; barAt(cl(k, 0, 1)); btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); if (g >= 0) { num(hero.x, hero.y - 42, GRD[g][0], GRD[g][1], 16); } res(g); };
   btn(L, L.length > 1 ? 2 : 0).forEach((e, i) => { const f = () => { const t = T - t0; if (t < NB.grace || fake && t >= STOP * ms && t < STOP * ms + 250 /* 剛停住：手已經按下去的不算 */) return; end(fake || i !== need ? 3 : gradeOf(kAt()), fake ? STOP : kAt()); }; e.onpointerdown = f; e.onclick = f; });
   if (fake) tween(STOP * ms + 900, () => { if (done) return; const t = T - t0 - STOP * ms; barAt(t < 0 ? kAt() : t < 600 ? STOP : STOP * (1 - (t - 600) / 300)); }).then(() => end(-1, 0));
   else tween(ms, k => { if (done) return; barAt(k); if (step) step(k); }).then(() => end(3, 1)); });
@@ -338,7 +338,7 @@ function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = {
   if (!MK) { MK = { mini:A.miniMole(), bundle:[A.bundle(0), A.bundle(1)], pile:A.coinPile(), light:A.mkCv(1, 1) }; DIRT = A.caveCv(false); CAVE1 = A.caveCv(true); }
   try { agApply(); } catch (e) {}
   box = document.createElement('div'); box.id = 'thea'; box.className = 'dgn';   // 用劇場同一個代號：會跳出來的東西（新功能卡、問題、演出）全部認得，會先等
-  box.innerHTML = `<canvas class="dcv"></canvas><div class="dfade"></div><div class="dbox dtk" hidden></div><div class="dbox dboss"><div><span class="dbnm"></span><span class="dbst"></span></div><i><b></b></i></div><div class="dban"></div><div class="dbox dcard"></div><div class="dbubs"></div><div class="dbox dpanel"><div class="drow"></div><p class="dsay" aria-live="polite"></p><div class="dtm"><b></b></div><div class="dbar"><i></i><i></i><i></i><b></b><span></span></div><div class="dbtns"></div></div>`;
+  box.innerHTML = `<canvas class="dcv"></canvas><div class="dfade"></div><div class="dbox dtk" hidden></div><div class="dbox dboss"><div><span class="dbnm"></span><span class="dbst"></span></div><i><b></b></i></div><div class="dban"></div><div class="dbox dcard"></div><div class="dbubs"></div><div class="dbox dpanel"><div class="drow"></div><p class="dsay" aria-live="polite"></p><div class="dtm"><b></b></div><div class="dbar"><i></i><i></i><i></i><b></b></div><div class="dbtns"></div></div>`;
   const q = s => box.querySelector(s); cv = q('.dcv'); c2 = cv.getContext('2d'); D = { fade:q('.dfade'), boss:q('.dboss'), tk:q('.dtk'), bnm:q('.dbnm'), bst:q('.dbst'), bhp:q('.dboss i b'), ban:q('.dban'), card:q('.dcard'), bubs:q('.dbubs'), panel:q('.dpanel'), row:q('.drow'), say:q('.dsay'), tm:q('.dtm'), bar:q('.dbar'), btns:q('.dbtns') };
   if (typeof sheetT !== 'undefined' && sheetT) closeSheet(); $('app').appendChild(box); [...D.bar.querySelectorAll('i')].forEach((e, i) => { const w = DUN_NUM.bar.w[2 - i] * 100; e.style.left = 50 - w / 2 + '%'; e.style.width = w + '%'; }); kind = k; T = 0; last = performance.now(); size();
   (k === 'quake' ? sQuake(arg) : k === 'run' ? sRun() : sIdent(k === 'make' ? arg : null)).catch(e => { console.error(e); close(); }); size(); raf = requestAnimationFrame(loop); return true; }
