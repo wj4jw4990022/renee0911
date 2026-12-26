@@ -237,7 +237,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
 }
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
-function vWalkTxt(h){ if (gmStay()) return `在跟${GMT.n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
+function vWalkTxt(h){ if (GMT && gmStay()) return `在跟${GMT.n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
   return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
@@ -1275,6 +1275,7 @@ function mapClick(x, y){
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
+  { const z = opHit(x, y); if (z) return openNpcPop('op' + z); }   // §F3-發-據
   if (typeof rfHitC === 'function' && rfHitC(x, y)) return rfPop();   // §F3-洞-裂 王都那道裂縫
   if (x >= CAP.x0 && x <= CAP.x1) return capTap(x, y) || toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
   const z = ZONES.findIndex(Z => x >= Z.rect[0] && x <= Z.rect[2] + 14);
@@ -2925,6 +2926,7 @@ function drawRide(now, h, x, y){
     const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * k; drawRideSpr(ctx, 'coach_' + (Math.floor(now / 170) % 4), x, y + 1, left); ctx.globalAlpha = a0;
     if (k >= 1) return 'hide'; RIDE_HA = 1 - k; return 0; }
   // v17.39：勇者騎馬（棕馬跳躍式跑法）：先畫馬，勇者坐上去，再把馬背以下和馬頭蓋在勇者前面
+  if (opStay() && (L.mode === 'horse' || L.mode === 'coach' && h.horse)) { drawRideSpr(ctx, 'horse_stand', x, y + 1, OPT.s < 0, RIDE_AX); return 10; }   // §F3-發-據 停下來聽他說：馬站著
   if (L.mode === 'horse' || (L.mode === 'coach' && h.horse)) { const f = Math.floor(now / 90) % 4;
     drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, left, RIDE_AX); RIDE_FRONT = ['horse_runF_' + f, x, y + 1, left]; return 10 - RIDE_LIFT[f]; }
   return 0;
