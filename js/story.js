@@ -193,6 +193,7 @@ function stNeedTxt(k, c){ const h = H(), L = [];
     if (t === 'adult' && youth(h)) L.push('他滿 20 歲');   // 地下勢力不跟小孩談
     if (t === 'trust' && h.trust < a) L.push(`他對你的信任 ${a} 以上`);
     if (t === 'fam' && famLv(bzS(a).v) < 2) L.push(`跟${BIZ[a].n}「熟悉」`); });
+  if (k === 'guild' && c === STORY.guild.ch[0] && !gmN()) L.push('先認識公會長');   // §F3-發-長：在村子裡見過面，才帶你去看牆
   return L; }
 // 每個月看一次：條件、等待都到了，委託人派人把下一章送來
 function stTick(){ if (!S) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;

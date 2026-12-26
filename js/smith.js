@@ -213,7 +213,7 @@ function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()
         + `<div class="s3bar">${rr.map((v, i) => `<i style="width:${v * 100}%;background:${icBg(i)}"></i>`).join('')}</div>${!ab && rr[6] > 0 ? `<div class="smno">遠古 ${Math.round(rr[6] * 1000) / 10}%</div>` : ''}${F ? `<div class="smno" style="color:#c8372b">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''}`; }
     const sm = g8Smith();
     o += lv + (SM.abq ? `<div class="fgak"><span class="prf">${sm ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(sm ? sm.name : '鐵匠')}</b>${G8_SAY.q}</div></div><div class="fgbt"><button class="smb fgg" data-sm="abno">先不要</button><button class="smb g8pu" data-sm="fgyes" ${poor ? 'disabled' : ''}>用掉它</button></div>`
-      : `<button class="smb${ab ? ' g8pu' : ''}" data-sm="go" ${poor ? 'disabled' : ''}>${poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>`) + (smOff() ? `<div class="smno">跟${esc(smName())}是朋友，工錢便宜 ${Math.round(SM_FR * 100)}%</div>` : '') + buy; }
+      : `<button class="smb${ab ? ' g8pu' : ''}" data-sm="go" ${poor ? 'disabled' : ''}>${poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>`) + (smOff() ? `<div class="smno">跟${esc(smName())}是朋友，工錢已經便宜 ${gIC(fmt(rcpOf(sl, z, 1).gold - R.gold))}</div>` : '') + buy; }
   smPop(o, '打造'); const mb = $('mBox'); if (SM.abq && mb) { const q = mb.querySelector('.fgbt'); if (q && q.scrollIntoView) q.scrollIntoView({ block:'nearest' }); } }
 // v22.53：強化小卡分兩頁——「強化」只花金幣（跳階多放素材）、「貼卷軸」隨機一行詞條加上去
 // §E1-5a：這件的哪幾行已經到上限（全身加起來）；給 add＝再貼一張會超過上限的那幾行

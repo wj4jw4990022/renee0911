@@ -1195,18 +1195,20 @@ const snNew = z => z >= 3 ? [5, 6].filter(t => t > z && t <= topZ()) : [], snMar
 const layerPay = (z, c) => Math.min(layerGold(z, c), ...snNew(z).map(t => layerGold(t, Math.min(c, cellOpen(t)))));
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), busy = new Set([...S.offers, ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), H() && H().mission].map(nmBare)), L = layerNames(z, c).map(qSeasonN), fr0 = L.filter(x => !nmUsed.includes(x)), fr1 = fr0.filter(x => !busy.has(x)), fr = fr1.length ? fr1 : fr0, nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
   return snMark({ id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }); }
+// 很困難的委託（每區都可能出現）：[第三層的名字, 深處的名字]；公會長換一批也用這份（gmaster.js）
+const HARD = [['草原的野豬王群', '暴走的稻草人大軍'], ['森林的哥布林部落', '巨大毒蜘蛛的巢穴'], ['沙暴裡的木乃伊大軍', '荒地遺跡最深處'], ['礦坑最底層的石魔像', '骷髏礦工的大行軍'],
+  ['海怪出沒的暗礁', '魚人大軍登陸'], ['暴風雪中的雪怪王', '冰狼王的領地'], ['黑騎士團的夜襲', '暗黑法師的儀式']];
+const hardN = (z, c) => '困難委託：' + HARD[z][c === 2 ? 0 : 1], guildRk = () => (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);   // 公會委託報酬的加成（等級、跟櫃台是朋友）
+function hardOffer(z, c, id, rk){ const days = ri(4, 6); return snMark({ id, z, cell:c, n:hardN(z, c), D:Math.round(cellD0(z, c)), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 1.3 * rk * qRk(z)), hard:1 }); }   // v22.46：怪跟那層一樣強，困難改成要打的多；v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
   const NAMES = Q_NAMES;
-  // 很困難的委託（每區都可能出現）：建議戰力約 2 倍、怪也比較強，報酬約 2.6 倍
-  const HARD = [['草原的野豬王群', '暴走的稻草人大軍'], ['森林的哥布林部落', '巨大毒蜘蛛的巢穴'], ['沙暴裡的木乃伊大軍', '荒地遺跡最深處'], ['礦坑最底層的石魔像', '骷髏礦工的大行軍'],
-    ['海怪出沒的暗礁', '魚人大軍登陸'], ['暴風雪中的雪怪王', '冰狼王的領地'], ['黑騎士團的夜襲', '暗黑法師的儀式']];
   // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
   // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
   // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、檯面下的案子照舊另外出，不算在比例裡
   const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = powerS(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
-  const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
+  const rk = guildRk();
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
     S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.max(1, Math.round(D)), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * clamp(k, .5, 4) * ri(2, 4) / 2 * rk), tier }); };   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
@@ -1214,8 +1216,7 @@ function refreshOffers(){
   for (let i = 0; i < nSafe; i++) { const [z, c] = boardCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
   for (let i = 0; i < nHi; i++) { const [z, c] = boardCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
-  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = 1, days = ri(4, 6);   /* v22.46：怪跟那層一樣強，困難改成要打的多（週數加倍、每週報酬減半，總數照舊） */   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
-    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 1.3 * rk * qRk(z)), hard:1 }); } }   // v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
+  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc); S.offers.push(hardOffer(z, c, S.day * 10 + 3.5, rk)); } }   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, xD:BOSS2.xD, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
@@ -1227,7 +1228,7 @@ function refreshOffers(){
   $('dQuest').classList.add('on');
 }
 // 別人介紹的委託（公會聽來的，life.js LZ_TALK、map.js lzSettle）：照一般委託的算法多加一件
-function offerOne(){ const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
+function offerOne(){ const rk = guildRk();
   const [z1, c1] = boardCell(powerS(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null;
@@ -1805,6 +1806,7 @@ const SUCC = {
   priest:{ t:'神殿祭司', n:[['約祭司', 'm'], ['莉祭司', 'f'], ['安祭司', 'm'], ['瑪祭司', 'f'], ['保祭司', 'm']], ret:75, age:[35, 48], pw:.2 },
   mayor:{ t:'村長', n:[['老羅', 'm'], ['老珍', 'f'], ['老漢', 'm'], ['老迪', 'm'], ['老蘿', 'f']], ret:76, age:[48, 60], pw:0 },
   reporter:{ t:'《勇者週報》記者', n:[['小葳', 'f'], ['阿路', 'm'], ['小瑪', 'f'], ['阿奇', 'm'], ['小曦', 'f']], ret:60, age:[23, 30], pw:.05 },
+  gmaster:{ t:'公會長', n:[['老恩', 'm'], ['老梅', 'f'], ['老路', 'm'], ['老班', 'm'], ['老艾', 'f']], ret:80, age:[48, 58], pw:0 },   // §F3-發-長
   merc:{ t:'傭兵', n:[['黑狼', 'm'], ['紅刃', 'f'], ['老疤', 'm'], ['獨眼', 'm'], ['銀狐', 'f']], ret:55, age:[26, 34], pw:.4 },
   rival:{ t:'金獅事務所的勇者', n:[['阿雷', 'm'], ['阿凱', 'm'], ['阿亞', 'm'], ['小蒂', 'f']], ret:60, age:[18, 21], pw:0 },   // v21.49：人生時鐘，對手的勇者也做八年左右（原本 42）
   rival2:{ t:'銀月經紀社的勇者', n:[['小希', 'f'], ['小露', 'f'], ['小娜', 'f'], ['阿修', 'm']], ret:60, age:[18, 21], pw:.35 },
@@ -2232,7 +2234,7 @@ function friendVisit(){
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });
   setTimeout(() => gvVisit(fr.map(n => n.id)), 0);   // §F3-發
   const pr = fr.find(n => n.role === 'priest'); if (pr) h.bedDays = Math.max(1, h.bedDays - 1);
-  const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
+  const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', gmaster:'一壺熱茶', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
   ev('good', '探病', fr.map(n => `${n.name}帶了${gift(n)}`).join('、') + `來看${h.name}${pr ? '（祭司的祝福讓傷好得快一點）' : ''}`);
   say(fr.length >= 3 ? '大家都來了……原來我不是一個人' : `${fr[0].name}來看我了，好開心`);
 }
@@ -3123,7 +3125,7 @@ function nextGen(i){
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
-  S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
+  S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'gmaster', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
   kidWed(n); kidLeft(n, old);   // v21.57
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;
