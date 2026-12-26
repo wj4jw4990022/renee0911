@@ -872,7 +872,7 @@ function drawVillage(now){
     else if (bw) p.tx = bw.door;
     else if (hrV >= sc.l) { p.tx = sc.door; p.a = clamp(Math.abs(p.x - sc.door) / 8, 0, 1); if (Math.abs(p.x - sc.door) < 2) { p.in = 1; return; } }   // 走回家，到門口淡出進屋
     else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); if (p.t !== 0) climb(0, VD.tavern); else { p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; } }
-    else if (hrV >= 19 && !tavSet.includes(n.id)) { /* 準備回家，不再亂晃 */ }
+    else if (hrV >= 19 && !tavSet.includes(n.id)) { if (GMP[n.role] && p.t === myT && Math.abs(p.tx - home) > 20) p.tx = home; /* 準備回家，不再亂晃；公會長、金老闆（§F3-發-長、金）待得比較晚：在村口道謝完、見面完，先走回自己門口，不能一直站在那裡 */ }
     else if (Math.abs(p.tx - p.x) < 2 && (p.w -= dt) <= 0) { p.w = rand(4, 10); p.tx = Math.random() < .8 || p.t !== myT ? home + rand(-6, 6) : pick(VSLOTS.filter(b => b.t === p.t)).door + rand(-6, 6); }
     list.push([n, p, i]); });
   VC_OUT = new Set(list.map(([n]) => n.id).concat(gIds)); VC_GID = gIds; VC_TAV = tavSet; vcMap(now);   // v21.55
