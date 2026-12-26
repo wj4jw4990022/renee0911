@@ -242,7 +242,7 @@ function stMyst(sit){ if (!S || (S.office.guest || 0) < 5) return;
 { const s0 = stTick; stTick = function(){ s0(); stMyst(); }; }   // 每個月初看一次；整頁動畫的那幾條，開頭演完交出委託時也看一次（storyplay.js stvGive），不然當月做完就錯過了
 // ================= 村子裡看得到 =================
 // 後院練習：他站在事務所旁邊揮武器（跟鬥技場自主練習同一套動作）
-{ const a0 = arenaMode; arenaMode = function(h){ const r = a0(h); if (r) return r; if (heroMap(h) === 'vil' && !V.inside && !V.mv && V.x != null && lzAt(h, 'ytrain')) return { kind:'train', fight:true }; return null; }; }
+{ const a0 = arenaMode; arenaMode = function(h){ const r = a0(h); if (r) return r; if (heroMap(h) === 'vil' && !V.inside && !V.mv && V.x != null && lzAt(h, 'ytrain')) return { kind:'train', fight:!lsRest() /* §I2-3h 練腳步、喝水、喘口氣那幾段不揮，時鐘照樣放慢 */ }; return null; }; }
 // 診所外觀：捐了幾級就多幾樣；剛捐的那週旁邊有工人在敲
 function clinicProps(ix, iy, w, hgt, now){ const l = clinicLv(), O = '#3f2631', R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); }, hr = hourOf();
   if (l >= 1) { R(O, -12, hgt - 7, 12, 5); R('#ffffff', -11, hgt - 6, 10, 3); R('#d4dce6', -11, hgt - 6, 3, 2); R(O, -11, hgt - 2, 1, 2); R(O, -2, hgt - 2, 1, 2); }   // 1：門口多一張病床
@@ -295,7 +295,7 @@ function oydDraw(now){ const lv = facLv('gym'), x0 = oydX0(); if (!lv || x0 == n
   oydYard(ctx, now, W.pp && W.sp ? y => drawSprite(ctx, oArmV(W.pp), x0 + OYD_D + 13, y, false, now, { moving:false, left:true, noEmo:true }) : null);   // 有人對練時，徒弟站在籬笆後面看，不擠進兩個人中間
   oydDummy(ctx, A5, hitP);
   // 對練的人站在他對面（他到了才出手，還沒到就站著等）；自己練時，徒弟在木樁另一邊一起打
-  if (W.sp) { if (A5) arenaGuest(now, oArmV(W.sp), yW); else drawSprite(ctx, oArmV(W.sp), x0 + OYD_H + (RANGED(h) ? 29 : 28), yW, false, now, { moving:false, left:true, noEmo:true }); }
+  if (W.sp) { if (A5) { lsYvAt(h, A5); arenaGuest(now, oArmV(W.sp), yW); } else if (lsYvPal(oArmV(W.sp), x0 + OYD_H, yW, now)) {} /* §I2-3h 停下來喘口氣、道謝 */ else drawSprite(ctx, oArmV(W.sp), x0 + OYD_H + (RANGED(h) ? 29 : 28), yW, false, now, { moving:false, left:true, noEmo:true }); }
   else if (W.pp) drawSprite(ctx, oArmV(W.pp), x0 + OYD_D + 14, yW, false, now, Object.assign({ moving:false, left:true, noEmo:true }, tr ? { atkT:AR.t0 + 250 } : {})); }
 // 左上小格子（agwalk.js agcVil）：同一塊院子；沒在打的時候木樁也在，打的那下由 arFoeMini 畫
 function oydMini(g, x, hw, now){ const x0 = oydX0(); if (!facLv('gym') || x0 == null || x0 > x + hw || x0 + OYD_W < x - hw) return; oydYard(g, now); const h = H(), af = h && lzAt(h, 'ytrain') && arFight(h), A = af ? arVil(h, now, af) : null; if (!A || !A.solo) oydDummy(g, null);
