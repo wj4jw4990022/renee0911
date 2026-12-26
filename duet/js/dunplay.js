@@ -101,7 +101,7 @@ async function sRun(again){ const d0 = dun(), h = H(); tkK = d0.run ? d0.run.k |
     if (!dtkN(K) && !(d0.gsp && dtkSp(K))) { if (!dtkSp(K)) { await choose('今天的副本入場券用完了。', [{ t:homeN(), c:'au' }]); return sBye(); }   // 平常不會走到這裡（沒票排不進來）
       if (await choose('副本入場券用完了。要用 1 張特殊票券嗎？', [{ t:'用 1 張', s:`還有 ${d0.sp} 張`, c:'au' }, { t:'先不要' }], 2)) return sBye(); d0.gsp = 1; }
     let i = 0, sw = 0; const g0 = d0.seen = d0.seen || {}, tip = (t, u) => { if (!guide() || g0.sw) return u; g0.sw = 1; return t; };
-    if (K) { const q = swOf(K), v = dkV(K); bub(hero, '我準備好了。', 1e9); if (q) sw = await choose(tip(`打贏過的，可以叫他自己去。${v > q.v ? '想拿更多，就自己打下一次。' : ''}`, '要自己打，還是速刷？'), [{ t:'自己打', s:`打贏拿 ${dkT(K, v)}`, c:v >= q.v ? 'au' : '' }, { t:'速刷', s:`直接拿 ${dkT(K, q.v)}`, c:v >= q.v ? '' : 'au' }], 2); else await choose(`${dunGet(K)}。`, [{ t:'下去', s:'用 1 張票', c:'au' }]); }
+    if (K) { const q = swOf(K), v = dkV(K); bub(hero, '我準備好了。', 1e9); if (q) sw = await choose(tip(`打贏過的，可以叫他自己去。${v > q.v ? '想拿更多，就自己打下一次。' : ''}${dkCh(K) ? `自己打贏：${dkCh(K)}。` : ''}`, dkCh(K) ? `要自己打，還是速刷？自己打贏：${dkCh(K)}。` : '要自己打，還是速刷？'), [{ t:'自己打', s:`打贏拿 ${dkT(K, v)}`, c:v >= q.v ? 'au' : '' }, { t:'速刷', s:`直接拿 ${dkT(K, q.v)}`, c:v >= q.v ? '' : 'au' }], 2); else await choose(`${dunGet(K)}。${dkCh(K) ? dkCh(K) + '。' : ''}`, [{ t:'下去', s:'用 1 張票', c:'au' }]); }
     else for (;;) { bub(hero, '我準備好了。這次走哪一種？', 1e9); const best = d0.best, sub = ['第一次先來這', '打得比較辛苦', '很容易被打退'];
       i = await choose('要他挑戰哪一種？方塊是頭目會掉的套裝顏色。', DUN_N.map((n, k) => ({ t:n, s:k > best + 1 ? `先打贏${DUN_N[k - 1]}` : sub[k], sw:DUN_COL[k].map((p, c) => [p, c]).filter(q => q[0] > 0).map(q => Math.min(q[1], DUN_CMAX)).filter((c, j, L) => L.indexOf(c) === j), off:k > best + 1, c:k ? '' : 'au' })), 3);
       if (!swOf(0, i)) break; const j = await choose(tip('打贏過的，可以叫他自己去。', `${DUN_N[i]}打贏過了。要自己打，還是速刷？`), [{ t:'自己打', c:'au' }, { t:'速刷' }, { t:'重選' }], 3); if (j < 2) { sw = j; break; } }
@@ -224,11 +224,13 @@ async function sDown(B, K, F, g){ const Q = KD[K]; D.bar.style.display = 'none';
   if (await after(0, '是一件套裝！要回村子鑑定，才知道是哪件、什麼顏色。', '帶回村子', g.sw)) return; clearBub(); D.fade.style.opacity = 1; await wait(500); dunHome(1); return sIdent(); }
 // §E1-5c：頭目還掉了卷軸或石頭（三種副本共用）
 async function bossGet(g, x, F){ if (g.lu) { lvShow(g.lu); await wait(1000); } if (!g.bd) return; spark(x, F - 14, 18); if (typeof shFly === 'function') shFly(g.bd, 1, 2); hero.emo = ['驚訝', T + 1600]; say(`還掉了一${isStone(g.bd) ? '顆' : '張'}${matName(g.bd)}！很少才會掉。`); await wait(1900); }
+// 打贏後的橫幅：平常、追趕上一代、剛好追到（方絢 12/26 選「追趕」）
+const chT = (g, u) => g.ch === 2 ? ['追上前輩了！', `之後贏一次算 1 次，下次 ${fmt(g.nx)} ${u}`, 2300] : g.ch ? ['追趕前輩！', `一次算 ${DUN_NUM.chase} 次，下次 ${fmt(g.nx)} ${u}，牠也更強`, 2300] : ['越來越強！', `下次 ${fmt(g.nx)} ${u}，牠也會強一點`, 1700];
 // §F3-洞-2 金蟾倒下：肚子裡的金幣噴出來 → 全部進事務所 → 下次拿多少，牠也強一點
 async function sGold(B, F, g){ hero.dir = 1; look(244, F - 16, 1.15); banner('打倒了！', `${KD[1].n}${g.sw ? '' : `・第 ${run.w + 1} 次`}`, 1500);
   for (let i = 0; i < 6; i++) { ffMoney(B.x + rnd(-14, 14), F, 90, T, i % 2 ? 1 : -1); spark(B.x + rnd(-10, 10), F - 14, 10); SFX('coin', { r:.9 + i * .05 }); shake = 2; await wait(170); }
   gain(B.x, F, g.g, 0); loots(); num(B.x, F - 34, `+${fmt(g.all)} 金`, '#ffd23a', 17); await wait(1300); hero.emo = ['開心', T + 2600]; hop(hero, hero.x, 12, 340); bub(hero, any(['好多金幣！都拿回事務所！', '老闆，這些夠發薪水了吧！', '牠到底吞了多少啊！']), 2400);
-  if (g.sw) await wait(1100); else { await wait(700); SFX('forge_star'); beam = { x:hero.x, y:F, t0:T }; flash = .5; spark(hero.x, F - 14, 26, ['#fff3a0', '#ffd23a', '#ffffff']); look(hero.x + 20, F - 18, 1.3); hop(hero, hero.x, 18, 420); await banner('越來越強！', `下次 ${fmt(g.nx)} 金，牠也會強一點`, 1700); beam = null; look(244, F - 16, 1.15); }
+  if (g.sw) await wait(1100); else { await wait(700); SFX('forge_star'); beam = { x:hero.x, y:F, t0:T }; flash = .5; spark(hero.x, F - 14, 26, ['#fff3a0', '#ffd23a', '#ffffff']); look(hero.x + 20, F - 18, 1.3); hop(hero, hero.x, 18, 420); await banner(...chT(g, '金')); beam = null; look(244, F - 16, 1.15); }
   await bossGet(g, hero.x + 20, F);
   if (await after(1, `金幣 ${fmt(g.all)} 金，全部放進事務所。${g.sw ? '' : `下次 ${fmt(g.nx)} 金。`}`, homeN(), g.sw)) return; return sEnd(); }
 // 升級：頭上跳字、亮一下、跳一下（副本裡面都用這個；遊戲外面那套在 sim.js gainExp 先不演）
@@ -245,7 +247,7 @@ async function sXp(B, F, g){ hero.dir = 1; look(236, F - 18, 1.2); banner('打�
   for (let i = 0; i < N; i++) { const d = C[i], a = lerp(p0, p1, i / N), b = i === N - 1 ? p1 : lerp(p0, p1, (i + 1) / N); let L = Math.floor(a + 1e-9); d.a = 0; spark(d.x, F - 6, 12, ['#d3f6ff', '#ead6ff', '#ffffff']); SFX('snip', { r:1.3 + i * .06 }); orbs(d.x, F - 6, 5);
     await wait(420); await tween(330, k => { xpb.p = lerp(a, b, k); if (Math.floor(xpb.p) > L) { L = Math.floor(xpb.p); lvShow(L); } }); }
   drops = drops.filter(d => !/^mem/.test(d.k)); num(hero.x, hero.y - 50, `+${fmt(g.all)} 經驗`, '#8fd0ff', 17); loot.xp = g.all; loots(); await wait(1100); hero.emo = ['開心', T + 2400]; hop(hero, hero.x, 10, 320); bub(hero, any(['我看到他們怎麼打的了！', '身體好像變輕了！', '原來以前的勇者是這樣出劍的！'].slice(0, H().cls === 'warrior' ? 3 : 2)), 2400, 0, 42); await wait(900);
-  if (g.sw) await wait(1100); else { xpb = null; SFX('forge_star'); beam = { x:hero.x, y:F, t0:T }; flash = .5; look(hero.x + 20, F - 18, 1.3); await banner('越來越強！', `下次 ${fmt(g.nx)} 經驗，牠也會強一點`, 1700); beam = null; look(244, F - 16, 1.15); }
+  if (g.sw) await wait(1100); else { xpb = null; SFX('forge_star'); beam = { x:hero.x, y:F, t0:T }; flash = .5; look(hero.x + 20, F - 18, 1.3); await banner(...chT(g, '經驗')); beam = null; look(244, F - 16, 1.15); }
   xpb = null; await bossGet(g, hero.x + 20, F);
   if (await after(2, `多了 ${fmt(g.all)} 經驗${g.l1 ? `，升到 Lv${g.l1}` : ''}。${g.sw ? '' : `下次 ${fmt(g.nx)} 經驗。`}`, homeN(), g.sw)) return; return sEnd(); }
 async function sEnd(){ clearBub(); D.fade.style.opacity = 1; await wait(500); close(); dunHome(1); }
