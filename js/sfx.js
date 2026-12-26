@@ -113,7 +113,7 @@ sfxWrap('drawHuntFx', (r, [now]) => { const h = H(), fx = typeof HFX !== 'undefi
   if (!fx._sx) { fx._sx = { h:0, t:0, k:{}, x:0, hl:0 }; if (age > 500) { fx._sx.h = tm.filter(t => t < age).length; fx._sx.t = 99; fx._sx.x = 1; fx._sx.hl = 1; fx.seg && fx.seg.forEach((g, i) => fx._sx.k[i] = 1); } }
   const X = fx._sx; if (X.lt && now - X.lt > 400) { X.h = tm.filter(t => t <= age).length; X.t = 99; X.x = 1; X.hl = 1; (fx.seg || []).forEach((g, i) => X.k[i] = 1); } X.lt = now;   // 太久沒畫（被整頁蓋住、切到別的分頁）：回來不補響
   while (X.h < fx.hits.length && age >= tm[X.h]) { const x = fx.hits[X.h++]; if (fast) continue;
-    if (x.miss) SFX('miss', { r:sfxR(), gap:30 }); else if (x.crit) SFX('hit_crit', { r:sfxR(), gap:30 }); else SFX(sfxHitN(h), { r:sfxR(), v:x.cp ? .6 : x.aoe ? .7 : 1, gap:30 }); }
+    if (x.miss) SFX('miss', { r:sfxR(), gap:30 }); else if (x.thk) SFX('ui_pick', { r:.6, v:.8, gap:30 }); /* 厚皮擋住：悶悶一聲 */ else if (x.crit) SFX('hit_crit', { r:sfxR(), gap:30 }); else SFX(sfxHitN(h), { r:sfxR(), v:x.cp ? .6 : x.aoe ? .7 : 1, gap:30 }); }
   (fx.seg || []).forEach((g, si) => { if (!g.dead || X.k[si]) return; const nx = fx.seg[si + 1], li = (nx ? nx.from : fx.hits.length) - 1; if (age >= (tm[li] ?? 120) + 70) { X.k[si] = 1; SFX('poof', { r:sfxR(.9, 1.1), gap:fast ? 250 : 40 }); } });
   if (!X.x && fx.kill > (fx.seg || []).filter(g => g.dead).length && age >= tEnd + 90) { X.x = 1; SFX('poof', { r:sfxR(.9, 1.1), v:.8, gap:fast ? 250 : 40 }); }
   const took = fx.took || [], tk = typeof fxTook === 'function' ? fxTook(fx) : tEnd + 430;
