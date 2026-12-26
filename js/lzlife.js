@@ -295,7 +295,7 @@ function llFree(h){ if (!turnNpc() || WR || OW || V.inside || V.pk || V.st || V.
   if (V.exiting || meWith() || wpUrgent(h) || bigWait(h) || routineNow(h) || ['clinic', 'office'].includes(V.gk) || V.gk === 'home' && V.mv || !llIdle(h) || llWet()) return V.mv ? 2 : 0;
   return walk || z || !V.gk || V.gk === 'home' ? 1 : 0; }   // 沒事站在家門口、在街上閒晃也算有空
 const llIdle = h => ['home', 'idle', 'rest'].includes(h.act) || h.act === 'mission' && ['free', 'home'].includes(mPhase(h));   // 沒在工作：在家、委託還沒開始或今天收工了
-const llOther0 = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || !!V.look || sleeping();
+const llOther0 = () => gmStay() || (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || !!V.look || sleeping();
 function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) return; if (R.rep && (R.rep.h !== h.name || now > R.rep.at + 1000)) R.rep = null;   /* 隔太久（進屋了、換人了）就不講 */ const hr = hourOf();
   if (R.rep) { if (now < R.rep.at && !V.pk) return;   /* 臨時改去別的地方、正要進門：馬上回 */ const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil' && !llHold()) say(t); return; }
   if (!near) { R.id = null; return; } if (hr < 7 || hr > 21 || now - R.at < 15000 || NTS.id && now < NTS.until || BUB.cur) return;   /* 有人正在說話：等說完再看，這次不算看過（試跑：原本旁邊有人自言自語就整段錯過，走一上午都遇不到） */ if (R.id === near && now < R.next) return; const first = R.id !== near; R.id = near; R.next = now + 12000;   // 剛走到誰旁邊看一次，一直站在旁邊就 12 秒再看一次
