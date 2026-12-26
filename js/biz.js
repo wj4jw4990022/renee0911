@@ -241,10 +241,10 @@ function bizView(h){ agS(); const o = S.agOut;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">${IC('鎖', 1)} 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
-    return `${backH}${astRow()}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
+    return `${astRow()}${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
       ${o.a === 'talk' ? '<div class="f14 mu bznt">回來時會跳出談到的案子，再決定要不要接。</div>' : ''}
       <div class="f14 mu bzsec">跟誰熟不熟</div>${list}${po}`; }   // v22.33（開發者 12/16 說明搬進右上「？」）：「越熟帶回越多」「出門不能當面說話」搬進說明
-  return `${backH}${astRow()}${list}${po}`; }   // v22.33：「會認識更多人」搬進右上「？」
+  return `${astRow()}${backH}${list}${po}`; }   // v22.33：「會認識更多人」搬進右上「？」
 function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic = IC('任務', 2); let h = '';
   if (k === 'under' && ugKnown()) { const v = Math.round(S.infamy || 0), n = ugList().length;
     h += `<div class="bzug"><div><span>惡名 ${v}／100</span><em class="${v >= 60 ? 'cr' : ''}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</em></div><span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i></span>${v >= 70 ? '<small>貴族不跟你往來，王國可能來查帳</small>' : v >= 60 ? '<small>事務所稱號變成地下版本了。到 70，貴族就不跟你往來</small>' : v >= 45 ? '<small>到 60，事務所稱號會變成地下版本</small>' : v ? '<small>不再做壞事，惡名會慢慢降</small>' : ''}</div>
