@@ -117,7 +117,6 @@ let GS_T = 0;
 // 券的時間什麼時候停：暫停、切走、離線，還有看小卡、問話、整頁演出、他過世或在選人的時候
 const bstStop = () => S.paused || uiHold() || document.hidden || !!S.q || !!document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea') || $('app').classList.contains('drama') || ['dead', 'dying', 'retired', 'left'].includes(H().act);
 function gsTick(){ const now = performance.now(), dt = Math.min(2000, now - GS_T); GS_T = now; if (!S || offline || OFFP || S.needPick || !H()) { bstChip(); return; }
-  if (GEM.on() && typeof AST_BUY !== 'undefined' && !AST_BUY.gs) { AST_BUY.gs = 1; AST_BUY.ready = () => GEM.open(); AST_BUY.pay = n => GEM.net() && GEM.pay(n); }   // 體力補滿（agsta.js）
   if (typeof DUN_AD !== 'undefined' && !DUN_AD.gs) { DUN_AD.gs = 1; DUN_AD.free = () => !!(GEM.on() && S.gem && S.gem.na); }   // 去廣告（duntix.js）
   if (S.bst && !bstStop()) Object.keys(S.bst).forEach(k => { if (!GS_NUM.bst[k]) { delete S.bst[k]; return; } S.bst[k] -= dt; if (S.bst[k] <= 0) { delete S.bst[k]; toast(`${GS_NUM.bst[k].n}用完了`); if (sheetT === 'gear' && SS('tkt')) renderSheet(); save(); } });
   [S.offers, S.agTasks].forEach(L => (L || []).forEach(x => { if (x.bst) delete x.bst; }));   // 退回板子上的：帶券的勾也收掉，不然他自己接了會用掉
