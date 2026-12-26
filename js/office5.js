@@ -161,8 +161,8 @@ function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= Math.
   ev('good', '診所', `你捐了 ${fmt(c)} 金給診所：${CLINIC.d[l]}`); closeMission(); renderAll(); }
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'clinic') { clinicPop(); return; } if (v === 'donate') { clinicDonate(); return; } return b0(v); }; }
 
-// ================= 村裡的鐵匠鋪：捐錢（v22.53，開發者 12/17「跟診所一樣捐款」→「分 15 級，不用改房屋，改鐵砧顏色跟鐵鎚顏色就好」） =================
-const smLvMx = () => Math.min(SMITHY.max, officeMax('gym') * 3);   // 跟診所一樣看事務所：平常 9 級，走到礦坑 12 級，走到海岸 15 級
+// ================= 村裡的鐵匠鋪：捐錢（v22.53，開發者 12/17「跟診所一樣捐款」→「不用改房屋，改鐵砧顏色跟鐵鎚顏色就好」；方絢 12/26：30 級）　§E3-3 =================
+const smLvMx = () => Math.min(SMITHY.max, officeMax('gym') * 6);   // 跟診所一樣看事務所：平常 18 級，走到礦坑 24 級，走到海岸 30 級
 const smLvHi = lv => { const r = smLvRow(RAR.none, lv); return Math.round((r[2] + r[3] + r[4] + r[5]) * 1000) / 10; };   // 沒加好料時，做出菁英以上的機率
 // 每一段的顏色（亮、中、暗），0＝原本的銀色
 const SMCOL = [null, ['#b4ecac', '#5cb85c', '#2f7a3a'], ['#b4dcff', '#4f95e0', '#2a5a9a'], ['#dcbcf6', '#a06ad8', '#643a94'], ['#fff0a0', '#f2c14e', '#b07818'], ['#ffb4a4', '#ff5a48', '#a82418']];
@@ -176,7 +176,7 @@ function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" d
 function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx = l < mx, A = smLvRow(RAR.none, l), B = smLvRow(RAR.none, l + 1), t1 = smTier(l + 1);
   // v22.66（12/18 討論決定 5、10）：機率表收進問號，畫面只留「下一級：好裝備多一點・要多少金」；按鈕不再寫一長串（原本「錢不夠（要 500 金）」會斷行）
   const row = r => [0, 1, 2, 3, 4].map(i => `${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%`).join('、');
-  const tip = `沒加好料時，打造出來的顏色——現在：${row(A)}。${nx ? `捐了以後：${row(B)}。` : ''}每一級，每種顏色有 8% 往上跳一色；13 級起不會再做出普通。加了好料也一樣會跳。`;
+  const tip = `沒加好料時，打造出來的顏色——現在：${row(A)}。${nx ? `捐了以後：${row(B)}。` : ''}每一級，每種顏色有 4% 往上跳一色；25 級起不會再做出普通。加了好料也一樣會跳。`;
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）<span${TIPA('問號', '捐了有什麼用', tip)}>${IC('問號', 2)}</span></b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
     <div class="pb ofc mtb smdn">${nx ? `<div><span>下一級</span><b>好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
     ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : l >= SMITHY.max ? '已經捐到最高' : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
@@ -184,6 +184,8 @@ function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx(
   S.gold -= c; finAdd('office', -c); S.smithLv = l + 1;
   if (l + 1 >= SMITHY.max) addFame(10);
   ev('good', '鐵匠鋪', `你捐了 ${fmt(c)} 金給${smName()}：鐵匠鋪 Lv ${l + 1}${smTier(l + 1) !== smTier(l) ? `，招牌上的鐵砧換成${SMITHY.col[smTier(l + 1)]}` : ''}`); closeMission(); renderAll(); }
+// 舊存檔的等級換成 30 級的算法（main.js migrate）後，紀錄寫一行，不跳卡
+setInterval(() => { try { if (!S || !S.smBack || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; const a = S.smBack; S.smBack = 0; ev('', '鐵匠鋪', `鐵匠鋪改成最高 ${SMITHY.max} 級，你捐過的 Lv ${a} 換成 Lv ${a * 2}，效果一樣`); } catch (e) { console.error(e); } }, 1500);
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'smithy') { smithyPop(); return; } if (v === 'sdonate') { smithyDonate(); return; } return b0(v); }; }
 { const r0 = rarOf; rarOf = function(sl, z, add){ return smLvRow(r0(sl, z, add)); }; }   // 打造的機率照鐵匠鋪等級往上推
 { const s0 = smithBtn; smithBtn = function(c){ if (c === 'dn') { smithyPop(); return; } return s0(c); }; }

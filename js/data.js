@@ -352,14 +352,14 @@ const CLINIC = { n:'村裡的診所', base:800, d:['加一張病床：重傷少�
 const clinicLv = () => (S && S.clinicLv) || (S && S.office && S.office.clinic) || 0;   // 舊存檔還沒轉換前照醫務室等級
 const drinkC = () => (S && S.office && S.office.lounge || 0) >= 1 ? 50 : 80;   // 請喝一杯：交誼廳有吧台就在事務所喝，比較便宜
 const clinicCost = l => Math.round(CLINIC.base * Math.pow(2.5, l) * FAC_P / 10) * 10;
-// v22.53（開發者 12/17「跟診所一樣捐款，讓鐵匠鋪等級變高」→「等級分 15 級，不用改房屋，改鐵砧顏色跟鐵鎚顏色就好」）：每捐一級，打造時每種顏色有 2% 往上跳一色（神話還是只有精英、魔王素材才有）
-//   每 3 級換一個顏色：招牌上的鐵砧、鐵鎚圖示 1～3 綠、4～6 藍、7～9 紫、10～12 金、13～15 紅
-const SMITHY = { n:'村裡的鐵匠鋪', base:500, up:.08, max:15, col:['銀色', '綠色', '藍色', '紫色', '金色', '紅色'] };
+// §E3-3 鐵匠鋪捐款（方絢 12/26「30級 40萬」）：30 級，第 1 級 650 金、每級約 ×1.1675，捐到滿共約 40 萬金。第 N 級的機率＝以前 15 級時的第 N÷2 級，第 30 級＝以前的第 15 級
+//   每 6 級換一個顏色：招牌上的鐵砧、鐵鎚圖示 1～6 綠、7～12 藍、13～18 紫、19～24 金、25～30 紅
+const SMITHY = { n:'村裡的鐵匠鋪', base:500, mul:1.1675, up:.04, max:30, knee:24, col:['銀色', '綠色', '藍色', '紫色', '金色', '紅色'] };
 const smithLv = () => (S && S.smithLv) || 0;
-const smithCost = l => Math.round(SMITHY.base * Math.pow(1.3, l) * FAC_P / 10) * 10;
-const smTier = (l = smithLv()) => Math.ceil(l / 3);
-const smLvRow = (row, lv = smithLv()) => { if (!lv) return row; const s = Math.min(12, lv) * SMITHY.up, r = row.slice(), top = row[5] > 0 ? 5 : 4; for (let i = 0; i < top; i++) { const m = row[i] * s; r[i] -= m; r[i + 1] += m; }
-  if (lv >= 13) { r[1] += r[0]; r[0] = 0; const e = (lv - 12) * SMITHY.up, q = r.slice(); for (let i = 1; i <= 3; i++) { const m = q[i] * e; r[i] -= m; r[i + 1] += m; } }   // v22.66（12/18 討論決定 5）：每級每種顏色 8% 往上跳一色；13 級起普通 0%（全變優良），13～15 級每級優良、菁英、英雄再各 8% 往上跳
+const smithCost = l => { const c = SMITHY.base * Math.pow(SMITHY.mul, l) * FAC_P, u = c < 10000 ? 10 : 100; return Math.round(c / u) * u; };   // 一萬以上取到百位
+const smTier = (l = smithLv()) => Math.ceil(l / 6);
+const smLvRow = (row, lv = smithLv()) => { if (!lv) return row; const s = Math.min(SMITHY.knee, lv) * SMITHY.up, r = row.slice(), top = row[5] > 0 ? 5 : 4; for (let i = 0; i < top; i++) { const m = row[i] * s; r[i] -= m; r[i + 1] += m; }
+  if (lv > SMITHY.knee) { r[1] += r[0]; r[0] = 0; const e = (lv - SMITHY.knee) * SMITHY.up, q = r.slice(); for (let i = 1; i <= 3; i++) { const m = q[i] * e; r[i] -= m; r[i + 1] += m; } }   // 每級每種顏色 4% 往上跳一色；25 級起普通 0%（全變優良），25～30 級每級優良、菁英、英雄再各 4% 往上跳
   return r; };
 const OFFICE_MAX = 3;
 // v6：事務所任務（替事務所賺名聲，勇者拿得很少）
