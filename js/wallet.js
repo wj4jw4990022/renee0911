@@ -218,7 +218,7 @@ const gjOn = h => { if (typeof famRest === 'function' && famRest(h)) return fals
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
 const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
 function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
-  if (h.act === 'visit' && !J.ok) { J.wk = dk(); J.at = null; return; }   // §I2-5c（方絢 12/23「修」）：人在老家，說好的那件先放著，回來再自己走去鐵匠鋪
+  if ((h.act === 'visit' || !offline && (h.act === 'bed' || h.bedDays > 0)) && !J.ok) { J.wk = dk(); J.at = null; return; }   // §I2-5c（方絢 12/23「修」）：人在老家、躺在診所，說好的那件先放著，回來再自己走去鐵匠鋪
   if (J.ok && (offline || !gjAt(h))) { h.gjob = null; return; }   // 已經做好了（舉起來高興那段被打斷、或存檔後離線）：只收掉，不再做一次（檢查員 12/20）
   if (offline || ((J.wk != null ? dk() - J.wk >= 2 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; const r = gjPay(h, J); if (r === true) gjApply(h, J); else gjNo(h, J, r); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
   if (!gjAt(h)) { if (J.ok) h.gjob = null; else J.at = null; return; }   // 拿到了就走；還沒做好就被叫走，下次再從頭交給老陳
@@ -231,7 +231,7 @@ function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
     renderAll(); }
   if (J.ok && p >= GJ_END) h.gjob = null; }
 const gjTxt = h => { const J = h.gjob, n = SLOT_N[J.sl] || '裝備', s0 = typeof npc === 'function' && npc('chen'), sm = s0 && s0.alive ? s0.name : '鐵匠'; return !gjAt(h) ? (J.t === 'craft' ? `走去鐵匠鋪做新的${n}` : `走去鐵匠鋪強化${n}`) : J.ok ? (J.no ? `新的${n}沒有比較好` : J.t === 'craft' ? `拿到新的${n}了` : `${n}強化好了`) : (J.t === 'craft' ? `在鐵匠鋪看${sm}打${n}` : `在鐵匠鋪看${sm}強化${n}`); };
-function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof t1Safe === 'function' && t1Safe()) return;   /* v23.06（第一階段檢查第 9 條）：選「不用教」的也照保護期，前兩個月不來問；v22.70：新手 2 個月都不來問；v22.58：新手第一個月不來問做裝備（第 3 週教你打造） */ if (h.gjob) return;   /* v22.24：上一件還沒去鐵匠鋪拿，先不想下一件 */   // 問過了，等這一題結束
+function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (h.act === 'bed' || h.bedDays > 0) return;   /* 躺在診所：好了再說 */ if (typeof t1Safe === 'function' && t1Safe()) return;   /* v23.06（第一階段檢查第 9 條）：選「不用教」的也照保護期，前兩個月不來問；v22.70：新手 2 個月都不來問；v22.58：新手第一個月不來問做裝備（第 3 週教你打造） */ if (h.gjob) return;   /* v22.24：上一件還沒去鐵匠鋪拿，先不想下一件 */   // 問過了，等這一題結束
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const w = gearWantOf(h, spare, m); if (!w) return;
   if (spare() >= w.p * m) { gearDo(h, w, w.p, 0); return; }   // 12/20：他自己想換、錢夠＝自己全出，不來問你（你不在時也一樣）

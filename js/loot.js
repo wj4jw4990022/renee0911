@@ -229,6 +229,7 @@ function showLoot(h, it, ch){
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none'; if (anim) chestPlay();
   if (ch.made) { $('popX').style.display = 'none'; $('mission').onclick = null; }   // §E3-9：打造好的東西一定要選換上或不換，不能按到旁邊就不見
+  if (ch.fresh) { const shut = () => { closeMission(); toast(isSet ? '先收著，放在事務所的套裝櫃' : gearPg() ? '先收著，放在「勇者 › 裝備」' : '先幫你收著'); renderAll(); }; $('popX').onclick = shut; $('mission').onclick = e => { if (e.target.id === 'mission') shut(); }; }   // 剛掉的：按 ✕、按到旁邊＝先收著，說一句放在哪
   // §E1-5b：要換掉的那件貼過卷軸，先問要不要用轉移石搬過去（stones.js keepAsk）。「先不換」的新裝備先收著，不回收
   const later = () => { if (ch.made) fgDone(it); if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else if (!ch.gbx) { if (ch.mvF) it.sm = 1; /* 晚點換上，身上那件的 +幾 照樣搬過去 */ S.gearBox = (S.gearBox || []).concat([it]), S.gearBoxT = (S.gearBoxT || 0) + 1; } closeMission(); if (ch.done) ch.done(); renderAll(); save(); };
   $('lootEq').onclick = () => { if (typeof scrN === 'function' && (scrN(cur) || cur && cur.wp)) { keepAsk(h, sl, cur, it, doEq, later); return; } if (cur && cur.c >= 6 && !oldSet && !g8Sure('lootEq', cur, '舊的會回收')) return; doEq(); };
@@ -469,7 +470,7 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
   return `<div class="pb ns ofc mrow2 wk"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb ns mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充<small>${gIC(fmt(up))}</small></button>` : ''}</div>
     <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb ns${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
     <div class="pb ns ofc wk mgw"><div class="mgrid mgrid4">${(ks.length > 24 ? pager('mat', ks, 24)[0] : ks).map(cell).join('')}${ks.length > 24 ? '' : '<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${ks.length > 24 ? pager('mat', ks, 24)[1] : ''}${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回到村子就會放進來'}</div>` : ''}</div>
-    <div class="pb ns ofc mnote wk">點一格看賣價、能做什麼，也能直接賣${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回到村子就會放進來` : ''}</div>`; }
+    <div class="pb ns ofc mnote wk">點一格看賣價、能做什麼${shFull() ? '，也能直接賣' : ''}${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回到村子就會放進來` : ''}</div>`; }
 // v22.11（開發者 12/15 快速跳轉草圖 ②「可以」）：素材小卡「拿去打造 ›」：跳到用得到它的地方，打造會先選好用得到這個素材的那件
 function matGo(k){ if (k === 'cube' || k === 'xlock') return ['去他的裝備', () => openSheet('hero', 'gear')]; if (k === 'xmove') return null;   /* 換裝備時才用 */ if (matNoSell(k) && !smUpOn() && !scrTabOn()) return null;   /* 貼卷軸那一頁還沒開 */ if (matNoSell(k)) return ['拿去給鐵匠貼', () => scrGo(k === 'xadd' ? null : +k[1])]; if (typeof MISC_N !== 'undefined' && MISC_N[k]) return null;
   const sm = (tab, fn) => () => { if (typeof SM !== 'undefined') SM.tab = tab; openSheet('gear', 'smith'); if (fn) fn(); };
@@ -479,23 +480,24 @@ function matGo(k){ if (k === 'cube' || k === 'xlock') return ['去他的裝備',
   if (k[0] === 'r') return ['拿去打造', sm('make')];
   const h = H(), top = Math.min(6, typeof topZ === 'function' ? topZ() : 0);
   for (let z = 0; z <= top; z++) for (const sl of CRAFT_SLOTS) { if (sl === 'sub' && !subOf(h)) continue; if (rcpOf(sl, z).list.some(x => x.k === k)) return ['拿去打造', sm('make', () => { SM.z = z; SM.sl = sl; smReset(); smithMakePop(); })]; }
+  if (mZI(k)[0] > top) return null;   // 下一區的材料（商隊買的）：那一區還沒開，打造頁沒有用得到的，不出這顆
   return ['拿去打造', sm('make')]; }
 { const g0 = matGo; matGo = function(k){ const r = g0(k); if (!r || typeof sheetOk !== 'function') return r; const need = r[0] === '去他的裝備' ? ['hero', 'gear'] : r[0] === '拿去做藥水' ? ['gear', 'pot'] : r[0] === '拿去加工' ? ['gear', 'proc'] : ['gear', 'smith']; return sheetOk(...need) ? r : null; }; }   // §K0 v22.84（Duet 五局第 4 局：「拿去打造」按了是還沒開放）：要去的地方還沒開，就不出這顆
 function matCard(k){ if (matNoSell(k)) return matCardNs(k); const n = (S.mat || {})[k] || 0, req = (S.mreq || []).find(q => q.until > S.day && q.k === k), sp = typeof sellP8 === 'function' ? sellP8 : x => Math.round(matPrice(x) * scaleK());
   const ns = n - matFree(k), fr = n - ns; let q = req ? Math.max(0, fr - (req.n || 0)) : fr;   // v22.83（AI 試跑 v22.80 第 97 步）：委託要用的先留著，預設只賣多出來的   // v22.10（開發者 12/15「只出現要賣幾個，可以自己選擇」）：拿掉助理留下的三行設定（可以賣、能拿去交委託、至少留幾個），改成自己選賣幾個，預設全部
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', stone:'石頭', misc:'禮物', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>${typeof matDesc === 'function' && matDesc(k) ? `<div class="pb ofc gdsc">${esc(matDesc(k))}</div>` /* v22.81：素材介紹（js/gear_more.js） */ : ''}
     <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(sp(k)))}</b></div>${ns ? `<div><span>不能賣的</span><b>${ns} 個（掉寶券多掉的，只能打造）</b></div>` : ''}<div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
-    <div class="pb ofc mtb msq"><div><span>賣幾個</span><span class="mkp"><button class="pb" id="mcK0" aria-label="少一個">－</button><b id="mcQ">${q}</b><button class="pb" id="mcK1" aria-label="多一個">＋</button><button class="pb mqa" id="mcAll">全部</button></span></div>
+    ${shFull() ? '' : '<div class="f14 mu bzc">先留著，做好第一件裝備以後就能賣</div>'}<div class="pb ofc mtb msq"${shFull() ? '' : ' hidden style="display:none"'}><div><span>賣幾個</span><span class="mkp"><button class="pb" id="mcK0" aria-label="少一個">－</button><b id="mcQ">${q}</b><button class="pb" id="mcK1" aria-label="多一個">＋</button><button class="pb mqa" id="mcAll">全部</button></span></div>
       <div><span>可以拿到</span><b id="mcG">${gIC(fmt(sp(k) * q))}</b></div></div>
-    ${(() => { const g = matGo(k); return `<div class="mgo">${g ? `<button class="pb ns" id="mcGo">${g[0]} ›</button>` : ''}<button class="pb ns" id="mcSell">看賣東西 ›</button></div>`; })()}
-    <div class="mcb"><button class="pb au" id="mcNow" ${q ? '' : 'disabled'}>賣 ${q} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
+    ${(() => { const g = matGo(k); return `<div class="mgo">${g ? `<button class="pb ns" id="mcGo">${g[0]} ›</button>` : ''}${shFull() ? '<button class="pb ns" id="mcSell">看賣東西 ›</button>' : ''}</div>`; })()}
+    <div class="mcb"><button class="pb au" id="mcNow"${shFull() ? '' : ' hidden style="display:none"'} ${q ? '' : 'disabled'}>賣 ${q} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
   $('popOk').style.display = 'none';
   const upd = d => { q = Math.max(0, Math.min(fr, d)); const e = $('mcQ'); e.textContent = q; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
     $('mcG').innerHTML = gIC(fmt(sp(k) * q)); $('mcNow').textContent = `賣 ${q} 個`; $('mcNow').disabled = !q; $('mcK0').disabled = q <= 0; $('mcK1').disabled = q >= fr; $('mcAll').disabled = q >= fr; };
   upd(q);
   $('mcK0').onclick = () => upd(q - 1); $('mcK1').onclick = () => upd(q + 1); $('mcAll').onclick = () => upd(fr);
   $('mcNo').onclick = closeMission;
-  { const g = matGo(k), go = $('mcGo'); if (go && g) go.onclick = () => { closeMission(); g[1](); }; $('mcSell').onclick = () => { closeMission(); openSheet('gear', 'sell'); }; }   // v22.11（快速跳轉 ②）
+  { const g = matGo(k), go = $('mcGo'); if (go && g) go.onclick = () => { closeMission(); g[1](); }; if ($('mcSell')) $('mcSell').onclick = () => { closeMission(); openSheet('gear', 'sell'); }; }   // v22.11（快速跳轉 ②）
   $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.min(q, matFree(k)); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = sp(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 // §E1-5a（方絢 12/24）：卷軸和石頭不能賣，小卡只留「能做什麼」和「拿去用」
 function matCardNs(k){ const n = (S.mat || {})[k] || 0, g = matGo(k);

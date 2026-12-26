@@ -35,7 +35,7 @@ QH.t1Ask = function(i){ const h = H(); if (!S.tut) return; const go = h && h.act
   if (go) { h.noBf = dk(); startHunt(0); } if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
 // §新-1 v23.06（第一階段檢查 12/21 第 4 條）：關掉教學的入口（開場選「不用，我很熟了」、教學框 ✕「整個教學都關掉」、設定頁開關）都走這裡：教學關掉、選單全開、布告欄換一般的；新手保護照留到第 2 個月底（t1Safe 看 S.tut.safe）
 function t1Off(){ if (!S.tut) return; const nb = (S.gen || 1) === 1 && S.day < 2; S.tut.on = 0; S.tut.m1 = 0; if (nb) S.tut.safe = 1; S.tut.line = null; S.tut.lq = []; S.tut.fk = null;
-  if (nb) { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? [8 /* 87-24：「錢」也一起開 */, ...FEAT_V3] : []).forEach(x => { if (!o.includes(x)) o.push(x); }); }   /* 選單一開始全開：只在前兩個月（第二輪第 4 條：第 3 個月起按 ✕ 只關教學，小功能照原本的卡一張一張開） */
+  if (nb) { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? [8, 9, 26, 10, 6 /* 收支、名聲、人際、上課、回憶也一起開 */, ...FEAT_V3] : []).forEach(x => { if (!o.includes(x)) o.push(x); }); S.shFull = 1; /* 商店的卷軸、賣東西 */ }   /* 選單一開始全開：只在前兩個月（第二輪第 4 條：第 3 個月起按 ✕ 只關教學，小功能照原本的卡一張一張開） */
   tutCur = null; if (nb && S.day < 1 /* v23.09（第二輪第 14 條）：第 2 個月關教學不重抽，那 2 件好打的留著 */ && !(S.queue || []).length) refreshOffers();   /* 布告欄換回一般的（檢查員 10） */ }
 function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !tutHas('d', 1) || S.q || offline || S.day > 0) return;   // 舊存檔（答完草原那題、還沒問過）補問；新局在 pickHero 就問了
   S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
@@ -56,28 +56,26 @@ const T1_CMD = ['cheer', 'talk'];
     return; } return n0(why, z); }; }   // 打到沒血也只是輕傷，不倒下、不瀕死（檢查員 4）
 { const j0 = injure; injure = function(kind, why){ if (kind === 'heavy' && t1Safe()) kind = 'light'; return j0(kind, why); }; }
 
-// ---------- 第 3 週要打造的那一格：零件掉落偏向那一格（真的從怪身上掉，不憑空變出來） ----------
+// ---------- 第 2 週要打造的那一格：零件掉落偏向那一格（真的從怪身上掉，不憑空變出來） ----------
 function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)) return S.tut.sl; const g = gearOf(h) || {};
   const L = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), em = L.filter(s => !g[s]);
   const best = (em.length ? em : L).slice().sort((a, b) => smLack(a, 0) - smLack(b, 0))[0]; S.tut.sl = best; return best; }
 { const k0 = matKill; matKill = function(h, z, m, pos, bossK){ k0(h, z, m, pos, bossK); try {
-    if (!t1On() || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = z === 0 && rcpOf(t1Slot(), 0).list.find(x => x.k === k);   // v22.84（Duet 五局第 2、3 局：法師、弓手整個月沒開打造）：第 3 週起不管在哪一區打倒怪，都補還缺的草原零件
+    if (!t1On() || tutHas('d', 8) || S.pc && S.pc.mk /* 第一件做好就不補了 */ || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = z === 0 && rcpOf(t1Slot(), 0).list.find(x => x.k === k);   // v22.84（Duet 五局第 2、3 局：法師、弓手整個月沒開打造）：第 3 週起不管在哪一區打倒怪，都補還缺的草原零件
     const has = x => haveOf(x.k) + ((h.mats || {})[x.k] || 0), L = rcpOf(t1Slot(), 0).list;
-    if (need && has(need) < need.n && chance(wkOf() >= 1 ? 1 : .5)) { gainMat(h, k, 1, pos); return; }
-    // 開發者 12/17「一定發生」：第 3 週起還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件
-    if (wkOf() >= 2 && !t1Make()) { const miss = L.find(x => /^0_/.test(x.k) && has(x) < x.n); if (miss) gainMat(h, miss.k, 1, pos); }
+    if (need && has(need) < need.n) { gainMat(h, k, 1, pos); return; }
+    // 開發者 12/17「一定發生」：還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件（方絢 12/26：打造提早到第 2 週，第 1 週就開始掉）
+    if (!t1Make()) { const miss = L.find(x => /^0_/.test(x.k) && has(x) < x.n); if (miss) gainMat(h, miss.k, 1, pos); }
   } catch (e) { console.error(e); } }; }
 
 // ---------- 每一格的小檢查：體力底線、第 3 週有點累、約吃飯之後開人際、寶箱、問當過經紀人嗎 ----------
 function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidden) S.tut.hold = (typeof uiHold === 'function' ? uiHold() : tutHold()) ? 1 : 0;   /* v23.06（第一階段檢查第 21 條）：翻頁卡、互動選單開著（時鐘也停住）時關掉遊戲，回來一樣不補算 */   /* 教學框開著＝時鐘停住；離開再回來時不補算（main.js catchUp） */ t1AskTick(); if (!t1On()) { const h = t1Safe() && H(); if (h && h.sta < 15) h.sta = 15; if (h && t2On()) t2Tick(h); if (H()) t3Tick(H()); return; } const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (h.sta < 15) h.sta = 15;   // 第一個月不會累倒（體力 0 才倒）
-  if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // 約吃飯那晚在酒館碰到小莎 → 人際開（ui.js FEAT r3）
   if (!S.tut.chest && (((h.bag || []).length) || (S.ware || []).length)) S.tut.chest = 1;   // 撿過寶箱了（loot.js chestMul 看這個：沒撿過寶箱掉得多；檢查員 12/17）
   if (!S.tut.bq1 && wkOf() >= 1 && !S.q && !S.agOut && heroMap(h) === 'vil' && ['idle', 'home'].includes(h.act) && !isAsleep() && t1Hr() >= 17.5 && t1Hr() < 20 /* 檢查員 12/18：晚上那次最晚 20 點、睡了不問 */ && !(S.bq && S.bq.q)) t1Dq(h, 'pm');   // v22.65：頭上冒東西被隊伍擋掉時（檢查員 A），空下來再問
 } catch (e) { console.error(e); } }
 // v22.70（開發者 12/18 選「排休假移到第 2 個月」）：第 2 個月第 2 週傍晚固定「有點累」一次（體力降到 40），排程開、教排休假
 function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // v22.90：第 2 個月才約吃飯，一樣在酒館碰到小莎 → 人際開
   // §新-1 v23.06（第一階段檢查 12/21 第 2、11 條）：只在傍晚（17:30～21:00）他在村子、沒在做委託、沒躺病床、你也沒出門時才「有點累」；那晚沒教到排休假（排程卡被別的擋住、他晚回），過了 21 點就收回，等下一個傍晚再來，不在早上他精神好時說累
   if (S.tut.tired && tutHas('k', 7)) S.tut.tired = 0;   /* v23.06 第二輪第 1 條：排休假那步按「這步先不用」＝這件事結束，不再每天傍晚累 */
   if (S.tut.tired && !tutHas('d', 7) && !(tutCur && tutCur.n === 7) && (S.tut.tiredD !== dk() || t1Hr() >= 21)) { S.tut.tired = 0; S.tut.s = (S.tut.s || []).filter(k => k !== 'tired'); }   /* 隔天傍晚重來時，「有點累」那句也重講 */
@@ -213,7 +211,7 @@ function t1NextTick(){ try {
   if (S.q || S.bq || tutCur || S.tut.line || (typeof popBusy === 'function' && popBusy()) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // v23.06 第三輪檢查員 6：頭上有泡泡、教學框、剛跳過東西時也等
   if (typeof sheetT !== 'undefined' && sheetT && typeof closeSheet === 'function') closeSheet();   // 跳之前先把開著的頁面收起來（跟新功能卡一樣）
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
-  const done = () => { if (!S.tut.wh) { S.tut.wh = 1; TALKN++; try { say('有新的東西，我再跟你說。');   /* v23.07：卡上已經寫「基本的就這些」，不重講 */ } finally { TALKN--; } if (typeof save === 'function') save(); } closeMission(); };   // 真的關掉才記「看過了」（檢查員 2）
+  const done = () => { if (!S.tut.wh) { S.tut.wh = 1; slotTake(); /* 佔這週一個空位（featq.js） */ TALKN++; try { say('有新的東西，我再跟你說。');   /* v23.07：卡上已經寫「基本的就這些」，不重講 */ } finally { TALKN--; } if (typeof save === 'function') save(); } closeMission(); };   // 真的關掉才記「看過了」（檢查員 2）
   $('popX').onclick = done; const b = $('t1nxOk'); if (b) b.onclick = done; $('mission').onclick = e => { if (e.target.id === 'mission') done(); };
 } catch (e) { console.error(e); } }
 setInterval(t1NextTick, 1000);

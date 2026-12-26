@@ -19,6 +19,7 @@ const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof s
 const G_LAST = {};
 const GATE_K = 2;   // 守門畫大 2 倍（開發者 12/9 說了兩次「要比較大隻」）
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
+const FLY_UP = 8.5;   // 會飛的怪離地幾格（drawMonster 是 7 格、上下晃 1.5 格）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z5e', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
 const monHiC = (z, c) => { if (c !== 0 || ![0, 1, 2, 4, 5].includes(z) || typeof VINEX !== 'function') return null; const r = ZONES[z].rect0, lo = typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120, v = VINEX(z, 0) - 26; return v - lo >= MON_N * 28 ? v : null; };   // 12/15（檢查員：怪變 6 隻後）：安全區到藤蔓中間放不下一格 28 時（森林、荒地、海岸、雪山入口層），怪就站到藤蔓後面那段，不再全擠在同一點
 const monHi = z => monHiC(z, cellOf(z));   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
@@ -1069,7 +1070,7 @@ function drawThings(now, view){
     const G = T ? gatePos(gz)[0] : gateMove(gz, (now - (G_LAST[gz] || now)) / 1000, now); G_LAST[gz] = now; if (T) { G.x = T.x; G.tx = null; G.left = h.x < T.x; } const gx = G.x, gy = gateY(gz), t = lvType(gz, topI(gz)), a = .35 + Math.sin(now / 260) * .15, hm = monH(zoneMon(gz)), wk = !T && G.tx != null && Math.abs(G.tx - G.x) >= 1;
     let gk = 'idle', gf = Math.floor(now / (wk ? 160 : 200)) % 4, gdx = 0; { const q = T && ffMon(T, now, G.left); if (q) { gk = q.kind; gf = q.f; gdx = q.dx * 1.5; } }   // §D1-5：跟一般怪一樣，打中、撲過來跟數字同一刻
     ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(gx, gy + 4, monHalf(t) * GATE_K + 4, 6, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(gx + gdx, gy + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-(gx + gdx), -(gy + 4)); drawMonster(ctx, t, gx + gdx, gy + 4, gk, gf, true, G.left); ctx.restore();   /* v21.08（開發者 12/9「守門要比較大隻」）：放大 1.5 倍 */
-    const ty = Math.round(gy + 4 - hm * GATE_K - 15); ctx.fillStyle = '#3f2631'; ctx.fillRect(gx - 12, ty, 24, 12); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(gx - 11, ty + 1, 22, 10);
+    const ty = Math.round(gy + 4 - hm * GATE_K - 15 - (MFLY.has(t) ? FLY_UP * GATE_K : 0));   /* 會飛的守門：牌子讓到牠頭上，不蓋住臉 */ ctx.fillStyle = '#3f2631'; ctx.fillRect(gx - 12, ty, 24, 12); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(gx - 11, ty + 1, 22, 10);
     ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('守門', gx, ty + 6.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     if (typeof gateTipDraw === 'function') gateTipDraw(ctx, gz, gx, ty, now); }   // v22.51：草原第一隻守門頭上的「!」和手指（tip51.js）
   if (typeof GDIE !== 'undefined' && GDIE && ZONES[GDIE.z].map === view) { const D = GDIE, p = Math.max(0, now - D.t) / 1000 - D.dly, d = D.left ? 1 : -1;   // v22.46：守門被打倒——比雜魚多閃一下、倒得慢一點、淡出（跟原本精英怪對戰的倒法一樣）
@@ -1204,7 +1205,7 @@ function drawMap(now){
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { ENC_AT = performance.now(); const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
   ffRest();   // §D1-5：他頭上的字、升級光圈都畫完了，位置放回去
   if (V.look && bub && vOff(180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z)) bub = null;   // v21.60：他不在畫面裡，話不要貼在畫面邊上
-  if (bub) { let by = SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2; if (GBAR && h.target && h.target.gate && performance.now() - GBAR.at < 4000 && GBAR.y < by && GBAR.y + 40 > by - 30) by = Math.max(110, GBAR.y - 6);   // 打守門：話移到守門血條上面，不擋血條（v23.44 試跑）
+  if (bub) { let by = SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2; if (GBAR && view === 'wild' && gateOn(GBAR.z) && performance.now() - GBAR.at < 4000 && Math.abs(h.x - GBAR.x) < 90 && GBAR.y < by) by = Math.max(110, GBAR.y - 6);   // 打守門：話移到「守門」牌子上面，不擋血條、不蓋住牠的臉；剛撤退、還在旁邊時說的那句也一樣
     drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, by, h);
     const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { t:bub[0], x0:t.a * q.x + t.e, x1:t.a * (q.x + q.w) + t.e, y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && TURN && TURN.ph === 'npc') TURN.q = 0;
@@ -2324,7 +2325,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
-    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
+    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，${goV(h)}${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
@@ -2374,7 +2375,7 @@ function drawResBanner(now){
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
 function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1 || S.tut && !S.tut.on /* §D4-2d 教學關掉就不跳 */) return; CLIN_TUT = 1;
   const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
-  const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能（featq.js） */, S.featDay = S.featWk = dk() /* §K0-1-1 v23.09：那天原本要開的新功能挪到隔天 */, flipCard)(bldIC('clinic', '診所'), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
+  const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能：不佔空位（featq.js slotOk） */, S.featDay = S.featWk = dk(), flipCard)(bldIC('clinic', '診所'), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; PC().cl = dk(); popMark(); /* 接著講「照顧」（featq.js）：隔現實 6 秒、遊戲 2 小時 */ if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所

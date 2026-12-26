@@ -62,7 +62,7 @@ let GS_IN = 0, GS_AT = 0;   // GS_AT＝什麼時候點進卷軸那一頁：先�
 function gsIntro(){ const G = gsG(); if (!G || G.i || GS_IN || offline || OFFP) return; if (!(sheetT === 'gear' && SS('shop') && shIn5()) || !gsFree()) { GS_AT = 0; return; } if (!GS_AT) GS_AT = performance.now(); if (!noTut() && performance.now() - GS_AT < 1800) return; gsIntroGo(); }
 // 介紹卡本身：只跳一次，看完接 cb。信箱第一次領鑽石也叫這個（GEM.intro）
 function gsIntroGo(cb){ const G = gsG(); if (!G || GS_IN) return false; if (G.i) { if (cb) cb(); return false; }
-  const end = () => { GS_IN = 0; G.i = 1; S.featWk = S.featDay = dk(); save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } if (cb) cb(); };
+  const end = () => { GS_IN = 0; G.i = 1; /* 玩家自己點出來的不佔這週的空位；信箱叫出來的由 mailbox.js 自己佔 */ save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } if (cb) cb(); };
   if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return true; }
   GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', ['高階、特階卷軸要用鑽石買。', `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }); return true; }
 // 給別的檔用：GEM.add(n)＝加 n 顆、存檔、左上角那格亮出來、鑽石飛進去；GEM.intro(cb)＝還沒介紹過就跳介紹卡；GEM.fly(n)＝只飛
@@ -132,11 +132,11 @@ function bstChip(){ const c = $('qkcol'); if (!c) return; ['bx', 'bd'].forEach(k
 // ---------- 商店「買東西 › 加成券」 ----------
 const BST_D = { bx:'經驗多五成，用 1 小時', bd:'打怪多掉五成，用 1 小時' };
 const bstShop = () => GEM.open() && !!dsh().st.bst, shInB = () => typeof CK !== 'undefined' && CK.last === 'gear/shop' && CK.step['gear/shop'] === '加成券';
-DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買。', '經驗券：經驗多五成。掉寶券：打怪多掉五成。各用 1 小時。'], () => GEM.open() && zoneOpen(2)]);   // 跟別的新東西排同一隊（dayshop.js dsTick）
+DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買。', '經驗券：經驗多五成。掉寶券：打怪多掉五成。各用 1 小時。'], () => S.day >= DS_OLD && GEM.open() && zoneOpen(2)]);   // 跟別的新東西排同一隊（dayshop.js dsTick）
 // 第一次儲值的隔天（手機早上 6 點）就輪到加成券，不用排在商隊那幾樣後面（方絢 12/25 選）；荒地還沒開就等荒地開；沒儲值的照原本的順序
 const gsPaid = () => { const G = S && S.gem; if (!G) return null; return G.p0 != null ? G.p0 : G.st || G.mc ? 0 : null; }, gsPaid1 = () => { const G = gsG(); if (G && G.p0 == null) G.p0 = gsPaid() ?? shDay(); };   // p0＝第一次買鑽石、月卡、新手禮包的那天；舊的測試存檔買過的當作早就買了
 const bstEarly = () => { const p = gsPaid(); return p != null && shNow() > p; };
-{ const d0 = dsDue; dsDue = function(){ const x = DS_STEP.find(y => y[0] === 'bst'); return x && !dsh().st.bst && bstEarly() && x[4]() ? x : d0(); }; }
+{ const d0 = dsDue; dsDue = function(){ const x = DS_STEP.find(y => y[0] === 'bst'); return x && !dsh().st.bst && bstEarly() && GEM.open() && zoneOpen(2) /* 儲值過的不用等第 6 個月 */ ? x : d0(); }; }
 const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${full ? s5T : poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${gemIC(o.g)}</b></button>`; }).join('')}</div>`;
 const BST_L = { bx:['他拿到的經驗多五成'], bd:['打怪掉的素材和寶箱多五成', '多掉的素材只能打造，不能賣', '魔王掉的卷軸、石頭和金幣不會變多'] };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);
