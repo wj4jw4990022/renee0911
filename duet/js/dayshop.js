@@ -102,7 +102,7 @@ const DS_STEP = [['mat', 'car', '商隊來了', ['商隊停在草原入口，\n�
 // 介紹過鑽石的下一週起就來，讓玩家馬上有地方花（舊存檔沒記哪一週的，當作早就介紹過）
 function dsGem(){ const G = S.gem; return GEM.open() && shFull() /* 卷軸擺出來了才有東西花 */ && dk() >= DS_G && (G.w == null || dk() > G.w); }
 // 商隊第一次該來的那一週：打開頁面才教的先讓它（featq.js tapOk）；只讓這一週，D.y 記是哪一週
-function dsFirst(){ const D = dsh(); if (D.st.mat || noTut() || !featOn('shop') || !DS_STEP[0][4]() || S.featWk === dk() || S.featHd === dk() || hourOf() >= 20) return false; if (D.y == null) D.y = dk(); return D.y === dk(); }
+function dsFirst(){ const D = dsh(); if (D.st.mat || noTut() || !featOn('shop') || !DS_STEP[0][4]() || S.tut && S.tut.on && S.tut.m1 && !S.tut.wh && S.day >= 2 && S.day <= 3 /* 第 3 個月初先跳「接下來會碰到的事」，會用掉那週：下一週才輪到商隊優先 */ || S.featWk === dk() || S.featHd === dk() || hourOf() >= 20) return false; if (D.y == null) D.y = dk(); return D.y === dk(); }
 let dsDue = () => { const D = dsh(); return DS_STEP.find(x => !D.st[x[0]] && (x[0] === 'mat' || D.st.mat) && x[4]()); };
 function dsOpen(k){ const D = dsh(); D.st[k] = S.day; D.rd = shNow(); if (k === 'mat' && !noTut()) D.tip = 1; if (DS_ST.includes(k) && GEM.on()) { const r = shRec(); (r.g = r.g || {}).s = k; D.li = k; } { const r = shPeek(); if (r) delete r.sn; } save(); }   // 多了一樣，商店再掛一次「新」；介紹哪一顆，當天那格就擺哪一顆
 let DS_ON = 0;
