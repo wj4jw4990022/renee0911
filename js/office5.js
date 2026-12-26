@@ -236,7 +236,7 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
       ev('good', '院內比武', win ? `事務所後院辦了比武，村民圍著看，${h.name}打贏了（名聲 +15）` : `事務所後院辦了比武，${h.name}這次輸了，大家還是玩得很開心（名聲 +5）`); }
     else if (mo === 11) { S.bout = yr; S.boutW = null; ev('', '院內比武', `${h.name}${bed ? sick : '沒空參加'}，今年的院內比武不辦了`); }
     else if (S.boutW !== yr) { S.boutW = yr; ev('', '院內比武', bed ? `${h.name}${sick}，院內比武等他好了再辦` : heroMapRaw(h) === 'vil' && h.act !== 'visit' && h.act !== 'gone' ? `${h.name}現在沒辦法參加，院內比武等他有空再辦` : `${h.name}不在村子，院內比武等他回來再辦`); } }
-  const fy = clinicFreeY(); if (fy && (S.clinicFree == null || yr - S.clinicFree >= fy) && (hasP(h, 'scar') || hasP(h, 'side')) && !careHas('crehab') && careFree(h)) { S.clinicFree = yr; careQ('crehab', { paid:0, free:1 }); ev('good', '診所', '診所說這次免費幫他做復健（事務所捐的）'); }
+  const fy = clinicFreeY(); if (fy && (S.clinicFree == null || yr - S.clinicFree >= fy) && (hasP(h, 'scar') || hasP(h, 'side')) && !careHas('crehab') && careFree(h)) { const pf = S.clinicFree ?? null; S.clinicFree = yr; careQ('crehab', { paid:0, free:1, pf /* 沒做成就還回去（care.js careRefund） */ }); ev('good', '診所', '診所說這次免費幫他做復健（事務所捐的）'); }
 }
 // 招待所 5 級：故事線最後一章，神秘客人上門（一條線一次）
 function stMyst(sit){ if (!S || (S.office.guest || 0) < 5) return;
@@ -254,8 +254,8 @@ function clinicProps(ix, iy, w, hgt, now){ const l = clinicLv(), O = '#3f2631', 
   if (l === 8) { R(O, w, hgt - 18, 20, 18); R('#e8eef4', w + 1, hgt - 17, 18, 17); R('#cdd6e0', w + 1, hgt - 12, 18, 1); R('#cdd6e0', w + 1, hgt - 6, 18, 1); R(O, w + 4, hgt - 14, 11, 8); R('#6a5a60', w + 5, hgt - 13, 9, 6); }   // 8 牆砌好，還沒有屋頂和窗戶
   if (l >= 9) { R(O, w, hgt - 22, 20, 22); R('#e8eef4', w + 1, hgt - 21, 18, 21); R('#5a9a5a', w - 1, hgt - 25, 22, 4); R(O, w - 1, hgt - 25, 22, 1);   // 9：旁邊加蓋復健室
     R(O, w + 4, hgt - 17, 11, 8); R(hr >= 18 ? '#ffd27a' : '#9fd0ff', w + 5, hgt - 16, 9, 6); R(O, w + 9, hgt - 16, 1, 6); }
-  if (l === 10 || l === 11) { const x = Math.round(w / 2) + 10, y = hgt; R('rgba(0,0,0,.2)', x - 1, y - 1, 13, 2); R(O, x + 8, y - 14, 4, 14); R('#5ca0e8', x + 9, y - 13, 2, 7); R(O, x, y - 7, 11, 4); R('#8cc4f4', x + 1, y - 6, 8, 2); R(O, x, y - 3, 2, 3);   // 10 看診的椅子
-    if (l === 11) { R(O, x, y - 13, 8, 7); R('#b04a3a', x + 1, y - 12, 6, 5); R('#ffffff', x + 3, y - 12, 2, 5); R('#ffffff', x + 2, y - 10, 4, 1); R(O, x + 2, y - 15, 4, 1); R(O, x + 2, y - 14, 1, 1); R(O, x + 5, y - 14, 1, 1); } }   // 11 醫生的包包
+  if (l >= 10) { const x = Math.round(w / 2) + 17, y = hgt; R('rgba(0,0,0,.2)', x - 1, y - 1, 13, 2); R(O, x + 8, y - 14, 4, 14); R('#5ca0e8', x + 9, y - 13, 2, 7); R(O, x, y - 7, 11, 4); R('#8cc4f4', x + 1, y - 6, 8, 2); R(O, x, y - 3, 2, 3);   // 10 看診的椅子
+    if (l >= 11) { R(O, x, y - 13, 8, 7); R('#b04a3a', x + 1, y - 12, 6, 5); R('#ffffff', x + 3, y - 12, 2, 5); R('#ffffff', x + 2, y - 10, 4, 1); R(O, x + 2, y - 15, 4, 1); R(O, x + 2, y - 14, 1, 1); R(O, x + 5, y - 14, 1, 1); } }   // 11 醫生的包包（請到醫生以後也留著，他站旁邊）
   if (l >= 12 && hr >= 8 && hr < 18) { const b = Math.floor(now / 900) % 2, x = w / 2 + 12, y = hgt;   // 12：多請一位醫生，白天站在門口
     R('rgba(0,0,0,.2)', x - 4, y - 1, 8, 2); R(O, x - 3, y - 4, 2, 4); R(O, x + 1, y - 4, 2, 4); R(O, x - 4, y - 11 + b, 8, 8); R('#ffffff', x - 3, y - 10 + b, 6, 6); R(O, x - 4, y - 17 + b, 8, 7); R('#ffd6aa', x - 3, y - 16 + b, 6, 5); R('#3f2631', x - 3, y - 16 + b, 6, 2); }
   if (l >= 13) { const x = w / 2 - 14, y = 2; R(O, x, y, 28, 8); R(l >= 14 ? '#f2c14e' : '#b07848', x + 1, y + 1, 26, 6); if (l >= 15) { ctx.fillStyle = O; ctx.font = '5px Cubic11'; ctx.textBaseline = 'middle'; ctx.fillText(`${agName()}事務所捐`.slice(0, 7), ix + x + 2, iy + y + 4.5); } }   // 13 木頭招牌、14 漆成金色、15 掛事務所的名字
