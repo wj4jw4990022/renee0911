@@ -95,7 +95,8 @@ function fgTake(h){ h.slotF = {}; SLOTS7.forEach(s => { const it = h.gear[s]; if
 function equipItem(h, it, sl = slotFor(h, it)){ const g = gearOf(h), old = g[sl]; if ((it.f || 0) > fgLv(h, sl)) fgSet(h, sl, it.f); delete it.f; g[sl] = it; if (it.slot === 'w') h.wpn = ZMAT[it.z]; if (it.slot === 'body') h.arm = ZMAT[it.z]; return old; }
 const recycleP = it => it ? Math.round(20 * Math.pow(1 + it.z, 1.6) * [1, 2, 4, 8, 16, 32, 64, 128][it.c]) : 0;   // §E3-1：＋幾留在部位，回收價不算
 const FORGE_GX = 1;   /* v22.53：平常強化不用素材，金幣照原價（原本有素材打七折） */ const FORGE_GX0 = .7;   // v18.47：鐵匠改成要素材，金幣打七折
-const forgeP0 = f => 100 + 100 * f, forgeP = (h, sl) => Math.round(forgeP0(fgLv(h, sl)) * FORGE_GX);   // v22.66（12/18 討論決定 3）：價錢只看等級，每級 100＋100×級（+0→+1 是 100、到 +25 共 32,500 金），跟哪一區、什麼顏色無關
+const FORGE_HILT = .9;   // §故 閉眼劍柄「平安收場」：強化便宜一成（方絢 12/26；原本寫成功率高一點，強化一定成功所以沒作用）
+const forgeP0 = f => 100 + 100 * f, forgeP = (h, sl) => Math.round(forgeP0(fgLv(h, sl)) * FORGE_GX * (typeof stT === 'function' && stT('vil', 1) ? FORGE_HILT : 1));   // v22.66（12/18 討論決定 3）：價錢只看等級，每級 100＋100×級（+0→+1 是 100、到 +25 共 32,500 金），跟哪一區、什麼顏色無關
 // 魔力
 const MPC = { warrior:.8, archer:1, thief:1, mage:1.6 };
 const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).mpx || 0));

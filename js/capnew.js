@@ -44,7 +44,7 @@ document.addEventListener('click', e => { const F = S && S.tut && S.tut.fk; if (
 // ================= 現在能不能去 =================
 // 他人在王都、今晚會回分部，才能約；人在村裡時寫「到王都才能做」
 function cnWhy(h){ if (cnShut()) return '分部關著，補清房租就能用'; if (!cbOpen()) return '到王都才能做'; const j = cnJob(); if (j) return j.k === 'smith' ? '他還沒去拿上一件' : '已經約好別的了';
-  if (!cbFar(h) || h.capB) return '到王都才能做'; if (h.capBed || h.bedDays > 0) return '他在養傷'; if (!['post', 'hunt', 'rest', 'idle', 'mission'].includes(h.act)) return `${pron(h)}走不開`; const z = h.act === 'hunt' ? h.zone : h.act === 'mission' && h.mission ? h.mission.z : 2; if (z > 2) return '到王都才能做';
+  if (!cbFar(h) || h.capB) return '到王都才能做'; if (h.capBed || h.bedDays > 0) return '他在' + bedN(h); if (!['post', 'hunt', 'rest', 'idle', 'mission'].includes(h.act)) return `${pron(h)}走不開`; const z = h.act === 'hunt' ? h.zone : h.act === 'mission' && h.mission ? h.mission.z : 2; if (z > 2) return '到王都才能做';
   return cbHomeNow(h) ? '今天要回村子了' : ''; }
 const cnFree = () => !offline && !S.paused && !S.q && !S.bq && !V.look && !ROADV && !CBS && !LFE && !uiHold() && !uiOpen() && !document.hidden && !S.agOut && !(typeof DR !== 'undefined' && DR) && !document.querySelector("#mission.on, #end.on, #dying.on, #evp.on, #thea");
 const cnAdd = o => { S.cb.job = Object.assign({ d:dk(), g:S.gen || 1 }, o); save(); };

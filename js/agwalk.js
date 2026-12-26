@@ -53,14 +53,14 @@ const agModeRow = k => '<div class="f14 mu bzsec">談什麼</div>';
 const agActCost = (k, a) => bzCost(k, a, 0) - (!bzHost(k, a) && agModeOf(k) === 'coach' ? agFare(k) : 0);   // 第二張還沒選怎麼去：不算車費
 // 採集工分地區（開發者 12/15，草圖_跑業務選哪個據點「小卡可以」）：去據點先選哪一區，每格只寫據點名字和交情；路上時間、車費照舊
 const agOutZ = () => { const t = Math.max(1, Math.min(6, topZ())); if (!(BZSEL.oz >= 1 && BZSEL.oz <= t)) BZSEL.oz = t; return BZSEL.oz; };
-const agOutPick = () => { const cur = agOutZ(), n = Math.min(6, topZ() + 1); let h = ''; for (let z = 1; z <= n; z++) { const op = zoneOpen(z); h += `<button class="sml${z === cur ? ' on' : ''}" data-bz="oz_${z}" ${op ? '' : 'disabled'}><b>${OUTPOST_N[z]}</b><span>${op ? OUT_LVN[safeCap(z)] : '還沒開'}</span></button>`; }
-  return `<div class="f14 mu bzsec">去哪個據點</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${h}</div>`; };
+const agOutPick = () => { const cur = agOutZ(), L = []; for (let z = 1; z <= Math.min(6, topZ()); z++) if (zoneOpen(z)) L.push(z); const i = Math.max(0, L.indexOf(cur)), b = (d, t) => L.length < 2 ? '' : `<button class="sml" data-bz="oz_${L[(i + d + L.length) % L.length]}"><b>${t}</b></button>`;
+  return `<div class="ozg">${b(-1, '‹')}<div class="ozn">${OUTPOST_N[cur]}<small>${OUT_LVN[safeCap(cur)]}</small></div>${b(1, '›')}</div>`; };   // 12/27：改成左右換一個一個看，每個據點看得到自己的樣子（§業-1-1）
 const agNextBtn = k => `<button class="smb" data-bz="next">下一步：怎麼去 ›</button>`;
 { const w0 = bzWho; bzWho = function(){ if (BZSEL.st === 1 && BZSEL.a === 'talk' && !astOk()) BZSEL.st = 0;   /* §F2-體力：停在第三張時用完了（不會多扣），退回談什麼 */
   if (typeof bzNb === 'function' && bzNb() && !S.agOut && !bzLock(BZSEL.k)) { BZSEL.a = 'talk'; BZSEL.g = 0; BZSEL.m = 'walk'; return bzWhoNb(); }   /* v22.70：教學期間一頁：只有談案子，直接出發 */
   const k = BZSEL.k, a = BZSEL.a; if (S.agOut || bzLock(k) || bzHost(k, a) || BZSEL.st !== 1) return w0();
     const tot = bzCost(k, a, BZSEL.g), r = agGoHr(k, agModeOf(k)) * 2;
-    openPop(`${k === 'out' ? agOutPick() : ''}<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}${gdWhy(agModeOf(k)) /* §F3-發-金 */}
+    openPop(`<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}${gdWhy(agModeOf(k)) /* §F3-發-金 */}
       <div class="f14 mu bznt">${BIZ_ACT[a]}${BZSEL.g ? '（多帶一份禮）' : ''}：${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋談 ${dayTxt(agTalkD(k, a))}</div>
       ${astGoTx(a)}<button class="sml" data-bz="mback"><b>‹ 回上一步</b></button>
       <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${agWithH() ? `陪完${esc(H().name)}再出發` : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
@@ -70,7 +70,7 @@ function bzWhoNb(){ const k = BZSEL.k, tot = bzCost(k, 'talk', 0), r = agGoHr(k,
     <button class="smb${astOk() ? '' : ' astw'}" data-bz="go" ${S.gold < tot || !astOk() ? 'disabled' : ''}>${!astOk() ? `你的體力用完了，${astNo()}` : S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${agWithH() ? `陪完${esc(H().name)}再出發` : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }
 // 出門：記下怎麼走、什麼時候出發
 { const g0 = bizGo; bizGo = function(k, a, g){ const m = agModeOf(k), was = S.agOut, fr = m === 'coach' && !bzHost(k, a) ? agFare(k) : 0, hf = fr > 0 && gdHalf(); g0(k, a, g); const o = S.agOut; if (!o || o === was || o.host || o.k === 'class') return;
-    o.m = m; o.fare = fr; if (hf) o.hf = 1; /* §F3-發-金：這趟真的付了多少車費、是不是半價（退費、金老闆那句都看這個） */ o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; if (k === 'out') o.oz = agOutZ(); }; }
+    o.m = m; o.fare = fr; if (hf) o.hf = 1; /* §F3-發-金：這趟真的付了多少車費、是不是半價（退費、金老闆那句都看這個） */ o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; }; }
 // 回來：照走的路給速度經驗（騎馬一半、坐車不算）
 { const r0 = bizReturn; bizReturn = function(){ const o = S.agOut; if (o && o.go && o.m) { const L = agRoute(o.ck || o.k, o.m), hr = L.filter(s => s.w !== 'coach').reduce((a, s) => a + s.hr, 0) * 2; agXp('spd', Math.round(hr * (o.m === 'horse' ? 3 : 6))); } V.look && V.look.me && !V.look.pit && (V.look = null); return r0(); }; }
 // ---------- 你現在在哪 ----------
@@ -134,11 +134,11 @@ function agHorseCard(){ const m = agHorse();
 const agWithH = () => { const h = H(), z = h && lzOn(h); if (h && !S.agOut && (typeof wmTrip === 'function' && wmTrip(h) || typeof TRIP !== 'undefined' && TRIP && TRIP.me)) return h; /* §I2-3d：你正陪他回老家，回來再出發 */ return z && (z.with || z.k === 'boss') && hourOf() < lzEndH(z) && !lzHomeward(h) && !(typeof lzByed === 'function' && lzByed(z)) ? h : null; };   // §I7-15：他已經跟朋友道別走了，你不用再等
 { const g1 = bizGo; bizGo = function(k, a, g){ const h = agWithH(); if (!h || S.agOut || bzHost(k, a)) return g1(k, a, g);
     if (bzLock(k)) { toast(bzLock(k)); return; } if (a === 'talk' && !astOk()) { toast(`你的體力用完了，${astNo()}`); return; } /* §F2-體力：先排著不扣，真的出門才扣 */ if (S.gold < bzCost(k, a, g)) { toast('錢不夠'); return; }
-    const lg = lzNow(h); S.agPend = { t:'biz', k, a, g:g ? 1 : 0, m:agModeOf(k), fg:lg && lg[0] }; sys(`（陪完${h.name}，你再去找${BIZ[k].n}${BIZ_ACT[a]}）`); closeMission(); renderAll(); }; }
+    const lg = lzNow(h); S.agPend = { t:'biz', k, a, oz:k === 'out' ? agOutZ() : 0, vz:vzTake(k, a, k === 'out' ? agOutZ() : 0), g:g ? 1 : 0, m:agModeOf(k), fg:lg && lg[0] }; sys(`（陪完${h.name}，你再去找${BIZ[k].n}${BIZ_ACT[a]}）`); closeMission(); renderAll(); }; }
 { const c1 = classGo; classGo = function(k){ const h = agWithH(); if (!h || S.agOut) return c1(k); if (S.gold < classCost(k)) { toast('錢不夠'); return; }
     S.agPend = { t:'class', k }; sys(`（陪完${h.name}，你再去上課：${AG_CLASS[k]}）`); closeMission(); renderAll(); }; }
 { const b1 = bizTick; bizTick = function(){ const r = b1(); if (S && S.agPend && !S.agOut && H() && !agWithH()) { const p = S.agPend; S.agPend = null;
-    if (p.t === 'class') classGo(p.k); else { BZSEL = { k:p.k, a:p.a, g:p.g, m:p.m, st:1 }; bizGo(p.k, p.a, p.g); agFrom(p); } } return r; }; }
+    if (p.t === 'class') classGo(p.k); else { BZSEL = { k:p.k, a:p.a, g:p.g, m:p.m, st:1, oz:p.oz }; VZ_PEND = p.vz || { c:-1, p:0, i:0, m:S.day, r:0 } /* 舊存檔排著的：沒看過樣子，不算對錯 */; bizGo(p.k, p.a, p.g); VZ_PEND = null; if (!S.agOut) ev('warn', '跑業務', `本來要去找${BIZ[p.k].n}${BIZ_ACT[p.a]}，這次沒去成`); agFrom(p); } } return r; }; }
 // 開發者 12/15「然後直接從陪勇者的地方，走去談案子」：去程從陪他的地方出發（在上面幾層就從階梯口出來），回程照樣回事務所
 function agFrom(p){ const o = S.agOut; if (!o || !o.go || o.k !== p.k) return;
   const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 17 /* 草地、後院裡也算大街 */ ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? stairOf(0, false, (VT[p.fg] || 0) > 1 ? stairOf(1, false, VD[p.fg], VD.office).lo : VD[p.fg], VD.office).lo : VD[p.fg]) : null; if (fx == null) return;
