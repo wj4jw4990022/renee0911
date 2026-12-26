@@ -167,13 +167,14 @@ function hsVilRide(now, h, x, y){ const hs = h.horse; if (!hs || !hs.out || LFE)
   if (hsMount(h)) { const f = Math.floor(now / (V.st ? 220 : 90)) % 4; drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, V.left, RIDE_AX); RIDE_FRONT = ['horse_runF_' + f, x, y + 1, V.left]; return 10 - (V.st ? 0 : RIDE_LIFT[f]); }
   // 停下來時馬站在旁邊；抓小偷是用跑的，馬留在他下馬的地方
   if (CH) { if (HS_AT && HS_AT.t === V.t) drawRideSpr(ctx, 'horse_stand', HS_AT.x, V_WALK + VOFF[V.t || 0] - 1, true); return 0; }
-  if (!V.pk) { const F = hsLed(now, x), hx = Math.round(F.x), s = F.left ? -1 : 1; HS_AT = { x:hx, t:V.t }; drawRideSpr(ctx, F.mv ? 'horse_walk_' + Math.floor(now / 170) % 4 : 'horse_stand', hx, y - 1, F.left);
-    if ((x - hx) * s > 13) for (let i = 0; i < 4; i++) { ctx.fillStyle = '#3f2631'; ctx.fillRect(Math.round(hx + s * (9 + (Math.abs(x - hx) - 13) * i / 3)) - 1, y - 9 + [0, 2, 3, 2][i], 3, 2); } }   // 韁繩：從馬嘴垂到他手上
+  if (!V.pk) { const F = hsLed(now, x, h), hx = Math.round(F.x), s = F.left ? -1 : 1; HS_AT = { x:hx, t:V.t }; drawRideSpr(ctx, F.mv ? 'horse_walk_' + Math.floor(now / 170) % 4 : 'horse_stand', hx, y - 1, F.left);
+    if (LZ_W && (LZ_W.mv || LZ_W.rest) && (x - hx) * s > 13) { ctx.fillStyle = '#3f2631'; const L = Math.abs(x - hx) - 13; for (let i = 0; i <= L; i++) ctx.fillRect(hx + s * (9 + i) - 1, y - 9 + Math.round(3 * Math.sin(Math.PI * Math.min(1, i / L * .75))), 2, 2); } }   // 韁繩：從馬嘴垂到他手上
   return 0; }
-// 他下馬以後馬跟著他：站著就站在旁邊；他在廣場散步（人走、V.mv 不動）時牽著走，差一個馬身就跟上、腳會踏，他回頭走就等他走過去再轉身（方絢 12/26「在廣場散步時，馬的腳沒有動」，原本站著的圖整張滑過去）
+// 他下馬以後馬站在旁邊不動；只有在廣場散步（人走、V.mv 不動）時牽著走，差一個馬身就跟上、腳會踏，他回頭走就等他走過去再轉身。你陪他散步時你走在他旁邊，馬離遠一點
+//   方絢 12/26「在廣場散步時，馬的腳沒有動」：原本站著的圖整張跟著他滑過去。坐下、玩水時不畫韁繩（手的高度不一樣）
 let HS_F = null;
-function hsLed(now, x){ let F = HS_F; if (!F || F.t !== V.t || now - F.lt > 1000 || Math.abs(x - F.x) > 60) F = HS_F = { x:x + 19, t:V.t, left:true, at:-1e9 };
-  F.lt = now; const d = x - F.x; if (Math.abs(d) > 20) { F.x = x - Math.sign(d) * 20; F.left = d < 0; F.at = now; } F.mv = now - F.at < 260 && !S.paused; return F; }
+function hsLed(now, x, h){ const ld = !!LZ_W, gap = typeof meWith === 'function' && meWith() ? 38 : 20; let F = HS_F; if (!F || F.h !== h || F.t !== V.t || now - F.lt > 1000 || Math.abs(x - F.x) > 90) { const lf = !lzWalkK(lzOn(h)); F = HS_F = { x:x + (lf ? 19 : -19), t:V.t, h, left:lf, at:-1e9 }; }   // 散步先往右走，馬就站左邊
+  F.lt = now; const d = x - F.x; if (ld && Math.abs(d) > gap) { F.x = x - Math.sign(d) * gap; F.left = d < 0; F.at = now; } F.mv = ld && now - F.at < 260; return F; }
 { const d0 = drawVilShow; drawVilShow = function(now){ try { const h = H(), hs = h && h.horse;
     if (hs && hs.out && heroMap(h) === 'vil' && !LFE && V.pk && V.pk !== 'home' && VD[V.pk] != null) drawRideSpr(ctx, 'horse_stand', VD[V.pk] + 20, V_WALK + VOFF[VT[V.pk] || 0] - 4, true);   // 他進屋，馬在門口等
   } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
