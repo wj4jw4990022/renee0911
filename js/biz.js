@@ -80,7 +80,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
 const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
-function bzOffer(k, t, z, c, Dk, rk, name, more){ return snMark(bzOffer0(k, t, z, c, Dk, rk, name, more)); }   // 雪山時，舊地區談回來的也照雪山的上限（sim.js snMark）
+function bzOffer(k, t, z, c, Dk, rk, name, more){ return snMark(bzOffer0(k, t, z, c, Dk, rk, name, more)); }   // 開到雪山以後，礦坑、海岸談回來的也照雪山的上限（sim.js snMark）
 function bzOffer0(k, t, z, c, Dk, rk, name, more){ if (/護送|出巡|使節/.test(name)) c = 0;   /* v21.99（編-3 甲）：護送一律走這區第一層大路，到岔路口／下一區入口 */ const Z = ZONES[z], D = Math.round(cellD0(z, c));   /* v22.46：建議戰力照那一層；難的案子報酬照舊高（Dk 只算錢） */
   return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * qUp(z, Dk * BZ_TM[t] * rk) * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
 // v21.99（開發者 12/15 選甲「跟著地區漲，比打怪少」）：不用打的案子不再是固定價，照他現在打的那區「第 1 層一件委託」算倍率（一定比打怪少）

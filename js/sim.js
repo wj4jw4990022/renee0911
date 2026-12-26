@@ -1184,10 +1184,11 @@ const qSeasonN = n => isFall() ? String(n).replace('守衛草原的麥田', '守
 function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) o.n = qSeasonN(o.n); }; (S.offers || []).forEach(f); (S.queue || []).forEach(f); (S.bizBack || []).forEach(e => f(e.c)); (S.wantQ || []).forEach(x => f(x.o)); }
 // §F1 87-43（試玩：布告欄和帶回來的案子同名，排程和紀錄分不出是哪件）：排好的、正在做的、帶回來還沒決定的同名也先避開；都用過了才只避開板上的
 const nmBare = x => String((x && x.n) || '').replace(/^[^：]*：/, '');
-// §G7-1b（方絢 12/25 選「不超過雪山同難度的委託」）：最新開到雪山時，礦坑和海岸的委託不比雪山好賺——同樣幾週，最多跟雪山同一層一樣；雪山那一層還沒開，就跟雪山開到最深的那層比
-//   只算新掛出來的；已經接的、掛著的照原本寫的價錢。o.sc＝這件的上限也照雪山的（礦坑本來沒有上限）
-const snOld = z => topZ() === 5 && (z === 3 || z === 4), snMark = o => { if (o && snOld(o.z) && !o.boss && !o.boss2 && !o.rv) o.sc = 1; return o; };
-const layerPay = (z, c) => snOld(z) ? Math.min(layerGold(z, c), layerGold(5, Math.min(c, cellOpen(5)))) : layerGold(z, c);
+// §G7-1b（方絢 12/25 選「不超過雪山同難度的委託」、12/26 選「比照雪山,一起壓」）：開到雪山以後，舊地區的委託不比新地區好賺——同樣幾週，最多跟新地區同一層一樣；新地區那一層還沒開，就跟它開到最深的那層比
+//   開到雪山：礦坑、海岸跟雪山比；開到魔王城：礦坑、海岸跟雪山、魔王城都比，雪山跟魔王城比（取最少的）
+//   只算新掛出來的；已經接的、掛著的照原本寫的價錢。o.sc＝礦坑、海岸這件的上限也照雪山的（礦坑本來沒有上限；雪山自己的上限本來就比魔王城低）
+const snNew = z => z >= 3 ? [5, 6].filter(t => t > z && t <= topZ()) : [], snMark = o => { if (o && o.z < 5 && snNew(o.z).length && !o.boss && !o.boss2 && !o.rv) o.sc = 1; return o; };
+const layerPay = (z, c) => Math.min(layerGold(z, c), ...snNew(z).map(t => layerGold(t, Math.min(c, cellOpen(t)))));
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), busy = new Set([...S.offers, ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), H() && H().mission].map(nmBare)), L = layerNames(z, c).map(qSeasonN), fr0 = L.filter(x => !nmUsed.includes(x)), fr1 = fr0.filter(x => !busy.has(x)), fr = fr1.length ? fr1 : fr0, nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
   return snMark({ id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), tier }); }
 function refreshOffers(){
@@ -3192,8 +3193,10 @@ function tmCalc(o){ if (!o || o.kind === 'rest' || !(typeof lvOk === 'function' 
   const t = typeof scnType === 'function' ? scnType(o) : '';
   return o.boss || o.boss2 || o.ag === 'exam' || o.ag === 'border' || o.rescue || /^王室委託|徵召/.test(o.n || '') || t === 'rescue' || t === 'escort' || t === 'boss' ? 'timed' : 'open'; }
 function tmKind(o){ if (!o) return null; if (o.tmk) return o.tmk === 'none' ? null : o.tmk; return tmCalc(o); }
+// §G7-1b：舊地區的限時委託多的三成，也不能多到超過新地區同一層的一般委託（談回來的案子另外算價，照舊）
+const tmX = o => { const N = !o.biz && !o.boss && !o.boss2 && !o.rv && !o.ag && o.cell != null ? snNew(o.z) : []; return N.length ? clamp(Math.min(...N.map(t => layerGold(t, Math.min(o.cell, cellOpen(t))))) / layerPay(o.z, o.cell), 1, TIMED_X) : TIMED_X; };
 function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCalc(o); o.tmk = k || 'none';
-  if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * TIMED_X); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
+  if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * tmX(o)); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
 function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
 const tmEst = o => o.estW ? Math.max(1, o.estW) : Math.max(1, (o.days || o.baseDays || 1) + (o.baseDays ? 0 : o.dx || 0));   /* §F1-10 v23.07：照隻數估的用 estW */   // 出發時已經算進 days 的不再加   // v22.66：找東西、調查多算的那週（map.js scnX）
 const tmShow = o => o.z === 0 && !o.estW && ['escort', 'guard'].includes(scnType(o)) ? 1 : tmEst(o);   // 畫面上寫的「預計」：草原的護送、守衛寫 1 週（跟排程 estDays 同一個），想不想放棄照舊看 tmEst
