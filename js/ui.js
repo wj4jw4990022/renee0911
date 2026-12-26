@@ -201,7 +201,6 @@ function renderTop(){
     $('wx').textContent = '';   // §K2-7 v22.84（開發者 12/20「不用顯示季節」）：天氣改成第一行的小圖，季節不寫   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
-  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '變慢' : '停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = IC('時間', 2); e.setAttribute('aria-label', mk0 ? '時間變慢中，點一下看說明' : '時間停住，點一下看說明'); }   /* v23.14（細跑第 24 條，方絢 12/23 選「只留時鐘圖示」）：原本寫「變慢？」，點了才說明 */   /* 第二階段試跑，方絢 12/22「可以」：原本五個字，蓋住三個字的頁名 */ }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;
@@ -1378,6 +1377,8 @@ let pushMsg = '';
 const pref = (() => { try { return Object.assign({ fz:0, fx:1, sl:1, snd:1, sv:1, mus:1 }, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) { return { fz:0, fx:1, sl:1, snd:1, sv:1, mus:1 }; } })();
 const MENU_MUL = [1, .25, 0];   // v17.23：看選單時 照常／放慢／暫停
 const menuMul = () => sheetT || $('alerts').classList.contains('open') /* §K2 89-26：待辦開著時跟選單一樣，時間放慢 */ ? MENU_MUL[pref.sl ?? 1] : 1;
+// §K 設定（方絢 12/26「放在教學的說明裡就好，不用特別做按鈕」）：標題列的時鐘按鈕拿掉，改在教學第 3 步（tut.js）和「怎麼玩」（help.js）講一句；設成照常走就不講
+const menuSay = () => ['', '選單開著時，時間走得比較慢', '選單開著時，時間會停住'][pref.sl ?? 1];
 function prefSet(k, v){ pref[k] = v; try { localStorage.setItem(PREF_KEY, JSON.stringify(pref)); } catch (e) {} applyPref(); }
 function applyPref(){ $('app').classList.toggle('fz1', pref.fz === 1); }
 applyPref();
