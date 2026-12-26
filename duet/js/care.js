@@ -19,7 +19,7 @@ function careQ(k, o = {}){ const h = H(); if (!h) return; S.careN = (S.careN || 
   if (offline) { it.me = 0; try { CARE_FX[k] && CARE_FX[k](h, it); } catch (e) { console.error(e); } return; }   // 你不在（離線補算）：不演，照實算
   S.careP = S.careP || []; S.careP.push(it); S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ at:dk() }, it)); }
 // 沒去成：錢退回事務所，寫一行
-function careRefund(h, it, why){ if (it.free && it.pf !== undefined) S.clinicFree = it.pf; /* §H3-2 診所免費復健沒做成：不算用掉，下個月初再看 */ if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); } if (it.wallet > 0 && h) { h.wallet += it.wallet; if (typeof wlAdd === 'function') wlAdd(h, 'other', it.wallet, '看醫生沒去成，退回'); } sys(`${why}${it.paid > 0 ? `，${fmt(it.paid)} 金退回事務所` : it.wallet > 0 ? `，${fmt(it.wallet)} 金退回他的錢包` : ''}`); }
+function careRefund(h, it, why){ if (it.free && it.pf !== undefined) S.clinicFree = it.pf; /* §H3-2 診所免費復健沒做成：不算用掉，下個月初再看 */ if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); } if (it.wallet > 0 && h) { h.wallet += it.wallet; if (typeof wlAdd === 'function') wlAdd(h, 'other', it.wallet, it.own ? '進修班沒去成，退回' : '看醫生沒去成，退回'); } sys(`${why}${it.paid > 0 ? `，${fmt(it.paid)} 金退回事務所` : it.wallet > 0 ? `，${fmt(it.wallet)} 金退回他的錢包` : ''}`); }
 const CARE_FX = {
   cdoc(h, it){ if (['dead', 'retired', 'left', 'gone', 'private', 'visit'].includes(h.act)) return careRefund(h, it, `${h.name}${['gone', 'private', 'visit'].includes(h.act) ? '不在，' : ''}沒有去看醫生`); if (it.bed || h.act === 'bed') h.docBedWk = dk(); h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', it.wallet ? 1 : it.me && it.played ? 5 : 3); adj('mood', 3);
     sys(h.act === 'bed' && h.hw /* 還在走回來的路上你就離線了 */ ? `${h.name}受了傷，回到村子先看了醫生` : h.act === 'bed' && h.capBed /* 王都醫生走進分部那段已經演過，不再講一次「看了傷」 */ ? `你先付的診金，王都的醫生幫${h.name}多開了藥` : h.act === 'bed' ? `醫生${bedPlace(h) === 'home' ? '到家裡' : '到病床邊'}幫${h.name}看了傷` : it.out ? `${h.name}身體太虛弱，收工後先去看了醫生` : it.me && it.played ? `你陪${h.name}去診所看了醫生` : `${h.name}去診所看了醫生`); },
@@ -28,8 +28,8 @@ const CARE_FX = {
     h.perks = h.perks.filter(x => x !== what); h.bedDays = Math.max(h.bedDays || 0, 3); setAct('bed'); adj('trust', 6); adj('mood', 8);
     ev('good', '復健', `${h.name}做完復健療程，${what === 'scar' ? '舊傷' : '後遺症'}治好了`); logLife(`做了復健療程，治好${what === 'scar' ? '舊傷' : '後遺症'}`); },
   cpick(h){ adj('trust', 2); adj('mood', 4); },
-  ctrain(h, it){ if (!careFree(h) || h.act === 'bed') return careRefund(h, it, `${h.name}走不開，特訓沒去成`);
-    careRefund(h, it, '特訓沒去成'); },   // §K4-1a：約好以後早上才出發，出發、給經驗都在 trainwk.js；走到這裡只會是他不在了
+  ctrain(h, it){ if (it.own && ['dead', 'retired', 'left'].includes(h.act)) return;   /* §K4-1a-1 他自己報的進修班：人都走了，不另外寫 */ if (!careFree(h) || h.act === 'bed') return careRefund(h, it, `${h.name}走不開，${twNm(it)}沒去成`);
+    careRefund(h, it, `${twNm(it)}沒去成`); },   // §K4-1a：約好以後早上才出發，出發、給經驗都在 trainwk.js；走到這裡只會是他不在了
   callow(h, it){ h.wallet += 100; if (typeof wlAdd === 'function') wlAdd(h, 'allow', 100, '事務所給的'); const low = h.wallet < 250;
     if (!it.played) sys(`你給了${h.name} 100 金零用錢`);
     if (h.allowM !== S.day) { h.allowM = S.day; adj('trust', 4); adj('mood', 5); if (low && typeof keep === 'function') keep('allow', 1); } },
@@ -71,7 +71,7 @@ const CARE_ASK = [
   { id:'doc', gap:2, c:h => clinicOn() /* §D4-2b 第一個月診所還沒開 */ && careHurt(h) && !(h.bedDays > 0) && h.act !== 'bed' && !careHas('cdoc'), t:() => '老闆……可以陪我去診所嗎？', o:h => [`陪你去（${fmt(careDocC(h))} 金）`, `給你錢自己去（${fmt(careDocC(h))} 金）`, '先睡一覺看看'] },
   { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= CLINIC.rehab && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
   { id:'broke', gap:4, c:h => (h.wallet || 0) < (careAdv(h) ? 100 : 30) && !careHas('callow'),   /* v22.88（Duet 薪酬試玩，開發者選推薦「放寬預支」）：這個月有累積薪酬時，錢包少於 100 就問預支（原本 30，幾乎碰不到） */ t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？月底發的時候再扣' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支 ${fmt(careAdv(h))} 金給你`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
-  { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
+  { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain') && !twD(h) /* 這週才剛練完 */, t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
 function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (safe && ((typeof t1On === 'function' && t1On()) || !careAdv(h))) return false;   /* v22.90（Duet v22.89 第 3 局，開發者選推薦）：新手保護那兩個月只問預支（預支本來就是他的薪酬）；有開教學的第一個月照舊不問 */   /* 試跑 12/17：新手第一個月他不開口要錢、要看醫生（會佔掉固定的泡泡那一晚） */ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false; S.careLast = S.careLast || {};   // 你出門、他躺著時先不問   // v22.18（試跑抓到）：原本這句被寫進註解裡，新存檔第一次要問就出錯、整個時鐘停住
   const q = CARE_ASK.find(x => (!safe || x.id === 'broke') && dk() - (S.careLast[x.id] ?? -99) >= x.gap && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!q) return false;
@@ -81,7 +81,7 @@ function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (
 for (let i = DQ.length - 1; i >= 0; i--) if (['ache', 'broke'].includes(DQ[i].id)) DQ.splice(i, 1);
 const carePay = (c, fin = 'shop') => { if (S.gold < c) { toast('錢不夠'); return false; } S.gold -= c; finAdd(fin, -c); return true; };
 QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
-  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K && careHas(K)) return;   // 頁面上已經排好了：不再付一次
+  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K && (careHas(K) || K === 'ctrain' && twD(h))) return;   // 頁面上已經排好了：不再付一次
   if (id === 'doc') { const c = careDocC(h);
     if (i === 0 || i === 1) { if (!carePay(c)) return; if (h.act === 'bed') return CARE_FX.cdoc(h, { me:1 }); careQ('cdoc', { ask:1, me:i === 0 ? 1 : 0, paid:c }); }
     else { h.lzWant = { day:dk(), k:'sleep' }; if (i < 0 && h.wallet >= c) { h.wallet -= c; if (typeof wlAdd === 'function') wlAdd(h, 'other', -c, '看醫生'); careQ('cdoc', { me:0, wallet:c }); } } return; }   // 不說話：錢夠就自己去
