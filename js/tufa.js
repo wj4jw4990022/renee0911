@@ -158,10 +158,16 @@ const guardOn = h => { if (!h || !h.pgT || dk() !== h.pgT - 1 || hourOf() < 19 |
 const CAP_WAIT = 20000;   // 他在門口停下來等你回答（跟泡泡最少顯示的時間一樣）；時間到就進門、照個性自己決定
 const tfCapHold = () => { const h = H(), b = S && S.bq; if (!b || b.q.key !== 'pguard' || b.open || offline || !TF_CAP || TF_CAP.end) return false; const d = postDoor((b.q.data && b.q.data.z) || postZ(h));
   if (!d || Math.abs(h.x - d[0]) > 24 || Math.abs(h.y - d[1]) > 12 || !tfSeen(d[0], d[1])) return false; const now = performance.now(); TF_CAP.hold = TF_CAP.hold || now; return now - TF_CAP.hold < CAP_WAIT; };
+//   §F3-發-據 他本來就站在門口右邊：從站的地方走過來問，問完走回去站好（op）；晚了、他已經進屋才從門裡走出來
 function tfCapDraw(now){ const h = H(), b = S.bq, on = b && b.q.key === 'pguard' && !offline, C = TF_CAP;
   if (!on && !C) return; if (!on && !C.end) C.end = now;
   const z = on ? ((b.q.data && b.q.data.z) || postZ(h)) : C.z, d = postDoor(z); if (!d) { TF_CAP = null; return; }
-  const c = C || (TF_CAP = { t:now, z, dir:Math.sign(h.x - d[0]) || 1, far:clamp(Math.min(Math.abs(h.x - d[0]), 24) - 14, 6, 10) }), w = (now - c.t) / 1000 * 22, out = Math.min(c.far, w);   // 走出來的距離一開始就定好，不會跟著他倒退
+  const c = C || (TF_CAP = { t:now, z, dir:Math.sign(h.x - d[0]) || 1, far:clamp(Math.min(Math.abs(h.x - d[0]), 24) - 14, 6, 10) }); { const o = !C && opDoor(z); if (o && o[0] === d[0] && OP_A[z] > .5) { c.op = o[0] + OP_X; c.to = Math.round(h.x + 14); c.dir = -1; OP_A[z] = 0; } }
+  if (c.op) { const D = c.to - c.op, L = Math.abs(D), p = L ? Math.min(1, (now - c.t) / 1000 * 22 / L) : 1; let x = c.op + D * p, mv = p < 1, left = mv ? D < 0 : true, a = 1;
+    if (c.end) { if (c.x1 == null) { c.x1 = x; c.bk = opStand(z) ? c.op : d[0]; } const B = c.bk - c.x1, e = Math.min(1, (now - c.end) / Math.max(300, Math.abs(B) / 22 * 1000)); x = c.x1 + B * e; mv = Math.abs(B) > 1; left = B < 0; if (c.bk === d[0]) a = 1 - e; if (e >= 1) { TF_CAP = null; if (c.bk === c.op) OP_A[z] = 1; else return; } }
+    ctx.save(); ctx.globalAlpha = a; flSh(Math.round(x), d[1], 7, .2); drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
+    if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 34, '今晚能幫忙守夜嗎？'); return; }
+  const w = (now - c.t) / 1000 * 22, out = Math.min(c.far, w);   // 走出來的距離一開始就定好，不會跟著他倒退
   let x = d[0] + c.dir * out, a = Math.min(1, (now - c.t) / 400), mv = w < c.far, left = c.dir < 0;
   if (c.end) { const e = (now - c.end) / 1200; if (e >= 1) { TF_CAP = null; return; } x = d[0] + c.dir * out * (1 - e); a = 1 - e; mv = true; left = c.dir > 0; }   // 問完走回門裡、淡出
   ctx.save(); ctx.globalAlpha = a; drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();

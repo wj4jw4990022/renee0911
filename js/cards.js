@@ -174,7 +174,7 @@ classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv
   bzPopB(); };
 // ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
 heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
-  const ppl = S.npcs.concat(opAll()).filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), sk = sickFr(); sk.forEach(n => { n.sickSee = n.sick; }); const top = ppl.filter((n, i) => i < 7 || sk.includes(n));   // 選單「人際」的數字＝生病的好朋友，排在後面也要看得到
+  const ppl = S.npcs.concat(opMet()).filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), sk = sickFr(); sk.forEach(n => { n.sickSee = n.sick; }); const top = ppl.filter((n, i) => i < 7 || sk.includes(n));   // 選單「人際」的數字＝生病的好朋友，排在後面也要看得到
   const pi = n => `<span class="ckic ckpi">${pimg(n)}</span>`;
   return `<div class="ckl ckin">
     <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>

@@ -1079,7 +1079,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   if (sheetT === 'hero' && SS('ppl')) html += heroPplView(h);   // v19.8（K4-1d）
   if (sheetT === 'hero' && SS('album')) html += albumView(h);   // v19.8（K4-1e）
   if (SS('pplall')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
-    const live = S.npcs.concat(opAll()).filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
+    const live = S.npcs.concat(opMet()).filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
     const [liveP, liveBar] = pager('ppl', live, 12);   // v21.01：一頁 12 個
     html += `<div class="pgrid2">` + liveP.map(n => { const r = relKind(n), sk = (n.sick || 0) > dk();
       return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>' + liveBar;

@@ -34,15 +34,16 @@ const OPD = (() => { const O = '#3f2631', R = g => (a, b, w, h, c) => { g.fillSt
 GM_DECO.post = (g, y, h) => { const f = OPD[h.z]; if (f) f(g, y); };
 
 // ---------- 誰在 ----------
-const opNew = (z, i) => { const P = OPP[z], q = P.L[i % P.L.length]; return { id:'op' + z, z, k:i, role:'post', title:P.t, name:q[0], sex:P.sex, age:q[1], pw:0, seed:q[2], look:q[3], _cloth:P.cl }; };
-const opN = z => (S && S.op && S.op[z]) || null, opAll = () => S && S.op ? Object.values(S.op) : [];
+const opNew = (z, i) => { const P = OPP[z], q = P.L[i ? 1 + (i - 1) % (P.L.length - 1) : 0]; return { id:'op' + z, z, k:i, role:'post', title:P.t, name:q[0], sex:P.sex, age:q[1], pw:0, seed:q[2], look:q[3], _cloth:P.cl }; };
+const opN = z => (S && S.op && S.op[z]) || null, opAll = () => S && S.op ? Object.values(S.op) : [], opMet = () => opAll().filter(n => !n.nw);   // opMet＝見過面的（名單、小卡）；換來的新人要等見面
 const OP_TMP = {}, opSpr = z => opN(z) || (OP_TMP[z] = OP_TMP[z] || opNew(z, 0));   // 還沒認識的也是這個樣子
 const opCan = z => !!OPP[z] && zoneOpen(z) && !!OUTPOST[z] && (z !== 1 || zgOn('case'));   // 森林的等「獵人小屋的案子」那張卡
 const opFr = z => { const n = opN(z); return !!n && n.aff >= 50; };
 const safeWage = z => { const w = SAFE_WAGE_Z[+z]; return opFr(+z) ? Math.round(w * (1 - OP_WAGE)) : w; };   // 採集工一個月多少（office9.js）
 const opOffice = z => z === 4 && stvUp('out') && stvWho('out') === '據點隊長';   // 他在你的事務所等著講故事
 const opDoor = z => { const Z = ZONES[z], F = BFRONT[OUTPOST[z]]; return Z && Z.rect0 && F ? [Z.rect0[0] + 2 + F[0] / 2, RY1 - 13] : null; };   // 荒地開了王都分部以後，postDoor 會變成分部門口，這裡一律算據點那棟
-const opOut = z => { const hr = hourOf(), h = H(); return opCan(z) && hr >= OP_IN && hr < GM_END && !opOffice(z) && !(TF_CAP && TF_CAP.z === z) && !(postZ(h) === z && (guardOn(h) || moonOut(h))); };
+const opOut = z => opStand(z) && !(TF_CAP && TF_CAP.z === z);   // 問守夜時由 tufa.js 畫他
+const opStand = z => { const hr = hourOf(), h = H(); return opCan(z) && hr >= OP_IN && hr < GM_END && !opOffice(z) && !(postZ(h) === z && (guardOn(h) || moonOut(h))); };
 const opNm = z => opSpr(z).name;
 
 // ---------- 認識 ----------
@@ -53,14 +54,18 @@ function opKnow(z){ let n = opN(z); if (n && !n.nw) return n; if (!n) n = opAdd(
 function opPend(z){ const n = opN(z); if (!n || n.nw) return S.opMw === dk() || S.gm && S.gm.mw === dk() || S.gd && S.gd.mw === dk() ? '' : 'meet'; return S.opQ && S.opQ[z] ? 'thx' : ''; }
 const opWait = z => !offline && opOut(z) && !!opPend(z);   // 有話要說：守夜先不問（tufa.js）
 // 做完、打輸：先記著，等他路過（giver.js gvPaid、gvFail）
-function opPush(n, x){ const Q = S.opQ = S.opQ || {}, e = Q[n.z], g = H().gen || S.gen;
-  if (x.lose) { if (e && e.fr) { if (n.aff >= 50) gvFr(e); else n.frG = 0; } Q[n.z] = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:0, v:x.v + (e && e.g === g && e.lose ? e.v : 0) }; return; }
-  Q[n.z] = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:x.fr || e && e.g === g && e.fr ? 1 : 0, v:x.v + (e && e.g === g && !e.lose ? e.v : 0) }; }
-function opDrop(z){ const e = S.opQ && S.opQ[z]; if (!e) return; delete S.opQ[z]; if (e.g === (H().gen || S.gen)) gvFr(e); }
+//   一好一壞都有：先說先發生的那件，說完接著說另一件（記在 nx）；同一種的加在一起
+function opPush(n, x){ const Q = S.opQ = S.opQ || {}, g = H().gen || S.gen, e0 = Q[n.z], e = e0 && e0.g === g ? e0 : null, ls = x.lose ? 1 : 0, old = [e, e && e.nx].find(o => o && (o.lose ? 1 : 0) === ls);
+  if (ls && n.aff < 50) { [e, e && e.nx].forEach(o => { if (o) o.fr = 0; }); n.frG = 0; }   // 又掉回 50 以下：「變成朋友」先不說
+  const o = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:!ls && (x.fr || old && old.fr) ? 1 : 0, v:x.v + (old ? old.v : 0) };
+  if (!e) Q[n.z] = o; else if (old === e) { if (e.nx) o.nx = e.nx; Q[n.z] = o; } else e.nx = o; }
+function opDrop(z){ const e = S.opQ && S.opQ[z]; if (!e) return; if (e.nx) S.opQ[z] = e.nx; else delete S.opQ[z]; if (e.g === (H().gen || S.gen)) gvFr(e); }
 // 每隔一下看一次：過期的收掉、太久沒碰到就直接認識、舊進度補上
 function opSweep(){ if (!S || !H() || offline || typeof zoneOpen !== 'function') return; const h = H(), g = h.gen || S.gen, hurt = h.act === 'bed' || h.bedDays > 0 || h.hw || carryOn();
   if (!S.op) { S.op = {}; const top = topZ(); if (top >= 2) { const L = []; for (let z = 1; z < top; z++) if (opCan(z)) L.push(opAdd(z)); if (L.length) gvQuiet(() => ev('good', '據點', `認識了各區據點的人：${L.map(n => n.name).join('、')}`)); } }   // 舊進度：前面幾區早就去過了，合成一行；最新的那區留著當面認識
   Object.keys(S.opQ || {}).forEach(z => { const e = S.opQ[z], n = opN(z); if (!n || n.name !== e.nm || e.g !== g || e.lose && hurt || dk() - e.wk > (e.lose ? 1 : GV_KEEP)) if (!(OPT && OPT.z === +z)) opDrop(z); });
+  if (OPT && performance.now() - OPT.at > 3000) { if (OPT.t) opEnd(); else OPT = null; }   // 說到一半把畫面拉走：收掉
+  { const s = stvMe('out'); if (s && (s.op || s.ch > 0 || s.bk) && (!opN(4) || opN(4).nw)) opKnow(4); }   // 據點隊長來過事務所講故事：早就認識了
   opAll().forEach(n => { if (n.aff >= 50) n.frG = g; });
   const V0 = S.opV = S.opV || {}; for (let z = 1; z <= 6; z++) { const n = opN(z); if (n && !n.nw) { delete V0[z]; continue; } if (!opCan(z)) continue; const r = ZONES[z].rect, near = heroMapRaw(h) === 'wild' && h.x >= r[0] && h.x <= r[2]; let v = V0[z];
     if (!v) { if (near) V0[z] = { w:0, l:dk() }; continue; } if (v.l !== dk()) { v.l = dk(); v.w++; } if (v.w > GM_WAIT && !(OPT && OPT.z === z)) opKnow(z); } }
@@ -75,12 +80,13 @@ const opStay = () => !!OPT && !offline && performance.now() - OPT.at < 1000;
 const OP_A = {}; let OP_PX = null, OP_AT = 0, OP_BY = null;   // 各區的人現在多清楚；上一格勇者在哪
 const opHard = () => !!(S.q || S.bq || S.paused || sheetT || document.hidden || tutCur || S.tut && (S.tut.fk || S.tut.line) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #tmenu, #pop.on') || DR || GWIN || TS || defLive() || bigAny());
 const opSoft = () => { const s = SCN; SCN = null; try { return turnBusy() || !!BUB.cur || BUB.q.length > 0 || popHold(); } finally { SCN = s; } };   // 看板、感想還沒說完：先在門口等
-const opCome = h => heroMapRaw(h) === 'wild' && !heroHidden(h) && !h.fighting && !(h.bedDays > 0) && h.act !== 'bed' && !h.hw && !carryOn() && routineNow(h) !== 'lunch' && !(h.mission && withPerson(h.mission) && h.mission.lv && !h.mission.lv.done);   // 帶著人、受傷都不停；早上剛從門裡出來也停，opTalk 讓他先走出來（時鐘停著，透明不會自己變回來）
+const opCome = h => heroMapRaw(h) === 'wild' && !heroHidden(h) && !h.fighting && !(h.bedDays > 0) && h.act !== 'bed' && !h.hw && !carryOn() && !h.dlv && !h.dlv2 && !(h.leg && (h.leg.stop > performance.now() || h.leg.enc && h.leg.met && !h.leg.done2)) && routineNow(h) !== 'lunch' && !(h.mission && withPerson(h.mission) && h.mission.lv && !h.mission.lv.done);   // 帶著人（救到的人、牛羊、迷路旅人）、受傷、路上正在跟別人說話或打怪都不停；早上剛從門裡出來也停，opTalk 讓他先走出來（時鐘停著，透明不會自己變回來）
 function opTry(now){ const h = H(), px = OP_PX; OP_PX = heroMapRaw(h) === 'wild' ? h.x : null; if (OPT || offline || OP_PX == null || !opCome(h)) return;
   for (let z = 1; z <= 6; z++) { const d = opDoor(z); if (!d) continue; const x = d[0] + OP_X, dx = h.x - x; if (Math.abs(h.y - d[1]) > 24 || !(Math.abs(dx) < 50 || px != null && Math.abs(px - h.x) < 200 && (px - x) * dx < 0)) continue; if (!opOut(z) || (OP_A[z] || 0) < .9 || !tfSeen(x, d[1]) || opHard()) return;
     const k = opPend(z); if (k) { OPT = { z, k, c:0, w:0, at:now, s:x >= h.x ? 1 : -1 }; return; }
-    if (S.opHi !== dk() && !opSoft() && Math.abs(dx) < 36) { S.opHi = dk(); const n = opN(z); OP_BY = { z, at:now, t:n.aff >= 50 && chance(.5) ? OPP[z].fr : pick(OPP[z].d) }; } return; } }   // 沒事時一週打一次招呼，不用停
-function opBegin(G){ const P = OPP[G.z]; if (G.k === 'meet') { const n = opN(G.z) || opAdd(G.z); n.nw = 0; S.opMw = dk(); G.n = n; G.t = P.hi.replace('{n}', n.name); G.T1 = 1000 + G.t.length * 95; opLog(n); npcMsg({ n:n.name, id:n.id, s:n.sex, a:n.age }, G.t); save(); return; }
+    const n = opN(z); if (n && !n.nw && S.opHi !== dk() && !opSoft() && Math.abs(dx) < 36) { S.opHi = dk(); OP_BY = { z, at:now, t:n.aff >= 50 && chance(.5) ? OPP[z].fr : pick(OPP[z].d) }; } return; } }   // 沒事時一週打一次招呼，不用停
+function opBegin(G){ const P = OPP[G.z]; S.opHi = dk();   // 剛說過話，這週不再打招呼
+  if (G.k === 'meet') { const n = opN(G.z) || opAdd(G.z); n.nw = 0; S.opMw = dk(); G.n = n; G.t = P.hi.replace('{n}', n.name); G.T1 = 1000 + G.t.length * 95; opLog(n); npcMsg({ n:n.name, id:n.id, s:n.sex, a:n.age }, G.t); save(); return; }
   const e = S.opQ[G.z]; G.n = opN(G.z); G.e = e; G.t = e.t; G.T1 = gvLen(e); }
 function opEnd(){ const G = OPT; OPT = null; if (G && G.e && S.opQ && S.opQ[G.z] === G.e) { opDrop(G.z); save(); } popMark(); }
 function opTalk(now, x, y){ const G = OPT, h = H(); if (offline || heroMapRaw(h) !== 'wild' || Math.abs(h.x - x) > 260 || !opOut(G.z)) { G.t ? opEnd() : OPT = null; return; }
@@ -98,11 +104,13 @@ function opDraw(now){ if (!S || !H()) return; const dt = Math.min(100, now - OP_
       if (OP_BY && OP_BY.z === z && !OPT) { if (now - OP_BY.at < 3400 && on) pxSay(x, y - 40, OP_BY.t); else OP_BY = null; } } }
   opTry(now); if (OPT) { const d = opDoor(OPT.z); opTalk(now, d[0] + OP_X, d[1]); } }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { opDraw(now); } catch (e) { OPT = null; if (!scnErr++) console.error(e); } }; }   // 畫壞了也要放開他
+// 馬站著時蓋在勇者前面的那半（馬頭、馬背以下），從「馬・站」那張切出來，切法跟跑步那四張一樣
+if (ART.ride && ART.ride.horse_stand) { const R = ART.ride.horse_stand, W = R.w; ART.ride.horse_standF = { ...R, px:[...R.px].map((c, i) => { const y = Math.floor(i / W), x = i % W; return y > 3 && y < 10 && x < 14 ? ' ' : c; }).join('') }; }
 // 停下來聽的時候：他站好、面向說話的人（馬也站著，map.js）
 { const t0 = tfHeld; tfHeld = function(h){ const r = t0.apply(this, arguments); if (r || !opStay() || h !== H()) return r; return { opt:{ moving:false, left:OPT.s < 0 } }; }; }
 { const l0 = legTxt; legTxt = function(h){ return h === H() && opStay() && OPT.n ? `在跟${OPT.n.name}說話` : l0.apply(this, arguments); }; }
 // 點他
-const opHit = (x, y) => { for (let z = 1; z <= 6; z++) { const d = opDoor(z); if (d && opN(z) && (OP_A[z] || 0) > .5 && Math.abs(x - d[0] - OP_X) < 11 && y > d[1] - 26 && y < d[1] + 4) return z; } return 0; };
+const opHit = (x, y) => { for (let z = 1; z <= 6; z++) { const d = opDoor(z); if (d && opN(z) && !opN(z).nw && (OP_A[z] || 0) > .5 && Math.abs(x - d[0] - OP_X) < 11 && y > d[1] - 26 && y < d[1] + 4) return z; } return 0; };
 { const t0 = ntTap; ntTap = function(n){ if (n.role !== 'post') return t0.apply(this, arguments); const P = OPP[n.z], L = n.aff >= 50 ? P.d.concat(P.fr) : P.d, c = L.filter(t => t !== n.lt); return n.lt = pick(c); }; }
 
 // ---------- 變朋友以後：說明一次（六區共用） ----------

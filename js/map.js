@@ -2926,7 +2926,7 @@ function drawRide(now, h, x, y){
     const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * k; drawRideSpr(ctx, 'coach_' + (Math.floor(now / 170) % 4), x, y + 1, left); ctx.globalAlpha = a0;
     if (k >= 1) return 'hide'; RIDE_HA = 1 - k; return 0; }
   // v17.39：勇者騎馬（棕馬跳躍式跑法）：先畫馬，勇者坐上去，再把馬背以下和馬頭蓋在勇者前面
-  if (opStay() && (L.mode === 'horse' || L.mode === 'coach' && h.horse)) { drawRideSpr(ctx, 'horse_stand', x, y + 1, OPT.s < 0, RIDE_AX); return 10; }   // §F3-發-據 停下來聽他說：馬站著
+  if (opStay() && (L.mode === 'horse' || L.mode === 'coach' && h.horse)) { drawRideSpr(ctx, 'horse_stand', x, y + 1, OPT.s < 0, RIDE_AX); RIDE_FRONT = ['horse_standF', x, y + 1, OPT.s < 0]; return 10; }   // §F3-發-據 停下來聽他說：馬站著
   if (L.mode === 'horse' || (L.mode === 'coach' && h.horse)) { const f = Math.floor(now / 90) % 4;
     drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, left, RIDE_AX); RIDE_FRONT = ['horse_runF_' + f, x, y + 1, left]; return 10 - RIDE_LIFT[f]; }
   return 0;
