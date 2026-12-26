@@ -145,6 +145,7 @@ const condOk = (E, h) => { try { return E.can(h) && E.cond(h); } catch (e) { ret
 function tryWant(){ if (!WANT) return; const h = H(), W = WANT, E = HID.find(x => x.id === W.id), d = hidS()[W.id] || {}; if (!h || offline || !E || d.done || t1Safe() || (nowH() > W.until && performance.now() > (W.real || 0)) /* 開 ×10 時一個半小時不到 1 秒：至少等現實 20 秒 */ || (W.k === 'open' ? S.hidM === S.day || S.hidNo === dk() || !condOk(E, h) : d.k != null || S.hidR !== E.id)) { WANT = null; return; }
   if (W.k === 'open' ? !canOpen(h, OP[E.id]) : !(free(h) && heroMap(h) === 'vil' && tfCanShow(h))) return; if (W.k === 'open' ? start(E) : tell(E)) WANT = null; }   // 要走過來的人正在忙：等到時間過了才算了
 window.hidCustom = (O, go, no) => { const h = H(); if (HO || WANT || TS || PG || !canOpen(h, O)) return false; return start({ id:'ck' }, { O, go, no }); };
+window.hidNow = () => HO ? { ck:HO.O && HO.O.ck, go:HO.go, no:HO.no } : null;   // 正在演的開場是哪一段（crook.js 待辦用）
 window.hidOpening = () => !!HO || !!(TS && TS.k === 'hidTell');
 
 // ================= 整頁 =================

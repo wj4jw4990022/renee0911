@@ -229,6 +229,7 @@ function showLoot(h, it, ch){
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none'; if (anim) chestPlay();
   if (ch.made) { $('popX').style.display = 'none'; $('mission').onclick = null; }   // §E3-9：打造好的東西一定要選換上或不換，不能按到旁邊就不見
+  if (ch.fresh) { const shut = () => { closeMission(); toast(isSet ? '先收著，放在事務所的套裝櫃' : gearPg() ? '先收著，放在「勇者 › 裝備」' : '先幫你收著'); renderAll(); }; $('popX').onclick = shut; $('mission').onclick = e => { if (e.target.id === 'mission') shut(); }; }   // 剛掉的：按 ✕、按到旁邊＝先收著，說一句放在哪
   // §E1-5b：要換掉的那件貼過卷軸，先問要不要用轉移石搬過去（stones.js keepAsk）。「先不換」的新裝備先收著，不回收
   const later = () => { if (ch.made) fgDone(it); if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else if (!ch.gbx) { if (ch.mvF) it.sm = 1; /* 晚點換上，身上那件的 +幾 照樣搬過去 */ S.gearBox = (S.gearBox || []).concat([it]), S.gearBoxT = (S.gearBoxT || 0) + 1; } closeMission(); if (ch.done) ch.done(); renderAll(); save(); };
   $('lootEq').onclick = () => { if (typeof scrN === 'function' && (scrN(cur) || cur && cur.wp)) { keepAsk(h, sl, cur, it, doEq, later); return; } if (cur && cur.c >= 6 && !oldSet && !g8Sure('lootEq', cur, '舊的會回收')) return; doEq(); };

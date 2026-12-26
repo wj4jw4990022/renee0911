@@ -85,12 +85,15 @@ const ACT_TXT = h => ({
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
 // v17.93：狀態跟著人在哪裡：還在村子裡＝準備出門／走去；人已到場才寫「在草原打野豬」；收工了就寫收工回家
+// 動態左邊的標籤只放得下 4 個字：太長的換短的說法，不要切一半
+const EV_G = { 事務所任務:'事務所', 今晚的委託:'今晚委託', 打倒偷襲的怪:'偷襲', 老朋友來了:'老朋友', 去幫村子做工:'做工', 摺好的被子:'被子', 桌上的鑰匙:'鑰匙', 留給你們的位子:'位子', 還亮著的燈:'燈光', 神殿的階梯:'神殿', 一張小孩的畫:'小孩的畫', 後來他改了:'後來', 沒有寫字的信:'空白的信', 一個人的名字:'名字', 交給他的劍:'交出的劍', 半夜的箱子:'箱子', 只有一把傘:'一把傘', 路邊的鍋子:'鍋子', 隔壁村的小屋:'小屋', 空了的椅子:'空椅子' };
+const goV = h => h && h.leg && (h.leg.mode === 'horse' || h.leg.mode === 'coach' && h.horse) ? '騎馬去' : '走去';
 function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], hr = hourOf();
   const nh = typeof nightHunting === 'function' && nightHunting(h);   // v21.17：夜裡加班
   if (hr >= 17.5 && !nh) return '收工回家';
-  if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `走去${Z.n}${nh ? '加班' : ''}`;
-  if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `走去${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
-  const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `走去${Z.n}`;
+  if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `${goV(h)}${Z.n}${nh ? '加班' : ''}`;
+  if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `${goV(h)}${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
+  const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `${goV(h)}${Z.n}`;
   const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.elite) return `${at}和${tg.mimic ? '寶箱怪' : '強敵'}對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
   // v20.43（開發者「顯示走去草原打野豬，但第一層根本沒野豬」）：還沒鎖定時寫身邊最近那隻（畫面上就是這層的怪），不再用路線的代表怪
   let m = tg && tg.ph != null ? tg : null; if (!m && typeof mons !== 'undefined') { let bd = 1e9; mons.forEach(o => { if (o.z === h.zone && o.ph != null) { const d = Math.abs(o.x - h.x); if (d < bd) { bd = d; m = o; } } }); }
@@ -150,7 +153,7 @@ function renderAlerts(){
   const SEC = [['d', '要你決定', '驚嘆'], ['w', '快到期', '時間'], ['e', '接下來的行程', '時間'], ['g', '好消息', '打勾']];
   const nTodo = a.filter(x => ['d', 'w'].includes(sec(x))).length;   // v22.23（新手試玩 12/16「全修」⑦）：鈴鐺的數字只算要你決定、快到期的；好消息、接下來的行程不算（原本開場就一直掛著 1）
   $('alerts').innerHTML = `<div class="alh"><b>待辦（${nTodo} 件）</b><small>點一條直接去那裡</small><button class="alx" data-alx="1" aria-label="關閉">✕</button></div>` + (nTodo ? '' : '<div class="f14 mu" style="padding:6px 10px">現在沒有要你處理的事</div>') + SEC.map(([k, n, ic]) => { const L = a.map((x, i) => [x, i]).filter(([x]) => sec(x) === k); if (!L.length) return '';
-    return `<div class="als">${n}</div>` + L.map(([x, i]) => { const m = x[1].match(/[（(]?剩 ?(\d+) ?(個月|天|週)[^）)]*[）)]?/), t = m ? x[1].replace(m[0], '').trim() : x[1];
+    return `<div class="als">${n}</div>` + L.map(([x, i]) => { const m = x[1].match(/[（(]?剩 ?(\d+) ?(個月|天|週)[^）)]*[）)]?/), t = m ? x[1].replace(m[0], '').trim().replace(/，$/, '') : x[1];
       return `<button class="al al${k}" data-al="${i}"><span class="ali">${x[4] && x[4][0] === '<' ? x[4] : IC(x[4] || ic, 2)}</span><span class="alt">${esc(t)}</span>${m ? `<span class="alb">剩 ${m[1]} ${m[2]}</span>` : ''}</button>`; }).join(''); }).join('') + `<div class="als">村子近況</div><button class="al alg" data-news="1"><span class="ali">${IC('近況', 2)}</span><span class="alt">${esc(((S.news || []).slice(-1)[0] || { t:'最近很平靜' }).t)}</span><span class="alb">看全部 ›</span></button>`;   // v21.09：選單「事務所 › 動態」搬來這裡
   const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = nTodo; bn.className = nTodo ? 'on' + (urg ? ' r' : '') : '';
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
@@ -270,7 +273,7 @@ function renderFeed(){
     const isNow = m => m.w != null && m.w === dk(), dayH = m => isNow(m) ? '今天' : m.d === S.day ? '這個月' : S.day - m.d === 1 ? '上個月' : typeof ym === 'function' ? ym(m.d) : '';   // 一週＝一個白天黑夜＝遊戲裡的一天；舊存檔沒記週的算「這個月」
     let pd = null;
     html = all.slice().reverse().map(m => { const dh = dayH(m), hd = dh !== pd ? `<div class="evdh">${esc(dh)}</div>` : ''; pd = dh;
-      const tg = isNow(m) && m.hr != null ? clock24(m.hr) : (m.g || '事件').slice(0, 4);
+      const tg = isNow(m) && m.hr != null ? clock24(m.hr) : EV_G[m.g] || (/^沒打倒/.test(m.g) ? '沒打倒' : m.g || '事件').slice(0, 4);
       return hd + `<div class="msg ${m.k} evbox evln${evOpen.has(evKey(m)) ? ' op' : ''}" data-evo="${esc(evKey(m))}"><span class="evtm">${esc(tg)}</span><div class="evb">${m.s ? `<span class="evs">${esc(m.s)}</span><span class="evf">${esc(m.t)}</span>` : esc(m.t)}</div><span class="evar" hidden>›</span></div>`; }).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
   } else {
     html = all.slice().reverse().map(m => `<div class="msg mailr${m.rd ? '' : ' nw'}" data-mail="${m.i}" role="button"><span class="evi">${IC('歷代', 2)}</span><div class="evc"><b>${esc(mailWho(m))}${m.rd ? '' : '<span class="mnew">新的</span>'}</b><small>「${esc(mailQ(m).length > 18 ? mailQ(m).slice(0, 18) + '…' : mailQ(m))}」</small></div></div>`).join('') || '<div class="ffoot">還沒有信</div>';
@@ -991,7 +994,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'quest' && sb === 'ug') return 'biz';
   return sb; }
 const sheetOk = (t, sb) => { sb = sheetFix(t, sb); const mk = sb && mbFind(t, sb); return !mk || featOn(mk); };   // §K0 v22.84（Duet 五局：按鈕帶去還沒開的功能）：這一頁開了沒
-function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
+function openSheet(t, sb){ if (typeof SL8 !== 'undefined') SL8 = 0; if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
   navPush(t, sb);   // v22.11（開發者 12/15 快速跳轉草圖「可以」）：從別頁跳過來，記住剛剛那頁，左上變「◀ 剛剛那頁」
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office' && sub.office === 'fame') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
@@ -1008,7 +1011,7 @@ try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (
 // 方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」：選單每一頁都一樣高（＝sheetMax 算出來的最高），東西多的在裡面滑；「相關」那排貼在最下面（style.css §K總-13）
 function fixH(){ const sh = $('sheet'); sh.style.minHeight = ''; sh.style.height = sh.style.maxHeight || ''; }
 let archArm = false;
-function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ if (typeof SL8 !== 'undefined') SL8 = 0; if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){

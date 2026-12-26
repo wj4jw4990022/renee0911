@@ -26,7 +26,7 @@ const split = (h, p) => p.his > 0 && p.mine > 0 ? `事務所 ${fmt(p.mine)}、${
 const after = p => { if (typeof DKR === 'undefined') return ''; const g = S.gold; S.gold -= p.mine; let d = 0; try { d = DKR.gap(); } finally { S.gold = g; } return d > 0 ? `。付了以後，月底還差 ${fmt(d)} 金` : ''; };
 function give(h){ const g = h.fg, p = plan(h); g.amt = p.amt; g.r = p.r; g.n = (g.n || 0) + 1; S.gold -= p.mine; if (p.mine) finEv(-p.mine, '半夜送到搬貨工家的錢'); if (p.his) { h.wallet -= p.his; wlAdd(h, 'other', -p.his, '半夜送到搬貨工家的錢'); } }
 // 第 2、3 次（ask 完馬上算）
-const month = (h, k) => { let sent = 0; const p = plan(h), no = why(p), last = k === N.m - 1; return { must:1, n:`第 ${k + 1} 次，共 ${N.m} 次`, at:'晚上・事務所', seq:(last ? [nar('fb', {}, '這是最後一次了。|這次過後，搬貨工就快回來了。', { min:900 })] : []).concat([me('fb', {}, last ? '頂第三次' : '頂第二次', { min:600 })]),
+const month = (h, k) => { let sent = 0; const p = plan(h), no = why(p), last = k === N.m - 1; return { must:1, n:`第 ${k + 1} 次，共 ${N.m} 次`, at:'晚上・事務所', ats:{ fd:'半夜・搬貨工家門口' }, seq:(last ? [nar('fb', {}, '這是最後一次了。|這次過後，搬貨工就快回來了。', { min:900 })] : []).concat([me('fb', {}, last ? '頂第三次' : '頂第二次', { min:600 })]),
   ask:{ sc:'fb', c:{}, t:'他在等你說話。', sure:'再按一次才算。真的要？', o:[['bag', '送過去', `付 ${fmt(p.amt)} 金（${split(h, p)}）${after(p)}`, no], ['back', no ? '這個月送不出去' : '這個月不送', '他媽媽那裡，這個月什麼都沒有']] },
   pick:i => { const g = h.fg; g.k = k + 1; g.lw = dk();
     if (i === 0) { sent = 1; give(h); fx(N.more); if (last) g.sc = 1; logLife('半夜又把錢放在搬貨工家門口'); const G = last ? 'scarf' : 'soup', c = { p:0, g:G };
@@ -37,7 +37,7 @@ const month = (h, k) => { let sent = 0; const p = plan(h), no = why(p), last = k
 const PG = {
   // ①② 衛兵抓錯人 → 晚上他來問你
   fg1:h => { const p = plan(h), no = why(p);
-    return { must:1, n:'頂罪的人', at:'村子裡', seq:[nar('fa', { p:0 }, '村口圍著一群人。|衛兵攔下一個搬貨工。', { min:[1200, 3400], sfx:'arrive' }), np('fa', { p:1 }, BOY, 'n搬貨工_喊冤', { min:900, sfx:'door_slam' }), np('fa', { p:1 }, '衛兵', 'n衛兵_帶走', { r0:3000 }), nar('fa', { p:2 }, `地上那個箱子，跟${h.name}送過的一模一樣。|他站在最後面，低著頭。`, { min:3000 }), nar('fb', {}, `回到事務所，飯都涼了。|${h.name}一口都沒有動。`, { min:1200 }), me('fb', {}, '頂他們抓錯')],
+    return { must:1, n:'頂罪的人', at:'村子裡', ats:{ fb:'晚上・事務所', fc:'早上・衛兵所', fd:'半夜・搬貨工家門口' }, seq:[nar('fa', { p:0 }, '村口圍著一群人。|衛兵攔下一個搬貨工。', { min:[1200, 3400], sfx:'arrive' }), np('fa', { p:1 }, BOY, 'n搬貨工_喊冤', { min:900, sfx:'door_slam' }), np('fa', { p:1 }, '衛兵', 'n衛兵_帶走', { r0:3000 }), nar('fa', { p:2 }, `地上那個箱子，跟${h.name}送過的一模一樣。|他站在最後面，低著頭。`, { min:3000 }), nar('fb', {}, `回到事務所，飯都涼了。|${h.name}一口都沒有動。`, { min:1200 }), me('fb', {}, '頂他們抓錯')],
       ask:{ sc:'fb', c:{}, t:'他在等你說話。', sure:'再按一次才算。真的要？', o:[['go', '去說實話', '他會被關 1 個月，搬貨工可以回家'], ['bag', '偷偷送錢過去', `每月付 ${fmt(p.amt)} 金，付 ${N.m} 個月（這個月${split(h, p)}）${after(p)}。搬貨工還是要關 ${N.back / 4} 個月`, no], ['back', '什麼都不說', '搬貨工會被趕出村子']] },
       pick:i => { h.fg = { ch:i, w:dk() }; S.fgGen = S.gen; h.dkb.help = null; S.dkAsk = null; h.dkb.ugO = 0;
         if (i === 0) { DKB.jail(h); fx(N.say); infamyAdd(-6, '自己去說了實話'); logLife('去衛兵所說了實話，讓搬貨工回家');
@@ -51,7 +51,7 @@ const PG = {
   fg4:h => month(h, 1),
   fg5:h => month(h, 2),
   // 三次都送：說謝謝；少送過：家裡的桌子賣掉了
-  fg2:h => { const g = h.fg, full = g.k == null || g.n >= g.k, sc = g.sc ? `|那條圍巾，${h.name}收在抽屜裡，一次都沒有戴過。` : ''; return { must:1, n:'他回來了', at:'村口', seq:[nar('fg', { m:'in' }, '搬貨工關完了，回來了。|瘦了一大圈。', { min:3400 })].concat(full ? [np('fg', {}, BOY, 'n搬貨工_回來'), me('fg', {}, '頂瘦了'), ckHush('你'), nar('fg', {}, '他們一家一直不知道，錢是誰送的。|你們也沒有說。' + sc)]
+  fg2:h => { const g = h.fg, full = g.k == null || g.n >= g.k, sc = g.sc ? `|那條圍巾，${h.name}收在抽屜裡，一次都沒有戴過。` : ''; return { must:1, n:'他回來了', at:'村口', ats:{ fm:'搬貨工家門口' }, seq:[nar('fg', { m:'in' }, '搬貨工關完了，回來了。|瘦了一大圈。', { min:3400 })].concat(full ? [np('fg', {}, BOY, 'n搬貨工_回來'), me('fg', {}, '頂瘦了'), ckHush('你'), nar('fg', {}, '他們一家一直不知道，錢是誰送的。|你們也沒有說。' + sc)]
     : [nar('fm', { m:'in' }, '回到家門口，他停了下來。', { min:2600 }), np('fm', { m:'in' }, BOY, 'n搬貨工_桌子', { r0:2600 }), np('fm', {}, MOM, 'n媽媽_賣掉了'), me('fm', {}, '頂賣桌子'), ckHush('你'), nar('fm', {}, '有的月份，門口什麼都沒有。|他們一直不知道為什麼。' + sc)]),
     end:() => { over(h); fx(full ? N.giveEnd : N.lessEnd); logLife(full ? '搬貨工回來了，跟他說謝謝' : '搬貨工回來了，家裡的桌子賣掉了'); ev('warn', '他回來了', full ? `搬貨工回家了，瘦了很多。${h.name}一整晚都沒說話` : `搬貨工回家了。他家能賣的，都賣掉了`); } }; },
   // ⑤ 不說：村口的椅子空了
@@ -62,7 +62,9 @@ function over(h){ h.fg.end = 1; h.fg.e = dk(); if (h.dkb) h.dkb.help = { w:dk() 
 // 出來那天，最後多一段：搬貨工拿麵包來（darkbag.js jo 接在後面）
 FGB.bread = h => [nar('ff', { m:'in' }, '回到事務所門口，搬貨工來了，手上拿著麵包。', { min:2000 }), np('ff', { gv:1 }, BOY, 'n搬貨工_麵包', { min:1300 }), me('ff', { gv:1 }, '頂麵包', { r0:1300 }), Object.assign(nar('ff', { gv:1 }, '那條麵包，你們三個人分著吃完了。', { r0:1300 }))];
 Object.keys(PG).forEach(k => { CKB.PG[k] = PG[k]; });
-Object.assign(CKB.OPN, { fg1:{ h:[17.5, 21.5], l:'老闆，村口圍了好多人……我們去看一下。', e:'緊張' }, fg4:{ h:[19.5, 22], l:'……老闆，這個月到了。', e:'無言' }, fg5:{ h:[19.5, 22], l:'……老闆，該去了。', e:'無言' }, fg2:{ h:[8, 17], l:'……村口好像有人回來了。', e:'緊張' }, fg3:{ h:[16.5, 20], l:'……衛兵又來了。', e:'難過' } });
+// 送錢那幾次的「！」沒點，拖過期限：待辦那一條收掉時寫一句（crook.js missOld）；期限跟下面 due 同一個
+const fgLate = (h, k) => { const g = h && h.fg; return !g || g.ch !== 1 || g.end || g.k !== k ? null /* 那一次已經過了 */ : dk() - g.w >= N.back + 4 ? `拖太久了，搬貨工快回來了，${k === N.m - 1 ? '最後這次' : '剩下'}的錢沒有送成` : ''; };
+Object.assign(CKB.OPN, { fg1:{ h:[17.5, 21.5], l:'老闆，村口圍了好多人……我們去看一下。', e:'緊張' }, fg4:{ gone:h => fgLate(h, 1), h:[19.5, 22], l:'……老闆，這個月到了。', e:'無言' }, fg5:{ gone:h => fgLate(h, 2), h:[19.5, 22], l:'……老闆，該去了。', e:'無言' }, fg2:{ h:[8, 17], l:'……村口好像有人回來了。', e:'緊張' }, fg3:{ h:[16.5, 20], l:'……衛兵又來了。', e:'難過' } });
 if (!DEATH) CKB.OPN.fg3.l = '……她今天沒有坐在那裡。';
 // ================= 這週輪到誰 =================
 function due(h){ const b = h && h.dkb; if (gone(h) || h.jl || offline || !b) return null; const g = h.fg;
