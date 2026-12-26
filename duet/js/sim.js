@@ -68,7 +68,7 @@ const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (r
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
 // §H2-演 名聲以外的條件（代表作件數、打倒魔王）最後才補齊的升格，也要通知（原本只有加名聲那一刻會看，等級悄悄變了、什麼都沒說）
 function rkUp(fn){ const r0 = rankOf(); fn(); const r1 = rankOf(); if (r1 > r0) rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); }
-function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; } }
+function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 < r0) rkDown(r0, r1); /* §H2-演 */ if (r1 > r0) { rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; } }
 function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b = n.aff;
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, 100);
@@ -1807,6 +1807,7 @@ const SUCC = {
   mayor:{ t:'村長', n:[['老羅', 'm'], ['老珍', 'f'], ['老漢', 'm'], ['老迪', 'm'], ['老蘿', 'f']], ret:76, age:[48, 60], pw:0 },
   reporter:{ t:'《勇者週報》記者', n:[['小葳', 'f'], ['阿路', 'm'], ['小瑪', 'f'], ['阿奇', 'm'], ['小曦', 'f']], ret:60, age:[23, 30], pw:.05 },
   gmaster:{ t:'公會長', n:[['老恩', 'm'], ['老梅', 'f'], ['老路', 'm'], ['老班', 'm'], ['老艾', 'f']], ret:80, age:[48, 58], pw:0 },   // §F3-發-長
+  merboss:{ t:'商會會長', n:[['小金', 'm'], ['阿金', 'm'], ['金寶', 'm'], ['金鈴', 'f'], ['金松', 'm']], ret:76, age:[30, 42], pw:0 },   // §F3-發-金：都是金家的人，故事裡一樣叫金老闆
   merc:{ t:'傭兵', n:[['黑狼', 'm'], ['紅刃', 'f'], ['老疤', 'm'], ['獨眼', 'm'], ['銀狐', 'f']], ret:55, age:[26, 34], pw:.4 },
   rival:{ t:'金獅事務所的勇者', n:[['阿雷', 'm'], ['阿凱', 'm'], ['阿亞', 'm'], ['小蒂', 'f']], ret:60, age:[18, 21], pw:0 },   // v21.49：人生時鐘，對手的勇者也做八年左右（原本 42）
   rival2:{ t:'銀月經紀社的勇者', n:[['小希', 'f'], ['小露', 'f'], ['小娜', 'f'], ['阿修', 'm']], ret:60, age:[18, 21], pw:.35 },
@@ -2234,7 +2235,7 @@ function friendVisit(){
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });
   setTimeout(() => gvVisit(fr.map(n => n.id)), 0);   // §F3-發
   const pr = fr.find(n => n.role === 'priest'); if (pr) h.bedDays = Math.max(1, h.bedDays - 1);
-  const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', gmaster:'一壺熱茶', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
+  const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', gmaster:'一壺熱茶', merboss:'一整籃水果', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
   ev('good', '探病', fr.map(n => `${n.name}帶了${gift(n)}`).join('、') + `來看${h.name}${pr ? '（祭司的祝福讓傷好得快一點）' : ''}`);
   say(fr.length >= 3 ? '大家都來了……原來我不是一個人' : `${fr[0].name}來看我了，好開心`);
 }
@@ -3125,7 +3126,7 @@ function nextGen(i){
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
-  S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'gmaster', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
+  S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'gmaster', 'merboss', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
   kidWed(n); kidLeft(n, old);   // v21.57
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;

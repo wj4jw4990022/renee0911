@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12262007') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12262007') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12262029') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12262029') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3664,7 +3664,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #shB .gsli { display:grid; grid-template-columns:1fr 1fr; gap:4px 6px; padding-top:8px; } #app #shB .gsli i { display:flex; align-items:center; gap:4px; font-style:normal; font-size:12px; white-space:nowrap; }
 #app #shB .gsrs { display:block; width:100%; min-height:44px; margin-top:6px; background:none; border:0; color:#6b452d; font:inherit; font-size:13px; text-align:center; } #app #shB .gsgo { flex:none; min-height:44px; padding:4px 10px; font-size:14px; } #app #shB .s5r.gson { background:#eef9e4; }
 #mBox .gstk { display:flex; align-items:center; gap:10px; width:100%; } #mBox .gstk > span { flex:1; text-align:left; } #mBox .gstk u { flex:none; width:26px; height:26px; line-height:22px; border:2px solid #3f2631; border-radius:4px; background:#fff; text-align:center; text-decoration:none; color:#fff; } #mBox .gstk.on u { background:#4f9e3c; }
-#app .qkcol .qkbs { flex-direction:column; height:46px; gap:0; } #app .qkcol .qkbs img { width:24px; height:24px; margin:-3px 0 -4px; } #app .qkcol .qkbs small { font-size:12px; line-height:12px; white-space:nowrap; color:#3f2631; } #app .qkcol .qkbs.low { background-color:#f9c0b4; }
 @media (prefers-reduced-motion:reduce) { .gemfl, #app .tcl #gemC.pop { animation:none; } .gemfl { display:none; } }
 
 /* §惡-8 擦不掉的稱號（深色牌） */
@@ -3764,3 +3763,21 @@ button, .pb b, .pb small { text-wrap:balance; }
 .gmls { display:flex; flex-direction:column; gap:6px; margin:6px 0 12px; max-height:34vh; overflow:auto; } .gmls > div { display:flex; align-items:center; gap:8px; font-size:16px; line-height:1.3; } .gmls img { height:24px !important; width:auto; flex:none; }
 .gmbt { display:flex; gap:10px; } .gmbt .pb { flex:1; min-height:46px; }
 .gmst { display:flex; flex-direction:column; align-items:center; gap:8px; } .gmst canvas { width:100%; height:auto; image-rendering:pixelated; border:3px solid #3f2631; border-radius:8px; box-sizing:border-box; } .gmst small { font-size:12px; color:#6b4e33; } .gmst .pb { width:100%; min-height:46px; }
+
+/* §K2-8-1 他身上的加成：狀態列上面那一排（js/bufbar.js） */
+#app > #actRow.br > #bufs { position:absolute; right:0; bottom:calc(100% + 6px); display:flex; align-items:center; gap:6px; padding:0; margin:0; border:0; background:none; font:inherit; color:#3f2631; white-space:nowrap; }
+#app #bufs::after { content:''; position:absolute; inset:-14px -8px -5px; }
+#app .tcol #bufs { display:none; }
+#app .act #bufs > span { display:flex; align-items:center; gap:1px; height:28px; padding:0 6px 0 2px; background:#fff3d6; border:2px solid #3f2631; border-radius:4px; box-shadow:0 2px 0 rgba(63,38,49,.45); box-sizing:border-box; }
+#app .act #bufs > span > b { font-size:12px; font-weight:700; line-height:1; }
+#app .act #bufs > span.nx { background:#e6dcc6; } #app .act #bufs > span.nx img { opacity:.55; }
+#app .act #bufs > span.low { background:#f9c0b4; } #app .act #bufs > span.low > b { color:#b03a30; } #app .act #bufs > span.low img { animation:prBlink 1s steps(2) infinite; }
+#app .act #bufs > span.pop { animation:qkPop .45s steps(6) both; }
+#app .act #bufs > em { font-style:normal; font-size:12px; font-weight:700; line-height:1; padding:6px 8px; background:#f8c844; border:2px solid #3f2631; border-radius:4px; animation:bufTip 1s steps(4) infinite; } @keyframes bufTip { 50% { transform:translateX(4px); } }
+#mBox .bfl { display:flex; flex-direction:column; gap:8px; max-height:56vh; overflow:auto; } #mBox .bfl > div { display:flex; align-items:center; gap:10px; padding:8px 10px; background:#fff; } #mBox .bfl > div.nx { background:#ece2d0; }
+#mBox .bfl span { display:flex; flex-direction:column; gap:3px; min-width:0; } #mBox .bfl span:nth-child(2) { flex:1; } #mBox .bfl b { font-size:16px; line-height:1.2; } #mBox .bfl small { font-size:12px; line-height:1.3; color:#6b452d; }
+#mBox .bfl .bfr { flex:none; align-items:flex-end; } #mBox .bfl .bfr b { color:#2b7a3c; font-size:14px; } #mBox .bfl small.low { color:#b03a30; font-weight:700; }
+.buffly { position:fixed; z-index:60; display:flex; align-items:center; gap:4px; transform:translate(-50%, -50%); pointer-events:none; white-space:nowrap; animation:bufUp .5s steps(8) both; } @keyframes bufUp { 0% { margin-top:26px; scale:.4; opacity:0; } 60% { margin-top:-4px; scale:1.15; opacity:1; } 100% { margin-top:0; scale:1; } }
+.buffly b { font-family:Cubic11, sans-serif; font-weight:400; font-size:16px; line-height:1; color:#ffe14d; text-shadow:-2px 0 #3b2616, 2px 0 #3b2616, 0 -2px #3b2616, 0 2px #3b2616, -1px -1px #3b2616, 1px 1px #3b2616, 1px -1px #3b2616, -1px 1px #3b2616; transition:opacity .2s; }
+.buffly.go b { opacity:0; } .buffly.go img { transition:transform .6s cubic-bezier(.5, 0, .8, .6); }
+@media (prefers-reduced-motion:reduce) { #app .act #bufs > span.pop, #app .act #bufs > span.low img, #app .act #bufs > em { animation:none; } }

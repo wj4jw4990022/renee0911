@@ -3,6 +3,7 @@
 //   S.gm = { w:熟悉以後在線上過了幾週, l:上次看的是第幾週, met:見過了, tut:說明卡看過了, sw:哪個月換過 }，都跟著事務所，換勇者不重來
 'use strict';
 const GM_A0 = 18;        // 剛認識的交情（草圖上的數字）
+const GM_END = 20.6;     // 他們晚上幾點走回去（一般村民 19 點多）
 const GM_WAIT = 2;       // 熟悉以後，幾週都沒走過公會門口就不等了，直接在門口
 const gmN = () => npc('gmaster'), gmNm = () => (gmN() || {}).name || '公會長';
 
@@ -13,10 +14,11 @@ function gmDeco(g, y, beard){ const r = (a, b, w, h, c) => { g.fillStyle = c; g.
   if (beard) { r(20, y + 8, 8, 1, '#8a8690'); r(21, y + 9, 6, 1, '#a8a4ae'); r(22, y + 10, 4, 1, '#8a8690'); }
   r(26, y + 12, 2, 2, '#f2c14e'); r(26, y + 12, 1, 1, '#fff3a0');
   r(19, y - 4, 10, 6, O); r(14, y, 20, 4, O); r(21, y - 2, 6, 3, '#4f7eb4'); r(21, y - 2, 6, 1, '#8fb4dc'); r(20, y, 8, 1, '#f2c14e'); r(16, y + 1, 16, 1, '#4f7eb4'); r(16, y + 2, 16, 1, '#34587f'); }
-{ const k0 = kenCanvas; kenCanvas = function(h, kind){ const c = k0.apply(this, arguments); if (!h || h.role !== 'gmaster' || kind === 'down') return c; const o = GM_CV.get(c); if (o) return o;
+const GM_DECO = { gmaster:(g, y, h) => gmDeco(g, y, h.seed === 'stg-boss') };   // 戴在頭上的東西：職業 → 怎麼畫
+{ const k0 = kenCanvas; kenCanvas = function(h, kind){ const c = k0.apply(this, arguments); const D = h && GM_DECO[h.role]; if (!D || kind === 'down') return c; const o = GM_CV.get(c); if (o) return o;
   const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; const g = n.getContext('2d'); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let y = 0;
   for (let i = 3; i < d.length; i += 4) if (d[i]) { y = Math.floor(i / 4 / c.width); break; }
-  gmDeco(g, y, h.seed === 'stg-boss'); GM_CV.set(c, n); return n; }; }
+  D(g, y, h); GM_CV.set(c, n); return n; }; }
 
 // ---------- 他說的話 ----------
 NT_ROLE.gmaster = { d:['這面牆上，每一塊名牌我都擦過。', '公會的椅子都是我修的。……會搖的那張，是我坐的。', '委託單貼歪了，小事。人沒回來，才是大事。', '我每天早上先數名牌，再喝茶。順序不能反。', '年輕的時候，我也想當勇者。後來發現，總要有人在這裡等。', '櫃台的鈴鐺又壞了。……不是我敲的。', '有人問我，公會長都在做什麼。我說，在門口等人。'],
@@ -25,34 +27,46 @@ NT_ROLE.gmaster = { d:['這面牆上，每一塊名牌我都擦過。', '公會�
 ROLE_TALK.gmaster = ['{n}又在擦牆上的名牌', '{n}說，危險的委託他都先去看過', '{n}站在公會門口，好像在等誰'];
 const GM_HI = '我是公會長{n}。以後危險的委託，我親自交給你。';
 const GM_RE = ['我會活著回來，把事情做完。', '危、危險才好。……簡單的我還不想接呢。', '好！越危險越好！……開玩笑的！', '危險的啊……好。做完再睡。', '危、危險的嗎……我會先看清楚再去。', '好！我會自己回來跟你說！'];   // [正經, 傲嬌, 豪邁, 懶散, 膽小, 開朗]
-const gmRe = h => GM_RE[{ timid:4, cheery:5 }[own6(h)] ?? { just:0, vain:1, big:2, lazy:3 }[voiceOf(h)] ?? 0];
+const gmRe = (h, L) => L[{ timid:4, cheery:5 }[own6(h)] ?? { just:0, vain:1, big:2, lazy:3 }[voiceOf(h)] ?? 0];
 
-// ---------- 第一次見面：勇者走過公會門口，他從門裡走出來 ----------
-let GMT = null;          // 正在見面：{ n, s:他站勇者哪一邊, x, y, a, tx, c:演了多久, at, wk }
+// ---------- 第一次見面：勇者在大街上，他從門裡走出來、走到勇者旁邊 ----------
+let GMT = null;          // 正在見面：{ id, P, n, s:他站勇者哪一邊, x, y, a, tx, c:演了多久, at, wk, k:讓開了幾位 }
 const gmStay = () => !!GMT && performance.now() - GMT.at < 3000;   // 勇者停下來、時鐘幾乎停住（map.js、main.js）
-const gmStory = () => !!(S.story && S.story.guild && ((S.story.guild.ch || 0) > 0 || (S.story.guild.ends || []).length || S.story.guild.op));   // 故事裡已經跟公會長說過話了
 const gmBan = () => typeof CKB !== 'undefined' && CKB.ban(H());
 const gmOn = () => S.day >= 2 && !(S.day === 2 && wkOf() < 1) || !paceTut() && !t1Safe();   // 有教學的：第 3 個月第 2 週起，不跟那個月剛開的新東西擠
 const gmClear = () => !(S.q || S.bq || S.paused || S.agOut || sheetT || document.hidden || tutCur || S.tut && (S.tut.fk || S.tut.line) || popBusy() || turnBusy() || GVP || bigAny() || tourRound() >= 0 || defLive() || S.byeV || $('app').classList.contains('chatx') || typeof LFE !== 'undefined' && LFE || typeof DR !== 'undefined' && DR || typeof GWIN !== 'undefined' && GWIN || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #tmenu, #pop.on'));
-function gmAdd(){ let n = gmN(); if (n) return n; n = mkNpc({ id:'gmaster', title:'公會長', name:'老倫', sex:'m', role:'gmaster', age:57, pw:0, seed:'stg-boss', _cloth:'#3f6ea0', look:{ style:'side', hair:'#8a8690', skin:'#eab890' } }, GM_A0);
-  const i = S.npcs.findIndex(x => x.id === 'guild'); S.npcs.splice(i < 0 ? 0 : i + 1, 0, n); return n; }   // 排在櫃台後面：村子只畫前 16 位
-const gmLog = n => gvQuiet(() => ev('good', '公會', `認識了公會長${n.name}，危險的委託以後由他發`));
-function gmQuiet(){ const n = gmAdd(); S.gm.met = 1; vilPos.set('gmaster', { v:177, in:1, w:3, t:VT.guild || 0 }); gmLog(n); save(); }
-function gmWk(){ if (gmN()) { S.gm = S.gm || {}; S.gm.met = 1; return; } if (!S.gm) { if (famLv(bzS('guild').v) < 2 || !gmOn()) return; S.gm = { w:0, l:dk() }; }   // 到過一次「熟悉」就記住，之後變淡也算
-  if (S.gm.l !== dk()) { S.gm.l = dk(); S.gm.w++; } if (gmBan()) return; if (gmStory() || S.gm.w > GM_WAIT) { if (gmClear()) gmQuiet(); } }   // 離線過的時間只算一週
-function gmTry(now){ if (GMT || !S.gm || S.gm.met || offline || gmStory() || gmBan()) return; const h = H(), hr = hourOf(), d = VD.guild - V.x; if (V.x == null || (V.t || 0) !== (VT.guild || 0) || !(Math.abs(d) > 12 && Math.abs(d) < 34) || hr < 8 || hr >= 18.5 || LL || LL_OUT || !gmClear() || BUB.cur || BUB.q.length || EPC || EPQ.length || llFree(h) !== 1) return;
-  const n = gmAdd(), s = Math.sign(d); S.gm.met = 1; GMT = { n, s, x:VD.guild, y:V_DOOR, a:0, tx:V.x + s * 20, c:0, at:now, wk:dk() }; V.mv = false; V.left = s < 0; gmLog(n); save(); SFX('gate_open', { v:.25 }); }
-function gmEnd(){ const G = GMT; if (!G) return; GMT = null; vilPos.set('gmaster', { v:177, x:G.x, tx:G.x, y:V_WALK, ty:V_WALK, t:VT.guild || 0, w:.8 }); popMark(); save(); }   // 說完從站的地方自己走回門口
+// 每個團體補進來的人，見面都走這一套（金老闆在 gold.js）：st 記在存檔哪裡、fam 跟哪個團體熟悉、b 從哪一棟走出來、story 哪一條故事裡有他（who＝故事裡怎麼叫他）
+const GMP = { gmaster:{ st:'gm', fam:'guild', b:'guild', story:'guild', who:'公會長', tag:'公會', hi:GM_HI, re:GM_RE, call:'勇者，等一下。', off:gmBan, log:n => `認識了公會長${n.name}，危險的委託以後由他發`,
+  add:() => gmPut('guild', { id:'gmaster', title:'公會長', name:'老倫', sex:'m', role:'gmaster', age:57, pw:0, seed:'stg-boss', _cloth:'#3f6ea0', look:{ style:'side', hair:'#8a8690', skin:'#eab890' } }) } };
+const gmCnt = () => Object.keys(GMP).filter(id => npc(id)).length;   // 村子多畫幾位，不把別人擠掉
+function gmPut(after, o){ const n = mkNpc(o, GM_A0), i = S.npcs.findIndex(x => x.id === after); S.npcs.splice(i < 0 ? 0 : i + 1, 0, n); return n; }
+const gmStory = P => { const s = S.story && S.story[P.story]; return !!s && ((s.ch || 0) > 0 || (s.ends || []).length > 0 || !!s.op); };   // 故事裡已經跟他說過話了
+const gmAway = id => { const P = GMP[id]; return !!P && stvUp(P.story) && stvWho(P.story) === P.who; };   // 他正在你的事務所等著講故事：不能同時站在路上
+const gmMet = (P, n) => { const s = S[P.st] = S[P.st] || {}; s.met = 1; s.mw = dk(); gvQuiet(() => ev('good', P.tag, P.log(n))); };
+function gmQuiet(id, P){ const n = npc(id) || P.add(); gmMet(P, n); vilPos.set(id, { v:177, in:1, w:3, t:VT[P.b] || 0 }); save(); }
+// 一次只認識一位：老倫還在等，或這一週才見到他，後面的先不數
+const gmTurn = id => { if (id === 'gmaster') return !(S.gd && S.gd.mw === dk()); const s = S.gm; return !(s && !s.met && !gmBan()) && !(s && s.mw === dk()); };
+function gmWk(){ Object.entries(GMP).forEach(([id, P]) => { if (npc(id)) { const s = S[P.st] = S[P.st] || {}; s.met = 1; return; } if (!gmTurn(id)) return; let s = S[P.st];
+  if (!s) { if (famLv(bzS(P.fam).v) < 2 || !gmOn()) return; s = S[P.st] = { w:0, l:dk() }; }   // 到過一次「熟悉」就記住，之後變淡也算
+  if (s.l !== dk()) { s.l = dk(); s.w++; } if (P.off && P.off()) return; if ((gmStory(P) || s.w > GM_WAIT) && gmClear()) gmQuiet(id, P); }); }   // 離線過的時間只算一週
+// 正要走回家也可以叫住他；早上出村、受傷、你跟在旁邊、有急事、淋雨時不叫
+const gmWalkHome = h => V.gk === 'home' && V.mv && !V.exiting && !V.pk && !V.st && !V.inside && Math.abs(V.y - V_WALK) <= 1 && heroMap(h) === 'vil' && turnNpc() && !WR && !OW && !hwOn(h) && !(h.bedDays > 0) && !vCarry() && !famGrief(h) && !llWhere(h) && !llOther0() && !llHold() && !meWith() && !wpUrgent(h) && !bigWait(h) && !llWet() && !(h.act === 'mission' && !llIdle(h));
+function gmTry(now){ if (GMT || offline || V.x == null || (V.t || 0) !== 0) return; const h = H(), hr = hourOf(); if (hr < 8 || hr >= 20.3) return;
+  for (const id in GMP) { const P = GMP[id], s = S[P.st], d = VD[P.b] - V.x, far = Math.abs(d); if (!s || s.met || npc(id) || !gmTurn(id) || gmStory(P) || P.off && P.off() || far < 12 || far > 240) continue;
+    if (LL || LL_OUT || !gmClear() || BUB.cur || BUB.q.length || EPC || EPQ.length || !(llFree(h) === 1 || gmWalkHome(h))) return;
+    const n = P.add(), sd = Math.sign(d); GMT = { id, P, n, s:sd, x:VD[P.b], y:V_DOOR, a:0, tx:V.x + sd * 20, c:0, at:now, wk:dk(), k:0 }; V.mv = false; V.left = sd < 0; gmMet(P, n); save(); SFX('gate_open', { v:.25 }); return; } }
+function gmEnd(){ const G = GMT; if (!G) return; GMT = null; vilPos.set(G.id, { v:177, x:G.x, tx:G.x, y:V_WALK, ty:V_WALK, t:0, w:.8 }); popMark(); save(); }   // 說完從站的地方自己走回門口
 function gmDraw(now){ if (!S || !H()) return; gmTry(now); const G = GMT; if (!G) return; const h = H();
   if (offline || G.wk !== dk() || heroMap(h) !== 'vil' || V.inside || V.x == null || V.st || Math.abs(V.x - (G.tx - G.s * 20)) > 6 || G.c > 16000) { gmEnd(); return; }
   const hold = !!S.q || S.paused || document.hidden || document.querySelector('#mission.on'), dt = hold ? 0 : Math.min(100, now - G.at); G.at = now; V.left = G.s < 0;
-  vilPos.forEach((p, id) => { if (id === 'gmaster' || p.cl || p.in || (p.t || 0) !== (VT.guild || 0) || Math.abs(p.x - G.tx) > 26) return; p.tx = G.tx + G.s * 34; p.w = 4; });   // 站在他們中間的村民讓開
-  G.a = Math.min(1, G.a + dt / 300); let mv = false;
-  if (G.y < V_WALK) { G.y = Math.min(V_WALK, G.y + dt * .02); mv = true; } else if (Math.abs(G.tx - G.x) > 1) { G.x += clamp(G.tx - G.x, -dt * .05, dt * .05); mv = true; } else G.c += dt;   // 先走下門口，再沿著路走過來
-  const wl = mv && G.y >= V_WALK ? G.tx < G.x : G.s > 0, y = G.y + VOFF[VT.guild || 0]; ctx.globalAlpha = G.a; flSh(G.x, y, 7, .2); drawSprite(ctx, G.n, G.x, y, false, now, { moving:mv, left:wl, noEmo:true }); ctx.globalAlpha = 1; f9UmbIf(G.n, G.x, y, now, mv, wl);
-  if (mv || hold) return; const t = GM_HI.replace('{n}', G.n.name), T1 = 1000 + t.length * 95;
-  if (G.c < T1) { pxSay(G.x, y - 38, t); if (!G.m) { G.m = 1; npcMsg({ n:G.n.name, id:'gmaster', s:G.n.sex, a:G.n.age }, t); } }
-  else { if (!G.r) { G.r = 1; say(gmRe(h)); } if (G.c > T1 + 3200) gmEnd(); } }
+  vilPos.forEach((p, id) => { if (id === G.id || p.gw === G || p.cl || p.in || (p.t || 0) !== 0 || Math.abs(p.x - G.tx) > 26) return; p.gw = G; p.tx = G.tx + G.s * (34 + G.k++ * 18); p.w = 4; });   // 站在他們中間的村民讓開，一人一個位置
+  G.a = Math.min(1, G.a + dt / 300); let mv = false; const left = Math.abs(G.tx - G.x), run = left > 50;
+  if (G.y < V_WALK) { G.y = Math.min(V_WALK, G.y + dt * .02); mv = true; } else if (left > 1) { const v = dt * (run ? .1 : .05); G.x += clamp(G.tx - G.x, -v, v); mv = true; } else G.c += dt;   // 先走下門口，再沿著路走過來；離得遠就用跑的，邊跑邊喊
+  const wl = mv && G.y >= V_WALK ? G.tx < G.x : G.s > 0, y = G.y; ctx.globalAlpha = G.a; flSh(G.x, y, 7, .2); drawSprite(ctx, G.n, G.x, y, false, now, { moving:mv, left:wl, noEmo:true }); ctx.globalAlpha = 1; f9UmbIf(G.n, G.x, y, now, mv, wl);
+  if (hold) return; if (mv) { if (run && G.y >= V_WALK) pxSay(clamp(G.x, V.x - 60, V.x + 60), y - 38, G.P.call); return; }
+  const t = G.P.hi.replace('{n}', G.n.name), T1 = 1000 + t.length * 95;
+  if (G.c < T1) { pxSay(G.x, y - 38, t); if (!G.m) { G.m = 1; npcMsg({ n:G.n.name, id:G.id, s:G.n.sex, a:G.n.age }, t); } }
+  else { if (!G.r) { G.r = 1; say(gmRe(h, G.P.re)); } if (G.c > T1 + 3200) gmEnd(); } }
 { const b0 = bqHide; bqHide = function(sc){ return !sc && gmStay() || b0(sc); }; }   // 見面時他頭上的「？」先收起來
 
 // ---------- 變朋友以後：說明一次 ----------
@@ -82,7 +96,7 @@ function gmSwap(){ const no = gmNames(), rk = guildRk(), out = [], ids = new Set
 // 回傳 null＝還沒有這顆；[能不能按, 字]
 function gmState(){ const n = S && S.gm && H() ? gmN() : null; if (!n) return null; const fr = n.aff >= 50, hr = hourOf(); if (!fr && !(n.frG === (H().gen || S.gen))) return null;   /* 這位勇者跟他當過朋友才列 */
   if (!n.alive) return [0, '公會長的位子空著']; if (gmBan()) return [0, '停權中不能換']; if (S.gm.sw === S.day) return [0, '下個月再換']; if (!fr) return [0, '再熟一點才能換']; if (gvIll(n)) return [0, `${n.name}生病了`];
-  if (hr < 8 || hr >= 19) return [0, '公會早上 8 點開']; if (S.agOut) return [0, '你回來再換']; if (S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id)) return [0, `${n.name}在忙`]; return gmList().length ? [1, `請${n.name}換一批`] : [0, '沒有能換的']; }
+  if (hr < 8 || hr >= 19) return [0, '公會早上 8 點開']; if (gmAway('gmaster')) return [0, `${n.name}在事務所等你`]; if (S.agOut) return [0, '你回來再換']; if (S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id)) return [0, `${n.name}在忙`]; return gmList().length ? [1, `請${n.name}換一批`] : [0, '沒有能換的']; }
 const gmHead = show => { const b = gmState(); return show || b ? `<div class="gmhd"><div class="sec2 f16 qbzh">公會板</div>${b ? `<button class="pb${b[0] ? ' au' : ''} gmsw" id="gmSw"${b[0] ? '' : ' disabled'}>${b[0] ? IC('任務', 2) : ''}<b>${esc(b[1])}</b></button>` : ''}</div>` : ''; };
 const gmNew = o => GM_NEW.has(o.id) ? '<span class="qkw gmnw">新</span>' : '';
 // 上面還有接好的、帶回來的案子：把公會板捲到看得到的地方
