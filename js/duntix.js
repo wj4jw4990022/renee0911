@@ -14,7 +14,7 @@ const DUN_NUM = {
   part:[.2, .3, .5],       // 三關各給幾成（金幣、經驗）
   set:{ gold:[200, 350, 500], xp:[120, 220, 350], need:[0, 60, 100] },   // 套裝：普通、困難、惡夢的金幣、經驗、建議戰力（畫面上乘 100；普通＝草原守門那麼強）
   gold:{ per:5, xp:120, up:.03,   // 金錢：贏幾次升一階、經驗（Claude 先定的）、每升一階頭目強幾成（Claude 先定的）
-    z:{ 1:[500, 20, 0, 2] /* 森林：方絢 12/26「第一次打贏給500金」「不然改加20」，升階不另外加；其他區等方絢定 */, 2:[965, 5, 30, 5], 3:[2020, 5, 30, 7], 4:[2330, 4, 25, 14], 5:[3205, 4, 30, 14], 6:[3850, 3, 20, 28] } },   // 走到哪一區：[第一趟, 每贏一次多, 每升一階再多, 共幾階]；1 森林 2 荒地 3 礦坑 4 海岸 5 雪山 6 魔王城
+    z:{ 1:[500, 20, 2], 2:[965, 20, 5], 3:[2020, 20, 7], 4:[2330, 20, 14], 5:[3205, 20, 14], 6:[3850, 20, 28] } },   // 走到哪一區：[第一趟, 每贏一次多, 共幾階]；1 森林 2 荒地 3 礦坑 4 海岸 5 雪山 6 魔王城。方絢 12/26：森林第一次 500、每區每贏一次加 20、換區不重算（贏過的次數一直累積）
   // 金蟾、蝸牛的時機條（方絢 12/26）：指針跑到亮格最準，亮格每次換位置。w＝Perfect、Great、Nice 各佔整條多寬；hit＝Perfect、Great、Nice、Miss 各受幾成傷（方絢選「更難」）；dmg＝Miss 一下扣他全部血的幾成（戰力剛好時）
   bar:{ w:[.1, .3, .6], hit:[0, .5, .8, 1], dmg:.22, grace:250,   // Great、Nice 的寬度、剛出來 0.25 秒內不收：Claude 先定的
     gold:{ 1:1200, 2:1100, 3:1000, 4:900, 5:850, 6:800 }, mat:[1200, 1000, 800], set:[0, 1200, 1000],   // 指針跑一條幾毫秒：金錢照地區，材料、套裝照普通／困難／惡夢（套裝普通不用時機條）；方絢 12/26「可以」
@@ -52,10 +52,10 @@ async function dtkAd(k){ if (DUN_AD.on || !dtkAdOk(k)) return false; let ok = DU
   if (!ok) return false; dtk().a[k]++; save(); return true; }
 
 // ================= 金錢副本：越打越多，分好幾階 =================
-// S.dun.gz＝在哪一區打的、gw＝在那一區贏了幾次。走到新的一區，從那一區的第一趟重新開始；輸了不退
-const dgZ = () => clamp(topZ(), 1, 6), dgW = () => { const D = dun(); return D.gz === dgZ() ? D.gw || 0 : 0; };
-const dgUp = (w, z = dgZ()) => Math.min(Math.floor(w / DUN_NUM.gold.per), DUN_NUM.gold.z[z][3] - 1);   // 升過幾階（到頂不再升）
-const dgPay = (w, z = dgZ()) => { const G = DUN_NUM.gold.z[z]; return G[0] + G[1] * w + G[2] * dgUp(w, z); };   // 沒有上限，每贏一次照樣加
+// S.dun.gz＝在哪一區打的、gw＝總共贏了幾次。走到新的一區接著算，不重來（方絢 12/26）；輸了不退
+const dgZ = () => clamp(topZ(), 1, 6), dgW = () => dun().gw || 0;
+const dgUp = (w, z = dgZ()) => Math.min(Math.floor(w / DUN_NUM.gold.per), DUN_NUM.gold.z[z][2] - 1);   // 升過幾階（到頂不再升）
+const dgPay = (w, z = dgZ()) => { const G = DUN_NUM.gold.z[z]; return G[0] + G[1] * w; };   // 沒有上限，每贏一次照樣加
 const dgD = (w = dgW(), z = dgZ()) => cellD0(z, 0) * (1 + DUN_NUM.gold.up * dgUp(w, z));
 
 // ================= 材料副本：素材照他走到的那一區 =================
@@ -71,4 +71,4 @@ const dunDue = () => { const D = S.dun; if (!D || D.m1 == null) return 0; const 
 const dunNeed = k => { const D = dun(); return k === 1 ? dgD() : k === 2 ? dmD(Math.min(2, (D.mb ?? -1) + 1)) : dunD(Math.min(2, D.best + 1)); };   // 小卡上寫的建議戰力
 const dunNeedN = k => k === 1 ? `第 ${dgUp(dgW()) + 1} 階` : DUN_N[Math.min(2, (k ? dun().mb ?? -1 : dun().best) + 1)];
 const dunGet = k => k === 1 ? `第 ${dgUp(dgW()) + 1} 階，打贏拿 ${fmt(dgPay(dgW()))} 金` : k === 2 ? `打贏拿${ZONES[dgZ()].n}的素材` : `打贏拿${SET_D[0].n}`;
-const DUN_TIP = k => `手機時間每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '素材要打贏頭目才拿得到' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏一次就多一點，每贏 ${DUN_NUM.gold.per} 次升一階，${DUN_NUM.gold.z[dgZ()][2] ? '再多一筆，' : ''}頭目也強一點。打輸不會退。走到新的一區，從那一區重新算。`, '素材是他走到的那一區的，強化升星用得到。'][k]}他太累或受傷就不能去。`;
+const DUN_TIP = k => `手機時間每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '素材要打贏頭目才拿得到' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏一次就多 ${DUN_NUM.gold.z[dgZ()][1]} 金，每贏 ${DUN_NUM.gold.per} 次升一階，頭目也強一點。打輸不會退。走到新的一區，金額更高，贏過的次數接著算。`, '素材是他走到的那一區的，強化升星用得到。'][k]}他太累或受傷就不能去。`;
