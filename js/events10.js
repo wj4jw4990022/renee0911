@@ -249,7 +249,7 @@ function ev10After(h, o, win){
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）
-const tourHome = h => (heroMapRaw(h) === 'vil' || cbAt(h) && !h.capBed) /* 在村子裡或分部裡；在更遠的地方打怪、住據點不算 */ && !busyAway(h) && !h.leg;
+const tourHome = h => (heroMapRaw(h) === 'vil' || cbAt(h) && !h.capBed) /* 在村子裡或分部裡；在更遠的地方打怪、住據點不算 */ && !busyAway(h) && !h.leg && !twOn(h) /* §K4-1a */;
 const tourBusy = () => S.q || S.paused || document.hidden || S.needPick || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || AB_ON || defLive() || LFE || DR || CBS || ROADV || TS || typeof TRIP !== 'undefined' && !!TRIP /* 他坐車回來演完再說 */ || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv');
 function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.delayed) return;
   if (T.y !== curY()) { if (!tourBusy()) runTour(1); return; }   // 舊存檔拖過年的：直接比完

@@ -29,7 +29,7 @@ const CARE_FX = {
     ev('good', '復健', `${h.name}做完復健療程，${what === 'scar' ? '舊傷' : '後遺症'}治好了`); logLife(`做了復健療程，治好${what === 'scar' ? '舊傷' : '後遺症'}`); },
   cpick(h){ adj('trust', 2); adj('mood', 4); },
   ctrain(h, it){ if (!careFree(h) || h.act === 'bed') return careRefund(h, it, `${h.name}走不開，特訓沒去成`);
-    h.trainDays = 0; setAct('train'); if (it.me && it.played) adj('trust', 2); },
+    careRefund(h, it, '特訓沒去成'); },   // §K4-1a：約好以後早上才出發，出發、給經驗都在 trainwk.js；走到這裡只會是他不在了
   callow(h, it){ h.wallet += 100; if (typeof wlAdd === 'function') wlAdd(h, 'allow', 100, '事務所給的'); const low = h.wallet < 250;
     if (!it.played) sys(`你給了${h.name} 100 金零用錢`);
     if (h.allowM !== S.day) { h.allowM = S.day; adj('trust', 4); adj('mood', 5); if (low && typeof keep === 'function') keep('allow', 1); } },
@@ -51,7 +51,7 @@ function careTick(){ if (!S || !S.careP || !S.careP.length) return; const h = H(
     if (h.act === 'bed' && (h.capBed ? capBedIn(h) && h.capDoc && !CBS /* 等王都醫生走進分部那段演完 */ : V.inside === bedPlace(h) && !carryOn())) careDocNow('bed'); }   // 排好要去看醫生、還沒去又躺床了：等他真的躺進去，醫生到床邊看，不要乾等
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => !(x.cid != null && x.hid && x.hid !== careHid(h)));   // 換代：上一代排著的不演
   if (LFE && LFE.it && LFE.it.cid != null) { const P = S.careP.find(x => x.cid === LFE.it.cid); if (P) P.played = 1; }
-  const live = new Set((S.lfeQ || []).map(x => x.cid).filter(x => x != null)); if (LFE && LFE.it && LFE.it.cid != null) live.add(LFE.it.cid);
+  const live = new Set((S.lfeQ || []).map(x => x.cid).filter(x => x != null)); if (!['dead', 'retired', 'left'].includes(h.act)) S.careP.forEach(x => { if (x.wait && (!x.hid || x.hid === careHid(h))) live.add(x.cid); });   /* §K4-1a 約好早上才去的特訓：一直等著 */ if (LFE && LFE.it && LFE.it.cid != null) live.add(LFE.it.cid);
   const done = S.careP.filter(x => !live.has(x.cid)); if (!done.length) return; S.careP = S.careP.filter(x => live.has(x.cid));
   done.forEach(it => { try { if (it.hid && it.hid !== careHid(h)) { if (it.paid > 0) { S.gold += it.paid; finAdd(it.fin || 'shop', it.paid); sys(`換了新勇者，原本排著的事沒做成，${fmt(it.paid)} 金退回事務所`); } } else if (CARE_FX[it.k]) CARE_FX[it.k](h, it); } catch (e) { console.error(e); } }); if (typeof renderAll === 'function') renderAll(); }
 function careWatch(){ const h = S && H(); if (!h || offline) return;
@@ -111,8 +111,8 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
     add({ k:'aid', sec:0, ic:'上升', n:['拐杖', '魔導義足'][a], s:'跛腳走路輕鬆一點', c:[300, 2000][a], d:`跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}。`, fx:['戰力 ＋', '心情 ＋', '信任 ＋'],
       opts:[['aid', '拿給他', '你在門口拿給他（有畫面）']], done:careHas('caid') ? '已經排好了' : '' }); }
   { const busy = !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission;
-    add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'去鬥技場練・經驗變多', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}練一週。經驗變多，但會很累。`, fx:['經驗 ＋', '體力 －'],
-      opts:[['c', me ? '陪他去' : '讓他去', w('你在旁邊喊加油（有畫面）')], ['cself', '給他錢自己去', '信任不會漲']], done:careHas('ctrain') ? '已經排好了' : '', why:busy ? `${P}走不開` : '' }); }
+    add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'去鬥技場練・經驗變多', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}從早上練到傍晚。`, fx:['經驗 ＋', '體力 －'],
+      opts:[['c', me ? '陪他去' : '讓他去', w('你陪在旁邊一整天（有畫面）')], ['cself', '給他錢自己去', '信任不會漲']], done:careHas('ctrain') ? '已經排好了' : '', why:busy ? `${P}走不開` : '' }); }
   add({ k:'horse', sec:1, ic:'馬', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，先挑顏色、取名字，再付錢。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
     opts:[['horse', '去挑馬', '挑好、取好名字才付錢']], done:h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : careHas('chbuy') ? '他自己去買了' : '' });
   { const up = typeof homeUp === 'function' ? homeUp(h) : null;
@@ -201,7 +201,7 @@ Object.assign(LFED, {
       if (me && lfeIn(el, 6000, 9000)) lfeSay(X - 18, Y - 44, '……嗯，我看到了。我們回家。');
       if (el >= 5000) emoAt('開心', X - 2, Y - 24, now); } },
   // ④ 特訓：陪他去鬥技場，教練、木頭人，你喊加油
-  ctrain:{ x:() => VD.office, dur:() => 15000, leg:L => L.it.me ? '你陪他去特訓' : '去鬥技場特訓', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = L.it.me ? lfeMe() : null; L.endX = VD.arena - 6; L.endT = VT.arena || 0; },
+  ctrain:{ x:() => VD.office, dur:() => 15000, leg:L => L.it.me ? '你陪他去特訓' : '去鬥技場特訓', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = L.it.me ? lfeMe() : null; L.endX = VD.arena; L.endT = VT.arena || 0; },
     draw(L, el, now, h){ if (el < 5600) { if (L.me) careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? SIX('最近打不動。我想變強。', '我、我才沒有變弱！陪我練。', '我要特訓！！現在！！', '……再不練，會出事。', '我、我想變得不怕……', '我想變強！一起去！') : SIX('特訓？……好。', '哼，早該去了。', '特訓！？走！！', '……可以睡醒再去嗎。', '特、特訓……好，我去。', '特訓！聽起來好好玩！'), L.it.ask ? '走，我陪你去' : '去鬥技場練一週吧', { expr:'serious', emo:'認真' }); else { const w = lfeW(el, 0, 5600, L.X0 + 10, L.X0 + 70); lfeSp(h, w.x, L.Y0, now, { moving:true, expr:'serious' }); }
         careDim(L, el, 4800, 5600, 6400); return; }
       careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.arena) careAt(L, 'arena', VT.arena || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8400, X - 70, X - 10), hit = el >= 8800;
