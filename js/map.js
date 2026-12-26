@@ -363,7 +363,7 @@ function lzSettle(h, z){
     case 'fish': adj('stress', -6); if (z.ll && (z.ll.k === 'fish' || z.ll.got) ? z.ll.big && !z.ll.got : !famGrief(h) && chance(.2)) { const g = z.ll && z.ll.k === 'fish' ? z.ll.big : ri(10, 40); /* §I2-3f 晚上排好的大魚，演過就算過了；沒演到才在這裡給 */ h.wallet += g; gladSay(`釣到大魚！賣了 ${g} 金`); } break;
     case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;
     case 'eat': vcSettle(h, z); break;
-    case 'train': if (z.vs) { vcSettle(h, z); break; } gainExp(2); adj('sta', -5); adj('stress', 2); break;
+    case 'train': if (z.vs) { vcSettle(h, z); break; } if (!lgTr(h)) gainExp(2); /* §I2-3i：拿到練習那筆就不再加 */ adj('sta', -5); adj('stress', 2); break;
     case 'read': adj('stress', -4); if (hx(h, 'O') >= .6) adj('mood', 3); break;
     // v18.33（12/1 開發者）：新增 6 種
     case 'pray': adj('stress', -6); adj('mood', h.mood < 40 ? 6 : 3); break;
@@ -1328,7 +1328,7 @@ function huntThings(h){
 // v22.46（開發者 12/16「委託中也可以碰到，怪物一直都在野外遊蕩」）：遇到遊蕩精英抽出來，打獵和任務共用；msn＝任務中（精英怪看到他、自己衝過來，打輸不受傷）
 function eliteMeet(h, z, msn){ const mt = S.mt, Z = ZONES[z], e0 = mt.elite; mt.elite = null;
     const sg = sgX(), EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { potSpend(h, EF.ub);   /* 喝掉的藥水要扣（原本沒扣，白補） */ if (win && !S.big6 && !offline && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1, v:{ 精英怪:ELITE_N[z], 地方:Z.n } }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30 * sg), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X * sg); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) gladSay(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
+    const res = () => { potSpend(h, EF.ub);   /* 喝掉的藥水要扣（原本沒扣，白補） */ if (win && !S.big6 && !offline && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1, v:{ 精英怪:ELITE_N[z], 地方:Z.n } }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30 * sg), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X * sg * lgX()); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) gladSay(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
     else if ((EF.light || EF.heavy || EF.nd) && !msn) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，${msn ? '只好先閃開，回去做任務' : '先撤了'}`); }   /* v22.46：任務中打輸只掉血不受傷（跟寶箱怪一樣） */
     if (win) h.hp = Math.max(.05, EF.hp); };   /* v22.46（開發者 12/16「不」）：任務中跟精英打完不補血，剩多少就多少（太少會照常撤退） */
     if (!offline) { eliteDuel(h, e0, win, res); ELX.e.g = earnG(Math.round(Z.gold * 30 * sg)); if (msn) ELX.e.rush = 1; return true; }   // v17.45：當場演完再出結果；v22.46：任務中是精英怪自己衝過來
@@ -1342,7 +1342,7 @@ function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; 
   if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (!c.drop && chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
   const e = zMonS(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
   const sg = sgX(), EF = fightSim(h, brdSt(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
-  const res = () => { potSpend(h, EF.ub);   /* 喝掉的藥水要扣 */ if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10 * sg); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X * sg); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
+  const res = () => { potSpend(h, EF.ub);   /* 喝掉的藥水要扣 */ if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10 * sg); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X * sg * lgX()); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
     else if ((EF.light || EF.heavy || EF.nd) && h.act !== 'mission') injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`);   /* v22.05：任務中打輸寶箱怪只掉血不受傷（受傷會寫休息到下週，他卻還在出任務；檢查員 12/15） */ else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，${h.act === 'mission' ? '只好先閃開，回去做任務' : '先撤了'}`); } };
   if (!offline) { say(voLine('mimic')); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.g = earnG(Math.round(Z.gold * 10 * sg)); ELX.e.t = t; } else res(); }
 function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
@@ -2860,7 +2860,7 @@ function encGold(h){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0]
 function encCoin(L, now){ if (FGT.enc.has(L) || L.ex == null) return; FGT.enc.add(L); ffMoney(L.ex + (L.ex > H().x ? 4 : -4), L.ey, earnG(L.eg || 0), now, L.ex > H().x ? 1 : -1); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = L.eg || encGold(h), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e); L.gain = `+${earnG(g)} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) { encCoin(L, performance.now()); roadHurt(h); } else say(voLine('enc')); return; }
+    earn(g, 'hunt'); gainExp(e * lgX()); L.gain = `+${earnG(g)} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) { encCoin(L, performance.now()); roadHurt(h); } else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
