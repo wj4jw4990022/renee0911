@@ -223,7 +223,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
     if (tt !== (V.t || 0)) { onT = false; const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), up = V.t === a, SA = stairOf(a, up, V.x ?? tx, tx), here = up ? SA.lo : SA.hi, there = up ? SA.hi : SA.lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
-  if (turnStay()) { V.mv = false; V.left = false; return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
+  if (turnStay()) { V.mv = false; V.left = true; /* 迎接的人站在村子那一側，面向他 */ return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
   if (V.exiting && bqStay(dt0)) { V.mv = false; return; }   // §I2-7：早上有事想問你，站著等你點
   if (V.pk || V.st || Math.abs(V.y - V_WALK) < .5) V.gr = 0; else if (V.y < V_DOOR - 1 || V.y > V_WALK + 6 /* §惡-7-1 橋邊在路的下面 */) V.gr = 1;
   const down = V.gr && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
@@ -2581,11 +2581,13 @@ function plazaShow(now, ag){
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // 村口迎接、晚上來道謝的村民
+let WEL_T = 0;   // 小皮從哪時候開始說（只在記憶裡）
 function drawVilGuests(now){
   try {
     const hr = hourOf(), h = H();
     const w = S.welcome && S.welcome.day === dk() && hr < 20 ? npc(S.welcome.id) : null;
-    if (w && w.alive) { const x = VD.gate - 24; drawSprite(ctx, w, x, V_WALK, false, now, { moving:false, left:false }); f9UmbIf(w, x, V_WALK, now, false, true); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { pxSay(x, V_WALK - 34, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 1800) TURN.q = 0; } }
+    if (w && w.alive) { const x = VD.gate - 24; drawSprite(ctx, w, x, V_WALK, false, now, { moving:false, left:false }); f9UmbIf(w, x, V_WALK, now, false, true); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { if (!S.welcome.s) { S.welcome.s = 1; WEL_T = now; } pxSay(x, V_WALK - 34, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 1800) TURN.q = 0; } }
+    if (S.welcome && S.welcome.s && !turnGate() && now - WEL_T > 1800) { const id = S.welcome.id; S.welcome = null; GVX.set(id, { x:VD.gate - 24, a:1, at:now }); gvBack(id); }   // 說完就自己走回去，不留在路上擋他
     const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18, y = V_WALK + VOFF[VT.home || 0]; drawSprite(ctx, t, x, y, false, now, { moving:false, left:true }); f9UmbIf(t, x, y, now, false, true); pxSay(x, y - 34, '謝謝你！'); }
     gvDraw(now);   // §F3-發 發委託的人在村口道謝（giver.js）
