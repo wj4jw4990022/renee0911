@@ -130,6 +130,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
     if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
     if (document.querySelector('#mission.on #mBox [data-sm="go"], #mission.on #mBox [data-sm="gift"]:not([disabled])') && ok(8)) return ok(8); }
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
+  if (S.tut.fk && S.tut.fk.k === 'gath' && document.querySelector('#mission.on #mBox [data-of="safeok_0"]')) { const f = t1FS(); if (f) return f; }   // §H9-2-1：請採集工的小窗
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
   if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && hourOf() >= 19.5 && !(S.bizBack || []).length && s9.when() ? s9 : null; }   /* v22.83（AI 試跑 v22.80）：只有快來不及（19:30 以後）才不等，而且談回來的案子先處理完 */   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
