@@ -261,6 +261,7 @@ function ask(key, text, opts, data, days = 2){
   if (MTURN === 2 && !HOLD_NO.includes(key)) q.mt = 1;
   if (typeof gwHold === 'function' && gwHold()) { S.qq.push(q); return; }   // §F3-守：打贏守門的慶祝還在演，先排著（gwin.js）
   if (!offline && !HOLD_NO.includes(key) && (MTURN && typeof TALK_OF !== 'undefined' && TALK_OF[key] || popHold0() || popHold() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }
+  if (!offline && !HOLD_NO.includes(key) && typeof DGN !== 'undefined' && DGN.on) { S.qq.push(q); return; }   // §F3-洞：副本開著，剛好在他升級時按了按鈕也先排著，出來再問
   const cardQ = !offline && !HOLD_NO.includes(key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && $('mission').classList.contains('on') && performance.now() - USER_AT > 400;   // 小卡開著：平常的問題先排著，關掉再問，不壓在卡片底下
   if (S.q || cardQ || (fstPend() && key !== 'tAdv' /* 武鬥大會問打法時遊戲是停住的，不能等 */) || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
@@ -296,9 +297,12 @@ function adj(k, v){
   h[k] = clamp(h[k] + v, 0, k === 'sta' && typeof staMax === 'function' ? staMax(h) : 100);   // 有孩子的體力上限多 5%（kin.js）
 }
 const loseMood = h => h.trait === 'cheery' ? .5 : 1;   // §B4-1 方絢 12/22：樂天的人輸了、受傷，心情只掉一半
-function gainExp(n){
-  const h = H(); n *= BAL_EXP;   // v20.39：升級放慢（數值平衡）
+// 經驗的加成全部在這裡；經驗副本的小卡也用它算「他真的會拿到多少」（duntix.js dxN）
+function expMul(h){ let n = BAL_EXP;   // v20.39：升級放慢（數值平衡）
   n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + facEf('gym') * .12; if (h.fastLv) n *= 1 + h.fastLv; if (typeof gemXp === 'function') n *= gemXp();   /* §K4-券：月卡、經驗券 */   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
+  return n; }
+function gainExp(n){
+  const h = H(), dg = typeof DGN !== 'undefined' && DGN.on === 'run'; /* 在副本裡升級：跳字、聲音、他說的話讓副本自己演（dunplay.js lvShow） */ n *= expMul(h);
   h.exp += n; const lv0 = h.lv;
   while (h.exp >= expNeed(h.lv)) {
     h.exp -= expNeed(h.lv); h.lv++; h.hp = 1;
@@ -307,7 +311,7 @@ function gainExp(n){
     if (h.lv % 5 === 0) { logLife(`升到 Lv${h.lv}`); addFame(5); }
     if (h.lv === 15 || h.lv === 30 || h.lv === 45) askJob();
   }
-  if (h.lv > lv0) { h.lvUpAt = dk(); whyAdd('lvup', 6 * (h.lv - lv0)); fxPop('Lv UP!', 'lv'); if (!offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
+  if (h.lv > lv0) { h.lvUpAt = dk(); whyAdd('lvup', 6 * (h.lv - lv0)); if (!dg) fxPop('Lv UP!', 'lv'); if (!dg && !offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
 }
 function finAdd(k, v, t){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; if (t) finDet(k, v, t); if (offline) { const o = S.offFin = S.offFin || {}; o[k] = (o[k] || 0) + v; } }   // 開發者 12/15 甲：離線卡「事務所」點開看明細
 // §A5-月 87-15（開發者 12/20「月結卡只讓玩家看收入和支出，細節放明細」）：月結卡鐵匠維持一行；每筆強化、打造各多少記在帳本明細（錢頁、月報的帳目表，鐵匠那行底下）
@@ -1064,7 +1068,7 @@ const QH = {
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
-    h.job++; adj('mood', 20);
+    h.job++; adj('mood', 20); if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
     const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l, jW ? jT : null); else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
@@ -1115,7 +1119,7 @@ function compareRival(){
   if (envy) { adj('mood', -8); adj('stress', 8); say(pickS([`為什麼${rv.name}什麼都比我順……`, '大家都過得比我好', `${rv.name}都${t.replace(/^在王都/, '')}了，我呢`])); }
   else { h.scolded = 2; adj('mood', 2); say(L('rivalPush', { n:rv.name }));  }
 }
-function askJob(){ const h = H(); const bs = BRANCHES_OF(h.cls);
+function askJob(){ const h = H(); if (S.q && S.q.key === 'job' || (S.qq || []).some(q => q.key === 'job')) return;   /* 一次升很多級：同一題不排兩次，答完再看要不要問下一次（ANS.job） */ const bs = BRANCHES_OF(h.cls);
   if (!h.job) ask('job', `我到 Lv15 了，可以去神殿轉職！你覺得我該走哪條路？`, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
   else if (h.job < 3 && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
 }

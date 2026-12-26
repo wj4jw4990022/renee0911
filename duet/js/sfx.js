@@ -216,7 +216,7 @@ function sfxSnap(){ const h = H(), T = S.tut || {};
 setInterval(() => { try {
   if (!S || !H()) { ['amb_birds', 'amb_crickets', 'amb_fire', 'amb_wind', 'rain'].forEach(n => sfxLoop(n, false)); return; } if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
   const n = sfxSnap(), o = SFX_W; SFX_W = n; sfxGold(); if (!o) return;
-  if (n.lv > o.lv && !turnLvHold()) SFX('lvup');
+  if (n.lv > o.lv && !turnLvHold() && !(typeof DGN !== 'undefined' && DGN.on === 'run')) SFX('lvup');
   if (n.bq && n.bq !== o.bq && !SFX_TUT.has('bq' + n.bq)) { SFX_TUT.add('bq' + n.bq); SFX('ui_ask', { v:.6, r:1.12 }); try { const h = H(); if (heroMap(h) === 'vil' && !V.inside && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 24) SFX('knock', { d:200 }); } catch (e) {} }   // 村子-7：他走到事務所門口冒泡泡，先敲兩下門   // 他頭上冒「？」泡泡（看得到時才響、同一個只響一次）
   if (n.bell > o.bell) SFX('ui_bell', { gap:4000 });
   if (n.rank > o.rank && !(S.f5P || []).some(x => x.k === 'rank')) SFX('office_up', { d:300 });   // 要掛招牌的：掛好那一刻才響（feelsnd.js）

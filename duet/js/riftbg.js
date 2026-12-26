@@ -1,6 +1,6 @@
 // §F3-洞-裂　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · riftbg.js：異空裂縫裡面的兩個地方。三層的位置跟草原坑洞一樣（DGA.CAVE），他走的路、怪站的位置都不變，只換背景
-//   1 金錢副本＝淹水的地下水道：石磚、水溝、滿地金幣；2 材料副本＝浮在半空的舊礦坑：三座浮島、木架、鐵軌、晶石
+//   1 金錢副本＝淹水的地下水道：石磚、水溝、滿地金幣；2 經驗副本＝浮在半空的舊礦坑：三座浮島、木架、鐵軌、晶石
 'use strict';
 const RFB = (() => {
 const A = DGA, OL = A.OL, C = A.CAVE, mix = A.mix, hsh = A.hsh, st = v => Math.round(v / 2) * 2, wob = (v, k) => Math.sin(v / 7 + k) * 2 + Math.sin(v / 17 + k * 2) * 3, cl = (v, a, b) => Math.max(a, Math.min(b, v));
