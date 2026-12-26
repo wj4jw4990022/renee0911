@@ -225,7 +225,6 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   if (turnStay()) { V.mv = false; V.left = true; /* 迎接的人站在村子那一側，面向他 */ return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
   if (V.exiting && bqStay(dt0)) { V.mv = false; return; }   // §I2-7：早上有事想問你，站著等你點
-  if (rnGate(dt0)) { V.mv = false; return; }   // §I4-10-雨-1：走出村口前停下來收傘、戴帽兜
   if (V.pk || V.st || Math.abs(V.y - V_WALK) < .5) V.gr = 0; else if (V.y < V_DOOR - 1 || V.y > V_WALK + 6 /* §惡-7-1 橋邊在路的下面 */) V.gr = 1;
   const down = V.gr && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = down ? 0 : sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
@@ -1194,7 +1193,7 @@ function drawMap(now){
       ctx.globalAlpha = 1;
       if (view !== 'vil' && routineNow(h) === 'lunch' && !(typeof hmShown === 'function' && hmShown())) drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (view !== 'vil' && typeof otMealPh === 'function') { const ph = otMealPh(h); if (ph) drawOtMeal(hx0 + 5, hy0, now, ph); else if (POT_FX) drawPotSip(h, hx0, hy0, now); }   // v22.42：加班生火吃晚餐、喝體力藥水
-      if (!(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0 - (ydL ? 6 : 0), hy0 - ydL, lying ? 12 : 18 + (typeof hmUp === 'function' ? hmUp() : 0) + rnUp()];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
+      if (!(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0 - (ydL ? 6 : 0), hy0 - ydL, lying ? 12 : 18 + (typeof hmUp === 'function' ? hmUp() : 0)];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
       if (cam.z > 1.4 && vfa > .5 && !(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && !(typeof hmPose === 'function' && hmPose()) && !document.getElementById('hmenu')) heroTag(ctx, h.name, hx0 - (ydL ? 6 : 0), hy0 - ydL + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
@@ -1817,10 +1816,8 @@ function drawSprite(c, h, x, y, lying, now, opt){
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
-  if (RN.cur) rnDraw(c, h, 0, sx, sy, p, left, kind === 'walk', now, x, y);   // §I4-10-雨-1
   if (left) { c.translate(sx, 0); c.scale(-1, 1); c.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); c.setTransform(1, 0, 0, 1, 0, 0); }
   else c.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
-  if (RN.cur) { rnDraw(c, h, 1, sx, sy, p, left, kind === 'walk', now, x, y); if (c === ctx && S && h === S.hero && (RN.cur.u > .5 || RN.cur.leaf) && HERO_TOP) HERO_TOP.up = Math.max(HERO_TOP.up, HERO_SCR.y - sy + 27 * p); }   // 傘、葉子；頭上的「？」抬到傘上面
   if (limp && h.hw.k === 'heavy' && typeof haSpr === 'function') { const CR = hwCrutch(), dr = left ? -1 : 1, st = kind === 'walk' && f % 2 ? 1 : 0;   // 樹枝撐在前面那隻手，走路時跟著往前點一下地
     c.drawImage(CR, sx + dr * (6 + st) * p - 3 * p, sy - dip * p - 14 * p, CR.width * p, CR.height * p); }
   if (!(opt && opt.noEmo) && !(lying && SCN && SCN.down && S && h === S.hero) /* §D6-4：倒在地上不冒開心的泡泡 */ && !(c === ctx && S && h === S.hero && BQ_R && performance.now() - BQ_R.at < 250) && !(typeof BUB !== 'undefined' && BUB.h === h && BUB.cur && BUB.cur.until > now)) { const ph = sprHash(sprSeed(h)) % 997,   // v20.36：他在說話（白色對話泡泡）時，頭上不冒表情泡泡，免得兩個疊在一起

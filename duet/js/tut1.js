@@ -236,12 +236,8 @@ const T1FS = { n:'f', when:() => true, at:() => { const F = S.tut.fk, go = FEAT_
   if (sheetT) return [null, ''];
   return [$('bMenu'), '點「選單」。']; } };
 const T1FL = { n:'fl', line:1, when:() => true, at:() => { const f = FEAT.find(x => x.k[0] === S.tut.fk.k); return [null, f ? f.p : '']; } };
-// §H9-2-1 採集工（方絢 12/26）：卡看完已經打開「人手」，指「＋ 開設」→ 小窗裡草原那行的「開設」；關掉事務所頁就不再帶
-const T1G = { n:'f', when:() => true, at:() => { const q = s => document.querySelector(s); if (q('#mission.on')) return [q('#mBox [data-of="safeok_0"]'), '按「開設」，草原就有採集工了。'];
-  return SS('asst') ? [q('#shB [data-of="safenew"]'), '點「＋ 開設」。'] : [[...document.querySelectorAll('#shS [data-mt]')].find(b => b.textContent.trim() === '人手'), '點「人手」。']; } };
 function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut.fk = null; return null; }
   if (tutHas('k', 'f')) { S.tut.k = S.tut.k.filter(x => x !== 'f'); S.tut.fk = null; return null; }   // 按 ✕「這步先不用」
-  if (F.k === 'gath') { if (sheetT !== 'office' || safeAny() || S.gold < SAFE_COST[0]) { S.tut.fk = null; if (typeof t1Gap === 'function') t1Gap(); return null; } return S.q ? null : T1G; }
   if (S.q || $('tmenu') || $('hmenu')) return null;
   if (F.st !== 1 && sheetT && sheetT !== 'menu' && mbK === (FEAT_GO[F.k] || F.k)) { F.st = 1; if (typeof save === 'function') save(); }
   return F.st === 1 ? T1FL : T1FS; }

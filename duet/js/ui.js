@@ -863,10 +863,9 @@ FEAT.push({ id:25, k:['why'], ic:'心情', t:'他的心情為什麼這樣', d:'�
 // §E3-2（方絢 12/22「其他可以」）：「強化」第 7 個月才開，他傍晚說「老葛說，可以幫我把武器打亮！」才跳卡（grass5.js g5Up）；那個月一直碰不到他，第 10 個月照一般新功能卡開
 FEAT.push({ id:24, m:9, k:['up'], ic:'強化劍', t:'強化', d:'讓身上的裝備更強', p:'', pg:['「強化」讓他身上的裝備更強。', '只要花錢，一定成功。換了裝備，+幾 也會留著。', '在選單的「打造」裡，按「強化」。'] });
 FEAT.push({ id:27, k:['mail'], ic:'信箱', t:'信箱', d:'公告和禮物', p:'', pg:['遊戲更新了什麼、送你的禮物，都寄到這裡。'], pg1:'公告和禮物寄到這裡，在選單最上面。' });   // §K2-12：跟經紀人那頁同一批（方絢 12/26）
-FEAT.push({ id:28, k:['gath'], ic:'採集籃', t:'採集工', d:'每週幫你採素材', p:'', pg:['錢夠請採集工了。他們每週會去草原，幫你採素材。'] });   // §H9-2-1（方絢 12/26）：看完帶去「人手」
 const FEAT_V3 = [12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25];   // 25＝心情原因（合成一版 12/22：原本跟強化同號 24）
 const fid = f => f.id;
-const FEAT_GO = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero', up:'craft', gath:'office' };   // 是別頁裡的分頁：帶去按那一頁
+const FEAT_GO = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero', up:'craft' };   // 是別頁裡的分頁：帶去按那一頁
 // 舊存檔：原本一列開三樣，已經開過的那幾樣照舊開著（v22.65 拆開）
 function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 1)) { const o = S.featOpen = S.featOpen || []; FEAT_V3.forEach(x => { if (!o.includes(x)) o.push(x); }); } }   // v22.70：不是新手教學中的（舊存檔、選不用教的）這幾顆直接開
   if (!S.featV307) { S.featV307 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 2)) { const o = S.featOpen = S.featOpen || []; if (!o.includes(23)) o.push(23); } }   // §夜-3 v23.07：不在新手前兩個月的（舊存檔、選不用教的）加班開關直接開
@@ -917,7 +916,7 @@ function featCard(f, fr){ popMark(); const k = f.k[0], go = FEAT_GO[k] || k, m1 
   // 看完才算開了、才用掉這週的一個空位（fr＝接著前一件講的，不佔空位）
   const opened = () => { featDone([k], fr); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); };
   if (step && STEP_PG[k]) { flipCard(IC(MB[k].ic, 5), f.t, STEP_PG[k], () => { opened(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
-  if (f.pg && !step) { flipCard(IC(f.ic || (MB[k] || MB[go]).ic, 5), f.t, f.pg, () => { opened(); if (k === 'otx') S.otxCard = 1; if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }, k === 'gath' ? gathGo : k === 'care' ? () => mbOpen('care') : k === 'otx' ? () => mbOpen('sch') : null); return; }
+  if (f.pg && !step) { flipCard(IC(f.ic || (MB[k] || MB[go]).ic, 5), f.t, f.pg, () => { opened(); if (k === 'otx') S.otxCard = 1; if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }, k === 'care' ? () => mbOpen('care') : k === 'otx' ? () => mbOpen('sch') : null); return; }
   openPop(`<div style="text-align:center"><div style="margin:4px 0 6px">${IC(MB[k] ? MB[k].ic : MB[go].ic, 5)}</div><b class="f22">${esc(f.t)}</b><div class="f16" style="margin:8px 4px 2px">${esc(f.d)}</div></div>${lead ? '<div class="fgbt"><button class="smb" id="featOk">去看看</button></div>' : ''}`, '新功能', '說明書', true, true);
   let done = 0; const end = go1 => { if (done) return; done = 1; closeMission(); opened();
     if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (!step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };

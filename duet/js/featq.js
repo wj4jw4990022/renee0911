@@ -18,13 +18,12 @@ const PACE = {
   fin:{ from:4, late:4 }, fame:{ from:4, late:4 }, ppl:{ from:4, late:4 }, me:{ from:4, late:4 },
   equip:{ from:0, hit:() => !!PC().eq, late:8 }, ware:{ from:0, hit:() => featRow('ware').c(), late:8 }, craft:{ from:1, hit:() => featRow('craft').c(), late:8 },
   fac:{ from:3, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
-  gath:{ from:3, hit:() => gathPay(), late:9999, need:() => gathNeed() },   // §H9-2-1 採集工：付得起才教，沒有最晚；自己先開了的不教（safego.js，方絢 12/26）
   care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
   comp:{ from:3, late:3 }, otx:{ from:6, hit:owNow /* 正在做的這件一週打不完：排程馬上用得到 */, late:8, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') && !firstGear() /* 教學帶著做的第一件先做完；一直沒做的第 3 個月直接有 */ },
   mail:{ from:4, late:4, need:() => paceDue('me') /* 跟經紀人同一批；經紀人那頁先開了的，mailbox.js 馬上補開 */ },
   cls:{ from:4, late:4, need:() => featOn('me') || paceDue('me') /* 跟經紀人同一頁講 */ }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
 const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls', 'mail'], PACE_Q = ['why', 'mem', 'equip', 'otx'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
-const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'gath', 'otx'];
+const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'otx'];
 // 打開那一頁才教的（方絢 12/26「教學卡要跟他接下來要做的事對應」）：不自己跳，也不擋別的；時間到了以後，玩家打開那一頁的那一刻才跳，最晚那週以前佔這週的空位。comp 在「出發前」跳（compFirst）
 const PACE_TAP = { smx:'craft', tlk:'tlk', bzx:'biz' };
 const paceTut = () => !!(S.tut && S.tut.on && S.tut.m1);
@@ -53,7 +52,7 @@ function paceNext(w = dk()){ const one = k => paceDue(k, w) ? [k] : null; if (w 
   const f = featRest(Math.floor(w / WK)); return f ? [f.k[0]] : null; }
 const featNext = () => paceNext();   // 還有沒有東西在等（商隊那隊會讓：dayshop.js）
 // 記成開了；fr＝不佔空位
-function featDone(ks, fr){ const o = S.featOpen = S.featOpen || []; ks.forEach(k => { const f = featRow(k); if (f && !o.includes(fid(f))) o.push(fid(f)); }); if (ks.includes('fac')) PC().fcW = dk(); if (fr) { S.featDay = dk(); popMark(); } else slotTake(); }
+function featDone(ks, fr){ const o = S.featOpen = S.featOpen || []; ks.forEach(k => { const f = featRow(k); if (f && !o.includes(fid(f))) o.push(fid(f)); }); if (fr) { S.featDay = dk(); popMark(); } else slotTake(); }
 function paceCard(x){ if (x[0] === 'equip' && x.length < 2 && shFull() && featOn('shop')) { popMark(); if (sheetT) closeSheet(); const f = featRow('equip');   // 第一件做好：裝備和強化卷軸一起講，馬上用得到（不佔空位）
     flipCard(IC(MB.equip.ic, 5), f.t, [[IC(MB.equip.ic, 5), f.t, f.pg[0]], [matImgTag('s0', 80), '強化卷軸', '做好的裝備還能變強。在「商店」買強化卷軸，再到「打造」貼上去。']], () => { GS_HOLD = performance.now(); /* 接著帶去看卷軸：鑽石那張這次先不跳，下次點開再講 */ featDone(x, 1); ev('good', '新功能', '選單開了新功能：裝備。商店多了強化卷軸'); if (typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }, scrShop); return; }
   if (x.length < 2) { featCard(featRow(x[0]), paceFree(x)); return; }

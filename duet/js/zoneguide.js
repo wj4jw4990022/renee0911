@@ -28,7 +28,7 @@ function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit >
 const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow() - B.t >= 2; };   // 他講完隔 2 小時
 // 一般新功能卡先等（ui.js featTick、grass5.js 強化卡）：打贏那天、森林和荒地的卡還沒跳；每月那一樣被擠到第 3 週也換它先
 function zgHold(){ const Z = zg(), B = Z.big; return !!(dunWant() || dunWk() /* §F3-洞：草原坑洞的地震、第一次下洞那週 */ || B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && dunMonOk() && zgNext()); }
-function zgCard(ic, title, pages, onEnd, go){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '金蟾' ? dunBoss(1, 2) : ic === '蝸牛' ? dunBoss(2, 2) : ic === '裂縫' ? rfImg(2) : ic === '碎片' ? dunShImg(64) : ic === '小屋' ? bldIC(OUTPOST[1], OUTPOST_N[1]) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }, go); }
+function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '金蟾' ? dunBoss(1, 2) : ic === '蝸牛' ? dunBoss(2, 2) : ic === '裂縫' ? rfImg(2) : ic === '碎片' ? dunShImg(64) : ic === '小屋' ? bldIC(OUTPOST[1], OUTPOST_N[1]) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 
 // ================= 森林：第一張卡、可以去了 =================
 const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
@@ -44,7 +44,7 @@ function zgWait(h){ if (dunWant() || dunWk() || S.featWk === dk()) return false;
 const ZG_L = {
   case:{ ic:'小屋委託', t:'獵人小屋的案子', pg:() => [...(zg().hut == null ? ['森林裡有一間獵人小屋。天黑了還沒打完，他可以住那裡。'] : []), '「委託」頁多了一格「獵人小屋」，\n有他們的小委託。', '「業務」頁也能去找他們談案子。'], go:() => { if (!(S.offers || []).some(o => o.post)) postOffers(); } },
   camp:{ ic:'帳篷', t:'紮營', pg:() => ['他會自己存錢買一頂帳篷。', '有了帳篷，打得深的時候，他會在外面過夜。'], skip:h => !!h.tent },
-  safe:{ ic:'採集籃', t:'森林的採集工', pg:() => (S.safe && S.safe[0] ? ['跟獵人小屋混熟了，森林也能請採集工了。', `森林開設要 ${fmt(SAFE_COST[1])} 金。跟他們越熟，能請越多位。`] : ['跟獵人小屋混熟了，可以請獵人每週幫你採素材。', `在「事務所」的「人手」開設，森林要 ${fmt(SAFE_COST[1])} 金。`]), see:() => openSheet('office', 'asst'), ok:() => featOn('fac') && safeCap(1) >= 1 && !gathWait() /* §H9-2-1：草原那張先 */, skip:() => !!(S.safe && S.safe[1]) },
+  safe:{ ic:'採集籃', t:'採集點', pg:() => ['跟獵人小屋混熟了，可以請獵人幫忙採東西。', '在「事務所」頁的「人手」，按「開設」。'], ok:() => featOn('fac') && safeCap(1) >= 1, skip:() => !!(S.safe && S.safe[1]) },
   rv:{ ic:'對手', t:'對手動向', pg:() => featRow('rv').pg, skip:() => featOn('rv'), go:() => { const o = S.featOpen = S.featOpen || []; if (!o.includes(11)) o.push(11); } },
   mer:{ ic:'篷車', t:'商會', pg:() => ['王都的商會願意跟你做生意了。', '在「業務」頁點「商會」，就能去談。'], ok:() => featOn('biz') && rankOf() >= 4 } };
 // 這個月輪到哪一樣（還沒到就 null）：獵人小屋看過的下個月開始；他一直沒住過小屋，第一件森林委託做完兩個月後也開始
@@ -53,7 +53,7 @@ function zgNext(D = S.day){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st
   Object.keys(ZG_L).forEach(k => { const L = ZG_L[k]; if (!O[k] && L.skip && L.skip(h)) O[k] = 1; });   // 早就有的不跳卡
   return Object.keys(ZG_L).find(k => !O[k] && (!ZG_L[k].ok || ZG_L[k].ok())) || null; }
 function zgMonth(){ if (!dunMonOk() || dunWk() || wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || S.featHd === dk() /* §K0-1-3：剛補開、剛離線回來那週不跳，月底直接開 */ || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
-  zgCard(L.ic, L.t, L.pg(), () => { const Z = zg(); Z.o[k] = 1; Z.last = S.day; if (L.go) L.go(); }, L.see); return true; }
+  zgCard(L.ic, L.t, L.pg(), () => { const Z = zg(); Z.o[k] = 1; Z.last = S.day; if (L.go) L.go(); }); return true; }
 // 獵人小屋：他第一次走到小屋門口那一刻
 function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
   if (S.featDay === dk()) { if (Z.hwD !== dk()) { Z.hwD = dk(); Z.hw = (Z.hw || 0) + 1; } if (Z.hw <= 2) return false; }   // 今天跳過別的卡（例如森林入口那張）：下次住小屋再跳；最多讓兩次

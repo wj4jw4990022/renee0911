@@ -24,14 +24,14 @@ const f9Umb = (c, st = 2) => akArt('f9_umb' + st + c[0], st > 1 ? 21 : st ? 13 :
   [[8, 3, 1], [7, 4, 2], [6, 6, 3], [12, 3, 1], [13, 4, 2], [14, 6, 3]].forEach(([x, y, h]) => r(x, y, 1, h, c[2])); });   // 傘骨
 const F9_UC = [['#d8473a', '#ff8a6a', '#a82a2e'], ['#4082c8', '#8fc4f0', '#2c5a96'], ['#e8a62e', '#ffe08a', '#b8741e'], ['#5a9a4a', '#9ad07a', '#3a7038'], ['#9a6ab8', '#cfa0e6', '#6e4690'], ['#c8a878', '#ecd8ae', '#94744a']];
 // 拿傘的人：先畫人，再畫傘柄（用他原本那隻手握著），最後傘面罩在頭上，跟著腳步一起上下。k＝打開多少（0 沒拿、1 全開）；z＝大小（小孩）
-function f9UmbAt(o, x, y, now, k, ci, mv, left, z = 1, g = null){ if (k <= 0) return; const d = left ? -1 : 1, b = mv ? Math.floor(now / 140) % 2 : Math.floor(now / 900) % 2 && 0, own = Array.isArray(ci) /* 勇者和你自己那把（rain.js） */, c = own ? ci : F9_UC[ci % F9_UC.length], st = k < .4 ? 0 : k < .8 ? 1 : 2; if (own) ci = 0; if (!g && SCE.pp.length < 60) SCE.pp.push([x + d * 5, y - 18]);   /* 晚上窗戶的光不要蓋在傘上；跟人那一框（腳上 17 格）剛好接著，不能重疊，重疊的地方會變回亮的 */
-  const G = g || ctx; G.save(); G.translate(Math.round(x), Math.round(y) - b); G.scale(d * z, z); if (k < .2) G.globalAlpha *= k / .2;
-  const q = (a, e, w, h, col) => { G.fillStyle = col; G.fillRect(a, e, w, h); };
+function f9UmbAt(o, x, y, now, k, ci, mv, left, z = 1){ if (k <= 0) return; const d = left ? -1 : 1, b = mv ? Math.floor(now / 140) % 2 : Math.floor(now / 900) % 2 && 0, c = F9_UC[ci % F9_UC.length], st = k < .4 ? 0 : k < .8 ? 1 : 2; if (SCE.pp.length < 60) SCE.pp.push([x + d * 5, y - 18]);   /* 晚上窗戶的光不要蓋在傘上；跟人那一框（腳上 17 格）剛好接著，不能重疊，重疊的地方會變回亮的 */
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y) - b); ctx.scale(d * z, z); if (k < .2) ctx.globalAlpha *= k / .2;
+  const q = (a, e, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(a, e, w, h); };
   q(4, -18, 5, 17, '#3f2631'); q(5, -18, 2, 16, '#c89a64'); q(5, -18, 1, 16, '#e6c08c');   // 木頭傘柄：一直到他原本那隻手
   q(4, -3, 2, 2, flSkin(o));   // 他原本的手蓋在傘柄上（每個人的手都在腳上 2～3 格、往前 4～5 格）；不另外畫一隻，不然同一邊會有兩隻手（方絢 12/24）
-  const u = f9Umb(c, st); G.drawImage(u, Math.round(6 - u.width / 2), -14 - (st > 1 ? 13 : 12));
+  const u = f9Umb(c, st); ctx.drawImage(u, Math.round(6 - u.width / 2), -14 - (st > 1 ? 13 : 12));
   if (st > 1) for (let j = 0; j < 2; j++) { const w = ((now + j * 430 + ci * 170) % 860) / 860; if (w < .8) { q(j ? 15 : -7, -13 + Math.round(w * w * 12), 1, 2, '#cfe8fb'); } }   // 雨水從傘的兩邊滴下來
-  G.restore(); }
+  ctx.restore(); }
 // 真的村民（map.js drawVillage 叫）：下雨了一個一個把傘打開，雨停了再收起來。回傳傘撐開多少，名牌和泡泡照這個往上抬
 const f9UmbN = n => { let v = 0; for (const c of String(n.id || n.seed || '')) v = (v * 31 + c.charCodeAt(0)) % 9973; return n.kidh ? 2 : v; };   // 每個人固定拿自己那把（照他自己的編號，不照現在第幾個）
 const F9_US = new Map();   // 每個人的傘現在開多少（照編號記，只在記憶體裡）：從街上換成迎接、來找他時接著同一把，不會突然不見
