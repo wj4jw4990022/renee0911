@@ -211,7 +211,7 @@ Object.assign(LZ_SAY, { lchat:['約了朋友來事務所打牌', '今晚交誼�
 { const s0 = lzSettle; lzSettle = function(h, z){ const L = k => S.office[k] || 0;
     if (z.k === 'lchat' && !offline) { adj('mood', 5); adj('stress', -6); affAdd(z.id, 5); if (z.id2) affAdd(z.id2, 4); if (L('lounge') >= 3 && dw(h, 'eating')) adj('mood', 2); return; }
     if (z.k === 'sofa' && !offline) { adj('stress', -12); adj('mood', 3); h.sofa = dk(); return; }
-    if (z.k === 'ytrain' && !offline) { gainExp(2 + (L('gym') >= 2 ? 1 : 0)); adj('sta', L('gym') >= 4 ? -2 : -5); adj('stress', 1); if (z.vsId) affAdd(z.vsId, 3);
+    if (z.k === 'ytrain' && !offline) { if (!lgTr(h)) gainExp(2 + (L('gym') >= 2 ? 1 : 0)); /* §I2-3i */ adj('sta', L('gym') >= 4 ? -2 : -5); adj('stress', 1); if (z.vsId) affAdd(z.vsId, 3);
       if (S.pupil && L('gym') >= 3) S.pupil.xp = (S.pupil.xp || 0) + .05; return; }
     return s0(h, z); }; }
 { const n0 = lzNow; lzNow = function(h){ const z = lzOn(h); if (z && z.k === 'boss' && (z.dk || 'drink') === 'drink' && (S.office.lounge || 0) >= 1) return ['office', 1]; return n0(h); }; }

@@ -236,7 +236,7 @@ function monKilled(h, m, M, r, fx, side){
   if (chance(WK_Y * sgX())) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   if (nightHunting(h) && chance(.5 * WK_Y * sgX())) matKill(h, h.zone, M, { x:m.x, y:m.y });
   const g0 = earnG(g), amb0 = m && m.amb ? 1 : 0; if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
-  earn(g, 'hunt'); gainExp(e * EXP_X);
+  earn(g, 'hunt'); gainExp(e * EXP_X * lgX()); /* §I2-3i 讀書心得 */
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph, amb:amb0, g:g0, mo:side ? m.mo || 0 : 0 }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
   wishKill(h, h.zone);
