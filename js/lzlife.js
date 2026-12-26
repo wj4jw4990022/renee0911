@@ -57,7 +57,7 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   if (llHold()) { if (LL && LL.day && G_MUL > 0 && (LL.hd = (LL.hd || 0) + dt) > 20000) llCut(); return; }   // 時鐘在走卻停住（教學黃框一直沒按）：路上那段最多等 20 秒，不讓他一直站在路上
   if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
   if (LL) { const L = LL, p0 = L.p; L.p += dt; if (L.cat) llCatMove(L, dt); L.cues.forEach(([t, f]) => { if (p0 < t && L.p >= t) try { f(L); } catch (e) { if (!scnErr++) console.error(e); } }); if (L.p >= L.dur) llEnd(); return; }
-  const left = ((at.k === 'stars' ? STAR_H : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
+  const left = ((at.k === 'stars' ? STAR_H : at.z && at.z.dm ? lzEndH(at.z) : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
   if (at.z.ll ? !at.z.ll.i : true) W.wait = Math.min(W.wait, Math.max(1000, left * .15));   // 時間短（等星星、開快轉）：第一件早點開始
   if ((W.wait -= dt) > 0) return;
   const z = at.z; if (z.with && !z.talk && typeof LZ_TALK !== 'undefined' && LZ_TALK[z.k]) return;   // 你陪他去：他那一題問完才開始
