@@ -50,8 +50,8 @@ const TUT = [
       return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會談案子。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會談個案子吧。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
-      if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
-      if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要，沒談成也照樣接。'];
+      if (mo && mo.disabled) return document.querySelector('#mBox .bzrv') ? [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'] : [document.querySelector('#mBox [data-bz^="take_"]'), '先接下這件。'];
+      if (!mo) return [document.querySelector('#mBox .bzmo'), '他很趕。跟他多要一點報酬，沒談成也照樣接。'];
       return [mo, '想讓客戶多付一點報酬，就按這裡。']; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
 ];
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
@@ -205,7 +205,7 @@ function tutDraw(){
 { const d0 = doCmd; doCmd = function(k){ const was = tutCur && tutCur.n === 2 && k === 'cheer'; d0(k); if (was) tutDone(2); }; }
 // 第 4 步：你出發了就算學會；第 5 步：按了「試著談」或「就這樣接」就算學會
 { const g0 = bizGo; bizGo = function(k, a, g){ g0(k, a, g); if (S.agOut && S.agOut.k !== 'class') tutDone(4); }; }
-{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; const was = (p === 'nego' || p === 'take') && tutCur && tutCur.n === 5; b0(v); if (was) { tutDone(5); if (p === 'nego' && typeof t1On === 'function' && t1On() && S.tut && typeof T1L !== 'undefined') { if (S.tut.line) (S.tut.lq = S.tut.lq || []).push('negoEnd'); else S.tut.line = 'negoEnd'; tutDraw(); } } }; }   /* v23.07：談完好處，他說一句收尾（小卡關掉才出來） */
+{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; const was = (p === 'nego' || p === 'take') && (tutCur && tutCur.n === 5 || p === 'nego' && t1On() && S.tut.d.includes(4) && !S.tut.d.includes(5) /* 按鈕一亮就按，黃框還沒跟上 */); b0(v); if (was) { tutDone(5); if (p === 'nego' && typeof t1On === 'function' && t1On() && S.tut && typeof T1L !== 'undefined') NG_TUT = 1; } }; }   /* v23.07：談完好處，他說一句收尾：看完客戶的反應、按「知道了」才說（guess.js ngEnd） */
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; if (S.q && S.q.key === 't1Ask') { toast('先回答他的問題'); return; }   /* v23.06：第一題就是在問要不要教 */ if (S.tut.on && typeof t1Off === 'function' && (S.gen || 1) === 1 && S.day < 2) { t1Off(); tutDraw(); return; }   /* v23.06：設定頁關教學也走同一個（保護照留） */ S.tut.on = S.tut.on ? 0 : 1; if (!S.tut.on) S.tut.fk = null;   /* 帶到一半的黃框也收掉，不然後面的新功能一直等它 */ if (S.tut.on) { S.tut.k = []; S.tut.v = 2; if ((S.gen || 1) === 1 && S.day < 2) S.tut.m1 = 1; }   /* §新-1 v23.09（第二輪第 25 條）：前兩個月關掉再打開，回來的是新手教學（接著教還沒教的），不是舊版 */ tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
 // v21.87（試跑 12/14）：框的是地圖上的他時，每一格畫面都跟著他（原本一秒只跟 6 次，他走快一點就框到空地）
