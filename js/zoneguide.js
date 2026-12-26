@@ -44,7 +44,7 @@ function zgWait(h){ if (dunWant() || dunWk() || S.featWk === dk()) return false;
 const ZG_L = {
   case:{ ic:'小屋委託', t:'獵人小屋的案子', pg:() => [...(zg().hut == null ? ['森林裡有一間獵人小屋。天黑了還沒打完，他可以住那裡。'] : []), '「委託」頁多了一格「獵人小屋」，\n有他們的小委託。', '「業務」頁也能去找他們談案子。'], go:() => { if (!(S.offers || []).some(o => o.post)) postOffers(); } },
   camp:{ ic:'帳篷', t:'紮營', pg:() => ['他會自己存錢買一頂帳篷。', '有了帳篷，打得深的時候，他會在外面過夜。'], skip:h => !!h.tent },
-  safe:{ ic:'採集籃', t:'採集點', pg:() => ['跟獵人小屋混熟了，可以請獵人幫忙採東西。', '在「事務所」頁的「人手」，按「開設」。'], ok:() => featOn('office') && safeCap(1) >= 1, skip:() => !!(S.safe && S.safe[1]) },
+  safe:{ ic:'採集籃', t:'採集點', pg:() => ['跟獵人小屋混熟了，可以請獵人幫忙採東西。', '在「事務所」頁的「人手」，按「開設」。'], ok:() => featOn('fac') && safeCap(1) >= 1, skip:() => !!(S.safe && S.safe[1]) },
   rv:{ ic:'對手', t:'對手動向', pg:() => featRow('rv').pg, skip:() => featOn('rv'), go:() => { const o = S.featOpen = S.featOpen || []; if (!o.includes(11)) o.push(11); } },
   mer:{ ic:'篷車', t:'商會', pg:() => ['王都的商會願意跟你做生意了。', '在「業務」頁點「商會」，就能去談。'], ok:() => featOn('biz') && rankOf() >= 4 } };
 // 這個月輪到哪一樣（還沒到就 null）：獵人小屋看過的下個月開始；他一直沒住過小屋，第一件森林委託做完兩個月後也開始

@@ -9,7 +9,7 @@ const COL_HP = [0, 0, 0, 0, 0, 0, 10, 20];   // 衣服另外加的全部血量�
 const abyOk = (sl, z, h) => z === ABY.z && h && h.lv >= ABY.lv && haveOf('b1') > 0;
 // 這次打造每一級的機會（8 格）：原本 6 級照舊，遠古多出來的從「那次最低的等級」扣，神話和其他好等級不會變少
 function craftRow(sl, z, add){ if (add === 'b1') return z === ABY.z ? [0, 0, 0, 0, 0, 0, 0, 1] : [...rarOf(sl, z, null), 0, 0];
-  const r = [...rarOf(sl, z, add), 0, 0], p = ancP(z, add); let left = p;
+  const r = [...rarOf(sl, z, add), 0, 0], p = ancP(z, add); let left = p; if (typeof firstGear === 'function' && firstGear()) { r[1] += r[0]; r[0] = 0; }   // 教學帶著做的第一件保證優良以上（featq.js，方絢 12/25）
   for (let i = 0; i < 5 && left > 1e-9; i++) { const t = Math.min(r[i], left); r[i] -= t; left -= t; }
   r[6] = p - left; return r; }
 function ancP(z, add){ if (!add || z < ANC.z || !'eb'.includes(add[0])) return 0; const p = Math.min(1, ANC[add[0]] + ANC.up * (S.ancN || 0)); return add[0] === 'e' && +add.slice(1) < z ? p / 2 : p; }   // 前面的區的精英素材效果一半，跟原本的規則一樣

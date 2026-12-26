@@ -110,7 +110,7 @@ function mlDue(){ if (!S || !S.hero || mlOn() || !mlOld() || !mlAny() || S.featW
   return !(['dead', 'dying', 'retired', 'left', 'visit'].includes(h.act) || h.visit > 0 || famGrief(h) || T && T.on && T.m1 && !T.wh && S.day <= 3); }
 const mlFree = () => !offline && !OFFP && !S.tourShow /* 武鬥大會兩場之間不插進來 */ && (typeof mtHold !== 'function' || !mtHold()) && performance.now() > 6000 && !S.needPick && !['dead', 'dying', 'retired', 'left'].includes(H().act) && cnFree() && !popHold() && !document.getElementById('opCv') && !document.querySelector('#pop.on') && zgFree(23);
 function mlTick(){ if (!S || !S.hero || !H()) return; mlFetch(); mlBadge(); if (MLO && !document.querySelector('#mlbCv')) MLO = null; if (MLO || !mlFree()) return;
-  if (!mlOn()) { if (!mlDue() || zgHold() || g5ArmWk() || dunWant()) return; popMark(); S.featWk = S.featDay = dk(); let go = 0;
+  if (!mlOn()) { if (!mlDue() || zgHold() || g5ArmWk() || dunWant()) return; slotTake(); let go = 0;
     flipCard(mlImg('box', 6), '有你的信', ['公告和禮物會寄到這裡。信箱在選單最上面。'], () => { const M = mlS(); M.o = 1; MLB_L.forEach(l => { if (l.pop && l.a <= tNow() && mlVerOk(l.ver)) M.p[l.id] = 1; }); /* 現在有的公告自己去看，不接著跳 */ ev('good', '新功能', '選單開了新功能：信箱'); mlBadge(); renderAll(); save(); }, mlGo); return; }
   if (S.mail.it && GEM.open()) delete S.mail.it;   // 自己點左上角那格，已經看過介紹了
   if (S.mail.it && S.featWk !== dk() && S.mail.bw !== dk() && !zgHold() && !g5ArmWk()) { GEM.intro(() => { delete S.mail.it; save(); }); return; }   // 第一次拿到鑽石：這週開過新東西就等下一週（左上角那格先看得到有幾顆，點它也會介紹）
