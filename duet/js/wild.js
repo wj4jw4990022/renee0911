@@ -10,7 +10,7 @@ const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <=
 function wildWay(h){ if (S.road && !S.road.done && h === S.hero && h.leg) return [h.x, h.y];   /* §I5-2：正在去王都的路上（horse.js） */ return upWay(h) || gateWay(h) || layWay(h) || forkWay(h) || farWay(h); }
 // v21.90（開發者 12/14「再試跑一次走路時間的問題」）：接任務去下一區的下面幾層時，他在上面的路上朝著地底的目標斜斜走，越靠近目標那個左右位置就越走越慢（白白多花兩、三個小時）→ 還沒到那一區就先沿著路往前走，到了再找繩子下去
 function farWay(h){ if ((h.leg && h.leg.mode === 'tele') || layY(h.y) !== 0 || layY(h.ty) === 0) return null; const zt = routeOf(h.tx);
-  if (zt < 0 || zt === routeOf(h.x) || Math.abs(h.x - h.tx) <= 1.5) return null; return [h.tx, clamp(h.y, WY0, WY1)]; }
+  if (zt < 0 || zt === routeOf(h.x) || Math.abs(h.x - h.tx) <= 1.5) return null; return [h.tx, laneY(h)]; }
 // v20.83（開發者 12/7「從繩索要走到路口的時候，應該先爬上平地，再移動」）：腳不在這層的路面上（剛爬完繩子、還在土裡）時，不管要去哪，先直直上下到路面
 function upWay(h){ if ((h.leg && h.leg.mode === 'tele') || routeOf(h.x) < 0) return null; const Lh = layY(h.y), y0 = WY0 + Lh * DH, y1 = WY1 + Lh * DH;
   if (h.y > y1 + 1.5 || h.y < y0 - 1.5) { const Lt = routeOf(h.tx) === routeOf(h.x) ? layY(h.ty) : 0; if (Lt === Lh) return [h.x, clamp(h.y, y0, y1)]; }   /* 還要往別層爬的，交給 layWay 繼續爬 */
@@ -18,8 +18,8 @@ function upWay(h){ if ((h.leg && h.leg.mode === 'tele') || routeOf(h.x) < 0) ret
 // v19.63 楓之谷式換場景：村口大門是傳送門——要出村：一過村口就從草原那頭的大門出來；要回村：先走到草原大門，再從村口出來
 const ENTX = () => ZONES[0].rect0[0] + 46;
 function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; const F = OUTPOST[z] && BFRONT[OUTPOST[z]]; return R[0] + 2 + (F ? F[0] + 8 : 0) + 84; }   // v19.64～65：門口到安全點末端不出怪（每條路線都是）   // 草原那頭大門的門口
-function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 = ZONES[0].rect0[0], y = clamp(h.y, WY0, WY1);
-  if (h.x > GX + 1.5 && h.x < z0) { if (h.tx >= CAP.x0 && h.leg && ['coach', 'horse'].includes(h.leg.mode)) { if (!roadGo(h, 'cap')) return [h.x, h.y]; forkJump(h, h.leg.mode === 'horse' ? hsEnt() : CAPCOACH(), true); h.y = WY0 + 4; roadLand(h); return [h.x, h.y]; }   // v19.72：村子的驛馬車＝付錢、瞬間到王都
+function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 = ZONES[0].rect0[0], y = laneY(h);
+  if (h.x > GX + 1.5 && h.x < z0) { if (h.tx >= CAP.x0 && h.leg && ['coach', 'horse'].includes(h.leg.mode)) { if (!roadGo(h, 'cap')) return [h.x, h.y]; forkJump(h, h.leg.mode === 'horse' ? hsEnt() : CAPCOACH(), true); roadLand(h); return [h.x, h.y]; }   // v19.72：村子的驛馬車＝付錢、瞬間到王都
     forkJump(h, h.tx >= z0 ? ENTX() : GX, true); if (h.tx >= z0) h.y = WY0 + 4; return [h.x, h.tx >= z0 ? h.y : GY]; }   // v19.86（開發者 12/6「切到野外後，就直接到平地上，再走向目的地」）：原本只換了左右、高度還是村子的，會斜斜走下來
   if (h.tx <= GX + 1.5 && h.leg && ['coach', 'horse'].includes(h.leg.mode) && wGroup(h.x) === 'c') { const cx = h.leg.mode === 'horse' ? hsEnt() : CAPCOACH(); if (Math.abs(h.x - cx) > 1.5) return [cx, y]; if (!roadGo(h, 'vil')) return [h.x, h.y]; forkJump(h, GX, true); h.y = GY; roadLand(h); return [h.x, h.y]; }   // 從王都坐馬車回村子
   if (h.tx <= GX + 1.5 && h.x >= z0 && h.x < ZONES[0].rect0[2] + 14 && layY(h.y) === 0) { if (Math.abs(h.x - ENTX()) > 1.5) return [ENTX(), y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }
@@ -41,11 +41,14 @@ const entX = k => entryX(k);
 const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PARENT[c]); c = PARENT[c]; } return a; };
 const CAPFARE = k => Math.max(40, Math.round(120 * (ZONES[KZ[k]].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
-function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx;
+// §A2-5 12/26（方絢截圖「勇者位置有誤」）：王都的石板路比野外的路低一點，站野外的高度會浮在房子牆上。在王都裡一律站石板路中間（capital.js capY），出了王都再站回野外的路
+const inCap = x => x >= CAP.x0 - 8 && x <= CAP.x1 + 14, laneY = h => inCap(h.x) ? capY(0) : clamp(h.y, WY0, WY1);
+function capStand(h){ if (inCap(h.x)) h.y = capY(0); if (inCap(h.tx)) h.ty = capY(0); }
+function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y), c0 = inCap(h.x); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx; if (inCap(nx)) h.y = capY(0); else if (c0) h.y = clamp(h.y, WY0, WY1);
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
   const job = h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h));   // v21.92（開發者 12/14「修」）：工作時段還在去的路上，也走到出口再換區（到了那一區，下面 gh === gt 就放手，護送、救援照劇情走）
-  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, WY0, WY1);
+  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = laneY(h);
   // 王都的馬車：付錢、瞬間到任何已開放的地區（隔一區以上、錢夠、不是很省的人才坐）
   if (h.act !== 'mission' && !(gt === 'w' && typeof cbOpen === 'function' && cbOpen()) /* §A2-5-1：有王都分部，荒地就在隔壁，走過去（有馬就騎馬） */ && gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (h.act !== 'mission' && gh === 'c' && CAPB && CAPB.k === gt)) {   /* 出任務照舊走路，不另外付馬車錢 */
     const cx = CAPCOACH(), now = performance.now(), zn = KNM[gt];

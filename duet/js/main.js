@@ -13,6 +13,7 @@ function fixHero(h){
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
   if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
+  if (h.x != null && h.tx != null) capStand(h);   // §A2-5 12/26：舊存檔停在王都的，一打開就站到石板路上
   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
@@ -212,6 +213,7 @@ function simulate(dt){
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
+    capStand(h);   // §A2-5：人在王都就站在石板路上（wild.js）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { if (typeof capBedOn === 'function' && capBedOn(h)) { h.tx = cbDoorX(); h.ty = CB_Y(); } else { h.tx = GX; h.ty = GY; } }
     else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §A2-5-1：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */

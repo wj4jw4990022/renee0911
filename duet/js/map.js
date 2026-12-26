@@ -383,8 +383,8 @@ function lzDnWait(h, z){ z = z || lzOn(h); if (!z || z.dm || z.done || z.k === '
   const g = LZ[z.k].g; if (!g || g[0] === 'tavern' || g[0] === 'home') return false;
   if (z.t0 == null || z.t0 < 17) return false;   /* 舊存檔沒記幾點挑的：照舊 */   // 中午就收工、下午已經在外面的，照舊（檢查員第 1 條）
   return hourOf() < MEAL_T.dn[1] || routineNow(h) === 'dn'; }   // 跑腿晚回來、晚餐延後的，也等吃完（檢查員第 4 條）
-function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null;   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && !S.agOut && bigLate() && bigAny()) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
-function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : z.party && z.k === 'drink' ? '在酒館慶功' : (LS && !LS.rm && lsTxt(h)) /* §I2-3h 這一段在做什麼 */ || LZ[z.k].txt(z)) : ''; }
+function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null; if (typeof hidGv === 'function' && hidGv(z)) return LZ.grave.g;   /* §I7-13b 墓園的哭聲：走去墓園 */   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && !S.agOut && bigLate() && bigAny()) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
+function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; if (z && typeof hidGv === 'function' && hidGv(z)) return '在墓園附近散步'; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : z.party && z.k === 'drink' ? '在酒館慶功' : (LS && !LS.rm && lsTxt(h)) /* §I2-3h 這一段在做什麼 */ || LZ[z.k].txt(z)) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
@@ -427,7 +427,7 @@ function meetFrom(p, x, t){ let c = 0, dd = 1e9; VOFF.forEach((o, i) => { const 
   for (let a = c - 1; a >= t; a--) { const S0 = stairOf(a, false, cx, x); P.push({ x:S0.hi, y:V_WALK + VOFF[a + 1] }, { x:S0.lo, y:V_WALK + VOFF[a] }); cx = S0.lo; }
   P.push({ x, y:V_WALK + VOFF[t] }); return P; }
 const lzSide = k => k === 'chat' || k === 'date' /* §I2-3c：朋友站他右邊 */ || k === 'fish' /* 釣竿往右甩 */ || k === 'stars' /* 右邊是池塘 */ || k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
-const lzOff = z => lzSide(z.k) * (z.k === 'ytea' ? 27 /* 涼亭裡對面那張凳子 */ : z.k === 'stars' && starUp() ? 24 /* 兩個人躺著，隔開一點 */ : z.k === 'ytrain' && z.vs2 ? 20 /* 他跟人對練會往後退 */ : 16);   // 你站他旁邊多遠
+const lzOff = z => typeof hidGv === 'function' && hidGv(z) ? 16 /* §I7-13b 墓園：鬼魂在他左邊，你站右邊 */ : lzSide(z.k) * (z.k === 'ytea' ? 27 /* 涼亭裡對面那張凳子 */ : z.k === 'stars' && starUp() ? 24 /* 兩個人躺著，隔開一點 */ : z.k === 'ytrain' && z.vs2 ? 20 /* 他跟人對練會往後退 */ : 16);   // 你站他旁邊多遠
 function meFollow(now){
   const h = H(), z = lzOn(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null, g = z && (vg && ['dn', 'dnT'].includes(routineNow(h)) && meWith() ? vg : lzNow(h));   // §I2-3d：正陪著他、他先去吃晚餐：你跟著一起走去吃
   if (!z || S.agOut || !(z.with || z.k === 'boss') || lzDnWait(h, z) /* v23.07：他先回家吃晚餐，你還在事務所，吃完才一起出門 */ || !g || heroMap(h) !== 'vil' || V.x == null || V.inside || V.exiting || !vg || vg[0] !== g[0]) {   // 只有往你們要去的地方走、在那裡的時候才跟著；其他時候（他進屋、散了要回家）你慢慢淡掉
@@ -2783,7 +2783,7 @@ function worldCam(h, hm, now){
   V.cx = null; CAMLOCK = !panning && !gone;
   // v19.3（12/4 12:07）：村子裡畫面放大、鏡頭上下也跟著他（看得到約 160 寬）；野外照舊（第 5 批改）
   if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] : !panning && h.x <= GX + 1.5 ? h.y : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];   // v22.38：他已經算在野外、人還站在村口（剛要出村），鏡頭照他站的高度，不跳到上一層
-  return [x, !gone && !panning && hm !== 'vil' ? h.y : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
+  return [x, !gone && !panning && hm !== 'vil' ? h.y - (inCap(h.x) ? 12 : 0) /* 王都的路比較低，鏡頭高度照舊 */ : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
 }
 // 舊存檔：寶箱、精英怪、迷路旅人不在新的路上的話，重新放到該區的路上
 function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = ZONES[o.z].rect; if (!(o.x >= R[0] && o.x <= R[2] && o.y >= R[1] - 2 && o.y <= R[3] + 2)) { o.x = rand(R[0] + 14, R[2] - 14); o.y = rand(R[1] + 6, R[3] - 4); } };
