@@ -4,7 +4,7 @@
 const STAT_KEY = 'gy_stats', STAT_MAX = 2400;   // 最多留 2400 週（50 年）；再多就丟最舊的
 const STAT_COLS = ['run', 'k', 'gen', 'name', 'off', 'spd', 'act', 'lv', 'pow', 'sta', 'staLow', 'burn', 'mood', 'stress', 'health', 'trust', 'gold', 'wallet', 'fame', 'rep', 'kills', 'mis', 'zone', 'cell', 'bed', 'light', 'heavy', 'faint', 'left', 'cut', 'plan', 'queue', 'home', 'ev', 'push', 'fat', 'ask', 'big', 'pot', 'puH', 'puS', 'puM'];   // v22.19（開發者 12/16「後台紀錄藥水使用量」）：pot＝週末他身上的血量藥水（大中小加起來）；puH／puS／puM＝這週喝了幾瓶血量／體力／魔力藥水   // v21.48：ask＝這週他問你、跳出回覆選項幾次；big＝跳出大事對話框幾次
 let STAT = null, STAT_W = {}, STAT_T = 0, STAT_P = { q:0, big:0 };
-// v22.19：喝了一瓶就數一次（ware.js drinkHp／potSync、loot.js staDrink／mpDrink、combat.js 任務的魔力藥水、raid.js 守村）；離線補算的也算（藥水真的少了）
+// v22.19：喝了一瓶就數一次（ware.js drinkHp／potSpend、loot.js staDrink／mpDrink、combat.js 任務的魔力藥水、raid.js 守村）；離線補算的也算（藥水真的少了）
 function statPot(k, n = 1){ try { if (n > 0) STAT_P[k] = (STAT_P[k] || 0) + n; } catch (e) {} }
 // v21.48（開發者 12/12「記錄每月平均跳出選項的次數」）：跳出選項就數一次（sim.js qCount、drama.js bigOpen 叫它）；只數你在線上的時候
 function statPop(k){ try { if (typeof offline !== 'undefined' && offline) return false; STAT_P[k] = (STAT_P[k] || 0) + 1; return true; } catch (e) { return false; } }
