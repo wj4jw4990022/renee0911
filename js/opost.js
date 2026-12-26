@@ -1,6 +1,7 @@
 // §F3-發-據　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · opost.js：六區據點各一位人物——站在據點門口、第一次見面、發那一區據點的委託、路過時道謝；變朋友以後那一區採集工薪水便宜 10%（方絢 12/26 選「採集工薪水便宜 10%」；順序表 專案資料夾 村民交情_1226/事件順序表_六區據點.md）
 //   不放進 S.npcs（那份是村子裡的人，會被拉去酒館、神殿、村子的事件）：存在 S.op[區]，編號 op1～op6、role 'post'、z＝哪一區；npc(id) 找得到（sim.js）
+//   S.op.n、S.op.u 是精靈伯爵、灰鼠（visitor.js），這裡的迴圈碰到不是 role 'post' 的要跳過
 //   S.opQ[區] 等他路過要說的話；S.opV[區] = { w, l } 勇者去過那一區、過了幾週；S.opMw 最近一次當面見面是哪一週；S.opT 說明卡看過了
 'use strict';
 const OP_WAGE = .1, OP_IN = 6.5, OP_X = 22;   // 薪水便宜多少；幾點出來（晚上跟老倫一樣 GM_END）；站在門口右邊幾格
@@ -35,7 +36,7 @@ GM_DECO.post = (g, y, h) => { const f = OPD[h.z]; if (f) f(g, y); };
 
 // ---------- 誰在 ----------
 const opNew = (z, i) => { const P = OPP[z], q = P.L[i ? 1 + (i - 1) % (P.L.length - 1) : 0]; return { id:'op' + z, z, k:i, role:'post', title:P.t, name:q[0], sex:P.sex, age:q[1], pw:0, seed:q[2], look:q[3], _cloth:P.cl }; };
-const opN = z => (S && S.op && S.op[z]) || null, opAll = () => S && S.op ? Object.values(S.op) : [], opMet = () => opAll().filter(n => !n.nw);   // opMet＝見過面的（名單、小卡）；換來的新人要等見面
+const opN = z => (S && S.op && S.op[z]) || null, opAll = () => S && S.op ? Object.values(S.op) : [], opMet = () => opAll().filter(n => !n.nw && !n.jl /* 被帶走的灰鼠（visitor.js） */);   // opMet＝見過面的（名單、小卡）；換來的新人要等見面
 const OP_TMP = {}, opSpr = z => opN(z) || (OP_TMP[z] = OP_TMP[z] || opNew(z, 0));   // 還沒認識的也是這個樣子
 const opCan = z => !!OPP[z] && zoneOpen(z) && !!OUTPOST[z] && (z !== 1 || zgOn('case'));   // 森林的等「獵人小屋的案子」那張卡
 const opFr = z => { const n = opN(z); return !!n && n.aff >= 50; };
@@ -63,13 +64,13 @@ function opDrop(z){ const e = S.opQ && S.opQ[z]; if (!e) return; if (e.nx) S.opQ
 // 每隔一下看一次：過期的收掉、太久沒碰到就直接認識、舊進度補上
 function opSweep(){ if (!S || !H() || offline || typeof zoneOpen !== 'function') return; const h = H(), g = h.gen || S.gen, hurt = h.act === 'bed' || h.bedDays > 0 || h.hw || carryOn();
   if (!S.op) { S.op = {}; const top = topZ(); if (top >= 2) { const L = []; for (let z = 1; z < top; z++) if (opCan(z)) L.push(opAdd(z)); if (L.length) gvQuiet(() => ev('good', '據點', `認識了各區據點的人：${L.map(n => n.name).join('、')}`)); } }   // 舊進度：前面幾區早就去過了，合成一行；最新的那區留著當面認識
-  Object.keys(S.opQ || {}).forEach(z => { const e = S.opQ[z], n = opN(z); if (!n || n.name !== e.nm || e.g !== g || e.lose && hurt || dk() - e.wk > (e.lose ? 1 : GV_KEEP)) if (!(OPT && OPT.z === +z)) opDrop(z); });
+  Object.keys(S.opQ || {}).forEach(z => { const e = S.opQ[z], n = opN(z); if (!n || n.name !== e.nm || e.g !== g || e.lose && hurt || dk() - e.wk > (e.lose ? 1 : GV_KEEP)) if (!(OPT && OPT.z === +z || VS && VS.z === z)) opDrop(z); });
   if (OPT && performance.now() - OPT.at > 3000) { if (OPT.t) opEnd(); else OPT = null; }   // 說到一半把畫面拉走：收掉
   { const s = stvMe('out'); const n = opN(4); if (s && (s.op || s.bk || s.ch > 0 && (!n || s.ch < STV_N.out)) && (!n || n.nw)) opKnow(4); }   // 據點隊長來過事務所講故事：早就認識了
   opAll().forEach(n => { if (n.aff >= 50) n.frG = g; });
   const V0 = S.opV = S.opV || {}; for (let z = 1; z <= 6; z++) { const n = opN(z); if (n && !n.nw) { delete V0[z]; continue; } if (!opCan(z)) continue; const r = ZONES[z].rect, near = heroMapRaw(h) === 'wild' && h.x >= r[0] && h.x <= r[2]; let v = V0[z];
     if (!v) { if (near) V0[z] = { w:0, l:dk() }; continue; } if (v.l !== dk()) { v.l = dk(); v.w++; } if (v.w > GM_WAIT && !(OPT && OPT.z === z)) opKnow(z); } }
-function opMonth(){ opAll().forEach(n => { n.age += LIFE_K / 12; if (n.age < OPP[n.z].ret) return; const s = n.z === 4 && stvMe('out'); if (s && (s.ch > 0 && s.ch < STV_N.out || s.op || s.bk) || OPT && OPT.z === n.z) return;   // 故事講到一半先不換人
+function opMonth(){ opAll().forEach(n => { if (n.role !== 'post') return; /* 伯爵、灰鼠在 visitor.js */ n.age += LIFE_K / 12; if (n.age < OPP[n.z].ret) return; const s = n.z === 4 && stvMe('out'); if (s && (s.ch > 0 && s.ch < STV_N.out || s.op || s.bk) || OPT && OPT.z === n.z) return;   // 故事講到一半先不換人
   opDrop(n.z); const o = opAdd(n.z, (n.k || 0) + 1); o.nw = 1; gvQuiet(() => ev('', '據點', `${n.name}年紀大了，${OUTPOST_N[n.z]}換${o.name}來顧`)); }); }
 function opGen(){ opAll().forEach(n => { n.aff = Math.round(n.aff * .5 + ri(0, 10)); }); S.opQ = {}; OPT = null; }   // 換勇者：交情留一半（sim.js）
 { const t0 = npcLifeTick; npcLifeTick = function(){ const r = t0.apply(this, arguments); try { opMonth(); } catch (e) { console.error(e); } return r; }; }
@@ -114,6 +115,6 @@ const opHit = (x, y) => { for (let z = 1; z <= 6; z++) { const d = opDoor(z); if
 { const t0 = ntTap; ntTap = function(n){ if (n.role !== 'post') return t0.apply(this, arguments); const P = OPP[n.z], L = n.aff >= 50 ? P.d.concat(P.fr) : P.d, c = L.filter(t => t !== n.lt); return n.lt = pick(c); }; }
 
 // ---------- 變朋友以後：說明一次（六區共用） ----------
-function opTeach(){ if (S.opT || !paceTut()) return; const n = opAll().find(x => x.aff >= 50 && !(S.opQ && S.opQ[x.z])); if (!n || OPT || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000) return;
+function opTeach(){ if (S.opT || !paceTut()) return; const n = opAll().find(x => x.role === 'post' && x.aff >= 50 && !(S.opQ && S.opQ[x.z])); if (!n || OPT || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000) return;
   S.opT = 1; save(); flipCard(`<i class="gmfc">${pimg(n, 'happy')}</i>`, '採集工薪水便宜 10%', [`${n.name}幫你去談了。${ZONES[n.z].n}的採集工，每個月薪水便宜 10%。`]); }
 setInterval(() => { try { if (!S || !H() || !S.npcs || offline) return; opSweep(); opTeach(); } catch (e) { console.error(e); } }, 900);
