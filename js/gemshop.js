@@ -125,10 +125,8 @@ function gsTick(){ const now = performance.now(), dt = Math.min(2000, now - GS_T
   const h = H(), o = h.act === 'mission' && h.mission; if (o && o.bst && ['work', 'nwork', 'slot'].includes(mPhase(h))) { const L = o.bst; delete o.bst; L.forEach(k => { if (GS_NUM.bst[k]) bstUse(k); }); }   // 真的開始做了才用掉
   bstChip(); if (performance.now() > 5000) { gsDaily(); gsIntro(); } }
 setInterval(() => { try { gsTick(); } catch (e) { console.error(e); } }, 500);
-// 右上那一排：用著的券，寫剩幾分鐘（§K2-9-1）
-function bstChip(){ const c = $('qkcol'); if (!c) return; ['bx', 'bd'].forEach(k => { let b = $('bst_' + k); const on = bstOf(k) > 0; if (!on) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement('button'); b.id = 'bst_' + k; b.className = 'qkb qkbs pop'; b.innerHTML = `<img src="${GSART[k]}" alt=""><small></small>`; b.onclick = e => { e.stopPropagation(); if (!document.querySelector('#mission.on')) openSheet('gear', 'tkt'); }; c.appendChild(b); setTimeout(() => b.classList.remove('pop'), 600); }
-  const m = bstMin(k), t = `${m}分`; if (b.lastElementChild.textContent !== t) { b.lastElementChild.textContent = t; b.setAttribute('aria-label', `${GS_NUM.bst[k].n}，還剩 ${m} 分鐘`); const l = document.querySelector(`[data-bstl="${k}"]`); if (l) l.textContent = `用著，還有 ${m} 分鐘`; } b.classList.toggle('low', m <= 5); }); }
+// 用著的券：右下他的狀態列上面那排加成（§K2-8-1，bufbar.js）寫剩幾分鐘；這裡只更新倉庫「票券」頁那一行
+function bstChip(){ ['bx', 'bd'].forEach(k => { if (!(bstOf(k) > 0)) return; const l = document.querySelector(`[data-bstl="${k}"]`), t = `用著，還有 ${bstMin(k)} 分鐘`; if (l && l.textContent !== t) l.textContent = t; }); }
 
 // ---------- 商店「買東西 › 加成券」 ----------
 const BST_D = { bx:'經驗多五成，用 1 小時', bd:'打怪多掉五成，用 1 小時' };
