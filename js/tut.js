@@ -83,7 +83,7 @@ const TUT_SAY = [
   { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去談新案子。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。' },   // v23.07（Duet v23.06：「基本的就這些」跟第 3 個月那張卡重複）
   { k:'wk',    c:h => S.day === 0 && !isAsleep() && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
-  { k:'month', c:() => S.day >= 1 && (!(S.tut && S.tut.m1) || (S.day === 1 && S.tut.mcSeen === 1)) /* v23.06：新手等第一張月結卡真的跳了才講 */, t:'第一個月過了。月結卡看得到事務所收多少、花多少，我的勇者薪酬也是這時候發。' },   // §G2-薪 v22.86：改講勇者薪酬
+  { k:'month', c:() => S.day >= 1 && !(S.tut && S.tut.m1) /* 新手局在月結卡跳出來之前先講（tut1.js 的 mc1，方絢 12/26） */, t:'第一個月過了。月結卡看得到事務所收多少、花多少，我的勇者薪酬也是這時候發。' },   // §G2-薪 v22.86：改講勇者薪酬
   { k:'feat',  c:() => (S.featOpen || []).length > 0, t:'選單多了新東西，標「新」的就是。……事務所越做越大，東西會慢慢多起來。' },
   // v22.23（新手試玩 12/16「全修」⑦）：新手看不懂的按鈕、數字，第一次碰到他講一句
   { k:'cmds',  c:() => tutHas('d', 2) && tutSaid('bell'), t:'點我跳出來的按鈕，會照我在做什麼而不一樣：打怪時能叫我回村；做委託時能改方針、叫我撤退；閒著時能互動、叫我回家睡。' /* v23.07（Duet v23.06：「今晚加班」按鈕已經搬去排程頁） */ },   // v22.88（Duet 薪酬試玩第 1、4 局：講的按鈕跟實際跳出來的不一樣）
@@ -121,7 +121,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if ((typeof tNew === 'function' && tNew()) && S.bq && S.bq.q && (S.bq.q.data || {}).id !== 't1eat' && !S.q) return null;   // v22.70：新手第一個月他頭上有泡泡在等你時，先不出別的黃框（一次一樣）
-  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && S.tut.line === 'bell2')) { S.tut.line = null; S.tut.lq = []; } else if (S.tut.line === 'negoEnd' && document.querySelector('#mission.on #mBox') && !S.q) return T1LS; /* v23.07 檢查員 3：談完緊接著開出發前卡，收尾句在卡上講 */ else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
+  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && ['bell2', 'mc1'].includes(S.tut.line))) { S.tut.line = null; S.tut.lq = []; } else if (S.tut.line === 'negoEnd' && document.querySelector('#mission.on #mBox') && !S.q) return T1LS; /* v23.07 檢查員 3：談完緊接著開出發前卡，收尾句在卡上講 */ else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
