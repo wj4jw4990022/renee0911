@@ -54,7 +54,7 @@ function potAnim(h, i, from, n = 1){ const r = POT_RCP[i], pn = ['照顧', '體�
 //   跳階（每 5 級）：放的素材一個個飛進去，光環轉更久、更亮，爆開（鐵砧上的裝備不畫星星，開發者 12/17：星星只在裝備圖示上）
 //   貼卷軸：卷軸飄在上面攤開 → 光點轉圈 → 成功：那一行詞條亮起來、數字變大；沒成功：光滅、冒灰煙
 // o：{ mode:'up'|'jump'|'scr', m0, m1, need, t, r }；back：演完按「好」回強化小卡
-function upAnim(h, sl, it, o, back){ const I = fgImg(), f = it.f || 0, md = o.mode, jump = md === 'jump', scr = md === 'scr', st1 = md === 'add' ? 'xadd' : md === 'wash' ? 'cube' : '' /* §E1-5b：用加格石、洗鍊石，石頭飄下來 */, ok = scr ? o.r.ok : true;
+function upAnim(h, sl, it, o, back){ const I = fgImg(), f = o.f || 0, md = o.mode, jump = md === 'jump', scr = md === 'scr', st1 = md === 'add' ? 'xadd' : md === 'wash' ? 'cube' : '' /* §E1-5b：用加格石、洗鍊石，石頭飄下來 */, ok = scr ? o.r.ok : true;
   const fly = scr || st1 ? `<span class="cfs">${matImgTag(st1 || 's' + o.t, 34)}</span>`
     : jump ? (o.need || []).map((x, j) => `<span class="cfm" style="--mx:${(j ? 1 : -1) * 46}px;animation-delay:${.15 + j * .25}s">${matImgTag(x.k, 28)}</span>`).join('')
     : [0, 1, 2].map(j => `<span class="cfc" style="--cx:${[-26, 0, 26][j]}px;animation-delay:${.1 + j * .18}s">${IC('金幣', 2)}</span>`).join('');
@@ -65,13 +65,13 @@ function upAnim(h, sl, it, o, back){ const I = fgImg(), f = it.f || 0, md = o.mo
       ${fly}${[0, 1, 2].map(j => `<img class="cfsm" style="--sx:${[-22, 6, 26][j]}px;animation-delay:${j * .18}s" src="${cfSmoke()}" alt="">`).join('')}
       ${scr || md === 'wash' ? '' : `<b class="cfplus">${st1 ? '多 1 次' : `+${f}`}</b>`}${jump ? `<b class="cfjt">跳階！</b>` : ''}</div>
     <div class="cft"><b class="cfmsg">${scr ? `${esc(SCR_N[o.t])}貼上去……` : md === 'add' ? '加格石放上去……' : md === 'wash' ? '洗鍊石放上去……' : jump ? '素材放上去……' : '老葛敲打中……'}</b></div>
-    <div class="cfst">&nbsp;</div><div class="cfend"></div>`, `${scr ? '貼卷軸' : md === 'add' ? '加格' : md === 'wash' ? '洗鍊' : jump ? '跳階' : '強化'}・${typeof smSlN === 'function' ? smSlN(h, sl) : ''}`, IC('鐵匠', 2), true, 1);
+    <div class="cfst">&nbsp;</div><div class="cfend"></div>`, `${scr ? '貼卷軸' : md === 'add' ? '加格' : md === 'wash' ? '洗鍊' : jump ? '跳階' : '強化'}・${fgSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   const B = $('mBox'), st = B.querySelector('.cfx'), msg = B.querySelector('.cfmsg'), T = jump ? 1.5 : 1;
   cfxRun([
     [Math.round(450 * T), () => st.classList.add('cfin')],
     [Math.round(1000 * T), () => { st.classList.add('cfspin'); msg.textContent = '……'; }],
     [Math.round(2100 * T), () => { st.classList.remove('cfspin'); st.classList.add('cfres');
-      msg.innerHTML = !ok ? '<span class="mu">沒成功，裝備沒事，次數也沒少</span>' : md === 'wash' ? '<span class="cg">抽好了！</span>' : md === 'add' ? '<span class="cg">成功！</span>可以再多貼 1 次' : `<span class="cg">${jump ? '跳階成功！' : '成功！'}</span>${scr ? '詞條變強了' : esc(itemName(h, it))}`;
+      msg.innerHTML = !ok ? '<span class="mu">沒成功，裝備沒事，次數也沒少</span>' : md === 'wash' ? '<span class="cg">抽好了！</span>' : md === 'add' ? '<span class="cg">成功！</span>可以再多貼 1 次' : `<span class="cg">${jump ? '跳階成功！' : '成功！'}</span>${scr ? '詞條變強了' : `${fgSlN(h, sl)} +${f}`}`;
       if (ok && line) B.querySelector('.cfst').innerHTML = line;   // 結果出來才寫變多少
       if (ok && !st1) gladSay(pickS(jump ? ['整個不一樣了！', '這把……在發光！', '謝啦老闆！跳上去了！'] : ['亮起來了！', '這下更順手了', '謝啦老闆！'])); }],
   ], () => { if (md === 'wash') { back && back(); return; }   /* 洗鍊：直接接著選新的或舊的 */ B.querySelector('.cfend').innerHTML = `<div class="fgbt"><button class="pb au smb" id="cfOk">好</button></div>`; $('cfOk').onclick = () => { renderAll(); back && back(); }; }); }
