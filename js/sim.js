@@ -1233,7 +1233,7 @@ function offerOne(){ const rk = guildRk();
   const [z1, c1] = boardCell(powerS(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null;
-function openMission(o, keep){ if (!keep) mComp = null;   /* 重新點開：上次選了又關掉的人不算，也可能已經排去別件了 */ if (o) ckMis(o, keep ? CK.mis.st : 0); }   // 出發前：畫面在 cards.js ckMis（跑業務帶回來的、委託頁點的同一張）
+function openMission(o, keep){ if (!keep && compFirst(o)) return;   /* §K0-1-1：第一次教建議戰力（featq.js） */ if (!keep) mComp = null;   /* 重新點開：上次選了又關掉的人不算，也可能已經排去別件了 */ if (o) ckMis(o, keep ? CK.mis.st : 0); }   // 出發前：畫面在 cards.js ckMis（跑業務帶回來的、委託頁點的同一張）
 // v21.28：現在排進去是不是馬上出發（中午前、他在村裡閒著或休息、沒躺著沒出遠門）
 function goNow(){ const h = H(); return !offline && !(typeof dunHold === 'function' && dunHold()) && !h.offMis /* 有一件先放著的，下週先接著做 */ && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)) && !retWait(); }
 function enqueue(o){

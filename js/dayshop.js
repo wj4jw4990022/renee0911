@@ -41,9 +41,10 @@ function dsGoods(rec){ cvOld(); const D = dsh(), g = rec.g = rec.g || {}, z = ds
   if (D.st.up && !g.u) g.u = chance(.5) ? one(matKey(z, 3), DS_UP[0]) : one('e' + z, DS_UP[1]);
   if (!g.s) { const k = dsNextSt(); if (k) { g.s = k; D.li = k; } } if (g.r === undefined) g.r = rareRoll(rec);
   const L = [{ k:g.m[0], n0:g.m[1], one:'m', p:g.m[2], d:'打造、加工用' }]; if (g.u) L.push({ k:g.u[0], n0:g.u[1], one:'u', p:g.u[2], d:'跳階升星用' });
+  if (GEM.open() && shFull() && !D.st.tk && !g.s) L.push({ k:'s2', g:SH5.s2.g, d:`成功率 ${scrOdds(2)}` });   // 票券、石頭還沒開賣之前，先有一樣用鑽石買的（跟商店同價、一起算每天的上限）
   if (GEM.on()) { if (D.st.tk && typeof dtkDay === 'function') L.push({ k:'tk', g:SH5.tk.g, d:'多下一次副本' }); if (g.s) L.push({ k:g.s, g:SH5[g.s].g, d:DS_D[g.s] }); } if (g.r) L.push(rareO(g.r)); return L; }
 const DS_D = { cube:'附帶能力重抽一次', xadd:'貼滿了，多貼 1 次', xmove:'搬卷軸加的能力', xlock:'洗鍊前先鎖一行' };
-const DS_L = { tk:['沒有副本入場券的時候，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
+const DS_L = { s2:['貼在裝備上，隨機一行詞條變強', '失敗只用掉卷軸，裝備不會壞'], tk:['沒有副本入場券的時候，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
   xadd:['貼滿的裝備可以再多貼 1 次，還要有卷軸才能貼', `一件最多用 ${SX_MAX} 顆`], xmove:['換裝備時，把卷軸加的搬到新的那件', `一位勇者最多用 ${MV_MAX} 顆`], xlock:['洗鍊的時候一起用，鎖住 1 行不會變', '附帶能力要有 2 行以上才能用'] };
 const dsNm = (k, o) => o && o.nm || (k === 'tk' ? '特殊票券' : matName(k));
 const dsWhy = (o, rec) => shWhy({ no:o.no, give:o.give, k:o.k, rec, one:o.one, n:o.one ? o.n0 : 1, [o.g != null ? 'g' : 'p']:o.g ?? o.p }), dsSold = (o, rec) => o.one ? !!rec.b[o.one] : shLeft(o.k, rec) <= 0;
@@ -57,8 +58,8 @@ function dayView(){ if (!DS) { const rec = shRec(), L = dsGoods(rec), D = dsh();
     <canvas id="dsCv" class="dsc" width="${DSW}" height="${DSH}" aria-label="商隊的攤位"></canvas>
     <div class="dsl">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 s5r${w ? ' dim' : ''}" data-b="sh_day_${i}">${matImgTag(o.k, 32)}<span class="s5n"><small>${esc(dsNm(o.k, o))}${o.one && (o.n0 > 1 || !o.nm) ? ` ×${o.n0}` : ''}</small><i>${s ? o.one ? o.one === 'r' ? '下次不一定有' : '手機早上 6 點換新的' : s5T : w ? `<em>${esc(w)}</em>` : o.d}</i></span><b>${s && o.one ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }).join('')}</div>`; }
 function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null, lf = o.one ? 0 : shLeft(o.k, rec), lim = !o.one && SH5[o.k].lim;
-  const L = o.one ? [...(o.L || [o.one === 'u' ? '裝備跳階升星要用的素材' : '打造、加工用的素材']), o.one === 'r' ? '今天只有這一份，明天就帶走了' : '今天只有這一份，手機早上 6 點換新的'] : [...DS_L[o.k], ...(lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 顆，手機早上 6 點重新算` : `今天買滿 ${lim} 顆了，${s5T}`] : [])];
-  s5Card({ ti:'商隊', sub:o.sub, no:o.no, give:o.give, k:o.k, nm:dsNm(o.k, o), one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube', late(){ DS = null; },
+  const L = o.one ? [...(o.L || [o.one === 'u' ? '裝備跳階升星要用的素材' : '打造、加工用的素材']), o.one === 'r' ? '今天只有這一份，明天就帶走了' : '今天只有這一份，手機早上 6 點換新的'] : [...DS_L[o.k], ...(lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> ${o.k === 's2' ? '張' : '顆'}，手機早上 6 點重新算` : `今天買滿 ${lim} ${o.k === 's2' ? '張' : '顆'}了，${s5T}`] : [])];
+  s5Card({ ti:'商隊', sub:o.sub, no:o.no, give:o.give, k:o.k, nm:dsNm(o.k, o), one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube' || o.k === 's2', late(){ DS = null; },
     ok(){ if (DS === D0 && $('dsCv') && !(typeof pref !== 'undefined' && !pref.fx)) { DS.fx = { i, t0:performance.now(), gem, k:o.k }; if (typeof SFX === 'function') { SFX('coin'); SFX('chest_drop', { v:.5, d:620 }); } } else shFly(o.k, 1, gem); } }); }
 
 // ---------- 攤位的畫面：商隊老闆站在長桌後面，後面是草原和他的馬車，貨擺在墊子上。那天第一次打開，布一塊一塊掀開 ----------
@@ -94,19 +95,24 @@ function dsDraw(g, t){ const OL = '#3f2631', W = DSW, R = (x, y, w, h, c) => { g
 
 // ================= 一樣一樣開：一週最多一樣（跟別的新功能一起算），現實一天最多一樣 =================
 // [步驟, 圖, 標題, 頁, 條件]。洗鍊石以後的幾樣不看坑洞，只有特殊票券要下過坑洞
-const DS_STEP = [['mat', 'car', '商隊來了', ['商隊停在草原入口，\n以後每天都在。', '早上 6 點會換一批新貨。\n看的是你手機的時間。'], () => dk() >= DS_AT && featOn('smx')], ['up', 'e0', '商隊多帶一樣', ['商隊多帶一樣，\n升星用得到。'], () => S.day >= 6 && featOn('up')],
+const DS_STEP = [['mat', 'car', '商隊來了', ['商隊停在草原入口，\n以後每天都在。', '早上 6 點會換一批新貨。\n看的是你手機的時間。'], () => featOn('craft') && (dk() >= DS_AT || dsGem())], ['up', 'e0', '商隊多帶一樣', ['商隊多帶一樣，\n升星用得到。'], () => S.day >= 6 && featOn('up')],
   ['tk', 'tk', '特殊票券', ['商隊開始賣特殊票券，\n用鑽石買。'], () => S.day >= DS_OLD && typeof dtkDay === 'function' && zoneOpen(2) && GEM.open() && !!S.dun && S.dun.m1 != null],
   ['cube', 'cube', '洗鍊石', ['洗鍊石，把裝備的附帶能力重抽一次。'], () => S.day >= DS_OLD && (GEM.on() ? GEM.open() && zoneOpen(3) : stN('cube') > 0)], ['xadd', 'xadd', '加格石', ['貼滿了，還能多貼 1 次。'], () => S.day >= DS_OLD && (GEM.on() ? zoneOpen(2) && GEM.open() && !!scn().f : stN('xadd') > 0)],
   ['xmove', 'xmove', '轉移石', ['換裝備時，把卷軸效果搬過去。'], () => S.day >= DS_OLD && (GEM.on() ? zoneOpen(2) && GEM.open() && !!scn().u && !!scn().w : stN('xmove') > 0)], ['xlock', 'xlock', '鎖定石', ['洗鍊前，先鎖住一行。'], () => S.day >= DS_OLD && (GEM.on() ? GEM.open() && !!dsh().st.xmove : stN('xlock') > 0)]];
+// 介紹過鑽石的下一週起就來，讓玩家馬上有地方花（舊存檔沒記哪一週的，當作早就介紹過）
+function dsGem(){ const G = S.gem; return GEM.open() && shFull() /* 卷軸擺出來了才有東西花 */ && dk() >= DS_G && (G.w == null || dk() > G.w); }
+// 商隊第一次該來的那一週：打開頁面才教的先讓它（featq.js tapOk）；只讓這一週，D.y 記是哪一週
+function dsFirst(){ const D = dsh(); if (D.st.mat || noTut() || !featOn('shop') || !DS_STEP[0][4]() || S.featWk === dk() || S.featHd === dk() || hourOf() >= 20) return false; if (D.y == null) D.y = dk(); return D.y === dk(); }
 let dsDue = () => { const D = dsh(); return DS_STEP.find(x => !D.st[x[0]] && (x[0] === 'mat' || D.st.mat) && x[4]()); };
 function dsOpen(k){ const D = dsh(); D.st[k] = S.day; D.rd = shNow(); if (k === 'mat' && !noTut()) D.tip = 1; if (DS_ST.includes(k) && GEM.on()) { const r = shRec(); (r.g = r.g || {}).s = k; D.li = k; } { const r = shPeek(); if (r) delete r.sn; } save(); }   // 多了一樣，商店再掛一次「新」；介紹哪一顆，當天那格就擺哪一顆
 let DS_ON = 0;
 function dsTick(){ if (!S || offline || OFFP) return; cvOld(); if (V.look && V.look.car && !DS && performance.now() - V.look.car > CAR_MS) carBack(); if (DS_ON || performance.now() < 6000 || S.needPick || S.scrNew) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act) || !featOn('shop')) return; const D = dsh(); if (D.rd === shNow()) return; const x = dsDue(); if (!x) return; const [k, ic, t, pg] = x, more = k === 'up' ? '升星用的素材' : t;
   if (noTut()) { if (DS) return; dsOpen(k); ev('good', k === 'bst' ? '商店' : '商隊', k === 'mat' ? '商隊停在草原入口，每天換一批新貨' : `${k === 'bst' ? '商店' : '商隊'}開始賣${more}`); return; }   // 關掉教學：不跳卡，一樣一天多一格
+  if (S.bq || !t1Free() || tutCur && !(tutCur.n >= 4 && tutCur.n <= 5 && !t1On()) || S.tut && S.tut.on && S.tut.m1 && !S.tut.wh && S.day >= 2 && S.day <= 3) return;   // 商隊會在新手期來：黃框、頭上泡泡、隔 2 小時、「接下來會碰到的事」都先等（跟 featTick 一樣）
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || (S.tut && S.tut.fk) || hourOf() < 8 || !zgFree() || zgHold() || g5ArmWk() || dunWant() || S.featNew && (!S.featQ || featNext(S.day))) return;
   if (V.look || S.agOut || ROADV || CBS || document.hidden || k === 'mat' && (hourOf() >= 20 /* 太晚去看，老闆在打瞌睡 */ || S.day < 5 && S.featNew && fnwL().some(y => fnwK(y) === 'shop') /* 商店自己還沒介紹過：先等，第 6 個月起不等了 */)) return;   // 你在看別的地方、在跑業務、正在演別的：等一下
   DS_ON = 1; popMark(); const go = k === 'mat' ? carLook : GEM.on() || k === 'up' ? () => { FNW_IN = 'shop'; openSheet('gear', k === 'bst' ? 'shop' : 'day'); } : null;
-  flipCard(k === 'mat' ? carImg() : matImgTag(ic, 80), t, k === 'mat' && D.old ? ['商隊以後每天都在\n草原入口。', pg[1]] : pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); dsOpen(k); ev('good', '新功能', k === 'mat' ? '新功能：商隊' : `${k === 'bst' ? '商店' : '商隊'}開始賣${more}`); renderAll(); }, go); }
+  flipCard(k === 'mat' ? carImg() : matImgTag(ic, 80), t, k === 'mat' && D.old ? ['商隊以後每天都在\n草原入口。', pg[1]] : k === 'mat' && GEM.open() && shFull() ? [...pg, '左上角的鑽石，\n在他那裡買得到東西。'] : pg, () => { DS_ON = 0; S.featWk = S.featDay = dk(); t1Gap(); dsOpen(k); ev('good', '新功能', k === 'mat' ? '新功能：商隊' : `${k === 'bst' ? '商店' : '商隊'}開始賣${more}`); renderAll(); }, go); }
 setInterval(() => { try { dsTick(); } catch (e) { DS_ON = 0; console.error(e); } }, 2000);
 
 // ================= 去看商隊：鏡頭移到草原入口，馬車開進來、搭好攤子，手指指著攤子等你點 =================

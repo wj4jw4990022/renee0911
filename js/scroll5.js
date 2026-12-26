@@ -104,6 +104,7 @@ function shFly(k, n, gem){ if (offline || typeof pref !== 'undefined' && !pref.f
 // ---------- 商店「買東西 › 強化卷軸」 ----------
 let SH_SAY = '';   // 店主現在說的（同一次停在這一頁都不變）：'a' 介紹、'b' 剛買到第一張
 const shIn5 = () => typeof CK !== 'undefined' && CK.last === 'gear/shop' && CK.step['gear/shop'] === '強化卷軸';
+const scrShop = () => { CK.last = 'gear/shop'; CK.step['gear/shop'] = '強化卷軸'; openSheet('gear', 'shop'); };   // 介紹卡的「去看看」：直接打開這一頁
 function shTalk(){ if (!shIn5()) SH_SAY = ''; else if (!SH_SAY && !scn().a && !noTut()) { scn().a = 1; SH_SAY = 'a'; }
   return SH_SAY === 'a' ? '貼在裝備上，能力會變強。' : SH_SAY === 'b' ? '拿去給鐵匠貼。' : '今天要買什麼呀？'; }
 const shGoBtn = () => SH_SAY === 'b' ? `<button class="pb au s5go" data-b="sh_gosm">去找鐵匠 ›</button>` : '';

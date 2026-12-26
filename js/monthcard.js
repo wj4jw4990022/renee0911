@@ -82,6 +82,7 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   if (S.day === 1 && S.tut && S.tut.m1 && !S.mcQuiet) S.mcPend = m;   // v23.06（第一階段檢查第 12 條）：新手的第一張月結卡，離線、重新整理錯過了，回來補跳（tut1.js）
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
+  if (mcT1() && S.tut.on) { S.mcW = S.day; qPark(['retire']); return; }   // 新手第一張：他先講一句「要算帳了」，再跳卡（tut1.js）
   const show = () => { MC_W = 0; try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
   MC_Q = MC_W = 1; S.mcW = S.day; qPark(['retire']); if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 // §J5-序（方絢 12/24）：月結卡還沒看完就關掉、重新整理：同一個月回來補跳一次，排著的問題等它看完。S.mcW＝還沒看完的是哪個月跳的
