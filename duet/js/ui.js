@@ -440,7 +440,7 @@ const relKind = n => { const h = H(); return n.dark ? 'dark' : n.role === 'rival
 function relIcons(n){ const k = relKind(n);
   if (k === 'love') return IC('戀人', 2); if (k === 'rival') return IC('對手', 2); if (k === 'dark') return IC('空心', 2);
   const f = +k[1]; return [0, 1, 2].map(i => IC(i < f ? '心情' : '空心', 1)).join(''); }
-const roleBg = n => ({ pupil:'#8fae6a', tavern:'#d0607a', smith:'#5a5a5a', guild:'#3f6ea0', gmaster:'#3f5a4a', merboss:'#8a6a3a', priest:'#8a8a8a', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#4a4a3a' }[n.role] || (n.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
+const roleBg = n => ({ pupil:'#8fae6a', tavern:'#d0607a', smith:'#5a5a5a', guild:'#3f6ea0', gmaster:'#3f5a4a', post:'#6a7a5a', merboss:'#8a6a3a', priest:'#8a8a8a', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#4a4a3a' }[n.role] || (n.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
 function npcBody(n){   // 點頭像的小框、村子裡點村民（v17.92）共用
   const h = H(), can = !n.dark && n.role !== 'rival', tags = [];
   const m = n.mate && npc(n.mate); if (m && m.alive) tags.push(n.wed ? `和${m.name}結婚了` : `和${m.name}交往中`);
@@ -820,7 +820,7 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
   return `<div class="mnu">${[0, 1, 2, 3].filter(g => Object.keys(MB).some(k => MB[k].g === g && featOn(k))).map(grp).join('')}${menuLockView()}</div>`; }   // 買賣、經紀人各兩顆，並排一列
 // v22.27（介面整理 ②）：還沒開的功能不再只寫「還有幾樣」，變淡排在最下面「🔒」那條線下面，一樣一行寫怎樣才會開（條件照 FEAT 和 featTick 實際在算的：先到先開）
 const FEAT_C = { 1:'他第一次把素材或寶箱放進倉庫', 2:'倉庫的素材夠做一件裝備', 7:'公會布告欄的案子都接完', 4:'錢夠蓋第一個設施', 5:'在村子裡聽到第一則傳聞' };
-function featHow(f){ const P = PACE[f.k[0]], late = P ? P.late : f.m != null ? f.m * WK : null; if (P ? paceDue(f.k[0]) : rankOf() >= f.r || S.day >= f.m || f.c && f.c()) return '快開了';   // 條件到了、還在等空檔（featq.js）
+function featHow(f){ const P = PACE[f.k[0]], late = P ? P.late : f.m != null ? f.m * WK : null; if (P ? paceDue(f.k[0]) : rankOf() >= f.r || S.day >= f.m || f.c && f.c()) return { comp:'打開一件要打的委託就會開', smx:'打開「打造」就會開', tlk:'點他按「互動」就會開', bzx:'打開「業務」就會開' }[slotOk() ? f.k[0] : ''] || '快開了';   // 條件到了、還在等空檔（featq.js）
   const lw = late == null || late >= 90 * WK ? 0 : Math.max(1, late - dk()), left = !lw ? '' : lw >= WK ? `${Math.ceil(lw / WK)} 個月後` : `${lw} 週後`, a = [FEAT_C[fid(f)], !P && f.r ? `事務所第 ${f.r + 1} 級` : '' /* §K0 v23.07：寫明是事務所的等級 */, left].filter(Boolean);   // 剩不到一個月寫幾週
   return a.join('或') + '開'; }   // v22.66（12/18 討論決定 10）：「先到先開」看不懂、會斷行 → 「第 2 級或 1 個月後開」
 function menuLockView(){ if (!S || !S.featNew || (typeof tNew === 'function' && tNew())) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, f.k.filter(k => (MB[k] || k === 'fac' || k === 'mem' /* 併在別顆裡的兩頁也列 */) && !featOn(k))]).filter(x => x[1].length);
@@ -898,8 +898,8 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== '
   if (T.on && (T.fk || T.line || (typeof tutCur !== 'undefined' && tutCur && !(typeof tutCur.n === 'number' && tutCur.n >= 4 && tutCur.n <= 5 && !m1)) || (T.m1 && !T.wh && S.day >= 2 && S.day <= 3))) return;   /* v22.70：「接下來會碰到的事」在第 3 個月初 */   /* 第 2 個月起，出門談案子那步一直掛著也不擋（檢查員 C） */
   if (!m1 && !m2 && g5ArmWk()) return;   // 第 5 個月第 3 週留給比腕力（§中，grass5.js g5ArmDue：這週跳過新功能卡就不演）
   // §夜-3 v23.07（方絢 12/21 決定 3 選甲）：選「不用」的人加班開關一開始就開著、沒看過卡 → 第 3 個月起第一次碰到一週做不完的委託，跳一次加班翻頁卡（只介紹，不算新開）
-  if (!m1 && !m2 && !T.m1 && slotOk() && S.day >= 2 && (S.gen || 1) === 1 && !S.otxCard && featOn('otx') && !(OTX_ON && document.querySelector('#mission.on')) && owNow()) { const f = featRow('otx');
-    OTX_ON = 1; popMark(); flipCard(IC(f.ic, 5), f.t, f.pg, () => { S.otxCard = 1; OTX_ON = 0; slotTake(); if (typeof save === 'function') save(); }); return; }
+  if (!m1 && !m2 && (!T.m1 || fnwL().includes(23)) && slotOk() && S.day >= 2 && (S.gen || 1) === 1 && !S.otxCard && featOn('otx') && !(OTX_ON && document.querySelector('#mission.on')) && owNow()) { const f = featRow('otx');
+    OTX_ON = 1; popMark(); flipCard(IC(f.ic, 5), f.t, f.pg, () => { S.otxCard = 1; OTX_ON = 0; slotTake(); if (typeof save === 'function') save(); }, () => mbOpen('sch')); return; }
   const x = paceNext(); if (!x) return;   // 輪到誰：featq.js
   const biz1 = m1 && wkOf() >= 3 && x[0] === 'biz' && !((T.gapAt || 0) >= dk() * DAY_SEC);   /* v22.71：第 4 週業務一早就開，不等前一樣隔 2 小時；今天早上已經出過一樣的照樣隔 */
   if (typeof t1Free === 'function' && !t1Free() && !biz1) return;
@@ -916,7 +916,7 @@ function featCard(f, fr){ popMark(); const k = f.k[0], go = FEAT_GO[k] || k, m1 
   // 看完才算開了、才用掉這週的一個空位（fr＝接著前一件講的，不佔空位）
   const opened = () => { featDone([k], fr); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); };
   if (step && STEP_PG[k]) { flipCard(IC(MB[k].ic, 5), f.t, STEP_PG[k], () => { opened(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
-  if (f.pg && !step) { flipCard(IC(f.ic || (MB[k] || MB[go]).ic, 5), f.t, f.pg, () => { opened(); if (k === 'otx') S.otxCard = 1; if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
+  if (f.pg && !step) { flipCard(IC(f.ic || (MB[k] || MB[go]).ic, 5), f.t, f.pg, () => { opened(); if (k === 'otx') S.otxCard = 1; if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }, k === 'care' ? () => mbOpen('care') : k === 'otx' ? () => mbOpen('sch') : null); return; }
   openPop(`<div style="text-align:center"><div style="margin:4px 0 6px">${IC(MB[k] ? MB[k].ic : MB[go].ic, 5)}</div><b class="f22">${esc(f.t)}</b><div class="f16" style="margin:8px 4px 2px">${esc(f.d)}</div></div>${lead ? '<div class="fgbt"><button class="smb" id="featOk">去看看</button></div>' : ''}`, '新功能', '說明書', true, true);
   let done = 0; const end = go1 => { if (done) return; done = 1; closeMission(); opened();
     if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (!step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
@@ -1079,7 +1079,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   if (sheetT === 'hero' && SS('ppl')) html += heroPplView(h);   // v19.8（K4-1d）
   if (sheetT === 'hero' && SS('album')) html += albumView(h);   // v19.8（K4-1e）
   if (SS('pplall')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
-    const live = S.npcs.filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
+    const live = S.npcs.concat(opMet()).filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
     const [liveP, liveBar] = pager('ppl', live, 12);   // v21.01：一頁 12 個
     html += `<div class="pgrid2">` + liveP.map(n => { const r = relKind(n), sk = (n.sick || 0) > dk();
       return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>' + liveBar;

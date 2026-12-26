@@ -48,7 +48,7 @@ function svWhy(h){ if (!h || offline || ['dead', 'retired', 'left', 'dying'].inc
 let SV_BUSY = 0, SV_TK = 0;   // SV_TK：每開一次卡加一，連線中關掉卡片就不算
 const svHead = (h, a, b) => `<div class="smh"><span>${pimg(h)}</span><div><b>${a}</b><small>${b}</small></div></div>`;
 const svRow = (a, b, c = '') => `<div class="svr${c}"><b>${a}</b><span>${b}</span></div>`;
-function svPop(){ const h = H(); if (!svOn() || !h) return; if (!GEM.open()) { GEM.intro(() => { if (H() === h && GEM.open()) svPop(); }); return; } const why = svWhy(h), g = GEM.have(), poor = g < SV_NUM.gem, home = h.married || (h.child && h.child.out == null), pp = S.pupil && typeof pupilN === 'function' ? S.pupil.name : '';
+function svPop(){ const h = H(); if (!svOn() || !h) return; if (!GEM.open()) { GEM.intro(() => { if (H() === h && GEM.open()) svPop(); }, 1); return; } const why = svWhy(h), g = GEM.have(), poor = g < SV_NUM.gem, home = h.married || (h.child && h.child.out == null), pp = S.pupil && typeof pupilN === 'function' ? S.pupil.name : '';
   SV_TK++; SV_BUSY = 0;
   openPop(`${svHead(h, `請${esc(h.name)}離開，換一位新勇者`, '他會收下遣散費，不再回來')}
     <div class="svl">${svRow('留給新勇者', '錢、設施、寶物、走過的路')}${svRow('重新開始', `等級、裝備${h.horse ? '、馬' : ''}、跟你的信任`)}${svRow('不會消失', '你的帳本和名聲')}

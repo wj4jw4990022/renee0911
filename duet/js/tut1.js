@@ -163,6 +163,7 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
 const T1L = { out:[() => H() && (H().act === 'mission' || mPhase(H()) === 'prep') ? '今天有案子，我先去做案子。' /* §A1 v22.84（Duet 五局第 5 局：他有案子卻說「沒案子的日子」） */ : (S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子還沒輪到，我先去打怪。' : '沒案子的日子，我自己去打怪。', 'he'] /* v22.77（新手試玩：剛排了案子他卻說「沒案子的日子」） */, bar:['藍色那條是魔力，放技能會用掉。', 'mp'] /* v22.83（開發者 12/19：藍色是魔力不是體力） */, lv:['升級了！打得贏的案子讓我長最快。', 'he'],
   paid:[() => `報酬整筆先進事務所，月底再發我的勇者薪酬（${100 - cutOf('board')}%）。`, 'gold'], /* §G2-薪 v22.84 */
+  mc1:['第一個月過完，要算帳了。事務所收多少、花多少，等一下看得到。', 'he'] /* 月結卡跳出來之前先講（方絢 12/26） */,
   bell2:['還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。', 'bell'] /* v23.07 第 2 個月講的鈴鐺 */,
   negoEnd:['談完了。這件接不接，由你決定。', 'he'] /* §新-1 v23.07（Duet v23.06 第 1 局：談完好處教學框直接不見）：收尾一句 */,
   pot:['這格是我身上的藥水。', 'pot'], pot2:['紅的補血，藍的補魔力，我會自己喝。', 'pot'] /* §D3 v23.06（第一階段檢查 12/21 E，方絢選「縮短成兩句」）：一句 18 字內，按了馬上接第二句 */ /* §D3 v22.84（Duet 五局第 2 局：魔力藥水沒人教；開發者 12/19「每個職業都要」） */ /* v22.83（AI 試跑 v22.80：框平常是綠的，寫「紅框」對不上；綠色 10 看不懂） */, wait:[() => S.tut.wt ? '那我現在就去！你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:[() => `${typeof agName === 'function' ? agName() : '老闆'}，你出門跑業務的時候，我們沒辦法當面說話。要找我一樣點我，你說的話會變成訊息傳過來。`, ''] /* v22.83（AI 試跑 v22.80 第 75、81 步：新手沒發現「你」就是自己） */, bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
@@ -208,7 +209,9 @@ function t1NextHTML(h){
 // 月結卡真的打開過才算看過（月結卡要先跳，這張接在後面；檢查員 4）
 { const _op = openPop; openPop = function(html, t){ try { if (S && /^月結/.test(String(t || ''))) { S.mcPend = null; if (S.tut && S.tut.m1) S.tut.mcSeen = S.day; } } catch (e) {} return _op.apply(this, arguments); }; }
 // §新-1 v23.06（第一階段檢查 12/21 第 12 條，方絢選「回來時補跳這張月結卡」）：第 2 個月初的第一張月結卡，換月時剛好離線或重新整理（排隊等空檔時不見了）就沒跳過 → 回到遊戲、畫面空下來時補跳；「第一個月過了」那句等卡跳了才講（tut.js TUT_SAY month）
-{ let mcAsk = 0; setInterval(() => { try { if (!S || offline || mcAsk || MC_Q || performance.now() < 8000 /* 剛打開先等離線補算（檢查表 v22.58 ④） */ || S.mcQuiet || S.mcPend == null || S.day !== 1 || S.mcPend !== 0 || typeof monthCardAgain !== 'function') return; mcAsk = 1; const f = () => { mcAsk = 0; if (S.mcPend === 0 && S.day === 1) monthCardAgain(); }; if (typeof popWhenFree === 'function') popWhenFree(f); else f(); } catch (e) {} }, 1500); }
+{ let mcAsk = 0; setInterval(() => { try { if (!S || offline || mcAsk || MC_Q || performance.now() < 8000 /* 剛打開先等離線補算（檢查表 v22.58 ④） */ || S.mcQuiet || S.mcPend == null || S.day !== 1 || S.mcPend !== 0 || typeof monthCardAgain !== 'function') return;
+  const T = S.tut || {}; if (T.on && T.line === 'mc1') { if (!S.bq) return; T.line = null; tutDraw(); }   // 正在講「要算帳了」：按了知道了（或 8 秒）才跳卡；他頭上有泡泡時那句畫不出來，直接跳卡
+  mcAsk = 1; const f = () => { mcAsk = 0; if (S.mcPend !== 0 || S.day !== 1) return; if (T.on && T.m1 && !tutSaid('mc1') && !S.bq) { if (T.line || sheetT || $('tmenu') || $('hmenu')) return;   /* 選單開著：關掉再講 */ (T.s = T.s || []).push('mc1', 'month'); T.line = 'mc1'; tutDraw(); save(); return; } monthCardAgain(); }; if (typeof popWhenFree === 'function') popWhenFree(f); else f(); } catch (e) {} }, 1500); }
 function t1NextTick(){ try {
   if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 2 || offline || OFFP || performance.now() < 6000) return;   // v22.70（開發者 12/18 選新手 2 個月）：移到第 3 個月初   // 剛打開先等，不然會擋掉離線補算（檢查員 1）
   if (S.day > 3) { S.tut.wh = 1; return; }   // 舊存檔已經玩很久了就不補跳（檢查員 3）

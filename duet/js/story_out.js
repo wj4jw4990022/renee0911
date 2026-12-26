@@ -12,7 +12,10 @@ const snowTop = (g, y) => { const r = pen(g); r(18, y - 1, 12, 2, OL); r(17, y +
 const oldHelm = (g, y) => { const r = pen(g); r(21, y - 4, 6, 4, OL); r(23, y - 2, 2, 3, '#b84a4a'); r(18, y - 1, 12, 2, OL); r(16, y + 1, 16, 4, OL); r(19, y, 10, 1, '#e4ecf4'); r(17, y + 1, 14, 3, '#9aa6b8'); r(17, y + 1, 4, 2, '#e4ecf4'); r(28, y + 1, 3, 3, '#6a7488'); r(23, y, 2, 4, '#c8d2e0'); r(16, y + 5, 3, 5, OL); r(29, y + 5, 3, 5, OL); r(17, y + 5, 1, 4, '#c8d2e0'); r(30, y + 5, 1, 4, '#6a7488'); };
 const robe = (g, y) => { const r = pen(g); r(15, y + 9, 18, 7, OL); r(17, y + 8, 14, 1, OL); r(17, y + 9, 14, 6, '#a85a4a'); r(16, y + 10, 16, 5, '#a85a4a'); r(17, y + 9, 14, 1, '#d08a72'); r(16, y + 12, 16, 1, '#e8c890'); r(23, y + 10, 2, 5, '#7a3a34'); };
 const CAP = { ...TF_CAPP, name:'據點隊長' }, OLD = { seed:'sto-old7', name:'醒來的人', sex:'m', age:27, _cloth:'#8a96aa' };
-Object.assign(PPL, { B_:CAP, N_:{ ...CAP, deco:snowTop },   // 平常、帽子上有雪
+// §F3-發-據：故事裡的據點隊長就是小漁港現在這一位，戴船長帽（退休換人就換）
+const capNow = sn => { const n = opN(4), deco = (g, y) => { OPD[4](g, y); if (sn) snowTop(g, y - 6); }; return n && n.k ? { ...n, role:'', name:'據點隊長', deco } : { ...CAP, deco }; };
+[['B_', 0], ['N_', 1]].forEach(([k, sn]) => Object.defineProperty(PPL, k, { enumerable:true, get:() => capNow(sn) }));
+Object.assign(PPL, {   // 平常、帽子上有雪
   F_:{ ...OLD, deco:oldHelm }, U_:{ ...OLD, deco:robe },   // 冰裡穿舊盔甲、披著毯子
   Q_:{ seed:'sto-s1', name:'睡著的人', sex:'f', age:24, _cloth:'#6a8a5a' }, W_:{ seed:'sto-s2', name:'睡著的人', sex:'m', age:33, _cloth:'#7a5a8a' }, X_:{ seed:'sto-s3', name:'睡著的人', sex:'m', age:21, _cloth:'#a8703f' }, Y_:{ seed:'sto-s4', name:'睡著的人', sex:'f', age:38, _cloth:'#4a6a8a' }, Z_:{ seed:'sto-s5', name:'睡著的人', sex:'m', age:45, _cloth:'#8a4a4a' },
   G_:{ seed:'sto-g1', name:'據點的人', sex:'m', age:31, _cloth:'#5f6f62' }, J_:{ seed:'sto-g2', name:'據點的人', sex:'f', age:29, _cloth:'#6b6478' } });
