@@ -1465,8 +1465,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 
 /* v19.25 小地圖照 K4-5a：區域鈕兩排大方塊；點一層、圖鑑、一種怪都是疊在上面的小卡 */
 #mBox .mzts { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px; }
-#mBox .mzts .mzt { padding:6px 0; font-size:16px; color:#3f2631; justify-content:center; }
-#mBox .mzts .mzt.g { background:#4f9a4f; color:#fff; } #mBox .mzts .mzt.gy { opacity:1; }
+#mBox .mzts .mzt { min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; font-size:16px; color:#3f2631; justify-content:center; }
+#mBox .mzts .mzt.g { background:#4f9a4f; color:#fff; } #mBox .mzts .mzt.gy { opacity:1; } #mBox .mzts .mzt.gy.g { background:#7f8a72; }
 #mBox .mzcard { position:absolute; inset:0; z-index:5; background:rgba(42,26,20,.35); display:flex; align-items:flex-start; justify-content:center; padding:56px 10px 10px; overflow:auto; }
 #mBox .mzc { position:relative; width:100%; max-width:420px; background:#fff6e0; border:4px solid #3f2631; border-radius:10px; }
 #mBox .mzc .mzx { position:absolute; top:8px; right:8px; width:36px; height:36px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; }
@@ -2708,7 +2708,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 :is(#app, #tmenu) .tb1 > button > .tnw { position:absolute; left:auto; right:-5px; top:-9px; width:auto; min-width:20px; height:20px; box-sizing:border-box; padding:0 4px; background:#de4646; border:2px solid #3f2631; border-radius:6px; color:#fff; font-style:normal; font-size:12px; font-weight:700; line-height:16px; text-align:center; z-index:1; }
 #mBox :is(.vlpb, .vls .mzt) .f { position:absolute; left:8px; top:50%; width:26px; height:26px; margin-top:-13px; } #mBox :is(.vlpb, .vls .mzt) .f img { width:100%; height:100%; border-radius:0; }
 /* 小地圖自己的調整（高度照它自己的算式，固定 44） */
-#mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:0; padding:6px 0; }
+#mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; }
 /* 卡片只跟內容一樣高：頁籤跟 ✕ 同一排（不另外放「小地圖」標題），每一頁都照村子那頁的高度（--vr 幾排房子、--vs 有沒有王都那排，vlook.js vlkFit） */
 #app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 40px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
 #mission #mBox:has(.vlp) .mh { position:sticky; top:0; height:0; min-height:0; padding:0 12px 0 0; margin:0; background:none; border:0; z-index:3; justify-content:flex-end; align-items:flex-start; } /* 不佔高度；卡片要捲時 ✕ 還在 */ #mission #mBox:has(.vlp) .mx { flex:none; margin-top:8px; } #mBox:has(.vlp) .mh > :not(.mx) { display:none; }
@@ -2767,7 +2767,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .ptr .pti { width:48px; height:48px; flex:none; display:flex; align-items:center; justify-content:center; background:#fde8cf; border:3px solid #3f2631; border-radius:6px; } #app .sb .ptb .pti { background:#fff8e8; }
 .ptr .ptm { flex:1; min-width:0; line-height:1.5; } .ptr .ptm small { display:block; color:#6b452d; font-size:14px; }
 #app .sb .ptg, #mBox .ptg { flex:none; min-width:84px; min-height:40px; width:auto; margin:0; display:flex; align-items:center; justify-content:center; gap:4px; background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; padding:4px 10px; color:#3f2631; font-size:16px; }
-#app .sb .ptg:disabled, #mBox .ptg:disabled { background:#e8dcc4; color:#8a7460; opacity:1; }
+#app .sb .ptg:disabled, #mBox .ptg:disabled { background:#e8dcc4; color:#6f6250; opacity:1; }
 #mBox .ptf { text-align:center; color:#6b452d; } #mBox .pts { display:flex; gap:8px; margin:0 0 10px; }
 #mBox .pts button { flex:1; width:auto; margin:0; min-height:40px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; font-size:16px; } #mBox .pts button.on { background:#b9d4f5; }
 #app #shB .ptr .ptm { font-size:16px !important; } #app #shB .ptr .ptm small { font-size:14px !important; font-weight:normal !important; } #app #shB .ptb > b { font-size:20px !important; }
@@ -3702,4 +3702,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb :is(.mexp, .ptg, .t8r > button, .gsgo, .ash2 button, .ag2 .agr button.au, .mrqr button) { min-height:44px; padding:4px 12px; border-radius:8px; }
 #app .sb :is(.mexp, .ofc.t8r > button, .gsgo.au, .ag2 .agr button.au):not(:disabled) { background:#f8c844; } #app .sb .mexp small { color:inherit; }
 #app .sb :is(.mexp, .t8r > button, .gsgo, .ag2 .agr button, .mrqr button):disabled { background:#efe6d2; border-color:#b3a596; box-shadow:0 2px 0 #cfc3b2; color:#6f6250; }   /* 錢不夠、還不能按 */
-#app .sb .bzt.bzpr { background:#f8c844 !important; }
+#app .sb .bzt.bzpr { background:#f8c844 !important; padding-left:4px; padding-right:4px; }
+#app .sb .sseg #bImp { min-height:44px; background:var(--bad); color:#fff; }   /* 會蓋掉整個進度，不能長得像「選中」 */
