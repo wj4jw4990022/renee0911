@@ -1000,20 +1000,17 @@ function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* �
 // v20.66（開發者 12/7「選單不要遮到下面的訊息列」）：面板底邊停在訊息列上面，訊息列一直看得到
 const sheetFloor = () => { const A = $('app').getBoundingClientRect(), c = document.querySelector('#app .chat'), r = c && c.getBoundingClientRect(); return r && r.height && r.top > A.top + 200 ? r.top - 6 : A.bottom; };
 function sheetDock(){ try { const sh = $('sheet'), n = $('nav').getBoundingClientRect(); if (!n.height) return; sh.style.bottom = '0px'; const b0 = sh.getBoundingClientRect().bottom; sh.style.bottom = '100px'; const k = (b0 - sh.getBoundingClientRect().bottom) / 100 || 1; let ty = 0; try { ty = new DOMMatrix(getComputedStyle(sh).transform).m42 || 0; } catch (e) {} sh.style.bottom = Math.max(0, (b0 - ty * k - sheetFloor()) / k) + 'px'; return k; } catch (e) { console.error(e); } return 0; }   // v21.00：原本的算法用到沒定義的 A，每次都出錯、面板底部一直停在 100；改成量兩次直接算：bottom 0 時的底 b0、每 1px 實際移動 k，扣掉還在滑的那段 ty   // v19.90：量的時候面板可能還在往上滑（transform 往下推），要把那段扣掉，不然滑完會被推出畫面上方
-// v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
+// 面板最高到勇者卡下面（勇者卡一直看得到）
 function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace === 'function') actPlace(); const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(), qb = $('qbox'), qr = qb && !qb.hidden && $('app').classList.contains('asking') ? qb.getBoundingClientRect() : null, top = Math.max(c.bottom, qr && qr.height ? qr.bottom : 0); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (sheetFloor() - top - 8) / k) + 'px'; }   /* v22.23（新手試玩 12/16「全修」①）：他在問你話時，面板矮到問題框下面，不把問題框蓋住 */ catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
-// v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
 // v21.00（12/8 試跑：委託頁捲到底時，下面訊息列的字透到面板底部）：面板打開後，訊息列多了幾句、或冒出回答按鈕而長高，
 // 面板底部還停在原本的位置，訊息列的舊句子就疊進面板底部 → 訊息列高度一變，面板底部跟著重新貼到訊息列上面
 try { if (typeof ResizeObserver !== 'undefined') { let rzT = 0; new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (sheetT) sheetMax(); }); }).observe(document.querySelector('#app .chat')); } } catch (e) {}
 // v22.23（新手試玩 12/16「全修」①）：問題框冒出來、收起來時，面板頂端也跟著讓開／回來（問題框的位置是畫完才排好，所以晚一點再對一次）
 try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; requestAnimationFrame(() => { if (sheetT) sheetMax(); }); setTimeout(() => { try { if (sheetT) sheetMax(); } catch (e) {} }, 150); }).observe($('qbox')); } catch (e) {}
-// v22.27（介面整理 ⑤「面板大片空白收掉」）：原本狀態、倉庫、事務所這幾個面板一打開就撐到最高，小卡只有兩三張時下面一大片空的 → 面板高度照內容
-function fixH(){ const sh = $('sheet'), mx = parseFloat(sh.style.maxHeight), mn = parseFloat(sh.style.minHeight); sh.style.height = ''; if (mx && mn > mx) sh.style.minHeight = mx + 'px'; }   // 檢查員：「只長不縮」的最低高度不能超過最高高度（問題框冒出來、畫面變矮時面板要縮）
-// 高度「只長不縮」（換分頁時不跳）只在同一顆選單按鈕、同一層裡算：從點進去的那張「‹ 回上一步」回到小卡清單時，面板縮回清單的高度
-const shTK = () => (mbK || sheetT) + '|' + (typeof CK !== 'undefined' && typeof ckKey === 'function' && CK.step[ckKey()] ? CK.step[ckKey()] : '');
+// 方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」：選單每一頁都一樣高（＝sheetMax 算出來的最高），東西多的在裡面滑；「相關」那排貼在最下面（style.css §K總-13）
+function fixH(){ const sh = $('sheet'); sh.style.minHeight = ''; sh.style.height = sh.style.maxHeight || ''; }
 let archArm = false;
-function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
@@ -1043,7 +1040,7 @@ document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 
 ['pointerup', 'touchend', 'touchcancel', 'change'].forEach(k => document.addEventListener(k, () => { if (!CUT_DRAG) return; CUT_DRAG = null; if (CUT_LATE) { CUT_LATE = 0; setTimeout(() => { if (sheetT) renderSheet(); }, 0); } }, true));
 function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_DRAG.dataset.t) { CUT_LATE = 1; return; } CUT_DRAG = null; if (typeof cellTagAll === 'function') cellTagAll(); setTimeout(() => { if (typeof shopDrawCanvas === 'function') shopDrawCanvas(); }, 0);
   const h = H(), B = $('shB'), st = B.scrollTop;
-  { const sh = $('sheet'); const tk = shTK(); if (sh.classList.contains('on') && sh._t === tk) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = tk; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）
+  B.classList.toggle('sm', sheetT === 'gear'); fixH();   // v17.72：花錢頁內容縮小
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
   const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', mail:'信箱', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name, office:agName() + '事務所', agent:S.agName || '' }[sheetT] || '';
   setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = sheetT === 'life' ? 'hero' : sheetT;
