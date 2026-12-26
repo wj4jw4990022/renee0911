@@ -44,7 +44,7 @@ function famApply(h){ const D = h.famDue; if (!D) return ''; delete h.famDue; co
   return t; }
 // §I2-5c 你離線回來時他人還在老家（方絢 12/23「修」）：說他在老家、還有幾週回來。W＝陪誰；你陪他去的說「我們」
 const visTxt = h => h.kidGo ? `在外面看${h.kidGo}` : h.famT ? '在老家照顧媽媽' : famTxt('在老家陪爸媽', famOf(h));
-const bedTxt = h => h.act === 'bed' && h.bedDays > 0 ? (h.capBed ? '在分部' : '在床上') + (bleedOn(h) ? '養傷' : '休息') : '';   // 回來時他還躺著（生病、累倒、復健也會躺，不說養傷）
+const bedTxt = h => h.act === 'bed' && h.bedDays > 0 ? (h.capBed ? '在分部' : '在床上') + (bleedOn(h) ? '養傷' : bedIll(h) ? '養病' : '休息') : '';   // 回來時他還躺著（生病、累倒、復健也會躺，不說養傷）
 const visWk = h => (h.visit || 0) <= 1 ? '下週就回去' : `還有 ${h.visit} 週才回去`;
 function visHi(h){ if (famGrief(h)) return `${h.tripMe ? '我們' : '我'}還${visTxt(h)}，${(h.visit || 0) <= 1 ? '下週就回去' : `再 ${h.visit} 週就回去`}。`;   /* 家裡剛出事，不說開心的話 */
   const w = (h.visit || 0) <= 1 ? '下週就回去' : `再 ${h.visit} 週就回去`, at = visTxt(h), me = h.tripMe ? '我們' : '我';

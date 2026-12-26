@@ -426,7 +426,7 @@ function dayStart(){
     if (--h.actDays > 0) { setAct('mission'); return; }
     { const o = h.mission; if (o && o.lv && !o.lv.done && tmKind(o) === 'open') { if (offline) { lvFinish(h, o, o.lvSim ? 1 : tmEst(o)); o.lvSim = 1; } if (!o.lv.done) { h.actDays = 1; setAct('mission'); return; } } }   // v18.52：不限時，沒做完明天接著做（離線一天一天算）
     resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
-  if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
+  if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw && offline) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* §D4-2e：生病的早上不搬回村口，自己走回來（bedGo） */ /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) goneReturn(); else setAct('gone'); return; }
   if (!(h.bedDays > 0) && h.capBed && !offline) h.postWake = dk();   // §A2-5-1 庚：在分部養好的早上人在分部，兩個人一起搭車或騎馬回村，不直接閃回去
   if ((h.bedDays > 0 || h.act === 'bed') && S.gateLose) gateBed(h);   // §C2-輸：打輸守門受傷，4 週從下床這天算
@@ -504,7 +504,14 @@ function ownChoice(){
   if (h.trait === 'careful' && z > 0 && ratio(h, zD(z)) < 1.5) z--;
   return z + 1;
 }
-function setAct(a){ const h = H(); if (a === 'visit' && h.mission) misPark(h); if (a === 'visit' && h.gateGo != null) gateKeep(h); h.act = a; if (a !== 'bed' && !(h.bedDays > 0) && h.hurtEnd != null) delete h.hurtEnd;   /* 傷好了：之後生病躺床不冒流血 */ if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
+// §D4-2e（方絢 12/27：流行病選了不買藥，他躺在草原上、寫著「臥床養傷」）：躺床的原因 h.bedWhy（sick 生病、rest 過勞和復健；受傷看 hurtEnd、h.hw），狀態、泡泡照這個寫。舊存檔沒記的：流行病那三週算生病，其他寫休養
+const bedW = h => !h ? 'rest' : h.hurtEnd != null && dk() <= h.hurtEnd || h.hw && h.hw.k !== 'sick' ? 'hurt' : h.bedWhy || (S.plgWk > dk() ? 'sick' : 'rest'), bedN = h => ({ hurt:'養傷', sick:'養病', rest:'休養' })[bedW(h)], bedIll = h => !!h && h === H() && (h.act === 'bed' || h.bedDays > 0) && bedW(h) === 'sick';
+// 他要躺床了、人還不在床上：早上排好的目的地、正在打的怪都取消，自己慢慢走去躺（h.hw.k＝'sick'：不擡擔架、不撐樹枝、不冒血）。人在王都那邊照舊躺分部（branch.js cbTick）；離線直接回村。setAct 和 main.js 每一步都會叫，已經躺在野外的舊存檔打開也會走回來
+function bedGo(h, vil){ if (!h || h.act !== 'bed' || h.capBed) return; if (typeof cbFar === 'function' && cbOpen() && cbFar(h)) { h.leg = null; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return; }
+  if (offline) { if (!inVil(h)) { h.x = GX; h.y = GY; } h.tx = GX; h.ty = GY; return; } if (h.hw) return;
+  if (h.tx !== GX || h.ty !== GY) h.leg = null; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; const v = vil || heroMap(h) === 'vil'; if (v && !inVil(h)) { h.x = GX; h.y = GY; }   /* 畫面上還在村子裡、正要走去村口：不算出去過 */
+  const w = bedW(h); if (v ? w !== 'hurt' && V.x != null && V.inside !== bedPlace(h) : 1) { h.hw = { k:w !== 'hurt' ? 'sick' : h.lastHurtK === 'heavy' ? 'heavy' : 'light', d:dk() }; h.leg = null; } }
+function setAct(a){ const h = H(), vil0 = a === 'bed' && !offline && typeof heroMap === 'function' && heroMap(h) === 'vil'; if (a === 'visit' && h.mission) misPark(h); if (a === 'visit' && h.gateGo != null) gateKeep(h); h.act = a; if (a !== 'bed' && !(h.bedDays > 0) && h.hurtEnd != null) delete h.hurtEnd;   /* 傷好了：之後生病躺床不冒流血 */ if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; if (a === 'bed') bedGo(h, vil0); else if (!(h.bedDays > 0)) delete h.bedWhy; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag];
 function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ const o = h.mission; if (h.offMis) parkPin(o); /* 合成一版 12/22：已經有一件放著，不能蓋掉它 */ else h.offMis = { o, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
@@ -607,7 +614,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   // §D4-2 12/20（開發者「新手教學的時候受傷了，會直接瞬移到村莊門口，很不自然」）：人在野外受傷，不再一下子放到村口——他從受傷的地方一跛一跛走回村子（重傷撐著樹枝），到村口重傷的有人擡擔架接去診所、輕傷的自己走進診所（h.hw，畫法在 map.js drawSprite、hwCrutch）；離線補跑照舊直接回村
   const hw0 = !offline && h === H() && typeof inVil === 'function' && !inVil(h);
   h.bedHome = clinicOn() ? 0 : 1;   // §D4-2b 12/20（方絢「第一個月不要進診所，第二個才進診所」）：第一個月受的傷回家躺著養，躺到好都在家（跨到第 2 個月也不搬去診所）
-  h.hurtEnd = dk() + h.bedDays;   // 躺到哪一週是因為受傷（頭上冒兩滴血；生病、累倒、復健躺床不冒，map.js bleedOn）
+  delete h.bedWhy; h.hurtEnd = dk() + h.bedDays;   // 躺到哪一週是因為受傷（頭上冒兩滴血；生病、累倒、復健躺床不冒，map.js bleedOn）
   setAct('bed'); h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; h.hp = Math.max(h.hp, .2);
   if (hw0) { h.hw = { k:kind === 'heavy' || (h.hw && h.hw.k === 'heavy') ? 'heavy' : 'light', d:dk() }; h.leg = null; }
   else { delete h.hw; h.x = GX; h.y = GY; }
@@ -776,7 +783,7 @@ function humanEvent(){
   // 過勞
   if (h.sta < 15 && (h.trait === 'brave' || h.trait === 'hot') && chance(.4)) {
     ev('bad', '過勞', `${h.name}硬撐著出門，結果在路邊暈倒`); h.wkFaint = 1;
-    h.health = clamp(h.health - 15, 0, 100); h.bedDays = 2; setAct('bed'); logLife('過勞暈倒');
+    h.health = clamp(h.health - 15, 0, 100); h.bedDays = 2; h.bedWhy = 'rest'; setAct('bed'); logLife('過勞暈倒');
     say('我只是……有點頭暈……');
     return go();
   }
@@ -1089,7 +1096,7 @@ function drinkPotion(){
   const h = H(), x = Math.random();
   if (x < .45) { h.boost = (h.boost || 0) + .06; ev('good', '神藥', `${h.name}喝下神藥，感覺力量湧了上來（戰力 +6%）`); }
   else if (x < .8) { ev('warn', '神藥', '只是加了糖的水，什麼也沒發生'); }
-  else { h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed'); ev('bad', '神藥', `${h.name}喝完上吐下瀉，躺了兩天`); }
+  else { h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, 2); h.bedWhy = 'sick'; setAct('bed'); ev('bad', '神藥', `${h.name}喝完上吐下瀉，要躺到${bedEnd(h.bedDays)}結束`); }
 }
 function visitReturn(){
   const h = H(); h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
@@ -1511,7 +1518,7 @@ function heroPlan(){
 }
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
 // §I4-4-演：流行病、魔物大潮真正算的地方（feel4.js 演完、跳過、演不成都會叫到）
-function plagueHit(h, wk = 2){ S.plgWk = dk() + 3; h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, wk); if (h.mission) misPark(h); /* 先算要躺，他說的話才對 */ setAct('bed');   // wk：演完是那週的中間才躺，這週剩下的也算一週，所以傳 1，跟原本一樣共躺兩週
+function plagueHit(h, wk = 2){ S.plgWk = dk() + 3; h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, wk); h.bedWhy = 'sick'; if (h.mission) misPark(h); /* 先算要躺，他說的話才對 */ setAct('bed');   // wk：演完是那週的中間才躺，這週剩下的也算一週，所以傳 1，跟原本一樣共躺兩週
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       S.plgAsk = { at:dk(), hid:h.gen, cost:400 + h.lv * 40 }; }   // 等他真的躺到床上才問（feel4.js f4AskTick）
 function plagueAsk(cost){ ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
@@ -1930,7 +1937,7 @@ function seasonTick(){
     if (h.mission && h.mission.stay) { delete h.mission.stay; h.x = h.tx = GX; h.y = h.ty = GY; h.leg = null; }   // v21.91：住在獵人小屋的，大會前趕回村子，不算缺席
     if (h.act === 'camp' || (h.mission && typeof mHome === 'function' && mHome(h))) { if (h.act === 'camp') { h.zone = -1; setAct('idle'); } }   // v21.26（試玩報告）：人在村裡（任務的空檔、在野外過夜趕得回來）不算缺席
     const tAway = ['bed', 'gone', 'private', 'visit', 'dying'].includes(h.act) || (!!h.mission && !(typeof mHome === 'function' && mHome(h)));
-    if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '在外地趕不上'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
+    if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在' + bedN(h) : '在外地趕不上'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
     else if (S.tour.waitMe && S.agOut) { S.tour.delayed = 1; ev('warn', '武鬥大會', `武鬥大會等你回來才開打`); }   // v19.11：等我回來才開打
     else if (offline) runTour(1);
     else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
@@ -1938,7 +1945,7 @@ function seasonTick(){
   if (mo === 11 && S.tour && S.tour.y === curY() && (S.tour.delayed || S.tour.wait)) {   // wait：最後一週才問怎麼打、還沒回答就換年
     const tq = q => q && q.key === 'tStrat'; if (tq(S.q)) S.q = null; S.qq = (S.qq || []).filter(q => !tq(q));
     const away = ['gone', 'private', 'visit', 'dying'].includes(h.act) || (!!h.mission && !(typeof mHome === 'function' && mHome(h)));   // 跟 10 月底同一套：人不在，沒辦法去比
-    if (away || h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}${h.act === 'bed' || h.bedDays > 0 ? '還在養傷' : '在外地趕不上'}，只好棄權`); } else runTour(1); }   // §名-2：等到年底你都沒空，他自己去比完
+    if (away || h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}${h.act === 'bed' || h.bedDays > 0 ? '還在' + bedN(h) : '在外地趕不上'}，只好棄權`); } else runTour(1); }   // §名-2：等到年底你都沒空，他自己去比完
   if (mo === 11) yearAwards();
 }
 // v17.84 武鬥大會結果（新版小框）；map.js 的 tourApply 也用
@@ -2113,7 +2120,7 @@ function showSummary(a){
       ${FG && FG.e ? row('fam', '人際', esc(FG.e.split('，')[0]), esc(FG.e.split('，')[1] || ''), '') : ''}
       ${S.featOff ? row('new', '說明書', fnwTx(), '標「新」的就是', '') : '' /* §K0-1-3 */}
       ${row('life', '心情', esc(LF.top), '', '', 0, LF.det)}
-      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${hurtOff ? `${pron(h)}這陣子在養傷，` : fw0 > 0 ? `${pron(h)}這陣子在田裡種田，` : ''}現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
+      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${hurtOff ? `${pron(h)}這陣子在養身體，` : fw0 > 0 ? `${pron(h)}這陣子在田裡種田，` : ''}現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
       ${want() ? row('want', '任務', `${esc(h.name)}想接 ${want()} 件委託`, '', '你決定', 1) : ''}
       ${(() => { const dg = Math.round(b.gold - a.gold), F = S.offFin || {}, ks = Object.keys(F).filter(k => Math.round(F[k])).sort((x, y) => F[x] - F[y]), L = ks.map(k => [Math.round(F[k]), FIN_N[k] || '其他']), r = dg - L.reduce((x, [v]) => x + v, 0); if (r) L.push([r, r > 0 ? '其他進帳' : '其他開銷']);   /* 開發者 12/15 甲：點開看這段時間錢進出在哪 */
         const sg = v => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))} 金`; return row('gold', '金幣', '事務所', '', sg(dg), 0, L.length ? L.map(([v, n]) => [sg(v), n]) : null); })()}
@@ -2761,7 +2768,7 @@ function randomEvent(fe){
   } else {
     const e = fe || pick(['scam', 'sick', 'stolen', 'lost', 'rival']); if (!fe && evDefer(h, e)) return; if (!offline && typeof tfShow === 'function' && tfShow(e)) return;
     if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); wlS(h); /* 先開帳再扣 */ h.wallet -= l; wlAdd(h, 'lost', -l, '被騙'); adj('mood', -10); ev('bad', '被騙', reTxt('scam', `${h.name}被旅行商人阿可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`)); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
-    if (e === 'sick' && !offline) { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? reTxt('sick', `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子`) : reTxt('sick', `${h.name}淋了雨著涼，要躺床休息`)); }   // v22.01：你不在的時候不發生   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
+    if (e === 'sick' && !offline) { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); h.bedWhy = 'sick'; adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? reTxt('sick', `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子`) : reTxt('sick', `${h.name}淋了雨著涼，要躺床休息`)); }   // v22.01：你不在的時候不發生   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen') { const L = [['pots', '小'], ['potM', '中'], ['potL', '大']].map(([f, n]) => [f, n, Math.floor((h[f] || 0) / 2)]).filter(x => x[2] > 0);   // v22.01：大中小瓶各偷一半，不偷光
       if (L.length) { L.forEach(([f, , n]) => { h[f] -= n; }); ev('warn', '被偷', reTxt('stolen', `家裡遭小偷，${h.name}的藥水被偷走一半（${L.map(([, n, k]) => `${n}瓶 ${k}`).join('、')}）`)); } }
     if (e === 'lost' && hasP(h, 'lost') && h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone]) { const z = h.zone, c = h.cell || 0;   // v22.01：路痴在野外走錯層，浪費半天，哪一區都會

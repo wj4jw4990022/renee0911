@@ -303,7 +303,7 @@ function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) r
   if (n.kidh || n.ret || (p.t || 0) !== (V.t || 0) || p.cl || p.in || (n.sick || 0) > dk() || ['rival', 'rival2'].includes(n.role) || byeWait() === n) return;
   if (!llFresh(n)) return;   /* 這週聊滿了：村民不再對他開口 */
   if (k === 2 && llSoon(h)) return;
-  if (k === 2) { const C = LT_HI.filter(r => hwOn(h) ? r[2] === 2 : !r[2] || r[2] === 1 && hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:llV(r[1], llVi(h)), at:now + 2000, h:h.name }; return; }
+  if (k === 2) { const C = LT_HI.filter(r => hwOn(h) ? r[2] === (h.hw.k === 'sick' ? 3 : 2) /* §D4-2e */ : !r[2] || r[2] === 1 && hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:llV(r[1], llVi(h)), at:now + 2000, h:h.name }; return; }
   if (guestIds().includes(n.id)) return; const L = llDayMake(h, n); if (!L) return; R.at = now; LL = L; LL_W.z = L.z; LL_W.k = 'day'; LL_W.id = undefined; llCount(n.id); llMem().seen[L.seen] = dk(); V.mv = false; V.left = L.s < 0; }
 function llDayMake(h, n){ const vi = llVi(h), [hx, hy] = villagePos(h), L = { z:{}, k:'chat', where:'day', day:1, p:0, dur:0, says:[], cues:[], s:0, hx, y:hy, n:null }, p = vilPos.get(n.id), T = ntTopics().filter(t => LT_TOP[t.k] && llOld('top_' + t.k) >= LL_SEEN); let row;
   if (T.length && chance(.6)) { const t = T[0]; row = ['', llOne(t.to), ...LT_TOP[t.k]]; L.top = 1; L.seen = 'top_' + t.k; }
