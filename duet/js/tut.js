@@ -128,7 +128,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (document.querySelector('#mission.on #mBox :is([data-ckm="back"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「排進排程」沒框到
   { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡
     if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
-    if (document.querySelector('#mission.on #mBox [data-sm="go"]') && ok(8)) return ok(8); }
+    if (document.querySelector('#mission.on #mBox [data-sm="go"], #mission.on #mBox [data-sm="gift"]:not([disabled])') && ok(8)) return ok(8); }
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
