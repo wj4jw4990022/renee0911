@@ -19,8 +19,9 @@ const PACE = {
   fac:{ from:3, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
   care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
   comp:{ from:3, late:3 }, otx:{ from:6, late:6, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') },
+  mail:{ from:4, late:4, need:() => paceDue('me') /* 跟經紀人同一批；經紀人那頁先開了的，mailbox.js 馬上補開 */ },
   cls:{ from:4, late:4, need:() => featOn('me') || paceDue('me') /* 跟經紀人同一頁講 */ }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
-const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls'], PACE_Q = ['why', 'mem', 'equip'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
+const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls', 'mail'], PACE_Q = ['why', 'mem', 'equip'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
 const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'comp', 'smx', 'tlk', 'bzx', 'otx'];
 const paceTut = () => !!(S.tut && S.tut.on && S.tut.m1);
 function paceDue(k, w = dk()){ const P = PACE[k], f = featRow(k); if (!P || !f || !H() || (S.featOpen || []).includes(fid(f)) || P.need && !P.need()) return false;
