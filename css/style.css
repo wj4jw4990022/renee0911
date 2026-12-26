@@ -3245,9 +3245,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #alerts .alx { position:absolute; right:0; top:-2px; width:32px; height:32px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; font-size:16px; line-height:1; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(63,38,49,.3); }
 /* v22.75：新手期間教學框出來時，訊息列調淡 */
 #app.t1dim #chat { opacity:.3; transition:opacity .2s; }
-/* v22.80：選單開著時，頁面上面寫「時間變慢中」（粗邊 2 格） */
-#app .sh .shSl { flex:none; min-width:32px; width:auto; height:32px; display:flex; align-items:center; justify-content:center; padding:2px; border:2px solid var(--ol); border-radius:0; background:var(--paper); color:#5a3a1e; font-size:13px; line-height:1.2; box-shadow:none; white-space:nowrap; cursor:pointer; }
-#app .sh .shSl[hidden] { display:none; }
 
 
 /* v22.81：寶物、素材、裝備的介紹小字；裝備小卡強化的說明收在叉叉左邊的黃色「？」（跟頁面右上的說明鈕同樣子） */
@@ -3259,7 +3256,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .ckng.ok { background:#e8f6e0; }
 #app .ckng.ok b { color:#2b6b38; }
 #app .ckng small { font-size:14px; color:#2b6b38; }
-#app .sh .shSl .ic { display:block; }   /* v23.14：只留時鐘圖示 */
 #app .sb .mcl.mcl2 { flex-direction:column; gap:0; padding:5px 2px 2px; justify-content:flex-start; }
 #app .sb .mgrid.mgrid4 { grid-template-columns:repeat(4, minmax(0, 1fr)); }
 #app .sb .mgrid4 .mcl { aspect-ratio:auto; height:58px; }
@@ -3713,7 +3709,7 @@ button, .pb b, .pb small { text-wrap:balance; }
    字：名字、標題、分頁 16，其他 14（ui.js fzSnap 收）；按鈕：一律 44 高、字 14；一行小卡：至少 60 高。開關、格子（素材、裝備、日曆）不算按鈕 */
 #app #shB :is(.f16, .f18, .f20, .f22), #app #shB :is(.f16, .f18, .f20, .f22) .gic { font-size:16px !important; }
 #app .tb1 > button, #app .tb1:has(> :nth-child(4)) > button, #mBox .vlpb { font-size:16px; }
-#app #sheet .sh :is(.mbk, .shh, #shX, .mnic, .shSl) { height:44px; min-height:44px; box-sizing:border-box; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; } #app #sheet .sh :is(.shh, #shX, .mnic, .shSl) { width:40px; min-width:40px; } #app #sheet .sh .shSl { background:#fffdf7; }
+#app #sheet .sh :is(.mbk, .shh, #shX, .mnic) { height:44px; min-height:44px; box-sizing:border-box; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; } #app #sheet .sh :is(.shh, #shX, .mnic) { width:40px; min-width:40px; }
 #app .sb :is(.tb2 > button, .smz > button, .pbs button, .agvo button, .sseg button, .sbs, .pgbar > button, .alnav > button, .agr button, .sreset, .t8s .t8all, .mexp, .ptg, .t8r > button, .gsgo, .ash2 button, .mrqr button, .ckbk, .ckrel button, .qbtn), #mBox .vls .mzt, #mBox .mzts .mzt { height:auto !important; min-height:44px !important; padding-top:2px !important; padding-bottom:2px !important; font-size:14px !important; }
 #app .sb :is(.mexp, .ptg, .t8r > button, .gsgo, .ash2 button, .mrqr button, .t8s .t8all, .qbtn) { min-width:92px !important; }
 #app #shB .t8s .t8all { min-width:92px !important; min-height:44px !important; padding:2px 14px !important; font-size:14px !important; }
