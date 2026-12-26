@@ -17,7 +17,7 @@ const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 // S.dun＝{ o:地震的週、om:月、st:0 卡還沒跳／1 黃框帶路／2 講完, ld:帶路開始的週, led:帶路結束的週, tk:森林教完的週, nx:最早哪週地震, hd:他等地震不出門的週數{w,n},
 //   best:打贏過最難的（-1 沒有）, sh:碎片, last:上次下洞的週, go:這週正要去, gk:去的是哪個副本（0 套裝 1 金錢 2 材料）, gsp:答應用特殊票券, m1:第一次下洞回來的月, rw:撤退後休息的週, bags:[還沒鑑定的幾件], mk:剛拼好還沒收的那件,
 //   w1:第一次下洞的週, bk:撤退 1／打贏 2，還沒按「回去」,
-//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gz、gw:金錢副本在哪一區贏了幾次、xw:經驗副本贏了幾次、sw:速刷的紀錄、hz:這一位到了哪一區、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
+//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gz、gw:金錢副本在哪一區贏了幾次、xw:經驗副本贏了幾次、sw:速刷的紀錄、hz:這一位到了哪一區、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
 //   run:{ k:哪個副本, P:建議戰力, a、w、z:金錢副本這趟的金額、第幾次、哪一區, 經驗副本也一樣，a 是還沒乘加成的、xg:真的拿到的經驗、l0:下去時幾級, d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
 //   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、套裝櫃、打贏過的難度都留著
 const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{} });
@@ -75,7 +75,7 @@ function dunPopK(k, note, many){ const h = H(), D = dun(), P = powerN(h), need =
   const fr = !!sp && DUN_AD.free() && dtkAdOk(k) /* 買了去廣告：免費的先領，再用特殊票券 */, out = !mine && !n && (!sp || fr), no = go || q || R && !mine || out || full, ad = out && !q && !go && !R;
   const tx = go ? '他今天就要去' : R && !mine ? `先把${DUN_KN[R.k || 0]}打完` : q ? '已經排好了' : out ? '副本入場券用完了' : full ? '排程滿了，有空位再排' : mine ? '接著上次打，排進排程' : n ? '排進排程' : '用 1 張特殊票券，排進排程';
   openPop(`<div class="dnp" data-dkind="${k}">${k ? dunBoss(k, 2) : dunImg(4)}
-    ${k ? `<div class="f16">${dunGet(k)}</div>` : ''}${row('在哪裡', k ? '異空裂縫' : '草原的坑洞')}${row(`建議戰力（${dunNeedN(k)}）`, pwN(need))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(need) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
+    ${k ? `<div class="f16">${dunGet(k)}</div>${dkCh(k) ? `<div class="f14 co">${dkCh(k)}<br>前輩最高打到第 ${dkP(k) + 1} 次</div>` : ''}` : ''}${row('在哪裡', k ? '異空裂縫' : '草原的坑洞')}${row(`建議戰力（${dunNeedN(k)}）`, pwN(need))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(need) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
     ${row(`<span class="dtn">${dtkImg()}副本入場券<span${TIPA('問號', '副本入場券', DUN_TIP(k))}>${IC('問號', 2)}</span></span>`, `<span class="${note === 1 ? 'dtj' : ''}">${n} 張</span>`)}${D.sp ? row(`<span class="dtn">${dtkImg(1)}特殊票券</span>`, `${D.sp} 張`) : ''}
     ${note === 2 ? '<div class="f14 co">這次沒有拿到</div>' : ''}<button class="pb au qbtn" data-dun="q" ${no ? 'disabled' : ''}>${IC('排程', 2)}${tx}</button>
     ${ad ? dtkAdOk(k) ? dunFit(h) ? `<button class="pb qbtn" data-dun="ad">${dtkAdT(k).replace('\n', '<br><small>')}</small></button>` : `<div class="f14 mu">${pron(h)}太累或受傷了，先休息</div>` : `<div class="f14 mu">${dtkWhen()}</div>` : ''}
@@ -158,15 +158,15 @@ function dunWin(){ const h = H(), D = dun(), R = D.run, K = R.k || 0, at = () =>
   r.bd = typeof bossDrop === 'function' ? bossDrop(h, 0, null, DUN_BN[K]) : null;   // §E1-5c：卷軸、石頭很少才掉，一次最多一樣（三種副本的頭目都算）
   if (R.sw) { r.sw = 1; if (K) r.all = K === 1 ? R.a : Math.round(R.xg); if (K === 2) { r.p = [p0, at()]; r.l1 = h.lv > R.l0 ? h.lv : 0; } if (!K) dunBags().push(R.it); ev('good', K ? '異空裂縫' : '坑洞', `${h.name}又打贏了${DUN_BN[K]}${K ? `，${K === 1 ? `事務所拿到 ${fmt(R.a)} 金` : `經驗 +${fmt(r.all)}${r.l1 ? `，升到 Lv${h.lv}` : ''}`}` : `（${DUN_N[R.d]}）`}`); D.bk = 2; dunEnd(); return r; }
   if (K) swPut(K, R.w, R.z);
-  if (K === 1) { D.gz = R.z; D.gw = R.w + 1; r.all = R.a; r.nx = dkV(1); r.n = D.gw; ev('good', '異空裂縫', `${h.name}打贏了${DUN_BN[1]}（${nm}），事務所拿到 ${fmt(R.a)} 金`); }
-  else if (K === 2) { D.xw = R.w + 1; r.all = Math.round(R.xg); r.p = [p0, at()]; r.nx = dkV(2); r.n = D.xw; r.l1 = h.lv > (R.l0 ?? h.lv) ? h.lv : 0; ev('good', '異空裂縫', `${h.name}打贏了${DUN_BN[2]}（${nm}），經驗 +${fmt(r.all)}${r.l1 ? `，升到 Lv${h.lv}` : ''}`); }
+  if (K === 1) { D.gz = R.z; r.ch = dkWon(1, R.w); r.all = R.a; r.nx = dkV(1); r.n = D.gw; ev('good', '異空裂縫', `${h.name}打贏了${DUN_BN[1]}（${nm}），事務所拿到 ${fmt(R.a)} 金`); }
+  else if (K === 2) { r.ch = dkWon(2, R.w); r.all = Math.round(R.xg); r.p = [p0, at()]; r.nx = dkV(2); r.n = D.xw; r.l1 = h.lv > (R.l0 ?? h.lv) ? h.lv : 0; ev('good', '異空裂縫', `${h.name}打贏了${DUN_BN[2]}（${nm}），經驗 +${fmt(r.all)}${r.l1 ? `，升到 Lv${h.lv}` : ''}`); }
   else { dunBags().push(R.it); D.best = Math.max(D.best, R.d); ev('good', '坑洞', `${h.name}打贏了坑洞的草帽地鼠王（${nm}）`); addFame([4, 7, 12][R.d]); }
   try { D.lg = D.lg || {}; const g = (S.gen || 1) + '-' + K + '-' + (K ? 0 : R.d); const old = !K && (h.log || []).some(x => (x.t || '').includes(`草原坑洞的草帽地鼠王（${DUN_N[R.d]}）`)); /* v23.41 以前寫過的 */ if (!D.lg[g]) { D.lg[g] = 1; if (!old) logLife(`打贏了${K ? '異空裂縫' : '坑洞'}的${DUN_BN[K]}${K ? '' : `（${DUN_N[R.d]}）`}`); } } catch (e) {}   // 一天能打好幾次：人生紀錄裡，同一隻同一種難度只寫第一次
   D.bk = 2; dunEnd(); return r; }
 // 打贏後「再打一次」：同一天、同一個副本，不用重新排；先在洞口坐下回一些血
 function dunAgain(k, sp, sw){ const D = dun(), h = H(); D.bk = 0; D.go = dk(); D.gk = k; D.gsp = sp ? 1 : 0; if (!sw) h.hp = Math.min(1, h.hp + DUN_NUM.rest); /* 速刷沒扣血，也不補 */ save(); }
 // auto＝他撐不住自己逃出來，算打輸：次數退一次（最少 0），回傳 1；你叫他撤退的不算
-function dunFled(auto){ const h = H(), D = dun(), R = D.run, K = R && R.k || 0; let dn = 0; if (auto && K && R.w > 0) { swOf(K); D[K === 1 ? 'gw' : 'xw'] = R.w - 1; dn = 1; } { const w = D.run && D.run.k ? '異空裂縫' : '坑洞'; ev('warn', w, `${h.name}從${w}撤退，下週先休息${K === 2 && R.xg >= 1 ? `。經驗 +${fmt(Math.round(R.xg))}${h.lv > (R.l0 ?? h.lv) ? `，升到 Lv${h.lv}` : ''}` : ''}`); } D.bk = 1; dunEnd(); D.rw = dk() + 1; if (!S.queue.some(x => x.kind === 'rest' && x.wk === dk() + 1)) S.queue.push({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', wk:dk() + 1 }); save(); return dn; }
+function dunFled(auto){ const h = H(), D = dun(), R = D.run, K = R && R.k || 0; let dn = 0; if (auto && K && R.w > 0) { swOf(K); D.tp = D.tp || {}; D.tp[K] = Math.max(D.tp[K] || 0, R.w); /* 最高紀錄先記好再退（追趕前輩用） */ D[K === 1 ? 'gw' : 'xw'] = R.w - 1; dn = 1; } { const w = D.run && D.run.k ? '異空裂縫' : '坑洞'; ev('warn', w, `${h.name}從${w}撤退，下週先休息${K === 2 && R.xg >= 1 ? `。經驗 +${fmt(Math.round(R.xg))}${h.lv > (R.l0 ?? h.lv) ? `，升到 Lv${h.lv}` : ''}` : ''}`); } D.bk = 1; dunEnd(); D.rw = dk() + 1; if (!S.queue.some(x => x.kind === 'rest' && x.wk === dk() + 1)) S.queue.push({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', wk:dk() + 1 }); save(); return dn; }
 function dunEnd(){ const D = dun(); D.run = null; D.go = null; if (D.m1 == null) { D.m1 = S.day; D.w1 = dk(); } save(); }
 // 回到村子：打贏是傍晚五點，撤退是下午兩點
 function dunHome(won){ dun().bk = 0; if (rfHome(won)) return; const h = H(), t = ((won ? 17 : 14) - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; goHome(); h.x = GX; h.y = GY; h.leg = null; trReset(VD.office); if (!won) setAct('rest'); V.look = null; cam.snap = 1; save(); }
@@ -198,7 +198,7 @@ const dunShow = () => !MC_W && !AW_ON && !S.awM && !CBS && !ROADV;   // 月結�
 function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.needPick) return; const h = H(); if (!h || !gateWon(0)) return; const D = dun(), k = DGN.on;
   if (k) { if (k === 'quake' && D.qw !== dk() || k === 'run' && D.go !== dk() && D.run) DGN.close(); return; }   // 開著的時候離開很久、換週了：先收起來，下次再演
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { D.go = null; return; }
-  if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; D.gw = D.xw = 0; /* 換新勇者：頭目和獎勵都從第一次重算 */ } D.gen = S.gen || 1; }
+  if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; dkGen(); /* 換新勇者：頭目和獎勵都從第一次重算，追趕上一代（duntix.js） */ } D.gen = S.gen || 1; }
   if (h.jobN && zgFree()) { delete h.jobN; if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) askJob(); return; }   // 一次跨過兩次轉職的第二題
   if (D.o == null) { if (D.tk == null) { if (!dunTaught() || S.featNew && !S.featQ /* 舊存檔先補開（featq.js） */) return; D.tk = dk(); if (S.featWk === dk() && S.featZ !== dk() || S.featHd === dk() /* 這週剛補開一批 */) D.nx = dk() + 1; /* 這週已經開過別的（v23.09 的存檔剛更新時）：地震下一週再來；剛教完森林入口的照舊同一週 */ } const hr = hourOf(); if (dunCb(h) || dk() < (D.nx ?? 0) || hr >= 17 || D.tk !== dk() && hr < 10 || zg().big && zg().big.d === dk() || S.featWk === dk() && D.tk !== dk() || !dunDay(h) || !zgFree(17)) return; D.qw = dk(); dunQuake(); return; }
   if (D.bk) { const w = D.bk === 2; D.bk = 0; if (h.act === 'hunt' || rfDay(h, 1)) dunHome(w); return; }   // 還沒按「回去」就重新整理：直接送他回村
