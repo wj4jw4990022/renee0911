@@ -1727,6 +1727,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .hfm small { color:#6b452d; font-size:12px; }
 #app .sb .sq10 { gap:3px; } #app .sb .sq10 i { flex:none; width:12px; height:12px; border:2px solid #3f2631; border-radius:2px; background:#fffdf7; }
 #app .sb .sq10.hfx { gap:4px; margin-top:4px; } #app .sb .sq10.hfx i { width:15px; height:7px; border-radius:4px; }   /* v19.89：原本叫 cap，跟地圖上勇者卡的 .cap 撞名，多出一個框 */
+#app .sb .lgr { display:flex; align-items:center; gap:4px; background:none; border:0; padding:4px 0 0; margin:0; color:#6b452d; font:inherit; font-size:12px; text-align:left; justify-content:flex-start; white-space:nowrap; } #app .sb .lgr span { flex:none; }   /* §I2-3i 讀書心得那一行，整行可以點 */
 #app .sb .hf2 .hfr { gap:10px; font-size:14px; } #app .sb .hf2 .hfr > span { color:#6b452d; }
 #app .sb .hf2 .hfl small { color:#a0781e; font-size:12px; } #app .sb .hf2 .hfl b { font-size:14px; color:#3f2631; }
 #app .sb .hf3 { gap:0; padding:6px 12px; } #app .sb .hf3 > div { justify-content:flex-start; padding:6px 0; font-size:16px; } #app .sb .hf3 span { width:42%; padding-right:18px; box-sizing:border-box; text-align:right; color:#6b452d; } #app .sb .hf3 b { flex:1; color:#3f2631; }

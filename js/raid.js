@@ -126,7 +126,7 @@ function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.
 // 打倒一隻的錢：照野外同一種怪一隻的錢（方絢 12/22 選「給，跟野外一樣」）；L.gold 記事務所分到多少，寫在打贏的訊息和結尾
 //   F.pay＝排好三波時就抽好的（killGold：高低一成五、圖鑑熟練、盜賊偷竊跟野外一樣），掉的錢和入帳用同一個數字
 const rdPay = F => F.pay != null ? F.pay : (F.gold || 0) * WK_Y, rdGold = F => earnG(rdPay(F));
-function rdKillOne(h, F, pos, L){ if (F.gold) L.gold = (L.gold || 0) + earn(rdPay(F), 'hunt'); gainExp(F.exp * WK_Y * EXP_X); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
+function rdKillOne(h, F, pos, L){ if (F.gold) L.gold = (L.gold || 0) + earn(rdPay(F), 'hunt'); gainExp(F.exp * WK_Y * EXP_X * lgX()); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
   if (F.el) matKill(h, F.z, { i:F.i, head:1 }, pos); else if (chance(WK_Y)) matKill(h, F.z, { i:F.i }, pos);
   const b = h.mats || {}, o = JSON.parse(a); let n = 0; for (const k in b) n += Math.max(0, b[k] - (o[k] || 0)); return n; }
 const rdFoes = P => P.W.flat();
