@@ -45,7 +45,7 @@ function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !t
   const f = (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && o.z === 0 && isFight(o)).sort((a, b) => (U.has(a.n) - U.has(b.n)) || (a.D || 0) - (b.D || 0)).slice(0, m2 ? 2 : 1);   // 第 3 週補的那件，先挑名字沒接過的
   if (f.length) S.offers = (S.offers || []).filter(o => o.biz || o.vg).concat(f); } catch (e) { console.error(e); } }; }
 
-// ---------- 點他跳出來的按鈕（v22.70，開發者 12/19 選「新手期間教到才出現」）：新手教學期間只有教到的「加油」（在外面）、「互動」（在村子裡）；休息、換地方、方針、檔案、回村、加班、撤退、回家睡、採集日、去練功等教學結束才出現 ----------
+// ---------- 點他跳出來的按鈕（v22.70，開發者 12/19 選「新手期間教到才出現」）：新手教學期間只有教到的「加油」（在外面）、「互動」（在村子裡）；休息、換地方、方針、檔案、回村、加班、撤退、回家睡、採集日等教學結束才出現 ----------
 const T1_CMD = ['cheer', 'talk'];
 { const c0 = cmdOptions; cmdOptions = function(h){ const L = c0(h); if (!t1On()) return L; const f = L.filter(o => T1_CMD.includes(o[0])); return f.length ? f : L; }; }
 

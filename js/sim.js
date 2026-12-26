@@ -2794,7 +2794,7 @@ const TALK = [
       if (!h.revealed && h.said !== h.goal && chance(.5)) { h.clues = (h.clues || 0) + 1; say(pickS(VOICE[h.goal] || ['其實……我也不知道自己想要什麼'])); ev('warn', '觀察', `聊著聊著，${h.name}說的話跟${pron(h)}平常說的不太一樣`); return; }
       if (h.stress > 60) { say(pickS(['其實我最近壓力很大……謝謝你願意聽', '有時候半夜會突然醒來，想到任務就睡不著', '說出來好像輕鬆一點了'])); adj('stress', -8); return; }
       const ml = memLine(); say(ml || pickS(['你為什麼會想當經紀人啊？', '小時候我以為勇者都很帥，現在才知道很累', '能遇到你，算是我運氣好吧'])); } },
-  // v21.02（I2-互 ②）：陪他練功拿掉（交給指示選單「陪他去… → 去練劍」）；道歉從交情搬來；新增問他在幹嘛、叫他早點休息（日常＝傳訊息）
+  // v21.02（I2-互 ②）：陪他練功拿掉（要練去照顧頁的特訓）；道歉從交情搬來；新增問他在幹嘛、叫他早點休息（日常＝傳訊息）
   { k:'sorry', n:'道歉', f(){ const h = H(), t = (h.sorry && h.sorry.t) || 0, n = sorryCount(h); h.sorry = null; if (n >= SORRY_NO) { say(pickS(SORRY_SAY.no)); return; }   /* §I2-7-1：一直道歉會失效 */ h.scolded = 0; h.scoldGood = 0;
       adj('trust', Math.max(1, Math.round(t / 2))); adj('mood', 5); say(pickS(n === 2 ? SORRY_SAY.half : ['……沒關係啦，我也有不對', '你願意說出來，我就不氣了', '嗯，我知道你是為我好'])); } },
   { k:'ask', n:'問他在幹嘛', f(){ const h = H(), hurt = S.day - (h.lastHurt ?? -99) <= 2; adj('trust', 1); adj('mood', 1);

@@ -19,7 +19,7 @@ function twWalk(h, now){ if (V.x == null) return; const [hx, hy] = villagePos(h)
   const s = clamp(tx - TWP.x, -40 * dt, 40 * dt); TWP.x += s; TWP.y = ty; TWP.t = now; TWP.mv = Math.abs(s) > .05; TWP.left = TWP.mv && s < 0; }
 const twLock = () => { const h = S && H(); return !offline && !TW_GO && !!h && twOn(h) && hourOf() >= TW.eat; };   // 出發以後到練完：別的演出都先等（一大早 6 點的年終煙火、月初那些照舊）
 const twHold = h => !offline && !h.tw.go && !(h.tw.it && h.tw.it.own) && hourOf() >= TW.eat && offDoor() && uiOpen() && !hidOpening() && !hidPageOn();   // 你還開著選單：他在門口等你，時鐘先停住，關掉就出發
-const twV0 = h => expNeed(h.lv) * .45 * WK_Y * 2;   // 他自己免費去練功那週（點他「去練功」）：跟以前一樣
+const twV0 = h => expNeed(h.lv) * .45 * WK_Y * 2;   // 以前點他「去練功」（免費）那週的經驗；按鈕 12/26 拿掉了，舊存檔練到一半的那週、付錢特訓的最低值還要用
 // §K4-1a-2 付錢的特訓、進修班：比一件委託多兩成（方絢 12/26「訓練應該要比委託多」，選「多兩成，一個月限一次」）。委託照他現在接得到的最高區算（caseTop，跟公會板一樣）；比以前少的照以前
 const TW_MIS = 1.2, twV = h => Math.max(twV0(h), TW_MIS * ZONES[caseTop()].exp * 8 * EXP_X);
 // 一個月一次：村裡的特訓、王都兩種、他自己報的進修班合起來算；h.twM＝練完那次是哪個月。w＝這次會在哪一週去
@@ -82,7 +82,7 @@ const twWas = h => twD(h) && h.tw.s === 'fin' && ['idle', 'home', 'rest', 'drink
 { const r0 = routineNow; routineNow = function(h){ return h === H() && twOn(h) ? !offline && !h.tw.fast && !h.tw.go && hourOf() < TW.eat ? 'bf' : null : r0.apply(this, arguments); }; }
 { const l0 = legTxt; legTxt = function(h){ if (h !== H() || LFE || !twOn(h) || offline) return l0.apply(this, arguments); if (!h.tw.go) return hourOf() < TW.eat && !h.tw.fast ? h.tw.it && h.tw.it.own ? '在家吃早餐，等等去上進修班' : '在家吃早餐，等等去特訓' : offDoor() ? '在事務所門口，準備去特訓' : '走去事務所，準備去特訓'; return twAt(h) ? LS && LS.g === 'twk' && TW_N[LS.act] || '在鬥技場特訓' : h.tw.it && h.tw.it.own ? '走去上進修班' : '走去鬥技場特訓'; }; }
 { const b0 = bigTick; bigTick = function(){ if (S && H() && twOn(H())) return; return b0.apply(this, arguments); }; }   // 要當面談的大事：練完再說
-{ const c0 = cmdOptions; cmdOptions = function(h){ return twOn(h) ? [['talk', '互動', '互動'], ['file', '檔案', '個性']] : c0.apply(this, arguments); }; }   // 正在練：不列回家睡、採集日、去練功
+{ const c0 = cmdOptions; cmdOptions = function(h){ return twOn(h) ? [['talk', '互動', '互動'], ['file', '檔案', '個性']] : c0.apply(this, arguments); }; }   // 正在練：不列回家睡、採集日
 { const o0 = postStayOk; postStayOk = function(h){ return twWait(h) ? false : o0.apply(this, arguments); }; const w0 = campWant; campWant = function(h){ return twWait(h) ? false : w0.apply(this, arguments); }; }   // 約了明天早上特訓：今晚回村子睡
 { const p0 = lzPick; lzPick = function(h){ let z = p0.apply(this, arguments); if (twD(h)) { for (let i = 0; i < 8 && ['train', 'ytrain'].includes(z.k); i++) z = p0.apply(this, arguments); if (['train', 'ytrain'].includes(z.k)) z = { k:'sleep' }; } return z; }; }   // 白天練了一整天，晚上不再去練
 
