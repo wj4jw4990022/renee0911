@@ -1280,11 +1280,13 @@ function reactTo(it){
   if (hx(h, 'C') < .3 && chance(.15)) return 'skip';
   return 'go';
 }
+// 他會不會想自己找朋友：覺得難的（危險度有風險以上）；深淵魔王不管練多強都會想找（不然練到覺得安全就不找，反而比較難贏）
+const compSeek = (h, o, D) => !!o.D && (!!o.boss2 || feelDanger(h, D).i >= 1);
 function prepComp(h, it){
   if (!canFightComp(it)) return it;
   let n = it.comp && npc(it.comp);
   if (n && !canComp(n)) { ev('warn', '同行', `${n.name}${compCdLeft(n) > 0 ? '剛陪完上一趟還在休息' : '這次沒辦法'}，沒跟去${n.role === 'merc' ? '，不用付傭金' : ''}，${h.name}一個人去`); n = null; }   // v22.90：寫出原因
-  if (!n && !it.comp && feelDanger(h, misD(it)).i >= 1 && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
+  if (!n && !it.comp && compSeek(h, it, misD(it)) && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
     const f = S.npcs.filter(x => canComp(x) && x.role !== 'merc').sort((a, b) => b.aff - a.aff)[0];
     if (f) { n = f; if (!offline) say(pickS([`我找了${f.name}一起去，比較安心`, `${f.name}說要陪我去！`])); }
   }

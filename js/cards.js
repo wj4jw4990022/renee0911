@@ -209,7 +209,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const Z = o.z >= 0 ? ZONES[o.z] : null, mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子', left = o.until ? o.until - S.day : null;
   const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板';
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = misLen(h, o);   /* §F1-10 v23.07 */   // 檢查員 12/18：單位是週，跟排程頁同一套算法（含找東西多的那週）
-  const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h)), self = showComp && !!o.D && fd.i >= 1 && S.npcs.some(n => canComp(n) && n.role !== 'merc');   /* 他覺得難的時候，會自己找朋友一起去（sim.js prepComp） */
+  const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h)), self = showComp && compSeek(h, o, De) && S.npcs.some(n => canComp(n) && n.role !== 'merc');   /* 他覺得難的、或打深淵魔王，會自己找朋友一起去（sim.js prepComp） */
   const bs = !!(o.boss || o.boss2);   // 打魔王：再強也不寫「簡單」「小事一樁」（v23.44 試跑，差點讓新手沒準備就去）
   const etaEnd = qEndWk(h);   // v22.88（檢查員）：指定週的休假不把新委託推到後面
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
