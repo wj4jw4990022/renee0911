@@ -138,7 +138,7 @@ const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] 
 const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
 // §K0-1-2（方絢 12/26「開打造頁只有武器，沒看見護額」）：只有教學帶著做的第一件還沒做好時才只列那一件（最晚到第 2 個月底）；做好了、或關掉教學，部位和開了的地區全列，跟裝備頁空格點得進來的一樣。「叫他去打」跟著部位一起開；加工、加好料、捐錢照舊等卡（smNb）
-const smOne = () => firstGear() && !Object.keys(H().made || {}).length /* 舊存檔做過的 */;
+const smOne = () => firstGear() && !featOn('equip') /* 裝備頁已經開了（關過教學再打開、舊存檔）：空格都點得進打造，兩邊要一樣 */ && !Object.keys(H().made || {}).length /* 舊存檔做過的 */;
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   if (typeof t1Gift === 'function' && (smOne() && firstGear() || t1Gift() && !SM.g0)) { SM.z = 0; SM.g0 = 1; }   // 第一件做草原的：只列一件時不能換地區；第 3 個月起老葛還沒送的，第一次打開先停在草原
