@@ -131,7 +131,7 @@ const careerStage = h => Math.max(0, ['少年', '青年', '壯年', '老年'].in
 // ---------- 退休生涯總結（清單 106）：放在結局「生平」那一頁，看完進歷代勇者牆 ----------
 function careerSum(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined != null ? h.joined : h.born)) / 12)), won = Object.keys(S.gateWon || {}).length, G = h.gear || {};
   const boss = [h.bossKill ? `打倒魔王 ${h.bossKill} 次` : '', won ? `打倒 ${won} 區的守門` : ''].filter(Boolean).join('、') || '沒有打過魔王';
-  const tre = (h.charms || []).map(k => (typeof TREASURES !== 'undefined' && TREASURES[k] ? TREASURES[k].n : k)).slice(0, 4), gear = ['w', 'body'].map(sl => G[sl] && typeof itemName === 'function' ? itemName(h, G[sl]) : '').filter(Boolean);
+  const tre = (h.charms || []).map(k => (typeof TREASURES !== 'undefined' && TREASURES[k] ? TREASURES[k].n : k)).slice(0, 4), gear = ['w', 'body'].map(sl => G[sl] && typeof itemName === 'function' ? itemName(h, G[sl]) + (fgLv(h, sl) ? ` +${fgLv(h, sl)}` : '') : '').filter(Boolean);
   const stay = h.retStay ? `你開口留過他一次，他多做了 ${h.retStay} 個月${h.stayGood === 1 ? '，他說很慶幸有留' : h.stayGood === 0 ? '，他說那段日子很辛苦' : ''}` : h.retAsked ? '你開口留過他，他沒有答應' : '你沒有留他';
   const last = h.lastThing === 'trip' ? '退休前，你陪他走了最後一趟' : h.lastThing === 'meal' ? '退休前，你們吃了一頓很久的飯' : '';
   return { yrs, boss, money:Math.round(h.wallet || 0), tre:tre.concat(gear).join('、') || '沒有留下什麼寶物', stay, last, kills:h.kills || 0 }; }
