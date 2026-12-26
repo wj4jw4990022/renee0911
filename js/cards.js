@@ -174,7 +174,7 @@ classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv
   bzPopB(); };
 // ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
 heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
-  const ppl = S.npcs.filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), sk = sickFr(); sk.forEach(n => { n.sickSee = n.sick; }); const top = ppl.filter((n, i) => i < 7 || sk.includes(n));   // 選單「人際」的數字＝生病的好朋友，排在後面也要看得到
+  const ppl = S.npcs.concat(opMet()).filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), sk = sickFr(); sk.forEach(n => { n.sickSee = n.sick; }); const top = ppl.filter((n, i) => i < 7 || sk.includes(n));   // 選單「人際」的數字＝生病的好朋友，排在後面也要看得到
   const pi = n => `<span class="ckic ckpi">${pimg(n)}</span>`;
   return `<div class="ckl ckin">
     <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>
@@ -207,7 +207,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const nb = typeof featOn === 'function' && !featOn('comp'),   /* v22.70（開發者 12/19 選「教學期間收成一頁」）：新手教學期間出發前只有一頁：難不難、在哪、你分多少、他一句話，直接「排進排程」；建議戰力、帶誰一起去等教學結束跳翻頁卡（FEAT id 19）才出現 */
     showComp = canFightComp(o) && !nb, cm = showComp ? compMul(mComp) : 1, De = misShow(o) / cm, d = danger(ratio(h, De)), fd = nb ? d : feelDanger(h, De) /* v22.70（開發者 12/19「先修」）：教學期間他說的話跟「難不難」一致（他自己覺得的難度看個性，會跟寫的不一樣，新手看了會亂） */, cn = mComp && npc(mComp);
   const Z = o.z >= 0 ? ZONES[o.z] : null, mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子', left = o.until ? o.until - S.day : null;
-  const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板';
+  const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : o.post ? OUTPOST_N[o.post] : '公會板';
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = misLen(h, o);   /* §F1-10 v23.07 */   // 檢查員 12/18：單位是週，跟排程頁同一套算法（含找東西多的那週）
   const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h)), self = showComp && compSeek(h, o, De) && S.npcs.some(n => canComp(n) && n.role !== 'merc');   /* 他覺得難的、或打深淵魔王，會自己找朋友一起去（sim.js prepComp） */
   const bs = !!(o.boss || o.boss2);   // 打魔王：再強也不寫「簡單」「小事一樁」（v23.44 試跑，差點讓新手沒準備就去）

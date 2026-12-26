@@ -51,7 +51,7 @@ function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：�
 const pwN = (v, full) => { const n = Math.round((v || 0) * 100); return !full && n >= 1000 ? (n / 1000).toFixed(1) + 'k' : fmt(n); };
 const maxHp = h => Math.round(hStats(h).hp);
 const ch = (h, k) => (h.charms || []).reduce((a, c) => a + ((TREASURES[c] || {})[k] || 0) * (1 + .2 * ((((S && S.vault) || {})[c] || { lv:1 }).lv - 1)), 0);   // v19.9（寶-1）：寶物每升一級效果 +兩成
-const npc = id => S.npcs.find(x => x.id === id);
+const npc = id => S.npcs.find(x => x.id === id) || S.op && Object.values(S.op).find(x => x.id === id) || undefined;   // S.op：六區據點的人（§F3-發-據 opost.js）
 const friendsN = () => S.npcs.filter(x => x.alive && x.role !== 'rival' && x.aff >= 50).length;
 const rankOk = i => S.fame >= RANKS[i][0] && (S.agDone || 0) >= AG_GATE[i] && (i < 6 || S.bossDone);
 const examLv = i => i >= 3 && i % 3 === 0;   // 這一級要考核
@@ -3130,6 +3130,7 @@ function nextGen(i){
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
   S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'gmaster', 'merboss', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
+  opGen();   // §F3-發-據
   kidWed(n); kidLeft(n, old);   // v21.57
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;
