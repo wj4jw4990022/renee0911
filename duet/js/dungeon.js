@@ -165,11 +165,11 @@ function dunHome(won){ dun().bk = 0; if (rfHome(won)) return; const h = H(), t =
 
 // ================= 鑑定、拆碎片、拼一件 =================
 function dunInfo(h, it){ const g = gearOf(h), D = dun(), sl = it.slot, w = g[sl], B = setBox(), at = s => g[s] && g[s].set === 0 ? g[s] : B.find(x => x.set === 0 && x.slot === s), old = D.mk === it ? null : at(sl), have = SET_SLOTS.filter(at), box = !!old && old !== w, cmp = box ? old : w;
-  const pw = x => { const o = g[sl]; g[sl] = x ? { ...x, f:Math.max(x.f || 0, w && w.f || 0) } : null; try { return power(h); } finally { g[sl] = o; } };
-  const d = pw(it) - pw(cmp); return { own:old, box, have, n:have.filter(s => s !== sl).length, dp:Math.abs(d) < .005 ? 0 : d, tut:!!old && !D.seen.dup, back:w && w.set == null ? recycleP(fgMoveF(h, it, sl) ? { ...w, f:0 } : w) : 0 }; }
-function dunTake(h, it, I, i){ const D = dun(), B = setBox(), put = () => { fgMove(h, it, it.slot); const o = equipItem(h, it, it.slot); setAfterEquip(h, it); return o; };
+  const pw = x => fgTry(h, sl, x, () => power(h));
+  const d = pw(it) - pw(cmp); return { own:old, box, have, n:have.filter(s => s !== sl).length, dp:Math.abs(d) < .005 ? 0 : d, tut:!!old && !D.seen.dup, back:w && w.set == null ? recycleP(w) : 0 }; }
+function dunTake(h, it, I, i){ const D = dun(), B = setBox(), put = () => { const o = equipItem(h, it, it.slot); setAfterEquip(h, it); return o; };
   if (D.mk === it) D.mk = null; else D.bags = dunBags().filter(x => x !== it);
-  if (I.own) { D.seen.dup = 1; if (i === 1) { if (I.box) { B.splice(B.indexOf(I.own), 1); setBoxAdd(it); } else put(); } dunShard(1); }
+  if (I.own) { D.seen.dup = 1; if (i === 1) { if ((I.own.f || 0) > (it.f || 0)) it.f = I.own.f; /* 舊的拆掉，它帶著的＋幾留給這件 */ if (I.box) { B.splice(B.indexOf(I.own), 1); setBoxAdd(it); } else put(); } dunShard(1); }
   else if (i === 0) { const o = put(); if (o) { if (o.set != null) setBoxAdd(o); else { const g = recycleP(o); S.gold += g; finAdd('recycle', g); } } } else setBoxAdd(it);
   ev('good', '套裝', `${D.mk === null && I.mk ? '拼出' : '鑑定出'}一件${ICOL[it.c].n}的${SET_D[0].n}・${SLOT_N[it.slot]}${I.own ? '（重複的拆成 1 個碎片）' : ''}`); save(); }
 // 裝備頁：碎片那一格（撿過碎片才出現）

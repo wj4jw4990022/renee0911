@@ -627,7 +627,7 @@ function aucWin(L, p){
   const h = H(), A = S.auc; if (S.gold < p) { A.log.push('錢不夠，得標無效'); return; }
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
   if (L.k === 'tr') { h.charms.push(L.v); logLife(`在拍賣會標到${L.n}`); }
-  if (L.k === 'forge') h.wf = Math.min(FORGE_MAX, (h.wf || 0) + 1);
+  if (L.k === 'forge') fgSet(h, 'w', fgLv(h, 'w') + 1);
   if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'relic') h.wpn = Math.min(3, h.wpn + 1);
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }

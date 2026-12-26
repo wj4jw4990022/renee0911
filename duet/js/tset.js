@@ -47,10 +47,10 @@ function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z 
   let o = zs.length ? `<div class="tsbars">${zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('')}</div>` : '';
   if (typeof dunPanel === 'function') o += dunPanel();   // §F3-洞
   if (B.length) o += `<div class="pb ofc tsboxp"><div class="ofr"><b class="f16">事務所的套裝</b><span${TIPA('問號', '事務所的套裝', '事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。')}>${IC('問號', 2)}</span><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
-    <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}<br>${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div></div>`;
+    <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}<br>${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${(it.f || 0) > fgLv(h, sl) ? `・穿上 +${it.f}` : ''}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div></div>`;
   return o; }
 function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
-  showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1, mvF:1 /* v23.09：晚點才穿也跟剛做好時一樣，身上那件的強化搬過去 */ }); }
+  showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
 // 換上之後：4 件第一次湊齊就演一次
 // 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
 function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }
@@ -64,9 +64,9 @@ if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S ==
 const SET_BAD = /挖角|切割|鬧翻|撕毀合約|舉報|跟公會說了以後離開|再也沒有回來/;
 function setReturn(old){ if (!old || !old.gear) return 0; let n = 0, took = null;
   const worn = SET_SLOTS.map(s => [s, old.gear[s]]).filter(([, it]) => setOf(it) != null);
-  if (worn.length && old.act === 'left' && SET_BAD.test(old.endWhy || '') && hx(old, 'H') < .35 && chance(.6)) { const [s, it] = worn.slice().sort((a, b) => b[1].c - a[1].c || (b[1].f || 0) - (a[1].f || 0))[0]; took = it; old.gear[s] = null;
+  if (worn.length && old.act === 'left' && SET_BAD.test(old.endWhy || '') && hx(old, 'H') < .35 && chance(.6)) { const [s, it] = worn.slice().sort((a, b) => b[1].c - a[1].c || fgLv(old, b[0]) - fgLv(old, a[0]))[0]; took = it; old.gear[s] = null;
     (S.setGone = S.setGone || []).push({ it, who:old.name, gen:old.gen || S.gen, day:S.day, why:old.endWhy || '' }); }
-  worn.forEach(([s, it]) => { if (it === took) return; setBoxAdd(it); old.gear[s] = null; n++; });
+  worn.forEach(([s, it]) => { if (it === took) return; it.f = fgLv(old, s); if (!it.f) delete it.f; /* §E3-1：他離開時，那一格的＋幾寫在套裝件上，下一位穿上就接著用 */ setBoxAdd(it); old.gear[s] = null; n++; });
   if (n && !offline) try { ev('', '套裝', old.act === 'dead' ? `${old.name}身上的 ${n} 件套裝收回事務所，下一位可以接著穿` : `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {}
   if (took && !offline) { try { ev('bad', '套裝', `清點套裝櫃時發現少了${SET_D[took.set].n}的${SLOT_N[took.slot]}……${old.name}走的時候帶走了`); logLife(`${old.name}離開時帶走了事務所的${SET_D[took.set].n}${SLOT_N[took.slot]}`); } catch (e) {}
     const who = old.name; popWhenFree(() => setGoneShow(who, took)); }
