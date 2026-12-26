@@ -385,7 +385,7 @@ function lzDnWait(h, z){ z = z || lzOn(h); if (!z || z.dm || z.done || z.k === '
   if (z.t0 == null || z.t0 < 17) return false;   /* 舊存檔沒記幾點挑的：照舊 */   // 中午就收工、下午已經在外面的，照舊（檢查員第 1 條）
   return hourOf() < MEAL_T.dn[1] || routineNow(h) === 'dn'; }   // 跑腿晚回來、晚餐延後的，也等吃完（檢查員第 4 條）
 function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null; if (typeof hidGv === 'function' && hidGv(z)) return LZ.grave.g;   /* §I7-13b 墓園的哭聲：走去墓園 */   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && !S.agOut && bigLate() && bigAny()) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
-function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; if (z && typeof hidGv === 'function' && hidGv(z)) return '在墓園附近散步'; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : z.party && z.k === 'drink' ? '在酒館慶功' : (LS && !LS.rm && lsTxt(h)) /* §I2-3h 這一段在做什麼 */ || LZ[z.k].txt(z)) : ''; }
+function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; if (z && typeof hidGv === 'function' && hidGv(z)) return '在墓園附近散步'; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : z.party && z.k === 'drink' ? '在酒館慶功' : (LS && !LS.rm && !LS.duo && lsTxt(h)) /* §I2-3h 這一段在做什麼；約你出去的在 duo.js 接到 LZ.boss.txt */ || LZ[z.k].txt(z)) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
@@ -461,7 +461,8 @@ function meFollow(now){
   ME_F.at = at && !ME_MEET.go && dist < (LZ_W ? 3 : .5);
   ctx.save(); ctx.globalAlpha = Math.min(1, (now - ME_F.born) / 600);
   ME_F.lie = ME_F.at && lzLie(h); ME_F.crouch = ME_F.at && lzCrouch(h); ME_F.mv = step > .05;   // §I2-3c：跟他同一個判斷；左上那格（agwalk.js agcWhere）也讀這三個
-  drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), ME_F.lie, now, { moving:ME_F.mv, left:ME_F.left, crouch:ME_F.crouch, noEmo:true });
+  const DP = ME_F.pose = typeof duMe === 'function' ? duMe(h) : null, bx = Math.round(ME_F.x + (DP ? DP.ox || 0 : 0)), by = Math.round(ME_F.y - (DP ? DP.up || 0 : 0));   // §I2-3j 你也有自己的動作（duo.js）
+  drawSprite(ctx, bossP(), bx, by, ME_F.lie, now, Object.assign({ moving:ME_F.mv, left:ME_F.left, crouch:ME_F.crouch, noEmo:true }, DP && DP.o)); if (DP && DP.prop) DP.prop(bx, by);
   ctx.restore();
 }
 function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z = er ? { k:'shop' } : lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = er ? ['shop', 0] : lzNow(h); if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
@@ -885,12 +886,13 @@ function drawVillage(now){
   // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他走路 50〔12/21〕、推人 30，會一路推著走；讓路的距離照他的速度放大），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
   if (hv != null && typeof DKB !== 'undefined') list.forEach(([n, p]) => { if (p.cl || !DKB.shy(n) || Math.abs(p.y + VOFF[p.t || 0] - hvy) > 14) return; const dx = p.x - hv; if (Math.abs(dx) < 46) { p.tx = hv + (dx >= 0 ? 1 : -1) * 64; p.w = 4; } });   // §惡-8 阿婆看到他會繞開
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
-  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv;
+  const meD = hv != null && ME_F && !ME_F.out && ME_F.at ? ME_F.x + (ME_F.pose ? ME_F.pose.ox || 0 : 0) - hv : 0, lim = dx => meD && Math.sign(dx || 1) === Math.sign(meD) ? Math.abs(meD) + 14 : 15;   // §I2-3j 你站在他旁邊的時候，村民也讓開你那一格
+  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv, Lm = lim(dx);
     if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 * VIL_K && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
-    if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
-    const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
+    if (Math.abs(dx) < Lm && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
+    const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= Lm && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
     if (passing) { p.ty = farLane(); return; }
-    const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
+    const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < Lm) p.tx = hv + (dx >= 0 ? 1 : -1) * (Lm + 1); } });
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && !gmStay() && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; rxTick(list, hv, hvy);   /* §K總-10-12 旁邊的人照個性反應 */ } catch (e) { console.error(e); }   // v20.55：NPC 會說話
@@ -3288,7 +3290,7 @@ const PIP_DRAW = {
     tavDim(now); armBar(end > 0 ? Math.max(v, .86) : v, fl && wob ? 1 : 0, fl); armFace(h, 4, 2, false, now, ex[0]); if (op) armFace(op, 84, 2, true, now, ex[1]);
     if (A && A.sp > 0 && A.sp < 1) for (let i = 0; i < 10; i++) { const an = -Math.PI * (.08 + i / 9 * .84), r = 3 + A.sp * (9 + (i % 3) * 4); pR(Math.round((end > 0 ? 80 : 20) + Math.cos(an) * r), Math.round(9 + Math.sin(an) * r + A.sp * A.sp * 8), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 2 ? (end > 0 ? '#9fd0f2' : '#f7b27a') : '#fff3c4'); } },
   tavern(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); if (!llMug() && !(lsIs('tmore') && LS.t < 1100)) RM('juice', 44, 32); lsTavBack(); RM('stool', 70, 48); RM('stool', 86, 48); const TH = llTavHero() || { x:74, y:43 };   /* §I2-3f 酒館的聊天和小事（lzlife.js）：小莎站在吧台後面 */
-    const up = Math.floor(now / 1750) % 2; const cup = 'juice'; /* §I2-10 方絢 12/24：酒館的杯子都換成果汁 */ const uA = up ? 'up' : 'diag', uB = up ? 'diag' : 'up'; const LT = lsTavHero(h, now); /* §I2-3h */ if (!LT) { if (TH.nocup) RM(cup, 71, 40); else flArm(h, 1, uA); drawSprite(ctx, h, TH.x, TH.y, false, now, { moving:!!TH.mv, left:!!TH.left, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:llOn() }); } if (!LT && !TH.nocup) { RM(cup, TH.x + 5, TH.y - 4 - up * 2); flGrip(h, TH.x, TH.y, uA, 1); } llTavGuest(now); if (wmMe(58, 44, now, { armF:uB })) { RM(cup, 63, 40 - (1 - up) * 2); flGrip(bossP(), 58, 44, uB, 1); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
+    const up = Math.floor(now / 1750) % 2; const cup = 'juice'; /* §I2-10 方絢 12/24：酒館的杯子都換成果汁 */ const uA = up ? 'up' : 'diag', uB = up ? 'diag' : 'up'; const LT = lsTavHero(h, now); /* §I2-3h */ if (!LT) { if (TH.nocup) RM(cup, 71, 40); else flArm(h, 1, uA); drawSprite(ctx, h, TH.x, TH.y, false, now, { moving:!!TH.mv, left:!!TH.left, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:llOn() }); } if (!LT && !TH.nocup) { RM(cup, TH.x + 5, TH.y - 4 - up * 2); flGrip(h, TH.x, TH.y, uA, 1); } llTavGuest(now); if (LT && wmHere(now)) duTav(h, now); else if (wmMe(58, 44, now, { armF:uB })) { RM(cup, 63, 40 - (1 - up) * 2); flGrip(bossP(), 58, 44, uB, 1); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
     llTavDraw(now); tavDim(now); llTavDraw(now, 1); if (LT) lsTavTop(); if (up && !LT && !llOn()) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
@@ -3301,7 +3303,7 @@ const PIP_DRAW = {
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯果汁
-    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
+    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else if (!(lzOn(h) && (S.lz.k === 'boss' || S.lz.with))) RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // §I2-3j 等你來的時候位子空著，不坐別的客人   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
   bath(h, now, c){ HROOM.bath(h, now, c && c.ep ? c : 'bath'); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮

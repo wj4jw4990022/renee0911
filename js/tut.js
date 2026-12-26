@@ -68,7 +68,7 @@ function tutMig(){ const T = S && S.tut; if (!T || T.v === 2) return; const d = 
 const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
 // §新-1 v23.06（第一階段檢查 12/21 第 15 條，方絢選「剛好同一晚才在吃飯時問」）：「為什麼選我」平常照傍晚問；剛好是你約他吃飯那晚，不在路上、進門前問，等你們在酒館坐下、吃了一陣子（遊戲時間 24 分鐘）才問，像吃飯時閒聊
 const t1HiOk = h => { const z = S.lz; if (!(z && z.day === dk() && z.k === 'boss' && !z.done)) return ['idle', 'home'].includes(h.act);
-  if (typeof V === 'undefined' || V.inside !== 'tavern' || ['mission', 'bed'].includes(h.act)) return false; const T = S.tut; if (!T.hiIn || T.hiIn.d !== dk()) T.hiIn = { d:dk(), h:hourOf() }; return hourOf() - T.hiIn.h >= .4; };
+  if (typeof V === 'undefined' || V.inside !== 'tavern' || ['mission', 'bed'].includes(h.act)) return false; const T = S.tut; if (!T.hiIn || T.hiIn.d !== dk()) T.hiIn = { d:dk(), h:hourOf() }; return hourOf() - T.hiIn.h >= .4 && (typeof duOpen !== 'function' || duOpen()); };
 const TUT_SAY = [
   { k:'voice', c:() => { const m = (S.msgs || [])[(S.msgs || []).length - 1]; return tutHas('d', 1) && (!S.tut.m1 || S.day >= 1) && !!m && m.k === 'me'; }, t:() => '對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。' + (typeof featOn !== 'function' || featOn('me') ? '……想換口氣，到選單的「經紀人」改。' : '……之後選單會多一顆「經紀人」，在那裡可以換口氣。') }   /* v23.06（第一階段檢查 A）：不等「經紀人」開（它是第 2 個月最後一張小卡，原本這句永遠講不到） */,   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯   // v22.70（開發者 12/19 選「改到第 2 個月才講」）：新手局第一個月不講，第 2 個月起你第一次回他話時才講
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
