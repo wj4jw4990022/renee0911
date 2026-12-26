@@ -2280,7 +2280,7 @@ const LINES = {
     cheer:['……哈哈，沒差啦'], warm:['我知道你很忙'], shy:['……'], blunt:['我就知道'] },
   retireDeny:{ all:['……好吧，再拚一年', '一年，說好的喔', '我的膝蓋說它不同意，但好吧', '……再一年就好', '你最好記得你說過的話'],
     cheer:['好啦好啦，最後衝刺！'], warm:['我懂，事務所需要我'], shy:['……嗯'], blunt:['一年後你再不放人，我自己走'] },
-  selfStudy:{ all:['我報名了進修班，這個月不用排我', '我自費去上課，這個月先別找我', '公會開了新課程，我去練功一個月', '技多不壓身，我去進修一下'] },
+  selfStudy:{ all:['我報名了進修班，這週不用排我', '我自費去上進修班，這週先別找我', '鬥技場開了進修班，我去練一週', '技多不壓身，我去進修一下'] },
   stayHero:{ all:['嗯……我想再當幾年勇者', '我還不想放棄', '回老家種田？再說吧', '爸媽那邊，我會自己去說', '現在回去，我會後悔一輩子'],
     cheer:['我要當最紅的勇者再回去！'], warm:['謝謝你支持我的選擇'], shy:['……我會寫信跟他們好好講'], blunt:['我的人生我自己決定'] },
   noBuy:{ all:['好吧，不買', '嗯，聽起來確實很可疑', '……可是包裝很漂亮耶', '好啦，我不亂喝東西', '你說得對，那攤看起來就怪怪的'] },
@@ -2588,8 +2588,8 @@ function heroShop(){
   if (offline && typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.73：你在的時候，嗜好也是下班去商店買   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
-  if (!careHas('ctrain') && !twD(h) /* §K4-1a 這週才剛特訓完 */ && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
-    h.wallet -= coachC; h.trainDays = 0; setAct('train');   /* v18.8 開發者：自費進修和教練特訓一樣 1 個月 */ ev('good', '自費進修', `${h.name}自己花錢報名了進修班（${fmt(coachC)} 金）`); clue('自己花錢去考證照'); talk(L('selfStudy')); return;
+  if (!careHas('ctrain') && !twD(h) /* §K4-1a 這週才剛特訓完 */ && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && (offline || heroMapRaw(h) === 'vil') /* 人在村子裡才報名 */ && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
+    h.wallet -= coachC; if (typeof wlAdd === 'function') wlAdd(h, 'other', -coachC, '進修班', 1); ev('good', '自費進修', `${h.name}自己花錢報名了進修班（${fmt(coachC)} 金）`); clue('自己花錢去考證照'); twOwn(h, coachC); return;   // §K4-1a-1：緊接著的早上去上一整天（trainwk.js；原本報了名，隔天早上就被當天的安排蓋掉）
   }
   // 送禮
   if (chance(h.goal === 'seiko' ? .15 : .06)) {
