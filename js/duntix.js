@@ -64,6 +64,7 @@ const dkP = k => (dun().pt || {})[k] || 0;
 function dkWon(k, w){ const D = dun(), p = dkP(k), n = p > w ? Math.min(p, w + DUN_NUM.chase) : w + 1; D[k === 1 ? 'gw' : 'xw'] = n; D.tp = D.tp || {}; D.tp[k] = Math.max(D.tp[k] || 0, n); const ch = p > w ? n >= p ? 2 : 1 : 0; if (p && n >= p) delete D.pt[k]; return ch; }   // 回傳 1 追趕中、2 剛好追到
 function dkGen(){ const D = dun(); D.pt = D.pt || {}; D.tp = D.tp || {}; for (const k of [1, 2]) { const n = Math.max(D.pt[k] || 0, D.tp[k] || 0, dkW(k)); if (n) D.pt[k] = n; } D.gw = D.xw = 0; D.tp = {}; }
 const dkCh = k => dkP(k) > dkW(k) ? `追趕前輩，贏一次算 ${DUN_NUM.chase} 次` : '';
+const dkCv = (k, own) => dkCh(k) ? `追趕前輩（最高打到第 ${dkP(k) + 1} 次），${own ? '自己打' : ''}贏一次算 ${DUN_NUM.chase} 次。` : '';   // 洞口用的；own＝旁邊有速刷可選（速刷不算次數）
 const dgPay = (w, z = dgZ()) => { const G = DUN_NUM.gold.z[z]; return G[0] + G[1] * w; };   // 沒有上限，每贏一次照樣加
 const dgD = (w = dgW(), z = dgZ()) => cellD0(z, 0) * Math.pow(1 + DUN_NUM.up, w);   // 頭目的建議戰力（金錢、經驗共用）
 const dgT = w => `第 ${w + 1} 次`;
@@ -86,6 +87,6 @@ const dunKs = () => [0, 1, 2].filter(dunHas);
 const dunDue = () => { const D = S.dun; if (!D || D.m1 == null) return 0; const o = D.op || {}; return o[1] == null ? S.day > D.m1 ? 1 : 0 : o[2] == null && S.day > o[1] ? 2 : 0; };
 const dunNeed = k => { const D = dun(); return k ? dgD(dkW(k), dgZ(k)) : dunD(Math.min(2, D.best + 1)); };   // 小卡上寫的建議戰力
 const dunNeedN = k => k ? dgT(dkW(k)) : DUN_N[Math.min(2, dun().best + 1)];
-const dunGet = k => k === 1 ? `打贏拿 ${fmt(dgPay(dgW()))} 金` : k === 2 ? `打贏多 ${fmt(dxN(dxPay(dxW())))} 經驗` : `打贏拿${SET_D[0].n}`;
+const dunGet = k => k === 1 ? `打贏拿 ${fmt(dgPay(dgW()))} 金` : k === 2 ? `打贏拿 ${fmt(dxN(dxPay(dxW())))} 經驗` : `打贏拿${SET_D[0].n}`;
 const chN = k => dkCh(k) ? `追上前輩的紀錄以前，打贏一次算 ${DUN_NUM.chase} 次，獎勵和頭目都一次加 ${DUN_NUM.chase} 次的份。` : '';
 const DUN_TIP = k => `手機時間每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '拿到的經驗都算數' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏一次就多 ${DUN_NUM.gold.z[dgZ()][1]} 金，頭目也強 ${Math.round(DUN_NUM.up * 100)}%；打輸就退回上一次。打贏過的可以速刷。${chN(1)}走到新的一區，打得動那裡的頭目，金額就更高，次數接著算。`, `記憶晶石裡是以前勇者的經驗，打碎了就是${H().name}的。打贏一次就多 ${Math.round(DUN_NUM.exp.up * 100)}%，頭目也強 ${Math.round(DUN_NUM.up * 100)}%；打輸就退回上一次。打贏過的可以速刷。${chN(2)}走到新的一區，打得動那裡的頭目，經驗就更多，次數接著算。`][k]}他太累或受傷就不能去。`;

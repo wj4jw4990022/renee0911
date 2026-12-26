@@ -8,12 +8,14 @@ const K = STP.kit, { OL, lerp, hsh, art, eye, NEW, PPL, SCN, DKS, PAPT, IMG, BOO
 IMG.push('近況抄本', '燈塔的鑰匙', '你的紀錄本', '兩面硬幣', '名單');
 // ---------- 人 ----------
 const pen = g => (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+// §F3-發-地：故事裡的灰鼠就是酒館旁邊現在這一位；帽子傳下去換了人就換
+const ratNow = deco => { const n = opN('u'); return n && n.k ? { ...n, role:'', name:'灰鼠', deco } : { ...RAT, deco }; };
 const RAT = { seed:'stu-rat141', name:'灰鼠', sex:'m', age:53, _cloth:'#6d7080' };
 const scarf = (r, y) => { r(19, y + 8, 10, 2, '#a8483a'); r(19, y + 8, 10, 1, '#d0685a'); };
 const ratHat = (g, y) => { const r = pen(g); r(15, y - 2, 18, 7, OL); r(17, y - 4, 13, 4, OL); r(17, y, 14, 4, '#7d8092'); r(19, y - 2, 9, 3, '#7d8092'); r(19, y - 2, 9, 1, '#a4a8ba'); r(17, y + 3, 14, 1, '#565a6c'); r(29, y + 3, 7, 4, OL); r(29, y + 3, 5, 2, '#565a6c'); scarf(r, y); };
 const mask = k => (g, y) => { const r = pen(g); r(17, y - 1, 14, 2, OL); r(15, y + 1, 18, 5, OL); r(17, y + 1, 14, 5, k); r(17, y + 1, 14, 1, '#8a90a8'); r(18, y + 8, 12, 5, OL); r(19, y + 8, 10, 4, k); r(19, y + 8, 10, 1, '#8a90a8'); };
+[['u_', ratHat], ['k_', (g, y) => scarf(pen(g), y)]].forEach(([k, d]) => Object.defineProperty(PPL, k, { enumerable:true, get:() => ratNow(d) }));   // 戴帽子、帽子被吹掉
 Object.assign(PPL, {
-  u_:{ ...RAT, deco:ratHat }, k_:{ ...RAT, deco:(g, y) => scarf(pen(g), y) },   // 戴帽子、帽子被吹掉
   t_:{ seed:'stu-stall', name:'攤主', sex:'m', age:55, _cloth:'#4a3f38', deco:mask('#4a3f38') },
   l_:{ seed:'stu-post3', name:'送信的人', sex:'m', age:30, _cloth:'#3f5668', deco:mask('#3f5668') },
   o_:{ seed:'stu-guard', name:'守燈塔的人', sex:'m', age:42, _cloth:'#54486a', deco:mask('#54486a') } });

@@ -225,7 +225,7 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
     if (n && ks.length) { const k = pick(ks); bzS(k).v = Math.min(100, bzS(k).v + 1); S.eyeAt = dk(); ev('good', '眼線', `${n.name}跑來事務所說：「聽說${BIZ[k].n}最近在找人手。」（跟${BIZ[k].n}的交情 +1）`); } }
   const fam6 = !!(S.vb && S.vb.g);   /* §H3-6：他的家人正住在招待所，客戶先不來 */
   if (!fam6 && L('guest') >= 2 && chance(.25)) { const ks = Object.keys(BIZ).filter(k => !bzLock(k) && k !== 'under' && famLv(bzS(k).v) >= 2);
-    if (ks.length) { const k = pick(ks), z = Math.min(typeof topZ === 'function' ? topZ() : 0, 6); const o = bzOffer(k, 2, z, 0, 1.1, 1.3, `${BIZ[k].n}親自帶來的機密案`, { until:S.day + 3 });
+    if (ks.length) { const k = pick(ks), z = Math.min(typeof topZ === 'function' ? topZ() : 0, 6); const o = bzOffer(k, 2, z, 0, 1.1, 1.3, `${BIZ[k].n}親自帶來的機密案`, { until:S.day + 3, gvNo:1 /* 他們自己派人來的，不算伯爵託付的 */ });
       if (o) { S.offers.push(o); S.gStay = { until:dk(), k, rich:['noble', 'mer'].includes(k) ? 1 : 0 }; ev('good', '招待所', `${bizWho(k)}自己上門，住進招待所，帶來一件機密案（在委託板上）`); } } }
   if (!fam6 && L('guest') >= 4 && chance(.2)) { const z = Math.min(typeof topZ === 'function' ? topZ() : 0, 6); const o = bzOffer('mer', 1, z, 0, 1.2, 1.5, '外國客戶帶來的案子', { until:S.day + 3 });
     if (o) { S.offers.push(o); S.gStay = { until:dk(), k:'mer', rich:1, far:1 }; ev('good', '招待所', '一位外國客戶住進招待所，帶來國外的案子（在委託板上）'); } }

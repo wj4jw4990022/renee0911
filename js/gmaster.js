@@ -31,7 +31,7 @@ const gmRe = (h, L) => L[{ timid:4, cheery:5 }[own6(h)] ?? { just:0, vain:1, big
 
 // ---------- 第一次見面：勇者在大街上，他從門裡走出來、走到勇者旁邊 ----------
 let GMT = null;          // 正在見面：{ id, P, n, s:他站勇者哪一邊, x, y, a, tx, c:演了多久, at, wk, k:讓開了幾位 }
-const gmStay = () => !!GMT && performance.now() - GMT.at < 3000 || opStay() /* §F3-發-據 據點門口也一樣，別的演出先等 */;   // 勇者停下來、時鐘幾乎停住（map.js、main.js）
+let gmStay = () => !!GMT && performance.now() - GMT.at < 3000 || opStay() /* §F3-發-據 據點門口也一樣，別的演出先等 */;   // 勇者停下來、時鐘幾乎停住（map.js、main.js）
 const gmBan = () => typeof CKB !== 'undefined' && CKB.ban(H());
 const gmOn = () => S.day >= 2 && !(S.day === 2 && wkOf() < 1) || !paceTut() && !t1Safe();   // 有教學的：第 3 個月第 2 週起，不跟那個月剛開的新東西擠
 const gmClear = () => !(S.q || S.bq || S.paused || S.agOut || sheetT || document.hidden || tutCur || S.tut && (S.tut.fk || S.tut.line) || popBusy() || turnBusy() || GVP || bigAny() || tourRound() >= 0 || defLive() || S.byeV || $('app').classList.contains('chatx') || typeof LFE !== 'undefined' && LFE || typeof DR !== 'undefined' && DR || typeof GWIN !== 'undefined' && GWIN || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #tmenu, #pop.on'));

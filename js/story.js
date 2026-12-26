@@ -193,6 +193,7 @@ function stNeedTxt(k, c){ const h = H(), L = [];
     if (t === 'adult' && youth(h)) L.push('他滿 20 歲');   // 地下勢力不跟小孩談
     if (t === 'trust' && h.trust < a) L.push(`他對你的信任 ${a} 以上`);
     if (t === 'fam' && famLv(bzS(a).v) < 2) L.push(`跟${BIZ[a].n}「熟悉」`); });
+  if (k === 'under' && c === STORY[k].ch[0] && S.op && !vsN('under')) L.push('先認識灰鼠');   // §F3-發-地：在酒館旁邊見過面，故事才開始
   Object.entries(GMP).forEach(([id, P]) => { if (k !== P.story || c !== STORY[k].ch[0]) return; const n = npc(id);   // §F3-發-長、金：在村子裡見過面，故事才開始
     if (S.byeV && S.byeV.id === id) L.push(`${P.who}先跟你道別`); else if (!(n && n.alive)) L.push(n ? `等新的${P.who}來` : `先認識${P.who}`); });
   return L; }

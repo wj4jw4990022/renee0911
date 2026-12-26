@@ -166,12 +166,12 @@ function tfCapDraw(now){ const h = H(), b = S.bq, on = b && b.q.key === 'pguard'
   if (c.op) { const D = c.to - c.op, L = Math.abs(D), p = L ? Math.min(1, (now - c.t) / 1000 * 22 / L) : 1; let x = c.op + D * p, mv = p < 1, left = mv ? D < 0 : c.dir < 0, a = 1;
     if (c.end) { if (c.x1 == null) { c.x1 = x; c.bk = opStand(z) ? c.op : d[0]; } const B = c.bk - c.x1, e = Math.min(1, (now - c.end) / Math.max(300, Math.abs(B) / 22 * 1000)); x = c.x1 + B * e; mv = Math.abs(B) > 1; left = B < 0; if (c.bk === d[0]) a = 1 - e; if (e >= 1) { TF_CAP = null; if (c.bk === c.op) OP_A[z] = 1; else return; } }
     ctx.save(); ctx.globalAlpha = a; flSh(Math.round(x), d[1], 7, .2); drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
-    if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 34, '今晚能幫忙守夜嗎？'); return; }
+    if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 50 /* 在勇者頭上的「？」上面，字才看得完 */, '今晚能幫忙守夜嗎？'); return; }
   const w = (now - c.t) / 1000 * 22, out = Math.min(c.far, w);   // 走出來的距離一開始就定好，不會跟著他倒退
   let x = d[0] + c.dir * out, a = Math.min(1, (now - c.t) / 400), mv = w < c.far, left = c.dir < 0;
   if (c.end) { const e = (now - c.end) / 1200; if (e >= 1) { TF_CAP = null; return; } x = d[0] + c.dir * out * (1 - e); a = 1 - e; mv = true; left = c.dir > 0; }   // 問完走回門裡、淡出
   ctx.save(); ctx.globalAlpha = a; drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
-  if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 34, '今晚能幫忙守夜嗎？'); }
+  if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 50 /* 在勇者頭上的「？」上面，字才看得完 */, '今晚能幫忙守夜嗎？'); }
 let TF_GD = null;   // 守夜：從門裡走出來（只在這個頁面）
 function tfGuardDraw(now){ const h = H(); if (!guardOn(h) || !heroHidden(h)) { TF_GD = null; return; } const d = postDoor(postZ(h)); if (!d) return; if (!TF_GD) TF_GD = { t:now };
   const q = Math.min(1, (now - TF_GD.t) / 1200), x = d[0] + Math.round(14 * q), y = d[1], g = ctx.createRadialGradient(x + 6, y - 9, 1, x + 6, y - 9, 34), f = .75 + .25 * Math.sin(now / 300);

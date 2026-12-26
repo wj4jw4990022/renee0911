@@ -42,7 +42,7 @@ function dxMoved(){ const done = () => { dun().xk = 1; S.featWk = dk(); save(); 
 function rfTick(h){ const D = S.dun, R = rfS(); if (CBS && CBS.k === 'rift') return true;
   if (R.cd) { if (zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
   S.queue.forEach(x => { if (x.kind === 'dun' && x.dn) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
-  const ok = () => dunShow() && !twLock() /* §K4-1a 特訓、進修班那天：改天再裂開 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !g5ArmWk() && !dunWant() && !dunWk() && !S.agOut && !document.hidden && zgFree();
+  const ok = () => dunShow() && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓、進修班那天：改天再裂開 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !g5ArmWk() && !dunWant() && !dunWk() && !S.agOut && !document.hidden && zgFree();
   if (dunHas(1) && !R.v) { if (!S.scrNew && ok()) { rfScene(3); return true; } return false; }
   if (R.v && dunHas(2) && !D.xk && ok()) { dxMoved(); return true; }
   if (R.v && !R.c && cbOpen() && cbAt(h) && !V.look && ok()) { rfScene(4); return true; }
