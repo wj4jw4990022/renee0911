@@ -62,7 +62,7 @@ function f5Cloud(O, el){ const P = []; for (let i = 0; i < 18; i++) { const a = 
 // 名字橫幅快被左上小卡蓋住時，鏡頭要再往上移多少（照手機高度和小卡位置算；房子越高移越多）
 const f5RkCam = L => { const O = f5Of(); if (!O) return 0; const B = f5SgBox(rankOf()); return Math.max(0, -7 - f5CamTo(L, f5SgAt(O).y - 17 - B.h - B.up - 11)); };
 LFED.rank = { x:() => VD.office, dur:() => 15500, leg:'在事務所門口', crowd:5, start:L => { L.endX = L.X + 12; F5_HID = 1; },
-  calm:1, cam:(el, L) => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000), c = f5RkCam(L) * flIO(flTri(el, 9300, 9900, 14700, 15400)); if (flCalm) return [0, -7 - f5RkCam(L), 1]; return [3 * a, -4 * a - 3 * b - c, 1 + .04 * a + .12 * b]; },
+  calm:1, cam:(el, L) => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000), c = f5RkCam(L) * flIO(flTri(el, 9300, 9900, 14700, 15400)), uz = UZ || 1 /* 放大過畫面：這段照一般大小演（跟揭幕一樣），演完回到你放的大小 */; if (flCalm) return [0, -7 - f5RkCam(L), 1 / uz]; return [3 * a, -4 * a - 3 * b - c, (1 + .04 * a + .12 * b) / uz]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), me = lfeMe(), nr = rankOf(), or = f5OldRk(L.it), st = stageOf(nr), os = stageOf(or), B = f5SgBox(nr), A = O ? f5SgAt(O) : { x:X, y:Y - 30 }, rk = RANKS[nr][1], up = flIO(flK(el, 6300, 8100)), hung = el >= 8100, KN = [8500, 9000, 9500], done = el >= 9900, LX = A.x + Math.round(B.W / 2) + 4, EX = Math.max(0, LX - A.x - 25), SY = Math.min(Y - 42, Y - 20 - B.h - B.up);
     // 牆上：舊的拿下來、換新的
     if (el < 5200) f5Hang(A.x, A.y, or); else if (el < 6000) { const q = flK(el, 5200, 6000); flA(1 - flK(q, .7, 1), () => f5Put(ctx, or, A.x - 8 * q, A.y + 2 + (Y - A.y) * q * q)); }
