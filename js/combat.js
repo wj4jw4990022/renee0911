@@ -531,8 +531,8 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   let T = 0, used = 1, over = 0, aspNow = 1, an = 0; const fsAcc = {};   // sdAcc（上面）：v22.46 委託圍攻時排在後面那隻自己的出手計時   // v22.39：魔王照舊第 2 下才出手
   let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
   const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
-  const potV = o.pv || defOpt(h).pv;   // 一瓶補多少：照他身上大小瓶的平均（方絢 12/26 大瓶改 800：沒寫的地方原本一律當小瓶 50）
-  const drink = () => { if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + potV / Math.max(1, maxHp(h))); } };
+  const potV = defOpt(h).pv, bag = pots === potTot(h) ? potBag(h) : null, ub = [0, 0, 0];   // bag＝身上真的那幾瓶，照 drinkHp 那套挑，ub＝喝掉哪幾瓶；隔天接著打、瓶數對不上時用平均一瓶補多少
+  const drink = () => { if (hp < rtl + .1 && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); } };
   for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
     const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
     if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MP_POT_V); }   // v21.96：小瓶魔力 +15
@@ -595,7 +595,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (!o.live) drink();   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多一成時喝
     if (hp < rtl + (o.p0 && rtl > 0 && pots <= 0 ? POT0_RT : 0) && !(st.imm > 0)) { rt = 1;   /* §D4-1b v23.09：委託（含離線）身上沒血量藥水也提早一成撤 */ inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
-  return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
+  return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, ub:bag ? ub : null, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
 }
 const zMon = (z, i) => { const r = MON2[z][i]; return { z, nm:r[0], hp:r[2] * MON_HPX * BAL_ZM[z] * BAL_HP, atk:r[3] * MON_ATKX * BAL_ZM[z] / BAL_LONG * (DNG_A[z] || 1), df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zMonS = (z, i) => { const m = zMon(z, i), k = sgM(); m.hp *= k; m.atk *= k; return m; };   // 野外、委託的怪：魔物大潮時強一點（§I4-4-潮）
@@ -611,11 +611,10 @@ const DEF_RD = 15.8;   // 村口一天能打多久：八點半打到傍晚，扣
 //   最多：不準備 60%、只蓋柵欄 80%、全力準備 95%、半夜闖村 80%
 const DEF_UP = [.15, .15, .1], RD_UP = .15, defStr = (h, z) => h && z >= 0 ? clamp((power(h) / gateD(z) - .7) / .5, 0, 1) : 0;
 const defWin = (P, h, z) => { const i = P && P.fence ? (P.merc ? 2 : 1) : 0; return DEF_WIN[i] + DEF_UP[i] * defStr(h, z); };
-// 不到 4 瓶的，補到 4 瓶的那幾瓶當小瓶算（不然只帶 1 瓶大瓶會被當成帶 4 瓶大瓶，怪調得太強）
-const tunePv = h => { const n = potTot(h), m = TUNE_POT[0]; return n < m ? (n * defOpt(h).pv + (m - n) * PV.h[0]) / m : defOpt(h).pv; };
-const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:clamp(potTot(h), ...TUNE_POT), potM:0, potL:0, pvT:tunePv(h) });
+// 藥水照他身上真的那幾瓶；不到 4 瓶的補小瓶到 4 瓶（只帶 1 瓶大瓶，不會被當成帶 4 瓶大瓶）
+const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:(h.pots || 0) + Math.max(0, TUNE_POT[0] - potTot(h)) });
 // 怪物潮的試打跟村口真的打同一套：只有正在打的那隻還手（草原不圍攻）、藥水（血量、魔力）照他帶的大小瓶算、仙人掌的刺也算、快倒下時先喝藥水
-const defOpt = h => { const n = potTot(h); return { noMob:1, live:1, mpots:Math.round(((h.mpPots || 0) * PV.m[0] + (h.mpM || 0) * PV.m[1] + (h.mpL || 0) * PV.m[2]) / PV.m[0]), pv:h.pvT ? h.pvT : n ? ((h.pots || 0) * PV.h[0] + (h.potM || 0) * PV.h[1] + (h.potL || 0) * PV.h[2]) / n : PV.h[0] }; };
+const defOpt = h => { const n = potTot(h); return { noMob:1, live:1, mpots:Math.round(((h.mpPots || 0) * PV.m[0] + (h.mpM || 0) * PV.m[1] + (h.mpL || 0) * PV.m[2]) / PV.m[0]), pv:n ? ((h.pots || 0) * PV.h[0] + (h.potM || 0) * PV.h[1] + (h.potL || 0) * PV.h[2]) / n : PV.h[0] }; };
 // 找一個倍數，讓 win(倍數) 贏的機會差不多是 p：贏了就調強一點、輸了就調弱一點，越調越細，取後半段的平均
 function winTune(win, p, lo, hi, N = 260){ const a = Math.log(lo), b = Math.log(hi), dry = FS_DRY; let x = clamp(Math.log(1.5), a, b), sum = 0, c = 0;
   try { for (let n = 0; n < N; n++) { FS_DRY = {}; x = clamp(x + (win(Math.exp(x)) ? 1 - p : -p) * Math.max(.04, .6 / (1 + n / 20)), a, b); if (n >= N / 2) { sum += x; c++; } } } finally { FS_DRY = dry; }
@@ -838,14 +837,14 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : { pv:defOpt(h).pv /* 中瓶、大瓶照真的補多少算，不當成小瓶 */ }), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : null), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots; potSpend(h, r.ub);   /* 血量藥水喝幾瓶扣幾瓶（原本離線打完、打輸都沒扣） */   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length, o.z); lvEnd(o, true); return; }
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }
     if (L.q.slice(L.fi + r.kills).every(m => m.ext)) { drop(kd + r.kills); L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); lvEnd(o, true); return; }   // v22.46：目標都打完了
     kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = o.defW ? 1 /* §D6-2：同 simMission，晚上回家睡滿 */ : Math.min(1, r.hp + .5); pots = r.pots;
   }
-  if (nd != null) { drop(kd); h.hp = Math.max(.3, hp); potSync(h, pots); return; }   // v18.52：不限時，明天接著打
+  if (nd != null) { drop(kd); h.hp = Math.max(.3, hp); return; }   // v18.52：不限時，明天接著打
   drop(kd); lvEnd(o, false, { why:'time' });
 }
 // ---------- §B7-8 不算家人好處的強度（kin.js 的好處）：放在這裡，開新遊戲的第一張公會板就用得到 ----------

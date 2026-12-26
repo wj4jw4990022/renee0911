@@ -29,8 +29,8 @@ function rdFoe(z, t, el){ const i = rdRow(z, t), m = zMon(z, i), r = MON2[z][i];
 //   草圖 專案資料夾 怪物攻村野外打法/；擠進缺口的 2 隻各照自己的攻速打他（開發者 12/16 選甲）
 // §D6-2（方絢 12/23「可以」）：前兩波不動，只把帶頭那隻的血、攻擊調到整場大約 65% 會贏，練得強最多 80%（§D6-2a，照他當下的實力，見 combat.js tuneHero、defStr）。同樣的狀態只算一次
 let RD_LEAD = null;
-function rdLead(h, z){ const key = [rdHid(h), h.lv, Math.round(power(h)), z, rdZs(), isFr('mayor') ? 1 : 0, Math.round((h.hp || 1) * 10), clamp(potTot(h), ...TUNE_POT), Math.round(tunePv(h))].join('|'); if (RD_LEAD && RD_LEAD.key === key) return RD_LEAD.k;
-  const r = tuneHero(h), s = hStats(r), rt = rtLine(r, { mine:1 }); const k = winTune(k => rdSim(r, s, rdWaves(z, k), r.hp, r.pots, rt, { mp:maxMp(r) }).cleared, RD_WIN + RD_UP * defStr(h, z), .6, 40);
+function rdLead(h, z){ const key = [rdHid(h), h.lv, Math.round(power(h)), z, rdZs(), isFr('mayor') ? 1 : 0, Math.round((h.hp || 1) * 10), potBag(tuneHero(h))].join('|'); if (RD_LEAD && RD_LEAD.key === key) return RD_LEAD.k;
+  const r = tuneHero(h), s = hStats(r), rt = rtLine(r, { mine:1 }); const k = winTune(k => rdSim(r, s, rdWaves(z, k), r.hp, potTot(r), rt, { mp:maxMp(r) }).cleared, RD_WIN + RD_UP * defStr(h, z), .6, 40);
   RD_LEAD = { key, k }; return k; }
 function rdWaves(z, k = 1){ const zs = rdZs(), p = () => { const x = Math.random(); return x < .45 ? 0 : x < .8 ? 1 : 2; }, lead = z > zs ? rdFoe(z, 1, 1) : rdFoe(z, 3, 2); lead.hp *= k; lead.max *= k; lead.atk *= k;
   return [[rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p()), lead]]; }
@@ -52,8 +52,8 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
   // 誰搆得到他：活著、已經走到的前 2 隻；剛補上來的要擠一下
   const front = t => { const L = foes.filter(f => f.hp > 0 && f.arr <= t + 1e-9).slice(0, RD_CAP);
     L.forEach(f => { if (f.eT == null) { const wait = freed > f.arr + 1e-9; f.eT = wait ? freed + RD_STEPIN : f.arr; f.nA = f.eT + (R ? MON_WALK : 0); } }); return L; };
-  const potV = defOpt(h).pv;   // 一瓶補多少：照他身上大小瓶的平均（原本一律當小瓶 50）
-  const after = () => { if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + potV / Math.max(1, maxHp(h))); ev.push({ t:end, k:'p', hp }); }
+  const potV = defOpt(h).pv, bag = pots === potTot(h) ? potBag(h) : null, ub = [0, 0, 0];   // 跟 fightSim 一樣：照身上真的那幾瓶喝（原本一律當小瓶 50）
+  const after = () => { if (hp < rtl + .1 && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); ev.push({ t:end, k:'p', hp }); }
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; return true; } }
     if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; return true; } return false; };
   // 怪物出手（照 fightSim 的怪物那段；一隻自己一個時鐘）
@@ -116,10 +116,10 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
     if (t > RD_TMAX) { rt = 1; break; }
     if (who ? monHit(who, t) : heroEx(t)) break; }
   const cleared = !foes.some(f => f.hp > 0) && !nd && !rt;
-  return { cleared, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, kills, mp, ev, end, foes:foes.map(f => ({ arr:f.arr, eT:f.eT })) }; }
+  return { cleared, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, ub:bag ? ub : null, kills, mp, ev, end, foes:foes.map(f => ({ arr:f.arr, eT:f.eT })) }; }
 function rdPlan(h){ const z = rdZ(), W = rdWaves(z, rdLead(h, z)), s = hStats(h), p0 = potTot(h);
   const r = rdSim(h, s, W, h.hp || 1, p0, rtLine(h, { mine:1 }), { mp:h.mpv != null ? h.mpv : maxMp(h) });
-  return { z, W, r, win:r.cleared, inj:r.cleared ? null : r.heavy || r.nd ? 'heavy' : r.light ? 'light' : null, hp:r.hp, used:p0 - r.pots, mp:r.mp, kills:r.kills }; }
+  return { z, W, r, win:r.cleared, inj:r.cleared ? null : r.heavy || r.nd ? 'heavy' : r.light ? 'light' : null, hp:r.hp, used:p0 - r.pots, ub:r.ub, mp:r.mp, kills:r.kills }; }
 function rdOdds(h){ const key = rdHid(h) + '|' + (isFr('mayor') ? 1 : 0) + '|' + Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10) + '|' + potTot(h) + '|' + Math.round(defOpt(h).pv); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
   let w = 0; const N = 80; try { for (let n = 0; n < N; n++) { FS_DRY = {}; if (rdPlan(h).win) w++; } } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
 function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
@@ -133,7 +133,7 @@ const rdFoes = P => P.W.flat();
 // 還沒給的一次給完：剩下的怪的經驗素材、血、藥水、輸贏
 function rdApply(h){ const L = S.raidLive; if (!L) return; S.raidLive = null; S.raidA = 0; if (!h || rdHid(h) !== L.hid || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const P = L.P, F = rdFoes(P); for (let k = L.done || 0; k < P.kills; k++) L.mats = (L.mats || 0) + rdKillOne(h, F[k], null, L);
-  if (!VRAID) h.alpha = 1; else S.raidA = 1; h.hp = P.hp; rdPotUse(h, P.used); if (P.mp != null) h.mpv = P.mp;
+  if (!VRAID) h.alpha = 1; else S.raidA = 1; h.hp = P.hp; if (P.ub) potSpend(h, P.ub); else rdPotUse(h, P.used) /* 存檔裡打到一半的舊那場 */; if (P.mp != null) h.mpv = P.mp;
   if (P.win) rdWin(h, P.kills, L.mats || 0, L.gold || 0); else rdLose(h, P.inj); }
 
 // ---------- 結果（跟原本一樣，打贏另外加經驗和素材） ----------
