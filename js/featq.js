@@ -7,7 +7,7 @@
 // ---------- 數字（方絢 12/25 定） ----------
 const FEAT_WN = 2, FEAT_GAP = 6;   // 一週最多開幾樣、兩樣中間隔幾小時（遊戲時間）
 const DS_AT = 13;   // 商隊：一直沒介紹過鑽石的人，第 4 個月第 2 週
-const DS_G = 5;   // 商隊：介紹過鑽石的下一週就來，最早第 2 個月第 2 週（方絢 12/26「獲得鑽石的時候就應該商隊要來了」；哪一週還等方絢選）
+const DS_G = 5;   // 商隊：介紹過鑽石的下一週就來，最早第 2 個月第 2 週（方絢 12/26「獲得鑽石的時候就應該商隊要來了」，並選「拿到鑽石的下一週就來」）
 const DS_OLD = 5;   // 票券、石頭、加成券：照商隊原本來的第 6 個月起，不跟著提早（少見的一樣跟商隊一起，方絢 12/26）
 // 目標（方絢 12/26 選「重要的 10 分，其他 20 分」，一個月約 12 分鐘）：接委託、商店、打造、強化卷軸、照顧在第 1 個月第 3 週教完；其他玩法排到第 2 個月第 3 週
 // from＝有教學的人最早哪一週；hit＝碰到了沒；late＝最晚哪一週（沒碰到也開）；need＝要先有什麼
@@ -19,12 +19,12 @@ const PACE = {
   equip:{ from:0, hit:() => !!PC().eq, late:8 }, ware:{ from:0, hit:() => featRow('ware').c(), late:8 }, craft:{ from:1, hit:() => featRow('craft').c(), late:8 },
   fac:{ from:3, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
   care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
-  comp:{ from:3, late:3 }, otx:{ from:6, hit:owNow /* 正在做的這件一週打不完：排程馬上用得到 */, late:8, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') },
+  comp:{ from:3, late:3 }, otx:{ from:6, hit:owNow /* 正在做的這件一週打不完：排程馬上用得到 */, late:8, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') && !firstGear() /* 教學帶著做的第一件先做完；一直沒做的第 3 個月直接有 */ },
   mail:{ from:4, late:4, need:() => paceDue('me') /* 跟經紀人同一批；經紀人那頁先開了的，mailbox.js 馬上補開 */ },
   cls:{ from:4, late:4, need:() => featOn('me') || paceDue('me') /* 跟經紀人同一頁講 */ }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
 const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls', 'mail'], PACE_Q = ['why', 'mem', 'equip', 'otx'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
 const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'otx'];
-// 打開那一頁才教的（方絢 12/26「教學卡要跟他接下來要做的事對應」）：不自己跳，也不擋別的；時間到了以後，玩家打開那一頁的那一刻才跳，一樣佔這週的空位。comp 在「出發前」跳（compFirst）
+// 打開那一頁才教的（方絢 12/26「教學卡要跟他接下來要做的事對應」）：不自己跳，也不擋別的；時間到了以後，玩家打開那一頁的那一刻才跳，最晚那週以前佔這週的空位。comp 在「出發前」跳（compFirst）
 const PACE_TAP = { smx:'craft', tlk:'tlk', bzx:'biz' };
 const paceTut = () => !!(S.tut && S.tut.on && S.tut.m1);
 function paceDue(k, w = dk()){ const P = PACE[k], f = featRow(k); if (!P || !f || !H() || (S.featOpen || []).includes(fid(f)) || P.need && !P.need()) return false;
@@ -107,11 +107,15 @@ function featWeek(p){ if (!S || !H()) return; const D = Math.floor(p / WK), w = 
   if (f) featQuiet(f); }
 
 // ================= 打開那一頁才教（PACE_TAP、出發前）=================
+// 過了最晚那週（tapLate，方絢 12/26「1年3月 還沒看到」）：不看空位、不等隔 2 小時、不讓別的卡，打開那一頁就跳；只等畫面上正在講的那一件（tapBusy），講完、頁面還開著就接著跳。第 3 個月起還沒開的直接有（fnwTick）
+const TAP_ALL = ['comp', ...Object.keys(PACE_TAP)];
+const tapLate = k => paceDue(k) && dk() > PACE[k].late;
+const tapBusy = near => !!(S.q || typeof DR !== 'undefined' && DR || S.tut && S.tut.on && (S.tut.fk || S.tut.line) || tutCur && !(tutCur.n >= 4 && tutCur.n <= 5) /* 談案子那兩步會一直掛著，不等 */ || !near && (popBusy() || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')));
 // near＝接在談完條件後面的出發前：不等「前一樣隔 2 小時」，只看這週的空位
-const tapOk = (k, near) => !!S.featNew && !offline && !OFFP && paceDue(k) && slotOk() && S.featHd !== dk() && !(S.day >= 2 && S.featQ !== 2) && !dsFirst() && !g5ArmWk() && !(typeof zgHold === 'function' && zgHold())
+const tapOk = (k, near) => !!S.featNew && !offline && !OFFP && tapLate(k) ? !tapBusy(near) : !!S.featNew && !offline && !OFFP && paceDue(k) && slotOk() && S.featHd !== dk() && !(S.day >= 2 && S.featQ !== 2) && !dsFirst() && !g5ArmWk() && !(typeof zgHold === 'function' && zgHold())
   && !(S.tut && S.tut.on && (S.tut.fk || S.tut.line || S.tut.m1 && !S.tut.wh && S.day >= 2 && S.day <= 3)) && !(tutCur && !(near && tutCur.n !== 3)) && !S.q && !(typeof DR !== 'undefined' && DR) && (near || !S.bq && !popBusy() && t1Free() && !document.querySelector('#mission.on'));
-function tapCard(k, then){ const f = featRow(k), id = fid(f), nw = fnwL().includes(id); popMark();
-  flipCard(IC(f.ic || (MB[k] || MB[FEAT_GO[k]]).ic, 5), f.t, f.pg, () => { if (nw) S.featNw = fnwL().filter(y => y !== id); else { featDone([k]); ev('good', '新功能', `新功能：${f.t}`); } t1Gap(); menuBadge(); if (sheetT) renderSheet(); then(); save(); }); }
+function tapCard(k, then){ const f = featRow(k), id = fid(f), nw = fnwL().includes(id), fr = tapLate(k) /* 過了最晚那週補教的不佔空位 */, biz4 = !!tutCur && tutCur.n >= 4 && tutCur.n <= 5; popMark();
+  flipCard(IC(f.ic || (MB[k] || MB[FEAT_GO[k]]).ic, 5), f.t, f.pg, () => { if (nw) S.featNw = fnwL().filter(y => y !== id); else { featDone([k], fr); ev('good', '新功能', `新功能：${f.t}`); } if (biz4) tutDraw(); /* 正帶著談案子：黃框接著帶 */ else t1Gap(); menuBadge(); if (sheetT) renderSheet(); then(); save(); }); }
 // 出發前：第一次打開一件要打的委託，先講建議戰力、找人一起去，看完接著打開同一件（sim.js openMission 先問這裡）
 function compFirst(o){ if (!o || !canFightComp(o) || offline || !(fnwL().includes(19) || tapOk('comp', 1))) return false; tapCard('comp', () => openMission(o)); return true; }
 
@@ -120,10 +124,11 @@ let FNW_IN = null;   // 這次打開的頁已經介紹過了（一次只講一�
 function fnwTick(){ if (!S || !S.featNew && !fnwL().length || offline || OFFP || !H() || S.needPick) return;
   if (S.featNew && S.featQ !== 2 && performance.now() > 6000) { if (featFix()) { S.featHd = dk(); ev('good', '新功能', `${fnwTx()}，標「新」的就是`); menuBadge(); save(); } }
   if (S.featNew && !PC().ow && owNow()) PC().ow = 1;
-  if (S.featNew && S.day >= 2 && performance.now() > 6000 && !document.querySelector('#mission.on')) { const q = PACE_Q.filter(k => paceDue(k) && dk() >= PACE[k].late); if (q.length) { q.forEach(k => featQuiet(featRow(k))); menuBadge(); save(); } }   // 第 3 個月起：心情原因、回憶、還沒做過裝備的人的「裝備」，直接有
+  if (S.featNew && S.day >= 2 && performance.now() > 6000 && !document.querySelector('#mission.on')) { const q = [...PACE_Q, ...TAP_ALL].filter(k => paceDue(k) && dk() >= PACE[k].late); if (q.length) { q.forEach(k => featQuiet(featRow(k))); menuBadge(); save(); } }   // 第 3 個月起：心情原因、回憶、還沒做過裝備的人的「裝備」，還有打開才教的四樣，直接有，標「新」、打開才講
   const at = $('tmenu') ? 'tlk' : sheetT && sheetT !== 'menu' ? mbK : null, sb = at && at !== 'tlk' ? sub[sheetT] || (SUBS[sheetT] ? SUBS[sheetT][0][0] : '') : '', pgk = at + '/' + sb; if (!at) { FNW_IN = null; return; } if (at === FNW_IN || pgk === FNW_IN) return;
   if (S.otxCard && fnwL().includes(23)) S.featNw = fnwL().filter(x => x !== 23);   // 加班已經用別的卡介紹過
-  const x = fnwL().find(y => y !== 19 /* 出發前那樣在「出發前」講（compFirst） */ && fnwK(y) === at && (!FNW_SB[fnwKy(y)] || FNW_SB[fnwKy(y)].includes(sb))); if (x == null) { if (popBusy() && Object.keys(PACE_TAP).some(k => PACE_TAP[k] === at && paceDue(k))) return;   /* 剛關掉別的：隔 6 秒再看一次 */ FNW_IN = pgk; const t = Object.keys(PACE_TAP).find(k => PACE_TAP[k] === at && tapOk(k)); if (t) { if (at === 'tlk') closeTalkMenu(); tapCard(t, () => { if (at === 'tlk') { FNW_IN = pgk; openTalkMenu(); } }); } return; }
+  const x = fnwL().find(y => y !== 19 /* 出發前那樣在「出發前」講（compFirst） */ && fnwK(y) === at && (!FNW_SB[fnwKy(y)] || FNW_SB[fnwKy(y)].includes(sb))); if (x == null) { if (Object.keys(PACE_TAP).some(k => PACE_TAP[k] === at && (tapLate(k) ? tapBusy() : paceDue(k) && popBusy()))) return;   /* 剛關掉別的：隔 6 秒再看一次 */ FNW_IN = pgk; const t = Object.keys(PACE_TAP).find(k => PACE_TAP[k] === at && tapOk(k)); if (t) { if (at === 'tlk') closeTalkMenu(); tapCard(t, () => { if (at === 'tlk') { FNW_IN = pgk; openTalkMenu(); } }); } return; }
+  if (tutCur && tutCur.n === 8) return;   // 正帶著做第一件裝備：做完再介紹
   if (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) return;   // 教學正在講話、黃框還在：講完再介紹
   if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   // 有小卡、問題先等
   FNW_IN = pgk; const z = typeof x === 'string' ? ZG_L[x.slice(2)] : null, f = z || FEAT.find(y => fid(y) === x), k = z ? '' : f.k[0], pg = z ? z.pg() : k === 'craft' && typeof t1Gift === 'function' && t1Gift() ? STEP_PG.craft.slice(0, 2) : f.pg || FNW_PG[k]; if (at === 'tlk') closeTalkMenu();
