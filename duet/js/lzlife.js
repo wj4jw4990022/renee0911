@@ -57,11 +57,11 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   if (llHold()) { if (LL && LL.day && G_MUL > 0 && (LL.hd = (LL.hd || 0) + dt) > 20000) llCut(); return; }   // 時鐘在走卻停住（教學黃框一直沒按）：路上那段最多等 20 秒，不讓他一直站在路上
   if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
   if (LL) { const L = LL, p0 = L.p; L.p += dt; if (L.cat) llCatMove(L, dt); L.cues.forEach(([t, f]) => { if (p0 < t && L.p >= t) try { f(L); } catch (e) { if (!scnErr++) console.error(e); } }); if (L.p >= L.dur) llEnd(); return; }
-  const left = ((at.k === 'stars' ? STAR_H : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
+  const left = ((at.k === 'stars' ? STAR_H : at.z && at.z.dm ? lzEndH(at.z) : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
   if (at.z.ll ? !at.z.ll.i : true) W.wait = Math.min(W.wait, Math.max(1000, left * .15));   // 時間短（等星星、開快轉）：第一件早點開始
   if ((W.wait -= dt) > 0) return;
   const z = at.z; if (z.with && !z.talk && typeof LZ_TALK !== 'undefined' && LZ_TALK[z.k]) return;   // 你陪他去：他那一題問完才開始
-  llReplan(h, at); const w = z.ll.plan[z.ll.i]; if (!w) return;
+  llReplan(h, at); let w = z.ll.plan[z.ll.i] || lsMore(at); /* §I2-3h 還有時間就接著聊 */ if (!w) return; if (w === 'chat+') { at.more = 1; w = 'chat'; }   // chat+：多聊的那段，不加交情
   let L = null; const need = L => (L.t2 && L.n ? Math.min(L.dur, L.t2 + 600) : L.dur) + 600;   // 要演完最少多久（村民走開那段可以邊走邊演）
   for (let i = 0; i < 8 && !(L && need(L) <= left); i++) { const M = llMake(h, at, i > 3 && w === 'chat' && at.k !== 'tav' && !at.n && at.k !== 'fish' ? 'ev' : i > 3 && w === 'ev' && !at.n && at.k !== 'tav' ? 'chat' : w); if (M && (!L || need(M) < need(L))) L = M; }   // 時間不夠就挑短一點的
   if (!L) { z.ll.i++; W.wait = 1500; return; }
@@ -134,7 +134,7 @@ function llEvMake(h, at, L, vi){ const z = at.z, wet = llWet(), kid = hourOf() <
   else if (k === 'hair') { t = llSay(L, 2600, [['h', hl]]); L.te = t; L.dur = t + 1400; }
   return L; }
 function llTavMake(h, at, w, L, vi){ const pal = at.z.k === 'tchat' && at.z.id !== 'tao' ? npc(at.z.id) : null, tao = npc('tao'), T = tao && tao.alive && !((tao.sick || 0) > dk()); L.inn = 1;
-  if (w === 'chat') { const me = pal && chance(.6) ? 'g' : T && (at.z.id === 'tao' /* 今晚就是找小莎聊：離開時一起跳，這裡不另外算 */ || llFresh(tao) && chance(.65)) ? 't' : 'g', r = llPickOld(LT_CHAT[me === 't' ? 'tavT' : pal ? 'pal' : 'tavG'], r => 'c_' + r[1].slice(0, 8)), n = me === 't' ? tao : pal; L.seen = 'c_' + r[1].slice(0, 8); if (me === 't' && at.z.id !== 'tao') { const e = llTalk(L, h, tao, vi, r, 200, 't'); L.dur = e + 300; L.te = L.dur - 900; return L; }
+  if (w === 'chat') { const me = at.more ? (T && at.z.id === 'tao' ? 't' : 'g') : pal && chance(.6) ? 'g' : T && (at.z.id === 'tao' /* 今晚就是找小莎聊：離開時一起跳，這裡不另外算 */ || llFresh(tao) && chance(.65)) ? 't' : 'g', r = llPickOld(LT_CHAT[me === 't' ? 'tavT' : pal ? 'pal' : 'tavG'], r => 'c_' + r[1].slice(0, 8)), n = me === 't' ? tao : pal; L.seen = 'c_' + r[1].slice(0, 8); if (me === 't' && at.z.id !== 'tao') { const e = llTalk(L, h, tao, vi, r, 200, 't'); L.dur = e + 300; L.te = L.dur - 900; return L; }
     L.dur = llSay(L, 200, [[me, llFill(r[1], n)], ['h', llFill(llR(r, vi), n)], [me, llFill(r[6], n)]]) + 600; L.te = L.dur - 900; return L; }
   const me = wmOn(), K = LL_EVK.tav.filter(k => llOld('e_' + k) >= LL_SEEN && !(k !== 'bard' && (me || !T))); if (!K.length) return llTavMake(h, at, 'chat', L, vi); const k = L.ev = pick(K), E = LT_EV[k]; L.seen = 'e_' + k; let t;
   if (k === 'bard') { t = llSay(L, 900, [['g', llOne(E.o)]]); L.tb = t; t = llSay(L, t + 2600, [['h', llOne(llV(E.h, vi))]]); L.te = t + 800; L.dur = t + 1300; }
