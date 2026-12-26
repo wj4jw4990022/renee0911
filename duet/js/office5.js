@@ -147,15 +147,16 @@ function of5Click(e){ const cv = e.currentTarget, r = cv.getBoundingClientRect()
 function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 12/21 選「事務所頁寫 10」，Duet v23.03 第 3 局：這裡寫 0、月結卡扣 10）：跟月結卡扣的同一個數字
   setTimeout(() => { const cv = document.getElementById('of5cv'); if (cv) cv.onclick = of5Click; }, 0);
   return `<div class="of5hs"><canvas id="of5cv" width="${OF5_W * 3}" height="${OF5_H * 3}" aria-label="事務所剖面圖，點一間看效果"></canvas></div>
-    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・Lv ${cl}</b><small>${cl ? esc(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢讓診所變好：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
+    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・Lv ${cl}</b><small>${cl ? clWr(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢給診所：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
     <div class="pb ns ofc f14 bzc offt">每月維護、開銷 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 // §G2-薪 第 4、5 階段細跑第 5 條（方絢 12/23 看過順序表）：花下去以後剩的不夠月底發薪酬，小卡多一行紅字；照樣能按，不擋
 const payShort = c => { const n = payNeed(); if (DKR.lock()) return `<div class="f14 cr bzc" style="color:#b03a30">${esc(DKR.lockTxt())}</div>`;   /* §G2-缺 */ return n > 0 && S.gold >= c && S.gold - c < n + upkeep() /* 月結先留每月開銷再發薪（payCan） */ ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };
 const clLvMx = () => Math.min(CLINIC.max, officeMax('gym') * 3);   // 看事務所：平常 9 級，走到礦坑 12 級，走到海岸 15 級
+const clWr = t => `<span class="clwr">${esc(t).replace(/ /g, '&nbsp;')}</span>`;   // §H3 方絢 12/26：診所的說明只在標點換行，不切開詞，數字和「折」「週」不分開
 function clinicPop(){ const l = clinicLv(), mx = clLvMx(), c = clinicCost(l), nx = l < mx;
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）</b><span class="smlb"><i style="width:${l / CLINIC.max * 100}%"></i></span></div></div>
-    <div class="pb ofc mtb smdn"><div><span>現在</span><b>${l ? CLINIC.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${CLINIC.d[l]}${l + 1 >= CLINIC.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= CLINIC.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
+    <div class="pb ofc mtb smdn"><div><span>現在</span><b>${l ? clWr(CLINIC.d[l - 1]) : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${clWr(CLINIC.d[l])}${l + 1 >= CLINIC.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= CLINIC.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
     ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="donate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${l >= CLINIC.max ? '已經捐到最高' : nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, CLINIC.n, '照顧'); }
 function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= clLvMx() || S.gold < c || DKR.stop()) return;
   S.gold -= c; finAdd('office', -c); S.clinicLv = l + 1; S.clinicUp = { lv:l + 1, at:dk() };   // 診所外面施工一週（村子裡看得到工人）
