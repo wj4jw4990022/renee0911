@@ -447,7 +447,7 @@ function npcBody(n){   // 點頭像的小框、村子裡點村民（v17.92）共
   if (n.kids) tags.push('有小孩'); if (n.owe) tags.push(`欠${h.name} ${n.owe.g} 金`); if ((n.sick || 0) > dk()) tags.push('生病中');
   return `<div class="npw"><span class="pa2 big" style="background:${roleBg(n)}">${pimg(n)}</span><div class="npm"><div class="npn"><b class="f22">${esc(n.name)}</b>${relIcons(n)}</div><div class="f14 mu">${esc(n.title || '')}</div></div></div>
     ${can && canComp(n) ? `<div class="npb"><span class="num s">${IC('一起出任務', 2)}<b class="cg">${compFights(n) ? `+${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</b></span></div>` : ''}
-    <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${relWord(n)}・${tags.join('・')}</div>${gvCard(n) /* §F3-發 還差多少變朋友、有什麼好處 */ || (ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : '')}`;
+    <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${[relWord(n), ...tags].join('・')}</div>${gvCard(n) /* §F3-發 還差多少變朋友、有什麼好處 */ || (ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : '')}`;
 }
 function npcPop(el, id){
   const n = npc(id); if (!n || !n.alive) return; const h = H();

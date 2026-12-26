@@ -118,20 +118,21 @@ function gvBack(id){ const x = GVX.get(id); GVX.delete(id); if (x && hourOf() >=
 function gvEnd(){ GVP = null; [...GVX.keys()].forEach(gvBack); }
 const gvLen = e => clamp(1400 + e.t.length * 85, 2400, 6000);   // 字多的停久一點
 const gvBusy = () => !!GVP;
-function gvOff(now){ GVO = GVO.filter(p => { const n = npc(p.id); if (!n || heroMap(H()) !== 'vil') return false; const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.c += dt; p.x += 34 * dt; ctx.globalAlpha = clamp((3 - p.c) / .8, 0, 1); drawSprite(ctx, n, p.x, 146, false, now, { moving:true, left:false }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, 146, now, true, false); return p.c < 3; }); }
+function gvOff(now){ GVO = GVO.filter(p => { const n = npc(p.id); if (!n || heroMap(H()) !== 'vil') return false; const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.c += dt; p.x -= 34 * dt; ctx.globalAlpha = clamp((3 - p.c) / .8, 0, 1); drawSprite(ctx, n, p.x, V_WALK, false, now, { moving:true, left:true }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, V_WALK, now, true, false); return p.c < 3; }); }
 function gvDraw(now){ gvOff(now); if (GVP && (!gvUp() || !gvNear())) gvEnd(); const L = gvWait(); if (!L.length) { if (GVX.size) gvEnd(); return; }
   const near = gvNear(); let set = true;
-  L.forEach((e, i) => { const n = gvFind(e.id, e.nm); if (!n) return; const tx = VD.gate + 22 + i * 22; let p = GVX.get(n.id);
-    if (!p) { const q = vilPos.get(n.id), by = near && q && !q.in && !q.cl && (q.t || 0) === 0 && Math.abs(q.x - tx) < 120; p = { x:!near ? tx : by ? q.x : tx + 60, a:!near || by ? 1 : 0, at:now }; GVX.set(n.id, p); }
+  L.forEach((e, i) => { const n = gvFind(e.id, e.nm); if (!n) return; const tx = VD.gate - 24 - i * 22;   // 站在路上、村子那一側：他從右邊走進來，馬跟在他右邊，不會疊在一起
+    let p = GVX.get(n.id);
+    if (!p) { const q = vilPos.get(n.id), by = near && q && !q.in && !q.cl && (q.t || 0) === 0 && Math.abs(q.x - tx) < 120; p = { x:!near ? tx : by ? q.x : tx - 60, a:!near || by ? 1 : 0, at:now }; GVX.set(n.id, p); }
     const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.a = Math.min(1, p.a + dt * 3); const d = tx - p.x, go = Math.abs(d) > 1; if (go) { p.x += clamp(d, -50 * dt, 50 * dt); set = false; }
-    ctx.globalAlpha = p.a; drawSprite(ctx, n, p.x, 146, false, now, { moving:go, left:go ? d < 0 : true }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, 146, now, go, true); });
+    ctx.globalAlpha = p.a; drawSprite(ctx, n, p.x, V_WALK, false, now, { moving:go, left:go ? d < 0 : false }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, V_WALK, now, go, true); });
   if (!near || !TURN) return; TURN.q = 0; const hold = !!S.q || !!document.querySelector('#mission.on') || document.hidden;
   if (!GVP) { if (hold || !set || TURN.ph !== 'npc' || BUB.cur) return; GVP = { L:L.slice(), i:0, c:0, at:now }; S.gvQ = S.gvQ.filter(e => !GVP.L.includes(e)); save(); }   // 他說完了才輪到
   const P = GVP, dt = Math.min(100, now - P.at); P.at = now; if (hold) return; P.c += dt; const e = P.L[P.i], n = gvFind(e.id, e.nm), nx = () => { gvFr(e); P.i++; P.c = 0; if (P.i >= P.L.length) gvEnd(); };
-  if (!n) { nx(); return; } const p = GVX.get(n.id), x = p ? p.x : VD.gate + 22, T1 = gvLen(e), pop = !e.hide && !e.q && !!e.v, T2 = T1 + (pop ? LL_POPT : 0), T3 = T2 + (e.fr && !e.hide && !e.q ? 2400 : 0);
-  if (P.c < T1) pxSay(x, 112, e.t);
-  else if (P.c < T2) { if (!e.s) { e.s = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(n.name, e.v, x, 112, P.c - T1)); }
-  else if (P.c < T3) { pxSay(x, 112, '我們是朋友了！以後有事找我。'); if (!e.s2) { e.s2 = 1; toast(`和${n.name}變成朋友了${gvPk(n)}`); gvFr(e); } }
+  if (!n) { nx(); return; } const p = GVX.get(n.id), x = p ? p.x : VD.gate - 24, T1 = gvLen(e), pop = !e.hide && !e.q && !!e.v, T2 = T1 + (pop ? LL_POPT : 0), T3 = T2 + (e.fr && !e.hide && !e.q ? 2400 : 0);
+  if (P.c < T1) pxSay(x, V_WALK - 34, e.t);
+  else if (P.c < T2) { if (!e.s) { e.s = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(n.name, e.v, x, V_WALK - 34, P.c - T1)); }
+  else if (P.c < T3) { pxSay(x, V_WALK - 34, '我們是朋友了！以後有事找我。'); if (!e.s2) { e.s2 = 1; toast(`和${n.name}變成朋友了${gvPk(n)}`); gvFr(e); } }
   else nx(); }
 // 受傷躺著：來探病的人順便道謝，其他人只留紀錄（sim.js friendVisit）
 function gvVisit(ids){ if (!(S.gvQ || []).length) return; const L = S.gvQ; S.gvQ = []; if (offline) return; L.forEach(e => { if (ids.includes(e.id)) gvQuiet(() => ev('good', '道謝', `${e.nm}來探病，說：「${e.t}」`)); gvFr(e); }); }
