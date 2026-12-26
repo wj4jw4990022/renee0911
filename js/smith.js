@@ -138,6 +138,7 @@ const smNb = () => typeof featOn === 'function' && !featOn('smx');
 const smOne = () => S.day < 2 && (smNb() || paceTut());   // 「素材還能怎麼用」提早到第 2 個月，前兩個月照舊只列一件
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
+  if (typeof t1Gift === 'function' && (smOne() && firstGear() || t1Gift() && !SM.g0)) { SM.z = 0; SM.g0 = 1; }   // 第一件做草原的：只列一件時不能換地區；第 3 個月起老葛還沒送的，第一次打開先停在草原
   const nb = smNb(), up = smUpOn(), sc = !up && typeof scrTabOn === 'function' && scrTabOn();   /* §E1-5：貼卷軸不用等強化開 */ if (up ? SM.tab === 'scr' : SM.tab === 'up' || SM.tab === 'scr' && !sc) SM.tab = up ? 'up' : 'make';
   let o = !up && !sc ? '' : !up ? `<div class="tb2"><button class="${SM.tab === 'make' ? 'g' : ''}" data-b="sm_t_make">打造</button><button class="${SM.tab === 'scr' ? 'g' : ''}" data-b="sm_t_scr">貼卷軸</button></div>` : `<div class="tb2"><button class="${SM.tab === 'make' ? 'g' : ''}" data-b="sm_t_make">打造</button><button class="${SM.tab === 'up' ? 'g' : ''}" data-b="sm_t_up">強化</button>${typeof cnTab === 'function' ? cnTab() : ''}</div>`;
   if (SM.tab === 'shop') { if (typeof cnOn === 'function' && cnOn('smith')) return o + cnShopView(h); SM.tab = 'make'; }
@@ -147,7 +148,7 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z
     if (top > 0 && !smOne()) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
     // v22.23（新手試玩 12/16「全修」③）：缺的本體要花錢買時，不寫「可以打造」，寫「要先花錢買幾樣」
     // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
-    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!smOne() || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? ((h.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個零件`) : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
+    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!smOne() || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), gf = typeof t1GiftAt === 'function' && t1GiftAt(s, SM.z) && t1GiftL(s).some(x => x.h < x.n), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), gf ? '缺的材料老葛送' : l ? ((h.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個零件`) : nb ? `要先花錢買 ${nb} 樣` : '可以打造', gf || !l && !nb); }).join('')}</div>`;
   } else if (SM.tab === 'scr') { const g = gearOf(h), sls = SLOTS7.filter(s => g[s] && (s !== 'sub' || subOf(h)));
     o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], X = (it.x || []).length, l = X ? scrLeft(it) : 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), smSlN(h, s), !X ? '不能貼' : l ? `還能貼 ${l} 次` : '貼滿了', l > 0); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>';
   } else {
@@ -184,7 +185,9 @@ function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk,
 //   教學期間只有 ①②；材料不夠時不出現 ③，一次只處理一件事；「加好料」每次打開小卡都是關著的
 const smPc = v => v > 0 && v < .1 ? `${Math.round(v * 1000) / 10}%` : `${Math.round(v * 100)}%`;
 const smStep = (n, t, r = '', cls = '') => `<div class="s3h"><i>${n}</i><b>${t}</b><small class="${cls}">${r}</small></div>`;
-function smithMakePop(){ const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), nb = smNb(), lack = smLack(sl, z), miss = R.list.find(x => !isBody(x.k) && haveOf(x.k) < x.n), BB = bodyBuy(R), tot = R.gold + BB.reduce((a, x) => a + x.g, 0), poor = S.gold < tot;
+function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()) { SM.z = 0; SM.sl = t1CraftSl(H()); }   /* 前兩個月從倉庫「拿去打造」進來，也是做那一件 */
+  if (typeof t1GiftAt === 'function' && t1GiftAt(SM.sl, SM.z) && t1GiftPop(smithMakePop)) return;   /* 第一件：缺的材料老葛先送（tut1.js） */
+  const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), nb = smNb(), lack = smLack(sl, z), miss = R.list.find(x => !isBody(x.k) && haveOf(x.k) < x.n), BB = bodyBuy(R), tot = R.gold + BB.reduce((a, x) => a + x.g, 0), poor = S.gold < tot;
   if (nb || lack) smReset(); if ((SM.ab === 1 && !abyOk(sl, z, h)) || (SM.ab === 2 && !smSetK(sl, z))) SM.ab = 0; if (SM.ab !== 1) SM.abq = 0;
   const best = nb || lack ? null : smBest(sl, z); if (!best && !abyOk(sl, z, h)) SM.on = 0;
   const add = smPick(h), r0 = craftRow(sl, z, null), rr = craftRow(sl, z, add), ab = add === 'b1', sk = smSetK(sl, z), mkS = setMakeZ(sl, z, add) != null, canS = setMakeZ(sl, z, 'e' + z) != null;
