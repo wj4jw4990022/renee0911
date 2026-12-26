@@ -2710,7 +2710,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* 小地圖自己的調整（高度照它自己的算式，固定 44） */
 #mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; }
 /* 卡片只跟內容一樣高：頁籤跟 ✕ 同一排（不另外放「小地圖」標題），每一頁都照村子那頁的高度（--vr 幾排房子、--vs 有沒有王都那排，vlook.js vlkFit） */
-#app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 40px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
+#app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 50px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
 #mission #mBox:has(.vlp) .mh { position:sticky; top:0; height:0; min-height:0; padding:0 12px 0 0; margin:0; background:none; border:0; z-index:3; justify-content:flex-end; align-items:flex-start; } /* 不佔高度；卡片要捲時 ✕ 還在 */ #mission #mBox:has(.vlp) .mx { flex:none; margin-top:8px; } #mBox:has(.vlp) .mh > :not(.mx) { display:none; }
 #mission #mBox:has(.vlp) .mbd { gap:6px; padding:8px 14px 0; }
 #mBox:has(.vlp) .vlp { padding-right:58px; } /* 右邊留給 ✕ */
@@ -3724,3 +3724,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .ptr { padding:3px 10px; min-height:66px; } #app .sb .ptd { min-height:54px !important; }
 #app .sb .smk { gap:8px; padding:8px 6px; }
 #app .sb .sli:has(.sseg, .sbs) { min-height:52px; }
+#app #shB .ckrel { gap:5px; } #app #shB .ckrel button { padding-left:7px; padding-right:7px; }
+#app #shB .qk.qs4 { min-height:58px; justify-content:center; }   /* 委託名字一行、兩行都一樣高 */
+#app .sb .lflt2 button, #app .sb .gmid .gpw { min-height:44px; } #app .sb .fmah { min-height:44px; padding-top:0; padding-bottom:0; } #app .sb :is(.achr, .assr) { min-height:44px; box-sizing:border-box; } #app .sb .assr { align-items:center; width:100%; }
+#app .sb .hfwl { padding:15px 0; margin:-15px 0; }   /* 看起來不變，手指按得到的範圍 44 */
+#app .sb .ag2 .agr:has(button) { margin:0; }
+#app #shB .ckhd ~ .shg .shc2 b { align-self:center; }
