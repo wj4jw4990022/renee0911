@@ -68,7 +68,7 @@ const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (r
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
 // §H2-演 名聲以外的條件（代表作件數、打倒魔王）最後才補齊的升格，也要通知（原本只有加名聲那一刻會看，等級悄悄變了、什麼都沒說）
 function rkUp(fn){ const r0 = rankOf(); fn(); const r1 = rankOf(); if (r1 > r0) rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); }
-function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; } }
+function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 < r0) rkDown(r0, r1); /* §H2-演 */ if (r1 > r0) { rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; } }
 function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b = n.aff;
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, 100);

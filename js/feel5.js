@@ -43,9 +43,9 @@ const f5Put = (g, rk, x, yb) => akPut(g, f5Sign(rk), x, yb + f5SgBox(rk).dn);
 const f5SgAt = O => { const st = Math.max(1, Math.min(4, ofStage())); return { x:O.x + O.w / 2, y:O.y + ({ 1:31, 2:34, 3:44, 4:48 })[st] }; };
 const f5Hang = (x, y, rk) => { const B = f5SgBox(rk), d0 = Math.round(B.w / 2) - 5, t = y - B.h - 3 - (B.up === 2 ? 2 : 0); [-d0, d0].forEach(d => { flPx(x + d - 1, t, 3, 3, FL_C.k); flPx(x + d, t, 1, 3, '#c98f2c'); }); f5Put(ctx, rk, x, y + 2); };
 let F5_HID = 0;   // 正在演掛招牌：牆上那塊先不畫
-const f5ShowRk = () => { const r = ((S && S.f5P) || []).find(x => x.k === 'rank'); return r && !(typeof LFE !== 'undefined' && LFE && LFE.k === 'rank' && LFE.c >= 8100) ? f5OldRk(r) : rankOf(); };   // 牆上現在掛的是第幾級的
+const f5ShowRk = () => { const r = ((S && S.f5P) || []).find(x => x.k === 'rank'); return r && !(typeof LFE !== 'undefined' && LFE && LFE.k === 'rank' && LFE.c >= 6300) ? f5OldRk(r) : rankOf(); };   // 牆上現在掛的是第幾級的
 // 招牌佔住的幾塊 [x, y, 寬, 高]（牌子、頂上的裝飾、翅膀，含外框）：晚上的窗光不蓋到它上面（scene.js sceTop）
-const f5SgRects = O => { const rk = f5ShowRk(), B = f5SgBox(rk), st = stageOf(rk), x = Math.round(O.x + O.w / 2), y = Math.round(f5SgAt(O).y) + 2, L = x - Math.round(B.w / 2) - 2, T = y - B.h - 4, cw = [0, B.w, 13, 17, 21][clamp(st, 0, 4)], R = [[L, T, B.w + 4, B.h + 4 + (st > 3 ? B.dn : 0)]]; if (B.up) R.push([x - Math.round(cw / 2), T - B.up, cw, B.up]); if (st > 3) R.push([L - 5, T - 5, 5, 18], [L + B.w + 4, T - 5, 5, 18]); return R; };
+const f5SgRects = O => { const pl = F5_HID && typeof LFE !== 'undefined' && LFE && LFE.k === 'rank' ? LFE.c : 0; if (pl >= 5200 && pl < 6300) return []; /* 舊的拿下來、新的還沒拉 */ const rk = f5ShowRk(), B = f5SgBox(rk), st = stageOf(rk), x = Math.round(O.x + O.w / 2), y0 = f5SgAt(O).y, y = Math.round(y0 + (pl >= 6300 ? (LFE.Y - 14 - y0) * (1 - flIO(flK(pl, 6300, 8100))) : 0)) + 2 /* 拉上去的時候跟著走 */, L = x - Math.round(B.w / 2) - 2, T = y - B.h - 4, cw = [0, B.w, 13, 17, 21][clamp(st, 0, 4)], R = [[L, T, B.w + 4, B.h + 4 + (st > 3 ? B.dn : 0)]]; if (B.up) R.push([x - Math.round(cw / 2), T - B.up, cw, B.up]); if (st === 2) R.push([L + 2, y - 2, 9, 7], [L + B.w - 7, y - 2, 9, 7]); if (st > 3) R.push([L - 5, T - 5, 5, 18], [L + B.w + 4, T - 5, 5, 18]); return R; };
 const f5OldRk = it => it && it.r0 != null ? it.r0 : Math.max(0, rankOf() - 1);   // 還沒換之前是第幾級
 
 const F5_GUY = [{ seed:'f5-g1', name:'', sex:'m', age:38, _cloth:'#3f6a9a' }, { seed:'f5-g2', name:'', sex:'f', age:26, _cloth:'#3f6a9a' }];
@@ -60,9 +60,10 @@ const f5Disc = (x, y, r, c) => { x = Math.round(x); y = Math.round(y); for (let 
 function f5Cloud(O, el){ const P = []; for (let i = 0; i < 18; i++) { const a = 3400 + (i * 37) % 170, r = Math.round((11 + (i * 7) % 5) * flBack(flK(el, a, a + 240)) * (1 - flIO(flK(el, 3950 + (i * 53) % 380, 4400 + (i * 53) % 380)))), o = flK(el, 3950, 4700); if (r > 1) P.push([O.x + (i % 6 + .5) * O.w / 6 + ((i * 5) % 7 - 3) + (i % 6 - 2.5) * o * 5, O.gy - 6 - Math.floor(i / 6) * (O.h - 14) / 2 - (i * 3) % 5 - o * 9, r]); }
   P.forEach(([x, y, r]) => f5Disc(x, y, r + 2, FL_C.k)); P.forEach(([x, y, r]) => f5Disc(x, y, r, '#e4d8d4')); P.forEach(([x, y, r]) => { if (r > 4) f5Disc(x - 1, y - 2, r - 2, '#fffaf0'); }); }
 // 名字橫幅快被左上小卡蓋住時，鏡頭要再往上移多少（照手機高度和小卡位置算；房子越高移越多）
-const f5RkCam = L => { const O = f5Of(); if (!O) return 0; const B = f5SgBox(rankOf()); return Math.max(0, -7 - f5CamTo(L, f5SgAt(O).y - 17 - B.h - B.up - 11)); };
+//   很矮的手機：橫幅到人的腳放不進畫面時，鏡頭拉遠到剛好放得下（回傳 [往上移多少, 縮小幾倍]）
+const f5RkCam = L => { const O = f5Of(); if (!O) return [0, 1]; const B = f5SgBox(rankOf()), y = f5SgAt(O).y - 17 - B.h - B.up - 11, H1 = houseBox(), k = clamp((H1.bot - H1.top - 36) / (L.Y + 8 - y) / f5CamZ(), .6, 1); return [Math.max(0, -7 - f5CamTo(L, y, k)), k]; };
 LFED.rank = { x:() => VD.office, dur:() => 15500, leg:'在事務所門口', crowd:5, start:L => { L.endX = L.X + 12; F5_HID = 1; },
-  calm:1, cam:(el, L) => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000), c = f5RkCam(L) * flIO(flTri(el, 9300, 9900, 14700, 15400)), uz = UZ || 1 /* 放大過畫面：這段照一般大小演（跟揭幕一樣），演完回到你放的大小 */; if (flCalm) return [0, -7 - f5RkCam(L), 1 / uz]; return [3 * a, -4 * a - 3 * b - c, (1 + .04 * a + .12 * b) / uz]; },
+  calm:1, cam:(el, L) => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000), [cy, ck] = f5RkCam(L), cq = flIO(flTri(el, 9300, 9900, 14700, 15400)), c = cy * cq, uz = UZ || 1 /* 放大過畫面：這段照一般大小演（跟揭幕一樣），演完回到你放的大小 */; if (flCalm) return [0, -7 - cy, ck / uz]; return [3 * a, -4 * a - 3 * b - c, (1 + .04 * a + .12 * b) * (1 - (1 - ck) * cq) / uz]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), me = lfeMe(), nr = rankOf(), or = f5OldRk(L.it), st = stageOf(nr), os = stageOf(or), B = f5SgBox(nr), A = O ? f5SgAt(O) : { x:X, y:Y - 30 }, rk = RANKS[nr][1], up = flIO(flK(el, 6300, 8100)), hung = el >= 8100, KN = [8500, 9000, 9500], done = el >= 9900, LX = A.x + Math.round(B.W / 2) + 4, EX = Math.max(0, LX - A.x - 25), SY = Math.min(Y - 42, Y - 20 - B.h - B.up);
     // 牆上：舊的拿下來、換新的
     if (el < 5200) f5Hang(A.x, A.y, or); else if (el < 6000) { const q = flK(el, 5200, 6000); flA(1 - flK(q, .7, 1), () => f5Put(ctx, or, A.x - 8 * q, A.y + 2 + (Y - A.y) * q * q)); }
@@ -100,7 +101,7 @@ const f5Mug = () => akArt('f5_mug', 11, 11, r => { r(0, 0, 11, 11, '#8a5a34'); r
 const f5Bow = (x, y) => lfeArt(x - 6, y, [[0, 0, 5, 4, '#e84570'], [7, 0, 5, 4, '#e84570'], [4, 1, 4, 3, '#ff8fa8'], [2, 4, 2, 5, '#e84570'], [8, 4, 2, 5, '#e84570']]);   // 大蝴蝶結
 // 每間在外面佔哪一塊：[左, 寬, 高]
 const f5Spot = (k, O) => { if (k === 'gym') { const x = oydX0(); return [x != null ? x - 2 : O.x + O.w + 4, OYD_W + 4, 30]; } const g = facLv('guest'); return k === 'guest' ? [O.x + O.w - 1, 22, 38] : k === 'dorm' ? [O.x - 29, 22, 29] : k === 'intel' ? [O.x + O.w + (g ? 18 : 1), 18, 42] : [O.x + 3, 18, 30]; };
-function f5Props(ix, iy, w, hgt, now){ const nt = hourOf() >= 18 || hourOf() < 6, lk = facLv; if (lk('guest')) akPut(ctx, f5Hut('guest', lk('guest'), nt), ix + w + 9, iy + hgt + 2); if (lk('dorm')) akPut(ctx, f5Hut('dorm', lk('dorm'), nt), ix - 18, iy + hgt + 2); if (lk('lounge')) { const sw = Math.round(Math.sin(now / 700)); flPx(ix + 2, iy + hgt - 34, 13, 2, FL_C.k); akPut(ctx, f5Mug(), ix + 9 + sw * .5, iy + hgt - 19); }
+function f5Props(ix, iy, w, hgt, now){ const nt = hourOf() >= 18 || hourOf() < 6, lk = facLv; if (lk('guest')) akPut(ctx, f5Hut('guest', lk('guest'), nt), ix + w + 9, iy + hgt + 2); if (lk('dorm')) akPut(ctx, f5Hut('dorm', lk('dorm'), nt), ix - 18, iy + hgt + 2); if (lk('lounge')) { const sw = Math.round(Math.sin(now / 700)); flPx(ix - 1, iy + hgt - 34, 13, 2, FL_C.k); akPut(ctx, f5Mug(), ix + 6 + sw * .5, iy + hgt - 19); }
   const rk = f5ShowRk(); if (!F5_HID) f5Hang(ix + w / 2, f5SgAt({ x:ix, y:iy, w }).y, rk);
   if (!F5_HID && !flCalm) { const n = f5Lit(rk), t = now % 5200, i = Math.floor(t / 420); if (i < n) { const B = f5SgBox(rk), k = stageOf(rk) < 2 ? 5 : 7, gp = [2, 3, 2, 2, 3][clamp(stageOf(rk), 0, 4)]; flTwk(ix + w / 2 + (i - 1) * (k + gp), f5SgAt({ x:ix, y:iy, w }).y - B.h / 2, (t - i * 420) / 420); } } }   // 亮著的星星每五秒由左到右閃一下
 
@@ -132,7 +133,8 @@ const f5BanY = (O, hh) => O.gy - Math.max(hh + 13, 58), f5SayUp = hh => hh > 32 
 // 揭幕時鏡頭要往上移多少（村子往下），橫幅才會整條落在左上小卡、右上「跳過」的下面；照當下的小卡位置和鏡頭遠近算，手機高矮都對得上
 function f5BanCam(L){ const O = f5Of(); return O ? f5CamTo(L, f5BanY(O, f5Spot(L.it.f, O)[2]) - 11) : 0; }
 // 橫幅上緣在 y：鏡頭要移到哪，橫幅才會在左上小卡和「跳過」下面
-function f5CamTo(L, y){ const z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16), B = houseBox(), top = B.top + 36; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 手機很矮時：先顧人的腳不被下面的訊息列蓋住
+const f5CamZ = () => Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16);
+function f5CamTo(L, y, k = 1){ const z = f5CamZ() * k, B = houseBox(), top = B.top + 36; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 手機很矮時：先顧人的腳不被下面的訊息列蓋住
 LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math.round(x + w / 2); }, dur:() => 12500, leg:'看新蓋好的房間', crowd:3, start:L => { L.endX = L.X + 4; },
   calm:1, cam:(el, L) => { const uz = UZ || 1; /* 你放大過畫面：這段照一般大小演，橫幅和人才放得下，演完回到你放的大小 */ if (flCalm) return [0, f5BanCam(L), 1 / uz]; const a = flIO(flK(el, 800, 2600)), b = flIO(flK(el, 3000, 4600)); return [0, -5 * a + (f5BanCam(L) + 5) * b, (1 + .16 * a) / uz]; },   // 拉布之前就移好，停到最後（結尾本來就會變暗換場），橫幅收起來以前不會滑到小卡後面
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), k = L.it.f, [x, w, hh] = f5Spot(k, O), me = lfeMe(), pull = 4700, rv = el >= pull + 700, q = flIO(flK(el, pull, pull + 800)), T = `${OFFICE[k].n}${L.it.lv > 1 ? ` ${L.it.lv} 級` : ''}`;
@@ -235,8 +237,13 @@ Object.assign(LFE_TTL, { rank:3, built:2 });
 Object.assign(LFE_ME, { rank:n => `跟${n}一起掛招牌`, built:n => `跟${n}一起揭幕` });
 // 新手前兩個月照教學走不插進來演；等到期限也演不到的，當場就寫
 const f5Late = k => typeof t1Safe === 'function' && t1Safe() && dk() + LFE_TTL[k] < 2 * WK, rkDot = () => { try { $('dOffice').classList.add('on'); } catch (e) {} };
-function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); q.r0 = Math.min(q.r0, r0); (S.lfeQ || []).forEach(x => { if (x.k === 'rank') x.r0 = q.r0; }); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
+function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (!q && rankOf() <= (S.rkTop || 0)) { ev('good', '晉升', t); rkDot(); return; }   /* 名聲掉過又升回來：招牌以前掛過了，直接多一顆星，不再演一次 */ if (q) { q.m.push(t); q.r0 = Math.min(q.r0, r0); (S.lfeQ || []).forEach(x => { if (x.k === 'rank') x.r0 = q.r0; }); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
   S.f5P = (S.f5P || []).concat({ k:'rank', r0, m:[t], at:dk() }); lfeAdd('rank', { r0, hr:99 }); }
+// 名聲掉到降級：寫一行、記住最高掛過第幾級（升回來不重演）。升格還沒演就掉下來的，存著的升格訊息一起改，不會說升到已經沒有的等級
+function rkDown(r0, r1){ const q = (S.f5P || []).find(x => x.k === 'rank'); let from = r0;
+  if (q && !(LFE && LFE.k === 'rank')) { if (r1 > q.r0) { q.m = q.m.filter(t => !RANKS.slice(r1 + 1).some(x => t.includes(`「${x[1]}」`))); if (!q.m.length) q.m = [`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`]; return; } S.f5P = S.f5P.filter(x => x !== q); S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'rank'); from = q.r0; }
+  S.rkTop = Math.max(S.rkTop || 0, from); if (r1 >= from) return; const a = stageOf(from), b = stageOf(r1);
+  ev('bad', '事務所', `名聲掉了，事務所降回「${RANKS[r1][1]}」，${Math.max(1, a) !== Math.max(1, b) ? '房子和招牌都換回以前的樣子' : a !== b ? '招牌換回以前那塊' : `招牌少了${from - r1 > 1 ? '兩' : '一'}顆星`}`); }
 function bdEv(f, lv, t){ if (offline || f5Late('built')) { ev('good', '施工', t); return; } S.f5P = (S.f5P || []).concat({ k:'built', f, m:[t], at:dk() }); lfeAdd('built', { f, lv, hr:99 }); }
 // 把還沒寫的寫出來（k 不給＝全部；f＝哪一間）
 let F5_FL = null, F5_NF = 0;
