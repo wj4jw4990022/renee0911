@@ -136,10 +136,10 @@ const f4Hr = (k, w = 0) => { const t = hourOf(), h = H(); return t >= (h.dlyHang
 function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h || (S.lfeQ || []).some(x => x.k === 'first')) return;   // 新勇者第一天先演
   const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && !(GPM && !GPM.done) /* 早上正在拿藥水、買藥水：等他拿完 */ && flCan1(h) && (!h.leg || !V.exiting) /* 有馬的一早就排好路線了，人還在吃早餐：照樣先演，騎上馬出門了才不演 */ && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
   S.f4P.slice().forEach(x => { if (!(S.lfeQ || []).some(y => y.k === x.k)) f4Go(x.k); }); }
-// 流行病：躺到診所（第一個月在家）床上了才問要不要買藥。走不到也不會一直等：人不在村子或過了這週就直接問；已經好了、換人了就不問
+// 流行病：躺到診所（第一個月在家）床上了才問要不要買藥。走不到也不會一直等：過了這週就直接問；已經好了、換人了就不問
 function f4AskTick(){ const A = S && S.plgAsk; if (!A || offline || LFE) return; const h = H(); if (!h) return; if (A.hid !== h.gen || h.act !== 'bed' || dk() > A.at + 1 /* 流行病只躺到隔週：現在是別的傷 */) { S.plgAsk = null; return; }
   const t = performance.now(); if (S.q || S.bq || typeof DR !== 'undefined' && DR || popBusy() || document.querySelector('#mission.on, #evp.on, #end.on, #dying.on, #thea, #pop.on')) { F4_QT = t; return; }   // 別的卡、別的題先完，隔幾秒再問
-  if (t - F4_QT < 4000 || !(V.inside === bedPlace(h) || heroMapRaw(h) !== 'vil' || dk() > A.at)) return; S.plgAsk = null; plagueAsk(A.cost); save(); }
+  if (t - F4_QT < 4000 || !((h.capBed ? capBedIn(h) : V.inside === bedPlace(h)) || dk() > A.at)) return; S.plgAsk = null; plagueAsk(A.cost); save(); }
 { const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); f4AskTick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) S.f4Wk = dk(); if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
   const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; f4Go(k); const h = H(); if (hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } return r; }; }

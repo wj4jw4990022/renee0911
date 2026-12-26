@@ -81,9 +81,9 @@ function whyPick(h){ if (famMood(h)) return null;   // 上一行已經寫「很�
 // 回傳 { s:小字, go:點了做什麼 }；沒有 go＝不能點
 function whyDo(h, k){ const W = WHYK[k]; if (!W || W.g) return {};
   const bed = (h.bedDays || 0) > 0;
-  if (W.do === 'sch') { if (S.queue.some(q => q.kind === 'rest')) return { s:'已經排好休假了' }; if (h.act === 'rest') return { s:'正在休假' }; if (bed) return { s:'正在養傷' };
+  if (W.do === 'sch') { if (S.queue.some(q => q.kind === 'rest')) return { s:'已經排好休假了' }; if (h.act === 'rest') return { s:'正在休假' }; if (bed) return { s:'正在' + bedN(h) };
     return sheetOk('quest', 'sch') ? { s:'去排程，幫他排休假', go:whySch } : {}; }
-  if (W.do === 'care') { if (k === 'hurt' && bed) return { s:'正在養傷' };
+  if (W.do === 'care') { if (k === 'hurt' && bed) return { s:'正在' + bedN(h) };
     return sheetOk('hero', 'care') ? { s:{ hurt:'去照顧，幫他養傷', stable:'去照顧，幫他換住處', broke:'去照顧，給他零用錢' }[k], go:() => openSheet('hero', 'care') } : {}; }
   const st = x => talkState(h, TALK.find(t => t.k === x)), msg = go => ({ s:go, go:() => { closeSheet(); openTalkMenu(0); } });
   if (!featOn('tlk')) return {};
