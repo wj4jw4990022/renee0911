@@ -19,7 +19,14 @@ function twWalk(h, now){ if (V.x == null) return; const [hx, hy] = villagePos(h)
   const s = clamp(tx - TWP.x, -40 * dt, 40 * dt); TWP.x += s; TWP.y = ty; TWP.t = now; TWP.mv = Math.abs(s) > .05; TWP.left = TWP.mv && s < 0; }
 const twLock = () => { const h = S && H(); return !offline && !TW_GO && !!h && twOn(h) && hourOf() >= TW.eat; };   // 出發以後到練完：別的演出都先等（一大早 6 點的年終煙火、月初那些照舊）
 const twHold = h => !offline && !h.tw.go && !(h.tw.it && h.tw.it.own) && hourOf() >= TW.eat && offDoor() && uiOpen() && !hidOpening() && !hidPageOn();   // 你還開著選單：他在門口等你，時鐘先停住，關掉就出發
-const twV = h => expNeed(h.lv) * .45 * WK_Y * 2;   // 一週的經驗（跟以前一樣）
+const twV0 = h => expNeed(h.lv) * .45 * WK_Y * 2;   // 他自己免費去練功那週（點他「去練功」）：跟以前一樣
+// §K4-1a-2 付錢的特訓、進修班：比一件委託多兩成（方絢 12/26「訓練應該要比委託多」，選「多兩成，一個月限一次」）。委託照他現在接得到的最高區算（caseTop，跟公會板一樣）；比以前少的照以前
+const TW_MIS = 1.2, twV = h => Math.max(twV0(h), TW_MIS * ZONES[caseTop()].exp * 8 * EXP_X);
+// 一個月一次：村裡的特訓、王都兩種、他自己報的進修班合起來算；h.twM＝練完那次是哪個月。w＝這次會在哪一週去
+const twFull = (h, w) => h.twM != null && h.twM === dkMo(w), TW_FULL = '這個月練過了，下個月再去';
+const twCan = h => hourOf() < TW.now && heroMapRaw(h) === 'vil' && !V.exiting && !h.leg && !h.campOut && !h.mission && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && twFit(h) && !twBusy(h);   // 現在按下去，今天就能去
+const twWkV = h => twCan(h) ? dk() : dk() + 1, twWkC = h => cnMorn(h) ? dk() : dk() + 1;   // 村裡、王都：現在按下去會是哪一週去
+const twArena = () => { const j = cnJob(); return !!(j && j.k === 'arena'); };   // 王都的特訓約好了
 const twFx = (h, k = 1) => [`經驗 +${fmt(Math.round(twV(h) * k * expMul(h)))}`, `體力 −${k === 1 ? 3 * STA_USE * 8 : 30}`];   // 照顧頁那張小卡：照他現在的等級算；k 1.5＝王都大競技場
 
 // ---------- 約好、出發 ----------
@@ -39,7 +46,7 @@ function twMorn(h, ms){ const it = twWait(h); if (h.tw && h.tw.d !== dk()) h.tw 
   twGo(h, it); return true; }
 { const q0 = careQ; careQ = function(k, o = {}){ if (k !== 'ctrain') return q0.apply(this, arguments); const h = H(); if (!h) return; S.careN = (S.careN || 0) + 1;
     const it = Object.assign({ k, cid:S.careN, hid:careHid(h), me:1 /* 出發那刻你在不在，到時候再看 */, wait:1, w0:dk() }, o); S.careP = S.careP || []; S.careP.push(it); if (offline) return;
-    if (hourOf() < TW.now && heroMapRaw(h) === 'vil' && !V.exiting && !h.leg && !h.campOut && !h.mission && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && twFit(h) && !twBusy(h)) { twGo(h, it); h.tw.fast = 1; toast('約好了，現在就去'); }
+    if (twCan(h)) { twGo(h, it); h.tw.fast = 1; toast('約好了，現在就去'); }
     else if (o.ask) say(SIX('好。明天早上，門口見。', '明、明天早上別睡過頭喔。', '好！！明天一早就去！！', '……明天早上啊。好吧。', '明、明天早上……我會準時的。', '明天早上！我會先暖身！')); else toast('約好了，明天早上去'); }; }
 // 舊存檔排在演出隊伍裡的特訓：改成約好、早上去
 function twFix(){ if (!S || !S.careP) return; S.careP.forEach(x => { if (x.k !== 'ctrain' || x.wait) return; x.wait = 1; x.w0 = dk(); S.lfeQ = (S.lfeQ || []).filter(y => y.cid !== x.cid); }); }
@@ -64,7 +71,7 @@ function twShow(h, hr){ const T = h.tw, go = () => { T.go = 1; T.sh = 0; if (S.a
     else if (hr >= TW.eat && offDoor() && !(T.me && ME.bed && hr < 8)) { TW_GO = 1; try { if (lfeCanShow(h) && lfeRun() && !bagFxOn()) { if (S.agOut || ME.bed) T.me = 0; T.sh = 1; lfeStart({ k:'ctrain', tw:1, me:T.me, ask:T.it && T.it.ask, at:dk() }, 0); } } finally { TW_GO = 0; } } }
 { const s0 = staTick; staTick = function(h, hr){ const r = s0.apply(this, arguments); try { twTick(h, hr); } catch (e) { if (!scnErr++) console.error(e); } return r; }; }
 // 給經驗、寫出數字（一週一次）。回傳 true＝這週的特訓經驗這裡給了，dayEnd 不用再給
-function twPay(h, pop){ const T = h.tw; if (!twD(h)) return false; if (T.xp) return true; const v = twV(h), n = Math.round(v * expMul(h)); T.xp = n;
+function twPay(h, pop){ const T = h.tw; if (!twD(h)) return false; if (T.xp) return true; h.twM = dkMo(T.d); const v = twV(h), n = Math.round(v * expMul(h)); T.xp = n;
   const s = T.s0 != null && T.s1 != null ? Math.max(0, Math.round(T.s0 - T.s1)) : 0, t = `經驗 +${fmt(n)}`, u = s ? `體力 −${s}` : '';
   if (pop) lgPop(u ? `${t}　${u}` : t, 0, 1); ev('good', twNm(T.it), `${T.it && T.it.own ? `${h.name}上完一整週的進修班` : `${T.me ? `你陪${h.name}` : h.name}在鬥技場練了一整週`}，${t}${u ? `，${u}` : ''}`); gainExp(v); return true; }
 const twWas = h => twD(h) && h.tw.s === 'fin' && ['idle', 'home', 'rest', 'drink'].includes(h.act) ? 'train' : h.act;   // 傍晚練完、晚上照常過：這一週還是算特訓週（壓力、疲勞照舊）
@@ -112,4 +119,6 @@ const TW_EAT = ['吃七分飽。下午才動得了。', '便當……是你準�
 { const go = f0 => function(){ const h = S && H(), p = h && twMe(h) ? { x:twMX(), y:twMY() } : null, was = S.agOut, r = f0.apply(this, arguments); if (S.agOut && S.agOut !== was && p) { h.tw.me = 0; bsGoOut(p); } return r; }; bizGo = go(bizGo); classGo = go(classGo); }
 
 // ---------- 照顧頁：寫出經驗、體力多少 ----------
-{ const c0 = careItems; careItems = function(h){ const L = c0.apply(this, arguments); L.forEach(x => { if (x.k === 'train') { x.fx = twFx(h); if (cbOpen() && cbFar(h)) x.fx[1] = '體力 −30'; else { if (twWait(h)) x.done = twWait(h).own ? '他自己報了進修班' : twWait(h).dl || !careFree(h) || h.bedDays > 0 ? '等他有空的早上去' : '明天早上去'; else if (twOn(h)) x.done = h.tw.it && h.tw.it.own ? '正在上進修班' : '正在特訓'; if (x.done) x.why = ''; x.opts[0] = ['c', '陪他去', '你陪在旁邊一整天（有畫面）']; } } else if (x.k === 'cnar') x.fx = twFx(h, 1.5); }); return L; }; }
+{ const c0 = careItems; careItems = function(h){ const L = c0.apply(this, arguments); L.forEach(x => { if (x.k === 'train') { x.fx = twFx(h); if (cbOpen() && cbFar(h)) x.fx[1] = '體力 −30'; else { if (twWait(h)) x.done = twWait(h).own ? '他自己報了進修班' : twWait(h).dl || !careFree(h) || h.bedDays > 0 ? '等他有空的早上去' : '明天早上去'; else if (twOn(h)) x.done = h.tw.it && h.tw.it.own ? '正在上進修班' : '正在特訓'; if (x.done) x.why = ''; x.opts[0] = ['c', '陪他去', '你陪在旁邊一整天（有畫面）']; } } else if (x.k === 'cnar') x.fx = twFx(h, 1.5);
+    if (!['train', 'cnar'].includes(x.k)) return; const cap = x.k === 'cnar' || cbOpen() && cbFar(h); x.d += '一個月一次。';
+    if (!x.done) x.why = (cap ? careHas('ctrain') || twD(h) && h.act === 'train' : 0) || twArena() ? '已經約好特訓了' : twFull(h, cap ? twWkC(h) : twWkV(h)) ? TW_FULL : x.why; }); return L; }; }
