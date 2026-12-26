@@ -1,7 +1,4 @@
 {
-"jp-new-m3-mag": "2.0k",
-"jp-new-m4-mag": "2.4k",
-"jp-new-m2-mag": "2.1k",
 "jp-z0-gate-war": "2.7k",
 "jp-z0-gate-arc": "2.5k",
 "jp-z1-open-war": "2.7k",
@@ -48,5 +45,8 @@
 "hard-13": "692.0k",
 "hard-6": "583.9k",
 "hard-7": "694.3k",
-"half-1": "772.6k"
+"half-1": "772.6k",
+"jp-new-m2-war": "1.8k",
+"jp-new-m3-war": "2.1k",
+"jp-new-m4-war": "2.3k"
 }
