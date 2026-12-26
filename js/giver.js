@@ -150,3 +150,5 @@ function gvTeach(){ if (S.gvTut || offline || !paceTut() || dk() < 4 || !featOn(
   const at = sheetT === 'quest' && (S.offers || []).some(o => gvWho(o)), late = dk() >= 7 && !sheetT && heroMap(H()) === 'vil' && hourOf() >= 8 && hourOf() < 20; if (!at && !late) return;
   S.gvTut = 1; save(); flipCard(IC('心情', 5), '是誰拜託的', ['每件委託都寫著是誰拜託的。幫他完成，勇者就會跟他越來越熟。']); }
 setInterval(() => { try { if (!S || !H() || offline) return; gvSweep(); gvTeach(); } catch (e) { console.error(e); } }, 700);
+// 村口那個人在說話、跳交情牌子時，他頭上的「？」先收起來，不蓋住那句（bubq.js bqHide；sc＝tfBusy 在問，不能算停住）
+{ const b0 = bqHide; bqHide = function(sc){ return !sc && !!GVP || b0(sc); }; }
