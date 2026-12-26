@@ -19,9 +19,9 @@ const PACE = {
   fac:{ from:3, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
   care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
   comp:{ from:3, late:3 }, otx:{ from:6, late:6, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') },
-  cls:{ from:5, late:5, need:() => featOn('me') }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
-const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me'], PACE_Q = ['why', 'mem', 'equip'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
-const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'comp', 'smx', 'tlk', 'cls', 'bzx', 'otx'];
+  cls:{ from:4, late:4, need:() => featOn('me') || paceDue('me') /* 跟經紀人同一頁講 */ }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
+const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls'], PACE_Q = ['why', 'mem', 'equip'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
+const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'comp', 'smx', 'tlk', 'bzx', 'otx'];
 const paceTut = () => !!(S.tut && S.tut.on && S.tut.m1);
 function paceDue(k, w = dk()){ const P = PACE[k], f = featRow(k); if (!P || !f || !H() || (S.featOpen || []).includes(fid(f)) || P.need && !P.need()) return false;
   return w >= P.late || (!paceTut() || w >= P.from) && !!(P.hit && P.hit()); }
@@ -50,7 +50,7 @@ function paceCard(x){ if (x[0] === 'equip' && x.length < 2 && shFull() && featOn
   if (x.length < 2) { featCard(featRow(x[0]), paceFree(x)); return; }
   // 幾樣一起帶過：一頁一句一樣，每頁換自己的圖和名字；收支和名聲都在事務所，合成一句
   popMark(); if (sheetT) closeSheet(); const pg = [], both = x.includes('fin') && x.includes('fame');
-  x.forEach(k => { const f = featRow(k); if (both && k === 'fame') return; pg.push(both && k === 'fin' ? [IC('事務所', 5), '事務所', '賺多少、花多少、名聲多高，看這裡。'] : [IC(f.ic || MB[k].ic, 5), f.t, f.pg1 || f.pg[0]]); });
+  x.forEach(k => { const f = featRow(k); if (both && k === 'fame' || k === 'cls' && x.includes('me')) return; pg.push(k === 'me' && x.includes('cls') ? [IC(MB.me.ic, 5), f.t, '你自己的資料看這裡，去上課也在這裡。'] : both && k === 'fin' ? [IC('事務所', 5), '事務所', '賺多少、花多少、名聲多高，看這裡。'] : [IC(f.ic || MB[k].ic, 5), f.t, f.pg1 || f.pg[0]]); });
   flipCard(pg[0][0], pg[0][1], pg, () => { featDone(x); ev('good', '新功能', `選單開了新功能：${pg.map(p => p[1]).join('、')}`); if (typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 // 商店的強化卷軸、賣東西：做好第一件裝備才擺出來（免得先把打造要的素材賣掉、買了卷軸沒地方貼）；第 3 個月起打造開了就有
 const shFull = () => !S.featNew || (S.gen || 1) > 1 || !!S.shFull || S.day >= 2 && featOn('craft');
