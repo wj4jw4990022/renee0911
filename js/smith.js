@@ -134,11 +134,11 @@ const gk = (h, sl) => icKey(h, sl);
 const smSlN = (h, sl) => sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl];
 const smLack = (sl, z) => rcpOf(sl, z).list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
 const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(sl, k) : k[0] === 'e' || k === 'b0'));   // 好料：少見部位、精英素材、骸骨魔王的素材；深淵結晶不在這裡，要自己點（§E3-10）
-// v22.70（開發者 12/19 選「教學期間只留要做的那件」）：翻頁卡「素材還能怎麼用」（FEAT id 20）還沒看之前，打造頁沒有捐錢、加工，小卡裡沒有「加好料」和機會（smNb）；前兩個月另外只列要做的那一件、不列地區（smOne）
+// v22.70（開發者 12/19 選「教學期間只留要做的那件」）：翻頁卡「素材還能怎麼用」（FEAT id 20）還沒看之前，打造頁沒有捐錢、加工，小卡裡沒有「加好料」和機會（smNb）；第一件還沒做好時另外只列要做的那一件、不列地區（smOne）
 const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
-// §K0-1-2（方絢 12/22「第 3 個月起部位全列出來」）：只列一件只到第 2 個月；第 3 個月起部位和地區全列，不等介紹卡（卡只在線上跳、一週一張，常離線的人第 2 年還只看到一件）。「叫他去打」跟著部位一起開（列了那麼多件，總要按得了）；加工、加好料、捐錢照舊等卡（smNb）
-const smOne = () => S.day < 2 && (smNb() || paceTut());   // 「素材還能怎麼用」提早到第 2 個月，前兩個月照舊只列一件
+// §K0-1-2（方絢 12/26「開打造頁只有武器，沒看見護額」）：只有教學帶著做的第一件還沒做好時才只列那一件（最晚到第 2 個月底）；做好了、或關掉教學，部位和開了的地區全列，跟裝備頁空格點得進來的一樣。「叫他去打」跟著部位一起開；加工、加好料、捐錢照舊等卡（smNb）
+const smOne = () => firstGear() && !Object.keys(H().made || {}).length /* 舊存檔做過的 */;
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   if (typeof t1Gift === 'function' && (smOne() && firstGear() || t1Gift() && !SM.g0)) { SM.z = 0; SM.g0 = 1; }   // 第一件做草原的：只列一件時不能換地區；第 3 個月起老葛還沒送的，第一次打開先停在草原
@@ -188,7 +188,7 @@ function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk,
 //   教學期間只有 ①②；材料不夠時不出現 ③，一次只處理一件事；「加好料」每次打開小卡都是關著的
 const smPc = v => v > 0 && v < .1 ? `${Math.round(v * 1000) / 10}%` : `${Math.round(v * 100)}%`;
 const smStep = (n, t, r = '', cls = '') => `<div class="s3h"><i>${n}</i><b>${t}</b><small class="${cls}">${r}</small></div>`;
-function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()) { SM.z = 0; SM.sl = t1CraftSl(H()); }   /* 前兩個月從倉庫「拿去打造」進來，也是做那一件 */
+function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()) { SM.z = 0; SM.sl = t1CraftSl(H()); }   /* 第一件還沒做好時，從倉庫「拿去打造」進來也是做那一件 */
   if (typeof t1GiftAt === 'function' && t1GiftAt(SM.sl, SM.z) && t1GiftPop(smithMakePop)) return;   /* 第一件：缺的材料老葛先送（tut1.js） */
   const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), nb = smNb(), lack = smLack(sl, z), miss = R.list.find(x => !isBody(x.k) && haveOf(x.k) < x.n), BB = bodyBuy(R), tot = R.gold + BB.reduce((a, x) => a + x.g, 0), poor = S.gold < tot;
   if (nb || lack) smReset(); if ((SM.ab === 1 && !abyOk(sl, z, h)) || (SM.ab === 2 && !smSetK(sl, z))) SM.ab = 0; if (SM.ab !== 1) SM.abq = 0;
