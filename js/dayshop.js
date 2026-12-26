@@ -30,7 +30,7 @@ function rareMk(k, a){ const tz = Math.max(0, topZ()), mz = Math.min(6, tz + 1);
 function rareRoll(rec){ const D = dsh(); if (D.rs) { const [k, a] = D.rs; delete D.rs; return rareMk(k, a) || rareMk('key');   /* 帶不下、喝滿了：換成鑰匙，不會不見 */ } if (!dshOn() || D.rd === rec.d || !chance(DS_RARE)) return null;   // 商隊來了就可能有（方絢 12/26：第 4 個月跟商隊一起）；介紹新東西那天不擺
   const L = ['boost', 'key', 'mat', 'mat3', 'charm'].map(k => rareMk(k)).filter(Boolean); return L.length ? pick(L) : null; }
 function rareO([k, p, a]){ const h = H(), o = { one:'r', p, n0:1, no:() => rareNo(k, a) }, m = k === 'mat' || k === 'mat3' ? matKey(a, k === 'mat' ? 1 : 3) : '';
-  if (m) return Object.assign(o, { k:m, n0:k === 'mat' ? 3 : 2, no:undefined, d:`${ZONES[a].n}來的，很少見`, L:[k === 'mat' ? `遠方${ZONES[a].n}的材料，打造用` : `遠方${ZONES[a].n}強敵的素材，跳階升星用`] });
+  if (m) return Object.assign(o, { k:m, n0:k === 'mat' ? 3 : 2, no:undefined, d:`${ZONES[a].n}來的，很少見`, L:[k === 'mat' ? `遠方${ZONES[a].n}的材料，打造用` : `遠方${ZONES[a].n}強敵的素材，跳階升星用`].concat(k === 'mat' && !zoneOpen(a) ? [`${ZONES[a].n}開了才用得到`] : []) });
   if (k === 'boost') return Object.assign(o, { k:'cvb', nm:'力量藥劑', d:'戰力永久 +5%', sub:`${h.name}喝過 ${h.boostN || 0} 瓶`, L:['買了他當場喝掉，戰力永久 +5%', `一位勇者最多喝 ${BOOST_MAX} 瓶`], give:() => cvGet(h, {}, 'boost') });
   if (k === 'key') return Object.assign(o, { k:'cvk', nm:'寶箱鑰匙', n0:2, d:'開銀箱、金箱用', sub:`有 ${S.keys || 0} 把`, L:['開銀箱、金箱用，村裡買不到'], give:() => cvGet(h, {}, 'key') });
   const T = TREASURES[a], id = 'tr_' + a; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; return Object.assign(o, { k:id, nm:T.n, d:'寶物，他會帶在身上', sub:`寶物`, L:[esc(T.d), '買了他直接帶在身上'], give:() => { vaultAdd(a, true); h.charms.push(a); (h.charmAt = h.charmAt || {})[a] = S.day; } }); }
