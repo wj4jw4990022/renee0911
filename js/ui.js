@@ -304,7 +304,7 @@ function optCost(t){ const m = String(t).match(/^花\s*([\d,]+)\s*金/) || Strin
 const optPoor = (t, q, i) => { if (q && q.key === 'endorse' /* 代言喊價：是拿到的錢 */) return false; const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
 // §I7-5（方絢 12/23 看草圖選）：小問題的按鈕：說的話一行，價錢這種看得到的事實放下面小字
 const OPT_SUB = { '先借你，從薪酬扣':['先借你', '之後從薪酬扣'], '好，回來吧（放棄，沒報酬）':['好，回來吧', '放棄，沒報酬'] };
-function optBx(t){ if (OPT_SUB[t]) return OPT_SUB[t]; const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], /\d$/.test(m[2]) ? m[2] + ' 金' : m[2]] : [optTx(t)[0], '']; }
+function optBx(t){ if (OPT_SUB[t]) { const [a, b] = OPT_SUB[t]; return [a, a === '好，回來吧' ? b + gvQuitTx(H() && H().mission, 'lose') /* §F3-發 */ : b]; } const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], /\d$/.test(m[2]) ? m[2] + ' 金' : m[2]] : [optTx(t)[0], '']; }
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 // v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
@@ -447,7 +447,7 @@ function npcBody(n){   // 點頭像的小框、村子裡點村民（v17.92）共
   if (n.kids) tags.push('有小孩'); if (n.owe) tags.push(`欠${h.name} ${n.owe.g} 金`); if ((n.sick || 0) > dk()) tags.push('生病中');
   return `<div class="npw"><span class="pa2 big" style="background:${roleBg(n)}">${pimg(n)}</span><div class="npm"><div class="npn"><b class="f22">${esc(n.name)}</b>${relIcons(n)}</div><div class="f14 mu">${esc(n.title || '')}</div></div></div>
     ${can && canComp(n) ? `<div class="npb"><span class="num s">${IC('一起出任務', 2)}<b class="cg">${compFights(n) ? `+${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</b></span></div>` : ''}
-    <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${relWord(n)}・${tags.join('・')}</div>${gvCard(n) /* §F3-發 還差多少變朋友、有什麼好處 */ || (ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : '')}`;
+    <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${[relWord(n), ...tags].join('・')}</div>${gvCard(n) /* §F3-發 還差多少變朋友、有什麼好處 */ || (ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : '')}`;
 }
 function npcPop(el, id){
   const n = npc(id); if (!n || !n.alive) return; const h = H();
