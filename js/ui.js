@@ -868,6 +868,7 @@ FEAT.push({ id:23, k:['otx'], ic:'夜晚', t:'可以叫他加班', d:'委託打�
 FEAT.push({ id:25, k:['why'], ic:'心情', t:'他的心情為什麼這樣', d:'狀態裡多了一行原因', p:'', pg:['「狀態」裡，他的心情下面多了一行，寫是什麼原因。', '有「›」的，點下去就帶你去能幫他的地方。'] });   // §B5-3-1（方絢 12/22「可以」）：新手前兩個月不出現，排在「互動還有很多」後面，一週開一樣（翻頁卡）
 // §E3-2（方絢 12/22「其他可以」）：「強化」第 7 個月才開，他傍晚說「老葛說，可以幫我把武器打亮！」才跳卡（grass5.js g5Up）；那個月一直碰不到他，第 10 個月照一般新功能卡開
 FEAT.push({ id:24, m:9, k:['up'], ic:'強化劍', t:'強化', d:'讓身上的裝備更強', p:'', pg:['「強化」讓他身上的裝備更強。', '只要花錢，一定成功。', '在選單的「打造」裡，按「強化」。'] });
+FEAT.push({ id:27, k:['mail'], ic:'信箱', t:'信箱', d:'公告和禮物', p:'', pg:['遊戲更新了什麼、送你的禮物，都寄到這裡。'], pg1:'公告和禮物寄到這裡，在選單最上面。' });   // §K2-12：跟經紀人那頁同一批（方絢 12/26）
 const FEAT_V3 = [12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25];   // 25＝心情原因（合成一版 12/22：原本跟強化同號 24）
 const fid = f => f.id;
 const FEAT_GO = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero', up:'craft' };   // 是別頁裡的分頁：帶去按那一頁
@@ -901,7 +902,6 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== '
   if ((m1 || m2) && S.bq) return;   // v22.70：新手期他頭上有泡泡在等你時，新功能卡先不跳（一次一樣）
   if (!T.on) T.fk = null;   // 教學關掉了：不再帶你按，也不等教學（檢查員 2、D）
   if (T.on && (T.fk || T.line || (typeof tutCur !== 'undefined' && tutCur && !(typeof tutCur.n === 'number' && tutCur.n >= 4 && tutCur.n <= 5 && !m1)) || (T.m1 && !T.wh && S.day >= 2 && S.day <= 3))) return;   /* v22.70：「接下來會碰到的事」在第 3 個月初 */   /* 第 2 個月起，出門談案子那步一直掛著也不擋（檢查員 C） */
-  if (!m1 && !m2 && typeof mlDue === 'function' && mlDue() && hourOf() < 12) return;   // §K2-12：這週輪到信箱那張卡；過了中午還跳不出來就不等
   if (!m1 && !m2 && g5ArmWk()) return;   // 第 5 個月第 3 週留給比腕力（§中，grass5.js g5ArmDue：這週跳過新功能卡就不演）
   // §夜-3 v23.07（方絢 12/21 決定 3 選甲）：選「不用」的人加班開關一開始就開著、沒看過卡 → 第 3 個月起第一次碰到一週做不完的委託，跳一次加班翻頁卡（只介紹，不算新開）
   if (!m1 && !m2 && !T.m1 && slotOk() && S.day >= 2 && (S.gen || 1) === 1 && !S.otxCard && featOn('otx') && !(OTX_ON && document.querySelector('#mission.on')) && owNow()) { const f = featRow('otx');
@@ -1022,7 +1022,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
   /* 事務所、經紀人的名字放不下只剩「小…」，標題旁不寫 */ const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', mail:'信箱', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name }[sheetT] || '';
   setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = sheetT === 'life' ? 'hero' : sheetT;
-  if (sheetT === 'menu' || mbK) { setH($('shT'), `${mbK ? `<button class="pb ns mbk" id="mbBack">◀&#xFE0E; ${NAVB.length ? esc(MB[NAVB[NAVB.length - 1].k].n) : '選單'}</button>` : ''}<span class="shTag">${esc(mbK ? MB[mbK].n : '選單')}</span>${mbK && nm ? `<span class="shNm">${esc(nm)}</span>` : ''}${sheetT === 'menu' ? ['mail', 'mini', 'set'].filter(featOn).map(k => { const bd = MB_BD[k] && BDG[MB_BD[k]]; return `<button class="pb ns mnic" data-mbi="${k}" aria-label="${MB[k].n}">${IC(MB[k].ic, 2)}${bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('') : ''}`);   /* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」） */
+  if (sheetT === 'menu' || mbK) { setH($('shT'), `${mbK ? `<button class="pb ns mbk" id="mbBack">◀&#xFE0E; ${NAVB.length ? esc(MB[NAVB[NAVB.length - 1].k].n) : '選單'}</button>` : ''}<span class="shTag">${esc(mbK ? MB[mbK].n : '選單')}</span>${mbK && nm ? `<span class="shNm">${esc(nm)}</span>` : ''}${sheetT === 'menu' ? ['mail', 'mini', 'set'].filter(featOn).map(k => { const bd = MB_BD[k] && BDG[MB_BD[k]]; return `<button class="pb ns mnic" data-mbi="${k}" aria-label="${MB[k].n}">${IC(MB[k].ic, 2)}${typeof fnwAt === 'function' && fnwAt(k) ? '<i class="bdg on y nwm">新</i>' /* 圖示小，先只標「新」，點過才寫幾封 */ : bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('') : ''}`);   /* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」） */
   $('shT').querySelectorAll('[data-mbi]').forEach(b => b.onclick = e => { e.stopPropagation(); mbOpen(b.dataset.mbi); }); const bk = $('mbBack'); if (bk) bk.onclick = e => { e.stopPropagation(); navBack(); }; }
   $('shHelp').hidden = sheetT !== 'set'; if (sheetT === 'set') setH($('shHelp'), IC('生平', 2));
   const subDot = { take:S.agTasks.some(o => o.until - S.day <= 2) || $('dQuest').classList.contains('on'), queue:!S.queue.length };

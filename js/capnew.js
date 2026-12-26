@@ -54,7 +54,7 @@ function cnBack(why){ const j = cnJob(); if (!j) return; S.cb.job = null; if (j.
   if (j.paid) { S.gold += j.paid; finAdd('shop', j.paid); } sys(`${why}，${CNN[j.k]}沒去成${j.paid ? `，退回 ${fmt(j.paid)} 金` : '，沒有收錢'}`); renderAll(); }
 
 // ================= 演出：從分部走到那棟、進去、走回來 =================
-const cnPath = b => { const B = capBld(b), x0 = cbDoorX(), x1 = capDoor(b), y = t => CAPG[t] - 5, st = CAP_ST[0]; const L = B.t === 0 ? [[x0, y(0), x1, y(0)]] : [[x0, y(0), CAP.x0 + st[1], y(0)], [CAP.x0 + st[1], y(0), CAP.x0 + st[0], y(1)], [CAP.x0 + st[0], y(1), x1, y(1)]];
+const cnPath = b => { const B = capBld(b), x0 = cbDoorX(), x1 = capDoor(b), y = capY, st = CAP_ST[0]; const L = B.t === 0 ? [[x0, y(0), x1, y(0)]] : [[x0, y(0), CAP.x0 + st[1], y(0)], [CAP.x0 + st[1], y(0), CAP.x0 + st[0], y(1)], [CAP.x0 + st[0], y(1), x1, y(1)]];
   let s = 0; L.forEach(p => { p.n = Math.hypot(p[2] - p[0], p[3] - p[1]); s += p.n; }); return { L, s }; };
 const cnAtP = (P, d) => { let k = clamp(d, 0, P.s); for (const p of P.L) { if (k <= p.n) { const q = p.n ? k / p.n : 1; return [p[0] + (p[2] - p[0]) * q, p[1] + (p[3] - p[1]) * q, p[2] < p[0]]; } k -= p.n; } const e = P.L[P.L.length - 1]; return [e[2], e[3], e[2] < e[0]]; };
 let CNS = null;   // 屋裡那格畫面
@@ -72,7 +72,7 @@ function cnDraw(now){ const A = CBS, h = H(), t = A.c, a = A.tw, b = A.tw + A.ti
   const one = (p, off, i) => { const [x, y, lf] = cnAtP(A.P, back ? Math.min(A.P.s, d + off) : d - off); drawSprite(ctx, p, Math.round(x), Math.round(y) - (cbHop(now, i) ? 1 : 0), false, now + i * 60, { moving:true, left:back ? !lf : lf, noEmo:true, expr:back ? 'happy' : 'normal' }); return [x, y]; };
   ctx.save(); ctx.globalAlpha = f; if (A.me && d > 14) one(bossP(), 18, 1); const [x, y] = one(h, 0, 0); if (back && A.it) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); } if (back && A.it) cnItem(x, y - 34, A.it, now); ctx.restore();
   if (A.go1 && !back && t > 300 && t < 2600) tfSay(x, y - 40, A.go1); if (back && A.bk && t > b + 300 && t < b + 2900) tfSay(x, y - (A.it ? 58 : 40), A.bk);
-  if (V.look) { V.look.b.x = Math.round(x) - 1; V.look.b.y = 128 - Math.round((CAPG[0] - 5 - y)); } }
+  if (V.look) { V.look.b.x = Math.round(x) - 1; V.look.b.y = 128 - Math.round(capY(0) - y); } }
 // 頭上舉著新裝備，後面一圈光
 let CNIT = null;
 function cnItem(x, y, it, now){ if (!CNIT || CNIT.it !== it) { const im = new Image(); im.src = gearURL(icKey(H(), slotFor(H(), it)), topAb(it), clamp(it.z, 0, 6)); CNIT = { it, im }; } const c = ICOL[it.c].c; ctx.save(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + now / 900, r = 13 + (i % 2) * 3; ctx.fillStyle = i % 2 ? '#fff6e8' : c; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } ctx.imageSmoothingEnabled = false; if (CNIT.im.complete) ctx.drawImage(CNIT.im, Math.round(x - 9), Math.round(y - 9), 18, 18); ctx.restore(); }

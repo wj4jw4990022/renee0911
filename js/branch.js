@@ -10,7 +10,7 @@ const CB_OPEN = 1500, CB_RENT = 300;
 const CB_LEG = ['有了拐杖，走路輕鬆多了', '這個義足好厲害，幾乎跟以前一樣了', '我的腳…以後都好不了了', '醫生說我的腳…以後都好不了了'];
 const cbLegSay = x => /拐杖|義足|以後都好不了/.test(x) || (x.length >= 4 && CB_LEG.some(k => (HERO_SAY[k] || []).some(v => v.includes(x))));   // 頭上那句是不是在講腳：六種個性說法不同，認整組，不能只認字
 const cbS = () => (S && S.cb) || {}, cbOpen = () => { const c = S && S.cb; return !!(c && c.on != null && !c.shut); };
-const cbDoorX = () => capDoor('branch'), CB_Y = () => WY0 + 4;
+const cbDoorX = () => capDoor('branch'), CB_Y = () => capY(0);
 const cbFar = h => !!h && !['g', 'f'].includes(wGroup(h.x)) && h.x > GX + 30;   // 人在王都或更遠的地方
 const cbAt = h => cbOpen() && postZ(h) === 2 && postIn(h);   // 他在分部裡
 
@@ -77,9 +77,9 @@ function cbDraw(now){ const A = CBS; if (!A) return; const dt = Math.min(100, no
     if (t > 2300 && t < 3300) { tfSay(x, y - 34, '有人在嗎？'); if (!A.kn) { A.kn = 1; SFX('knock', {}); } } }
   else if (A.k === 'go') { const y = V_WALK, g = VD.gate, [m1, m2] = A.M, k = cbK(t, 900, 4200), x1 = g - 96 + k * 116, x2 = x1 - 34, mv = t > 900;   // 兩個人揹著行李走出村口
     ctx.save(); ctx.globalAlpha = Math.min(cbK(t, 0, 250), 1 - cbK(t, 3800, 4200)); cbMan(bossP(), m2 === 'horse' ? agHs() : null, x2, y, now + 60, false, mv); cbMan(h, m1 === 'horse' ? hsFix(h.horse) : null, x1, y, now, false, mv); ctx.restore(); if (t > 300 && t < 2600) tfSay(x1, y - 40, '出發！'); }
-  else if (A.k === 'sign') { const y = CAPG[0] - 5, X = cbDoorX(), bx = CAP.x0 + capBld('branch').x, by = CAPG[0] - 4 - CA.branch(0).height, w = cbK(t, 0, 1700), p = cbK(t, 2700, 4300), shake = t > 4300 && t < 4900 ? Math.floor(t / 80) % 2 : 0;
+  else if (A.k === 'sign') { const y = capY(0), X = cbDoorX(), bx = CAP.x0 + capBld('branch').x, by = CAPG[0] - 4 - CA.branch(0).height, w = cbK(t, 0, 1700), p = cbK(t, 2700, 4300), shake = t > 4300 && t < 4900 ? Math.floor(t / 80) % 2 : 0;
     // 路人圍過來看
-    [[-62, 0, 900], [-48, 0, 1400], [38, 1, 1200], [52, 1, 1700], [-76, 0, 2100]].forEach(([d, lf, t0], i) => { const q = cbK(t, t0 + 1200, t0 + 3000); if (q <= 0) return; const xx = X + d + (lf ? 40 : -40) * (1 - q); ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); drawSprite(ctx, capMan(40 + i), Math.round(xx), y + 14 + i % 2 * 2 - (t > 5200 ? cbHop(now, i) * 2 : 0), false, now, { moving:q < 1, left:!!lf, noEmo:true, expr:t > 4600 ? 'happy' : 'normal' }); ctx.restore(); });
+    [[-62, 0, 900], [-48, 0, 1400], [38, 1, 1200], [52, 1, 1700], [-76, 0, 2100]].forEach(([d, lf, t0], i) => { const q = cbK(t, t0 + 1200, t0 + 3000); if (q <= 0) return; const xx = X + d + (lf ? 40 : -40) * (1 - q); ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); drawSprite(ctx, capMan(40 + i), Math.round(xx), y + 7 + i % 2 * 2 - (t > 5200 ? cbHop(now, i) * 2 : 0), false, now, { moving:q < 1, left:!!lf, noEmo:true, expr:t > 4600 ? 'happy' : 'normal' }); ctx.restore(); });
     if (A.M.includes('horse')) { const list = [A.M[0] === 'horse' && hsFix(h.horse), A.M[1] === 'horse' && agHs()].filter(Boolean); if (w >= 1) list.forEach((hs, i) => hsWith(hs, () => drawRideSpr(ctx, 'horse_stand', CAP.x0 + 644 + i * 24, CAPG[0] - 5, false))); }
     cbMan(h, w < 1 && A.M[0] === 'horse' ? hsFix(h.horse) : null, X - 100 + 88 * w, y, now, false, w < 1, t < 2300); cbMan(bossP(), w < 1 && A.M[1] === 'horse' ? agHs() : null, X - 134 + 104 * w, y, now + 60, false, w < 1, t < 2300);
     // 招牌：從他們手上慢慢升上去、釘好，亮一下

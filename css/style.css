@@ -2874,6 +2874,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .mnu .mnb { height:62px; display:grid; grid-template-rows:30px 16px; grid-auto-rows:12px; align-content:center; justify-items:center; gap:3px; font-size:14px; }
 #app .mnu .mnb img.ic { height:28px !important; width:auto !important; max-width:40px; object-fit:contain; align-self:center; image-rendering:pixelated; }
 #app .mnu .mnb b { line-height:16px; }
+#app #sheet .mnic .bdg.nwm { background:var(--gold, #f2c14e); color:#3f2631; }
 #app #sheet .mnic img.ic { height:22px !important; width:auto !important; }
 /* v22.14（開發者 12/15 截圖「不一致」）：「相關」那排每顆一樣高、圖示一樣高（原本只限寬，劍這種長圖示會撐高） */
 #app #sheet .shR button { height:30px; box-sizing:border-box; }
