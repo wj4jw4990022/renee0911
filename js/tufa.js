@@ -43,7 +43,7 @@ const tfStuck = o => { if (!o || !o.tfL || !o.go) return null; const t = bzNow()
 { const p0 = agPos; agPos = function(o){ o = o || (S && S.agOut); const w = tfStuck(o); if (w == null) { if (o && o.tfL && o.go) { const t = bzNow() - o.st, a = o.d - (o.gb || o.go) - TF_LATE; if (t > a && t <= a + tfPre(o)) return p0(Object.assign({}, o, { st:o.st - TF_LATE })); } return p0(o); }
     const L = agRoute(o.ck || o.k, o.m, null), i = Math.max(0, L.findIndex(x => x.w === 'coach'));
     return { w:'coach', x:GX, left:true, a:1, mv:false, ride:false, back:true, i, p:clamp(w / TF_LATE, 0, 1), L }; }; }
-function tfCoach(o){ if (o.tfA) return; o.tfA = 1; const r = Math.round(agFare(o.k) / 2);
+function tfCoach(o){ if (o.tfA) return; o.tfA = 1; const r = Math.round((o.fare ?? agFare(o.k)) / 2);
   if (r > 0) { S.gold += r; finAdd('biz', r); }
   ev('warn', '跑業務', `回程的驛馬車壞在半路，要晚半天才回得到村子（車費退一半，${fmt(r)} 金）`); }
 function tfTrip(){ const o = S.agOut; if (!o || !o.tf || o.tfA || offline || !o.go) return;

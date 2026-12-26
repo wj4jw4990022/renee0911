@@ -237,7 +237,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
 }
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
-function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
+function vWalkTxt(h){ if (gmStay()) return `在跟${GMT.n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
   return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
@@ -290,7 +290,7 @@ const lzBoss = h => h.date && h.date.day === dk() && !S.agOut ? { meal:h.date.k 
 function lzPick(h){
   const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk());
   if (h.sta < 25) return { k:'sleep' };
-  const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner), any = S.npcs.filter(ok);
+  const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner && !gmAway(n.id)), any = S.npcs.filter(n => ok(n) && !GMP[n.id] /* 公會長、金老闆不去酒館 */);
   const W = { chat:fr.length ? .5 + X * 1.5 + dw(h, 'social') : 0,
     date:ok(pt) && w >= 20 && !(typeof CKB !== 'undefined' && CKB.fight(h)) ? 1.2 + dw(h, 'romance') : 0,
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
@@ -839,13 +839,13 @@ function drawVillage(now){
   drawVilShow(now); ctx.save(); ctx.translate(0, VOFF[VT.arena]); drawTourShow(now); if (H().act === 'train' || lzAt(H(), 'train')) arenaShow(now, 'train'); ctx.restore(); if (H().act === 'strike' || H().act === 'side') plazaShow(now, H().act); drawVilGuests(now); drawEpisode(now);
   // v19.3：左端的河、橋、小山拿掉（三層村子的左邊是菜園和墓園）
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
-  const WORK = { pupil:'arena', tavern:'tavern', smith:'smith', guild:'guild', gmaster:'guild', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
+  const WORK = { pupil:'arena', tavern:'tavern', smith:'smith', guild:'guild', gmaster:'guild', merboss:'station', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
   const ppl = S.npcs.filter(n => n.role === 'pupil' && n.alive).concat(S.npcs.filter(n => n.role !== 'pupil')).filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
   // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
   //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
-  const hrV = hourOf(), all16 = ppl.slice(0, gmN() ? 17 : 16 /* §F3-發-長 公會長來了多一位，不把別人擠掉 */).concat(vcRet(), kidVis()), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
-  const BW = byeWait(), vSch = (n, i) => n.kidh === 2 ? { door:GX, t:0, o:0, l:n.khr } : n.kidh ? { door:VD.home + 8, t:VT.home || 0, o:9, l:17.5 } : n.ret ? { ...vcDoor(n, HOUSES, i), ...(BYE_HOME && BYE_HOME.id === n.id && BYE_HOME.day === dk() ? { o:6, l:21.5 } : { o:10, l:15.5 }) } : ({ ...vcDoor(n, HOUSES, i), o:6 + (i % 10) * .1, l:n === BW ? 20.5 : vcHost(n) ? 17.4 : tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09 });   // v21.55：門口照他真的住哪裡（vcDoor）
-  const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (n.kidh === 2) return !!p && !p.in; if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
+  const hrV = hourOf(), all16 = ppl.slice(0, 16 + gmCnt() /* §F3-發-長、金：團體補進來的人另外算，不把別人擠掉 */).concat(vcRet(), kidVis()), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60 && !GMP[n.role] /* 公會長、金老闆晚上回自己那裡 */) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
+  const BW = byeWait(), vSch = (n, i) => n.kidh === 2 ? { door:GX, t:0, o:0, l:n.khr } : n.kidh ? { door:VD.home + 8, t:VT.home || 0, o:9, l:17.5 } : n.ret ? { ...vcDoor(n, HOUSES, i), ...(BYE_HOME && BYE_HOME.id === n.id && BYE_HOME.day === dk() ? { o:6, l:21.5 } : { o:10, l:15.5 }) } : ({ ...vcDoor(n, HOUSES, i), o:6 + (i % 10) * .1, l:n === BW ? 20.5 : vcHost(n) ? 17.4 : GMP[n.role] ? GM_END : tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09 });   // v21.55：門口照他真的住哪裡（vcDoor）
+  const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (n.kidh === 2) return !!p && !p.in; if (gmAway(n.id)) { if (p) p.in = 1; return false; }   /* §F3-發-長、金：他在你的事務所等著講故事 */ if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;
   // v17.38：每人固定在自己工作的那棟門口附近，同一棟的人左右錯開；大多待在原地，偶爾去別棟晃一下；走路時互相讓開
   const LANES = [124, 130, 124, 130], homeOf = {}, cnt = {};   // v19.45：只有兩條走道
@@ -896,6 +896,7 @@ function drawVillage(now){
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && !gmStay() && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; rxTick(list, hv, hvy);   /* §K總-10-12 旁邊的人照個性反應 */ } catch (e) { console.error(e); }   // v20.55：NPC 會說話
+  gdCrates(now);   // §F3-發-金 驛馬車站門口的貨箱
   if (typeof DKB !== 'undefined') DKB.chair(now);   // §惡-8 阿婆搬走以後留在門口的椅子
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
     const stp = typeof DKB !== 'undefined' && !p.cl && DKB.stare(n, p, hv, now);   // §惡-8 看到他先停一下
@@ -1380,7 +1381,7 @@ const SPR_CLS = {
   warrior:{ c:'#b84a3a', c2:'#8e9aaa', wp:'sword' }, archer:{ c:'#4f8a4a', c2:'#8a6440', wp:'bow' },
   mage:{ c:'#5e4fa8', c2:'#3e3278', wp:'staff' }, thief:{ c:'#4a566e', c2:'#2e3448', wp:'dagger' },
 };
-const SPR_ROLE = { pupil:'#8fae6a', guild:'#3f6ea0', gmaster:'#3f6ea0', priest:'#e8e2d0', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#6a6a3a', tavern:'#d0607a', smith:'#5a5a5a', victim:'#4a4a5a' };
+const SPR_ROLE = { pupil:'#8fae6a', guild:'#3f6ea0', gmaster:'#3f6ea0', merboss:'#6a3a78', priest:'#e8e2d0', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#6a6a3a', tavern:'#d0607a', smith:'#5a5a5a', victim:'#4a4a5a' };
 const sprMix = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const [r1, g1, b1] = p(a), [r2, g2, b2] = p(b); return '#' + [r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t].map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''); };
 const sprHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const sprRng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -2356,7 +2357,7 @@ function resolveMission(){
   RES = { t:performance.now(), ok, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
-  if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
+  if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && !gmAway(n.id)).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
   else if (!ok && hurt && away && h.lastHurtK === 'heavy' && h.hurtWk === dk() && !carryOn()) S.carry = { day:dk(), ph:'meet' };   // v23.06（第一階段檢查第 17 條）：只有重傷才擡擔架，輕傷自己走進診所（§D4-2）
 }
 { const r0 = resolveMission; resolveMission = function(){ return turnRes(r0); }; }   // §F4-序：看板、升級、說話、圖示一樣一樣出來（js/turn.js）
@@ -2597,7 +2598,7 @@ function drawVilGuests(now){
     lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { boxShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const g = gbOn(H()); if (g) a.push(g.id); }   /* 提著便當在村口等他 */ { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); if (typeof llGuest === 'function') a.push(...llGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); a.push(...gvIds()); if (GMT) a.push('gmaster'); { const z0 = lzOn(H()), z = z0 && !lzDnWait(H(), z0) ? z0 : null; /* v23.07：他還在家吃晚餐，朋友照常在路上 */ if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z0 && z0.k === 'ytrain' && typeof oydIds === 'function') /* v23.07：後院陪練的人照舊先去後院等 */ a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); if (typeof wpGuest === 'function') a.push(...wpGuest()); /* §I7-15 v23.07：道別演出、道別後走開的朋友 */ return a; };
+const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const g = gbOn(H()); if (g) a.push(g.id); }   /* 提著便當在村口等他 */ { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); if (typeof llGuest === 'function') a.push(...llGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); a.push(...gvIds()); if (GMT) a.push(GMT.id); { const z0 = lzOn(H()), z = z0 && !lzDnWait(H(), z0) ? z0 : null; /* v23.07：他還在家吃晚餐，朋友照常在路上 */ if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z0 && z0.k === 'ytrain' && typeof oydIds === 'function') /* v23.07：後院陪練的人照舊先去後院等 */ a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); if (typeof wpGuest === 'function') a.push(...wpGuest()); /* §I7-15 v23.07：道別演出、道別後走開的朋友 */ return a; };
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){
@@ -2993,7 +2994,7 @@ let EPQ = [], EPC = null;
 const EP_HI = ['來看你了！', '在家嗎？打擾一下～', '我帶了點東西來', '路過，順便來看看', '嗨！有空嗎？'];   // v20.99（12/8 試跑：泡泡只寫「同期」「村子」這種分類字）：改成打招呼
 function epPush(e){ if (offline) return; EPQ.push({ ...e, hi:pick(EP_HI), at:performance.now() }); if (EPQ.length > 6) EPQ.shift(); }
 // 事件文字裡提到村民的名字，就讓那位村民走到勇者旁邊演一段
-function epFromEv(tag, text){ try { if (!S || offline || !S.npcs || VC_Q) return; const n = S.npcs.find(x => x.alive && !x.dark && x.name && text.includes(x.name)); if (n) epPush({ npc:n.id, tag }); } catch (e) {} }
+function epFromEv(tag, text){ try { if (!S || offline || !S.npcs || VC_Q) return; const n = S.npcs.find(x => x.alive && !x.dark && x.name && text.includes(x.name) && !(GMP[x.id] && (tag === '故事' || gmAway(x.id))) /* §F3-發-金：故事裡的金老闆在事務所，不跑去找勇者 */); if (n) epPush({ npc:n.id, tag }); } catch (e) {} }
 function drawEpisode(now){
   try {
     const h = H();

@@ -8,8 +8,9 @@ const K = STP.kit, { OL, cl, lerp, rnd, hsh, art, eye, NEW, PPL, SCN, FRT, DKS, 
 IMG.push('貨單', '床頭名牌', '商會的舊金秤');
 // ---------- 人 ----------
 const hood = k => (g, y) => { const r = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); }; r(17, y - 1, 14, 2, OL); r(15, y + 1, 18, 5, OL); r(17, y + 1, 14, 5, k); r(17, y + 1, 14, 1, '#5a5670'); r(15, y + 6, 4, 8, OL); r(29, y + 6, 4, 8, OL); r(17, y + 6, 2, 7, k); r(29, y + 6, 2, 7, k); };
+// §F3-發-金：故事裡的金老闆是現在這一位（退休後換他家的人，一樣戴高帽；帽子 gold.js gdHat）
+Object.defineProperty(PPL, 'g_', { enumerable:true, get:() => { const n = npc('merboss'), b = { _cloth:'#6a3a78', deco:(g, y) => gdHat(g, y) }; return n && n.seed !== 'stm-gold' ? { ...n, role:'', name:'金老闆', ...b } : { seed:'stm-gold', name:'金老闆', sex:'m', age:52, ...b }; } });
 Object.assign(PPL, {
-  g_:{ seed:'stm-gold', name:'金老闆', sex:'m', age:52, _cloth:'#6a3a78', deco:(g, y) => { const r = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); }; r(17, y - 6, 14, 9, OL); r(19, y - 4, 10, 6, '#4a2a5a'); r(19, y - 4, 10, 1, '#7a5090'); r(19, y, 10, 2, '#f2c14e'); r(13, y + 2, 22, 5, OL); r(15, y + 3, 18, 2, '#4a2a5a'); r(15, y + 3, 18, 1, '#7a5090'); r(21, 34, 6, 1, '#f2c14e'); r(23, 35, 2, 2, '#fff3a0'); } },
   n_:{ seed:'stm-blk', name:'黑衣人', sex:'m', age:35, _cloth:'#2c2a3c', deco:hood('#2c2a3c') },
   d_:{ seed:'stm-drv4', name:'車夫', sex:'m', age:47, _cloth:'#5a4a3a', deco:(g, y) => { const r = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); }; r(18, y - 3, 12, 6, OL); r(20, y - 1, 8, 4, '#d8b05a'); r(20, y + 1, 8, 1, '#8a5a36'); r(13, y + 2, 22, 5, OL); r(15, y + 3, 18, 2, '#e8c878'); r(15, y + 4, 18, 1, '#b8904a'); } },
   q_:{ seed:'stm-wake3', name:'醒著的人', sex:'m', age:44, _cloth:'#8a8f98' },
