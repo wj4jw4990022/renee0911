@@ -85,14 +85,14 @@ function meSetup(){ if ($('meSc')) return; const T = $('tcard'), w = document.cr
 // 收起來記在存檔（S.meSh）：下次打開照舊，新遊戲是打開的
 function meShut(on){ if (on) S.meSh = 1; else delete S.meSh; meRow(); if (typeof save === 'function') save(); }
 // 他在問你問題、問題框會壓到他的時候（多半是手機瀏覽器有網址列、畫面矮）：小窗先收起來讓位置，答完自己打開。有人在小窗裡找你的時候不收；不動存檔裡記的
-let ME_LOW = 0, ME_LQ = null;
+let ME_LOW = 0, ME_LQ = null, ME_MV = -1e9;   // ME_MV：小窗什麼時候開始收放（0.24 秒），那一下選單頁先不重算高度，免得跳兩次
 function meLow(){ const bx = $('qbox'), q = S.q; if (!q || !bx || offline || S.meSh || ME_LQ === q || bx.style.visibility === 'hidden' || !(qWho(q) || {}).hero) { ME_LOW = 0; return; }
   const A = $('app').getBoundingClientRect(); if (bx.hidden) { ME_LOW = ME_LOW || A.height < 800 ? q : 0; return; }   // 開場白還在講、選項還沒出來：矮畫面先收好，連問兩題也不會開一下又收
   if (ME_LOW === q) return; const z = UIZ || 1, t = $('tcard').getBoundingClientRect(), h = bx.getBoundingClientRect().height; if (h) ME_LOW = t.bottom - A.top + 8 * z + h > A.height * .44 ? q : 0; }
 // 收著的時候有人來找你：那一行變黃、多一個問號，不會自己打開
 function meRow(){ const T = $('tcard'), b = $('meTg'); if (!T || !b || !S) return; meLow(); const sh = !!S.meSh || !!ME_LOW, w = !!S.meSh && !offline && /(來找你|來敲門|在門口等你)$/.test($('meT2').textContent);   // 看那一行寫什麼，顏色和字一定對得上
  
-  if (T.classList.contains('mesh') !== sh) { T.classList.toggle('mesh', sh); if (sheetT) setTimeout(() => { if (sheetT) sheetMax(); }, 300); }   /* 小窗收好、開好以後，選單頁的高度跟著重算 */
+  if (T.classList.contains('mesh') !== sh) { T.classList.toggle('mesh', sh); ME_MV = performance.now(); if (sheetT) setTimeout(() => { if (sheetT) sheetMax(); }, 300); }   /* 小窗收好、開好以後，選單頁的高度跟著重算 */
   if (b.classList.contains('w') !== w) { b.classList.toggle('w', w); b.querySelector('.meq').hidden = !w; }
   const a = b.querySelector('.mea'), t = sh ? '▼' : '▲'; if (a.textContent !== t) { a.textContent = t; b.setAttribute('aria-expanded', sh ? 'false' : 'true'); b.setAttribute('aria-label', sh ? '打開經紀人小窗' : '收起經紀人小窗'); } }
 // v20.88（開發者 12/8 選乙）：晚上 10 點到早上 6 點，你在事務所後面的小房間睡；半夜有人來就敲門把你叫醒，答完躺回去睡

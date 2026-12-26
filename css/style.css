@@ -719,7 +719,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .qtime .pbar { height:12px; } .qtime b { font-size:14px; }
 #app .qopts3 button { font-size:14px; line-height:1.15; padding:2px 2px; min-height:32px; }
 #app .qopts3 button { font-size:12px; padding:2px 0; }
-/* v17.65：面板高度看內容（max-height 由 ui.js sheetMax 算到勇者卡下面） */
+/* 面板高度：每一頁一樣高，ui.js sheetMax、fixH 算（§K總-13） */
 #app .sheet { height:auto; max-height:74%; }
 #app .sheet .sb { flex:1 1 auto; min-height:0; }
 
@@ -3704,3 +3704,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb :is(.mexp, .t8r > button, .gsgo, .ag2 .agr button, .mrqr button):disabled { background:#efe6d2; border-color:#b3a596; box-shadow:0 2px 0 #cfc3b2; color:#6f6250; }   /* 錢不夠、還不能按 */
 #app .sb .bzt.bzpr { background:#f8c844 !important; padding-left:4px; padding-right:4px; }
 #app .sb .sseg #bImp { min-height:44px; background:var(--bad); color:#fff; }   /* 會蓋掉整個進度，不能長得像「選中」 */
+
+/* §K總-13 選單每一頁一樣高（方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」）：高度由 ui.js fixH 給；「相關」貼在最下面；選單首頁的格子平均撐滿 */
+#app #shB > .ckrel { position:sticky; top:100%; }
+#app #shB > .mnu { min-height:100%; } #app .mnu > .mngr:not(:has(> :nth-child(5))) { flex:1 1 auto; max-height:100px; } #app .mnu > .mngr:not(:has(> :nth-child(5))) .mnb { height:auto; min-height:62px; }
