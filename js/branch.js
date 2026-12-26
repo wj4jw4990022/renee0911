@@ -16,7 +16,7 @@ const cbAt = h => cbOpen() && postZ(h) === 2 && postIn(h);   // 他在分部裡
 
 // ================= 甲、商會的人來問 =================
 const CB_MAN = { seed:'q-guild', name:'商會的人', sex:'m', age:45, _cloth:'#3f5a8a' };
-const CB_OWN = ['mail', 'sick', 'new'];   // 自己收尾的段落：信差、養傷、去新房子（capnew.js）
+const CB_OWN = ['mail', 'sick', 'new', 'rift'];   // 自己收尾的段落：信差、養傷、去新房子（capnew.js）
 let CBS = null;   // 正在演的一段：{ k:'ask' 商會的人走進事務所／'go' 走出村口／'sign' 掛招牌, c:演了幾毫秒 }（不存檔）
 const cbLook = (x, wild) => { if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:{ x:x - 1, w:2, t:0, y:wild ? 128 : null }, hn:H().name, gen:S.gen, me:1, cb:1 }; };
 // §A2-5-1（方絢 12/25「照表改」）：打魔王的委託整件做完、打守門那天過了才來；平常打怪等手上這隻打完，不把畫面從打到一半拉走
@@ -97,7 +97,7 @@ function cbNext(){ const A = CBS; if (!A) return; CBS = null; A.end(); }
 cv.addEventListener('click', e => { if (!(CBS && !CB_OWN.includes(CBS.k)) && !(ROADV && ROADV.end)) return; e.stopImmediatePropagation(); if (CBS && CBS.k === 'ask') { if (CBS.c > 250) cbNext(); return; } if (CBS && CBS.c < 250) return; const sk = (CBS && CBS.skip) || (ROADV && ROADV.skip) || cbArrive; CBS = null; ROADV = null; sk(); }, true);
 // 左上角那格：你也出門了，字寫你在做什麼
 { const t0 = meText; meText = function(){ if (CBS && CBS.k === 'ask') return '商會的人來找你'; if (CBS && CBS.k === 'mail') return '信差來敲門'; if (CBS && CBS.k === 'new') return cnMeTxt(); if ((CBS && CBS.k !== 'sick') || (ROADV && ROADV.who === 'both')) return CBS && CBS.k === 'sign' ? `和${H().name}一起掛招牌` : `和${H().name}一起${ROADV && ROADV.d === 'vil' ? '回村子' : '去王都'}`; return t0.apply(this, arguments); };
-  const w0 = meWith; meWith = function(){ if ((CBS && !['ask', 'mail', 'sick'].includes(CBS.k) && !(CBS.k === 'new' && !CBS.me)) || (ROADV && ROADV.who === 'both')) return { k:'cb' }; return w0.apply(this, arguments); }; }
+  const w0 = meWith; meWith = function(){ if ((CBS && !['ask', 'mail', 'sick', 'rift'].includes(CBS.k) && !(CBS.k === 'new' && !CBS.me)) || (ROADV && ROADV.who === 'both')) return { k:'cb' }; return w0.apply(this, arguments); }; }
 // 畫面下面寫「點一下跳過」
 { const m0 = meetTop; meetTop = function(now){ m0(now); try { let el = $('cbSkip'); const on = !!CBS && CBS.k !== 'ask' && !(CBS.k === 'mail' && CBS.c < 2200); if (!on) { if (el) el.hidden = true; } else { if (!el) { el = document.createElement('div'); el.id = 'cbSkip'; el.className = 'cbskip'; $('app').appendChild(el); } { const t = CBS.k === 'mail' && !CBS.big ? '點一下拆信' : '點一下跳過'; if (el.textContent !== t) el.textContent = t; el.classList.toggle('lo', CBS.k === 'sick'); } el.hidden = false; } const b = $('vlkB'); if (b && V.look && V.look.cb) b.hidden = true; } catch (e) {} }; }
 
@@ -105,7 +105,7 @@ cv.addEventListener('click', e => { if (!(CBS && !CB_OWN.includes(CBS.k)) && !(R
 // 荒地這一區的據點換成分部（名字：pages7.js cbPostN）；其他地區照舊
 { const c0 = campPos; campPos = function(z){ return z === 2 && cbOpen() ? [cbDoorX() - 9, CB_Y() - 1] : c0.apply(this, arguments); }; }
 function cbStay(h, quiet){ h.act = 'post'; h.postZ = 2; h.postD = S.day; h.zone = -1; h.target = null; h.fighting = false; h.tx = cbDoorX(); h.ty = CB_Y(); h.leg = null; if (!quiet && !offline && h.capS !== dk()) { h.capS = dk(); say(SIX('今晚住分部。明天早點出發。', '今天就住分部。……不是因為累喔。', '收工！！回分部吃飯！！', '走幾步就有床。……王都真好。', '分、分部的燈有開嗎……', '收工！分部的床，我來囉！')); } }
-const cbNearJob = () => { const q = S.queue && S.queue[0]; return !!q && q.kind !== 'rest' && (qInVil(q) || (q.z != null && q.z >= 0 && q.z < 2)); };   // 下一件在村子、草原或森林：先回村
+const cbNearJob = () => { const q = S.queue && S.queue[0]; return !!q && q.kind !== 'rest' && !(q.kind === 'dun' && q.dn) /* 異空裂縫王都也有入口 */ && !rfAtC() && (qInVil(q) || (q.z != null && q.z >= 0 && q.z < 2)); };   // 下一件在村子、草原或森林：先回村
 const cbMust = h => h.capUrg === dk() || h.capHeal === dk() || h.dlv || famGrief(h) || (h.date && h.date.day === dk()) || vbEveIn() /* §村-3：打魔王前一晚回村 */ || (cbS().on !== dk() /* 開張那天一定住樓上，隔天早上再回去 */ && !cnBusy() && cbNearJob()), cbHomeNow = h => ((h.capN || 0) >= 2 && !cnBusy()) || cbMust(h);   // 睡滿兩晚、帶著人、家裡有事、今晚跟你約好了：回村
 { const s0 = postStayOk; postStayOk = function(h){ if (cbS().st === 'yes' && !cbS().go) return false;   // 付了開張費：收工先回村，隔天早上一起出發
     if (cbOpen() && h.zone > 2 && cbHomeNow(h)) return false;   // 礦坑以後照住據點，在外面睡滿兩晚也回村一趟

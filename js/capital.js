@@ -84,7 +84,7 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
   sc4CapMid(a, b, now, G); sc4Lawn(now, a, b, G);   // 塔頂的旗子、萬家燈火、大街前面的草地
   const tr = (x, t) => see(x - 12, 24) && akPut(ctx, CA.tree(), a + x, G[t] - 5), bd = (x, t) => see(x - 15, 30) && akPut(ctx, CA.bed(), a + x, G[t] - 4);
   [126, 160, 244, 466, 500, 560, 660, 720, 770].forEach(x => tr(x, 2)); [222, 480, 530, 640, 690, 745].forEach(x => bd(x, 2));
-  [38, 664, 690, 756, 780].forEach(x => tr(x, 1)); [20, 700, 768].forEach(x => bd(x, 1));
+  [38, 664, 690, 756].forEach(x => tr(x, 1)); [20, 700, 748].forEach(x => bd(x, 1));   // 最右邊那棵樹讓給異空裂縫（rift.js）
   CAPB_L.forEach(B => { let c, w, q, y; if (B.img) { const F = BFRONT[B.img], im = BFIMG[B.img]; if (!F || !im || !im.complete) return; c = im; w = Math.round(F[0] * (B.sc || 1)); q = Math.round(F[1] * (B.sc || 1)); y = G[B.t] - 6 - q; } else { c = capArt(B, night); w = c.width; q = c.height; y = G[B.t] - 4 - q; }
     if (!see(B.x, w)) return; ctx.drawImage(c, a + B.x, y, w, q); if (B.id === 'branch') capBranch(a + B.x, y, now);
     if (dark && (B.id !== 'branch' || capOn())) { const s = B.img ? c : capArt(B, 1); capLit(capLitOf(B.id, s, w, q), a + B.x, y, w, q); } });
@@ -96,6 +96,7 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
   CAP_STR.forEach(([x0, x1, t, dy]) => { if (!see(x0, x1 - x0)) return; const n = Math.round((x1 - x0) / 15), Y = G[t] + dy; let px = a + x0, py = Y; ctx.strokeStyle = AK_OL; ctx.lineWidth = 1; const c = akLantern();
     for (let i = 1; i <= n; i++) { const q = i / n, x = a + x0 + (x1 - x0) * q, y = Y + Math.sin(q * Math.PI) * 9; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); px = x; py = y; if (i === n) break; const lx = Math.round(x - c.width / 2), ly = Math.round(y) - 1;
       if (night) { ctx.fillStyle = i % 2 ? 'rgba(255,150,80,.2)' : 'rgba(255,214,110,.2)'; ctx.beginPath(); ctx.arc(x, y + 6, 9, 0, 7); ctx.fill(); } ctx.drawImage(c, lx, ly); if (night) capLit(capLitOf('lantern', c, c.width, c.height), lx, ly, c.width, c.height); } });
+  rfCap(now);
   capPeople(now, false);
   const gd = rideCanvas('guard', 'wild'); [[100, 130, 0, .4], [130, 290, 1, 1.3], [560, 700, 1, .7], [240, 300, 2, 0], [410, 470, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = a + x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; if (!see(x - a - 15, 30)) return; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });

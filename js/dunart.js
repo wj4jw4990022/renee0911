@@ -186,5 +186,5 @@ function caveCv(open) {
   }
   return c;
 }
-return { OL, mkCv, mix, moleKing, toad, snail, shell, rock, coinPile, ticket, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
+return { OL, mkCv, mix, grid, moleKing, toad, snail, shell, rock, coinPile, ticket, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
 })();

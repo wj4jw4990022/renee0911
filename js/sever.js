@@ -22,7 +22,7 @@ function svWhy(h){ if (!h || offline || ['dead', 'retired', 'left', 'dying'].inc
   if (S.debtDays > 0) return '事務所正缺錢，先把帳補平';   // 換人會從頭數缺錢幾個月，不能拿來躲
   if (P && P.g === S.gen && P.owe > 0) return '要先把欠他的薪酬補上';
   if (owe > S.gold) return `還沒發的薪酬 ${fmt(owe)} 金，錢不夠付`;
-  if (S.dun && S.dun.run) return '先把坑洞那一趟打完';   // 換人那趟就沒了，用掉的票不會退
+  if (S.dun && S.dun.run) return '先把副本那一趟打完';   // 換人那趟就沒了，用掉的票不會退
   if (S.dun && typeof dunBags === 'function' && dunBags().length) return '坑洞帶回來的東西還沒打開看';
   if (S.agOut) return '等你回到事務所';
   if (h.bedDays > 0 || h.act === 'bed') return '他還在養傷';

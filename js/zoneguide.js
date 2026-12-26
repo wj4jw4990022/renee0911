@@ -28,7 +28,7 @@ function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit >
 const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow() - B.t >= 2; };   // 他講完隔 2 小時
 // 一般新功能卡先等（ui.js featTick、grass5.js 強化卡）：打贏那天、森林和荒地的卡還沒跳；每月那一樣被擠到第 3 週也換它先
 function zgHold(){ const Z = zg(), B = Z.big; return !!(dunWant() || dunWk() /* §F3-洞：草原坑洞的地震、第一次下洞那週 */ || B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && dunMonOk() && zgNext()); }
-function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '金蟾' ? dunBoss(1, 2) : ic === '蝸牛' ? dunBoss(2, 2) : ic === '碎片' ? dunShImg(64) : ic === '小屋' ? bldIC(OUTPOST[1], OUTPOST_N[1]) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
+function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '金蟾' ? dunBoss(1, 2) : ic === '蝸牛' ? dunBoss(2, 2) : ic === '裂縫' ? rfImg(2) : ic === '碎片' ? dunShImg(64) : ic === '小屋' ? bldIC(OUTPOST[1], OUTPOST_N[1]) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 
 // ================= 森林：第一張卡、可以去了 =================
 const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
