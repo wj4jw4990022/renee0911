@@ -3249,6 +3249,8 @@ button, .pb b, .pb small { text-wrap:balance; }
 
 
 /* v22.81：寶物、素材、裝備的介紹小字；裝備小卡強化的說明收在叉叉左邊的黃色「？」（跟頁面右上的說明鈕同樣子） */
+/* §E3-1：點開裝備，部位的＋幾跟這件的能力分兩塊 */
+.gpsl { margin:10px 0 0; background:#fff4cc; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; } .gpsl b { display:block; font-size:16px; font-weight:normal; color:#3f2631; } .gpsl small, .gpit { display:block; font-size:14px; line-height:1.4; color:#6a4a3a; } .gpsl span { font-size:15px; color:#2f7a2e; text-align:right; }
 .gdsc { margin:8px 0 0; background:#fff8e8; font-size:14px; line-height:1.6; color:#6a4a3a; padding:6px 10px; }
 .gdq { flex:none; width:32px; height:32px; min-width:0; padding:0; background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; } .gdq b { font-size:18px; line-height:1; }
 /* v22.83（AI 試跑 v22.80）：談好處的結果、時間變慢中的問號 */
