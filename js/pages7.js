@@ -57,7 +57,7 @@ function charmPop(h, k){ const T0 = TREASURES[k]; if (!T0) return; const e = vau
     <div class="f14 chpn">寶物是事務所的，借${esc(h.name)}帶；<br>拿走用很久的，${esc(h.name)}會有點不滿</div>
     <div class="bzbt chpb"><button class="pb au" data-of="treswap_${k}">換一個</button><button class="pb" data-of="treoff_${k}" ${inVil ? '' : 'disabled'}>放回寶物庫</button></div>${inVil ? '' : `<div class="f14 mu bzc">${esc(h.name)}在外面，回村子才能換</div>`}`, `寶物：${T0.n}`, '寶物'); }
 // ---------- 勇者 → 人際：上面家人戀人、馬；下面認識的人 ----------
-const affWord = n => n.role === 'rival' ? ['cr', '勁敵'] : n.aff >= 85 ? ['cp', '摯友'] : n.aff >= 65 ? ['cg', '好朋友'] : n.aff >= 40 ? ['cb', '朋友'] : ['mu', '認識'];
+const affWord = n => n.role === 'rival' ? ['cr', '勁敵'] : n.aff >= 80 ? ['cp', '摯友'] : n.aff >= 65 ? ['cg', '好朋友'] : n.aff >= 50 ? ['cb', '朋友'] : ['mu', '認識'];
 function heroPplView(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
   const ppl = S.npcs.filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), top = ppl.slice(0, 7);
   return `<div class="hp2"><div class="pb ns ofc hpc"><small class="hph">家人・戀人</small>${mate ? `<div class="hpcr"><span class="hpa hpbig">${pimg(mate)}</span><div class="hpci"><b>${esc(mate.name)}</b><span class="pb ns etag ${h.married ? 'p' : 'r'}">${h.married ? '結婚了' : '交往中'}</span><small>${esc(mate.title || '')}</small><small>${kinLine(h)}</small></div></div>` : famNoLove(h) && famWid(h).n ? `<div class="hpcr">${npc(famWid(h).id) ? `<span class="hpa hpbig">${pimg(npc(famWid(h).id))}</span>` : ''}<div class="hpci"><b>${esc(famWid(h).n)}</b><span class="pb ns etag">已經過世</span><small>${kinLine(h)}</small></div></div>` : `<b class="hpno">還沒有</b>`}</div>
@@ -68,11 +68,11 @@ function heroPplView(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.
 const MET_TXT = { pupil:'事務所的徒弟', guild:'在公會接案時認識', mayor:'村長，一進村就認識了', merc:'在野外碰到的傭兵', merchant:'來村子做生意時認識', priest:'在神殿認識', reporter:'來採訪時認識', rival:'對手事務所的勇者', rival2:'對手事務所的勇者', smith:'常去鐵匠鋪認識的', tavern:'在酒館認識', villager:'村子裡的鄰居', fan:'崇拜勇者的小孩' };
 function pplPop(h, id){ const n = npc(id); if (!n || !n.alive) return; const [c] = affWord(n), lv = [['mu', '認識'], ['cb', '朋友'], ['cg', '好朋友'], ['cp', '摯友']], sick = (n.sick || 0) > dk();
   const fc = typeof compFights === 'function' && compFights(n), team = n.dark || n.role === 'rival' || n.role === 'rival2' ? '不會一起去' : fc ? `會幫打（+${Math.round((n.pw || 0) * 100)}%）` : '會幫忙（照職業加一項能力）';
-  const rec = sick ? '生病了' : n.treat != null ? `${Math.max(0, S.day - n.treat) < 1 ? '這個月' : `${S.day - n.treat} 個月前`}和${h.name}吃過飯` : '最近沒什麼往來';
+  const rec = sick ? '生病了' : n.gvD != null ? `${S.day - n.gvD < 1 ? '這個月' : `${S.day - n.gvD} 個月前`}${h.name}幫他完成委託` : '最近沒什麼往來';
   openPop(`<div class="pph"><span class="ppa">${pimg(n)}</span><div class="ppi"><small>${esc([n.title].filter(Boolean).join('・'))}</small><div class="ppl4">${c === 'cr' ? '<span class="pb ns etag cr on">勁敵</span>' : lv.map(([k, t]) => `<span class="pb ns etag ${k}${k === c ? ' on' : ''}">${t}</span>`).join('')}</div></div></div>
-    <div class="mtb ppm">${[['怎麼認識', MET_TXT[n.role] || '在村子裡認識'], ['最近', rec], ['一起出任務', team], ['現在', sick ? `生病中，再 ${n.sick - dk()} 週` : '在村子裡']].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    <div class="mtb ppm">${[['怎麼認識', MET_TXT[n.role] || '在村子裡認識'], ['最近', rec], ['一起出任務', team], ['現在', sick ? `生病中，再 ${n.sick - dk()} 週` : '在村子裡']].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>${gvCard(n)}
     <div class="bzbt ppb" style="grid-template-columns:1fr"><button class="pb" id="ppAlb">看一起的照片</button></div>`, n.name, '人際');
-  { const ok = $('popOk'); if (ok) ok.remove(); } const ab = $('ppAlb'); if (ab) ab.onclick = () => { closeMission(); openSheet('hero', 'album'); }; }
+  { const ok = $('popOk'); if (ok) ok.remove(); } gvBind($('mBox'), closeMission); const ab = $('ppAlb'); if (ab) ab.onclick = () => { closeMission(); openSheet('hero', 'album'); }; }
 // ---------- 勇者 → 相簿：像翻真的相簿，一頁 6 張 ----------
 let ALBP = null;
 const albWhen = d => `第 ${Math.floor(d / 12) + 1} 年 ${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][d % 12]}`;
@@ -93,15 +93,15 @@ function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d =
 // v20.07（定案草圖 04-01 甲）：委託小卡左上的圖：名字裡有那區的怪就畫那隻怪，沒有就用任務圖示
 function qIcon(o, ag){ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
 // v22.14（開發者 12/15「委託改的跟談案子一樣，多張小卡顯示」草圖甲＋「不用顯示你拿，顯示總金額」）：跟帶回來的案子同一個樣子：圖示＋名字一行，下面三格 難不難／要多久／報酬（總額）；（12/15「不用顯示難不難、要多久、報酬的小字」）格子上的小標題拿掉，只留內容
-function q4Body(ic, n, sub, d, tt, timed, rw){ const di = d ? Math.min(2, d.i) : -1;   // v22.15（12/15「能更精簡嗎」→ 草圖 選單排版/草圖_委託小卡再精簡.png 選乙）：一行就好：圖示、名字、難不難、錢；要多久、地點點開才看（限時的多一個紅色「限時」）
-  return `<div class="q4h" title="${esc(sub)}・${esc(tt)}"><span class="qsi">${ic}</span><div><b>${esc(n)}</b></div>${timed ? `<b class="q4t">${timed === true ? '限時' : timed}</b>` : ''}<b class="q4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><b class="q4r">${gIC(rw)}</b></div>`; }
+function q4Body(ic, n, sub, d, tt, timed, rw, who = ''){ const di = d ? Math.min(2, d.i) : -1;   // v22.15（12/15「能更精簡嗎」→ 草圖 選單排版/草圖_委託小卡再精簡.png 選乙）：一行就好：圖示、名字、難不難、錢；要多久、地點點開才看（限時的多一個紅色「限時」）
+  return `<div class="q4h" title="${esc(sub)}・${esc(tt)}"><span class="qsi">${ic}</span><div><b>${esc(n)}</b>${who}</div>${timed ? `<b class="q4t">${timed === true ? '限時' : timed}</b>` : ''}<b class="q4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><b class="q4r">${gIC(rw)}</b></div>`; }
 const bdDue = ([o, ag]) => ag && o.until - S.day <= 2 ? 1 : 0;   // 快到期還沒接的（選單「委託」的數字）：排最前面、掛紅牌「快到期」
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])].sort((a, b) => bdDue(b) - bdDue(a)), want = (S.wantQ || []).map(x => x.o.id);
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, misShow(o))) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
     const src = ag ? ['事務所', 'qtg'] : o.post ? ['據點', 'qtp'] : hard ? ['強敵', 'qtr'] : ['公會', 'qtb'], rw = fmt(ag || o.reward ? misPay(o) : o.gold || 0);   /* v22.83：照加成後的寫 */   // v19.27（K4-2a）：一張一行的長卡
     const loc = (ag ? '事務所・' : '') + (Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'), tt = misLen(h, o);   /* §F1-10 v23.07：原本寫「月」，單位其實是週 */
-    return `<button class="pb ns qk qs4${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}${q4Body(qIcon(o, ag), (o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''), (ag ? '' : o.biz && o.bizK && BIZ[o.bizK] ? `${BIZ[o.bizK].n}給的・` /* v23.07（89-31）：跑業務帶回來的不寫公會板 */ : '公會板・') + loc, d, tt, bdDue([o, ag]) ? '快到期' : tk === 'timed', rw)}</button>`; };   // v21.10（開發者 12/9「委託頁的任務文字介紹太多了」，草圖 H 甲）：兩行就好，細節點開看；限時才多一個紅牌子   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
+    return `<button class="pb ns qk qs4${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}${q4Body(qIcon(o, ag), (o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''), (ag ? '' : o.biz && o.bizK && BIZ[o.bizK] ? `${BIZ[o.bizK].n}給的・` /* v23.07（89-31）：跑業務帶回來的不寫公會板 */ : '公會板・') + loc, d, tt, bdDue([o, ag]) ? '快到期' : tk === 'timed', rw, ag ? '' : gvRow(o) /* §F3-發 是誰拜託的 */)}</button>`; };   // v21.10（開發者 12/9「委託頁的任務文字介紹太多了」，草圖 H 甲）：兩行就好，細節點開看；限時才多一個紅牌子   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
   if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
   // v21.24（節-6，開發者 12/10「工作選單裡找不到跑業務帶回來的案子」，草圖 草圖_跑業務的案子放在可接的.png）：帶回來還沒決定的放最上面，金框＋誰給的、剩幾個月
   const bb = S.bizBack || [], bzCard = (e, i) => { const c = e.c, d = c.D ? danger(ratio(h, misD(c))) : null, Z = c.z >= 0 ? ZONES[c.z] : null, loc = Z ? (c.cell != null ? CELL_N[c.z][c.cell] : Z.n) : '村子';

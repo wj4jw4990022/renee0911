@@ -56,7 +56,7 @@ function lone12(h, ctx){ const tk = h.talked || {}, ks = Object.keys(tk).filter(
     if (h.lv > s0.lv) { fl.push('升級了'); v.等級 = String(h.lv); }
     if (kn >= 20) { fl.push('打很多怪'); v.幾隻 = String(kn); } }
   const bz = Object.keys(S.bz || {}).filter(k => k !== 'vil' && BIZ[k] && S.bz[k].v > 0 && S.bz[k].last >= base).sort((a, b) => S.bz[b].v - S.bz[a].v)[0]; v.你去的地方 = bz ? (bz === 'out' && S.bz.out.oz && OUTPOST_N[S.bz.out.oz] || BIZ[bz].at).replace(/（.*?）/g, '') : '外面';
-  const fr = (S.npcs || []).filter(n => n.alive && n.aff >= 40 && !['rival', 'rival2'].includes(n.role) && n.id !== h.partner).sort((a, b) => b.aff - a.aff)[0]; v.朋友 = fr ? fr.name : '酒館的人'; }
+  const fr = (S.npcs || []).filter(n => n.alive && n.aff >= 50 && !['rival', 'rival2'].includes(n.role) && n.id !== h.partner).sort((a, b) => b.aff - a.aff)[0]; v.朋友 = fr ? fr.name : '酒館的人'; }
 // v22.60：其他大事也照真的情況填（第一批：受重傷、差點死掉、太累了、約定、硬排危險）
 const bigZ = (h, v) => { const z = S.huntDay && S.huntDay.z >= 0 ? S.huntDay.z : h.zone >= 0 ? h.zone : topZ(); if (ZONES[z]) { if (!v.地方) v.地方 = ZONES[z].n; if (!v.怪) v.怪 = ZONES[z].mon; } };
 function hurtFill(h, q, why){ if (!q) return; const v = q.v = q.v || {}, fl = q.flags = (q.flags || []).filter(f => !['野外打怪', '任務中', '守村', '舊傷', '其他傷', '第一次重傷', '常受傷'].includes(f)), w = String(why || ''), m = w.match(/^(?:在)?(.+?)被(.+?)(打倒|圍攻|打成重傷|打傷|咬傷)/);   // 受重傷、差點死掉：在 sim.js 受傷那一刻記下。地方和怪照受傷原因的字抓（「在森林被哥布林打成重傷」），不是在野外被怪打的就不講地方和怪（檢查員 12/17）

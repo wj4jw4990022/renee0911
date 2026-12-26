@@ -10,7 +10,7 @@ const misKey = o => String((o && o.n) || '').replace(/^[^：]*：/, '');
 // 委託單：委託人的話
 function misBoard(o){ const T = MIS_TXT[misKey(o)]; if (!T) return ''; return `<div class="pb ofc ckbd"><div>「${esc(T.b)}」</div><small class="mu">委託人：${esc(T.c)}</small></div>`; }
 // 做完：委託人道謝
-function misThanks(o){ try { const T = MIS_TXT[misKey(o)]; if (!T || offline) return; ev('good', '道謝', `${T.c}說：「${pick(T.t)}」`); } catch (e) { console.error(e); } }
+function misThanks(o){ try { const T = MIS_TXT[misKey(o)]; if (!T || offline || o.gv /* §F3-發：發的人在村口當面道謝，不說兩次 */) return; ev('good', '道謝', `${T.c}說：「${pick(T.t)}」`); } catch (e) { console.error(e); } }
 // 他看委託單說的話：三成換成跟這件有關的那句（同一張卡同一句）
 { const s0 = ckMisSay; ckMisSay = function(h, o, d, fd, cn){ const k = o.id + '|' + (cn ? cn.id : '') + '|' + d.i + fd.i; if (CK.mis.say[k]) return CK.mis.say[k];
   const T = MIS_TXT[misKey(o)], nb = typeof featOn === 'function' && !featOn('comp'); if (T && !nb && !cn && chance(.3)) return (CK.mis.say[k] = v6(T.h, h) || T.h.just); return s0(h, o, d, fd, cn); }; }

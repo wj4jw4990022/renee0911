@@ -73,7 +73,7 @@ function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b =
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, 100);
   if (b < 50 && n.aff >= 50 && n.role !== 'rival') wishHook('friend');
-  if (b < 50 && n.aff >= 50 && n.role !== 'rival' && n.id !== H().partner) { ev('good', '朋友', `${H().name}和${n.title}${n.name}成了好朋友`); logLife(`和${n.name}成為好朋友`); } }
+  if (b < 50 && n.aff >= 50 && n.role !== 'rival' && n.id !== H().partner && n.frG !== (H().gen || S.gen)) { n.frG = H().gen || S.gen;   /* §F3-發：一位勇者跟一個人只說一次 */ ev('good', '朋友', `${H().name}和${n.title}${n.name}變成朋友了`); logLife(`和${n.name}成為朋友`); } }
 function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); if (h.mem.length > 30) h.mem.shift(); if (KEEP_M[k]) keep(KEEP_M[k][0], KEEP_M[k][1]); }
 // ================= v21.26：勇者記得你（開發者 12/11；清單 docs/勇者經紀人_勇者記得你_清單草稿.md） =================　§I1-3
 // 只記「你和他之間的事」，一件一輩子記一次、不會自己變淡；c＝6 類（結局主題用），g＝他感激的寫法，b＝他過不去的寫法
@@ -813,7 +813,7 @@ function relWord(n){
   if (n.dark) return n.aff >= 50 ? '很談得來（？）' : '來路不明';
   if (n.role === 'rival') return '對手';
   if (n.id === h.partner) return h.married ? '伴侶' : '戀人';
-  return n.aff >= 80 ? '摯友' : n.aff >= 50 ? '朋友' : n.aff >= 25 ? '認識' : '點頭之交';
+  return n.aff >= 80 ? '摯友' : n.aff >= 65 ? '好朋友' : n.aff >= 50 ? '朋友' : n.aff >= 25 ? '認識' : '點頭之交';
 }
 // 勇者聽不聽你的：回傳 true 表示照你的建議
 const heeds = () => { const h = H(); return chance(clamp(.55 + h.trust * .004 + T(h).obey, .15, .97)); };
@@ -1609,7 +1609,7 @@ function resolveMission0(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
-  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; zgMis(o); if (!o.ag && !o.favor) affAdd('guild', 1);
+  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; zgMis(o); gvPaid(o);   /* §F3-發 跟發委託的人加交情（原本每件都給公會櫃台 +1） */
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, misMZ(o) + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
@@ -2225,6 +2225,7 @@ function friendVisit(){
   if (pa && pa.alive) { adj('mood', 6); adj('stress', -4); }
   if (!fr.length) { if (!pa || !pa.alive) { adj('mood', -4); say(pickS(['躺了好幾天……都沒有人來看我', '原來我在這個村子裡，沒什麼朋友啊'])); } else say(`${pa.name}一直守在床邊……`); return; }
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });
+  setTimeout(() => gvVisit(fr.map(n => n.id)), 0);   // §F3-發
   const pr = fr.find(n => n.role === 'priest'); if (pr) h.bedDays = Math.max(1, h.bedDays - 1);
   const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
   ev('good', '探病', fr.map(n => `${n.name}帶了${gift(n)}`).join('、') + `來看${h.name}${pr ? '（祭司的祝福讓傷好得快一點）' : ''}`);
