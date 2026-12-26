@@ -1406,7 +1406,7 @@ function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; 
   if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (!c.drop && chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
   mimicMeet(h, c); }   // 只有有畫面時會走到箱子旁打開；離線在 huntThings 隨機撿
 // §E2 寶箱怪跳到他前面，露出真面目（1.4 秒）以後照一般打怪那樣打（§C2-5，跟遊蕩精英同一套）；委託中也一樣
-function mimicMeet(h, c){ const z = c.z, msn = h.act === 'mission', M = msn ? eliteFoe(z, c) : eliteM(z, c), E = S.mt.mim = { z, x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), cell:c.cell || 0, t:c.t || 0, c0:c, mimic:1, on:msn ? 'mis' : 'hunt', roam:1, elite:1, s:3, mhp:M.hp, mmax:M.hp };
+function mimicMeet(h, c){ const z = c.z, msn = h.act === 'mission', M = msn ? eliteFoe(z, c) : eliteM(z, c), E = S.mt.mim = { z, x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:msn ? h.y - 4 : monGY(z), cell:c.cell || 0, t:c.t || 0, c0:c, mimic:1, on:msn ? 'mis' : 'hunt', roam:1, elite:1, s:3, mhp:M.hp, mmax:M.hp };
   EL_MIM = { e:E, t0:performance.now() }; ELS.e = null; say(c.seen ? pickS(['又是你！這次別想嚇到我', '這箱子會咬人，我記得！']) : voLine('mimic'));
   if (msn) h.mission.lv.ro = { q:[M], fi:0, mhp:M.hp, first:1, n:0, an:0, macc:0, poi:0 }; else { E.fresh = 1; E.mMet = 0; h.target = E; h.fighting = true; h.rgT = 0; } }
 function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
@@ -1794,6 +1794,7 @@ function idleEmo(h, now){
 }
 const EMO_UP = new WeakMap();
 function emoKey(h, expr, lying, now){
+  if (EL_DOWN && EL_DOWN.h === h && performance.now() > EL_DOWN.t) return 'ouch';   // 被菁英怪、寶箱怪打倒在地（原本心情好會冒音符）
   if (lying) { if (h.act === 'dying') return null; if (bedIll(h)) return 'sick'; if (expr === 'hurt' || h.bedDays > 0) return 'hurt'; if (expr && expr !== 'normal' && expr !== 'tired') return expr; return h.act === 'drink' && !youth(h) ? 'drunk' : 'sleepy'; }
   if (h.act === 'drink' && !youth(h) && typeof hourOf === 'function' && hourOf() >= 20) return 'drunk';
   if (expr === 'happy') { const m = h.mood ?? 60, r = EMO_UP.get(h);   // v17.93：「開心」只在心情剛變好的那幾秒冒出來
