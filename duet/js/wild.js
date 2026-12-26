@@ -116,7 +116,7 @@ function gatePos(z){ const R = ZONES[z].rect0, lo = R[0] + 60, hi = R[2] - 40; l
   return [g, lo, hi]; }
 const gateX = z => gatePos(z)[0].x;
 const gateY = z => ZONES[z].rect0[3] + 3 * DH - 5;   // 第 4 層路面（怪的腳底）
-function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e.gate && ELX.e.z === z) || S.paused) return g;
+function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if (S.paused) return g;
   const h = H(); if (h && h.gateGo === z && h.zone === z && (h.cell || 0) === 3 && Math.abs(h.x - g.x) < 60) { g.left = h.x < g.x; return g; }   // 他走過來要打：站住，轉過來看著他
   if (g.tx == null || Math.abs(g.tx - g.x) < 1) { if (!g.t) g.t = now + 1500 + Math.random() * 3500; if (now < g.t) return g; g.t = 0; g.tx = clamp(g.x + (Math.random() < .5 ? -1 : 1) * (40 + Math.random() * 120), lo, hi); }
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
@@ -165,7 +165,7 @@ function gateGo(z){ const h = H(); if (!gateOn(z)) return; if (typeof taCut === 
 function gateAim(h, z){ if (h.zone !== z) return; if (typeof ambOff === 'function') mons.filter(m => m.amb).forEach(ambOff);   /* §D4-3：去打守門時，剛才偷襲的那隻離開，不跟著圍上來 */ h.ambHold = 0; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 // v22.46（開發者 12/16「跟守門的戰鬥也要跟一般怪物一樣的照常打」）：走到守門前面以後，守門就是他手上這隻怪，照一般打怪那套一下一下打（combat.js step2：傷害數字、血條、爆擊、技能、魔力、喝藥水、被打、閃、擋、到撤退線就撤）；
-// 原本是先擲好輸贏、再演固定 4 回合（eliteDuel）。守門的血和攻擊＝那區最強那種怪 × GATE_X（gateM），森林以後一對一（combat.js gateSolo）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
+// 原本是先擲好輸贏、再演固定 4 回合。守門的血和攻擊＝那區最強那種怪 × GATE_X（gateM），森林以後一對一（combat.js gateSolo）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
 const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp / sgM() * GATE_X[z][0], atk:M.atk / sgM() * GATE_X[z][1], gold:0, exp:0 }; };   // 守門不跟著魔物大潮變強（§I4-4-潮）
 function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target : null;
   if (T) { if (offline || T.z !== z || T.d !== dk() || !gateOn(z)) { h.target = null; h.fighting = false; if (gateOn(T.z)) h.gateGo = null; return false; } return false; }   // 正在打守門：交給 step2 照常打；隔天、換區、離線就算了（沒打下來，下次血回滿）
@@ -270,7 +270,7 @@ function gateMig(){ if (!S || S.gateV) return; S.gateV = 1; S.gateWon = {}; S.ga
   const h = S.hero; if (h) { h.gateGo = null; if (S.pinCell && S.pinCell.z > 0) S.pinCell = null;
     if ((h.act === 'hunt' && h.zone > 0) || (h.act === 'mission' && h.mission && h.mission.z > 0)) { h.mission = null; goHome(); h.x = GX; h.y = GY; } }
   const ok = o => !o || o.z == null || o.z <= 0; S.offers = (S.offers || []).filter(ok); S.queue = (S.queue || []).filter(ok); S.agTasks = (S.agTasks || []).filter(ok);
-  if (S.mt) { S.mt.chests = (S.mt.chests || []).filter(c => c.z <= 0); if (S.mt.elite && S.mt.elite.z > 0) S.mt.elite = null; if (S.mt.lost && S.mt.lost.z > 0) S.mt.lost = null; }
+  if (S.mt) { S.mt.mim = null; S.mt.chests = (S.mt.chests || []).filter(c => c.z <= 0); if (S.mt.elite && S.mt.elite.z > 0) S.mt.elite = null; if (S.mt.lost && S.mt.lost.z > 0) S.mt.lost = null; }
   S.zOpen = 0; }
 function cellOpenUp(z, c){ S.cellOpen = S.cellOpen || {}; if ((S.cellOpen[z] || 0) >= c) return; S.cellOpen[z] = c; S.cellNew = S.cellNew || {}; S.cellNew[z] = c;
   S.vineGrow = { z, c, t:performance.now() }; ev('good', '新地方', `${CELL_N[z][c - 1]}的地上冒出藤蔓，可以往下到「${CELL_N[z][c]}」了`);

@@ -256,9 +256,8 @@ function step2(){
   if (gateHm(h)) { h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §D4-3 剛打贏守門：站著等勝利畫面演完就回村（wild.js gateHomeTick）
   if (gateSign(h)) { h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §F3-守：看板收掉再去打守門（wild.js）
   if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
-  if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
   if (EL_DOWN && (elDownOn(performance.now()) || h.act !== 'hunt')) return;   // §C2-5 被精英怪打倒在地，站起來才算
-  eliteTidy(); if (h.target && h.target.elite && !h.target.roam) { h.target = null; h.fighting = false; }
+  eliteTidy(); if (h.target && h.target.elite && !h.target.roam) { h.target = null; h.fighting = false; } if (mimOpen()) return;   // §E2 箱子露出真面目以後才開打
   if (h.target && h.target.gate && (offline || h.target.z !== h.zone)) { h.target = null; h.fighting = false; h.gateGo = null; }   // v22.46：離線不打守門（沒打下來，下次血回滿）
   if (typeof lostStep === 'function' && lostStep(h)) return;   // v22.05（開發者 12/15 選「帶到大門再回去打怪」）：看到迷路的旅人先走過去，帶他走到大門
   if (!h.target && !h.leg && !(typeof wildWay === 'function' && wildWay(h)) && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; h.tx = h.x; h.ty = h.y; lunchSay(h); return; }   /* 檢查員 v23.04：在爬藤、坐車、騎馬的路上不坐下 */   // §動-村-7 v23.04（Duet v23.03 第 2、4 局：寫在吃午餐，畫面卻還在走、拿劍站著）：午餐時間就地坐下吃便當，不再走過去
@@ -275,7 +274,7 @@ function step2(){
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT || t < h.rgT /* 重開後時間歸零 */) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
   if (h.target.roam) h.fighting = true;   // §C2-5：走到旁邊了，開打
-  let m = h.target, M = m.gate ? gateM(m.z) : m.roam ? eliteM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
+  let m = h.target, M = m.gate ? gateM(m.z) : m.roam ? eliteM(m.z, m.mimic ? m : null) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
   if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
@@ -397,7 +396,7 @@ function step2(){
   if (h.hp < potLine(h, big) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
   if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
-  if (h.hp <= 0 && m.roam) { h.hp = .05; eliteLost(h, m, 'down'); const why = `在${Z.n}被${M.nm}打傷`; eliteDown(h, () => injure('heavy', why)); return; }   // §C2-5：打到沒血照原本算重傷，不跳「差點沒命」
+  if (h.hp <= 0 && m.roam) { h.hp = .05; eliteLost(h, m, 'down'); const why = `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : '打傷'}`; eliteDown(h, () => injure('heavy', why)); return; }   // §C2-5：打到沒血照原本算重傷，不跳「差點沒命」
   if (h.hp <= 0) { h.hp = 0; if (m.gate) gateLost(h, m, 'down'); const z0 = h.zone, end = () => nearDeath(`在${Z.n}被${M.nm}${m.gate ? '打倒' : '圍攻'}`, z0); if (typeof t1Safe === 'function' && t1Safe() && taGo(taKind('light'), h, m, fx, { inj:'light', nd:1 }, end)) return; /* §D4-4：新手前兩個月打到沒血也只是輕傷（第 1 個月不受傷），一樣先演動作 */ end(); return; }
   if (!m.gate && !m.roam /* §任-1a-2（方絢 12/24）：打守門時不會踩空，打贏或被打倒才分輸贏 */ && chance(.001 / TEMPO)) { const why = pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`]), end = () => injure('light', why); if (!taGo(taKind('light'), h, m, fx, { inj:'light' }, end)) end(); return; }
   const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h, big) + (h.carefulNext ? .1 : 0) + (!m.gate && !m.roam && potTot(h) <= 0 ? POT0_RT : 0);   /* §D4-1 v23.09（方絢 12/22「可以」：紅藥水喝完、血又少就提早回村，不硬撐到受傷）：身上沒血量藥水時撤退線每種性格都多一成（晚撤的性格照樣比較晚）；打守門照原本 */   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
@@ -406,8 +405,8 @@ function step2(){
   else if (hasT(h, 'rash') && !h.rashHit && !m.roam /* §C2-5：打精英怪照原本，到線就撤（多打一下，沒藥水時重傷會多很多） */) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
   else { const rash1 = h.rashHit; h.rashHit = 0;
     const gl = m.gate ? gateLost(h, m, 'run') || '' : '', gs = () => { if (gl && !offline) say(gl); };   // v22.46：打守門打到撤退線＝這次沒打下來
-    const inj = grdInj(h, injByHp(h.hp)); if (m.roam) { eliteLost(h, m, inj ? 'hurt' : 'run'); if (inj === 'heavy') { eliteDown(h, () => injure('heavy', `在${Z.n}被${M.nm}打成重傷`)); return; } }   // §C2-5
-    if (inj) { const end = () => injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); if (!taGo(taKind(inj), h, m, fx, { inj, line:gl, rash:rash1 }, end)) { gs(); end(); } return; }   // v18.37：撤退時看剩多少血
+    const inj = grdInj(h, injByHp(h.hp)); if (m.roam) { eliteLost(h, m, inj ? 'hurt' : 'run'); if (inj === 'heavy') { eliteDown(h, () => injure('heavy', `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : '打成重傷'}`)); return; } }   // §C2-5
+    if (inj) { const end = () => injure(inj, `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : inj === 'heavy' ? '打成重傷' : '打傷'}`); if (!taGo(taKind(inj), h, m, fx, { inj, line:gl, rash:rash1 }, end)) { gs(); end(); } return; }   // v18.37：撤退時看剩多少血
     if (h.stress > 70 && !hasT(h, 'brave') && !hasT(h, 'loyal') && r < 1 && !m.roam && chance(.35) && !offline) { gs();   // v19.0：臨陣逃跑歸個性（勇敢、忠誠不逃）
       ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
       adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
@@ -460,7 +459,7 @@ function drawHuntFx(now){
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return; if (g.m && BOSSART.has(g.m.type)) return;   /* §C3 魔王頭上已經有一條長血條，肚子上不再畫小的 */
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * (g.m && g.m.roam ? 1.6 /* §C2-5 精英怪的血條長一倍 */ : .8), bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.roam) return MFLY.has(zoneMon(g.m.z) + 'e'); if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (g.m && g.m.roam ? 3 : 0) /* 王冠 */ + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * (g.m && g.m.roam ? 1.6 /* §C2-5 精英怪的血條長一倍 */ : .8), bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.mimic) return false; if (g.m && g.m.roam) return MFLY.has(zoneMon(g.m.z) + 'e'); if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (g.m && g.m.mimic ? 13 /* 蓋子張開 */ : g.m && g.m.roam ? 3 : 0) /* 王冠 */ + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
     if (g.m && g.m.gate) GBAR = { y:by - 15 * z /* 牌子的上緣 */, x:g.x, z:g.m.z, at:performance.now() };
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
