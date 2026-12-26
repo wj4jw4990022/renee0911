@@ -30,19 +30,19 @@ const bfIc = (k, z) => `<img src="${BFART[k] || GSART[k]}" width="${z}" height="
 // [代號, 哪幾顆牌子, 名字, 加多少, 什麼時候算, 還剩多久, { own:拿到時本來就會跳字 }]
 //   還剩多久：wk＝幾週（含這週）、min＝幾分鐘（現實）、day＝幾天（現實）、next＝下週才開始
 const BF_N = { xp:'經驗', dr:'掉寶', at:'攻擊', br:'膽量' }, BF_K = ['xp', 'dr', 'at', 'br'];
-const bfW = w => { const r = w - S.t / DAY_SEC; return { ms:r * DAY_SEC * 1000, low:r < .5 && w <= 1, s:w <= 1 ? '這週' : w < 8 ? `${w}週` : `${Math.ceil(w / WK)}月`, l:w <= 1 ? '到這週結束' : w < 8 ? `還有 ${w} 週` : `還有 ${Math.ceil(w / WK)} 個月` }; };
+const bfW = w => { const r = w - S.t / DAY_SEC; return { ms:r * DAY_SEC * 1000, low:r < .5 && w <= 1, s:w <= 1 ? '這週' : w < 8 ? `${w}週` : `${Math.ceil(w / WK)}月`, l:w <= 1 ? '到這週結束' : w < 8 ? `還有 ${w} 週` : `還有約 ${Math.ceil(w / WK)} 個月` }; };
 function bfList(h){ const L = [], n = dk(), pc = v => `+${Math.round(v * 100)}%`, add = (k, g, nm, v, d, left, o) => L.push({ k, g, nm, v, d, left, ...o });
   if (lgLeft(h)) { const on = n > h.lg.r0; add('rd', ['xp'], '讀書心得', `經驗 ${pc(LG_NUM.rd)}`, '在野外打怪', on ? bfW(h.lg.r1 - n + 1) : { ms:1e15, next:1, s:'下週', l:'下週開始' }, { own:1 }); }
-  if (bstOf('bx') > 0) { const m = bstMin('bx'); add('bx', ['xp'], '經驗券', `經驗 ${pc(GS_NUM.bst.bx.add)}`, '拿到的每一筆經驗', { ms:bstOf('bx'), low:m <= 5, s:`${m}分`, l:`還有 ${m} 分鐘` }); }
+  if (bstOf('bx') > 0) { const m = bstMin('bx'); add('bx', ['xp'], '經驗券', `經驗 ${pc(GS_NUM.bst.bx.add)}`, '打怪、委託、副本', { ms:bstOf('bx'), low:m <= 5, s:`${m}分`, l:`還有 ${m} 分鐘` }); }
   if (bstOf('bd') > 0) { const m = bstMin('bd'); add('bd2', ['dr'], '掉寶券', `掉寶 ${pc(GS_NUM.bst.bd.add)}`, '打怪掉的素材和寶箱', { ms:bstOf('bd'), low:m <= 5, s:`${m}分`, l:`還有 ${m} 分鐘` }, { ic:'bdT' }); }
-  if (GEM.on() && mcLeft() > 0) { const d = mcLeft(), C = GS_NUM.mc[S.gem.mc.k]; add('mc', ['xp'], C.n, `經驗 ${pc(C.xp)}`, '拿到的每一筆經驗', { ms:d * 864e5, low:d <= 1, s:`${d}天`, l:d <= 1 ? '今天最後一天' : `還有 ${d} 天` }); }
-  if (S.coach && S.coachUntil < 1e8) add('co', ['xp'], '前代來當教練', `經驗 ${pc(.2)}`, '拿到的每一筆經驗', bfW(Math.max(1, (S.coachUntil - 1) * WK + 1 - n)));   // sim.js dayEnd 每週結束看「到期月 > 這個月＋1」：最後一個月只有第 1 週有
+  if (GEM.on() && mcLeft() > 0) { const d = mcLeft(), C = GS_NUM.mc[S.gem.mc.k]; add('mc', ['xp'], C.n, `經驗 ${pc(C.xp)}`, '打怪、委託、副本', { ms:d * 864e5, low:d <= 1, s:`${d}天`, l:d <= 1 ? '今天最後一天' : `還有 ${d} 天` }); }
+  if (S.coach && S.coachUntil < 1e8) add('co', ['xp'], '前代來當教練', `經驗 ${pc(.2)}`, '打怪、委託、副本', bfW(Math.max(1, (S.coachUntil - 1) * WK + 1 - n)));   // sim.js dayEnd 每週結束看「到期月 > 這個月＋1」：最後一個月只有第 1 週有
   if (surgeIs()) add('su', ['xp', 'dr'], '魔物大潮', `經驗、掉寶 ${pc(SURGE_X - 1)}`, `打怪的金幣也一樣，怪也強 ${Math.round((SURGE_M - 1) * 100)}%`, bfW(Math.max(1, Math.min(S.surge * WK, S.surgeW || 1e9) - n)), { own:1 });
   if (kinAtk(h)) add('ru', ['at'], '團聚', `攻擊 +${kinAtk(h)}%`, '所有戰鬥', bfW(h.reun.t - n + 1), { own:1 });
   if (brdMul(h) > 1) add('bd', ['at'], '麵包', `攻擊 +${h.dqBr.v}%`, '平常打怪、一般委託', bfW(h.dqBr.w + h.dqBr.t - n), { own:1 });
   if ((h.sharp || 0) > S.day) add('sh', ['at'], '武器磨利了', `攻擊 ${pc(.03)}`, '所有戰鬥', bfW(h.sharp * WK - n));
   if ((h.tune || 0) > n) add('tu', ['at'], '裝備保養過', `攻擊 ${pc(.05)}`, '所有戰鬥', bfW(h.tune - n));
-  if (hasT(h, 'timid') && cheerOn(h)) { const r = DAY_SEC - (cheerNow() - h.cheerT), nx = Math.floor(h.cheerT / DAY_SEC) === n; add('ch', ['br'], '你的鼓勵', '膽子變大', '受傷了會多撐一下才撤退', { ms:r * 1000, low:r < DAY_SEC / 4, s:nx ? '1週' : '這週', l:nx ? '還有 1 週' : '這週就會用完' }, { ic:'br' }); }
+  if (hasT(h, 'timid') && cheerOn(h)) { const r = DAY_SEC - (cheerNow() - h.cheerT), nx = Math.floor(h.cheerT / DAY_SEC) === n; add('ch', ['br'], '你的鼓勵', '膽子變大', '受傷了會多撐一下才撤退', { ms:r * 1000, low:r < DAY_SEC / 2, s:nx ? '1週' : '這週', l:nx ? '還有 1 週' : '這週就會用完' }, { ic:'br' }); }
   return L.sort((a, b) => a.left.ms - b.left.ms); }
 const bfSrc = x => x.ic === 'bdT' ? `<img src="${GSART.bd}" width="32" height="32" alt="" style="image-rendering:pixelated;flex:none">` : bfIc(x.ic || x.k, 32);
 
@@ -54,14 +54,15 @@ function bfTick(){ if (!S || !S.hero) return; const h = H();
   if (offline || OFFP || bfNo(h)) { BF.quiet = 1; BF.wait = []; bfDraw([]); return; }
   if (typeof LFE !== 'undefined' && LFE || typeof GWIN !== 'undefined' && GWIN || typeof CBS !== 'undefined' && CBS || typeof ROADV !== 'undefined' && ROADV) { bfDraw([]); return; }   // 大畫面在演（掛招牌、比腕力加油……）：先收起來，才不會被「幫他加油！」壓住、點偏按到
   if (BF.hn !== h.name + S.gen) { BF.hn = h.name + S.gen; BF.quiet = 1; BF.wait = []; }
-  const L = bfList(h), now = performance.now(), ks = {}; L.forEach(x => { ks[x.k] = 1; if (!BF.seen[x.k] && !BF.quiet && (bfTaught() || !L.some(y => y !== x && BF.seen[y.k])) /* 第一次那顆還沒點過：後來的先不飛，點過就全部出來 */) BF.wait.push({ k:x.k, g:x.g[0], t:x.v, own:x.own, at:now }); });
+  { const t = cheerNow(); if (BF.t != null && Math.abs(t - BF.t) > DAY_SEC / 2) BF.quiet = 1; BF.t = t; }   // 半秒內跳過大半週＝剛補算完離線的時間：直接放，不演
+  const L = bfList(h), now = performance.now(), ks = {}; L.forEach(x => { ks[x.k] = 1; if (!BF.seen[x.k] && !BF.quiet && (bfTaught() || !L.some(y => y !== x && BF.seen[y.k])) /* 第一次那顆還沒點過：後來的先不飛，點過就全部出來 */) { BF.wait.push({ k:x.k, g:x.g[0], t:x.v, own:x.own, at:now }); if (!bfTaught() && BF.wait.length === 1 && !BF.fly) BF.one = x.g[0]; } });
   BF.seen = ks; BF.quiet = 0; BF.wait = BF.wait.filter(w => ks[w.k]);
   const w = BF.wait[0]; if (w && !BF.fly) { if (now - w.at > (w.own ? 2800 : 0) && bfFree(h)) { BF.wait.shift(); bfFly(w); } else if (now - w.at > 15000) BF.wait.shift(); }   // 等不到空檔就直接放上去
   const hold = BF.wait.map(x => x.k).concat(BF.fly ? [BF.fly.k] : []); bfDraw(L.filter(x => !hold.includes(x.k))); }
 // 頭上有沒有空：他在說話、頭上有「？」、有題目、有整頁或小卡、開著選單，都先等
-const bfFree = h => typeof sheetT !== 'undefined' && !sheetT && !S.q && !BUB.cur && !(S.bq && !bqHide()) && !heroHidden(h) && gsClear() && !(typeof popBusy === 'function' && popBusy()) && !(typeof LGP !== 'undefined' && LGP) && !$('hmenu') && !$('app').classList.contains('chatx');
+const bfFree = h => typeof sheetT !== 'undefined' && !sheetT && !S.q && !BUB.cur && !(S.bq && !bqHide()) && !heroHidden(h) && gsClear() && !(typeof popBusy === 'function' && popBusy()) && !(typeof LGP !== 'undefined' && LGP) && !(S.tut && (S.tut.line || S.tut.fk)) && !(typeof tutCur !== 'undefined' && tutCur) && !$('hmenu') && !$('app').classList.contains('chatx');
 function bfDraw(L){ const r = $('actRow'); if (!r) return; let b = $('bufs'); let G = BF_K.map(g => { const a = L.filter(x => x.g.includes(g)); if (!a.length) return null; return { g, s:a[0].left.s, low:a[0].left.low, next:a[0].left.next }; }).filter(Boolean);
-  if (!bfTaught()) { const b1 = G.find(x => x.g === BF.one) || G[0]; G = b1 ? [b1] : []; BF.one = b1 && b1.g; }   // 第一次：只放一顆（先來的那顆，不換來換去），點過才全部出來
+  if (!bfTaught()) { const b1 = BF.wait.length || BF.fly ? null /* 第一顆還在路上：先空著，不拿別的頂 */ : G.find(x => x.g === BF.one) || G[0]; G = b1 ? [b1] : []; if (b1) BF.one = b1.g; }   // 第一次：只放一顆（先來的那顆，不換來換去），點過才全部出來
   const tip = G.length && !bfTaught() && !S.q && !(S.tut && (S.tut.line || S.tut.fk)) && !(typeof tutCur !== 'undefined' && tutCur) && !S.bq;
   const k = G.map(x => [x.g, x.s, x.low ? 1 : 0, x.next ? 1 : 0].join()).join('|') + (tip ? 'T' : ''); if (BF.k === k && (b || !G.length)) return; BF.k = k;
   if (!G.length) { if (b) b.remove(); return; }
@@ -77,7 +78,7 @@ function bfCard(){ const h = H(); if (!h || S.needPick || document.querySelector
 // ---------- ③ 剛拿到：頭上跳出來，再飛到那排 ----------
 function bfFly(w){ const h = H(), pt = heroScr(), st = $('mapw'); if (!pt || typeof pref !== 'undefined' && !pref.fx || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const A = st.getBoundingClientRect(); if (pt.x < 0 || pt.x > A.width || pt.y < 0 || pt.y > A.height) return;
-  const z = UIZ || 1, e = document.createElement('div'); e.className = 'buffly'; e.innerHTML = `${bfIc(w.g, 32)}${w.own ? '' : `<b>${esc(w.t)}</b>`}`; document.body.appendChild(e);
+  const z = UIZ || 1, e = document.createElement('div'); e.className = 'buffly'; e.innerHTML = `${bfIc(w.g, Math.round(32 * z))}${w.own ? '' : `<b style="font-size:${Math.round(16 * z)}px">${esc(w.t)}</b>`}`; document.body.appendChild(e);
   const x = clamp(A.left + pt.x, A.left + 80, A.right - 80), y = Math.max(A.top + 70, A.top + pt.y - 62 * z); e.style.left = x + 'px'; e.style.top = y + 'px'; BF.fly = { k:w.k };
   const im = e.firstElementChild, end = () => { e.remove(); BF.fly = null; bfTick(); };
   setTimeout(() => { try { const t = $('bufs') || $('actw'), q = t.getBoundingClientRect(), i = im.getBoundingClientRect(); if (!q.width || sheetT || $('mission').classList.contains('on')) { end(); return; }
