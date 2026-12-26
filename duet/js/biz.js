@@ -52,7 +52,7 @@ function bizGo(k, a, g){ const h = H(); if (S.dun && S.dun.go === dk()) { toast(
   if (a === 'talk' && !astOk()) { toast(`你的體力用完了，${astNo()}`); return; }   /* §F2-體力 */
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); if (a === 'talk') astUse(); /* §F2-體力：真的出門這一刻才扣 */ let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
-  BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
+  BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0, oz:k === 'out' ? agOutZ() : undefined }; S.agOut.vz = vzTake(k, a, S.agOut.oz);   /* §業-1-1 */
   if (S.agOut.host) { S.gStay = { until:dk(), k, rich:['noble', 'mer'].includes(k) ? 1 : 0 }; sys(`你請${bizWho(k)}來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
   addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${bzAt(S.agOut.back)} 回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && !(typeof OW_ON !== 'undefined' && OW_ON) /* §H9-1a：他正要來找你，等一下會說「老闆出門了」 */ && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
@@ -61,23 +61,24 @@ function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } c
   S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（24 小時，花 ${c} 金）`); closeMission(); renderAll(); }
 function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.k === 'class') { agXp(o.sk, agXpNeed(agLv(o.sk)) * .4, true); ev('good', '上課', `${AG_CLASS[o.sk]}上完了，${AGN[o.sk]}經驗 +4 成`); renderAll(); return; }
-  const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.lounge || 0) >= 3 ? 1.2 : 1) * ((S.office.guest || 0) >= 3 && ['noble', 'mer'].includes(o.k) ? 1.3 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
+  let dN = 0; const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.lounge || 0) >= 3 ? 1.2 : 1) * ((S.office.guest || 0) >= 3 && ['noble', 'mer'].includes(o.k) ? 1.3 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
   b.v++; b.last = S.day;
-  const g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul; b.a = clamp(b.a + g, 0, 100);
+  const a0 = b.a, g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul * vzMul(o) /* §業-1-1 看他的樣子挑 */; b.a = clamp(b.a + g, 0, 100);
   if (o.k === 'out') b.oz = o.oz;   // 上次去的是哪一區的據點（drama.js「你去的地方」）
   if (o.k === 'out' && typeof outAdd === 'function') outAdd(o.oz || Math.max(1, Math.min(6, topZ())), g);   // 採集工分地區（12/15）：各區據點交情分開算；跑業務選了哪一區的據點就加那一區
   if (o.a === 'wine') { agXp('ren', 25); agXp('kou', 5); } if (o.a === 'help') { agXp('ren', 15); if (o.k !== 'under' && o.k !== 'mer' && (S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 2); } if (o.g) agXp('ren', 8);
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`應酬時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `應酬時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`, `應酬時聽說：${B.n}下個月可能有大案子`]));
   if (o.a !== 'talk') ev('good', '跑業務', `${B.n}・${BIZ_ACT[o.a]}回來了，交情變好了${o.g ? '（送了禮）' : ''}`);
-  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = []; let tryN = 0; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
-    for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); const nm0 = x => String(x.n || '').replace(/^[^：]*：/, ''), dup = x => nm0(x) === nm0(c); if (got.some(dup) || (tryN < 12 && [...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), ...(H() && H().mission ? [H().mission] : [])].some(dup))) { if (tryN++ < 12) j--; continue; } got.push(c);   /* v23.07（Duet v23.06 第 3 局 87-43：帶回來的跟布告欄、已接的同名，紀錄分不出是哪件）：跟板上、排好的、正在做的同名也重抽 */   // v21.70（檢查員）：抽到同名的重抽，帶回的件數跟寫的一樣
+  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = [], nK = Math.max(1, nC + vzN(o)) /* §業-1-1 */; dN = nK - nC; let tryN = 0; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
+    for (let j = 0; j < nK; j++) { const c = bizMake(o.k, t); const nm0 = x => String(x.n || '').replace(/^[^：]*：/, ''), dup = x => nm0(x) === nm0(c); if (got.some(dup) || (tryN < 12 && [...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), ...(H() && H().mission ? [H().mission] : [])].some(dup))) { if (tryN++ < 12) j--; continue; } got.push(c);   /* v23.07（Duet v23.06 第 3 局 87-43：帶回來的跟布告欄、已接的同名，紀錄分不出是哪件）：跟板上、排好的、正在做的同名也重抽 */   // v21.70（檢查員）：抽到同名的重抽，帶回的件數跟寫的一樣
      
       try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); }   /* §G2 v22.90（檢查員）：帶回來就先算好加成，列表、小窗、出發卡同一個數字 */
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, wk:dk() /* 哪一週帶回來的 */, rv:o.k !== 'under' && t < 2 && B.rv && !(S.tut && S.tut.on && !(S.tut.d || []).includes(5) && !S.bizRv1) && chance(.2) ? B.rv : null }); S.bizRv1 = 1; }   /* v21.45：教學開著時，第一次談回來的案子不出對手（不然兩顆按鈕是灰的，新手卡住） */
     agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（3 個月內決定要不要接）`); }   /* v22.77（新手試玩：這裡寫「一般」、卡上寫「簡單」，以為是難度） */
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
-  renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) { const e = S.bizBack[S.bizBack.length - 1], f = () => { const i = (S.bizBack || []).indexOf(e); if (i >= 0) bizCasePop(i); }; if (S.q || DR || LFE || gateFight() || document.querySelector('#mission.on, #evp.on, #thea')) popCalm(f); /* 他正在問你、正在演：回答完再打開 */ else f(); } }
+  const R = vzBack(o, dN, b.a - a0, g); renderAll(); if (offline) return; const e = o.a === 'talk' && S.bizBack && S.bizBack[S.bizBack.length - 1], f = () => { const i = e ? (S.bizBack || []).indexOf(e) : -1; if (i >= 0) bizCasePop(i); };
+  if (R || e) vzWait(() => vzPop(R, f)); }   // 他正在問你、正在演：等完了再打開（visit.js vzWait）；先看他當時的反應，再看案子
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
 const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
@@ -234,7 +235,7 @@ function bizView(h){ agS(); const o = S.agOut;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">${IC('鎖', 1)} 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
-    return `${astRow()}${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
+    return `${astRow()}${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `${o.vz && o.vz.r ? '會帶案子' : `帶回 ${bzBring(o.k)}`}` : '交情會變好'}</span></div></div>
       ${o.a === 'talk' ? '<div class="f14 mu bznt">回來時會跳出談到的案子，再決定要不要接。</div>' : ''}
       <div class="f14 mu bzsec">跟誰熟不熟</div>${list}${po}`; }   // v22.33（開發者 12/16 說明搬進右上「？」）：「越熟帶回越多」「出門不能當面說話」搬進說明
   return `${astRow()}${backH}${list}${po}`; }   // v22.33：「會認識更多人」搬進右上「？」
@@ -246,9 +247,9 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
   if (l) h += `<div class="smno">${l}${k === 'noble' && (S.infamy || 0) >= 70 ? '<br>惡名會慢慢降，降到 70 以下就會再理你' : ''}</div>`;
   else if (o) h += '<div class="smno">你現在在外面，回來才能再出門</div>';
   else { if (BZSEL.a === 'talk' && !astOk()) { BZSEL.a = 'wine'; BZSEL.aw = 1; } else if (BZSEL.aw && astOk()) { BZSEL.a = 'talk'; BZSEL.aw = 0; }   /* §F2-體力：用完了先幫你選應酬，補到了選回談案子（自己選過的不動） */
-    const gf = Math.round(B.cost[1] / 2), tot = bzCost(k, BZSEL.a, BZSEL.g), host = bzHost(k, BZSEL.a), txt = { talk:`帶 ${bzBring(k)}回來`, wine:'交情漲最多', help:`交情變好${['under', 'mer'].includes(k) ? '' : '、惡名變少'}` };
-    h += (typeof agModeRow === 'function' ? agModeRow(k) : '') + Object.keys(BIZ_ACT).map(a => { const c = typeof agActCost === 'function' ? agActCost(k, a) : bzCost(k, a, 0); const no = a === 'talk' && !astOk(); return `<button class="sml bzac${BZSEL.a === a ? ' on' : ''}${no ? ' astw' : ''}" data-bz="a_${a}" ${no ? 'disabled' : ''}><b>${BIZ_ACT[a]}<small>${no ? `你的體力用完了，${astNo()}` : txt[a]}${a === 'talk' && !no && S.ast ? '<br>用你 1 格體力' : ''}</small></b><span>${typeof agTimeTxt === 'function' ? agTimeTxt(k, a) : bzHost(k, a) ? '不用出門' : dayTxt(bzDays(k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}${vsNote(k, a)}</span></button>`; }).join('')
-      + `<button class="sml bzgi${BZSEL.g ? ' on' : ''}" data-bz="gift"><i>${BZSEL.g ? '✓' : ''}</i><b>多帶一份禮，交情多漲</b><span>＋${fmt(gf)} 金</span></button>
+    const gf = Math.round(B.cost[1] / 2), tot = bzCost(k, BZSEL.a, BZSEL.g), host = bzHost(k, BZSEL.a), txt = { talk:`${bzBring(k)}${S.ast ? '・體力 −1' : ''}`, wine:'交情漲最多', help:'交情變好' };
+    h += (k === 'out' ? agOutPick() : '') + vzTop(k, k === 'out' ? agOutZ() : 0) + (typeof agModeRow === 'function' ? agModeRow(k) : '') + Object.keys(BIZ_ACT).map(a => { const c = typeof agActCost === 'function' ? agActCost(k, a) : bzCost(k, a, 0); const no = a === 'talk' && !astOk(); return `<button class="sml bzac${BZSEL.a === a ? ' on' : ''}${no ? ' astw' : ''}" data-bz="a_${a}" ${no ? 'disabled' : ''}><b>${BIZ_ACT[a]}<small>${no ? `你的體力用完了，${astNo()}` : txt[a]}</small></b><span>${typeof agTimeTxt === 'function' ? agTimeTxt(k, a) : bzHost(k, a) ? '不用出門' : dayTxt(bzDays(k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}${vsNote(k, a)}</span></button>`; }).join('')
+      + `<button class="sml bzgi${BZSEL.g ? ' on' : ''}" data-bz="gift"><i>${BZSEL.g ? '✓' : ''}</i><b>多帶一份禮</b><span>＋${fmt(gf)} 金</span></button>
       ${typeof agNextBtn === 'function' && !host ? agNextBtn(k) : `<button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${host ? '請他們來住一晚' : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`}`; }
   openPop(h, `去找${B.n}`, ic, true, 1); bzPopB(); }
 const ugList = () => (S.qDone || []).filter(x => x.ug || x.bz === 'under').slice().reverse();
@@ -379,14 +380,14 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
       if (o.m === 'horse' && typeof agHs === 'function' && agHs()) { const f = Math.floor(t / 90) % 4; hsWith(agHs(), () => { drawRideSpr(g, 'horse_run_' + f, 50, 49, back, RIDE_AX); drawSprite(g, bossP(), 50, 48 - (10 - RIDE_LIFT[f]), false, t, { moving:false, left:back, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, 50, 49, back, RIDE_AX); }); return; }   // §業-路 12/22：騎馬去王都
       drawRideSpr(g, 'coach_' + (Math.floor(t / 170) % 4), 50, 49 - (Math.floor(t / 340) % 2), back); return; }
     // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
-    const p = t % 6000, who = agScene(g, o, t), cx = 72, lit = () => { if (o.k === 'vil' && rNight()) rmLit(g, 'fri', t); }; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
+    const p = t % 6000, vz = !cls && o.vz, sc = agScene(g, o, t), who = vz ? null : sc, cx = 72, lit = () => { if (o.k === 'vil' && rNight()) rmLit(g, 'fri', t); }; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47); if (vz) vzMan(g, o.k, vz, { x:66, face:1, r:vz.r, q:clamp((q - .1) / .7, 0, 1), now:t });   /* §業-1-1：跟小卡上同一個人、同一個東西 */
     { const wd = ph.e != null && typeof agInWalkD === 'function' ? agInWalkD() : 0, wi = wd ? ph.e / wd : q / .06, wo = wd ? ph.r / wd : (1 - q) / .06;   // 12/16：屋裡走路照外面的速度（agwalk.js agInWalkD）；沒有真的走路的舊行程照舊用比例
       if (wi < 1 || wo < 1) { const x = wi < 1 ? -10 + wi * 58 : 48 - (1 - wo) * 58; agMe(g, x, 'walk', t, 'normal', wi >= 1); lit(); return; } }
-    g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 ? 'happy' : 'normal'); g.restore(); agRM(g, 'stool', 44, 52);   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點，凳子擋在前面
+    agRM(g, 'stool', 44, 52); g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 && !(vz && vz.r < 0) ? 'happy' : 'normal'); g.restore();   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點；12/27 凳子改畫在身後，原本會蓋住你的臉
     lit();   // 晚上在村民家：先蓋燈光，再畫泡泡
     if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
-    if (q > .85) { agBub(g, 44, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
-    else if (Math.floor(p / 1500) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
+    if (q > .85 && !(vz && vz.r < 0)) { agBub(g, 44, 14, 'note', p); if (who || vz) agBub(g, cx + 2, 10, 'note', p); }
+    else if (Math.floor(p / 1500) % 2 === 0) { if (who || vz) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
   } catch (e) {} }); return true; }
 setInterval(() => { try { agAnim(); } catch (e) {} }, 120);
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);
