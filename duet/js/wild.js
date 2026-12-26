@@ -176,7 +176,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (!offline) { BUB.q = []; BUB.cur = null; }   // v23.09：前面還沒講完的先收掉，不然這句排到守門倒了才冒出來
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
-function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
+function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || elFight() /* §C2-5 */ || (typeof GWIN !== 'undefined' && !!GWIN); }
 // §D6-3（方絢 12/24 選「守村戰一律用正常速度演」）：怪物潮、魔王攻村，他人在村口打的那段照 ×1 跑。
 //   開加速時一天打不了那麼多下，容易拖到隔天，他回家補滿血就幾乎一定贏（試跑 v23.38：不準備 ×1 贏 48%、×3 67%、×10 97%）；吃早餐、走進村子以後照你開的速度
 function defLive(){ if (offline || !S) return false; const h = H(), o = h && h.act === 'mission' && h.mission; return !!(o && (o.defW || o.defB) && o.lv && (!o.lv.done || dfEnding(h) /* §D6-4 */) && heroMap(h) !== 'vil'); }
@@ -726,7 +726,8 @@ function nightMore(h){ if (!h.nightMore) { h.nightMore = 1; const od = h.nightOr
     const p = .12 + ((h.wallet || 0) < 100 ? .25 : 0) + ({ seiko:.12, etf:.18 }[h.goal] || 0) + (od > 0 ? .15 : 0) + (h.trait === 'hot' || h.trait === 'brave' ? .1 : 0) - (h.goal === 'health' ? .3 : 0);
     if (h.sta >= 45 && chance(clamp(p, 0, .7))) { h.nightTo = 29.5; if (!offline) say(pickS(['……不睡了，打到天亮', '怪還很多，再撐一下', '反正也睡不著，繼續打'])); ev('warn', '熬夜', `${h.name}決定不睡了，打到天亮`); return; } }
   nightEnd(h); }
-function nightEnd(h, early, gate){ const g = Math.max(0, (h.wallet || 0) - (h.nightG0 || 0)), k = Math.max(0, (h.huntKills || 0) - (h.nightK0 || 0));
+function nightEnd(h, early, gate){ if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   // §C2-5
+  const g = Math.max(0, (h.wallet || 0) - (h.nightG0 || 0)), k = Math.max(0, (h.huntKills || 0) - (h.nightK0 || 0));
   h.nightHunt = null; h.lateWake = dk() + 1;
   if (h.nightCamp && h.campOut) { h.nightCamp = 0; h.act = 'camp'; h.target = null; h.fighting = false; h.tx = h.campX; h.ty = h.campY; h.zone = h.campZ; } else goHome();   // 營地出來打的回帳篷睡
   if (gate) { gladSay(pickS(['打倒守門了……好睏，回去睡！', '收工！今天可以睡得很香']) ); return; }
