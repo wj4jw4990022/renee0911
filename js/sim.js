@@ -1628,7 +1628,7 @@ function resolveMission0(){
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {
     const pr = o.comp && npc(o.comp) && npc(o.comp).role === 'priest';
-    compAfter(o, false, d.i);
+    compAfter(o, false, d.i); gvFail(o, 'lose');   // §F3-發 沒做完扣發的人的交情
     const R0 = o.res, nd = R0 ? R0.nd : chance([.03, .12, .35][d.i] * (o.comp ? .6 : 1));   // v18：照真的打的結果
     const isResc = !!o.rescue || (typeof scnType === 'function' && scnType(o) === 'rescue');
     if (isResc && o.saved == null) o.saved = chance(.5);
@@ -3223,6 +3223,7 @@ function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false,
 function tmQuitDone(h, o){ h.whyMw = dk(); whyDrop('win', 'fail'); h.mission = null; h.alpha = 1; h.leg = null; h.tx = GX; h.ty = GY; if (offline && o.z >= 0 && ZONES[o.z]) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; }
   const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}${o.lv && o.lv.w && !o.lv.goal ? `（${wqTxt(o)}）` : `（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，${skGath(o) ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}）`}，沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
+  gvFail(o, r.by === 'hero' ? 'lose' : 'quit');   // §F3-發
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
 function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || o.defW /* §D6-2：守村隔天接著打是正常的，不問要不要放棄（放棄村子就失守） */ || tmKind(o) !== 'open' || o.d0 == null || wqLead(o) /* §演-7：正牽著牛羊回家 */ || (wqOn(o) && scnType(o) === 'probe' && (o.lv.clue || 0) >= 3) /* 線索查完，只剩躲著的那隻 */ || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
