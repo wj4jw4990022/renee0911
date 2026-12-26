@@ -154,7 +154,7 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z
     o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], X = (it.x || []).length, l = X ? scrLeft(it) : 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), smSlN(h, s), !X ? '不能貼' : l ? `還能貼 ${l} 次` : '貼滿了', l > 0); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>';
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]), emp = SLOTS7.filter(s => !g[s] && fgLv(h, s) && (s !== 'sub' || subOf(h)));   // emp：空著但強化過的格子（§E3-1 ＋幾留著）
-    o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = fgLv(h, s); return tile('sm_f_' + s, gearImg(h, s, it, 40), `${fgSlN(h, s)} +${f}`, f >= FORGE_MAX ? '強化到頂了' : fgJump(f) ? `下一級跳階 +${f + 1}` : `可以強化到 +${f + 1}`, f < FORGE_MAX); }).join('')}${emp.map(s => tile('sm_f_' + s, `<img src="${gearURL(gk(h, s), null)}" width="40" height="40" style="opacity:.35" alt="">`, `${fgSlN(h, s)} +${fgLv(h, s)}`, '空著，先穿上裝備', false)).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
+    o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = fgLv(h, s); return tile('sm_f_' + s, gearImg(h, s, it, 40), `${fgSlN(h, s)} +${f}`, f >= FORGE_MAX ? '強化到頂了' : fgJump(f) ? `下一級跳階 +${f + 1}` : `可以強化到 +${f + 1}`, f < FORGE_MAX); }).join('')}${emp.map(s => tile('sm_f_' + s, `<img src="${gearURL(gk(h, s), null)}" width="40" height="40" style="opacity:.35" alt="">`, `${fgSlN(h, s)} +${fgLv(h, s)}`, '先穿上裝備', false)).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
   return o; }
 let smT = 0;   // 半秒內連點只算一次，不會手滑強化兩次
 const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B = $('mBox');
@@ -216,7 +216,7 @@ function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()
 // v22.53：強化小卡分兩頁——「強化」只花金幣（跳階多放素材）、「貼卷軸」隨機一行詞條加上去
 // §E1-5a：這件的哪幾行已經到上限（全身加起來）；給 add＝再貼一張會超過上限的那幾行
 const capList = (h, sl, it, add) => { const raw = capRaw(h, sl, it); return [...new Set((it.x || []).filter(e => { const k = e[0] === 'spd' ? 'aspd' : e[0], hit = capHit(raw, k); return add ? !hit && CAP2[k] != null && raw[k] + add * scrMul(k) > CAP2[k] : hit; }).map(e => `${STAT_N[e[0]] || e[0]} ${CAP2[e[0] === 'spd' ? 'aspd' : e[0]]}%`))]; };
-function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; const f = fgLv(h, SM.fs), um = SM.um === 'scr' || !smUpOn() ? 'scr' : 'up', X = it.x || []; if (it.wp && typeof washPick === 'function') { washPick(SM.fs); return; }   /* §E1-5b：洗鍊抽完還沒選 */
+function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) { toast('先穿上裝備，才能強化'); return; } const f = fgLv(h, SM.fs), um = SM.um === 'scr' || !smUpOn() ? 'scr' : 'up', X = it.x || []; if (it.wp && typeof washPick === 'function') { washPick(SM.fs); return; }   /* §E1-5b：洗鍊抽完還沒選 */
   const tabs = !smUpOn() ? '' : `<div class="tb1"><button class="${um === 'up' ? 'on' : ''}" data-sm="um:up">強化</button><button class="${um === 'scr' ? 'on' : ''}" data-sm="um:scr">貼卷軸</button></div>`;
   const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
   if (um === 'up') { const need = forgeNeed(h, SM.fs), p = forgeP(h, SM.fs), jump = fgJump(f), head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${fgSlN(h, SM.fs)} +${f}</b><small>強化的是這一格，換裝備也留著</small></div></div>`;

@@ -184,12 +184,12 @@ function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H
   if (live) { h.gjob = J; return 'job'; }   // 'job'＝排好了，等他走到鐵匠鋪才付
   const r = gjPay(h, J); if (r !== true) { gjNo(h, J, r); return false; } gjApply(h, J); return true; }
 // 真的付錢、拿素材（J.pp＝還沒付；舊存檔的 gjob 已經付過）。付不出來回傳 false，這件就不做了
-// 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那件已經被換掉或強化過了
+// 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那一格已經強化過或做過新的了、'none' 那格空著、'set' 換成套裝件了（他不出錢強化套裝件那格）
 // 檢查員 12/20：等待期間你可能先動了同一件 → 照當下重算價錢和條件
 function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
   if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z) || gearKeep(h, J.sl, J.z, 1)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return 'mat';
     const p = R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0); if (J.his) J.his = p; else J.you = p; }
-  else { const it = g[J.sl]; if (!it || it.set != null || fgLv(h, J.sl) >= FORGE_MAX || (J.f0 != null && fgLv(h, J.sl) !== J.f0) || fgJump(fgLv(h, J.sl))) return 'done'; if (forgeLack(forgeNeed(h, J.sl))) return 'mat'; const p = forgeP(h, J.sl); if (J.his) J.his = p; else J.you = p; }
+  else { const it = g[J.sl]; if (!it) return 'none'; if (it.set != null) return 'set'; if (fgLv(h, J.sl) >= FORGE_MAX || (J.f0 != null && fgLv(h, J.sl) !== J.f0) || fgJump(fgLv(h, J.sl))) return 'done'; if (forgeLack(forgeNeed(h, J.sl))) return 'mat'; const p = forgeP(h, J.sl); if (J.his) J.his = p; else J.you = p; }
   if ((J.his || 0) > (h.wallet || 0)) return 'his'; if ((J.you || 0) > S.gold) return 'you';
   if (J.t === 'craft') { const R = rcpOf(J.sl, J.z);
     bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
@@ -199,9 +199,9 @@ function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
   if (J.loan) { J.loan = J.you || J.loan; h.payback = (h.payback || 0) + J.loan; }   // 你借他的：真的付了才記欠款
   J.pp = 0; return true; }
 // 做不成：寫一行紀錄（離線也寫），他說一句；照原因說（檢查員 12/20）
-const GJ_NO = { his:'他自己的錢不夠了', you:'事務所的錢不夠了', mat:'倉庫的素材不夠了', done:'那一格已經弄過了' };
+const GJ_NO = { his:'他自己的錢不夠了', you:'事務所的錢不夠了', mat:'倉庫的素材不夠了', done:'那一格已經弄過了', none:'那一格現在空著', set:'那一格換成事務所的套裝了' };
 function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craft' ? `做新的${n}` : `強化${n}`; ev('warn', '鐵匠鋪', `${h.name}本來要去${what}，${GJ_NO[r] || '沒辦法做'}，這次沒做`);
-  if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : `${what}先不弄了`); }
+  if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : r === 'none' ? `${n}先不強化好了，現在沒有東西穿` : r === 'set' ? `${n}換成事務所的套裝了，我就先不強化` : `${what}先不弄了`); }
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft' && !gearUp(h, J.it)) { const it = J.it; J.no = 1; (h.gjBad = h.gjBad || {})[J.sl + J.z] = S.day; S.gearBox = (S.gearBox || []).concat([it]); if (gearPg()) S.gearBoxT = (S.gearBoxT || 0) + 1;   /* 裝備頁還沒開的，開了再提醒 */
