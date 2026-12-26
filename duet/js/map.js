@@ -128,7 +128,7 @@ const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); retu
 const lzByed = z => !!z && !!z.bye2 && z.bye2 === z.k + '|' + (z.id || '');   // §I7-15 v23.07：跟這位朋友的這段聊天已經道別過（換成跟你吃飯、你改了今晚行程就不算，檢查員 12/21）
 const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && !lzByed(z) && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
 const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15 v23.07：陪你吃喝那晚陪完才說有事，一起走回事務所（wrap.js wpBigTick），這晚 22:30 前都可以談
-const bigWant = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && bigNext(h) >= 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && h.act !== 'hunt' /* 宿醉賴床那天要出門打怪，大事開不了（drama.js bigTick），不去門口白等 */ && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };   // 他有大事想當面談（不管你在不在）
+const bigWant = h => { try { const hr = hourOf(); return !(typeof rfDay === 'function' && rfDay(h)) /* §F3-洞-裂 去裂縫那天傍晚再談 */ && typeof DR !== 'undefined' && !DR && bigNext(h) >= 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && h.act !== 'hunt' /* 宿醉賴床那天要出門打怪，大事開不了（drama.js bigTick），不去門口白等 */ && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };   // 他有大事想當面談（不管你在不在）
 const bigWait = h => !(S && S.agOut) && bigWant(h);   // §H9-1a（方絢 12/22 選「三件都改」）：你出門時他不去門口站著等，照常過日子，你回來他再來（原本從早上 8 點站到晚上 9 點半，像卡住）
 const offDoor = () => V.x != null && !V.inside && !V.st && !V.exiting && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 8, bigAt = h => bigWait(h) && offDoor();   // 真的走到門口了，上面才寫「在事務所門口」；還在路上寫「走去事務所」
 function vilGoal(h){
@@ -136,6 +136,7 @@ function vilGoal(h){
   if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
   if (vCarry()) return [bedPlace(h), 1];   // v17.9：失敗受傷，被擡去診所（§D4-2b 第一個月擡回家）
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
+  if (typeof rfDay === 'function' && rfDay(h) && S.dun.at === 'v') return ['rift', 0];   // §F3-洞-裂 今天去異空裂縫
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
   if (h.act === 'bed') return [bedPlace(h), 1];   // §D4-2b 12/20：第一個月回家躺
   if (errOn(h)) return [errGoal(h), 0];   // v21.73：下班先去商店買東西；87-17：櫃子有藥水先去事務所拿
@@ -238,7 +239,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
 function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
-  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
+  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
 // ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================　§I2-3 §A3
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
@@ -278,7 +279,7 @@ const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放�
   pray:['去神殿走走', '想去神殿祈禱一下'], horse:['去看看我的馬', '該幫牠刷毛了'], kids:['廣場的小孩找我玩', '答應小孩要陪他們玩'], guild:['去公會看看有什麼消息', '找公會的人聊聊'], stars:['今晚天氣好，想看星星', '晚上去池塘邊躺一下'], arm:['今天去酒館比腕力！', '上次輸了，今天要贏回來'] };   // v18.33
 // 現在是不是收工後的空檔（人在村子裡、22:30 前）
 function lzFree(h){ const hr = hourOf();
-  if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || typeof cnAway === 'function' && cnAway(h) /* 去王都比賽了 */ || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
+  if (offline || h.dayOut || typeof rfDay === 'function' && rfDay(h) /* §F3-洞-裂 */ || heroMapRaw(h) !== 'vil' || typeof cnAway === 'function' && cnAway(h) /* 去王都比賽了 */ || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
   if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== dk();   // v18.7：夜間任務的白天也自己找事做
   if (hr >= 22.5 || hr < 12) return false;
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
@@ -629,7 +630,7 @@ const inT = (hr, k) => hr >= MEAL_T[k][0] && hr < MEAL_T[k][1];
 const TAV_LZ = ['drink', 'chat', 'tchat', 'date'];
 const dnLate = h => { const hr = hourOf(); return !!(errDay(h) && h.err.end) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7); };   // 下班先去買東西那天，晚餐延後
 function routineNow(h){ try {
-  if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
+  if (!h || offline || h !== H() || typeof rfDay === 'function' && rfDay(h) /* §F3-洞-裂 */ || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
   if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h)) || (typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
   if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ && h.gbDk !== dk() /* 打守門那天出門前在村口吃過了（daily.js gbento） */ ? 'lunch' : null;
@@ -1149,7 +1150,7 @@ function drawMap(now){
   // 勇者
   if (hm === view) {
     const [hx0, hy0] = view === 'vil' ? arPos(h) : [h.x, h.y];   // arPos：鬥技場打鬥時往前衝（arenafx.js）
-    if (h.alpha > 0 && !heroHidden(h) && !(view === 'vil' && V.inside) && !(view !== 'vil' && typeof mcIn === 'function' && mcIn(h))) {   // v22.48：睡在帳篷裡
+    if (h.alpha > 0 && !heroHidden(h) && !(typeof rfHide === 'function' && rfHide()) && !(view === 'vil' && V.inside) && !(view !== 'vil' && typeof mcIn === 'function' && mcIn(h))) {   // v22.48：睡在帳篷裡
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
       const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying && !(view === 'vil' && typeof ydUp === 'function' && ydUp())) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
@@ -1252,7 +1253,7 @@ function mapClick(x, y){
   if (x < VW) {   // v17.11：點在村子那一段
     const o = [...vilHits].reverse().find(t => hit(t.r)); if (!o) return;
     if (o.k === 'npc') { V.tagId = o.id; V.tagT = performance.now(); return openNpcPop(o.id); }   // v17.38：點到的村民顯示名牌
-    ({ bye:() => byeTalk(), byeT:() => byeAsk(o.i), guild:() => openSheet('quest', 'offer'), temple:() => openSheet('hero', 'care'), clinic:() => openSheet('hero', 'care'), smith:() => { if (!(typeof stvTap === 'function' && stvTap('smith'))) openSheet('gear', 'smith'); }, /* §故-2-3-演：鐵匠找你時先演 */ office:() => { if (!(typeof stvTap === 'function' && stvTap('office'))) openSheet('office', 'fac9'); } /* v22.12（開發者 12/15「可以」）：點事務所打開設施（原本打開錢） */,
+    ({ rift:() => rfPop(), bye:() => byeTalk(), byeT:() => byeAsk(o.i), guild:() => openSheet('quest', 'offer'), temple:() => openSheet('hero', 'care'), clinic:() => openSheet('hero', 'care'), smith:() => { if (!(typeof stvTap === 'function' && stvTap('smith'))) openSheet('gear', 'smith'); }, /* §故-2-3-演：鐵匠找你時先演 */ office:() => { if (!(typeof stvTap === 'function' && stvTap('office'))) openSheet('office', 'fac9'); } /* v22.12（開發者 12/15「可以」）：點事務所打開設施（原本打開錢） */,
        mayor:() => npc('mayor') && npc('mayor').alive ? openNpcPop('mayor') : toast('村長家'), tavern:() => npc('tao') && npc('tao').alive ? openNpcPop('tao') : toast('酒館'),
        arena:() => openSheet('office', 'comp'), stage:() => vcOpen('stage'), inn:() => vcOpen('inn'), house:() => vcOpen('house', o.i),   /* v21.55：看現在有誰（js/vcard.js） */
        gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
@@ -1265,11 +1266,12 @@ function mapClick(x, y){
   const mt = S.mt || {};
   if (dshOn() && f3CarUp() && x > CARX - 58 && x < CARX + 34 && y > CARY - 30 && y < CARY + 9) return openCaravan();   // 商隊：馬車和攤子都點得到（feel3.js 畫、dayshop.js 開頁面）
   if (typeof GT_HAND !== 'undefined' && GT_HAND && gateOn(GT_HAND.z) && ZONES[GT_HAND.z].map === view && x >= GT_HAND.x0 && x <= GT_HAND.x1 && y >= GT_HAND.y0 && y <= GT_HAND.y1) return gatePop(GT_HAND.z);   // v22.51：點守門頭上的手指、「點牠」也打開守門小卡
-  if (typeof dunHit === 'function' && dunHit(x, y, view)) return dunPop();   // §F3-洞
+  if (typeof dunHit === 'function' && dunHit(x, y, view)) return dunPop(0);   // §F3-洞
   for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && y < gateY(gz) + 8 && y > gateY(gz) - 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
+  if (typeof rfHitC === 'function' && rfHitC(x, y)) return rfPop();   // §F3-洞-裂 王都那道裂縫
   if (x >= CAP.x0 && x <= CAP.x1) return capTap(x, y) || toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
   const z = ZONES.findIndex(Z => x >= Z.rect[0] && x <= Z.rect[2] + 14);
   if (z < 0) return;

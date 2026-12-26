@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12261750') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12261750') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12261752') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12261752') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3407,6 +3407,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 .dgn .dbtn.wait { min-height:76px; }
 @keyframes dgPu { 50% { filter:brightness(1.25); } }
 .dgn .dtm { height:6px; background:#e6d3ac; display:none; margin:-2px 0 6px; } .dgn .dtm b { display:block; height:100%; background:#3f2631; }
+.dgn .dbar { position:relative; height:26px; margin:0 0 10px; border:3px solid #3f2631; background:#c9b48c; display:none; box-sizing:border-box; }   /* §F3-洞-招 時機條：外到內 Nice、Great、Perfect */
+.dgn .dbar i { position:absolute; top:0; bottom:0; background:#8fc4ea; } .dgn .dbar i:nth-of-type(2) { background:#7ccf74; } .dgn .dbar i:nth-of-type(3) { background:#ffd23a; }
+.dgn .dbar b { position:absolute; top:-7px; bottom:-7px; width:8px; margin-left:-4px; background:#fff; border:2px solid #3f2631; box-sizing:border-box; }
 .dgn .swl { display:flex; gap:3px; justify-content:center; margin-top:3px; } .dgn .swl i { width:14px; height:14px; border:2px solid #3f2631; box-sizing:border-box; }
 .dgn .dbub { position:absolute; z-index:3; box-sizing:border-box; background:#fff; border:3px solid #3f2631; padding:5px 10px; font-size:15px; line-height:1.35; color:#3b2616; max-width:230px; transform:translate(-50%, -100%); pointer-events:none; box-shadow:2px 3px 0 rgba(63,38,49,.35); }
 .dgn .dbub::before, .dgn .dbub::after { content:''; position:absolute; left:var(--t, 50%); border:solid transparent; border-bottom-width:0; }
