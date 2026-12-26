@@ -449,6 +449,7 @@ function dayStart(){
   if (MS && !offline && humanEvent()) return;   // v21.28：出走、挖角、談抽成這類事一個月看一次
   if (typeof gateAuto === 'function') gateAuto(h);   // v22.66（檢查員 12/18）：放在排程前面，排程有委託時也會自己把守門排第一
   if (typeof dunTalk === 'function' && dunTalk(h)) { setAct('rest'); return; }   // §F3-洞：打贏草原守門的下一週，他留在村裡找你談
+  if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：森林入口教完了，他自己去草原看怪聲，到了那裡才地震
   if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
   if (h.goal === 'slash' && h.sta > 40 && chance(.15)) { setAct('side'); clue('又自己跑去接外快'); if (!offline && chance(.5)) say(pickS(['今天有個外快，我先去一下', '朋友介紹的案子，很快就回來'])); h.st.self++; return; }

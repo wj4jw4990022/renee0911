@@ -37,7 +37,7 @@ const GATH_X = () => ENTX() + 88;   // 第一位採集工站的地方（wild.js 
 function safeSee(z){ if (S.tut && S.tut.fk && S.tut.fk.k === 'gath') S.tut.fk = null; if (z || !sfShow()) return; closeSheet(); cbLook(GATH_X(), 1); V.look.b.y = null;
   CBS = { k:'gsee', c:0, t0:performance.now(), lt:performance.now(), dur:3800, end(){ sfBack(); renderAll(); save(); } }; }
 // 第一次送貨
-function safeRun(){ const F = safeFit(S.sfP), it = Object.keys(F).flatMap(z => Object.keys(F[z]).map(k => [k, F[z][k]])); if (!it.length) { const P = S.sfP; S.sfP = null; safeIn(P); return; }
+function safeRun(){ if (cbMe()) { const P = S.sfP; S.sfP = null; safeIn(P); return; } /* 你也在王都：看不到，直接進倉庫 */ if (heroMap(H()) !== 'vil') return; /* 他在外面打怪時不把畫面切走，等他回村 */ const F = safeFit(S.sfP), it = Object.keys(F).flatMap(z => Object.keys(F[z]).map(k => [k, F[z][k]])); if (!it.length) { const P = S.sfP; S.sfP = null; safeIn(P); return; }
   it.forEach(([k]) => matImgEl(k)); cbLook(VD.office);
   CBS = { k:'gsend', it, c:0, t0:performance.now(), lt:performance.now(), dur:6600 + it.length * 350, end(){ const P = S.sfP; S.sfP = null; if (P) safeIn(P); sfBack(); renderAll(); save(); } }; }
 setInterval(() => { try { if (CBS && CB_SF.includes(CBS.k) && performance.now() - CBS.t0 > CBS.dur + 8000 && !S.paused && !document.hidden) { cbNext(); return; }   // 萬一沒畫到，也不要把時間卡住

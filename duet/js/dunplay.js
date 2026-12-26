@@ -86,10 +86,10 @@ const mood = (t, c) => { D.bst.textContent = t; D.bst.className = 'dbst ' + (c |
 const guide = () => zgLead();   // 教學關掉：第一次也不放慢、不多寫一行
 
 // ================= 地震、塌洞 =================
-async function sQuake(end){ reset(); scene = 'field'; cam.x = 150; cam.y = -8; look(150, -8); agent.x = 104; hero.x = 128; agent.dir = 1; hero.dir = -1;
-  say('你和他在草原上。'); await bub(hero, '老闆，草原最近好安靜喔。', 2300); hero.dir = 1; shake = 1.2; SFX('thunder', { r:.55, v:1.2 });
+async function sQuake(end){ reset(); scene = 'field'; cam.x = 150; cam.y = -8; look(150, -8); agent.x = 30; hero.x = 128; agent.dir = 1; hero.dir = -1;   // 他在草原上喊你，你從左邊跑過來
+  say('他在草原上叫你，你跑過去。'); shake = .9; const b0 = bub(hero, '老闆，你看！這裡的地在動！', 2300); await walk(agent, 104, 62); await b0; hero.dir = 1; shake = 1.2; SFX('thunder', { r:.55, v:1.2 });
   tween(1500, k => { crack = k; shake = 1.2 + k * 4; if (R() < .4) dust(200 + rnd(-24, 24), rnd(-2, 10), 1); }); await wait(250); hero.emo = ['驚訝', T + 1800]; await wait(150); say('地面突然一陣劇烈震動！'); hero.crouch = agent.crouch = 1; await wait(1250);
-  shake = 9; SFX('door_slam', { r:.6, v:1.3 }); SFX('thunder', { r:.8, d:80 }); breakGround(); look(182, 20); await wait(1700); hero.crouch = agent.crouch = 0; await wait(300);
+  shake = 9; SFX('door_slam', { r:.6, v:1.3 }); SFX('thunder', { r:.8, d:80 }); breakGround(); dunBroke(); look(182, 20); await wait(1700); hero.crouch = agent.crouch = 0; await wait(300);
   await bub(hero, '……草原，凹下去了？', 1900); await walk(hero, 176, 40); hero.lean = 1; hero.emo = ['疑惑', T + 1600]; look(190, 34); await wait(1000);
   bub(hero, '下面有個洞，還有風吹上來。我想下去看看！', 1e9);
   await choose('草原塌了一塊，露出一個坑洞。', [{ t:'走，去看看', c:'au' }]); clearBub(); hero.lean = 0; close(); end(); }
