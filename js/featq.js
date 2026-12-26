@@ -51,7 +51,7 @@ function paceCard(x){ if (x[0] === 'equip' && x.length < 2 && shFull() && featOn
   // 幾樣一起帶過：一頁一句一樣，每頁換自己的圖和名字；收支和名聲都在事務所，合成一句
   popMark(); if (sheetT) closeSheet(); const pg = [], both = x.includes('fin') && x.includes('fame');
   x.forEach(k => { const f = featRow(k); if (both && k === 'fame' || k === 'cls' && x.includes('me')) return; pg.push(k === 'me' && x.includes('cls') ? [IC(MB.me.ic, 5), f.t, '你自己的資料看這裡，去上課也在這裡。'] : both && k === 'fin' ? [IC('事務所', 5), '事務所', '賺多少、花多少、名聲多高，看這裡。'] : [IC(f.ic || MB[k].ic, 5), f.t, f.pg1 || f.pg[0]]); });
-  flipCard(pg[0][0], pg[0][1], pg, () => { featDone(x); ev('good', '新功能', `選單開了新功能：${pg.map(p => p[1]).join('、')}`); if (typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
+  flipCard(pg[0][0], pg[0][1], pg, () => { featDone(x); ev('good', '新功能', `選單開了新功能：${pg.map(p => p[1]).join('、')}${x.includes('me') && x.includes('cls') ? '、上課' : ''}`); if (typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 // 商店的強化卷軸、賣東西：做好第一件裝備才擺出來（免得先把打造要的素材賣掉、買了卷軸沒地方貼）；第 3 個月起打造開了就有
 const shFull = () => !S.featNew || (S.gen || 1) > 1 || !!S.shFull || S.day >= 2 && featOn('craft');
 // 教學帶著做的第一件，保證優良以上，做好就貼得了卷軸（方絢 12/25）；只有這一件；機率表 craftRow 也照這個寫
