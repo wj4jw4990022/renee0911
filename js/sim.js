@@ -1068,7 +1068,7 @@ const QH = {
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
-    h.job++; adj('mood', 20); if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) setTimeout(() => { if (S && H() === h && h.job < 3) askJob(); }, 9000);   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次 */
+    h.job++; adj('mood', 20); if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
     const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l, jW ? jT : null); else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
