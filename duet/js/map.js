@@ -895,7 +895,7 @@ function drawVillage(now){
     const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < Lm) p.tx = hv + (dx >= 0 ? 1 : -1) * (Lm + 1); } });
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
-  let NB = null; try { NB = typeof ntTick === 'function' && !gmStay() && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; rxTick(list, hv, hvy);   /* §K總-10-12 旁邊的人照個性反應 */ } catch (e) { console.error(e); }   // v20.55：NPC 會說話
+  let NB = null; try { NB = typeof ntTick === 'function' && !gmStay() && !gdStay() /* §F3-發-金 等金老闆說完 */ && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; rxTick(list, hv, hvy);   /* §K總-10-12 旁邊的人照個性反應 */ } catch (e) { console.error(e); }   // v20.55：NPC 會說話
   gdCrates(now);   // §F3-發-金 驛馬車站門口的貨箱
   if (typeof DKB !== 'undefined') DKB.chair(now);   // §惡-8 阿婆搬走以後留在門口的椅子
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
@@ -909,7 +909,7 @@ function drawVillage(now){
     ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - umb - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     // v21.00（12/8 試跑：噴水池旁村民名牌跟「…」泡泡疊在一起）：有名牌時，小泡泡和說話泡泡都放在名牌上面
     const bubBot = tagTop != null ? Math.min(y - 27 - umb, tagTop - 1) : y - 27 - umb;
-    if (!gmStay()) rxDraw(n, x, bubBot, now); if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18 - umb, tagTop - 1) : y - 18 - umb]; else if (hv != null && n.id === near && !gmStay() && !rxHold() /* §K總-10-12 正在回他：不冒閒聊的小泡泡 */ && !sleeping() && !(typeof llOn === 'function' && llOn())) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, bubBot - 11, 15, 13); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#3f2631';   /* §美-1 v23.09：路人的小泡泡也加 2 格粗框 */ ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
+    if (!gmStay()) rxDraw(n, x, bubBot, now); if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18 - umb, tagTop - 1) : y - 18 - umb]; else if (hv != null && n.id === near && !gmStay() && !gdStay() && !rxHold() /* §K總-10-12 正在回他：不冒閒聊的小泡泡 */ && !sleeping() && !(typeof llOn === 'function' && llOn())) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, bubBot - 11, 15, 13); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#3f2631';   /* §美-1 v23.09：路人的小泡泡也加 2 格粗框 */ ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
   try { gmDraw(now); } catch (e) { GMT = null; if (!scnErr++) console.error(e); }   // §F3-發-長 公會長第一次從公會走出來：畫在村民前面（gmaster.js）
   if (hv != null && RXM.me && RXM.st && RXM.kind === 'laugh' && !BUB.cur && performance.now() >= RXM.at && performance.now() - RXM.at < 1800 && RX_EMO[rxV(h)]) emoAt(RX_EMO[rxV(h)], hv, hvy - 25, now);   // §K總-10-12 旁邊的村民大笑，他當場的表情
@@ -2488,7 +2488,8 @@ function rPerson(n, x, y, flip, tint, hop){ if (!ART.room || !ART.room[n]) retur
 // 現在勇者是不是在鬥技場打（走到了才算）
 function arenaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == null) return null;
   const k = tourRound(); if (k >= 0) { const hr = hourOf(), mm = S.tourShow.pl.my[k]; return { kind:'tour', fight:!!mm && hr >= tR(k) && hr < tR(k) + 2 }; }
-  if (h.act === 'train' || lzAt(h, 'train')) return { kind:'train', fight:!lsRest() /* §I2-3h 喝水、深蹲那兩段不揮劍 */ };
+  if (h.act === 'train' && !lzAt(h, 'train') && !(Math.abs(V.x - VD.arena) < 4 && (V.t || 0) === (VT.arena || 0))) return null;   // §K4-1a 真的走到鬥技場才有稻草人（原本在事務所門口就冒出來）
+  if (h.act === 'train' || lzAt(h, 'train')) return { kind:'train', fight:!lsRest() && !twStill() /* §I2-3h 喝水、深蹲那兩段不揮劍 */ };
   if (h.act === 'mission' && h.mission && ['arena', 'coach', 'smith'].includes(h.mission.ag) && mPhase(h) === 'slot') return { kind:h.mission.ag, fight:true };
   return null; }
 // 一回合：對打 1.2 秒、特訓 1 秒；r＝第幾回合（單數回合對手回擊）
@@ -2515,7 +2516,7 @@ function arenaShow(now, kind){
         if (Math.floor(now / 3000) % 2 === 0) emoAt('認真', hx, y - 22, now % 3000); arenaCrowd(now, cx, [[F, [-30, 40, 54]]]); return; }
       const kx = hx + 52; rPerson('coach', kx, y - 2, true, null, good ? 2 : 0);   // 教練站旁邊，偶爾說「好！」
       if (A.c > 0 && am.fight && !(LS && LS.talk) && Math.floor(now / 2000) % 2 === 0) pxSay(kx, y - 24, '好！');   /* 還在等你來、沒開打就不喊 */
-      arenaCrowd(now, cx, [[F, VT.arena ? [-52, -38, 46] : [-38, -24, 46]]]); }
+      arenaCrowd(now, cx, [[F, twMe(h) ? [46, 62] /* §K4-1a 你站在左邊：不擋到你和便當 */ : VT.arena ? [-52, -38, 46] : [-38, -24, 46]]]); }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // v17.90：鐵匠鋪試刀：門口的稻草木樁被砍到會晃、掉稻草；老葛在旁邊看，路人圍觀

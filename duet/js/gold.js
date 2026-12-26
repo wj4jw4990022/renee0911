@@ -36,7 +36,7 @@ function gdWave(P, now){ const o = S.agOut, n = gdN(); if (!o || !n || offline) 
   if (GDW && GDW.o !== o) GDW = null;   // 上一趟沒說完就算了，不帶到下一趟
   if (!GDW) return; const G = GDW; G.st = !!(V.look && V.look.me && !V.look.pit);   // 鏡頭離開你就不停了
   const dt = Math.min(100, now - G.at); G.at = now; if (!p || p.in || G.t > 3400) { GDW = null; return; }
-  if (S.q || S.paused || document.querySelector('#mission.on')) return;
+  if (S.q || S.paused || sheetT || document.querySelector('#mission.on')) return;   // 開著選單、小卡時先不說，關掉再說
   if (G.st && !G.t && BUB.cur && heroMap(H()) === 'vil' && G.w < 5000) { G.w += dt; return; }   // 勇者剛好在旁邊說話：等他說完，泡泡不疊在一起
   G.t += dt; pxSay(p.x, V_WALK - 40, GDW_T); }
 function gdTeach(){ if (!S.gd || S.gd.tut || !paceTut() || !gdFr() || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000 || (S.gvQ || []).some(e => e.id === 'merboss')) return;
