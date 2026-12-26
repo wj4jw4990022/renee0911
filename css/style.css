@@ -2466,7 +2466,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sch2 .scp2 { position:absolute; top:3px; left:4px; font-style:normal; font-weight:700; font-size:14px; color:#fff; background:#c0392b; border-radius:2px; padding:0 4px; }   /* v22.35：你排到最前面的 */
 #app .sch2 .scpg { grid-column:1 / -1; margin:0; }
 #app .sch2 .scw2 { position:absolute; top:3px; right:4px; font-style:normal; font-weight:700; font-size:14px; color:#fff; background:#e0703a; border-radius:2px; padding:0 4px; }
-#app .sch2 .prow { display:flex; align-items:flex-start; gap:6px; margin-top:6px; } #app .sch2 .prow > b { flex:none; width:72px; font-size:14px; line-height:40px; }
+#app .sch2 .prow { display:flex; align-items:flex-start; gap:6px; margin-top:6px; } #app .sch2 .prow > b { flex:none; width:72px; font-size:14px; line-height:44px; }
 #app .sch2 .pbs { flex:1; min-width:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
 #app .sch2 .pbs button { height:40px; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:3px; padding:0 2px; white-space:nowrap; overflow:hidden; }
 #app .sch2 .pbs button.g { background:#b9d3f5; }
@@ -2710,7 +2710,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* 小地圖自己的調整（高度照它自己的算式，固定 44） */
 #mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; }
 /* 卡片只跟內容一樣高：頁籤跟 ✕ 同一排（不另外放「小地圖」標題），每一頁都照村子那頁的高度（--vr 幾排房子、--vs 有沒有王都那排，vlook.js vlkFit） */
-#app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 40px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
+#app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 50px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
 #mission #mBox:has(.vlp) .mh { position:sticky; top:0; height:0; min-height:0; padding:0 12px 0 0; margin:0; background:none; border:0; z-index:3; justify-content:flex-end; align-items:flex-start; } /* 不佔高度；卡片要捲時 ✕ 還在 */ #mission #mBox:has(.vlp) .mx { flex:none; margin-top:8px; } #mBox:has(.vlp) .mh > :not(.mx) { display:none; }
 #mission #mBox:has(.vlp) .mbd { gap:6px; padding:8px 14px 0; }
 #mBox:has(.vlp) .vlp { padding-right:58px; } /* 右邊留給 ✕ */
@@ -3708,3 +3708,25 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* §K總-13 選單每一頁一樣高（方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」）：高度由 ui.js fixH 給；「相關」貼在最下面；選單首頁的格子平均撐滿 */
 #app #shB > .ckrel { position:sticky; top:100%; }
 #app #shB > .mnu { min-height:100%; } #app .mnu > .mngr:not(:has(> :nth-child(5))) { flex:1 1 auto; max-height:100px; } #app .mnu > .mngr:not(:has(> :nth-child(5))) .mnb { height:auto; min-height:62px; }
+
+/* §K總-14 選單裡的字和按鈕只有一種大小（方絢 12/26「字與按鈕」要統一）：
+   字：名字、標題、分頁 16，其他 14（ui.js fzSnap 收）；按鈕：一律 44 高、字 14；一行小卡：至少 60 高。開關、格子（素材、裝備、日曆）不算按鈕 */
+#app #shB :is(.f16, .f18, .f20, .f22), #app #shB :is(.f16, .f18, .f20, .f22) .gic { font-size:16px !important; }
+#app .tb1 > button, #app .tb1:has(> :nth-child(4)) > button, #mBox .vlpb { font-size:16px; }
+#app #sheet .sh :is(.mbk, .shh, #shX, .mnic, .shSl) { height:44px; min-height:44px; box-sizing:border-box; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; } #app #sheet .sh :is(.shh, #shX, .mnic, .shSl) { width:40px; min-width:40px; } #app #sheet .sh .shSl { background:#fffdf7; }
+#app .sb :is(.tb2 > button, .smz > button, .pbs button, .agvo button, .sseg button, .sbs, .pgbar > button, .alnav > button, .agr button, .sreset, .t8s .t8all, .mexp, .ptg, .t8r > button, .gsgo, .ash2 button, .mrqr button, .ckbk, .ckrel button, .qbtn), #mBox .vls .mzt, #mBox .mzts .mzt { height:auto !important; min-height:44px !important; padding-top:2px !important; padding-bottom:2px !important; font-size:14px !important; }
+#app .sb :is(.mexp, .ptg, .t8r > button, .gsgo, .ash2 button, .mrqr button, .t8s .t8all, .qbtn) { min-width:92px !important; }
+#app #shB .t8s .t8all { min-width:92px !important; min-height:44px !important; padding:2px 14px !important; font-size:14px !important; }
+#app #shB :is(.bzp, .ckr, .shc2, .shc2.s5r, .agf, .of5cl, .ptd, .pmo) { min-height:60px !important; }
+#app #sheet .sh .mbk { padding:0 7px; }
+#app #shB .qs4 .q4h > div > b { font-size:16px !important; white-space:normal; overflow:visible; }
+#app #shB :is(.prow > b, .mnc0 b, .mrqr .nm, .ash2 > .f14, .qgn, .hidh b) { font-size:16px !important; }
+#app .sb .ptr { padding:3px 10px; min-height:66px; } #app .sb .ptd { min-height:54px !important; }
+#app .sb .smk { gap:8px; padding:8px 6px; }
+#app .sb .sli:has(.sseg, .sbs) { min-height:52px; }
+#app #shB .ckrel { gap:5px; } #app #shB .ckrel button { padding-left:7px; padding-right:7px; }
+#app #shB .qk.qs4 { min-height:58px; justify-content:center; }   /* 委託名字一行、兩行都一樣高 */
+#app .sb .lflt2 button, #app .sb .gmid .gpw { min-height:44px; } #app .sb .fmah { min-height:44px; padding-top:0; padding-bottom:0; } #app .sb :is(.achr, .assr) { min-height:44px; box-sizing:border-box; } #app .sb .assr { align-items:center; width:100%; }
+#app .sb .hfwl { padding:15px 0; margin:-15px 0; }   /* 看起來不變，手指按得到的範圍 44 */
+#app .sb .ag2 .agr:has(button) { margin:0; }
+#app #shB .ckhd ~ .shg .shc2 b { align-self:center; }
