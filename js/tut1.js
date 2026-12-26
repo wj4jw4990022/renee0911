@@ -56,17 +56,27 @@ const T1_CMD = ['cheer', 'talk'];
     return; } return n0(why, z); }; }   // 打到沒血也只是輕傷，不倒下、不瀕死（檢查員 4）
 { const j0 = injure; injure = function(kind, why){ if (kind === 'heavy' && t1Safe()) kind = 'light'; return j0(kind, why); }; }
 
-// ---------- 第 2 週要打造的那一格：零件掉落偏向那一格（真的從怪身上掉，不憑空變出來） ----------
+// ---------- 教學帶著做的第一件：空著的、缺最少的那一格；怪只掉自己的零件，還缺的材料到打造那一步由鐵匠老葛送（方絢 12/26「為什麼打史萊姆會掉稻草」「應該是要做裝備時，鐵匠鋪送他材料」） ----------
 function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)) return S.tut.sl; const g = gearOf(h) || {};
   const L = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), em = L.filter(s => !g[s]);
   const best = (em.length ? em : L).slice().sort((a, b) => smLack(a, 0) - smLack(b, 0))[0]; S.tut.sl = best; return best; }
-{ const k0 = matKill; matKill = function(h, z, m, pos, bossK){ k0(h, z, m, pos, bossK); try {
-    if (!t1On() || tutHas('d', 8) || S.pc && S.pc.mk /* 第一件做好就不補了 */ || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = z === 0 && rcpOf(t1Slot(), 0).list.find(x => x.k === k);   // v22.84（Duet 五局第 2、3 局：法師、弓手整個月沒開打造）：第 3 週起不管在哪一區打倒怪，都補還缺的草原零件
-    const has = x => haveOf(x.k) + ((h.mats || {})[x.k] || 0), L = rcpOf(t1Slot(), 0).list;
-    if (need && has(need) < need.n) { gainMat(h, k, 1, pos); return; }
-    // 開發者 12/17「一定發生」：還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件（方絢 12/26：打造提早到第 2 週，第 1 週就開始掉）
-    if (!t1Make()) { const miss = L.find(x => /^0_/.test(x.k) && has(x) < x.n); if (miss) gainMat(h, miss.k, 1, pos); }
-  } catch (e) { console.error(e); } }; }
+// 送不送：有開教學的第一位勇者、一件都還沒做過。沒有月份限制（第 1、2 個月沒做成，第 3 個月以後還是送）；關掉教學就不送，缺的照一般的叫他去打
+const t1Gift = () => !!H() && paceTut() && (S.gen || 1) === 1 && !S.tut.gf /* 送過了：只送一次，免得賣掉再來拿 */ && !tutHas('d', 8) && !(S.pc && S.pc.mk) && !Object.keys(H().made || {}).length /* 舊存檔做過的 */;
+const t1GiftAt = (sl, z) => t1Gift() && z === 0 && sl === t1CraftSl(H());
+const t1GiftL = sl => rcpOf(sl, 0).list.map(x => ({ k:x.k, n:x.n, h:Math.min(x.n, haveOf(x.k)) }));   // 要幾個、手上有幾個
+// 「收下」小卡：老葛講一句、材料格子缺的是紅的 → 按「收下」當下就給、存檔 → 材料一個一個從老葛那裡飛進格子 → 換成一般的打造小卡
+function t1GiftPop(back){ const L = t1GiftL(SM.sl); if (L.every(x => x.h >= x.n)) return false;
+  smPop(`${smBub('第一件啊？缺的材料我送你。下次要自己打喔！')}<div class="smm t1gm">${L.map(x => `<div class="${x.h >= x.n ? 'ye' : 'no'}">${matImgTag(x.k, 32)}<span>${matName(x.k)}</span><b>${x.h}／${x.n}</b></div>`).join('')}</div><button class="smb" data-sm="gift">收下</button>`, '打造');
+  const B = $('mBox'), bt = B.querySelector('[data-sm="gift"]'); if (!bt) return true;
+  bt.onclick = () => { if (bt.disabled) return; bt.disabled = true;
+    const T = L.flatMap((x, i) => Array(x.n - x.h).fill(i)); L.forEach(x => { const d = x.n - haveOf(x.k); if (d > 0) { if (isBody(x.k)) shelf()[x.k] = (shelf()[x.k] || 0) + d; else { S.mat = S.mat || {}; S.mat[x.k] = (S.mat[x.k] || 0) + d; } } }); S.tut.gf = 1; S.tut.sl = SM.sl; ev('good', '鐵匠', '老葛送了第一件裝備缺的材料'); save();
+    const box = B.querySelector('.t1gm'), C = [...box.children], from = B.querySelector('.fgak .prf').getBoundingClientRect(), z = box.getBoundingClientRect().width / box.offsetWidth || 1, TM = []; let over = false;
+    const end = () => { if (over) return; over = true; TM.forEach(clearTimeout); B.removeEventListener('click', skip, true); if (sheetT === 'gear') renderSheet(); if (box.isConnected && $('mission').classList.contains('on')) back(); }, skip = e => { if (e.target.closest('#popX')) { over = true; TM.forEach(clearTimeout); B.removeEventListener('click', skip, true); if (sheetT === 'gear') renderSheet(); return; } e.stopPropagation(); e.preventDefault(); end(); };
+    const got = L.map(x => x.h), hit = i => { const x = L[i], c = C[i]; got[i]++; c.querySelector('b').textContent = `${got[i]}／${x.n}`; if (got[i] >= x.n) c.className = 'ye'; c.classList.remove('t1gh'); void c.offsetWidth; c.classList.add('t1gh'); if (typeof SFX === 'function') SFX('pick_mat', { near:1, r:1 + .06 * i }); };
+    T.forEach((i, j) => TM.push(setTimeout(() => { if (!box.isConnected || !$('mission').classList.contains('on')) return end(); const im = C[i].querySelector('img, canvas'), to = im.getBoundingClientRect(), f = document.createElement('span'); f.className = 't1gf'; f.innerHTML = matImgTag(L[i].k, 32);
+      f.style.setProperty('--gx', `${(from.left + from.width / 2 - to.left - to.width / 2) / z}px`); f.style.setProperty('--gy', `${(from.top + from.height / 2 - to.top - to.height / 2) / z}px`); C[i].appendChild(f); f.style.left = im.offsetLeft + 'px'; f.style.top = im.offsetTop + 'px'; TM.push(setTimeout(() => { f.remove(); hit(i); }, 420)); }, 150 + j * 330)));
+    TM.push(setTimeout(end, 150 + T.length * 330 + 700)); setTimeout(() => B.addEventListener('click', skip, true), 0); };
+  return true; }
 
 // ---------- 每一格的小檢查：體力底線、第 3 週有點累、約吃飯之後開人際、寶箱、問當過經紀人嗎 ----------
 function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidden) S.tut.hold = (typeof uiHold === 'function' ? uiHold() : tutHold()) ? 1 : 0;   /* v23.06（第一階段檢查第 21 條）：翻頁卡、互動選單開著（時鐘也停住）時關掉遊戲，回來一樣不補算 */   /* 教學框開著＝時鐘停住；離開再回來時不補算（main.js catchUp） */ t1AskTick(); if (!t1On()) { const h = t1Safe() && H(); if (h && h.sta < 15) h.sta = 15; if (h && t2On()) t2Tick(h); if (H()) t3Tick(H()); return; } const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -131,13 +141,13 @@ TUT.push(
       if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '我有點累，幫我排一週休假？']; } },
-  { n:8, when:() => (t1On() || t2On() && heroMap(H()) === 'vil' && t1Hr() >= 15 && t1Hr() < 22 && H().act !== 'mission' && !isAsleep() /* 檢查員：第 2 個月只在傍晚他在村裡時教，白天讓新功能卡出來 */) /* v22.90：同上，第一個月沒教到打造，第 2 個月先教打造再教吃飯 */ && typeof featOn === 'function' && featOn('craft') && !S.q && !S.agOut && t1CraftPay() /* v23.06（第一階段檢查第 14 條）：你出門時、錢不夠做那件時先不教；第 2 個月不管約吃飯教過沒都補教 */ && !(H().gjob) && t1Make(),
-    at:() => { const g = document.querySelector('#mission.on #mBox [data-sm="go"]'); if (g) return [g, '按「打造」。'];
+  { n:8, when:() => (t1On() || t2On() && heroMap(H()) === 'vil' && t1Hr() >= 15 && t1Hr() < 22 && H().act !== 'mission' && !isAsleep() /* 檢查員：第 2 個月只在傍晚他在村裡時教，白天讓新功能卡出來 */) /* v22.90：同上，第一個月沒教到打造，第 2 個月先教打造再教吃飯 */ && typeof featOn === 'function' && featOn('craft') && !S.q && !S.agOut && t1CraftPay() /* v23.06（第一階段檢查第 14 條）：你出門時、錢不夠做那件時先不教；第 2 個月不管約吃飯教過沒都補教 */ && !(H().gjob) && (t1Gift() || t1Make()),
+    at:() => { const g = document.querySelector('#mission.on #mBox [data-sm="go"]'); if (g) return [g, '按「打造」。']; const gf = document.querySelector('#mission.on #mBox [data-sm="gift"]:not([disabled])'); if (gf) return [gf, '按「收下」。'];
       if (document.querySelector('#mission.on #mBox [data-sm]')) return [null, ''];   /* v23.32：小卡關掉後內容還留著，要看真的開著（原本按 ✕ 關掉打造小卡，教學框變空的、卡住，第 4 週的業務也教不到） */
       if (sheetT === 'gear' && SS('smith')) { const sl = t1CraftSl(H()); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), '幫我做件裝備，差的零件順便買就好。']; } },   // v23.04（Duet v23.03：說「素材夠了」，打造頁卻要先買兩樣）
+      return [$('bMenu'), t1Gift() && t1GiftL(t1CraftSl(H())).some(x => x.h < x.n) ? '幫我做件裝備，缺的材料老葛會送。' : S.tut.gf ? '材料齊了，幫我做件裝備。' : '幫我做件裝備，差的零件順便買就好。']; } },   // v23.04（Duet v23.03：說「素材夠了」，打造頁卻要先買兩樣）
   { n:9, when:() => (t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) && wkOf() >= 2 || t2On() /* §新-1 v22.90（五局試玩 v22.89 第 1 局：第 4 週受傷躺著、時間快轉到 2 月，約吃飯沒教到）：第一個月沒教到，第 2 個月接著教 */) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && t1Hr() >= 15 && t1Hr() < 22 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
     at:() => { const tm = $('tmenu');
       if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }
@@ -145,7 +155,7 @@ TUT.push(
       return [tutHero(), '今晚一起吃飯？點我。']; } });
 { const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 9 && TALK[i] && TALK[i].k === 'meal'; t0(i); const d = H().date; if (was && d && d.day === dk() && d.k === 'meal') tutDone(9); }; }
 { const m0 = smithMake; smithMake = function(h){ const was = tutCur && tutCur.n === 8, sum = () => S.gold + Object.values(S.mat || {}).reduce((a, v) => a + v, 0), b = sum(); m0(h); if (was && sum() !== b) tutDone(8); }; }   // 錢或素材真的扣了才算做好（檢查員 1）
-const t1CraftPay = () => { try { const h = H(), sl = t1CraftSl(h), R = rcpOf(sl, (typeof SM !== 'undefined' && SM.z) || 0), tot = R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0); return S.gold >= tot; } catch (e) { return true; } };   // 打造那件要的錢（含要買的本體）付得起
+const t1CraftPay = () => { try { const h = H(), sl = t1CraftSl(h), R = rcpOf(sl, (typeof SM !== 'undefined' && SM.z) || 0), tot = R.gold + (t1GiftAt(sl, 0) ? 0 /* 老葛送 */ : bodyBuy(R).reduce((a, x) => a + x.g, 0)); return S.gold >= tot; } catch (e) { return true; } };   // 打造那件要的錢（含要買的本體）付得起
 const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' || subOf(h)) && smLack(s, 0) === 0); };
 
 // ---------- 第一個月他另外講的話（每句一句話；tut.js tutSayTick 照順序挑、兩句隔一小段） ----------
