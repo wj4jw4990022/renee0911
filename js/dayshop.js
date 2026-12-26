@@ -27,7 +27,7 @@ function rareMk(k, a){ const tz = Math.max(0, topZ()), mz = Math.min(6, tz + 1);
   if (rareNo(k)) return null; if (k === 'mat3' && !dsh().st.up) return null;   // 升星還沒開，用不到
   return k === 'boost' ? [k, Math.round(900 + rkx() * 300)] : k === 'key' ? [k, 400] : [k, k === 'mat3' ? cvP3(mz) : Math.round(matPrice(matKey(mz, 1)) * 3 * 2.5), mz]; }
 // 第一次看貨那一刻決定，那天就不變；今天才介紹過新東西就不多擺（舊存檔留下的那樣例外）
-function rareRoll(rec){ const D = dsh(); if (D.rs) { const [k, a] = D.rs; delete D.rs; return rareMk(k, a) || rareMk('key');   /* 帶不下、喝滿了：換成鑰匙，不會不見 */ } if (S.day < DS_OLD || D.rd === rec.d || !chance(DS_RARE)) return null;   // 前幾個月先只賣一般素材
+function rareRoll(rec){ const D = dsh(); if (D.rs) { const [k, a] = D.rs; delete D.rs; return rareMk(k, a) || rareMk('key');   /* 帶不下、喝滿了：換成鑰匙，不會不見 */ } if (!dshOn() || D.rd === rec.d || !chance(DS_RARE)) return null;   // 商隊來了就可能有（方絢 12/26：第 4 個月跟商隊一起）；介紹新東西那天不擺
   const L = ['boost', 'key', 'mat', 'mat3', 'charm'].map(k => rareMk(k)).filter(Boolean); return L.length ? pick(L) : null; }
 function rareO([k, p, a]){ const h = H(), o = { one:'r', p, n0:1, no:() => rareNo(k, a) }, m = k === 'mat' || k === 'mat3' ? matKey(a, k === 'mat' ? 1 : 3) : '';
   if (m) return Object.assign(o, { k:m, n0:k === 'mat' ? 3 : 2, no:undefined, d:`${ZONES[a].n}來的，很少見`, L:[k === 'mat' ? `遠方${ZONES[a].n}的材料，打造用` : `遠方${ZONES[a].n}強敵的素材，跳階升星用`] });
