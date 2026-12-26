@@ -16,7 +16,7 @@ const nowH = () => dk() * 24 + hourOf();
 // ---------- 能不能演 ----------
 // 教學還在帶他做某一步就先等；第 2 個月起「出門談案子、加班」那兩步一直掛著的不擋（跟 ui.js featTick 一樣）
 const tutAsk = () => typeof tutCur !== 'undefined' && !!tutCur && !(tutCur.n >= 4 && tutCur.n <= 5 && !(typeof t1On === 'function' && t1On()));
-const free = h => !!S && !!h && !offline && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !(typeof popHold === 'function' && popHold()) /* 頒獎、月結卡先看完 */ && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !(typeof GWIN !== 'undefined' && GWIN) /* 打贏守門、打開新區域的畫面 */ && !bigAny() && !DR
+const free = h => !!S && !!h && !offline && !twLock() /* §K4-1a 特訓那天：練完再說 */ && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !(typeof popHold === 'function' && popHold()) /* 頒獎、月結卡先看完 */ && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !(typeof GWIN !== 'undefined' && GWIN) /* 打贏守門、打開新區域的畫面 */ && !bigAny() && !DR
   && !$('thea') && !$('opCv') && !$q('#mission.on, #evp.on, #end.on, #dying.on') && !(S.tut && (S.tut.line || S.tut.fk)) && !tutAsk() && !famGrief(h) && !bigWait(h) && !(BUB.cur && BUB.cur.until > performance.now()) && !(typeof WR !== 'undefined' && WR) && !(typeof CBS !== 'undefined' && CBS);
 const inTav = () => V.inside === 'tavern' && PIP.shown && !!PIPF.c && PIPF.c.k === 'tavern' && PIPF.out == null;
 function canOpen(h, O){ if (!free(h) || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return false;

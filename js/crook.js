@@ -176,6 +176,7 @@ function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function') retur
   if (S.ckW !== dk()) { const one = S.ckW != null && dk() - S.ckW === 1 && !S.ckOff; S.ckOff = 0; S.ckW = dk(); if (S.ckWx && S.ckWx[0] !== dk()) { if (S.weather === 'rain' && S.ckWx[2] === S.day) S.weather = S.ckWx[1]; S.ckWx = null; } if (h.sweep && !h.swD && h.sweep < dk()) h.sweep = dk();   // 那週他不在、受傷、你離線：延到這週
     if (one) { ckWeek(h); if (CKB.week) CKB.week(h); /* §惡-11、惡-12 dark3.js */ } missOld(h); save(); }
   if (typeof cpyHold === 'function' && cpyHold()) return;   // §I2-11「今天先到這裡」停著：什麼都先不開
+  if (twLock()) return;   // §K4-1a 他在特訓：練完再來
   if (ckPageOn() || (window.hidOpening && hidOpening())) return; const id = CKB.due(), O = OPN[id]; WAITG = !!O && inHr(O) && !O.br && hourOf() >= 17.5; if (WAITG && CKB.wait(h) && WAITH.w !== dk()) WAITH = { w:dk(), h:hourOf() }; if (!O || !inHr(O)) return; if (O.br && !CKB.atBr() && !(H().ck && H().ck.wt >= 4)) return; if (typeof BUB !== 'undefined' && BUB.cur) { CKB.hold = performance.now() + 1500; return; }   // 他正在說話，這句說完再來（排在後面的話先等，map.js）
   if (O.rain) rainOn();   // 他說「下雨了」的時候地圖真的在下；下週天氣照舊
   hidCustom({ k:'ck', ck:id, hero:O.w ? 0 : 1, who:O.w, A:O.w ? 0 : 700, line:O.l, run:O.w ? 1 : 0, nl:0, still:1, emo:O.w ? 0 : O.e || (['b1', 'b2', 'f0', 'f1', 'f3', 'h1', 'b7'].includes(id) ? '無言' : 0), no:O.w ? O.no || '那我等一下再來！' : undefined }, () => play(id), () => { S.ckNo = dk(); CKB.missSet(id); }); }
