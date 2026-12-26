@@ -28,11 +28,15 @@ const gdFr = () => { const n = gdN(); return !!n && n.alive && n.aff >= 50; }, g
 { const f0 = agFare; agFare = function(){ const f = f0.apply(this, arguments); return f > 0 && gdHalf() ? Math.max(10, Math.round(f / 20) * 10) : f; }; }   // 包在最外面：分部、遠的據點先照原本的算好，最後才打折；按鈕、總額、實付都看這個數字
 const gdNote = () => gdHalf() ? '・半價' : '';
 const gdWhy = m => m === 'coach' && gdFr() && !gdHalf() ? `<div class="f14 mu bznt">${esc(gdN().name)}生病了，這次車費照原價</div>` : '';
-// 你走過車站去搭車，他剛好在門口：說一句（一趟一次）
-let GDW = null;
-function gdWave(P, now){ const o = S.agOut, n = gdN(); if (!o || !n) { GDW = null; return; } const p = vilPos.get('merboss');
-  if (!o.gdw && o.hf && !o.cap /* 從王都分部來的已經下車了 */ && P.w === 'vil' && !P.back && Math.abs(P.x - VD.station) < 45 && gdOut() && p && !p.in && !p.cl && (p.t || 0) === 0 && Math.abs(p.x - VD.station) < 40 && !guestIds().includes('merboss')) { o.gdw = 1; GDW = { t:now }; }
-  if (GDW && now - GDW.t < 3600 && p && !p.in) pxSay(p.x, V_WALK - 40, '車費算我一半。路上小心。'); else GDW = null; }
+// 你走過車站去搭車，他剛好在門口：說一句（一趟一次）。畫面正跟著你時，你停在他旁邊、時鐘停住，等他說完才上車（main.js；試玩時半秒就上車，只看得到前幾個字）
+let GDW = null; const GDW_T = '車費算我一半。路上小心。';
+const gdStay = () => !!GDW && GDW.st && !offline && performance.now() - GDW.at < 1000;
+function gdWave(P, now){ const o = S.agOut, n = gdN(); if (!o || !n || offline) { GDW = null; return; } const p = vilPos.get('merboss'), dx = P.x - VD.station;
+  if (!GDW && !o.gdw && o.hf && !o.cap /* 從王都分部來的已經下車了 */ && P.w === 'vil' && !P.back && gdOut() && p && !p.in && !p.cl && (p.t || 0) === 0 && Math.abs(p.x - VD.station) < 40 && P.x >= p.x - 26 && dx < 60 && !guestIds().includes('merboss')) { o.gdw = 1; GDW = { t:0, w:0, at:now, st:!!(V.look && V.look.me) }; }
+  if (!GDW) return; const G = GDW, dt = Math.min(100, now - G.at); G.at = now; if (!p || p.in || G.t > 3400) { GDW = null; return; }
+  if (S.q || S.paused || document.querySelector('#mission.on')) return;
+  if (G.st && !G.t && BUB.cur && G.w < 5000) { G.w += dt; return; }   // 勇者剛好在旁邊說話：等他說完，泡泡不疊在一起
+  G.t += dt; pxSay(p.x, V_WALK - 40, GDW_T); }
 function gdTeach(){ if (!S.gd || S.gd.tut || !paceTut() || !gdFr() || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000 || (S.gvQ || []).some(e => e.id === 'merboss')) return;
   S.gd.tut = 1; save(); flipCard(`<i class="gmfc">${pimg(gdN(), 'happy')}</i>`, '馬車車費半價', [`你跑業務搭馬車，${gdN().name}幫你出一半車費。`]); }
 setInterval(() => { try { if (S && H() && S.npcs && !offline) gdTeach(); } catch (e) { console.error(e); } }, 900);
