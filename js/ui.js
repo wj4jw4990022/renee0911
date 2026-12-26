@@ -142,6 +142,7 @@ function renderAlerts(){
     E.forEach(([m, t, ic]) => { const d = (m - mo + 12) % 12; if (d === 1) a.push(['', `下個月：${t}`, 'quest', 'queue', ic, 'e']); else if (!d) a.push(['', `這個月：${t}`, 'quest', 'queue', ic, 'e']); }); }
   if (typeof bossWait === 'function') { const B = bossWait(h); if (B) a.push(['', `約 ${B.n} 個月後可以再打${B.nm}`, 'bossw', '', '危險', 'e']); }   // §C2-輸
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
+  if (typeof dunBell === 'function') { const t = dunBell(h); if (t) a.push(t); }   // §F3-洞：草原的怪聲、家旁邊的怪光
   if (typeof vbTodo === 'function') { const t = vbTodo(); if (t) a.push(t); }   // §村-1～3：蓋好一期、等揭幕（vbuild.js）
   const up = facUp();   // 跟選單「事務所」的數字同一個算法
   if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac9']);
@@ -159,7 +160,7 @@ function renderAlerts(){
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
   if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'ckm') CKB.missGo(); else if (x[2] === 'bossw') bossWaitPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'dunQ') dunAsk(); else if (x[2] === 'rfQ') rfAsk(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'ckm') CKB.missGo(); else if (x[2] === 'bossw') bossWaitPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
