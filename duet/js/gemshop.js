@@ -144,9 +144,9 @@ function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shL
 
 // ---------- 倉庫「票券」頁 ----------
 const spN = () => (S && S.dun && S.dun.sp) || 0, tktOn = () => !!S && (!!S.gt || spN() > 0);
-function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="pb ns shc2 s5r ${cl}">${matImgTag(k, 32)}<span class="s5n"><small>${n}</small><i>${d}</i></span>${bt}</div>`, B = (id, t, off) => `<button class="pb gsgo" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`;
+function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="pb ns shc2 s5r ${cl}">${matImgTag(k, 32)}<span class="s5n"><small>${n}</small><i>${d}</i></span>${bt}</div>`, B = (id, t, off, au) => `<button class="pb gsgo${au ? ' au' : ''}" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`;
   if (spN() > 0) R.push(row('tk', `特殊票券 ×${spN()}`, '入場券用完，還能多打', typeof dunQk === 'function' && dunQk() ? B('d', '去副本 ›') : ''));
-  ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) R.push(row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, '', 'gson')); else if (n) R.push(row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w))); });
+  ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) R.push(row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, '', 'gson')); else if (n) R.push(row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w, 1))); });
   return R.length ? `<div class="dsl">${R.join('')}</div>` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
 
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------

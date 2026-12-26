@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12261023') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12261023') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12261101') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12261101') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -719,7 +719,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .qtime .pbar { height:12px; } .qtime b { font-size:14px; }
 #app .qopts3 button { font-size:14px; line-height:1.15; padding:2px 2px; min-height:32px; }
 #app .qopts3 button { font-size:12px; padding:2px 0; }
-/* v17.65：面板高度看內容（max-height 由 ui.js sheetMax 算到勇者卡下面） */
+/* 面板高度：每一頁一樣高，ui.js sheetMax、fixH 算（§K總-13） */
 #app .sheet { height:auto; max-height:74%; }
 #app .sheet .sb { flex:1 1 auto; min-height:0; }
 
@@ -1465,8 +1465,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 
 /* v19.25 小地圖照 K4-5a：區域鈕兩排大方塊；點一層、圖鑑、一種怪都是疊在上面的小卡 */
 #mBox .mzts { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px; }
-#mBox .mzts .mzt { padding:6px 0; font-size:16px; color:#3f2631; justify-content:center; }
-#mBox .mzts .mzt.g { background:#4f9a4f; color:#fff; } #mBox .mzts .mzt.gy { opacity:.55; }
+#mBox .mzts .mzt { min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; font-size:16px; color:#3f2631; justify-content:center; }
+#mBox .mzts .mzt.g { background:#4f9a4f; color:#fff; } #mBox .mzts .mzt.gy { opacity:1; } #mBox .mzts .mzt.gy.g { background:#7f8a72; }
 #mBox .mzcard { position:absolute; inset:0; z-index:5; background:rgba(42,26,20,.35); display:flex; align-items:flex-start; justify-content:center; padding:56px 10px 10px; overflow:auto; }
 #mBox .mzc { position:relative; width:100%; max-width:420px; background:#fff6e0; border:4px solid #3f2631; border-radius:10px; }
 #mBox .mzc .mzx { position:absolute; top:8px; right:8px; width:36px; height:36px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; }
@@ -2708,7 +2708,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 :is(#app, #tmenu) .tb1 > button > .tnw { position:absolute; left:auto; right:-5px; top:-9px; width:auto; min-width:20px; height:20px; box-sizing:border-box; padding:0 4px; background:#de4646; border:2px solid #3f2631; border-radius:6px; color:#fff; font-style:normal; font-size:12px; font-weight:700; line-height:16px; text-align:center; z-index:1; }
 #mBox :is(.vlpb, .vls .mzt) .f { position:absolute; left:8px; top:50%; width:26px; height:26px; margin-top:-13px; } #mBox :is(.vlpb, .vls .mzt) .f img { width:100%; height:100%; border-radius:0; }
 /* 小地圖自己的調整（高度照它自己的算式，固定 44） */
-#mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:0; padding:6px 0; }
+#mBox .vlpb { height:44px; } #mBox .vls .mzt { min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; }
 /* 卡片只跟內容一樣高：頁籤跟 ✕ 同一排（不另外放「小地圖」標題），每一頁都照村子那頁的高度（--vr 幾排房子、--vs 有沒有王都那排，vlook.js vlkFit） */
 #app #mission:has(.vlp) .box { min-height:min(calc(138px + var(--vr, 5) * 70px + var(--vs, 0) * 40px + env(safe-area-inset-bottom) / var(--z, 1)), calc(100% - 96px)); padding-bottom:calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); }
 #mission #mBox:has(.vlp) .mh { position:sticky; top:0; height:0; min-height:0; padding:0 12px 0 0; margin:0; background:none; border:0; z-index:3; justify-content:flex-end; align-items:flex-start; } /* 不佔高度；卡片要捲時 ✕ 還在 */ #mission #mBox:has(.vlp) .mx { flex:none; margin-top:8px; } #mBox:has(.vlp) .mh > :not(.mx) { display:none; }
@@ -2767,7 +2767,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .ptr .pti { width:48px; height:48px; flex:none; display:flex; align-items:center; justify-content:center; background:#fde8cf; border:3px solid #3f2631; border-radius:6px; } #app .sb .ptb .pti { background:#fff8e8; }
 .ptr .ptm { flex:1; min-width:0; line-height:1.5; } .ptr .ptm small { display:block; color:#6b452d; font-size:14px; }
 #app .sb .ptg, #mBox .ptg { flex:none; min-width:84px; min-height:40px; width:auto; margin:0; display:flex; align-items:center; justify-content:center; gap:4px; background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; padding:4px 10px; color:#3f2631; font-size:16px; }
-#app .sb .ptg:disabled, #mBox .ptg:disabled { background:#e8dcc4; color:#8a7460; opacity:1; }
+#app .sb .ptg:disabled, #mBox .ptg:disabled { background:#e8dcc4; color:#6f6250; opacity:1; }
 #mBox .ptf { text-align:center; color:#6b452d; } #mBox .pts { display:flex; gap:8px; margin:0 0 10px; }
 #mBox .pts button { flex:1; width:auto; margin:0; min-height:40px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; font-size:16px; } #mBox .pts button.on { background:#b9d4f5; }
 #app #shB .ptr .ptm { font-size:16px !important; } #app #shB .ptr .ptm small { font-size:14px !important; font-weight:normal !important; } #app #shB .ptb > b { font-size:20px !important; }
@@ -2809,11 +2809,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* ===== v22.04 裝備套裝（開發者 12/15，草圖_套裝畫面三張） ===== */
 #app .tsown { position:absolute; right:-3px; bottom:-3px; min-width:1.4em; line-height:1.4em; text-align:center; background:#5a78aa; color:#fff; border:2px solid #3f2631; border-radius:2px; font-weight:700; }
 #app .tsbar { --s0:#f2d27a; --s1:#d9a93e; --s2:#8a6420; background:#fff7d6; border:2px solid var(--s2); border-radius:6px; padding:6px 8px; display:flex; flex-direction:column; gap:4px; text-align:left; }
-#app .tsbar .tsh { display:flex; align-items:center; gap:6px; } #app .tsbar .tsh svg { position:static !important; } #app .tsbar .tsh small { color:#8a8070; } #app .tsbar .tsn { color:var(--s2); }
-#app .tsbar .tsc { display:flex; gap:6px; } #app .tsbar .tsc span { flex:1; text-align:center; font-size:14px; padding:3px 0; border:2px solid #c9b28a; border-radius:4px; color:#a89a88; background:#efe8da; }
+#app .tsbar .tsh { display:flex; align-items:center; gap:6px; } #app .tsbar .tsh svg { position:static !important; } #app .tsbar .tsh small { color:#6f6250; } #app .tsbar .tsn { color:var(--s2); }
+#app .tsbar .tsc { display:flex; gap:6px; } #app .tsbar .tsc span { flex:1; text-align:center; font-size:14px; padding:3px 0; border:2px solid #c9b28a; border-radius:4px; color:#6f6250; background:#efe8da; }
 #app .tsbar .tsc span.on { border-color:#3f2631; color:#3f2631; background:var(--s0); }
 #app .tsbar.tsan .tsc span.on { animation:tsCell .35s steps(3) both; animation-delay:var(--d); } @keyframes tsCell { 0%{background:#efe8da;color:#a89a88;transform:scale(1)} 60%{background:#fff;transform:scale(1.12)} 100%{background:var(--s0);color:#3f2631;transform:scale(1)} }
-#app .tsbar .tsl { display:flex; justify-content:space-between; gap:6px; font-size:14px; color:#b0a494; } #app .tsbar .tsl.on { color:#3f9a3d; font-weight:700; } #app .tsbar .tsl small { text-align:right; }
+#app .tsbar .tsl { display:flex; justify-content:space-between; gap:6px; font-size:14px; color:#6f6250; } #app .tsbar .tsl.on { color:#3f9a3d; font-weight:700; } #app .tsbar .tsl small { text-align:right; }
 #app .tsbar .tst { font-size:14px; color:#8a8070; }
 #app .tsbx { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; } #app .tsbx button { display:flex; align-items:center; gap:6px; padding:6px; text-align:left; } #app .tsbx button span:last-child { display:flex; flex-direction:column; min-width:0; line-height:1.3; }
 #app .tsmk { display:flex; align-items:center; gap:6px; margin:4px 0; padding:6px 8px; border:2px solid #b8860b; border-radius:6px; background:#fff7d6; font-size:14px; } #app .tsmk svg { position:static !important; flex:none; } #app .tsmk.off { border-color:#d9ccb4; background:#faf5ea; color:#8a8070; }
@@ -3326,7 +3326,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 :is(#shB, #mBox, #end, #dying) button.pb { --paper:#fde8cf; }
 :is(#shB, #mBox, #end, #dying) button.pb:is(.ofc, .of5cl) { --paper:#ffffff; box-shadow:0 4px 0 #a8949a; }
 :is(#shB, #mBox, #end) button.pb.au { --paper:#f8c844; }
-:is(#shB, #mBox, #end, #dying) .pb:is(.gy, :disabled) { border-color:#b3a596; box-shadow:0 2px 0 #cfc3b2; background-color:#efe6d2; color:#968c82; }
+:is(#shB, #mBox, #end, #dying) .pb:is(.gy, :disabled) { border-color:#b3a596; box-shadow:0 2px 0 #cfc3b2; background-color:#efe6d2; color:#6f6250; }
 #dying button.pb.dopt { --paper:#ffffff; box-shadow:0 4px 0 #a8949a, inset 0 0 0 2px #f2c14e; } #dying button.pb.dopt:disabled { box-shadow:0 2px 0 #cfc3b2; }
 #app #shB .t8s .t8all { min-width:132px !important; min-height:48px !important; height:auto !important; padding:8px 14px !important; font-size:18px !important; line-height:1.3 !important; flex:none; }   /* 第 15 條：「全部賣掉」跟「好」一樣的黃色大按鈕 */
 :is(.cklk, .mnglk) .ic { image-rendering:pixelated; flex:none; vertical-align:-1px; }   /* 第 16 條：手機內建的鎖頭換成遊戲自己的鎖 */
@@ -3690,3 +3690,21 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .mlbp.q { animation:none; } @keyframes mlbp { 0% { transform:scaleY(0); opacity:0; } 30% { opacity:1; } 80% { transform:scaleY(1.03); } 100% { transform:none; } }
 #mBox .mlbst { position:absolute; left:14px; bottom:12px; padding:2px 10px; border:3px solid #c0392b; border-radius:6px; color:#c0392b; background:rgba(255,253,244,.9); font-style:normal; font-weight:700; font-size:18px; transform:rotate(-8deg); } #mBox .mlbst.in { animation:mlbst .3s ease-in both; } @keyframes mlbst { 0% { transform:rotate(-8deg) scale(2.4); opacity:0; } 70% { transform:rotate(-8deg) scale(.92); opacity:1; } 100% { transform:rotate(-8deg); } }
 @media (prefers-reduced-motion:reduce) { #mBox .mlbp, #mBox .mlbst.in { animation:none; } }
+/* ===== §K總-12 選單按鈕同一個樣子（方絢 12/26「好」：先訂規範再統一；規範 專案資料夾 介面規範_1226）：要改樣子改這一段 =====
+   換地點／地區＝第二層分頁 .tb2 的綠色；選一個＝淺藍；馬上花錢、賣掉、用掉＝黃色 44 高；去別頁＝米色加 ›；價錢＝金幣圖加數字、黃底 .bzpr */
+#app #sheet .mbk { min-height:40px; padding:0 10px; background:#fff; border-width:3px; border-radius:8px; box-shadow:0 3px 0 #a8949a; }   /* 跟右邊的 ？、✕ 一樣高 */
+#app .sb .smz { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; margin:0 0 10px; } #app .sb .smz.qpz, #app .sb .smz:has(> :nth-child(6)) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+#app .sb .smz > button { min-width:0; min-height:max(36px, calc(32px / var(--z, 1))); padding:4px 0; white-space:nowrap; background:#fde8cf; } #app .sb .smz > button.g { background:#3e8948; color:#fff; }
+#app .sb .smz > button:disabled { background:#efe6d2; border-color:#b3a596; box-shadow:0 2px 0 #cfc3b2; color:#6f6250; }
+#app .sch2 .pbs button.g, #app .sb .agvo button.on, #app .sb .sseg button.g:not(.sbs) { background:#a8c8f0; color:#3f2631; }
+#app .sb .agst2 .agvo button, #app .sb .ag2 .agr button:not(.au), #app .sb .sseg button, #app .sb .sbs, #app .sb .pgbar > button { min-height:max(36px, calc(32px / var(--z, 1))); }
+#app .sb .pgbar > button:disabled { opacity:1; }
+#app .sb :is(.mexp, .ptg, .t8r > button, .gsgo, .ash2 button, .ag2 .agr button.au, .mrqr button) { min-height:44px; padding:4px 12px; border-radius:8px; }
+#app .sb :is(.mexp, .ofc.t8r > button, .gsgo.au, .ag2 .agr button.au):not(:disabled) { background:#f8c844; } #app .sb .mexp small { color:inherit; }
+#app .sb :is(.mexp, .t8r > button, .gsgo, .ag2 .agr button, .mrqr button):disabled { background:#efe6d2; border-color:#b3a596; box-shadow:0 2px 0 #cfc3b2; color:#6f6250; }   /* 錢不夠、還不能按 */
+#app .sb .bzt.bzpr { background:#f8c844 !important; padding-left:4px; padding-right:4px; }
+#app .sb .sseg #bImp { min-height:44px; background:var(--bad); color:#fff; }   /* 會蓋掉整個進度，不能長得像「選中」 */
+
+/* §K總-13 選單每一頁一樣高（方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」）：高度由 ui.js fixH 給；「相關」貼在最下面；選單首頁的格子平均撐滿 */
+#app #shB > .ckrel { position:sticky; top:100%; }
+#app #shB > .mnu { min-height:100%; } #app .mnu > .mngr:not(:has(> :nth-child(5))) { flex:1 1 auto; max-height:100px; } #app .mnu > .mngr:not(:has(> :nth-child(5))) .mnb { height:auto; min-height:62px; }
