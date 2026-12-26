@@ -195,7 +195,7 @@ const SM_ANV = [[28, 24, 0], [29, 24, 0], [30, 24, 0], [31, 24, 0], [32, 24, 0],
 function smithProps(ix, iy){ const t = smTier(); if (!t) return; const C = SMCOL[t]; SM_ANV.forEach(([x, y, k]) => { ctx.fillStyle = C[k]; ctx.fillRect(ix + x, iy + y, 1, 1); }); }
 
 // ================= 每一級的事（v22.16，開發者 12/15 一間一間定的） =================
-const of5Fr = (ex) => S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && !['rival', 'rival2', 'pupil'].includes(n.role) && n.id !== ex && !((n.sick || 0) > dk()));
+const of5Fr = (ex) => S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && !['rival', 'rival2', 'pupil'].includes(n.role) && n.id !== ex && !GMP[n.id] /* 公會長、金老闆不來後院對打 */ && !((n.sick || 0) > dk()));
 // 收工後的新去處：交誼廳打牌（2 級）、來事務所睡沙發（3 級）、後院練習（訓練場 1 級）
 Object.assign(LZ, {
   lchat: { n:'約朋友來交誼廳', g:['office', 1], txt:z => `在事務所交誼廳和${z.nm}${z.nm2 ? '、' + z.nm2 : ''}喝酒打牌` },

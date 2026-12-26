@@ -4,8 +4,13 @@
 // 道別時交情很好的託你一件小事（每人固定一件）、還不錯的說「路過陪我坐一下」；沒做到不扣分
 // S.byeV 等著道別的那位、S.byeT 答應他們的事、S.byeL 還沒拆的信、S.graveGo 約好要去送的那位
 'use strict';
-const BYE_RET = { chen:66, tao:64, guild:55, priest:70, mayor:70, reporter:60, gmaster:76 };
+const BYE_RET = { chen:66, tao:64, guild:55, priest:70, mayor:70, reporter:60, gmaster:76, merboss:72 };
 const BYE = {
+  merboss:{ hi:['老闆，今天不談價錢。……我的生意，要交給家裡的年輕人了。', '老闆，商會我做到今天。先來跟你說一聲，不收錢。', '商會換人了。帳都清好了，來跟您說一聲。'],
+    old:'我賣過會走的鐘、會唱歌的茶壺。就是沒賣過你那種，不會老的方法。', intro:'這是{s}，我家的。帽子有點大，頭會慢慢長到剛好。', succ:'您好！價錢可以談！……啊，這句是不是不能先說？',
+    ask:'我的舊算盤忘了給他。直接給，他會哭。你哪天經過，幫我拿給他，好嗎？', end:'王都太吵了，我搬來村子住。這裡一早只有雞在喊價。',
+    q:'您找我？……咦，這個算盤是……', o:['把算盤拿給他', '今天先不拿'], r:'少一顆珠子的那個……我小時候弄丟的。原來還留著。', thx:'聽說他沒哭。……他寫信跟我說他沒哭，紙上濕了一塊。', last:['欠我的都不用還了。{h}的那份，本來就沒記。', '貨到了，人也到了。今天是好日子。'],
+    hero:['他說過，說好的事不能改。我也會照做。', '他每次都嫌我包得醜。……現在沒人教我打結了。', '他的帽子裡真的可以放三顆蘋果！我們試過！', '他讓我坐在貨箱上睡覺。別人都不行的。', '我怕弄壞他的貨，他就先摔一個給我看，說沒關係。', '我殺價從來沒贏過他！……讓我贏一次再走嘛。'] },
   gmaster:{ hi:['老闆，坐。……今天不是談委託。我這個公會長，做到今天。', '老闆，公會我要交給別人了。先來跟你說一聲。', '公會長換人了，來跟您說一聲。'],
     old:'我每天數牆上的名牌，數了一輩子。你帶的那幾塊，我都記得放在哪。', intro:'這是{s}，數名牌不會數錯。這就夠了。', succ:'您好。危險的委託，我會先自己去看過。',
     ask:'每年都要有人把牆上的名牌擦一遍。我的手抬不高了，你幫我擦一塊好嗎？一年一塊就好。', end:'我還是會坐在公會門口。習慣了，改不掉。',
@@ -56,7 +61,7 @@ function byeNm(t){ if (typeof t !== 'string' || VC_Q || !S || !S.npcs || !H() ||
 
 // ---------- 每個月：誰到了年紀、誰過世（sim.js npcLifeTick） ----------
 function byeMonth(h){
-  if (!S.byeV && S.day - (S.byeAt ?? -99) >= 3) { const n = Object.keys(BYE_RET).map(npc).filter(n => n && n.alive && n.id !== h.partner && n.age >= BYE_RET[n.id] && !(n.id === 'gmaster' && gmKeep(n))).sort((a, b) => (b.age - BYE_RET[b.id]) - (a.age - BYE_RET[a.id]))[0]; if (n) S.byeV = { id:n.id }; }
+  if (!S.byeV && S.day - (S.byeAt ?? -99) >= 3) { const n = Object.keys(BYE_RET).map(npc).filter(n => n && n.alive && n.id !== h.partner && n.age >= BYE_RET[n.id] && !gmKeep(n)).sort((a, b) => (b.age - BYE_RET[b.id]) - (a.age - BYE_RET[a.id]))[0]; if (n) S.byeV = { id:n.id }; }
   const R = S.npcs.filter(r => r.gone === 'retired' && BYE_RET[byeRid(r)] && !r.byeL);
   R.forEach(r => { if (r.dieAt == null) r.dieAt = S.day + ri(4, 12); });   // 舊存檔裡已經退休的
   if (offline || !funeralOk()) return; const r = R.filter(r => r.dieAt <= S.day).sort((a, b) => a.dieAt - b.dieAt)[0]; if (!r) return;
@@ -69,9 +74,9 @@ const byeFree = pz => !!S && !offline && !(typeof cpyHold === 'function' && cpyH
 const byeFar = L => cbOpen() && cbFar(H()) && !cbMe() && dk() - (L.w = L.w ?? dk()) < 2;   // 他還在王都：等他回村子，最多等兩週（你們一起住王都時不用等）
 const byeHold = () => !!(S.tourShow || S.tourRep /* 離線時比完，結果還沒看 */ || S.tour && S.tour.y === curY() && (S.tour.wait || S.tour.due != null) || S.aucW === dk() || CBS || ROADV || LFE || TS || AB_ON || document.querySelector('#mission.on .flipc, #pop.on') /* 新功能卡、小卡先看完（方絢 12/24）；關掉後內容還留在頁面上，要連 #mission.on 一起看 */ || cnBusy() && hourOf() < 13 || defLive() /* §D6-4：守村打完、結果演完再來 */) || popHold() || popBusy() || !!S.byeL[0] && byeFar(S.byeL[0]);
 // 來道別的那位：8:30～20:30 走到事務所門口等你
-// §F3-發-長：「被遺忘的勇者」講到一半，公會長先不退休（故事裡還是他）；最多等到 85 歲
-const gmKeep = n => { const s = stvMe('guild'); return !!s && (s.ch > 0 || s.op || s.bk) && s.ch < 5 && n.age < 85; };
-const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id] && !(n.id === 'gmaster' && gmKeep(n));
+// §F3-發-長：他的故事講到一半，先不退休（故事裡還是他）；最多等到 85 歲
+const gmKeep = n => { const P = GMP[n.id], s = P && stvMe(P.story); return !!s && (s.ch > 0 || !!s.op || !!s.bk) && (s.ch < STV_N[P.story] || !!s.bk) && n.age < 85; };
+const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id] && !gmKeep(n);
 function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(typeof cbMe === 'function' && cbMe()) && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
 const byeSpot = () => bsOn() && BS.st === 'in' && BS.g === 'clinic' ? 'clinic' : 'office';   // §D4-2d：你在診所陪他，就到診所門口等你
 const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT[byeSpot()] || 0) && Math.abs(p.x - (VD[byeSpot()] + 18)) < 6; };
@@ -80,7 +85,7 @@ let BYE_HOME = null;   // 剛道別完的那位：當天晚一點才回家，從
 function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), gap = t - (p.sT || 0) > 1500; p.sT = t; if (w && w.id === n.id) { p.byeB = 1; if (gap && hourOf() > 9.5) { p.t = VT[byeSpot()] || 0; p.x = p.tx = VD[byeSpot()] + 18; p.cl = null; p.y = p.ty = V_WALK; }   /* 樓梯走到一半的也收掉，不然會多下一層，整個畫面停住。剛剛沒在看村子：他早就走到了 */ return { door:VD[byeSpot()] + 18, t:VT[byeSpot()] || 0, stay:1 }; }
   if (p.byeB) { if ((p.t || 0) === myT) { p.byeB = 0; p.tx = home; return null; } return { door:home, t:myT, stay:1 }; } return null; }
 // 頭上的「？」（跟勇者的「？」同一個意思：點了才談）、答應的事能做時那棟上面的小黃點
-const BYE_B = { chen:'smith', tao:'tavern', guild:'guild', priest:'temple', mayor:'mayor', gmaster:'guild' };
+const BYE_B = { chen:'smith', tao:'tavern', guild:'guild', priest:'temple', mayor:'mayor', gmaster:'guild', merboss:'station' };
 function byeMap(now){ try {
     const n = byeWait(); if (n && vilPos.get(n.id) && byeAtDoor(n)) { const p = vilPos.get(n.id), x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]) - 46 - (Math.floor(now / 400) % 4 === 0 ? 2 : 0);
       ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 10, y + 1, 20, 18); ctx.fillRect(x - 9, y, 18, 20); ctx.fillRect(x - 3, y + 20, 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 8, y + 2, 16, 16);
@@ -123,7 +128,7 @@ function byeOffice(g, W, Hh, now, A, B){ if (BYE_CL) { const y = Math.round(Hh *
 // 傍晚的墓園：st 0＝剛到（勇者手上拿著花）、1＝花放在墓前
 const BY_PINE = ['....g....', '...ggg...', '...ggg...', '..ggggg..', '..ggggg..', '.ggggggg.', '.ggggggg.', 'ggggggggg', 'ggggggggg', '...ttt...', '...ttt...'], BY_FL = ['.r.y.', 'rrryy', '.r.y.', '.g.g.', '..g..'],
   BY_ST = ['...gggggggg...', '..gggggggggg..', '.gggggggggggg.', '.gggggggggggg.', '.ggglllllgggg.', '.gggggggggggg.', '.gggllllllggg.', '.gggggggggggg.', '.gggggggggggg.', '.gggggggggggg.', '.gggggggggggg.', 'dddddddddddddd', 'dddddddddddddd'];
-function byeItem(id){ return id === 'chen' ? haSpr('byHam', ['hhhhh', 'hhhhh', '..t..', '..t..', '..t..', '..t..'], { h:'#9aa4b0', t:'#9a6a44' }) : id === 'mayor' ? haSpr('byCane', ['.tt.', 't..t', 't...', 't...', 't...', 't...', 't...'], { t:'#9a6a44' }) : id === 'tao' ? haSpr('mug', HA_P.mug, HA_C.mug) : id === 'gmaster' ? haSpr('byCap', ['..bbbb..', '..blbb..', '..yyyy..', 'bbbbbbbb'], { b:'#4f7eb4', l:'#8fb4dc', y:'#f2c14e' }) : id === 'priest' ? haSpr('byLamp', ['..y..', '.yyy.', '.yyy.', 'ooooo', '.ooo.'], { y:'#ffd87a', o:'#9a6a44' }) : id === 'guild' || id === 'reporter' ? haSpr('byPap', ['wwwwww', 'wllllw', 'wwwwww', 'wllllw', 'wwwwww'], { w:'#f8f4e8', l:'#8b9bb4' }) : null; }
+function byeItem(id){ return id === 'chen' ? haSpr('byHam', ['hhhhh', 'hhhhh', '..t..', '..t..', '..t..', '..t..'], { h:'#9aa4b0', t:'#9a6a44' }) : id === 'mayor' ? haSpr('byCane', ['.tt.', 't..t', 't...', 't...', 't...', 't...', 't...'], { t:'#9a6a44' }) : id === 'tao' ? haSpr('mug', HA_P.mug, HA_C.mug) : id === 'merboss' ? haSpr('byAba', ['tttttttt', 't.r..r.t', 'trrttrrt', 'tr.rr.rt', 'tttttttt'], { t:'#9a6a44', r:'#4a2a5a' }) : id === 'gmaster' ? haSpr('byCap', ['..bbbb..', '..blbb..', '..yyyy..', 'bbbbbbbb'], { b:'#4f7eb4', l:'#8fb4dc', y:'#f2c14e' }) : id === 'priest' ? haSpr('byLamp', ['..y..', '.yyy.', '.yyy.', 'ooooo', '.ooo.'], { y:'#ffd87a', o:'#9a6a44' }) : id === 'guild' || id === 'reporter' ? haSpr('byPap', ['wwwwww', 'wllllw', 'wwwwww', 'wllllw', 'wwwwww'], { w:'#f8f4e8', l:'#8b9bb4' }) : null; }
 function byeGrave(g, W, Hh, now, st, o){ const hr = hourOf(), dn = hr >= 19 || hr < 5.5 ? 1 : 0 /* 天黑了才到墓園：夜空、整片壓暗、墓碑前點一盞燈 */, fy = Math.round(Hh * .66), hz = fy - 46, wet = ['rain', 'storm'].includes(S.weather), sn = S.weather === 'snow', gr = sn ? '#dfe6ee' : '#6a9a52';
   haSky(g, W, hz, dn ? (wet ? ['#1a2133', '#20293d', '#283248', '#303b52'] : ['#141a33', '#18203d', '#1d2748', '#243055']) : wet ? ['#5d6b80', '#66768a', '#708194', '#7a8b9c'] : ['#6a6a9a', '#7a729d', '#8a7aa0', '#9f839e', '#b48a9c', '#c69294', '#d89a8c', '#e4a788', '#f0b484', '#f8cc94']);
   if (dn) { if (!wet && !sn) { haStars(g, W, hz * .7, now); haMoon(g, W * .76, 40); } } else if (!wet) { haSun(g, W * .72, hz - 4); [[6, .2, 26], [44, .36, 22], [70, .12, 20]].forEach(([x, y, w], i) => { const X = Math.round((x + now / 2600 * (i + 1)) % (W + 30)) - 20, Y = Math.round(hz * y) + 6; haR(g, X, Y, w, 4, '#e8b8a8'); haR(g, X + 5, Y - 3, w - 12, 3, '#e8b8a8'); }); }
@@ -195,9 +200,9 @@ setInterval(() => { try { if (!S || offline || !H()) return; VC_Q = BYS ? VC_Q :
     if (S.byeL && S.byeL.length && !S.graveGo && hr >= 8 && hr < 16 && byeFree() && !byeHold() && !sleeping()) byeMail(); } catch (e) { console.error(e); } }, 700);
 
 // v21.99（任務重排 編-4b 甲，開發者 12/15）：託付的事在「委託 › 可接的」怎麼寫、點了去哪
-const BYE_TN = { chen:'誇新來的鐵匠一句', tao:'帶{h}去酒館吃一次飯', guild:'新櫃台排錯時，別罵他', priest:'每年幫{n}點一盞燈', mayor:'慶典幫{n}留一個位子', reporter:'把第一篇報導拿給新記者看', gmaster:'每年幫{n}擦一塊名牌' };
+const BYE_TN = { chen:'誇新來的鐵匠一句', tao:'帶{h}去酒館吃一次飯', guild:'新櫃台排錯時，別罵他', priest:'每年幫{n}點一盞燈', mayor:'慶典幫{n}留一個位子', reporter:'把第一篇報導拿給新記者看', gmaster:'每年幫{n}擦一塊名牌', merboss:'把{n}的算盤拿給新的會長' };
 const byeTaskOn = T => { if (T.ok) return false; const B = BYE[T.id]; if (B && B.year && T.yr === curY()) return false; const r = S.npcs.find(x => x.id === T.rid); return !(r && r.gone === 'dead'); };   // 檢查員：今年做過的每年那種、人已經過世的「陪坐」不列
-const BYE_TA = { chen:'鐵匠鋪', tao:'酒館', guild:'公會', priest:'神殿', mayor:'村長家', reporter:'村子裡（碰到記者）', gmaster:'公會' };
+const BYE_TA = { chen:'鐵匠鋪', tao:'酒館', guild:'公會', priest:'神殿', mayor:'村長家', reporter:'村子裡（碰到記者）', gmaster:'公會', merboss:'驛馬車站' };
 const byeTaskN = T => T.id === 'sit' ? `路過時去陪${T.n || '他'}坐一下` : byeFill(BYE_TN[T.id] || '答應的事', { n:T.n || '', s:'', h:H() ? H().name : '' });
 const byeTaskAt = T => T.id === 'sit' ? `${T.n || '他'}家` : BYE_TA[T.id] || '村子裡';
 function byeTaskGo(id, rid){ const T = (S.byeT || []).find(x => x.id === id && String(x.rid || '') === String(rid || '')); if (!T) return;
