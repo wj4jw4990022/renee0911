@@ -94,7 +94,7 @@ function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], h
   if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `${goV(h)}${Z.n}${nh ? '加班' : ''}`;
   if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `${goV(h)}${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
   const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `${goV(h)}${Z.n}`;
-  const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.elite) return `${at}和${tg.mimic ? '寶箱怪' : '強敵'}對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
+  const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.roam) return `${at}打${ELITE_N[tg.z]}`; if (tg && tg.elite) return `${at}和${tg.mimic ? '寶箱怪' : '強敵'}對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
   // v20.43（開發者「顯示走去草原打野豬，但第一層根本沒野豬」）：還沒鎖定時寫身邊最近那隻（畫面上就是這層的怪），不再用路線的代表怪
   let m = tg && tg.ph != null ? tg : null; if (!m && typeof mons !== 'undefined') { let bd = 1e9; mons.forEach(o => { if (o.z === h.zone && o.ph != null) { const d = Math.abs(o.x - h.x); if (d < bd) { bd = d; m = o; } } }); }
   return `${at}打${m && MON_NAMES[h.zone] ? MON_NAMES[h.zone][monIdx(m)] : '怪'}`; }   // v17.107：寫正在打的那隻
@@ -885,7 +885,7 @@ function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate); }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）

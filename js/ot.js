@@ -46,7 +46,7 @@ function otFree(h){ const s = typeof SCN !== 'undefined' && SCN; if (!s || s.off
   if (Math.abs(h.y - (s.sy + 4)) > 6 || Math.abs((h.tx ?? h.x) - h.x) > 1 || Math.abs((h.ty ?? h.y) - h.y) > 1) return false;   // 檢查員：要站在那一層的路面上、沒在走，才坐下（不會在繩子上、半路生火）
   return !s.mobs.some(m => !m.kt && !m.fl && m.fi === L.fi && Math.abs(m.x - h.x) < g + 26); }
 // 晚餐動畫在哪一段：light 生火 → roast 烤肉 → eat 吃 → stamp 踩熄（共 0.7 小時）
-function otMealPh(h){ if (!h || h !== H() || !h.ot || !h.ot.m0 || h.ot.d !== dk() || h.ot.stop || h.act !== 'mission') return null; const e = hourOf() - h.ot.m0;
+function otMealPh(h){ if (elOn('mis') || EL_DOWN) return null;   /* §C2-5：正在打精英怪，打完再吃 */ if (!h || h !== H() || !h.ot || !h.ot.m0 || h.ot.d !== dk() || h.ot.stop || h.act !== 'mission') return null; const e = hourOf() - h.ot.m0;
   return e < 0 ? null : e < .1 ? 'light' : e < .3 ? 'roast' : e < .6 ? 'eat' : e < .7 ? 'stamp' : null; }
 function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o = h.mission, n = h.ot.n || 0, p = h.ot.p || 0, hr = hourOf();
   h.fat = Math.min(typeof FAT_MAX !== 'undefined' ? FAT_MAX : 12, (h.fat || 0) + .5);   // 加班一晚，累積疲勞多半點

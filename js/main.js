@@ -287,7 +287,7 @@ function simulate(dt){
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk() && (offline || campAt(h)) /* 還沒走到帳篷就先等 */) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (typeof bagVil === 'function') bagVil(h);   // §E1-2-1：走進村口，身上的素材和寶箱就放進倉庫（loot.js）
   gateHomeTick(h, hr);
-  if (h.act === 'hunt' && hr >= 17.5 && !GWIN /* 勝利畫面演完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk');   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
+  if (h.act === 'hunt' && hr >= 17.5 && !GWIN /* 勝利畫面演完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk'); if (!offline && EL_DOWN) eliteUp(); if (H() !== h || h.act !== 'hunt') return; if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
@@ -318,7 +318,7 @@ function slowMul(){
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
     if (h.act === 'train') return (twOn(h) ? twHold(h) ? 0 : 1 /* §K4-1a 照顧頁的特訓：看他好好練一天，不快轉 */ : TRAIN_FAST) * vs;
     if ((h.act === 'bed' && !h.hw) || heroHidden(h)) return (typeof MC_W !== 'undefined' && MC_W ? 1 /* 89-21：月結卡等著跳，先照平常速度走 */ : bsWalking() ? 1 /* §D4-2d 你正走去看他、走回來：不快轉，看得到你走 */ : FIXED_FAST) * vs;   /* §D4-2 12/20：受傷正在走回來，不快轉（走完進了診所才快轉） */   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
-    if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
+    if (ELX || EL_DOWN || (elOn('mis') && !eliteNear(h))) return SLOW_MUL;   // 寶箱怪對戰、被精英怪打倒在地、委託中精英怪衝過來
     if (hfxOn(h, now, .9 / TEMPO) || scnFxOn(h, now, .9 / TEMPO) || ambFx(h, now)) return SLOW_MUL;   // v18.40：交手變兩倍，慢動作減半（一天的長度不變；動畫本身照原速）   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (typeof otMealPh === 'function' && otMealPh(h)) return SLOW_MUL;
     if (typeof routineNow === 'function' && routineNow(h) === 'lunch') return SLOW_MUL;   // v23.04（同上）：野外吃便當放慢，飯糰送到嘴邊看得到   // v22.42：加班在野外生火吃晚餐，放慢讓動畫演完
