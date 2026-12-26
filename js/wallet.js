@@ -39,7 +39,7 @@ function rentPay(h){ if (h.jl) return;   // §惡-8 關著的那個月不收
   if (h.born != null && S.day - h.born < 1) { wlNote(h, 'rent', '第一個月不收'); return; }   /* 87-14：帳本寫清楚為什麼沒有房租 */   // 剛簽約的第一個月不收房租
   let L = homeOf(h);
   if (h.homeGift != null && S.day < h.homeGift) { wlNote(h, 'rent', L.n + '（事務所付）'); const N0 = L; adj('sta', N0.sta); adj('mood', N0.mood); adj('stress', N0.str); return; }
-  if (bedM(h) && !h.house && L.p > 0) { wlNote(h, 'rent', L.n + '（養傷，這個月不收）'); adj('sta', L.sta); adj('mood', L.mood); adj('stress', L.str); return; }   // §D4-4：躺床的月份不收房租，才不會因為沒領薪酬搬去馬廄
+  if (bedM(h) && !h.house && L.p > 0) { wlNote(h, 'rent', L.n + '（躺床，這個月不收）'); adj('sta', L.sta); adj('mood', L.mood); adj('stress', L.str); return; }   // §D4-4：躺床的月份不收房租，才不會因為沒領薪酬搬去馬廄
   if (h.act === 'visit' && (h.homeGift != null || L.p > 0 && (h.wallet || 0) < L.p)) { wlNote(h, 'rent', L.n + '（回老家，這個月不收）'); return; }   // §I2-5c：人在老家不搬家；送的房子到期、付不出房租，都等他回來那個月再算
   if (h.homeGift != null) { h.homeGift = null; if (!offline) say((h.wallet || 0) >= L.p * 3 ? pickS([`三個月到了。${L.n}我住慣了，之後我自己付`, '老闆，房租之後我自己來，謝謝你這三個月']) : pickS([`三個月到了……${L.n}我自己還付不太起，先搬回去`, '住得很舒服，可是我的錢還不夠續。謝謝你讓我住過'])); if ((h.wallet || 0) < L.p * 3) { const to = HOMES.slice(0, homeI(L.k)).reverse().find(x => x.p * 3 <= (h.wallet || 0)) || HOMES[0]; homeMove(h, to.k, '事務所付的三個月到了'); L = homeOf(h); } }
   if (L.p > 0) {

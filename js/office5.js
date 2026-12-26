@@ -233,7 +233,7 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
   if (L('lounge') >= 5 && mo === 11 && S.partyY !== yr) { S.partyY = yr; S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 4, 0, 100); }); adj('mood', 10); adj('stress', -10);
     ev('good', '派對', `年底在事務所交誼廳辦了派對，全村的人都來了（大家的交情 +4）`); S.lgParty = dk(); }
   // 院內比武：7 月初辦。他受傷躺著、不在村子、罷工，就等他好了、回來了的下個月初再補辦；到 12 月初還不行，今年不辦（方絢 12/25「照表改」）。S.boutW＝哪一年在等他
-  if (L('gym') >= 5 && S.bout !== yr && (mo === 6 || mo > 6 && S.boutW === yr)) { const bed = h.act === 'bed' || h.bedDays > 0 || !!h.hw, sick = h.hw || h.hurtEnd != null ? '還在養傷' : '還在休養', can = !bed && !['gone', 'private', 'visit', 'dying', 'dead', 'retired', 'left', 'camp', 'strike', 'slack'].includes(h.act) && !h.campOut && (offline || heroMapRaw(h) === 'vil');
+  if (L('gym') >= 5 && S.bout !== yr && (mo === 6 || mo > 6 && S.boutW === yr)) { const bed = h.act === 'bed' || h.bedDays > 0 || !!h.hw, sick = '還在' + bedN(h), can = !bed && !['gone', 'private', 'visit', 'dying', 'dead', 'retired', 'left', 'camp', 'strike', 'slack'].includes(h.act) && !h.campOut && (offline || heroMapRaw(h) === 'vil');
     if (can) { S.bout = yr; S.boutW = null; const win = chance(.55 + Math.min(.3, h.lv * .02)); addFame(win ? 15 : 5); adj('mood', win ? 8 : -2);
       ev('good', '院內比武', win ? `事務所後院辦了比武，村民圍著看，${h.name}打贏了（名聲 +15）` : `事務所後院辦了比武，${h.name}這次輸了，大家還是玩得很開心（名聲 +5）`); }
     else if (mo === 11) { S.bout = yr; S.boutW = null; ev('', '院內比武', `${h.name}${bed ? sick : '沒空參加'}，今年的院內比武不辦了`); }
