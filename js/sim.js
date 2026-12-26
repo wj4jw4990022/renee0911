@@ -2588,7 +2588,7 @@ function heroShop(){
   if (offline && typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.73：你在的時候，嗜好也是下班去商店買   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
-  if (!careHas('ctrain') && !twD(h) /* §K4-1a 這週才剛特訓完 */ && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && (offline || heroMapRaw(h) === 'vil') /* 人在村子裡才報名 */ && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
+  if (!careHas('ctrain') && !twD(h) /* §K4-1a 這週才剛特訓完 */ && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && (offline || heroMapRaw(h) === 'vil') /* 人在村子裡才報名 */ && !(typeof t1Safe === 'function' && t1Safe()) /* 前兩個月先照教學帶的走 */ && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
     h.wallet -= coachC; if (typeof wlAdd === 'function') wlAdd(h, 'other', -coachC, '進修班', 1); ev('good', '自費進修', `${h.name}自己花錢報名了進修班（${fmt(coachC)} 金）`); clue('自己花錢去考證照'); twOwn(h, coachC); return;   // §K4-1a-1：緊接著的早上去上一整天（trainwk.js；原本報了名，隔天早上就被當天的安排蓋掉）
   }
   // 送禮
