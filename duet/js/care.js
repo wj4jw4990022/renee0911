@@ -71,7 +71,7 @@ const CARE_ASK = [
   { id:'doc', gap:2, c:h => clinicOn() /* §D4-2b 第一個月診所還沒開 */ && careHurt(h) && !(h.bedDays > 0) && h.act !== 'bed' && !careHas('cdoc'), t:() => '老闆……可以陪我去診所嗎？', o:h => [`陪你去（${fmt(careDocC(h))} 金）`, `給你錢自己去（${fmt(careDocC(h))} 金）`, '先睡一覺看看'] },
   { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= CLINIC.rehab && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
   { id:'broke', gap:4, c:h => (h.wallet || 0) < (careAdv(h) ? 100 : 30) && !careHas('callow'),   /* v22.88（Duet 薪酬試玩，開發者選推薦「放寬預支」）：這個月有累積薪酬時，錢包少於 100 就問預支（原本 30，幾乎碰不到） */ t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？月底發的時候再扣' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支 ${fmt(careAdv(h))} 金給你`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
-  { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain') && !twD(h) /* 這週才剛練完 */, t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
+  { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain') && !twD(h) /* 這週才剛練完 */ && !twArena() && !twFull(h, twWkV(h)) /* 一個月一次 */, t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
 function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (safe && ((typeof t1On === 'function' && t1On()) || !careAdv(h))) return false;   /* v22.90（Duet v22.89 第 3 局，開發者選推薦）：新手保護那兩個月只問預支（預支本來就是他的薪酬）；有開教學的第一個月照舊不問 */   /* 試跑 12/17：新手第一個月他不開口要錢、要看醫生（會佔掉固定的泡泡那一晚） */ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false; S.careLast = S.careLast || {};   // 你出門、他躺著時先不問   // v22.18（試跑抓到）：原本這句被寫進註解裡，新存檔第一次要問就出錯、整個時鐘停住
   const q = CARE_ASK.find(x => (!safe || x.id === 'broke') && dk() - (S.careLast[x.id] ?? -99) >= x.gap && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!q) return false;
@@ -81,7 +81,8 @@ function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (
 for (let i = DQ.length - 1; i >= 0; i--) if (['ache', 'broke'].includes(DQ[i].id)) DQ.splice(i, 1);
 const carePay = (c, fin = 'shop') => { if (S.gold < c) { toast('錢不夠'); return false; } S.gold -= c; finAdd(fin, -c); return true; };
 QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
-  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K && (careHas(K) || K === 'ctrain' && twD(h))) return;   // 頁面上已經排好了：不再付一次
+  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K === 'ctrain' && i < 2 && i >= 0 && !careHas(K) && (twD(h) || twArena() || twFull(h, twWkV(h)))) { toast(twArena() ? '已經約好特訓了' : TW_FULL); return; }   // §K4-1a-2 問了以後才練完、另外約了：不收錢，說一聲
+  if (K && careHas(K)) return;   // 頁面上已經排好了：不再付一次
   if (id === 'doc') { const c = careDocC(h);
     if (i === 0 || i === 1) { if (!carePay(c)) return; if (h.act === 'bed') return CARE_FX.cdoc(h, { me:1 }); careQ('cdoc', { ask:1, me:i === 0 ? 1 : 0, paid:c }); }
     else { h.lzWant = { day:dk(), k:'sleep' }; if (i < 0 && h.wallet >= c) { h.wallet -= c; if (typeof wlAdd === 'function') wlAdd(h, 'other', -c, '看醫生'); careQ('cdoc', { me:0, wallet:c }); } } return; }   // 不說話：錢夠就自己去
@@ -111,7 +112,7 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
     add({ k:'aid', sec:0, ic:'上升', n:['拐杖', '魔導義足'][a], s:'跛腳走路輕鬆一點', c:[300, 2000][a], d:`跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}。`, fx:['戰力 ＋', '心情 ＋', '信任 ＋'],
       opts:[['aid', '拿給他', '你在門口拿給他（有畫面）']], done:careHas('caid') ? '已經排好了' : '' }); }
   { const busy = !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission;
-    add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'去鬥技場練・經驗變多', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}從早上練到傍晚。`, fx:['經驗 ＋', '體力 －'],
+    add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'經驗很多・一個月一次', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}從早上練到傍晚。`, fx:['經驗 ＋', '體力 －'],
       opts:[['c', me ? '陪他去' : '讓他去', w('你陪在旁邊一整天（有畫面）')], ['cself', '給他錢自己去', '信任不會漲']], done:careHas('ctrain') ? '已經排好了' : '', why:busy ? `${P}走不開` : '' }); }
   add({ k:'horse', sec:1, ic:'馬', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，先挑顏色、取名字，再付錢。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
     opts:[['horse', '去挑馬', '挑好、取好名字才付錢']], done:h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : careHas('chbuy') ? '他自己去買了' : '' });
@@ -149,8 +150,8 @@ function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if 
     if (h.act === 'bed') { if (h.docBedWk === dk()) return true; if (pay(c)) { h.docBedWk = dk(); CARE_FX.cdoc(h, { me:1 }); } return true; }   // 躺在診所：醫生到病床邊看（一週一次），不演
     if (!careFree(h)) return true; if (pay(c)) careQ('cdoc', { paid:c }); return true; }
   if (k === 'dself') { const c = careDocC(h); if (!careHurt(h) || careHas('cdoc') || h.act === 'bed' || !clinicOn() || !careFree(h)) return true; if (pay(c)) careQ('cdoc', { paid:c, me:0 }); return true; }   // v22.33：小卡選「給他錢自己去」
-  if (k === 'cself') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c, me:0 }); return true; }
-  if (k === 'c') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c }); return true; }
+  if (k === 'cself') { const c = careCoachC(h); if (careHas('ctrain') || twOn(h) || twArena() || twFull(h, twWkV(h)) || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c, me:0 }); return true; }
+  if (k === 'c') { const c = careCoachC(h); if (careHas('ctrain') || twOn(h) || twArena() || twFull(h, twWkV(h)) /* §K4-1a-2 一個月一次 */ || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c }); return true; }
   if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < CLINIC.rehab || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
   if (k === 'aid') { const a = h.aid || 0; if (a >= 2 || careHas('caid')) return true; const c = [300, 2000][a]; if (pay(c)) careQ('caid', { a, paid:c }); return true; }
   if (k === 'horse') { hsGift(); return true; }   /* §I5 12/22：你先挑毛色、鬃毛、取名字，最後才付錢（horse.js）；下午他收工回來才演 */
