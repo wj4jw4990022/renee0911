@@ -77,13 +77,14 @@ function tfPost(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying']
   if (h.moonAt && postIn(h) && hr >= 19.5) { h.moonAt = null; tfMoon(h, z); return; }   // 喝一杯：等他真的進了據點、晚一點才寫
   if (hr < 16 || hr >= 22) return;
   const inn = postIn(h), dd = postDoor(z); if (!inn && (!dd || Math.abs(h.x - dd[0]) > 70 || Math.abs(h.y - dd[1]) > 30)) return;   // 演出：他走到據點門口時隊長才出來問（還沒走到就先不擲）
+  if (opWait(z) || OPT) return;   // §F3-發-據 他有話要先說，說完才輪到守夜
   const key = h.act === 'mission' ? 'm' + ((h.mission && (h.mission.id || h.mission.n)) || '') : 'p' + dk(); if (h.postEvK === key) return; h.postEvK = key;   // 住一次（出任務整趟算一次）只擲一次
   if (!chance(TF_P)) return;
-  const rv = npc('rival2'), L = []; if (!youth(h) && !inn) L.push('guard');   // 少年不接夜班（跟 biz.js 一樣）；已經進屋就問不到了
+  const rv = npc('rival2'), L = []; if (!youth(h) && !inn && opCan(z) && !opOffice(z)) L.push('guard');   // 少年不接夜班（跟 biz.js 一樣）；已經進屋就問不到了
   if (rv && rv.alive && !rv.gone && !((rv.sick || 0) > dk())) L.push('moon'); if (!L.length) return;
   if (pick(L) === 'moon') { h.moonAt = key; return; }
   const pay = Math.round(ZONES[z].gold * 3);
-  ask('pguard', `${OUTPOST_N[z]}的隊長拜託我今晚幫忙守夜，給 ${fmt(pay)} 金……不過守完明天會很累。要接嗎？`, ['接吧，多賺一點', '不要，今晚好好睡'], { z, pay, wk:dk() }); }   // 頭上泡泡，不理他自己決定
+  opKnow(z); ask('pguard', `${OUTPOST_N[z]}的${opNm(z)}拜託我今晚幫忙守夜，給 ${fmt(pay)} 金……不過守完明天會很累。要接嗎？`, ['接吧，多賺一點', '不要，今晚好好睡'], { z, pay, wk:dk() }); }   // 頭上泡泡，不理他自己決定
 function tfMoon(h, z){ const rv = npc('rival2'); if (!rv || !rv.alive || rv.gone) return; const y = youth(h);
   affAdd(rv.id, ri(6, 10)); adj('mood', 5); adj('stress', -4); remember('moonDrink', { n:rv.name, at:OUTPOST_N[z], y:y ? 1 : 0, f:rv.sex === 'f' ? 1 : 0 });
   ev('good', '據點', `${h.name}在${OUTPOST_N[z]}碰到銀月經紀社的${rv.name}，兩個人${y ? '一起吃了宵夜' : '一起喝了一杯'}，聊到很晚`);
@@ -91,9 +92,9 @@ function tfMoon(h, z){ const rv = npc('rival2'); if (!rv || !rv.alive || rv.gone
 Object.assign(QH, {
   pguard(i, d){ const h = H(); d = d || {}; if (d.wk != null && d.wk !== dk()) return;   // 那一晚已經過了：當作沒接，不給錢也不累
     const z = d.z || postZ(h), go = i < 0 ? ((['brave', 'hot'].includes(h.trait) || (h.wallet || 0) < 100) && h.sta >= 50) : i === 0;   // 沒點：照個性和錢包自己決定
-    if (!go) { if (i < 0) sysSee(`（${h.name}沒等到你，婉拒了隊長，今晚好好睡）`); else say(pickS(['好，今晚好好睡', '嗯，我也有點累了'])); return; }
+    if (!go) { if (i < 0) sysSee(`（${h.name}沒等到你，婉拒了${opNm(z)}，今晚好好睡）`); else say(pickS(['好，今晚好好睡', '嗯，我也有點累了'])); return; }
     h.wallet += d.pay || 0; if (typeof wlAdd === 'function') wlAdd(h, 'other', d.pay || 0, '據點守夜'); h.pgT = dk() + 1; if (typeof outAdd === 'function' && z) outAdd(z, 2);
-    ev('good', '據點', `${h.name}${i < 0 ? '自己答應' : '答應'}幫${OUTPOST_N[z] || '據點'}的隊長守一夜，拿到 ${fmt(d.pay || 0)} 金（隔天會很累）`);
+    ev('good', '據點', `${h.name}${i < 0 ? '自己答應' : '答應'}幫${OUTPOST_N[z] || '據點'}的${z ? opNm(z) : '隊長'}守一夜，拿到 ${fmt(d.pay || 0)} 金（隔天會很累）`);
     if (i >= 0) say(pickS(['好，今晚我來守', '多賺一點也好'])); },
 });
 
@@ -112,7 +113,7 @@ function tfIntel(z){ if (!ZONES[z]) return '';
 let TF_CART = null, TF_SIT = null, TF_CAMP = null, TF_CAP = null, TF_AT = 0, TF_LAST = 0;   // TF_AT：只在時鐘有走的時候前進（問問題、暫停時小孩也停住）
 const postDoor = z => { const p = z >= 1 ? campPos(z) : null; return p ? [p[0] + 9, p[1] + 1] : null; };   // 據點門口（他進屋前站的地方）
 const TF_KID = (i, s) => ({ seed:'tfkid' + i + '-' + s, name:'', sex:i ? 'm' : 'f', age:8 + i, _cloth:['#f28fb0', '#6fcf97', '#f2c14e', '#8fc7ff'][(s + i) % 4] });
-const TF_CAPP = { seed:'tf-post-cap', name:'', sex:'m', age:46, _cloth:'#7d8594' };
+const TF_CAPP = { seed:'tf-post-cap', name:'', sex:'m', age:46, _cloth:'#3f6284', look:{ style:'short', hair:'#6a5a4a', skin:'#e4b48c' } };   // 小漁港的隊長（故事 story_out.js 用；門口站的、問守夜的是 opost.js opSpr）
 const TF_ADV = ['#9a6a3a', '#5a7a4a', '#7a4a6a', '#4a6a8a', '#8a7a4a'].map((c, i) => ({ seed:'tf-adv' + i, name:'', sex:i % 3 ? 'm' : 'f', age:26 + i * 3, _cloth:c }));
 const TF_HURT = { seed:'tf-hurt', name:'', sex:'m', age:27, _cloth:'#8a6a4a' };
 const tfSay = (x, y, t) => { try { pxSay(Math.round(x), Math.round(y), t); } catch (e) {} };
@@ -157,13 +158,19 @@ const guardOn = h => { if (!h || !h.pgT || dk() !== h.pgT - 1 || hourOf() < 19 |
 const CAP_WAIT = 20000;   // 他在門口停下來等你回答（跟泡泡最少顯示的時間一樣）；時間到就進門、照個性自己決定
 const tfCapHold = () => { const h = H(), b = S && S.bq; if (!b || b.q.key !== 'pguard' || b.open || offline || !TF_CAP || TF_CAP.end) return false; const d = postDoor((b.q.data && b.q.data.z) || postZ(h));
   if (!d || Math.abs(h.x - d[0]) > 24 || Math.abs(h.y - d[1]) > 12 || !tfSeen(d[0], d[1])) return false; const now = performance.now(); TF_CAP.hold = TF_CAP.hold || now; return now - TF_CAP.hold < CAP_WAIT; };
+//   §F3-發-據 他本來就站在門口右邊：從站的地方走過來問，問完走回去站好（op）；晚了、他已經進屋才從門裡走出來
 function tfCapDraw(now){ const h = H(), b = S.bq, on = b && b.q.key === 'pguard' && !offline, C = TF_CAP;
   if (!on && !C) return; if (!on && !C.end) C.end = now;
   const z = on ? ((b.q.data && b.q.data.z) || postZ(h)) : C.z, d = postDoor(z); if (!d) { TF_CAP = null; return; }
-  const c = C || (TF_CAP = { t:now, z, dir:Math.sign(h.x - d[0]) || 1, far:clamp(Math.min(Math.abs(h.x - d[0]), 24) - 14, 6, 10) }), w = (now - c.t) / 1000 * 22, out = Math.min(c.far, w);   // 走出來的距離一開始就定好，不會跟著他倒退
+  const c = C || (TF_CAP = { t:now, z, dir:Math.sign(h.x - d[0]) || 1, far:clamp(Math.min(Math.abs(h.x - d[0]), 24) - 14, 6, 10) }); { const o = !C && opDoor(z); if (o && o[0] === d[0] && OP_A[z] > .5) { c.op = o[0] + OP_X; const s = Math.sign(h.x - d[0]) || 1, st = Math.abs(h.x - d[0]) > 24 ? d[0] + s * 24 : h.x; c.to = Math.round(st - s * 14); c.dir = s; /* 勇者會停在離門 24 格，他站在勇者和門中間、面向勇者 */ OP_A[z] = 0; } }
+  if (c.op) { const D = c.to - c.op, L = Math.abs(D), p = L ? Math.min(1, (now - c.t) / 1000 * 22 / L) : 1; let x = c.op + D * p, mv = p < 1, left = mv ? D < 0 : c.dir < 0, a = 1;
+    if (c.end) { if (c.x1 == null) { c.x1 = x; c.bk = opStand(z) ? c.op : d[0]; } const B = c.bk - c.x1, e = Math.min(1, (now - c.end) / Math.max(300, Math.abs(B) / 22 * 1000)); x = c.x1 + B * e; mv = Math.abs(B) > 1; left = B < 0; if (c.bk === d[0]) a = 1 - e; if (e >= 1) { TF_CAP = null; if (c.bk === c.op) OP_A[z] = 1; else return; } }
+    ctx.save(); ctx.globalAlpha = a; flSh(Math.round(x), d[1], 7, .2); drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
+    if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 34, '今晚能幫忙守夜嗎？'); return; }
+  const w = (now - c.t) / 1000 * 22, out = Math.min(c.far, w);   // 走出來的距離一開始就定好，不會跟著他倒退
   let x = d[0] + c.dir * out, a = Math.min(1, (now - c.t) / 400), mv = w < c.far, left = c.dir < 0;
   if (c.end) { const e = (now - c.end) / 1200; if (e >= 1) { TF_CAP = null; return; } x = d[0] + c.dir * out * (1 - e); a = 1 - e; mv = true; left = c.dir > 0; }   // 問完走回門裡、淡出
-  ctx.save(); ctx.globalAlpha = a; drawSprite(ctx, TF_CAPP, Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; drawSprite(ctx, opSpr(z), Math.round(x), Math.round(d[1]), false, now, { moving:mv, left, noEmo:true }); ctx.restore();
   if (c.end) return; if (mv) emoAt('驚訝', x, d[1] - 24, now); else tfSay(x, d[1] - 34, '今晚能幫忙守夜嗎？'); }
 let TF_GD = null;   // 守夜：從門裡走出來（只在這個頁面）
 function tfGuardDraw(now){ const h = H(); if (!guardOn(h) || !heroHidden(h)) { TF_GD = null; return; } const d = postDoor(postZ(h)); if (!d) return; if (!TF_GD) TF_GD = { t:now };

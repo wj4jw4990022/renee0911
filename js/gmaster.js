@@ -31,7 +31,7 @@ const gmRe = (h, L) => L[{ timid:4, cheery:5 }[own6(h)] ?? { just:0, vain:1, big
 
 // ---------- 第一次見面：勇者在大街上，他從門裡走出來、走到勇者旁邊 ----------
 let GMT = null;          // 正在見面：{ id, P, n, s:他站勇者哪一邊, x, y, a, tx, c:演了多久, at, wk, k:讓開了幾位 }
-const gmStay = () => !!GMT && performance.now() - GMT.at < 3000;   // 勇者停下來、時鐘幾乎停住（map.js、main.js）
+const gmStay = () => !!GMT && performance.now() - GMT.at < 3000 || opStay() /* §F3-發-據 據點門口也一樣，別的演出先等 */;   // 勇者停下來、時鐘幾乎停住（map.js、main.js）
 const gmBan = () => typeof CKB !== 'undefined' && CKB.ban(H());
 const gmOn = () => S.day >= 2 && !(S.day === 2 && wkOf() < 1) || !paceTut() && !t1Safe();   // 有教學的：第 3 個月第 2 週起，不跟那個月剛開的新東西擠
 const gmClear = () => !(S.q || S.bq || S.paused || S.agOut || sheetT || document.hidden || tutCur || S.tut && (S.tut.fk || S.tut.line) || popBusy() || turnBusy() || GVP || bigAny() || tourRound() >= 0 || defLive() || S.byeV || $('app').classList.contains('chatx') || typeof LFE !== 'undefined' && LFE || typeof DR !== 'undefined' && DR || typeof GWIN !== 'undefined' && GWIN || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #tmenu, #pop.on'));
@@ -45,7 +45,7 @@ const gmAway = id => { const P = GMP[id]; return !!P && stvUp(P.story) && stvWho
 const gmMet = (P, n) => { const s = S[P.st] = S[P.st] || {}; s.met = 1; s.mw = dk(); gvQuiet(() => ev('good', P.tag, P.log(n))); };
 function gmQuiet(id, P){ const n = npc(id) || P.add(); gmMet(P, n); vilPos.set(id, { v:177, in:1, w:3, t:VT[P.b] || 0 }); save(); }
 // 一次只認識一位：老倫還在等，或這一週才見到他，後面的先不數
-const gmTurn = id => { if (id === 'gmaster') return !(S.gd && S.gd.mw === dk()); const s = S.gm; return !(s && !s.met && !gmBan()) && !(s && s.mw === dk()); };
+const gmTurn = id => { if (S.opMw === dk()) return false; if (id === 'gmaster') return !(S.gd && S.gd.mw === dk()); const s = S.gm; return !(s && !s.met && !gmBan()) && !(s && s.mw === dk()); };
 function gmWk(){ Object.entries(GMP).forEach(([id, P]) => { if (npc(id)) { const s = S[P.st] = S[P.st] || {}; s.met = 1; return; } if (!gmTurn(id)) return; let s = S[P.st];
   if (!s) { if (famLv(bzS(P.fam).v) < 2 || !gmOn()) return; s = S[P.st] = { w:0, l:dk() }; }   // 到過一次「熟悉」就記住，之後變淡也算
   if (s.l !== dk()) { s.l = dk(); s.w++; } if (P.off && P.off()) return; if ((gmStory(P) || s.w > GM_WAIT) && gmClear()) gmQuiet(id, P); }); }   // 離線過的時間只算一週

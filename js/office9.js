@@ -30,7 +30,7 @@ function outAdd(z, v){ z = +z; if (!(z >= 1 && z <= 6)) return; outA(z); S.outA[
 // 交情越好採集位越多：普通 1 位、好 2 位、很要好 3 位；草原不看交情
 const safeCap = z => +z === 0 ? 3 : OUT_LV.filter(t => outA(z) >= t).length;
 const safeMax = z => Math.min(S.safe[z].lv, safeCap(z));
-const asWage = () => Object.keys(S.safe || {}).reduce((a, z) => a + S.safe[z].w * SAFE_WAGE_Z[z], 0);   // 採集工薪水
+const asWage = () => Object.keys(S.safe || {}).reduce((a, z) => a + S.safe[z].w * safeWage(z), 0);   // 採集工薪水
 // v21.49（開發者 12/12 選丙，草圖確認）：助理頁改成「人手」——上面安全點的採集工、下面徒弟
 function crewView(){ const safe = Object.keys(S.safe || {}).map(z => { const s = S.safe[z]; return `<button class="pb ns asl2 assr" data-of="safe_${z}"><span>${esc(CELL_N[z][0])}</span><b>採集工 ${s.w}/${safeMax(z)} 人・每週 ${s.w} 草藥・兩週 ${s.w} 礦 ›</b></button>`; }).join('');
   return `<div class="pb ns ofc asw asw2"><div class="ash2"><span class="f14 mu">安全點的採集工</span><button class="pb ns" data-of="safenew">＋ 開設</button></div>${safe || '<small class="mu asn">還沒有：路線入口圍起來，派採集工每週去採</small>'}</div>
@@ -39,11 +39,11 @@ function wagePay(){ const w = asWage(); if (!w) return; S.gold -= w; finAdd('wag
 // 採集工、安全點（H9 新工作）
 const SAFE_COST = [300, 900, 1600, 2500, 3600, 5000, 6800];
 function safeNewPop(){ const L = [...Array(Math.min(6, topZ()) + 1).keys()].filter(z => !(S.safe || {})[z] && (!z || zgOn('safe')));   // §K0-3：森林的安全點等「採集點」那張卡
-  ofPop(L.map(z => { const ok = safeCap(z) >= 1; return `<div class="pb ns bzpo"><div><b>${esc(CELL_N[z][0])}</b><small>${fmt(SAFE_COST[z])} 金・每月一位採集工 ${SAFE_WAGE_Z[z]} 金${ok ? '' : `・要跟${OUTPOST_N[z]}的人交情普通以上`}</small></div><button class="pb au" data-of="safeok_${z}" ${ok && S.gold >= SAFE_COST[z] ? '' : 'disabled'}>開設</button></div>`; }).join('') || `<div class="f14 mu bzc">${topZ() && !zgOn('safe') ? '現在能開的都開了，森林的要再等等' : '開放的路線都有安全點了'}</div>`, '開設安全點', '森林'); }
+  ofPop(L.map(z => { const ok = safeCap(z) >= 1; return `<div class="pb ns bzpo"><div><b>${esc(CELL_N[z][0])}</b><small>${fmt(SAFE_COST[z])} 金・每月一位採集工 ${safeWage(z)} 金${opFr(z) ? '・便宜 10%' : ''}${ok ? '' : `・要跟${OUTPOST_N[z]}的人交情普通以上`}</small></div><button class="pb au" data-of="safeok_${z}" ${ok && S.gold >= SAFE_COST[z] ? '' : 'disabled'}>開設</button></div>`; }).join('') || `<div class="f14 mu bzc">${topZ() && !zgOn('safe') ? '現在能開的都開了，森林的要再等等' : '開放的路線都有安全點了'}</div>`, '開設安全點', '森林'); }
 function safeOk(z){ if (S.gold < SAFE_COST[z]) return; S.gold -= SAFE_COST[z]; finAdd('office', -SAFE_COST[z]); S.safe = S.safe || {}; S.safe[z] = { lv:1, w:1, bag:{} }; ev('good', '安全點', `${CELL_N[z][0]}的安全點圍好了，請了一位採集工`); closeMission(); renderAll(); }
 function safePop(z){ const s = S.safe[z], uc = Math.round(SAFE_COST[z] * 1.5), cap = safeCap(z), mx = safeMax(z), upOk = s.lv < 3 && cap > s.lv;
   const fr = +z === 0 ? '' : `<div><span>交情</span><b>${OUTPOST_N[z]}・${OUT_LVN[cap]}（普通 1 位、好 2 位、很要好 3 位）</b></div>`;
-  ofPop(`<div class="pb ofc mtb"><div><span>採集工</span><b>${s.w} 位（最多 ${mx} 位）</b></div>${fr}<div><span>每位</span><b>每週 1 個${GATH_N[z][1]}、每兩週 1 個${GATH_N[z][0]}</b></div><div><span>薪水</span><b>每位每月 ${SAFE_WAGE_Z[z]} 金</b></div><div><span>運回倉庫</span><b>每個月驛站送回（小運費）</b></div></div>
+  ofPop(`<div class="pb ofc mtb"><div><span>採集工</span><b>${s.w} 位（最多 ${mx} 位）</b></div>${fr}<div><span>每位</span><b>每週 1 個${GATH_N[z][1]}、每兩週 1 個${GATH_N[z][0]}</b></div><div><span>薪水</span><b>每位每月 ${safeWage(z)} 金${opFr(+z) ? '・便宜 10%' : ''}</b></div><div><span>運回倉庫</span><b>每個月驛站送回（小運費）</b></div></div>
     <div class="bzbt"><button class="pb" data-of="sw_${z}_1" ${s.w < mx ? '' : 'disabled'}>多請一位</button><button class="pb" data-of="sw_${z}_0" ${s.w > 0 ? '' : 'disabled'}>辭掉一位</button>${s.lv < 3 ? `<button class="pb au" data-of="sup_${z}" ${upOk && S.gold >= uc ? '' : 'disabled'}>${upOk ? `多一個採集位（${gIC(fmt(uc))}）` : `交情${OUT_LVN[s.lv + 1]}才能多一個採集位`}</button>` : ''}</div>`, CELL_N[z][0], '森林'); }
 function safeWeek(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]; s.bag = s.bag || {}; const g = 'g' + z + '_1', o = 'g' + z + '_0';   // v21.49（開發者 12/12 選甲）：採集工每週採
   s.bag[g] = (s.bag[g] || 0) + s.w; if (dk() % 2 === 0) s.bag[o] = (s.bag[o] || 0) + s.w; }); }   // 採集工分地區（開發者 12/15）：每位每週 1 個草藥、每兩週 1 個礦

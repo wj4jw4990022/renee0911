@@ -51,7 +51,7 @@ function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：�
 const pwN = (v, full) => { const n = Math.round((v || 0) * 100); return !full && n >= 1000 ? (n / 1000).toFixed(1) + 'k' : fmt(n); };
 const maxHp = h => Math.round(hStats(h).hp);
 const ch = (h, k) => (h.charms || []).reduce((a, c) => a + ((TREASURES[c] || {})[k] || 0) * (1 + .2 * ((((S && S.vault) || {})[c] || { lv:1 }).lv - 1)), 0);   // v19.9（寶-1）：寶物每升一級效果 +兩成
-const npc = id => S.npcs.find(x => x.id === id);
+const npc = id => S.npcs.find(x => x.id === id) || S.op && Object.values(S.op).find(x => x.id === id) || undefined;   // S.op：六區據點的人（§F3-發-據 opost.js）
 const friendsN = () => S.npcs.filter(x => x.alive && x.role !== 'rival' && x.aff >= 50).length;
 const rankOk = i => S.fame >= RANKS[i][0] && (S.agDone || 0) >= AG_GATE[i] && (i < 6 || S.bossDone);
 const examLv = i => i >= 3 && i % 3 === 0;   // 這一級要考核
@@ -1280,11 +1280,13 @@ function reactTo(it){
   if (hx(h, 'C') < .3 && chance(.15)) return 'skip';
   return 'go';
 }
+// 他會不會想自己找朋友：覺得難的（危險度有風險以上）；深淵魔王不管練多強都會想找（不然練到覺得安全就不找，反而比較難贏）
+const compSeek = (h, o, D) => !!o.D && (!!o.boss2 || feelDanger(h, D).i >= 1);
 function prepComp(h, it){
   if (!canFightComp(it)) return it;
   let n = it.comp && npc(it.comp);
   if (n && !canComp(n)) { ev('warn', '同行', `${n.name}${compCdLeft(n) > 0 ? '剛陪完上一趟還在休息' : '這次沒辦法'}，沒跟去${n.role === 'merc' ? '，不用付傭金' : ''}，${h.name}一個人去`); n = null; }   // v22.90：寫出原因
-  if (!n && !it.comp && feelDanger(h, misD(it)).i >= 1 && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
+  if (!n && !it.comp && compSeek(h, it, misD(it)) && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
     const f = S.npcs.filter(x => canComp(x) && x.role !== 'merc').sort((a, b) => b.aff - a.aff)[0];
     if (f) { n = f; if (!offline) say(pickS([`我找了${f.name}一起去，比較安心`, `${f.name}說要陪我去！`])); }
   }
@@ -3128,6 +3130,7 @@ function nextGen(i){
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
   S.npcs.forEach(x => { delete x.rxN; delete x.rxH;   /* §K總-10-12 被上一位的笑聲嚇過，不算在新來的身上 */ if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'gmaster', 'merboss', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
+  opGen();   // §F3-發-據
   kidWed(n); kidLeft(n, old);   // v21.57
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;

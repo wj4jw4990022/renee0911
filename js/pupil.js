@@ -38,7 +38,7 @@ function pupilTick(h){ const P = S.pupil;
   const c = pupilPick(h); if (!c) return;
   ask('pupil', `${c.why}……老闆，我想收${c.name}當徒弟，可以嗎？${pupilRoom() ? '' : '事務所還沒有房間也沒關係，我先在外面教'}`, ['好，收他', '現在不要'], { c }, 3); }
 // v22.02 命名：不分男女，挑戰者的徒弟男女隨機（原本 ROOK_F 照名字猜男女）
-function pupilPick(h){ const used = new Set([h.name, h.child && h.child.name, ...S.npcs.map(n => n.name), ...(S.wards || []).map(w => w.name), ...(S.wall || []).map(w => w.name)].filter(Boolean)), sx = chance(.5) ? 'm' : 'f', nm = () => { const L = (sx === 'm' ? MALE : FEMALE).filter(x => !used.has(x) && !/^老/.test(x)); return L.length ? pick(L) : null; };
+function pupilPick(h){ const used = new Set([h.name, h.child && h.child.name, ...S.npcs.map(n => n.name), ...Object.values(S.op || {}).map(n => n.name) /* §F3-發-據 */, ...(S.wards || []).map(w => w.name), ...(S.wall || []).map(w => w.name)].filter(Boolean)), sx = chance(.5) ? 'm' : 'f', nm = () => { const L = (sx === 'm' ? MALE : FEMALE).filter(x => !used.has(x) && !/^老/.test(x)); return L.length ? pick(L) : null; };
   if (S.pupilWant) { const r = String(S.pupilWant).replace(/^.*的/, ''), name = r.length > 2 ? r.slice(-2) : r; if (!used.has(name)) return { name, sex:chance(.5) ? 'm' : 'f', src:'rookie', age:14, why:`上次來挑戰輸給我的${S.pupilWant}，之後一直跟著我` }; }
   const fam = S.npcs.filter(n => n.alive && !n.gone && n.kids && !n.kidGrown && n.kidsAt != null && S.day - n.kidsAt >= 20 && S.day - n.kidsAt < 29 && n.aff >= 50 && n.role !== 'elder');
   if (fam.length && chance(.5)) { const f = pick(fam), name = nm(); if (name) return { name, sex:sx, src:'kid', from:f.id, age:Math.floor(LIFE_K * (S.day - f.kidsAt) / 12), why:`${f.name}家的${name}說長大要當勇者，每天跑來看我練` }; }
