@@ -81,8 +81,8 @@ let SRV_OFF = null;
 //   還在外面（接著做下一件、打怪、紮營）→ 牌子收掉後在原地說，不說「回來」；正往村子走 → 等走進村口、東西進完倉庫才說。一句只說一次
 function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines.length || dk() - E.day > 1 || (E.hid != null && E.hid !== h.gen)) { S.evening = null; return; }
   if (E.early && (E.day !== dk() || hr >= 17.5 || h.act === 'home' || h.act === 'idle')) { S.evening = null; return; }   /* §夜-3a：「時間還早」要用說出口那一刻的時間看 */
-  if ((E.day === dk() && hr < E.at) || RES || GWIN || LFE || S.q) return; const out = heroMapRaw(h) !== 'vil';
-  if (E.early ? false : out ? h.act === 'home' || h.leg || h.hw || h.act === 'idle' || h.act === 'rest' : V.lastRaw !== 'vil' || V.exiting || V.x == null || (TURN ? TURN.ph !== 'say' : bagFxOn()) /* §F4-序：先說話，圖示才跳 */ || carryOn() || sleeping() || performance.now() - (V.inAt || 0) < 1500) return;
+  if ((E.day === dk() && hr < E.at - (TURN && TURN.ph === 'say' && !TURN.sd && heroMapRaw(h) === 'vil' && gvWait().length ? .4 : 0) /* §F4-序：有人等著道謝，時鐘幾乎停住，差一點點的先說 */) || RES || GWIN || LFE || S.q) return; const out = heroMapRaw(h) !== 'vil';
+  if (E.early ? false : out ? h.act === 'home' || h.leg || h.hw || h.act === 'idle' || h.act === 'rest' : V.lastRaw !== 'vil' || V.exiting || V.x == null || (TURN ? TURN.ph !== 'say' : bagFxOn()) /* §F4-序：先說話，圖示才跳 */ || carryOn() || sleeping() || performance.now() - (V.inAt || 0) < (gvWait().length ? 900 : 1500) /* §F4-序：有人等著道謝，早一點開口 */) return;
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); if (TURN && !out) TURN.sd = 1; E.day = dk(); E.at = hr + .15; }

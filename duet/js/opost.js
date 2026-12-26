@@ -96,8 +96,8 @@ function opTalk(now, x, y){ const G = OPT, h = H(); if (offline || heroMapRaw(h)
   if (!G.t) { if (opSoft() && G.w < 5000) { G.w += dt; return; } if (G.k === 'thx' && !(S.opQ && S.opQ[G.z])) { OPT = null; return; } opBegin(G); }
   G.c += dt; const c = G.c, T1 = G.T1, e = G.e;
   if (!e) { if (c < T1) pxSay(x, y - 40, G.t); else { if (!G.r) { G.r = 1; say(gmRe(h, OP_RE)); } if (c > T1 + 2600) opEnd(); } return; }
-  const T2 = T1 + (e.v && !e.hide ? LL_POPT : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
-  if (c < T1) pxSay(x, y - 40, G.t); else if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, y - 34, c - T1)); }
+  const T2 = T1 + (e.v && !e.hide ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
+  if (c < T1) pxSay(x, y - 40, G.t); else if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, y - 34, c - T1, GV_POP)); }
   else if (c < T3) { pxSay(x, y - 40, '我們是朋友了！以後有事找我。'); if (!G.s2) { G.s2 = 1; toast(`和${G.n.name}變成朋友了：採集工薪水便宜 10%`); gvFr(e); } } else opEnd(); }
 function opDraw(now){ if (!S || !H()) return; const dt = Math.min(100, now - OP_AT), fresh = now - OP_AT > 1500; OP_AT = now;
   for (let z = 1; z <= 6; z++) { const d = OPP[z] && opDoor(z); if (!d || !tfSeen(d[0] + OP_X, d[1])) { delete OP_A[z]; continue; } const on = opOut(z), a0 = OP_A[z], a = OP_A[z] = a0 == null || fresh ? on ? 1 : 0 : clamp(a0 + (on ? dt : -dt) / 700, 0, 1);

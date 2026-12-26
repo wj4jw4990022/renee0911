@@ -137,7 +137,8 @@ const gvHold = () => !GV_IN && !offline && !!S && !!S.gvQ && (!!GVP || !!TURN &&
 function gvBack(id){ const x = GVX.get(id); GVX.delete(id); if (x && hourOf() >= (GMP[id] ? id === 'gmaster' ? 21.5 : GM_END : 18.8) /* 公會長、金老闆比較晚回去：先走回自己門口，不能淡掉又站在門口 */) { GVO.push({ id, x:x.x, y:V_WALK, c:0, at:performance.now() }); return; } if (x) vilPos.set(id, { v:177, x:x.x, tx:x.x, y:V_WALK, ty:V_WALK, t:0, w:.6 }); }   // 說完從站的地方自己走回去
 function gvDone(L){ S.gvQ = (S.gvQ || []).filter(e => !L.includes(e)); L.forEach(gvFr); save(); }   // 說完了才從名單拿掉：說到一半關掉重開，下次回來再說
 function gvEnd(){ if (GVP) gvDone(GVP.L); GVP = null; [...GVX.keys()].forEach(gvBack); }
-const gvLen = e => clamp(1400 + e.t.length * 85, 2400, 6000);   // 字多的停久一點
+const GV_POP = 1500;   // 跳「♥ +8」多久（據點、伯爵、灰鼠共用）
+const gvLen = e => { const n = [...e.t].length; return tonePlan(e.t, null, { cap:1600 }).ms + Math.max(BUB_HOME.min, BUB_HOME.base + n * BUB_HOME.ch); };   // 字跑完再停一下，跟勇者回村說話同一套（方絢 12/26「等待時間太久」）
 const gvBusy = () => !!GVP;
 function gvOff(now){ GVO = GVO.filter(p => { const n = npc(p.id); if (!n || heroMap(H()) !== 'vil') return false; const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.c += dt; p.x -= 34 * dt; p.y = Math.max(V_DOOR, p.y - 20 * dt); const lf = p.x - (VD.gate - 98); ctx.globalAlpha = clamp(lf / 14, 0, 1); drawSprite(ctx, n, p.x, p.y, false, now, { moving:true, left:true }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, p.y, now, true, false); return lf > 0; }); }   // 走裡面那條線，進馬車站的門
 function gvDraw(now){ gvOff(now); if (GVP && (!gvUp() || !gvNear())) gvEnd(); const L = gvWait(); if (!L.length) { if (GVX.size) gvEnd(); return; }
@@ -147,12 +148,12 @@ function gvDraw(now){ gvOff(now); if (GVP && (!gvUp() || !gvNear())) gvEnd(); co
     if (!p) { const q = vilPos.get(n.id), by = near && q && !q.in && !q.cl && (q.t || 0) === 0 && Math.abs(q.x - tx) < 120; p = { x:!near ? tx : by ? q.x : tx - 60, a:!near || by ? 1 : 0, at:now }; GVX.set(n.id, p); }
     const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.a = Math.min(1, p.a + dt * 3); const d = tx - p.x, go = Math.abs(d) > 1; if (go) { p.x += clamp(d, -50 * dt, 50 * dt); set = false; }
     ctx.globalAlpha = p.a; drawSprite(ctx, n, p.x, V_WALK, false, now, { moving:go, left:go ? d < 0 : false }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, V_WALK, now, go, true); });
-  if (!near || !TURN) return; TURN.q = 0; const hold = !!S.q || !!document.querySelector('#mission.on') || document.hidden;
-  if (!GVP) { if (hold || !set || TURN.ph !== 'npc' || BUB.cur) return; GVP = { L:L.slice(), i:0, c:0, at:now }; }   // 他說完了才輪到
+  if (!near || !TURN) return; if (TURN.ph === 'npc') TURN.q = 0;   /* 勇者還在說的那一步不能歸零：會一直等到 24 秒才輪到村民 */ const hold = !!S.q || !!document.querySelector('#mission.on') || document.hidden;
+  if (!GVP) { if (hold || !set || TURN.ph !== 'npc' || BUB.cur) return; GVP = { L:L.slice(), i:0, c:0, at:now }; TURN.gv = 1; }   // 他說完了才輪到
   const P = GVP, dt = Math.min(100, now - P.at); P.at = now; if (hold) return; P.c += dt; const e = P.L[P.i], n = gvFind(e.id, e.nm), nx = () => { gvDone([e]); P.i++; P.c = 0; if (P.i >= P.L.length) gvEnd(); };
-  if (!n) { nx(); return; } const p = GVX.get(n.id), x = p ? p.x : VD.gate - 24, T1 = gvLen(e), pop = !e.hide && !e.q && !!e.v, T2 = T1 + (pop ? LL_POPT : 0), T3 = T2 + (e.fr && !e.hide && !e.q ? 2400 : 0);
+  if (!n) { nx(); return; } const p = GVX.get(n.id), x = p ? p.x : VD.gate - 24, T1 = gvLen(e), pop = !e.hide && !e.q && !!e.v, T2 = T1 + (pop ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide && !e.q ? 2400 : 0);
   if (P.c < T1) pxSay(x, V_WALK - 34, e.t);
-  else if (P.c < T2) { if (!e.s) { e.s = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(n.name, e.v, x, V_WALK - 34, P.c - T1)); }
+  else if (P.c < T2) { if (!e.s) { e.s = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(n.name, e.v, x, V_WALK - 34, P.c - T1, GV_POP)); }
   else if (P.c < T3) { pxSay(x, V_WALK - 34, '我們是朋友了！以後有事找我。'); if (!e.s2) { e.s2 = 1; toast(`和${n.name}變成朋友了${gvPk(n)}`); gvFr(e); } }
   else nx(); }
 // 受傷躺著：來探病的人順便道謝，其他人只留紀錄（sim.js friendVisit）
