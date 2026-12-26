@@ -96,7 +96,7 @@ agHorseBuy = function(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast
   hsPick({ title:'挑一匹馬', btn:'牽牠回家', cost:AG_HORSE_P, ok:lk => { S.gold -= AG_HORSE_P; finAdd('other', -AG_HORSE_P); S.agHorse = hsFix(Object.assign({ d:S.day }, lk));
     ev('good', '你的馬', `你在馬廄買了一匹${lk.coat}的馬，取名叫「${lk.name}」（${fmt(AG_HORSE_P)} 金），之後跑業務可以騎馬去`); hsLead(); save(); } }); };
 agHorseCard = function(){ const m = agHs();
-  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr">${m ? hsImg(m) : ''}<span class="f14">${m ? `「${esc(m.name)}」・${m.coat}<br>去王都約 1 小時，不用車費・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，去王都不用車費，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${fmt(AG_HORSE_P)} 金</button>`}</div></div>`; };
+  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr">${m ? hsImg(m) : ''}<span class="f14">${m ? `「${esc(m.name)}」・${m.coat}<br>去王都約 1 小時，不用車費・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，去王都不用車費，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns au" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${gIC(AG_HORSE_P)}</button>`}</div></div>`; };
 // 你牽著牠從馬廄走回事務所（跟「陪完他走回事務所」同一套走法，馬跟在你後面）；你人在外面就請馬販牽回來
 const hsAgX = () => { const x = oydX0(); return x == null ? VD.office + 40 : x + (facLv('gym') ? OYD_W + 6 : 4); };
 function hsLead(){ const h = H(); if (offline || S.agOut || ME_F || heroMap(h) !== 'vil' || VD.stable == null) { toast(`馬販把「${agHs().name}」牽到事務所旁邊拴好了`); return; }
