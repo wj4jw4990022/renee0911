@@ -106,7 +106,7 @@ function meText(now){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
   if (v && !v.hero) return (v.t || '') + v.n + (meNight() && !o && now - QV.t0 < QI_KNOCK ? '來敲門' : '來找你');
   if (o && typeof BIZ !== 'undefined') return (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`) + (typeof bzNow === 'function' && o.back ? `・還要 ${dayTxt(Math.max(0, o.back - bzNow()))}` : '');   // v21.00：右下小窗拿掉，剩幾天寫在這行
   { const z = meWith(); if (z && z.k === 'boss' && z.done) return `和${H().name}走回事務所`; if (z && z.k === 'boss') { const n = H().name; return ({ meal:`和${n}一起吃飯`, walk:`和${n}一起散步`, party:`和${n}開慶功宴` })[z.dk || (z.meal ? 'meal' : '')] || `和${n}喝一杯`; }   // v21.99：約他的那晚，寫你們在做什麼（不寫「陪」）
-    if (z) { const L = typeof LZ !== 'undefined' && LZ[z.k]; return `陪${H().name}・${L ? (L.txt ? L.txt(z) : L.n) : '出去'}`; } }
+    if (z) { const L = typeof LZ !== 'undefined' && LZ[z.k]; return `陪${H().name}・${typeof hidGv === 'function' && hidGv(z) ? '在墓園附近散步' : L ? (L.txt ? L.txt(z) : L.n) : '出去'}`; } }
   if (!o) { const w = byeDoor(); if (w) return `${w.name}在門口等你`; }   // v21.57：老了來道別的熟面孔，點這格就請他進來
   if (now - ME.t0 < ME_WALK) return ME.bed ? '回後面房間睡覺' : '起床，回事務所';
   return ME.bed ? '在後面房間睡覺' : '在事務所看委託'; }
