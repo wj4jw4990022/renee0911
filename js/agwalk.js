@@ -205,7 +205,7 @@ function meHomeGo(x, y, now, fade){ let t = 0, dd = 1e9; VOFF.forEach((o, i) => 
 function meHomePos(){ const M = ME_HM; let s = Math.max(0, (bzNow() - M.d0) * 24 * AGW_VIL * agSpdMul());
   for (let i = 1; i < M.P.length; i++) { const a = M.P[i - 1], b = M.P[i], l = Math.hypot(b.x - a.x, b.y - a.y); if (s <= l) { const k = l ? s / l : 1; if (Math.abs(b.x - a.x) > .3) M.left = b.x < a.x; M.x = a.x + (b.x - a.x) * k; M.y = a.y + (b.y - a.y) * k; return false; } s -= l; }
   M.x = VD.office; M.y = V_WALK; return true; }   // 走到門口了
-const meHmOn = () => !!(ME_HM && !ME_HM.out && !meHomeDone()), meAway = () => meHmOn() || typeof bsOn === 'function' && bsOn() /* §D4-2d 在診所陪他 */;   // 走回去的路上：事務所裡、交稅那段不畫你（office5.js、tufa2.js）
+const meHmOn = () => !!(ME_HM && !ME_HM.out && !meHomeDone()), meAway = () => meHmOn() || typeof bsOn === 'function' && bsOn() /* §D4-2d 在診所陪他 */ || typeof twMe === 'function' && !!S && !!H() && twMe(H()) /* §K4-1a 在鬥技場陪他 */;   // 走回去的路上：事務所裡、交稅那段不畫你（office5.js、tufa2.js）
 function meHomeDone(){ if (!ME_HM) return true; if (!ME_HM.out && meHomePos()) { ME_HM = null; return true; } return false; }   // 照時間算到哪了；畫面不在村子時也照樣往前走、到了就算進門
 // 走回去的半路被叫去跑業務、上課：從你走到的地方出發（上面幾層就從階梯口出來），不從事務所門口冒出來
 function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const M = ME_HM; ME_HM = null; if (M.out || !o || !o.go || !o.m || o.fx != null || o.gb || Math.abs(bzNow() - o.st) > .02) return;

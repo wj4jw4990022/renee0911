@@ -2485,7 +2485,8 @@ function rPerson(n, x, y, flip, tint, hop){ if (!ART.room || !ART.room[n]) retur
 // 現在勇者是不是在鬥技場打（走到了才算）
 function arenaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == null) return null;
   const k = tourRound(); if (k >= 0) { const hr = hourOf(), mm = S.tourShow.pl.my[k]; return { kind:'tour', fight:!!mm && hr >= tR(k) && hr < tR(k) + 2 }; }
-  if (h.act === 'train' || lzAt(h, 'train')) return { kind:'train', fight:!lsRest() /* §I2-3h 喝水、深蹲那兩段不揮劍 */ };
+  if (h.act === 'train' && !lzAt(h, 'train') && !(Math.abs(V.x - VD.arena) < 4 && (V.t || 0) === (VT.arena || 0))) return null;   // §K4-1a 真的走到鬥技場才有稻草人（原本在事務所門口就冒出來）
+  if (h.act === 'train' || lzAt(h, 'train')) return { kind:'train', fight:!lsRest() && !twStill() /* §I2-3h 喝水、深蹲那兩段不揮劍 */ };
   if (h.act === 'mission' && h.mission && ['arena', 'coach', 'smith'].includes(h.mission.ag) && mPhase(h) === 'slot') return { kind:h.mission.ag, fight:true };
   return null; }
 // 一回合：對打 1.2 秒、特訓 1 秒；r＝第幾回合（單數回合對手回擊）
@@ -2512,7 +2513,7 @@ function arenaShow(now, kind){
         if (Math.floor(now / 3000) % 2 === 0) emoAt('認真', hx, y - 22, now % 3000); arenaCrowd(now, cx, [[F, [-30, 40, 54]]]); return; }
       const kx = hx + 52; rPerson('coach', kx, y - 2, true, null, good ? 2 : 0);   // 教練站旁邊，偶爾說「好！」
       if (A.c > 0 && am.fight && !(LS && LS.talk) && Math.floor(now / 2000) % 2 === 0) pxSay(kx, y - 24, '好！');   /* 還在等你來、沒開打就不喊 */
-      arenaCrowd(now, cx, [[F, VT.arena ? [-52, -38, 46] : [-38, -24, 46]]]); }
+      arenaCrowd(now, cx, [[F, twMe(h) ? [46, 62] /* §K4-1a 你站在左邊：不擋到你和便當 */ : VT.arena ? [-52, -38, 46] : [-38, -24, 46]]]); }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // v17.90：鐵匠鋪試刀：門口的稻草木樁被砍到會晃、掉稻草；老葛在旁邊看，路人圍觀
