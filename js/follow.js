@@ -107,7 +107,7 @@ function lostStep(h){ if (offline) return false; const d = h.dlv;
   say(pickS(['找到你了！我帶你出去', '別怕，跟著我走', '迷路了嗎？我送你到大門'])); return true; }
 
 // ---------- 任務中看到寶箱也過去撿 ----------
-// 同一區、同一層、離他 110 格內；附近 60 格沒有怪（有人跟著的任務要整層都沒怪）、魔王戰不去；寶箱怪照野外一樣當場打（elxTick 任務中也演），任務中打輸只掉血不受傷
+// 同一區、同一層、離他 110 格內；附近 60 格沒有怪（有人跟著的任務要整層都沒怪）、魔王戰不去；寶箱怪照野外一樣當場打（map.js mimicMeet），任務中打輸只掉血不受傷
 function msnChest(h){ const o = h.mission, mt = S.mt; if (offline || skBusy() || !mt || !mt.chests || h.act !== 'mission' || !o || !o.lv || o.lv.done || h.dlv || elHold()) return null;
   const s = SCN; if (!s || s.off || s.t === 'boss' || mPhase(h) !== 'work' || layY(h.y) !== (o.cell || 0)) return null;
   const now = performance.now(), popD = c => { const p = CHEST_POP.get(c); return p != null && now < p + 600; };   // 還在彈出來：先不走過去

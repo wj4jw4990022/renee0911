@@ -231,7 +231,7 @@ function simulate(dt){
       if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else if (!L && hm !== 'vil' && Math.abs(dy) > 1 && Math.abs(dx) > 1) { if (dy > 0) h.y += Math.sign(dy) * Math.min(Math.abs(dy), s2); else h.x += Math.sign(dx) * Math.min(Math.abs(dx), s2); }   // v20.37（開發者「從據點走出來，斜斜的走到目的地」）：野外先走下路面再橫著走；回據點先橫著走到門口再上去
       else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
     else if ((h.act === 'idle' || h.act === 'rest' || h.act === 'train') && !sleeping()) { if (Math.random() < dt * .4) { h.tx = clamp(h.x + rand(-30, 30), GX - 300, GX); h.ty = GY; } }
-    if (h.act === 'hunt' && h.target && h.target.amb && h.target.amb.ph === 'run') { h.tx = h.x; h.ty = h.y; }   // v21.23：偷襲的怪衝過來時，他停下來看
+    if (h.act === 'hunt' && h.target && (h.target.amb && h.target.amb.ph === 'run' || mimOpen())) { h.tx = h.x; h.ty = h.y; }   // v21.23：偷襲的怪衝過來時，他停下來看；§E2 箱子露出牙齒那 1.4 秒也是，弓手法師看清楚了才退開
     else if (h.act === 'hunt' && h.target) { const sd = h.x > h.target.x ? 1 : -1, g0 = monHalf(zoneMon(h.target.z)) * (h.target.amb ? 2 : h.target.gate ? GATE_K : 1) + 13,   /* v22.46：守門畫大 2 倍 */ far = g0 + RANGE_FAR;   /* v21.23：偷襲的怪畫大兩倍，站遠一點 */
       if (!RANGED(h)) h.tx = h.target.x + sd * g0;
       else if (h.target.fresh) h.tx = h.target.x + sd * far;   // v18.17 遠程：新的一隻 → 先退（或走）到遠一點的地方再射
@@ -318,7 +318,7 @@ function slowMul(){
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
     if (h.act === 'train') return (twOn(h) ? twHold(h) ? 0 : 1 /* §K4-1a 照顧頁的特訓：看他好好練一天，不快轉 */ : TRAIN_FAST) * vs;
     if ((h.act === 'bed' && !h.hw) || heroHidden(h)) return (typeof MC_W !== 'undefined' && MC_W ? 1 /* 89-21：月結卡等著跳，先照平常速度走 */ : bsWalking() ? 1 /* §D4-2d 你正走去看他、走回來：不快轉，看得到你走 */ : FIXED_FAST) * vs;   /* §D4-2 12/20：受傷正在走回來，不快轉（走完進了診所才快轉） */   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
-    if (ELX || EL_DOWN || (elOn('mis') && !eliteNear(h))) return SLOW_MUL;   // 寶箱怪對戰、被精英怪打倒在地、委託中精英怪衝過來
+    if (mimOpen() || EL_DOWN || (elOn('mis') && !eliteNear(h))) return SLOW_MUL;   // 寶箱怪露出真面目、被精英怪打倒在地、委託中精英怪衝過來
     if (hfxOn(h, now, .9 / TEMPO) || scnFxOn(h, now, .9 / TEMPO) || ambFx(h, now)) return SLOW_MUL;   // v18.40：交手變兩倍，慢動作減半（一天的長度不變；動畫本身照原速）   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (typeof otMealPh === 'function' && otMealPh(h)) return SLOW_MUL;
     if (typeof routineNow === 'function' && routineNow(h) === 'lunch') return SLOW_MUL;   // v23.04（同上）：野外吃便當放慢，飯糰送到嘴邊看得到   // v22.42：加班在野外生火吃晚餐，放慢讓動畫演完

@@ -18,16 +18,16 @@ function mmDraw(x, y, t, z, o, d, now, f = {}){ const b = mmPart(t, z, 'b'), l =
     const L = f.tg ?? Math.min(9, up), w = Math.round(Math.sin(now / 130) * 1.5); lfeArt(X + (d > 0 ? 0 : -L), Y - 9, [[0, 0, L, 3, '#f0607a'], [d > 0 ? L - 3 : 0, 2, 3, 3 + w, '#f0607a'], [0, 0, L, 1, '#ff98a8']]); }
   ctx.save(); ctx.translate(X - d * 10, Y - 8 - up); if (f.tilt) ctx.rotate(-d * f.tilt); ctx.drawImage(l, d > 0 ? -2 : -l.width + 2, -l.height + 2);
   if (up > 2) for (let i = 0; i < 4; i++) flPx((d > 0 ? 3 : -19) + i * 5, 0, 2, 3, '#ffffff'); ctx.restore(); }   // 上排牙齒
-mimicDraw = function(e, dx, kind, now){ const h = H(), X = ELX, d = h.x < e.x ? -1 : 1, x = e.x + dx, y = e.y + 4, t = e.t || 0, z = e.z, q = X ? performance.now() - X.t0 : 9e3, OPEN = 700;
+mimicDraw = function(e, dx, kind, now){ const h = H(), X = EL_MIM && EL_MIM.e === e ? EL_MIM : null, d = (h.x < e.x ? -1 : 1) * (e.away ? -1 : 1), x = e.x + dx, y = e.y + 4, t = e.t || 0, z = e.z, q = X ? performance.now() - X.t0 : 9e3, OPEN = 700;
   if (kind === 'down') { mmDraw(x, y, t, z, .5, d, now, { shut:1, tg:9, tilt:-.5 }); for (let i = 0; i < 6; i++) flPx(x + d * (6 + i * 3), y - 1 - (i % 2) * 2, 2, 2, i % 2 ? '#ffe14d' : '#f2a33a'); return; }
   if (q < OPEN) { const s = q > 260 ? Math.round(Math.sin(q / 22)) : 0; mmDraw(x + s, y, t, z, 0, d, now); if (q > 260) [-1, 1].forEach(i => flPx(x + i * (13 + s), y - 14, 1, 3, '#ffffff')); return; }
-  const pop = q < OPEN + 200 ? flBack(flK(q, OPEN, OPEN + 180)) : 1, hit = kind === 'hurt', ph = (now % 1150) / 1150;
-  let o = hit ? .35 : ph < .5 ? .85 + Math.sin(ph * 12) * .08 : ph < .62 ? 1.1 : ph < .72 ? 0 : .85, ho = hit ? 0 : ph < .5 ? Math.abs(Math.sin(now / 170)) * 2.5 : ph < .72 ? Math.sin((ph - .5) / .22 * Math.PI) * 5 : 0, lu = !hit && ph >= .5 && ph < .8 ? Math.sin((ph - .5) / .3 * Math.PI) * 6 : 0;   // 蹦蹦跳跳 → 張到最大撲過去、喀一聲咬下
+  const pop = q < OPEN + 200 ? flBack(flK(q, OPEN, OPEN + 180)) : 1, hit = kind === 'hurt', live = !e.away && q > 1400, bt = live ? ffBite(e, now) : null,   // 開打以後：真的打到他那一下才張到最大、咬下去（往前撲的位置 ffMon 已經給了）
+    ph = bt != null ? bt < -20 ? .55 : .68 : live || e.away ? (now % 1150) / 1150 * .49 : (now % 1150) / 1150;
+  let o = hit ? .35 : ph < .5 ? .85 + Math.sin(ph * 12) * .08 : ph < .62 ? 1.1 : ph < .72 ? 0 : .85, ho = hit || bt != null ? 0 : ph < .5 ? Math.abs(Math.sin(now / 170)) * 2.5 : ph < .72 ? Math.sin((ph - .5) / .22 * Math.PI) * 5 : 0, lu = !hit && bt == null && ph >= .5 && ph < .8 ? Math.sin((ph - .5) / .3 * Math.PI) * 6 : 0;   // 蹦蹦跳跳 → 張到最大撲過去、喀一聲咬下
   mmDraw(x + d * lu, y - ho, t, z, Math.min(1.1, o * pop), d, now, { shut:hit });
   if (!hit && ph >= .62 && ph < .72) [[14, -13], [16, -8], [14, -3]].forEach(([a, b]) => flPx(x + d * (lu + a), y + b, 3, 1, '#ffffff'));
   if (q < OPEN + 900) { flBurst(x, y - 10, q, OPEN, 12, ['#ffffff', '#ffe14d', '#f0607a'], 3, 26, 420); if (q < OPEN + 900) emoAt('驚訝', h.x, h.y - 25, q - OPEN); } };
 
-{ const t0 = elxTick; elxTick = function(now, dt){ const X = ELX; if (X && X.e.mimic && X.r < 0 && !S.paused && !offline && now - X.t0 < 1400 && ['hunt', 'mission'].includes(H().act)) return; return t0(now, dt); }; }   // 露出真面目之後才開打
 
 // ---------- 二、收工橫幅（F4）：牌子從上面掉下來晃兩下，數字往上跑，金幣蹦出來；他伸個懶腰 ----------
 const f3Num = (n, k) => Math.round(n * k);
