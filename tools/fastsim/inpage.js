@@ -21,7 +21,7 @@ exports.fight = ([ms, c, pure, prep]) => {
   (0, eval)('(' + prep + ')')(c);
   const h = H(), pw0 = Math.round((typeof powerN === 'function' ? powerN : power)(h)), key = c.boss || 'boss2';
   if (!(h.mission && h.mission[key])) { const B = S.offers.concat(S.agTasks).find(x => x[key]); if (!B) return { fail:'委託板沒有這隻魔王' }; enqueue(B); }
-  let o = null, first = null, pot0 = null, potN = 0, potP = null, potD2 = null, hpEnd = null, comp = null, minHp = 1, n = 0, vt0 = 0; const mk = {}, qs = [], pops = [], cap = Math.ceil(2.4e6 / ms);
+  let o = null, first = null, pot0 = null, potN = 0, potP = null, potD2 = null, hpEnd = null, comp = null, minHp = 1, n = 0, vt0 = 0; const mk = {}, qs = [], pops = [], cap = Math.ceil((+c.cap || 2.4e6) / ms);
   for (; n < cap; n++) { __step(ms); const m = h.mission; if (S.q) { qs.push(S.q.key); answer(0); } if (first && n % 60 === 0) { const M = $('mission'), x = $('popX') || $('popOk'); if (M && M.offsetWidth && x) { pops.push(($('mBox') || M).innerText.slice(0, 6)); x.click(); } }   /* 打到一半換月：月結的畫面會停住遊戲，像玩家一樣關掉，隔天接著打 */ if (H() !== h) break;   // 問題一律選第一個
     if (m && m[key]) { o = m; comp = m.comp || null; const L = m.lv;
       if (L && L.n > 0 && !first) { first = [S.wk, +hourOf().toFixed(2)]; pot0 = potTot(h); potP = pot0; vt0 = performance.now(); }
