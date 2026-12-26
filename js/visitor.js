@@ -42,7 +42,7 @@ const ratOut = () => { const hr = hourOf(), n = opN('u'); return hr >= VR_ON && 
 function vsAdd(z, i){ const n = mkNpc(vsNew(z, i), GM_A0); S.op[z] = n; return n; }
 function vsMeet(z){ const n = opN(z) || vsAdd(z), h = H(), P = VSP[z]; n.nw = 0; [h.mission, h.offMis && h.offMis.o].forEach(o => { if (o && o.biz && o.bizK === P.k && !o.gv) o.gvNl = 1; });   // 已經出發的那件：出發前沒寫過會扣，打輸就不扣
   if (S.vs) delete S.vs[z]; gvQuiet(() => ev('good', P.tag, P.log)); return n; }
-const vsStory = z => { if (z === 'u') { const s = stvMe('under'); return !!s && ((s.ch || 0) > 0 || !!s.op || !!s.bk); } const s = S.story && S.story.noble; return !!s && ((s.ch || 0) > 0 || (s.ends || []).length > 0); };   // 故事裡已經見過了（伯爵要等第一章喝完茶，先來的是管家）
+const vsStory = z => { if (z === 'u') { const s = stvMe('under'); return !!s && ((s.ch || 0) > 0 || !!s.op || !!s.bk || !!s.on || !!s.sn); } const s = S.story && S.story.noble; return !!s && ((s.ch || 0) > 0 || (s.ends || []).length > 0); };   // 故事裡已經見過了（伯爵要等第一章喝完茶，先來的是管家）
 const vsTurn = () => S.opMw !== dk() && !(S.gm && (!S.gm.met && !gmBan() || S.gm.mw === dk())) && !(S.gd && (!S.gd.met || S.gd.mw === dk()));   // 一週只當面認識一位；老倫、金老闆先
 const vsWant = z => { const n = opN(z); if (n && n.jl) return ''; if (!n || n.nw) return S.vs && S.vs[z] && !bzLock(VSP[z].k) && vsTurn() ? 'meet' : ''; return S.opQ && S.opQ[z] ? 'thx' : ''; };
 function vsSweep(){ if (!S.op) return;   // S.op 還沒有：等 opost.js 先把舊進度補好
@@ -50,7 +50,7 @@ function vsSweep(){ if (!S.op) return;   // S.op 還沒有：等 opost.js 先把
   if (r && !r.jl && ratEnd()) { r.jl = 1; if (S.opQ) delete S.opQ.u; }
   ['n', 'u'].forEach(z => { const n = opN(z), P = VSP[z]; if (n && (!n.nw || n.jl) || z === 'u' && ratEnd()) { delete st[z]; return; } if (VS && VS.z === z) return;
     if (!n && vsStory(z)) { vsMeet(z); return; } if (bzLock(P.k)) return; let s = st[z]; if (!s) { if (famLv(bzS(P.k).v) < 2 || !gmOn()) return; s = st[z] = { w:0, l:dk() }; }
-    if (s.l !== dk()) { s.l = dk(); s.w++; } if (s.w > GM_WAIT && vsTurn()) vsMeet(z); }); }   // 離線過的時間只算一週
+    if (s.l !== dk()) { s.l = dk(); s.w++; } if (s.w > GM_WAIT && vsTurn()) { vsMeet(z); S.opMw = dk(); } }); }   // 離線過的時間只算一週
 function vsMonth(){ const n = opN('u'); if (!n || n.jl) return; n.age += LIFE_K / 12; if (n.age < 70) return; const s = stvMe('under'); if (s && (s.ch > 0 && s.ch < STV_N.under || s.op || s.bk) || VS && VS.z === 'u') return;   // 故事講到一半先不換人；伯爵是精靈，不會老
   if (S.opQ) delete S.opQ.u; const o = vsAdd('u', (n.k || 0) + 1); o.nw = 1; if (S.vs) delete S.vs.u; gvQuiet(() => ev('', '地下', '灰鼠年紀大了，帽子傳給另一個人。那個人也叫灰鼠')); }
 { const t0 = npcLifeTick; npcLifeTick = function(){ const r = t0.apply(this, arguments); try { vsMonth(); } catch (e) { console.error(e); } return r; }; }
@@ -68,12 +68,12 @@ function vsTry(now){ if (VS || GMT || offline || V.x == null || (V.t || 0) !== 0
   for (const z of ['n', 'u']) { let d; if (z === 'n') { if (hr < 8 || hr >= 18 || stvUp('noble')) continue; d = VD.station - V.x; if (d < 60 || d > 150) continue; }
     else { if (!ratOut() || VR_A < .9 || youth(h)) continue; d = VR_X() - V.x; if (Math.abs(d) < 12 || Math.abs(d) > 120) continue; }
     const k = vsWant(z); if (!k) continue; if (LL || LL_OUT || !gmClear() || BUB.cur || BUB.q.length || EPC || EPQ.length || !(llFree(h) === 1 || gmWalkHome(h) || z === 'u' && vsLate(h))) return;
-    const P = VSP[z], s = d > 0 ? 1 : -1, n = k === 'meet' ? vsMeet(z) : opN(z); if (k === 'meet') S.opMw = dk(); if (z === 'u') (S.vs = S.vs || {}).hi = dk();   // 剛說過話，這週不再打招呼
+    const P = VSP[z], s = d > 0 ? 1 : -1, n = vsSpr(z); if (z === 'u') (S.vs = S.vs || {}).hi = dk();   // 剛說過話，這週不再打招呼
     VS = { z, k, P, n, s, hx:V.x, tx:V.x + s * 20, c:0, tt:0, m:0, at:now, wk:dk(), a:z === 'n' ? 0 : 1, ph:z === 'n' ? 'in' : 'come', x:z === 'n' ? V.x + 48 : VR_X(), y:z === 'n' ? V_WALK : VR_Y, cx:VD.gate + 34 };
     V.mv = false; V.left = s < 0; save(); return; } }
 function vsLeave(){ const G = VS; if (G.e && G.t && S.opQ && S.opQ[G.z] === G.e) { opDrop(G.z); save(); } G.ph = G.ph === 'in' ? 'out' : 'back'; popMark(); }
 function vsStop(){ if (!VS) return; if (['in', 'come', 'talk'].includes(VS.ph)) vsLeave(); VS = null; }
-function vsDraw(now){ ratDraw(now); vsTry(now); const G = VS; if (!G) return; const h = H(), hold = !!S.q || S.paused || document.hidden || !!document.querySelector('#mission.on'), on = ['in', 'come', 'talk'].includes(G.ph);
+function vsDraw(now){ ratDraw(now); vsTry(now); const G = VS; if (!G) return; const h = H(), hold = !!S.q || S.paused || !!sheetT || document.hidden || !!document.querySelector('#mission.on'), on = ['in', 'come', 'talk'].includes(G.ph);
   if (offline || G.wk !== dk() && on || now - G.at > 3000) { vsStop(); return; }
   if (on && (heroMap(h) !== 'vil' || V.inside || V.x == null || V.st || S.agOut || Math.abs(V.x - G.hx) > 6 || G.tt > 24000)) vsLeave();
   const dt = hold && on ? 0 : Math.min(100, now - G.at); G.at = now; G.tt += dt; if (on) V.left = G.s < 0;
@@ -88,7 +88,7 @@ function vsDraw(now){ ratDraw(now); vsTry(now); const G = VS; if (!G) return; co
   if (car) { ctx.save(); ctx.globalAlpha = clamp((VD.gate + 38 - G.cx) / 22, 0, 1); drawRideSpr(ctx, 'coach_' + (carM ? Math.floor(now / 170) % 4 : 0), Math.round(G.cx), V_WALK + 1, G.ph !== 'out'); ctx.restore(); if (G.ph === 'in' && !hold) pxSay(Math.min(G.cx, G.hx + 74), V_WALK - 40, G.P.call); if (carM) return; }
   ctx.save(); ctx.globalAlpha = clamp(G.a, 0, 1); flSh(G.x, G.y, 7, .2); drawSprite(ctx, G.n, G.x, G.y, false, now, { moving:mv, left:wl, noEmo:true }); ctx.restore(); f9UmbIf(G.n, G.x, G.y, now, mv, wl);
   if (hold) return; if (G.ph === 'come' && !car && Math.abs(G.tx - G.x) > 14) pxSay(G.x, G.y - 40, G.P.call); if (G.ph === 'talk') vsSay(G, h, now); }
-function vsTalk(G, h, dt){ if (!G.t) { if (G.k === 'meet') { G.t = G.P.hi; G.T1 = 1000 + G.t.length * 95; npcMsg({ n:G.n.name, id:G.n.id, s:G.n.sex, a:G.n.age }, G.t); } else { const e = S.opQ && S.opQ[G.z]; if (!e) { vsLeave(); return; } G.e = e; G.t = e.t; G.T1 = gvLen(e); } return; } G.c += dt; }
+function vsTalk(G, h, dt){ if (!G.t) { if (G.k === 'meet') { G.n = vsMeet(G.z); S.opMw = dk(); save(); /* 開口了才算認識：馬車開到一半被打斷，下次再來 */ G.t = G.P.hi; G.T1 = 1000 + G.t.length * 95; npcMsg({ n:G.n.name, id:G.n.id, s:G.n.sex, a:G.n.age }, G.t); } else { const e = S.opQ && S.opQ[G.z]; if (!e) { vsLeave(); return; } G.e = e; G.t = e.t; G.T1 = gvLen(e); } return; } G.c += dt; }
 function vsSay(G, h, now){ if (!G.t) return; const c = G.c, T1 = G.T1, e = G.e, x = G.x, y = V_WALK - 40; if (c < T1) { pxSay(x, y, G.t); return; }
   if (!e) { if (!G.r) { G.r = 1; say(gmRe(h, G.P.re)); } if (c > T1 + 3000) vsLeave(); return; }
   const T2 = T1 + (e.v && !e.hide ? LL_POPT : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
