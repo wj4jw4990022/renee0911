@@ -26,7 +26,7 @@ const lgEnd = z => { const e = lzEndH(z); return z.dm ? (e > 13 ? LG_K[z.k] === 
 const lgAt = (h, z) => { const g = LZ[z.k] && LZ[z.k].g; return !!g && !lzByed(z) && (g[1] ? V.inside === g[0] : lzAt(h, z.k)); };
 { const t0 = lzTick; lzTick = function(h, hr){ const r = t0(h, hr), z = lzOn(h); if (offline || !z || z.done || !LG_K[z.k] || !lgAt(h, z)) return r;
     const a0 = z.lgA && z.lgA.k === z.k ? z.lgA : null, end = lgEnd(z), a = z.lgA = { k:z.k, hr, end, s:(a0 ? a0.s : 0) + (a0 ? clamp(hr - a0.hr, 0, .3) : 0) };   // 最後看到他在做是幾點、這段幾點結束、一共做了多久
-    const s = LS, last = s && s.i === s.n - 1 && s.t > 900 && s.k > (s.n > 1 ? .3 : .8) /* 只有一段：快做完才算 */ && !s.mute && [z.k, 'yvs', 'tav'].includes(s.g);
+    const s = LS, last = s && s.i === s.n - 1 && s.t > 900 && s.k > (s.n > 2 ? .3 : s.n > 1 && z.ls && z.ls.two ? .7 : s.n > 1 ? .3 /* §I2-3j 你陪他的那晚屋裡只分兩段：給的時間照舊，不提早 */ : .8) /* 只有一段：快做完才算 */ && !s.mute && [z.k, 'yvs', 'tav'].includes(s.g);
     if (!LL && a.s >= LG_MIN && (last || hr >= end - .3)) lgGive(h, z, 1); return r; }; }
 { const s0 = lzSettle; lzSettle = function(h, z){ const a = z.lgA; if (!offline && a && a.k === z.k && a.s >= LG_MIN && a.hr >= a.end - .5) lgGive(h, z, 0); return s0(h, z); }; }   // 做到最後、只是剛才沒輪到的，補在這裡；提早走的不補
 // 勇者檔案：升級進度下面一行（pages7.js heroFileView），時間到就不見；較長的說明收在問號
