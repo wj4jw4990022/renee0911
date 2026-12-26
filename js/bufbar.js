@@ -52,6 +52,7 @@ const bfNo = h => !h || S.needPick || t1On() /* 新手第一個月先不放，�
 const bfTaught = () => !!S.bfT || noTut();
 function bfTick(){ if (!S || !S.hero) return; const h = H();
   if (offline || OFFP || bfNo(h)) { BF.quiet = 1; BF.wait = []; bfDraw([]); return; }
+  if (typeof LFE !== 'undefined' && LFE || typeof GWIN !== 'undefined' && GWIN || typeof CBS !== 'undefined' && CBS || typeof ROADV !== 'undefined' && ROADV) { bfDraw([]); return; }   // 大畫面在演（掛招牌、比腕力加油……）：先收起來，才不會被「幫他加油！」壓住、點偏按到
   if (BF.hn !== h.name + S.gen) { BF.hn = h.name + S.gen; BF.quiet = 1; BF.wait = []; }
   const L = bfList(h), now = performance.now(), ks = {}; L.forEach(x => { ks[x.k] = 1; if (!BF.seen[x.k] && !BF.quiet && (bfTaught() || !L.some(y => y !== x && BF.seen[y.k])) /* 第一次那顆還沒點過：後來的先不飛，點過就全部出來 */) BF.wait.push({ k:x.k, g:x.g[0], t:x.v, own:x.own, at:now }); });
   BF.seen = ks; BF.quiet = 0; BF.wait = BF.wait.filter(w => ks[w.k]);
