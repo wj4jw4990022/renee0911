@@ -1349,7 +1349,7 @@ function eliteTidy(){ const h = S && H(); if (!h || !S.mt) return; const E = S.m
   if (!E || !E.on) return;
   if (E.on === 'hunt') { if (T && T.roam && T !== E) h.target = E;   /* 重開遊戲：存檔裡是兩份，接回同一隻 */ if (!offline && h.act === 'hunt' && h.zone === E.z && (h.cell || 0) === 3 && h.target === E) return; }
   else if (!offline && h.act === 'mission' && L && L.ro && !L.done && !L.endWait && o.z === E.z && (!mKind(o) || mPhase(h) === 'work')) return;
-  if (!offline && (h.fighting || E.on === 'mis') && (E.mhp < E.mmax || L && L.ro && L.ro.mhp < E.mmax)) ev('warn', '精英怪', `還沒跟${ZONES[E.z].n}的${ELITE_N[E.z]}分出勝負就先走了，牠還在那裡`);
+  if (!offline && E.mhp < E.mmax /* 看牠掉過血沒有：叫他回村、放下委託時「正在打」和委託進度都先清掉了 */) ev('warn', '精英怪', `還沒跟${ZONES[E.z].n}的${ELITE_N[E.z]}分出勝負就先走了，牠還在那裡`);
   eliteFree(); }
 // v22.46（開發者 12/16「委託中也可以碰到，怪物一直都在野外遊蕩」）：打獵和任務共用；msn＝任務中（精英怪看到他、自己衝過來，打輸不受傷）
 function eliteMeet(h, z, msn){ const E = S.mt.elite, M = msn ? eliteFoe(z) : eliteM(z); if (offline || !E || E.on || EL_DOWN) return false;
@@ -1376,8 +1376,8 @@ function eliteDown(h, fn){ EL_DOWN = { h, act:h.act, fn, t:performance.now() + (
 function eliteUp(){ const D = EL_DOWN; EL_DOWN = null; if (D && D.fn && S && H() === D.h && !['dead', 'retired', 'left', 'dying'].includes(D.h.act)) D.fn(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && EL_DOWN) eliteUp(); });   // 要在 main.js 存檔之前
 // 每畫一格叫一次：委託中衝到他面前、弓手法師射了第一下後衝過來、倒地站起來
-function elDownOn(now){ const D = EL_DOWN; if (!D) return false; if (S.paused) D.t += now - D.at; D.at = now; if (H() !== D.h || D.h.act !== D.act || offline || now - D.t > 1500) eliteUp(); return !!EL_DOWN; }   // 還躺著嗎（畫面沒在畫時，combat.js 也會問，不會卡住）
-function eliteTick2(now, dt){ elDownOn(now); eliteTidy(); const E = elOn(); if (!E || S.paused || !G_MUL) return; const h = H(), gap = monHalf(zoneMon(E.z)) + 13, k = Math.max(1, Math.min(G_MUL, 10));
+function elDownOn(now){ const D = EL_DOWN; if (!D) return false; if (S.paused) D.t += now - D.at; D.at = now; if (H() !== D.h || D.h.act !== D.act || (D.act === 'mission' && D.h.mission && mKind(D.h.mission) && mPhase(D.h) !== 'work') /* 收工了：先站起來再走 */ || offline || now - D.t > 1500) eliteUp(); return !!EL_DOWN; }   // 還躺著嗎（畫面沒在畫時，combat.js 也會問，不會卡住）
+function eliteTick2(now, dt){ elDownOn(now); eliteTidy(); const E = elOn(); if (E && E.on === 'mis') E.mhp = H().mission.lv.ro.mhp; if (!E || S.paused || !G_MUL) return; const h = H(), gap = monHalf(zoneMon(E.z)) + 13, k = Math.max(1, Math.min(G_MUL, 10));
   if (E.on === 'mis') { const sd = h.x <= E.x ? 1 : -1, tx = h.x + sd * gap, d = tx - E.x; E.y = h.y - 4; E.x += Math.sign(d) * Math.min(Math.abs(d), 110 * dt * k); return; }
   if (h.fighting && !(RANGED(h) && E.fresh) && Math.abs(h.x - E.x) > gap + 4) E.x += Math.sign(h.x - E.x) * (RANGED(h) ? 36 * k : 8) * dt; }
 const eliteNear = h => { const E = elOn('mis'); return !!E && Math.abs(Math.abs(h.x - E.x) - monHalf(zoneMon(E.z)) - 13) < 3; };   // 委託中：衝到面前了，可以開打
@@ -1388,7 +1388,8 @@ function eliteDraw(now, view){ const h = H(), one = (E, x, kind, f, left, sq, li
     if (EL_RUSH && EL_RUSH.e === E && now - EL_RUSH.t < 1600) emoAt('驚訝', E.x, E.y + 4 - monH(zoneMon(E.z)) - 5, now - EL_RUSH.t); }
   if (EL_DIE && ZONES[EL_DIE.e.z].map === view) { const D = EL_DIE, q = now - D.t, d = D.left ? 1 : -1; if (q < 120) { const p = ffMon(D.e, now, D.left); one(D.e, D.e.x + (p ? p.dx : 0), p ? p.kind : 'idle', p ? p.f : 0, D.left); }
     else { const r = q < 420 ? { kind:'hurt', f:Math.floor(q / 83) % 2, dx:d * 2, a:1 } : ffDeath((q - 420) * .7, d); if (!r) EL_DIE = null; else { ctx.globalAlpha = r.a; one(D.e, D.e.x + r.dx, r.kind, r.f, D.left, r.sq, r.lift); ctx.globalAlpha = 1; } } }   // 比雜魚多閃一下、倒得慢一點（照原本）
-  if (EL_GO && ZONES[EL_GO.z].map === view) { const G = EL_GO, dt = Math.min(.1, (now - (G.at || now)) / 1000); G.at = now; if (now > G.t && !TA && !EL_DOWN && !S.paused) G.w += dt;   // 他演完撤退、站起來，牠才走
+  if (EL_GO && ZONES[EL_GO.z].map !== view) EL_GO = null;   /* 看別張地圖去了：回來不再演一次 */
+  if (EL_GO) { const G = EL_GO, dt = Math.min(.1, (now - (G.at || now)) / 1000); G.at = now; if (now > G.t && !TA && !EL_DOWN && !S.paused) G.w += dt;   // 他演完撤退、站起來，牠才走
     if (G.w > 2.4) EL_GO = null; else { const R = ZONES[G.z].rect, x = clamp(G.x + (G.left ? 1 : -1) * G.w * 30, R[0] + 8, R[2] - 8); ctx.globalAlpha = clamp((2.4 - G.w) / .9, 0, 1); one({ z:G.z, y:monGY(G.z) }, x, 'idle', Math.floor(now / (G.w ? 160 : 200)) % 4, G.w ? !G.left : G.left); ctx.globalAlpha = 1; } } }
 // v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }

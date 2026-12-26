@@ -220,7 +220,7 @@ function doCmd(k){
   switch (k) {
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
-    case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
+    case 'breath': adj('sta', 8); if (!(h.target && h.target.roam)) h.target = null;   /* §C2-5：正在打精英怪，喘口氣接著打 */ say('呼……喘口氣'); break;
     case 'gday': S.gatherDay = dk() + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
     case 'l:tavern': if (lzCost(h, { k:'drink' }) > (h.wallet || 0)) { say('我也想……可是錢包空空的'); break; } lw('drink'); say(youth(h) ? '好，去酒館喝果汁' : '好，去喝一杯'); break;   // v21.50 少年
     case 'l:friend': { const n = dqFriend(h); if (!n) { say('……我好像沒有可以找的朋友'); break; } lw('chat', { id:n.id, nm:n.name }); say(`那我去找${n.name}`); break; }
