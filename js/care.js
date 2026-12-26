@@ -81,7 +81,8 @@ function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (
 for (let i = DQ.length - 1; i >= 0; i--) if (['ache', 'broke'].includes(DQ[i].id)) DQ.splice(i, 1);
 const carePay = (c, fin = 'shop') => { if (S.gold < c) { toast('錢不夠'); return false; } S.gold -= c; finAdd(fin, -c); return true; };
 QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
-  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K && (careHas(K) || K === 'ctrain' && (twD(h) || twArena() || twFull(h, twWkV(h))))) return;   // 頁面上已經排好了：不再付一次
+  const K = { doc:'cdoc', rehab:'crehab', broke:'callow', train:'ctrain' }[id]; if (K === 'ctrain' && i < 2 && i >= 0 && !careHas(K) && (twD(h) || twArena() || twFull(h, twWkV(h)))) { toast(twArena() ? '已經約好特訓了' : TW_FULL); return; }   // §K4-1a-2 問了以後才練完、另外約了：不收錢，說一聲
+  if (K && careHas(K)) return;   // 頁面上已經排好了：不再付一次
   if (id === 'doc') { const c = careDocC(h);
     if (i === 0 || i === 1) { if (!carePay(c)) return; if (h.act === 'bed') return CARE_FX.cdoc(h, { me:1 }); careQ('cdoc', { ask:1, me:i === 0 ? 1 : 0, paid:c }); }
     else { h.lzWant = { day:dk(), k:'sleep' }; if (i < 0 && h.wallet >= c) { h.wallet -= c; if (typeof wlAdd === 'function') wlAdd(h, 'other', -c, '看醫生'); careQ('cdoc', { me:0, wallet:c }); } } return; }   // 不說話：錢夠就自己去

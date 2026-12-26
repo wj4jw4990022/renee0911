@@ -20,13 +20,14 @@ const cnBusy = () => { const j = cnJob(); return !offline && !!j && j.on === dk(
 const cnDue = () => { if (!cbOpen() || S.cb.nwM === S.day) return null; const L = CN_L.filter(x => !cnOn(x.k)); return L.filter(x => x.m && S.day - S.cb.om >= x.m).filter(x => !cnWait(x))[0] /* 要等他到王都的先等著，後面不用等的照跳 */ || (typeof stageOf === 'function' && stageOf() >= 3 && L.find(x => x.k === 'auction')) || null; };
 // 第 4、5 階段細跑第 7 條（方絢 12/23 看過順序表）：大競技場、看戲要他人在王都才按得下去，等到按得下去、沒有演出才跳卡、才用黃框帶；等了 1 個月他都沒去王都就只跳卡，不帶
 const cnNeed = k => k === 'arena' || k === 'theater', cnShow = () => !!(S.q || CBS || ROADV || LFE || TS || TA || GWIN || DR || V.look);
-const cnWait = x => { const y = cnNeed(x.k) && cnWhy(H()); if (!y) return false; const w = S.cb.nwW = S.cb.nwW || {}; if (w[x.k] == null) w[x.k] = dk(); return dk() - w[x.k] < 4 || y !== '到王都才能做' && !cbHomeNow(H()); };   // 滿一個月了，人在王都只是在養傷、約了別的：再等一下就好
+const cnNo = k => cnWhy(H()) || (k === 'arena' && (careHas('ctrain') || twOn(H()) || twFull(H(), twWkC(H()))) ? '這個月練過了' : '');   // §K4-1a-2：大競技場那格這個月練過也按不下去，介紹卡和黃框一起等下個月
+const cnWait = x => { const y = cnNeed(x.k) && cnNo(x.k); if (!y) return false; const w = S.cb.nwW = S.cb.nwW || {}; if (w[x.k] == null) w[x.k] = dk(); return dk() - w[x.k] < 4 || y !== '到王都才能做' && !cbHomeNow(H()); };   // 滿一個月了，人在王都只是在養傷、約了別的：再等一下就好
 // 帶到一半他離開王都：黃框先收起來記著（S.cb.fkW），不擋別的卡；他再到王都、那格按得下去、沒有演出才接著帶
-function cnPark(h){ const T = S.tut, F = T && T.fk, W = S.cb.fkW; if (F && F.cn && !T.on) { T.fk = null; return; } if (F && F.cn && cnNeed(F.cn) && cnWhy(h)) { if (!F.s) S.cb.fkW = (W || []).filter(k => k !== F.cn).concat(F.cn); T.fk = null; tutDraw(); save(); return; }
-  if (!W || !W.length) return; if (!T || !T.on) { delete S.cb.fkW; return; } if (T.fk || S.featWk === dk() && CNCARD || cnShow() || cnWhy(h) || !cnFree()) return; T.fk = { k:'cn', cn:W.shift(), d:dk() }; tutDraw(); save(); }
+function cnPark(h){ const T = S.tut, F = T && T.fk, W = S.cb.fkW; if (F && F.cn && !T.on) { T.fk = null; return; } if (F && F.cn && cnNeed(F.cn) && cnNo(F.cn)) { if (!F.s) S.cb.fkW = (W || []).filter(k => k !== F.cn).concat(F.cn); T.fk = null; tutDraw(); save(); return; }
+  if (!W || !W.length) return; if (!T || !T.on) { delete S.cb.fkW; return; } if (T.fk || S.featWk === dk() && CNCARD || cnShow() || cnNo(W[0]) || !cnFree()) return; T.fk = { k:'cn', cn:W.shift(), d:dk() }; tutDraw(); save(); }
 let CNCARD = 0;
 const cnPic = b => { const c = CA[b](0); return `<img src="${c.toDataURL()}" width="${Math.round(c.width * 1.4)}" height="${Math.round(c.height * 1.4)}" alt="" draggable="false" style="image-rendering:pixelated">`; };
-function cnCard(x){ CNCARD = 1; popMark(); S.featDay = S.featWk = dk(); if (sheetT) closeSheet(); const far = cnNeed(x.k) && !!cnWhy(H()), lead = !!(S.tut && S.tut.on) && !far;
+function cnCard(x){ CNCARD = 1; popMark(); S.featDay = S.featWk = dk(); if (sheetT) closeSheet(); const far = cnNeed(x.k) && !!cnNo(x.k), lead = !!(S.tut && S.tut.on) && !far;
   flipCard(cnPic(x.b), x.t, x.pg.concat(far ? ['等他到王都就能約。'] : lead ? ['我帶你去看。\n照黃框按就好。'] : []), () => { CNCARD = 0; (S.cb.nw = S.cb.nw || {})[x.k] = S.day; S.cb.nwM = S.day; if (x.k === 'theater') { const h = H(); h.bondSeen = (h.bondSeen || []).filter(k => k !== 'play'); }
     ev('good', '新功能', `王都多了新的事可以做：${x.t}`); if (lead) S.tut.fk = { k:'cn', cn:x.k, d:dk() }; if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 // 黃框帶路：選單 → 那一頁 → 新的那一項
@@ -37,7 +38,7 @@ const CNFS = { n:'f', when:() => true, at:() => { const x = cnRow(S.tut.fk.cn), 
     if (tutHas('k', 'f')) { S.tut.k = S.tut.k.filter(k => k !== 'f'); return end(); } if (!x || !cnOn(x.k) || dk() - F.d > 1) return end();
     if (x.k === 'smith' && sheetT === 'gear' && SS('smith') && SM.tab === 'shop') return end(); if (x.k === 'auction' && sheetT === 'gear' && SS('aucp')) return end();
     if (x.k === 'theater') { if ($('tmenu') && talkPg === 1) { F.s = F.s || Date.now(); if (Date.now() - F.s > 6000) return end(); } else if (F.s) return end(); }
-    if (S.q || CBS || ROADV || cnNeed(x.k) && (cnShow() || cnWhy(H()) || x.k === 'arena' && (careHas('ctrain') || twFull(H(), twWkC(H()))) /* §K4-1a-2 這個月練過了：下個月再帶 */)) return null;   /* 有演出、他離開王都：黃框先收掉，可以按了再接著帶（cnPark） */ return CNFS; }; }
+    if (S.q || CBS || ROADV || cnNeed(x.k) && (cnShow() || cnNo(x.k))) return null;   /* 有演出、他離開王都：黃框先收掉，可以按了再接著帶（cnPark） */ return CNFS; }; }
 document.addEventListener('click', e => { const F = S && S.tut && S.tut.fk; if (F && F.cn && e.target.closest && (e.target.closest('[data-crc="cnar"]') && F.cn === 'arena' || e.target.closest('[data-bz="k_mer"]') && F.cn === 'show')) S.tut.fk = null; }, true);
 
 // ================= 現在能不能去 =================
