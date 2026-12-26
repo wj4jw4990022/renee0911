@@ -666,7 +666,7 @@ function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.pn
     <div class="dbd">
       <div class="dbeat"><svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 H100 l8 -5 l8 5 h14 l10 -20 l11 38 l11 -26 l8 8 H260" fill="none" stroke="#e84537" stroke-width="3" stroke-linejoin="round"/></svg><span class="num"${TIPA('時間', '還能撐多久', '倒數完他會撐著等你回來選')}>${IC('時間', 2)}<b class="cr beat" id="dLeft">0:15</b></span></div>
       <div class="pb ns dsay"><span class="dnm">${esc(h.name)}</span><div>${esc(line)}</div></div>
-      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${fmt(cost)}</b></span></button>
+      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.care ? `跟${BIZ[HP.care].n}談好的，這次的錢他們付。一定活下來，但會重傷臥床` : HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${HP.care ? '客戶付' : fmt(cost)}</b></span></button>
       <button class="pb au dopt" id="dO2">${IC('說話', 3)}<span class="dtx"><b>大喊求救</b><small>看運氣：朋友越多，越可能有人來</small></span><span class="num"${TIPA('人際', '朋友', `交情到「朋友」以上的人有 ${fN} 個`)}>${IC('人際', 2)}<b>×${fN}</b></span></button>
       <button class="dopt dlast" id="dO3">${IC('空心', 2)}<b>陪${pron(h)}走完最後一段</b></button>
     </div>`;
@@ -685,7 +685,7 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
 const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（事務所的錢全拿去，不留欠款）
 const healCost = () => Math.round((200 + H().lv * 120) * CLINIC.fee[clinicLv()] * (isFr('priest') ? .85 : 1));   // §H3-2 捐診所打折
 // §D4-4 重傷先救、慢慢還（方絢 12/22，順序表 專案資料夾 重傷先救_慢慢還/）：救治費一律事務所出。錢不夠：先付事務所手上的一半，其餘記在 S.healOwe，月結最後還；第 1 年照舊全拿、不留欠款
-function healPlan(){ const c = healCost(), g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
+function healPlan(){ const c = healCost(); if (H().careP) return { c, pay:0, owe:0, care:H().careP };   /* §業-4-1 談好的：客戶付 */ const g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
   const pay = Math.floor(g / 2); return { c, pay, owe:Math.max(0, Math.min(c - pay, HEAL_MAX - Math.round(S.healOwe || 0))), short:1 }; }
 const HEAL_IT = () => `${Math.round(HEAL_INT * 1000) / 10}%`;
 function healTick(){ let o = Math.round(S.healOwe || 0); if (o <= 0) return; const it = Math.max(0, Math.min(Math.round(o * HEAL_INT), HEAL_MAX - o)); o += it;
@@ -701,7 +701,7 @@ function healCard(add, then){ const o = Math.round(S.healOwe), p = npc('priest')
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
-  if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
+  if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife(HP.care ? `${BIZ[HP.care].n}付錢請神官救回一命` : '經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
   else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + clinicHelp())) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
