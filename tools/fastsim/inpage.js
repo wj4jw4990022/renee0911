@@ -7,7 +7,8 @@ exports.prep = c => { const h = H();
   if (c.bt) { window.__BT = c.bt; const B = BOSS_ST[1]; B.hp *= c.bt.hp || 1; B.atk *= c.bt.atk || 1; if (c.bt.every) B.every = c.bt.every; }   // 試魔王的數字：只改這一場的，遊戲檔案不動
   if (c.trait) h.trait = c.trait;
   if (c.D) { BOSS2.D = c.D; S.offers.concat(S.agTasks).forEach(x => { if (x.boss2) x.D = c.D; }); }   // 試建議戰力：會影響他覺得危不危險、找不找朋友
-  if (c.cls === 'mage' || c.cls === 'thief') { h.cls = c.cls; h.br = c.br || { mage:'fire', thief:'assassin' }[c.cls]; h.job = 3; gearOf(h); h.gear.sub = { slot:'sub', z:5, c:2, x:[['hpp', 12], ['aspd', 5]], f:14 }; }
+  if (c.cls === 'mage' || c.cls === 'thief') { h.cls = c.cls; h.br = c.br || { mage:'fire', thief:'assassin' }[c.cls]; h.job = 3; gearOf(h); h.gear.sub = { slot:'sub', z:5, c:2, x:[['hpp', 12], ['aspd', 5]], f:14 };
+    if (typeof fgSet === 'function') fgSet(h, 'sub', 14); }   // 12/26 起＋幾記在部位上，不記在裝備上
   if (c.lv) h.lv = c.lv;
   if (c.cls || c.lv || c.scroll != null) { h.sk = h.skDay = h.mpv = h.mpMax = null; h.hp = 1; }
   if (c.scroll != null) for (const sl of Object.keys(h.gear)) { const it = h.gear[sl]; let g = 0; while (it && scrLeft(it) > 0 && g++ < 200 && scrAff(h, sl, it, c.scroll)); }
