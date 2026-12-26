@@ -41,7 +41,7 @@ function dsGoods(rec){ cvOld(); const D = dsh(), g = rec.g = rec.g || {}, z = ds
   if (D.st.up && !g.u) g.u = chance(.5) ? one(matKey(z, 3), DS_UP[0]) : one('e' + z, DS_UP[1]);
   if (!g.s) { const k = dsNextSt(); if (k) { g.s = k; D.li = k; } } if (g.r === undefined) g.r = rareRoll(rec);
   const L = [{ k:g.m[0], n0:g.m[1], one:'m', p:g.m[2], d:'打造、加工用' }]; if (g.u) L.push({ k:g.u[0], n0:g.u[1], one:'u', p:g.u[2], d:'跳階升星用' });
-  if (GEM.on() && shFull() && !D.st.tk && !g.s) L.push({ k:'s2', g:SH5.s2.g, d:`成功率 ${scrOdds(2)}` });   // 票券、石頭還沒開賣之前，先有一樣用鑽石買的（跟商店同價、一起算每天的上限）
+  if (GEM.open() && shFull() && !D.st.tk && !g.s) L.push({ k:'s2', g:SH5.s2.g, d:`成功率 ${scrOdds(2)}` });   // 票券、石頭還沒開賣之前，先有一樣用鑽石買的（跟商店同價、一起算每天的上限）
   if (GEM.on()) { if (D.st.tk && typeof dtkDay === 'function') L.push({ k:'tk', g:SH5.tk.g, d:'多下一次副本' }); if (g.s) L.push({ k:g.s, g:SH5[g.s].g, d:DS_D[g.s] }); } if (g.r) L.push(rareO(g.r)); return L; }
 const DS_D = { cube:'附帶能力重抽一次', xadd:'貼滿了，多貼 1 次', xmove:'搬卷軸加的能力', xlock:'洗鍊前先鎖一行' };
 const DS_L = { s2:['貼在裝備上，隨機一行詞條變強', '失敗只用掉卷軸，裝備不會壞'], tk:['沒有副本入場券的時候，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
@@ -100,9 +100,9 @@ const DS_STEP = [['mat', 'car', '商隊來了', ['商隊停在草原入口，\n�
   ['cube', 'cube', '洗鍊石', ['洗鍊石，把裝備的附帶能力重抽一次。'], () => S.day >= DS_OLD && (GEM.on() ? GEM.open() && zoneOpen(3) : stN('cube') > 0)], ['xadd', 'xadd', '加格石', ['貼滿了，還能多貼 1 次。'], () => S.day >= DS_OLD && (GEM.on() ? zoneOpen(2) && GEM.open() && !!scn().f : stN('xadd') > 0)],
   ['xmove', 'xmove', '轉移石', ['換裝備時，把卷軸效果搬過去。'], () => S.day >= DS_OLD && (GEM.on() ? zoneOpen(2) && GEM.open() && !!scn().u && !!scn().w : stN('xmove') > 0)], ['xlock', 'xlock', '鎖定石', ['洗鍊前，先鎖住一行。'], () => S.day >= DS_OLD && (GEM.on() ? GEM.open() && !!dsh().st.xmove : stN('xlock') > 0)]];
 // 介紹過鑽石的下一週起就來，讓玩家馬上有地方花（舊存檔沒記哪一週的，當作早就介紹過）
-function dsGem(){ const G = S.gem; return GEM.open() && dk() >= DS_G && (G.w == null || dk() > G.w); }
+function dsGem(){ const G = S.gem; return GEM.open() && shFull() /* 卷軸擺出來了才有東西花 */ && dk() >= DS_G && (G.w == null || dk() > G.w); }
 // 商隊第一次該來的那一週：打開頁面才教的先讓它（featq.js tapOk）；只讓這一週，D.y 記是哪一週
-function dsFirst(){ const D = dsh(); if (D.st.mat || noTut() || !featOn('shop') || !DS_STEP[0][4]()) return false; if (D.y == null) D.y = dk(); return D.y === dk() && S.featWk !== dk() && hourOf() < 20; }
+function dsFirst(){ const D = dsh(); if (D.st.mat || noTut() || !featOn('shop') || !DS_STEP[0][4]() || S.featWk === dk() || S.featHd === dk() || hourOf() >= 20) return false; if (D.y == null) D.y = dk(); return D.y === dk(); }
 let dsDue = () => { const D = dsh(); return DS_STEP.find(x => !D.st[x[0]] && (x[0] === 'mat' || D.st.mat) && x[4]()); };
 function dsOpen(k){ const D = dsh(); D.st[k] = S.day; D.rd = shNow(); if (k === 'mat' && !noTut()) D.tip = 1; if (DS_ST.includes(k) && GEM.on()) { const r = shRec(); (r.g = r.g || {}).s = k; D.li = k; } { const r = shPeek(); if (r) delete r.sn; } save(); }   // 多了一樣，商店再掛一次「新」；介紹哪一顆，當天那格就擺哪一顆
 let DS_ON = 0;

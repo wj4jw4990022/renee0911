@@ -43,6 +43,8 @@ const careWait = w => { const h = H(); return w === dk() && w === PACE.care.late
 const featRest = D => FEAT.find(f => featCan(f, D)) || null;
 // 現在輪到誰：[一樣] 或 [一批]；沒有就 null。先後：第 4 週業務 → 接著講的（裝備、照顧） → 商店 → 兩批帶過 → 業務 → 其他照 PACE_ORD
 function paceNext(w = dk()){ const one = k => paceDue(k, w) ? [k] : null; if (w === 3 && one('biz')) return ['biz']; if (w === dk() && dsFirst()) return null;   /* 商隊第一次該來的那一週：先讓它（dayshop.js） */
+  if (w === 3 && w === dk() && paceTut() && featOn('biz') && paceDue('comp') && hourOf() < 20) return null;   // 第 4 週教完業務：第二個空位留給談回來那件的「出發前」（建議戰力），晚上 8 點還沒用到才放給別的
+ 
   for (const k of ['equip', 'care']) if (one(k) && paceFree([k]) && !(PACE_Q.includes(k) && w >= PACE[k].late)) return [k];   // 接著前一件講的，排在別的前面
   if (one('shop')) return ['shop'];
   const L = [...PACE_A, ...PACE_B].filter(k => paceDue(k, w)); if (L.length) { if (w >= 4 && !paceMc()) return null; return L; }
@@ -121,7 +123,7 @@ function fnwTick(){ if (!S || !S.featNew && !fnwL().length || offline || OFFP ||
   if (S.featNew && S.day >= 2 && performance.now() > 6000 && !document.querySelector('#mission.on')) { const q = PACE_Q.filter(k => paceDue(k) && dk() >= PACE[k].late); if (q.length) { q.forEach(k => featQuiet(featRow(k))); menuBadge(); save(); } }   // 第 3 個月起：心情原因、回憶、還沒做過裝備的人的「裝備」，直接有
   const at = $('tmenu') ? 'tlk' : sheetT && sheetT !== 'menu' ? mbK : null, sb = at && at !== 'tlk' ? sub[sheetT] || (SUBS[sheetT] ? SUBS[sheetT][0][0] : '') : '', pgk = at + '/' + sb; if (!at) { FNW_IN = null; return; } if (at === FNW_IN || pgk === FNW_IN) return;
   if (S.otxCard && fnwL().includes(23)) S.featNw = fnwL().filter(x => x !== 23);   // 加班已經用別的卡介紹過
-  const x = fnwL().find(y => y !== 19 /* 出發前那樣在「出發前」講（compFirst） */ && fnwK(y) === at && (!FNW_SB[fnwKy(y)] || FNW_SB[fnwKy(y)].includes(sb))); if (x == null) { FNW_IN = pgk; const t = Object.keys(PACE_TAP).find(k => PACE_TAP[k] === at && tapOk(k)); if (t) { if (at === 'tlk') closeTalkMenu(); tapCard(t, () => { if (at === 'tlk') { FNW_IN = pgk; openTalkMenu(); } }); } return; }
+  const x = fnwL().find(y => y !== 19 /* 出發前那樣在「出發前」講（compFirst） */ && fnwK(y) === at && (!FNW_SB[fnwKy(y)] || FNW_SB[fnwKy(y)].includes(sb))); if (x == null) { if (popBusy() && Object.keys(PACE_TAP).some(k => PACE_TAP[k] === at && paceDue(k))) return;   /* 剛關掉別的：隔 6 秒再看一次 */ FNW_IN = pgk; const t = Object.keys(PACE_TAP).find(k => PACE_TAP[k] === at && tapOk(k)); if (t) { if (at === 'tlk') closeTalkMenu(); tapCard(t, () => { if (at === 'tlk') { FNW_IN = pgk; openTalkMenu(); } }); } return; }
   if (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) return;   // 教學正在講話、黃框還在：講完再介紹
   if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   // 有小卡、問題先等
   FNW_IN = pgk; const z = typeof x === 'string' ? ZG_L[x.slice(2)] : null, f = z || FEAT.find(y => fid(y) === x), k = z ? '' : f.k[0], pg = z ? z.pg() : k === 'craft' && typeof t1Gift === 'function' && t1Gift() ? STEP_PG.craft.slice(0, 2) : f.pg || FNW_PG[k]; if (at === 'tlk') closeTalkMenu();

@@ -63,13 +63,13 @@ let GS_HOLD = 0;   // 看完「強化卷軸」那張、按去看看過來的：�
 let GS_IN = 0, GS_AT = 0;   // GS_AT＝什麼時候點進卷軸那一頁：先看得到店主那句，兩秒後才跳
 function gsIntro(){ const G = gsG(); if (!G || G.i || GS_IN || offline || OFFP) return; if (!(sheetT === 'gear' && SS('shop') && shIn5())) { GS_AT = 0; if (GS_HOLD && !sheetT && gsFree() && performance.now() - GS_HOLD > 3000) GS_HOLD = 0; return; } if (GS_HOLD || !gsFree()) { GS_AT = 0; return; } if (!GS_AT) GS_AT = performance.now(); if (!noTut() && performance.now() - GS_AT < 1800) return; gsIntroGo(); }
 // 介紹卡本身：只跳一次，看完接 cb。信箱第一次領鑽石也叫這個（GEM.intro）
-function gsIntroGo(cb){ const G = gsG(); if (!G || GS_IN) return false; if (G.i) { if (cb) cb(); return false; }
+function gsIntroGo(cb, noGo){ const G = gsG(); if (!G || GS_IN) return false; if (G.i) { if (cb) cb(); return false; }
   const end = () => { GS_IN = 0; G.i = 1; G.w = dk(); /* 哪一週介紹的：商隊下一週起來（dayshop.js） */ /* 玩家自己點出來的（強化卷軸、信箱的禮物）不佔這週的空位 */ save(); renderAll(); const c = $('gemC'); if (c) { c.classList.add('pop'); } if (cb) cb(); };
   if (noTut()) { end(); ev('good', '新功能', '高階、特階卷軸要用鑽石買，左上角看得到有幾顆'); return true; }
-  GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', [shFull() && featOn('shop') ? '高階、特階卷軸要用鑽石買。' : '鑽石先留著，之後在商店用得到。' /* 卷軸還沒擺出來（信箱第 2 個月就開） */, `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }, shFull() && featOn('shop') && !(sheetT === 'gear' && SS('shop') && shIn5()) ? scrShop : null); return true; }
+  GS_IN = 1; popMark(); flipCard(matImgTag('gem5', 80), '鑽石', [shFull() && featOn('shop') ? '高階、特階卷軸要用鑽石買。' : '鑽石先留著，之後在商店用得到。' /* 卷軸還沒擺出來（信箱第 2 個月就開） */, `你現在有 ${G.n} 顆，每天打開遊戲再送 ${GS_NUM.day} 顆。`], () => { end(); ev('good', '新功能', '新功能：鑽石'); }, !noGo /* 看完接著開別張小卡的，不帶去商店 */ && shFull() && featOn('shop') && !(sheetT === 'gear' && SS('shop') && shIn5()) ? scrShop : null); return true; }
 // 給別的檔用：GEM.add(n)＝加 n 顆、存檔、左上角那格亮出來、鑽石飛進去；GEM.intro(cb)＝還沒介紹過就跳介紹卡；GEM.fly(n)＝只飛
 GEM.add = n => { const G = gsG(); if (!G || !(n > 0)) return false; G.v = 1; G.n += n; save(); renderTop(); if (sheetT) renderSheet(); gemFly(n); return true; };
-GEM.intro = cb => gsIntroGo(cb); GEM.fly = n => gemFly(n);
+GEM.intro = (cb, noGo) => gsIntroGo(cb, noGo); GEM.fly = n => gemFly(n);
 
 // ================= 商店「鑽石」頁 =================
 const GS = { at:'' };   // at：'' 第一層、'p' 買鑽石、'm' 月卡

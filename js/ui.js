@@ -820,7 +820,7 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
   return `<div class="mnu">${[0, 1, 2, 3].filter(g => Object.keys(MB).some(k => MB[k].g === g && featOn(k))).map(grp).join('')}${menuLockView()}</div>`; }   // 買賣、經紀人各兩顆，並排一列
 // v22.27（介面整理 ②）：還沒開的功能不再只寫「還有幾樣」，變淡排在最下面「🔒」那條線下面，一樣一行寫怎樣才會開（條件照 FEAT 和 featTick 實際在算的：先到先開）
 const FEAT_C = { 1:'他第一次把素材或寶箱放進倉庫', 2:'倉庫的素材夠做一件裝備', 7:'公會布告欄的案子都接完', 4:'錢夠蓋第一個設施', 5:'在村子裡聽到第一則傳聞' };
-function featHow(f){ const P = PACE[f.k[0]], late = P ? P.late : f.m != null ? f.m * WK : null; if (P ? paceDue(f.k[0]) : rankOf() >= f.r || S.day >= f.m || f.c && f.c()) return { comp:'打開一件要打的委託就會開', smx:'打開「打造」就會開', tlk:'點他按「互動」就會開', bzx:'打開「業務」就會開' }[f.k[0]] || '快開了';   // 條件到了、還在等空檔（featq.js）
+function featHow(f){ const P = PACE[f.k[0]], late = P ? P.late : f.m != null ? f.m * WK : null; if (P ? paceDue(f.k[0]) : rankOf() >= f.r || S.day >= f.m || f.c && f.c()) return { comp:'打開一件要打的委託就會開', smx:'打開「打造」就會開', tlk:'點他按「互動」就會開', bzx:'打開「業務」就會開' }[slotOk() ? f.k[0] : ''] || '快開了';   // 條件到了、還在等空檔（featq.js）
   const lw = late == null || late >= 90 * WK ? 0 : Math.max(1, late - dk()), left = !lw ? '' : lw >= WK ? `${Math.ceil(lw / WK)} 個月後` : `${lw} 週後`, a = [FEAT_C[fid(f)], !P && f.r ? `事務所第 ${f.r + 1} 級` : '' /* §K0 v23.07：寫明是事務所的等級 */, left].filter(Boolean);   // 剩不到一個月寫幾週
   return a.join('或') + '開'; }   // v22.66（12/18 討論決定 10）：「先到先開」看不懂、會斷行 → 「第 2 級或 1 個月後開」
 function menuLockView(){ if (!S || !S.featNew || (typeof tNew === 'function' && tNew())) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, f.k.filter(k => (MB[k] || k === 'fac' || k === 'mem' /* 併在別顆裡的兩頁也列 */) && !featOn(k))]).filter(x => x[1].length);
