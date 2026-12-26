@@ -42,7 +42,7 @@ function bfList(h){ const L = [], n = dk(), pc = v => `+${Math.round(v * 100)}%`
   if (brdMul(h) > 1) add('bd', ['at'], '麵包', `攻擊 +${h.dqBr.v}%`, '平常打怪、一般委託', bfW(h.dqBr.w + h.dqBr.t - n), { own:1 });
   if ((h.sharp || 0) > S.day) add('sh', ['at'], '武器磨利了', `攻擊 ${pc(.03)}`, '所有戰鬥', bfW(h.sharp * WK - n));
   if ((h.tune || 0) > n) add('tu', ['at'], '裝備保養過', `攻擊 ${pc(.05)}`, '所有戰鬥', bfW(h.tune - n));
-  if (hasT(h, 'timid') && cheerOn(h)) { const r = DAY_SEC - (cheerNow() - h.cheerT), nx = Math.floor(h.cheerT / DAY_SEC) === n; add('ch', ['br'], '你的鼓勵', '膽子變大', '受傷了會多撐一下才撤退', { ms:r * 1000, low:r < DAY_SEC / 2, s:nx ? '1週' : '這週', l:nx ? '還有 1 週' : '這週就會用完' }, { ic:'br' }); }
+  if (hasT(h, 'timid') && cheerOn(h)) { const r = DAY_SEC - (cheerNow() - h.cheerT); add('ch', ['br'], '你的鼓勵', '膽子變大', '受傷了會多撐一下才撤退', { ms:r * 1000, low:r < DAY_SEC / 2, s:r < DAY_SEC / 2 ? '快完' : '1週', l:r < DAY_SEC / 2 ? '剩不到半週' : '還有約 1 週' }, { ic:'br' }); }
   return L.sort((a, b) => a.left.ms - b.left.ms); }
 const bfSrc = x => x.ic === 'bdT' ? `<img src="${GSART.bd}" width="32" height="32" alt="" style="image-rendering:pixelated;flex:none">` : bfIc(x.ic || x.k, 32);
 
@@ -55,7 +55,7 @@ function bfTick(){ if (!S || !S.hero) return; const h = H();
   if (typeof LFE !== 'undefined' && LFE || typeof GWIN !== 'undefined' && GWIN || typeof CBS !== 'undefined' && CBS || typeof ROADV !== 'undefined' && ROADV) { bfDraw([]); return; }   // 大畫面在演（掛招牌、比腕力加油……）：先收起來，才不會被「幫他加油！」壓住、點偏按到
   if (BF.hn !== h.name + S.gen) { BF.hn = h.name + S.gen; BF.quiet = 1; BF.wait = []; }
   { const t = cheerNow(); if (BF.t != null && Math.abs(t - BF.t) > DAY_SEC / 2) BF.quiet = 1; BF.t = t; }   // 半秒內跳過大半週＝剛補算完離線的時間：直接放，不演
-  const L = bfList(h), now = performance.now(), ks = {}; L.forEach(x => { ks[x.k] = 1; if (!BF.seen[x.k] && !BF.quiet && (bfTaught() || !L.some(y => y !== x && BF.seen[y.k])) /* 第一次那顆還沒點過：後來的先不飛，點過就全部出來 */) { BF.wait.push({ k:x.k, g:x.g[0], t:x.v, own:x.own, at:now }); if (!bfTaught() && BF.wait.length === 1 && !BF.fly) BF.one = x.g[0]; } });
+  const L = bfList(h), now = performance.now(), ks = {}; L.forEach(x => { ks[x.k] = 1; if (!BF.seen[x.k] && !BF.quiet && (bfTaught() || !BF.wait.length && !BF.fly && !L.some(y => y !== x && BF.seen[y.k])) /* 第一次那顆還沒點過：後來的先不飛，點過就全部出來 */) { BF.wait.push({ k:x.k, g:x.g[0], t:x.v, own:x.own, at:now }); if (!bfTaught() && BF.wait.length === 1 && !BF.fly) BF.one = x.g[0]; } });
   BF.seen = ks; BF.quiet = 0; BF.wait = BF.wait.filter(w => ks[w.k]);
   const w = BF.wait[0]; if (w && !BF.fly) { if (now - w.at > (w.own ? 2800 : 0) && bfFree(h)) { BF.wait.shift(); bfFly(w); } else if (now - w.at > 15000) BF.wait.shift(); }   // 等不到空檔就直接放上去
   const hold = BF.wait.map(x => x.k).concat(BF.fly ? [BF.fly.k] : []); bfDraw(L.filter(x => !hold.includes(x.k))); }
