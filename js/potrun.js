@@ -27,7 +27,7 @@ function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTa
 { const r0 = renderTop; renderTop = function(){ r0(); try { prChip(); } catch (e) { console.error(e); } }; }
 // ---------- ② 他身上 ----------
 function prEst(h){ const z = prZ(h); if (z == null || z < 0 || !MON2[z] || typeof fightSim !== 'function') return null;   // 照這區的怪試打幾次（不會真的用掉一個月一次的技能）
-  const k = [z, Math.round((h.hp || 0) * 20), potTot(h), h.mpPots || 0, h.lv, S.day].join(); if (PR_EST && PR_EST.k === k) return PR_EST.v;
+  const k = [z, Math.round((h.hp || 0) * 20), potBag(h).join('/'), h.mpPots || 0, h.lv, S.day].join(); if (PR_EST && PR_EST.k === k) return PR_EST.v;
   let t = 0; const N = 5; FS_DRY = {};
   try { for (let i = 0; i < N; i++) { const F = Array.from({ length:40 }, () => zRand(z)); const r = fightSim(h, hStats(h), F, 40, h.hp || 1, potTot(h), rtLine(h, {}), { mpots:h.mpPots || 0 }); t += r.kills || 0; } }
   catch (e) { console.error(e); return null; } finally { FS_DRY = 0; }
