@@ -3782,3 +3782,12 @@ button, .pb b, .pb small { text-wrap:balance; }
 .buffly b { font-family:Cubic11, sans-serif; font-weight:400; font-size:16px; line-height:1; color:#ffe14d; text-shadow:-2px 0 #3b2616, 2px 0 #3b2616, 0 -2px #3b2616, 0 2px #3b2616, -1px -1px #3b2616, 1px 1px #3b2616, 1px -1px #3b2616, -1px 1px #3b2616; transition:opacity .2s; }
 .buffly.go b { opacity:0; } .buffly.go img { transition:transform .6s cubic-bezier(.5, 0, .8, .6); }
 @media (prefers-reduced-motion:reduce) { #app .act #bufs > span.pop, #app .act #bufs > span.low img, #app .act #bufs > em { animation:none; } }
+
+/* §F2-體力：業務頁最上面「你的體力」那一行 */
+#shB .pb.astr { display:flex; flex-direction:row; align-items:center; text-align:left; gap:8px; margin-bottom:8px; }
+.astp { display:flex; gap:1px; flex:none; }
+.astp img.gy { opacity:.35; }
+.astp.fill img { animation:astF .3s steps(4) both; } .astp.fill img:nth-child(2) { animation-delay:.12s; } .astp.fill img:nth-child(3) { animation-delay:.24s; } .astp.fill img:nth-child(4) { animation-delay:.36s; } .astp.fill img:nth-child(5) { animation-delay:.48s; } @keyframes astF { 0% { opacity:.3; transform:none; } 50% { opacity:1; transform:translateY(-5px) scale(1.25); } 100% { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .astp.fill img { animation:none; } }
+#shB .pb.astb { display:flex; flex-direction:row; align-items:center; justify-content:space-between; width:100%; min-height:44px; margin-bottom:8px; }
+.astt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
