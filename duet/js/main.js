@@ -213,6 +213,7 @@ function simulate(dt){
   if (!offline) {
     if (typeof otTick === 'function') otTick(h, hourOf());   // v22.42（檢查員）：17:30 先決定要不要加班，再看住小屋、算收工，不然同一刻先說「明天繼續」又說「加班」
     stayTick(h, hourOf()); if (typeof mcTick === 'function') mcTick(h, hourOf());   // v22.48：委託紮營（mcamp.js）   // v21.91：要放在決定往哪走之前，不然會先踏出回村的第一步
+    if (h.act === 'bed') bedGo(h);   // §D4-2e：躺床的人一定往床走
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
@@ -252,7 +253,7 @@ function simulate(dt){
     if (heroHidden(h)) h.alpha = Math.max(0, h.alpha - dt);
     else if (h.alpha < 1) h.alpha = Math.min(1, h.alpha + dt);
     if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
-  } else { h.x = h.tx; h.y = h.ty; }
+  } else { if (h.act === 'bed') bedGo(h); h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
   { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
     if (!offline && L && !L.done && hr >= mEnd(o)) skDusk(h, o);   // §F4-找

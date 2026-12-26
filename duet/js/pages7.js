@@ -7,7 +7,7 @@ const sq10 = (v, c) => `<span class="sq10">${Array.from({ length:10 }, (_, i) =>
 const hfBuff = h => { const L = []; if (brdMul(h) > 1) L.push(`麵包：打怪攻擊 +${h.dqBr.v}%（還有約 ${Math.max(1, Math.ceil((h.dqBr.w + h.dqBr.t - dk()) / WK))} 個月，守門和魔王不算）`); if (typeof kinAtk === 'function' && kinAtk(h)) L.push(`團聚：攻擊 +${kinAtk(h)}%`); return L.length ? [['加成', L.join('、')]] : []; };
 function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof expNeed === 'function' ? expNeed(h.lv) : 100, yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1, km = S.day - h.born;
   const okHex = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k), seen = Object.keys(HEX).filter(okHex).length;
-  const titles = Object.keys(S.ach || {}).length, hurt = h.bedDays > 0 ? `養傷中（還要 ${h.bedDays} 週）` : h.health < 50 ? '身體不太好' : '沒事', scar = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n);
+  const titles = Object.keys(S.ach || {}).length, hurt = h.bedDays > 0 ? `${bedN(h)}中（還要 ${h.bedDays} 週）` : h.health < 50 ? '身體不太好' : '沒事', scar = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n);
   const w = h.wish ? `${h.wish.n}${typeof h.wish.t === 'number' ? `（${Math.min(h.wish.p || 0, h.wish.t)}／${h.wish.t}）` : ''}` : '還沒有';
   const goal = h.revealed ? `其實是：${GOALS[h.goal].n}` : `${h.name}說：${GOALS[h.said || h.goal].n}`;
   const wy = whyRow(h);   // §B5-3-1：心情原因那一行
@@ -131,7 +131,7 @@ function schedPages(h){ const eta = etaList(); let n = h.act === 'mission' ? Mat
 let SCHP = 0;
 function schedCells(h, p = 0){ const eta = etaList(), mo0 = S.day % 12, w0 = wkOf(), o = p * 12,   /* v21.28：一格＝一週，一次看 12 週（三個月） */ cells = Array.from({ length:12 }, () => ({ t:'', c:'', i:null, ic:'', e:'', eic:'' }));
   const busy = h.act === 'mission' ? Math.max(0, actWk(h)) : (h.bedDays || 0);
-  for (let c = o; c < Math.min(o + 12, busy); c++) Object.assign(cells[c - o], h.act === 'mission' && h.mission ? { t:h.mission.n.replace(/^[^：]*：/, ''), c:'w', ic:SCH_IC[typeof scnType === 'function' ? scnType(h.mission) : 'slay'] || '任務', now:1 } : { t:'養傷', c:'g', ic:'生病', now:1 });
+  for (let c = o; c < Math.min(o + 12, busy); c++) Object.assign(cells[c - o], h.act === 'mission' && h.mission ? { t:h.mission.n.replace(/^[^：]*：/, ''), c:'w', ic:SCH_IC[typeof scnType === 'function' ? scnType(h.mission) : 'slay'] || '任務', now:1 } : { t:bedN(h), c:'g', ic:'生病', now:1 });
   { const pl = parkLen(h), pa = parkAt(h); for (let c = Math.max(o, pa); c < Math.min(o + 12, pa + pl); c++) Object.assign(cells[c - o], { t:h.offMis.o.n.replace(/^[^：]*：/, ''), c:'w', ic:SCH_IC[scnType(h.offMis.o)] || '任務', now:1, park:1 }); }   // 先放著的那件
   S.queue.forEach((it, i) => { const st = eta[i] - dk(), en = st + Math.max(1, estDays(h, it)) - 1; for (let c = Math.max(o, st); c <= Math.min(o + 11, en); c++) Object.assign(cells[c - o], { t:it.kind === 'rest' ? '休假' : it.n.replace(/^[^：]*：/, ''), c:it.kind === 'rest' ? 'g' : 'w', i, ic:it.kind === 'rest' ? '休息' : it.kind === 'gate' || it.kind === 'dun' ? '危險' /* v22.44 守門、§F3-洞 */ : it.kind === 'ag' && !it.z && it.z !== 0 ? '事務所' : SCH_IC[typeof scnType === 'function' ? scnType(it) : 'slay'] || '任務' }); });
   const ev = (m, t, ic, y1) => { let c = ((m - mo0 + 12) % 12) * WK - w0; if (c < 0) { if (y1) return; c += 12 * WK; }   /* y1：只有今年有的（武鬥大會） */ c -= o; if (c < 0 || c > 11) return; if (!cells[c].e) Object.assign(cells[c], { e:t, eic:ic }); };

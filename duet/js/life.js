@@ -657,7 +657,7 @@ function defenseTick(h){
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
 const defAway = h => busyAway(h) || h.bedDays > 0 /* 傷還沒好，今天要去躺 */ || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
-const defWhy = h => h.campOut && h.act !== 'bed' && !(h.bedDays > 0) ? '在野外紮營趕不回來' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在養傷' : h.act === 'mission' ? '出任務不在村子' + defPoorT() : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' + defPoorT() : '不在村子';
+const defWhy = h => h.campOut && h.act !== 'bed' && !(h.bedDays > 0) ? '在野外紮營趕不回來' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在' + bedN(h) : h.act === 'mission' ? '出任務不在村子' + defPoorT() : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' + defPoorT() : '不在村子';
 const defPoorT = () => DEF_POOR ? '（事務所的錢不夠派人去接他）' : '';   // §D6-5
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }

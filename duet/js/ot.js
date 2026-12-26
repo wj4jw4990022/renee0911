@@ -128,7 +128,7 @@ function potHurt(h, v){ if (!h) return; const k = dk(); h.potLog = (h.potLog || 
   if (h.ot && h.ot.d === dk() && !h.ot.stop) h.ot.p = (h.ot.p || 0) + 1;
   if (!offline && h === H()) { POT_FX = { t:performance.now(), v:v || STA_POT_V };   /* 畫面用的時間不放進存檔 */ if (otRash(h) && otOn(h) && chance(.35)) say(pickS(['藥水再來一瓶，我還能打！', '咕嚕咕嚕……好，繼續！', '這點累算什麼'])); }
   const hl = h.health;
-  if (hl < 30 && h.potLog.length >= 4 && h.potSick !== k) { h.potSick = k; const d = ri(1, 2); h.bedDays = Math.max(h.bedDays || 0, d); adj('mood', -6);
+  if (hl < 30 && h.potLog.length >= 4 && h.potSick !== k) { h.potSick = k; const d = ri(1, 2); h.bedDays = Math.max(h.bedDays || 0, d); h.bedWhy = 'sick'; adj('mood', -6);
     ev('bad', '過勞', `${h.name}靠體力藥水硬撐太久，身體撐不住病倒了${h.act === 'mission' ? '，這件做完要躺' : '，要躺'} ${d} 週`); logLife('靠體力藥水硬撐到病倒');
     if (!offline) say(pickS(['……頭好暈，手一直在抖', '對不起……真的撐不住了'])); if (h.ot && !h.ot.stop) otStop(h, 'sick'); return; }
   if (hl < 50 && h.potW !== k) { h.potW = k; ev('warn', '身體', `${h.name}最近靠體力藥水硬撐，健康掉到 ${Math.round(hl)}`);

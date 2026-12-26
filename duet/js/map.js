@@ -166,7 +166,7 @@ function vilGoal(h){
 function insideEmo(h){ const k = V.inside;
   if (k === 'home') return sleeping() ? '想睡' : h.act === 'slack' ? '累' : h.mood < 35 ? '難過' : '開心';
   if (k === 'tavern') return h.mood < 35 ? '難過' : youth(h) ? '開心' : '喝醉';   // v21.51 少年
-  if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : EMO_OF.hurt;
+  if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : bedIll(h) ? '生病' : EMO_OF.hurt;
   if (k === 'office') return '認真';
   return '開心'; }
 function doorEmo(now){ const h = H(), wx = VD[V.inside]; if (wx == null) return; const wy = V_BASE - 22 + VOFF[VT[V.inside] || 0] + Math.sin(now / 500) * 1.5, sx = 180 + (wx - cam.x) * cam.z, sy = SH / 2 + (wy - cam.y) * cam.z;
@@ -1412,6 +1412,7 @@ const SPR_ATK = {
 // 依狀態決定表情
 function exprOf(h){
   if (!h) return 'normal';
+  if (h.act !== 'dying' && bedIll(h)) return 'sick';   // §D4-2e
   if (h.bedDays > 0 || h.act === 'bed' || h.act === 'dying') return 'hurt';
   if ((h.health ?? 100) < 40) return 'sick';
   if ((h.sta ?? 80) < 20 || (h.burn || 0) > 70) return 'tired';
@@ -1729,7 +1730,7 @@ function kenCanvas(h, kind, f, expr, armed){
   for (let y = 2; y <= 12; y++) for (let x = 1; x <= 17; x++) G[y * w + x] = c(1);
   ['....k........', '...kDk.......', '...kDk.......', '..kDDDk......', '.kDDDDDk..k..', '.kDpDDDk.kDk.', 'kDppDDDDkkDk.', 'kDpDDDDDkDDDk', 'kDDDDDDdkDpdk', '.kDDDDdk.kdk.', '..kkkkk...k..'].forEach((r, y) => [...r].forEach((q, x) => { if (q !== '.') G[(y + 2) * w + x + 3] = P[q]; }));
   ART.emo['流血'] = { ...e, px:G.join('') }; }
-const bleedOn = h => !!h && (!!h.hw || (h.hurtEnd != null && dk() <= h.hurtEnd));   // 躺床是因為受傷才冒兩滴血；生病、累倒、復健維持「好痛」
+const bleedOn = h => !!h && (!!h.hw && h.hw.k !== 'sick' || (h.hurtEnd != null && dk() <= h.hurtEnd));   // 躺床是因為受傷才冒兩滴血；累倒、復健維持「好痛」；生病冒「生病」（§D4-2e）
 const EMO_OF = { happy:'開心', blush:'害羞', love:'戀愛', angry:'生氣', sad:'難過', nervous:'緊張', tired:'累', sleepy:'想睡', sick:'生病', get hurt(){ return bleedOn(H()) ? '流血' : '好痛'; }, ouch:'好痛', serious:'認真', down:'沮喪', surprise:'驚訝', puzzled:'疑惑', idea:'想到了', money:'想要錢', speechless:'無言', drunk:'喝醉' };
 const EMO_CV = {};
 function emoStrip(nm){ if (EMO_CV[nm]) return EMO_CV[nm]; const e0 = ART.emo[nm]; if (!e0) return null;
@@ -1751,7 +1752,7 @@ function idleEmo(h, now){
 }
 const EMO_UP = new WeakMap();
 function emoKey(h, expr, lying, now){
-  if (lying) { if (h.act === 'dying') return null; if (expr === 'hurt' || h.bedDays > 0) return 'hurt'; if (expr && expr !== 'normal' && expr !== 'tired') return expr; return h.act === 'drink' && !youth(h) ? 'drunk' : 'sleepy'; }
+  if (lying) { if (h.act === 'dying') return null; if (bedIll(h)) return 'sick'; if (expr === 'hurt' || h.bedDays > 0) return 'hurt'; if (expr && expr !== 'normal' && expr !== 'tired') return expr; return h.act === 'drink' && !youth(h) ? 'drunk' : 'sleepy'; }
   if (h.act === 'drink' && !youth(h) && typeof hourOf === 'function' && hourOf() >= 20) return 'drunk';
   if (expr === 'happy') { const m = h.mood ?? 60, r = EMO_UP.get(h);   // v17.93：「開心」只在心情剛變好的那幾秒冒出來
     if (!r) EMO_UP.set(h, { m, t:-1e9 }); else { if (m > r.m + .5) r.t = now; r.m = m; if (now - r.t < 2600 && now >= r.t) return 'happy'; }
@@ -2377,14 +2378,14 @@ function drawResBanner(now){
     ctx.globalAlpha = a; akSign(x, Math.round(y) - 4, w, 62);   // §美-1 v23.09（第 13 條）：黑色長條換成米色底、粗框的牌子；成功金色標題、失敗紅色標題
     ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; akTitle(t1, 180, Math.round(y) + 17, 16, RES.ok || RES.mini ? '#f7c94a' : '#e8695a');
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, Math.round(y) + 34);
-    const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? ' · 受傷了' : ''}`;
+    const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? (bedIll(H()) ? ' · 生病了' : ' · 受傷了') : ''}`;
     ctx.fillStyle = '#7a5a48'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, Math.round(y) + 48); ctx.globalAlpha = 1;
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
 function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1 || S.tut && !S.tut.on /* §D4-2d 教學關掉就不跳 */) return; CLIN_TUT = 1;
-  const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
+  const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = bedW(h) === 'hurt';
   const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能：不佔空位（featq.js slotOk） */, S.featDay = S.featWk = dk(), flipCard)(bldIC('clinic', '診所'), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; PC().cl = dk(); popMark(); /* 接著講「照顧」（featq.js）：隔現實 6 秒、遊戲 2 小時 */ if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
@@ -3364,7 +3365,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
       if (youth(h)) return mood === 0 ? `${n}一個人在酒館喝果汁發呆` : `${n}在酒館喝果汁`;   // v21.50 少年
       return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
     case 'clinic': return `${n}躺在診所的病床上`;
-    case 'hurt': return `${n}受了傷，躺在家裡養傷`;   // §D4-2b
+    case 'hurt': return `${n}${bedW(h) === 'hurt' ? '受了傷，' : ''}躺在家裡${bedN(h)}`;   // §D4-2b
     case 'house': return `${n}${S.lz && S.lz.nm ? `在${S.lz.nm}家吃飯` : '在朋友家'}`;
     case 'read': return n + (lsTxt(h) || '在家看書');
     case 'meal': return hourOf() < 12 ? `${n}在吃早餐` : `${n}在吃晚餐`;
@@ -3376,7 +3377,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'banquet': return `${n}在王都的貴族晚宴`;
     case 'trial': return `新藥試驗中……${n}有點緊張`;
     case 'office': return `${n}在事務所`;
-    case 'capbed': return `${n}在王都分部養傷`;
+    case 'capbed': return `${n}在王都分部${bedN(h)}`;
     case 'post': return c.sig && c.sig[0] === 's' ? `${n}在${cbPostN(postZ(h) || c.z) || '據點'}裡睡覺` : `${n}在${cbPostN(postZ(h) || c.z) || '據點'}裡休息`;
     case 'camp': return typeof postZ === 'function' && postZ(h) ? `${n}在${cbPostN(postZ(h))}過夜` : `${n}在野外紮營過夜`;
     case 'gone': return `${n}不知道去了哪裡`;
