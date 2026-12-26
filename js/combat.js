@@ -193,7 +193,7 @@ const skillsOf = h => [...SKILL[h.cls], ...(h.job && h.br ? SKILL[h.br].slice(0,
 
 // 附近圍上來的怪（不含正在打的那隻）：勇者打怪時，同一區、AGGRO_R 以內的怪都會主動上來打（離線時沒有畫面，順便把稍遠的拉近一點）
 // §任-1a-2（方絢 12/22「三個都改」）：打森林以後的守門一對一，旁邊的怪讓開、不出手（畫面 map.js drawMons）
-const gateSolo = h => !!(h && h.target && h.target.gate && h.target.z > 0);
+const gateSolo = h => !!(h && h.target && (h.target.gate || h.target.roam) && h.target.z > 0);   // roam：遊蕩精英（§C2-5）
 function mobOf(h, tg){ const now = performance.now(); if (!MOB_ON(h.zone) || gateSolo(h)) return [];
   const L = mons.filter(o => o !== tg && o.z === h.zone && !(o.born && now - o.born < 1500) && Math.hypot(o.x - h.x, o.y + 4 - h.y) < AGGRO_R);
   if (offline) mons.forEach(o => { if (o !== tg && o.z === h.zone && !L.includes(o)) { const d = Math.hypot(o.x - h.x, o.y + 4 - h.y); if (d < AGGRO_R * 2) o.x += Math.sign(h.x - o.x) * Math.min(Math.abs(h.x - o.x), 10); } });
@@ -257,7 +257,8 @@ function step2(){
   if (gateSign(h)) { h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §F3-守：看板收掉再去打守門（wild.js）
   if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
   if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
-  if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
+  if (EL_DOWN && (elDownOn(performance.now()) || h.act !== 'hunt')) return;   // §C2-5 被精英怪打倒在地，站起來才算
+  eliteTidy(); if (h.target && h.target.elite && !h.target.roam) { h.target = null; h.fighting = false; }
   if (h.target && h.target.gate && (offline || h.target.z !== h.zone)) { h.target = null; h.fighting = false; h.gateGo = null; }   // v22.46：離線不打守門（沒打下來，下次血回滿）
   if (typeof lostStep === 'function' && lostStep(h)) return;   // v22.05（開發者 12/15 選「帶到大門再回去打怪」）：看到迷路的旅人先走過去，帶他走到大門
   if (!h.target && !h.leg && !(typeof wildWay === 'function' && wildWay(h)) && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; h.tx = h.x; h.ty = h.y; lunchSay(h); return; }   /* 檢查員 v23.04：在爬藤、坐車、騎馬的路上不坐下 */   // §動-村-7 v23.04（Duet v23.03 第 2、4 局：寫在吃午餐，畫面卻還在走、拿劍站著）：午餐時間就地坐下吃便當，不再走過去
@@ -270,10 +271,11 @@ function step2(){
   if (!h.target && !offline && typeof chestNear === 'function') { const c = chestNear(h); if (c) { if (Math.abs(h.x - c.x) > 8) { h.tx = c.x; h.ty = monGY(c.z) + 4; h.fighting = false; return; } chestOpen(h, c); return; } }   // v20.41：看到寶箱先跑過去撿
   if (!h.target && h.gWant && !offline && typeof gatherWalk === 'function' && gatherWalk(h)) return;   // v20.67：走到路邊採集點、蹲下採完才找下一隻
   if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }
-  if (!h.target.gate && typeof ambStep === 'function' && ambStep(h)) return;   /* v22.46：打守門時不被偷襲 */   // v21.23：野外偶爾被偷襲   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
-  if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
+  if (!h.target.gate && !h.target.roam && typeof ambStep === 'function' && ambStep(h)) return;   /* v22.46：打守門時不被偷襲 */   // v21.23：野外偶爾被偷襲   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
+  if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT || t < h.rgT /* 重開後時間歸零 */) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
-  let m = h.target, M = m.gate ? gateM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
+  if (h.target.roam) h.fighting = true;   // §C2-5：走到旁邊了，開打
+  let m = h.target, M = m.gate ? gateM(m.z) : m.roam ? eliteM(m.z) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
   if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
@@ -336,7 +338,7 @@ function step2(){
   // v18.2（21:30 開發者：打到旁邊的怪很不自然）：打倒就停，沒揮完的換成時間——下一次交手提早開始（h.credit），收入照模擬
   const killChain = () => { if (m.mhp > 0 || dead) return; dead = true; fx.seg[0].dead = 1;
     if (br === 'ice' && L30) { const over = Math.min(-m.mhp, m.mmax), nb = nearby()[0]; if (nb) splash(over, [nb]); else h.overflow = over; }   // 連鎖閃電：多的傷害電到旁邊那隻（旁邊沒有就留給下一隻）
-    h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; if (m.gate) gateWin(h, m, fx); else monKilled(h, m, M, r, fx); };
+    h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; if (m.gate) gateWin(h, m, fx); else if (m.roam) eliteWin(h, m, fx); else monKilled(h, m, M, r, fx); };
   killChain();   // 火球、爆炎、毒霧就打倒了
   while (!dead && k < sw) {
     k++; qN = k >= 2 && !(rf && k === 2) ? 1 : 0;
@@ -354,7 +356,7 @@ function step2(){
     if (chance(cmb / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; }
     killChain();
   }
-  if (gateHm(h)) return;   // 這一下打倒守門：跟下面另一條路一樣，這次交手到此為止（不再被旁邊的怪打、不撤退）
+  if (gateHm(h) || (dead && m.roam)) return;   // 這一下打倒守門（精英怪也一樣）：跟下面另一條路一樣，這次交手到此為止（不再被旁邊的怪打、不撤退）
   if (br === 'sword' && L30 && FIRED['旋風斬']) splash(s.atk * sw * .25);   // 旋風斬：轉一圈掃到旁邊
   if (fx.kill && huntThings(h)) return;
   // ---- 怪物回擊：正在打的那隻＋附近圍上來的（v18.3：附近的都一起打） ----　§D1-2
@@ -384,26 +386,29 @@ function step2(){
     }
     if (H().act !== 'hunt') return;
   }
-  if (!dead && m.mhp <= 0 && h.target === m) { if (m.gate) { gateWin(h, m, fx); return; } monKilled(h, m, M, r, fx); if (huntThings(h)) return; }
+  if (!dead && m.mhp <= 0 && h.target === m) { if (m.gate) { gateWin(h, m, fx); return; } if (m.roam) { eliteWin(h, m, fx); return; } monKilled(h, m, M, r, fx); if (huntThings(h)) return; }
   // ---- 交手之後 ----
   ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
   if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (h.grdN > 0) h.grdN--; else h.hp -= pz; }   /* v21.49（開發者 12/12）：免傷＝不管什麼傷害擋 3 次，毒扣血也算一次 */
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO);
   if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);   // 聖光護體
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
-  if (h.hp < potLine(h) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
+  const big = m.roam ? EL_BIG : undefined;
+  if (h.hp < potLine(h, big) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
   if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
+  if (h.hp <= 0 && m.roam) { h.hp = .05; eliteLost(h, m, 'down'); const why = `在${Z.n}被${M.nm}打傷`; eliteDown(h, () => injure('heavy', why)); return; }   // §C2-5：打到沒血照原本算重傷，不跳「差點沒命」
   if (h.hp <= 0) { h.hp = 0; if (m.gate) gateLost(h, m, 'down'); const z0 = h.zone, end = () => nearDeath(`在${Z.n}被${M.nm}${m.gate ? '打倒' : '圍攻'}`, z0); if (typeof t1Safe === 'function' && t1Safe() && taGo(taKind('light'), h, m, fx, { inj:'light', nd:1 }, end)) return; /* §D4-4：新手前兩個月打到沒血也只是輕傷（第 1 個月不受傷），一樣先演動作 */ end(); return; }
-  if (!m.gate /* §任-1a-2（方絢 12/24）：打守門時不會踩空，打贏或被打倒才分輸贏 */ && chance(.001 / TEMPO)) { const why = pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`]), end = () => injure('light', why); if (!taGo(taKind('light'), h, m, fx, { inj:'light' }, end)) end(); return; }
-  const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h) + (h.carefulNext ? .1 : 0) + (!m.gate && potTot(h) <= 0 ? POT0_RT : 0);   /* §D4-1 v23.09（方絢 12/22「可以」：紅藥水喝完、血又少就提早回村，不硬撐到受傷）：身上沒血量藥水時撤退線每種性格都多一成（晚撤的性格照樣比較晚）；打守門照原本 */   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
+  if (!m.gate && !m.roam /* §任-1a-2（方絢 12/24）：打守門時不會踩空，打贏或被打倒才分輸贏 */ && chance(.001 / TEMPO)) { const why = pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`]), end = () => injure('light', why); if (!taGo(taKind('light'), h, m, fx, { inj:'light' }, end)) end(); return; }
+  const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h, big) + (h.carefulNext ? .1 : 0) + (!m.gate && !m.roam && potTot(h) <= 0 ? POT0_RT : 0);   /* §D4-1 v23.09（方絢 12/22「可以」：紅藥水喝完、血又少就提早回村，不硬撐到受傷）：身上沒血量藥水時撤退線每種性格都多一成（晚撤的性格照樣比較晚）；打守門照原本 */   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
   if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;   /* 救回來之後血回上來了，那一次就算過了 */
   if (h.hp >= retreat || h.grdN > 0) h.rashHit = 0;   /* v21.49：神聖守護的免傷還在，先不撤 */
-  else if (hasT(h, 'rash') && !h.rashHit) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
+  else if (hasT(h, 'rash') && !h.rashHit && !m.roam /* §C2-5：打精英怪照原本，到線就撤（多打一下，沒藥水時重傷會多很多） */) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
   else { const rash1 = h.rashHit; h.rashHit = 0;
     const gl = m.gate ? gateLost(h, m, 'run') || '' : '', gs = () => { if (gl && !offline) say(gl); };   // v22.46：打守門打到撤退線＝這次沒打下來
-    const inj = grdInj(h, injByHp(h.hp)); if (inj) { const end = () => injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); if (!taGo(taKind(inj), h, m, fx, { inj, line:gl, rash:rash1 }, end)) { gs(); end(); } return; }   // v18.37：撤退時看剩多少血
-    if (h.stress > 70 && !hasT(h, 'brave') && !hasT(h, 'loyal') && r < 1 && chance(.35) && !offline) { gs();   // v19.0：臨陣逃跑歸個性（勇敢、忠誠不逃）
+    const inj = grdInj(h, injByHp(h.hp)); if (m.roam) { eliteLost(h, m, inj ? 'hurt' : 'run'); if (inj === 'heavy') { eliteDown(h, () => injure('heavy', `在${Z.n}被${M.nm}打成重傷`)); return; } }   // §C2-5
+    if (inj) { const end = () => injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); if (!taGo(taKind(inj), h, m, fx, { inj, line:gl, rash:rash1 }, end)) { gs(); end(); } return; }   // v18.37：撤退時看剩多少血
+    if (h.stress > 70 && !hasT(h, 'brave') && !hasT(h, 'loyal') && r < 1 && !m.roam && chance(.35) && !offline) { gs();   // v19.0：臨陣逃跑歸個性（勇敢、忠誠不逃）
       ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
       adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
       say(pickS(['對不起…我真的打不下去了', '那些怪太可怕了，我不要再去了']));
@@ -448,14 +453,14 @@ function drawHuntFx(now){
   if (typeof pref !== 'undefined' && !pref.fx) return;
   const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120; if (age < 0 || age > Math.max(2600, tEnd + 2000)) return;
   const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z];
-  const fast = (S.speed || 1) >= 3 && !defLive() /* §D6-3 */, segs = fx.seg || [], hx_hy = S2(h.x, h.y), hx = hx_hy[0], hy = hx_hy[1];
+  const fast = (S.speed || 1) >= 3 && !defLive() && !gateLive() /* §D6-3；打守門、精英怪也照 1 倍跑 */, segs = fx.seg || [], hx_hy = S2(h.x, h.y), hx = hx_hy[0], hy = hx_hy[1];
   const endT = tEnd + HIT_GAP, shownN = fx.hits.filter((x, i) => age >= tm[i]).length;
   // 怪物血條：目前打到哪一隻就畫哪一隻，跟著數字一格一格掉（打倒後留一下再消失）
   segs.forEach((g, si) => { const nxt = segs[si + 1], lastI = (nxt ? nxt.from : fx.hits.length) - 1, endG = (tm[lastI] ?? 120) + HIT_GAP;
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return; if (g.m && BOSSART.has(g.m.type)) return;   /* §C3 魔王頭上已經有一條長血條，肚子上不再畫小的 */
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * (g.m && g.m.roam ? 1.6 /* §C2-5 精英怪的血條長一倍 */ : .8), bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.roam) return MFLY.has(zoneMon(g.m.z) + 'e'); if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (g.m && g.m.roam ? 3 : 0) /* 王冠 */ + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
     if (g.m && g.m.gate) GBAR = { y:by - 15 * z /* 牌子的上緣 */, x:g.x, z:g.m.z, at:performance.now() };
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
@@ -674,9 +679,6 @@ const MP_CACHE = new Map(); let FS_DRY = 0;   // v21.49：估成功率時試打�
 function missionP(h, o){ if (!o || !o.D) return 1; const key = sgM() + '|' + (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(',')) + '|' + brdMul(h) + '|' + potTot(h) + '|' + Math.round(defOpt(h).pv);
   if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; try { for (let i = 0; i < 40; i++) { FS_DRY = {}; w += simMission(h, o).ok; } } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
-// 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
-function eliteFight(h, z){ const e = zMonS(z, 3); e.hp *= 1.5; e.atk *= 1.5;   // v21.06（開發者 12/9）：守門＝那區最強的怪 1.5 倍
-  return fightSim(h, brdSt(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY * QPAY_Z[z];   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：乘 QPAY
 
@@ -737,14 +739,15 @@ function mStep(){
   if (mKind(o) && mPhase(h) !== 'work') return;
   if (typeof otMealPh === 'function' && otMealPh(h)) return;   // v22.42：加班坐下吃晚餐，吃完再打
   const sc = SCN; if (!sc || sc.off || sc.key !== (o.id || 0) + '|' + o.n) return;
-  const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
-  if (sc.t === 'rescue' && !L.ph && !L.w) return;   // v21.05（演-3）：還沒找到被困的人，路過的怪先不打
-  if (typeof msnChestBusy === 'function' && msnChestBusy(h)) return;   // v22.05（開發者 12/15「寶箱就算在任務時，也會過去撿」）：走去撿寶箱、跟寶箱怪打的時候，任務的怪先不打
-  const mob = sc.mobs.find(m => m.fi === L.fi && !m.kt && !m.fl); if (!mob) return;
-  const p = wqAt(o, cur);   // §演-7：這隻站在哪一層（帶人回來會經過上面的層、別區），錢、素材、出手秒數照那裡算
+  eliteTidy(); if (EL_DOWN && elDownOn(performance.now())) return; const R = elOn('mis') ? o.lv.ro : null; if (R && !eliteNear(h)) return;   // §C2-5 遊蕩精英衝過來了：先打牠，用牠自己那份進度（lv.ro），委託的進度不動
+  const L = R || o.lv, cur = L.q[L.fi]; if (!cur) return;
+  if (R) {} else if (sc.t === 'rescue' && !L.ph && !L.w) return;   // v21.05（演-3）：還沒找到被困的人，路過的怪先不打
+  if (!R && typeof msnChestBusy === 'function' && msnChestBusy(h)) return;   // v22.05（開發者 12/15「寶箱就算在任務時，也會過去撿」）：走去撿寶箱、跟寶箱怪打的時候，任務的怪先不打
+  const mob = R ? elOn('mis') : sc.mobs.find(m => m.fi === L.fi && !m.kt && !m.fl); if (!mob) return;
+  const p = R ? o : wqAt(o, cur);   // §演-7：這隻站在哪一層（帶人回來會經過上面的層、別區），錢、素材、出手秒數照那裡算
   let farShot = false;   // v22.39：遠程在射程裡就能射；第一下在遠處射（怪物還要衝過來），退不開（卡在邊上）等 2 秒就近射、照近戰算
-  { const g = scnGap(sc), dd = Math.abs(h.x - mob.x), rg = typeof scnRanged === 'function' && scnRanged(h, o);
-    if (!rg) { if (Math.abs(dd - g) > 8) return; }
+  { const g = scnGap(sc), dd = Math.abs(h.x - mob.x), rg = !R && typeof scnRanged === 'function' && scnRanged(h, o);
+    if (R) {}   /* §C2-5：精英怪站到面前了（eliteNear），距離照牠的大小算，不照委託的怪 */ else if (!rg) { if (Math.abs(dd - g) > 8) return; }
     else if (L.first) { if (dd > g + RANGE_FAR + 8) { L.rgT = 0; return; }   /* 還在走過去：不射、不算等 */
       if (Math.abs(dd - g - RANGE_FAR) > 8) { const t = performance.now(); if (!L.rgT || t - L.rgT > 60000 || t < L.rgT) L.rgT = t;   /* 重新整理後時間歸零，舊的不算 */ if (t - L.rgT < 2000 || dd > g + RANGE_FAR + 8 || (dd < g - 8)) return; } farShot = dd > g + 12; L.rgT = 0; }   // 太遠不射；等 2 秒還退不開 → 怪物走過來、他就近射（scnRgWait）
     else if (dd < g - 8 || dd > g + RANGE_FAR + 8) return; }
@@ -754,7 +757,7 @@ function mStep(){
   if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   const st = h.sk, MX = maxMp(h), asp = 1 + Math.min(90, s.aspd + (st.spd > 0 ? 50 : 0)) / 100; h.aspdC = asp;   // v18.14：攻速
   const met0 = !!L.first && !cur.boss && mob.met && typeof mob.macc === 'number'; if (met0) L.macc = mob.macc;   /* v22.46：已經圍在旁邊打的那隻變成正在打的，接著用牠自己的計時 */
-  const nT = monTurns(L, 'macc', monGap(misMZ(p), p.cell, cur.boss), asp, !!L.first && !cur.boss && !met0, farShot ? MON_WALK : 0), atkTurn = nT > 0; const an = L.an || 0; if (atkTurn) L.an = an + 1;   // v22.39：怪物照那一層的秒數出手
+  const nT = monTurns(L, 'macc', monGap(misMZ(p), p.cell, cur.boss), asp, !!L.first && !cur.boss && !met0, farShot || (R && L.first && RANGED(h)) /* §C2-5：牠衝過來時遠程先射到第一下，跟野外一樣 */ ? MON_WALK : 0), atkTurn = nT > 0; const an = L.an || 0; if (atkTurn) L.an = an + 1;   // v22.39：怪物照那一層的秒數出手
   h.mpMax = MX; if (h.mpv == null) h.mpv = MX; mpDrink(h, MX); staDrink(h);   // v18.44
   const fx = { t:now, tg:mob, mis:1, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:mob.x, y:mob.y, m:mob, mhp0:clamp(L.mhp / cur.hp, 0, 1), mmax:cur.hp, from:0 }], skill:null }; HFX = fx;
   const sk = t => { if (!fx.skill) fx.skill = t; }, FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
@@ -799,13 +802,14 @@ function mStep(){
   if (psn && cur.thk && L.mhp > 0) L.mhp -= thk(psn);
   if (cur.thk && !L.thkT && fx.hits.some(x => x.thk)) { L.thkT = 1; fx.thkT = 1; }   // 這一場第一次被厚皮擋住：魔王頭上寫「皮好厚」
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
+  if (R && L.mhp <= 0) { h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; eliteWin(h, mob, fx, 1); scFx(); return; }   // §C2-5
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
     matKill(h, misMZ(p), cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0, o.rv); misMat2(h, p, cur, { x:mob.x, y:mob.y });   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
     const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1, p.z); } else wishKill(h, p.z); if (typeof msnCell === 'function' && msnCell(p) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, p, cur);   /* §F4-錢 */ misDrop(h, p, cur, mob, sc); if (cur.hid) L.hk = 1;   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; if (L.w) { wqExp(h, p, cur); wqNext(o); } const nx = L.q[L.fi], clr = lvClr(L) && !(L.w && scnNeedMore(o)); scFx();
-    { const e = S.mt && S.mt.elite; if (nx && !clr && !wqLead(o) && e && e.z === o.z && (o.cell || 0) === 3 && sc.t !== 'boss' && Math.abs(e.x - h.x) < 260 && typeof eliteMeet === 'function' && chance(.25)) eliteMeet(h, o.z, 1); }   // v22.46（開發者 12/16「委託中也可以碰到」）：任務在最深處、遊蕩精英就在附近 → 跟打獵一樣 25% 撞上，牠衝過來先打牠（打完再接著做任務）
+    { const e = S.mt && S.mt.elite; if (nx && !clr && !wqLead(o) && e && !e.on && e.z === o.z && (o.cell || 0) === 3 && sc.t !== 'boss' && Math.abs(e.x - h.x) < 260 && typeof eliteMeet === 'function' && chance(.25)) eliteMeet(h, o.z, 1); }   // v22.46（開發者 12/16「委託中也可以碰到」）：任務在最深處、遊蕩精英就在附近 → 跟打獵一樣 25% 撞上，牠衝過來先打牠（打完再接著做任務）
     if (L.w) { if (clr) { lvEnd(o, true); return; } }   // §演-7：該打的打完、該做的做完才算；剩下的怪留在原地
     else if (!nx || lvClr(L)) { if (typeof scnNeedMore === 'function' && scnNeedMore(o)) { L.clr = 1; return; } lvEnd(o, true); return; }   /* v22.46：剩下的都是路上別種的怪（不算數）＝目標打完了 */   // v21.05：搜尋還沒找到、調查還沒查完、被救的人還沒走到出口 → 先不算完成
     L.mhp = nx.hp - (nx.pre || 0) - over; L.first = 1; return; }
@@ -815,7 +819,7 @@ function mStep(){
   const skip = !atkTurn || st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && an % 3 === 2);   // 怪物隔一次交手才出手
   // v22.46（開發者 12/16「委託變圍攻 好」）：跟野外一樣，貼在他旁邊（70 以內、同一層）的每一隻各自照那一層的秒數出手（原本正在打的那隻＋後面那隻輪流）；魔王照舊單挑
   const gapS = monGap(p.z, p.cell, false), AT = skip ? [] : [[cur, mob, nT]];
-  if (!cur.boss && MOB_ON(p.z)) sc.mobs.forEach(m2 => { if (m2 === mob || m2.kt || m2.fl || m2.fi == null || m2.fi === L.fi || Math.abs(m2.x - h.x) >= 70 || Math.abs(h.y - (m2.y + 4)) > 14) return; const q2 = L.q[m2.fi]; if (!q2 || q2.boss) return;
+  if (!R && !cur.boss && MOB_ON(p.z)) sc.mobs.forEach(m2 => { if (m2 === mob || m2.kt || m2.fl || m2.fi == null || m2.fi === L.fi || Math.abs(m2.x - h.x) >= 70 || Math.abs(h.y - (m2.y + 4)) > 14) return; const q2 = L.q[m2.fi]; if (!q2 || q2.boss) return;
     const fr = !m2.met; m2.met = 1; const k2 = monTurns(m2, 'macc', gapS, asp, fr, 0); if (!k2) return; const a2 = m2.an || 0; m2.an = a2 + 1; if (st.nc > 0 || (q2.fx === 'slow' && a2 % 3 === 2)) return; AT.push([q2, m2, k2]); });
   for (const [A, am, nk] of AT) { if (am) am.atkT = now;
     for (let i = 0; i < A.sp * nk; i++) {
@@ -839,6 +843,7 @@ function mStep(){
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
+  if (R) { if (h.hp <= 0 || (!(h.grdN > 0) && h.hp < rtLine(h, EL_BIG))) { h.grdSv = 0; eliteLost(h, mob, 'run', 1); } return; }   // §C2-5 委託中打不過：只掉血不受傷
   if (h.hp <= 0) { h.hp = 0; const nd = () => { if (!L.done && h.mission === o) lvEnd(o, false, { nd:1 }); }; if (typeof t1Safe === 'function' && t1Safe() && !(typeof withPerson === 'function' && withPerson(o)) && taGo(taKind('light'), h, mob, fx, { inj:'light', nd:1 }, nd)) return; /* §D4-4：新手前兩個月，同打獵那邊 */ nd(); return; }
   if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;   /* 救回來之後血回上來了，那一次就算過了（兩套算法一樣） */
   if (!(h.grdN > 0) && !(typeof withPerson === 'function' && withPerson(o)) && h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el }) + (!cur.boss && !(o.boss || o.boss2) && potTot(h) <= 0 ? POT0_RT : 0)) {   /* §D4-1b v23.09：委託中身上沒血量藥水也提早一成撤（打魔王照原本） */   /* v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不撤退，藥水照喝，打到瀕死為止 */   // v19.0：任務也照個性（D4）；v21.49：神聖守護的免傷還在，先不撤
@@ -847,7 +852,7 @@ function mStep(){
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.dieEnd = L.pkEnd = 0; lvEnd(o, true); return; }   // v22.39：最後一隻已經打倒、在等倒下的動畫 → 直接算完成（換週補算時不會改用擲骰）
     // v18.52：nd＝只算幾天（不限時用，沒打完就停在那、不算失敗）
-  if (!L || L.done) return; if (L.w) wqPlan(o); lvCp(o); const s = missionStats(h, o), fi0 = L.fi, k0 = L.kills || 0; let kd = 0; const drop = n => lvDrops(h, o, L.q.slice(fi0, fi0 + n), k0);   // v18.47：離線一次算完，打倒的照樣掉素材
+  if (!L || L.done) return; delete L.ro; /* §C2-5：離線不碰精英 */ if (L.w) wqPlan(o); lvCp(o); const s = missionStats(h, o), fi0 = L.fi, k0 = L.kills || 0; let kd = 0; const drop = n => lvDrops(h, o, L.q.slice(fi0, fi0 + n), k0);   // v18.47：離線一次算完，打倒的照樣掉素材
   let left = L.q.slice(L.fi, Math.max(L.fi + 1, L.q.map(m => !m.ext).lastIndexOf(true) + 1)).map((m, i) =>   /* v22.46：路上別種的怪排在最後一隻目標後面的不用打 */ Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = potTot(h), r = null;
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;

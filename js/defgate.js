@@ -40,7 +40,7 @@ function dfPlace(s, h, o, now){ const L = o.lv, X = dfX();
     s.mobs.push({ x, home:x, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q), vx:0, fi, hd:q.hd, born:now }); has.add(fi);
     if (q.hd && !L.hdS) { L.hdS = 1; ev('warn', '防衛戰', `最後一隻是${q.nm}，比前面的都強`); if (((o.prep || {}).merc)) DFS = { t:now + 500, x:'帶頭的來了！' }; } } }
 // 正在打的走到他面前，其他的在後面排隊；弓手、法師：還沒射第一下之前怪停在射程，射了才衝過來（跟委託一樣）
-function dfMove(s, h, o, now, sdt, run){ const L = o.lv, X = dfX(), gap = scnGap(s), mv = run && !ELX ? sdt : 0, far = scnRanged(h, o) && scnRgWait(L), near = Math.abs(h.x - X) < 6;
+function dfMove(s, h, o, now, sdt, run){ const L = o.lv, X = dfX(), gap = scnGap(s), mv = run && !elHold() ? sdt : 0, far = scnRanged(h, o) && scnRgWait(L), near = Math.abs(h.x - X) < 6;
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const k = Math.max(0, m.fi - L.fi); let w = X + gap + DF_GAP * k, sp = scnRanged(h, o) ? 14 : 30;   /* 走路的快慢調過：一天打得到 65～69 下，跟 §D6-2 量勝率時一樣 */ m.bite = 0;
     if (!near && !k) w += 30;   // 他還沒走到，怪先不貼上來
     else if (!k && far) w = X + gap + RANGE_FAR; else if (!k && scnRanged(h, o)) sp = 36; else if (k && scnRanged(h, o)) w += far ? RANGE_FAR : 0;
