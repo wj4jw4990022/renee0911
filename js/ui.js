@@ -972,14 +972,13 @@ const sub = {};
 const SS = k => (sub[sheetT] || SUBS[sheetT][0][0]) === k;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sheetT) closeSheet(); else openSheet(t); });   // v20.23：只剩「選單」一顆；有東西開著就關掉
 // v22.14（開發者 12/15「排版是好的，但字體整個太大了」→ 選「選單裡每一頁都縮」，草圖 選單排版/草圖_委託頁字縮小.png）：選單打開的每一頁，字照原本大小縮成約八成，格子和位置不動；選單那一面、上面的標題、相關那排、分頁不縮
-const FZK = .82;
 function fzRatio(){ const t = document.createElement('i'); t.style.cssText = 'font-size:100px !important;position:absolute;visibility:hidden;pointer-events:none'; $('sheet').appendChild(t); const r = parseFloat(getComputedStyle(t).fontSize) / 100 || 1; t.remove(); return r; }   // 畫面有縮放時，量到的字大小要除回去
 function fzShrink(roots){ if (sheetT === 'menu' || !roots.length) return; const r = fzRatio(), els = [];
   roots.forEach(n => { if (!n.isConnected) return; [n, ...n.querySelectorAll('*')].forEach(e => { if (!e.dataset.fz && !els.includes(e) && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) els.push(e); }); });
   const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize) / r);   // 先全部量完再改，裡外層才不會縮兩次
-  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
-// v22.25（開發者 12/16「有大有小，細體字看的眼睛會不舒服」選乙）：選單裡不再照八成縮（會縮出 10、10.3、11.5 一堆大小），改成收到固定幾種：說明小字 12、內文和按鈕 14、名字小標 15、大一點的 16 以上
-const fzSnap = s => s < 13 ? 12 : s < 15 ? 14 : s < 17 ? 15 : s < 19 ? 16 : Math.max(16, Math.round(s * FZK));
+  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tsown, .tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
+// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字、「所」小記號照舊 12
+const fzSnap = s => s < 15 ? 14 : 16;
 new MutationObserver(ms => { const rs = []; ms.forEach(m => m.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; if (e && !rs.includes(e)) rs.push(e); })); fzShrink(rs); }).observe($('shB'), { childList:true, subtree:true });
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (b && !b.disabled) mbOpen(b.dataset.mb); });
 $('shX').onclick = closeSheet;
@@ -1042,7 +1041,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   const h = H(), B = $('shB'), st = B.scrollTop;
   B.classList.toggle('sm', sheetT === 'gear'); fixH();   // v17.72：花錢頁內容縮小
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
-  const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', mail:'信箱', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name, office:agName() + '事務所', agent:S.agName || '' }[sheetT] || '';
+  /* 事務所、經紀人的名字放不下只剩「小…」，標題旁不寫 */ const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', mail:'信箱', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name }[sheetT] || '';
   setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = sheetT === 'life' ? 'hero' : sheetT;
   if (sheetT === 'menu' || mbK) { setH($('shT'), `${mbK ? `<button class="pb ns mbk" id="mbBack">◀&#xFE0E; ${NAVB.length ? esc(MB[NAVB[NAVB.length - 1].k].n) : '選單'}</button>` : ''}<span class="shTag">${esc(mbK ? MB[mbK].n : '選單')}</span>${mbK && nm ? `<span class="shNm">${esc(nm)}</span>` : ''}${sheetT === 'menu' ? ['mail', 'mini', 'set'].filter(featOn).map(k => { const bd = MB_BD[k] && BDG[MB_BD[k]]; return `<button class="pb ns mnic" data-mbi="${k}" aria-label="${MB[k].n}">${IC(MB[k].ic, 2)}${bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('') : ''}`);   /* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」） */
   $('shT').querySelectorAll('[data-mbi]').forEach(b => b.onclick = e => { e.stopPropagation(); mbOpen(b.dataset.mbi); }); const bk = $('mbBack'); if (bk) bk.onclick = e => { e.stopPropagation(); navBack(); }; }
