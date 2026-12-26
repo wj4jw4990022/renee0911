@@ -466,7 +466,7 @@ function heartDate(h, k){
 // =====================================================================
 // §名-4
 function interviewTick(h){
-  if (offline || S.q || !lifeOk(h) || h.act === 'mission') return;
+  if (offline || S.q || !lifeOk(h) || ['mission', 'bed', 'gone', 'private', 'visit'].includes(h.act) || h.bedDays > 0 || h.jl) return;   // 躺在診所、不在村子的時候不採訪，回來再說
   const rp = npc('reporter'); if (!rp || !rp.alive) return;
   const big = S.ivBig != null && S.day - S.ivBig <= 1;
   if (!big && S.day < (S.ivNext ?? 6)) return;

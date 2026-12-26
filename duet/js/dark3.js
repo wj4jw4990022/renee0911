@@ -36,9 +36,9 @@ Object.assign(PG, {
     pick:i => { if (i) { skip(h, 'sell'); return [nar('sa', { p:3 }, '你搖搖頭。他把錢袋收回去，走了。', { min:3200 })]; }
       begin(h, 'sell', { nm, got:sl.pay }); step(h, 'sl2', sl.hurt); S.gold += sl.pay; finEv(sl.pay, '不認識的人'); return [nar('sa', { p:2 }, '他把那條路記在紙上，沒有再說話。', { min:2300 }), nar('sa', { p:2 }, '錢袋留在桌上。', { r0:2300, min:2400 })]; },
     end:() => { const c = cur(h); ev(c ? 'warn' : '', '買消息的人', c ? `你說出了${nm}要走的路，收了 ${fmt(sl.pay)} 金` : '你沒有說。那個人走了'); } }; },
-  sl2:h => { const M = moon(), nm = M.name; keepF(M); return { must:1, n:'掉在路上的劍', at:'村外的路上', seq:[nar('sb', {}, `${nm}一個人走那條路。有人在等。|早上經過的人，只看到掉在地上的劍。`, { min:2200 }), nar('sc', { m:'in' }, `${nm}被送到我們村的診所。|${h.name}一直坐在床邊。`, { min:2000 }), np('sc', { doc:1 }, '醫生', 'n醫生_手'), ckHush(nm), np('sc', { talk:1 }, nm, 'n朋友_幸好有你'), me('sc', {}, '賣床邊')],
+  sl2:h => { const M = moon(), nm = M.name; keepF(M); return { must:1, n:'掉在路上的劍', at:'村外的路上', ats:{ sc:'診所' }, seq:[nar('sb', {}, `${nm}一個人走那條路。有人在等。|早上經過的人，只看到掉在地上的劍。`, { min:2200 }), nar('sc', { m:'in' }, `${nm}被送到我們村的診所。|${h.name}一直坐在床邊。`, { min:2000 }), np('sc', { doc:1 }, '醫生', 'n醫生_手'), ckHush(nm), np('sc', { talk:1 }, nm, 'n朋友_幸好有你'), me('sc', {}, '賣床邊')],
     end:() => { S.dqF = S.dqF || {}; S.dqF.sit = 1; S.dqF.g = S.gen; noComp('rival2'); succeed(M, `${M.title}${nm}手受了傷，不能再當勇者`); fx(sl.hit); logLife(`${nm}在路上被人埋伏，再也拿不了劍`); step(h, 'sl3', sl.book); ev('bad', '出事了', `${nm}的手受了傷，以後拿不了劍。他留在我們村養傷，${h.name}每週都去看他`); } }; },
-  sl3:h => ({ must:1, n:'帳本裡的一行', at:'晚上・事務所', seq:[me('se', { e:'無言' }, '賣整理帳本'), nar('sd', { v:fmt(slG()) }, `有一行寫著「不認識的人」。|日期，是${FN()}出事的兩週前。`, { min:1900 }), me('se', { e:'緊張' }, '賣什麼錢'), ckHush('你')],
+  sl3:h => ({ must:1, n:'帳本裡的一行', at:'晚上・事務所', ats:{ sc:'診所', sf:'診所' }, seq:[me('se', { e:'無言' }, '賣整理帳本'), nar('sd', { v:fmt(slG()) }, `有一行寫著「不認識的人」。|日期，是${FN()}出事的兩週前。`, { min:1900 }), me('se', { e:'緊張' }, '賣什麼錢'), ckHush('你')],
     ask:{ sc:'se', c:{ e:'緊張' }, t:'他在等你說話。', sure:SURE, o:[['say', '說實話', '他會很難過，好幾週不想跟你說話'], ['hand', '說是跑業務的錢', '他會相信你，可是以後不再跟你說心事'], ['bag', `把錢全部給${FN()}`, `付 ${fmt(slG())} 金，他們會知道是你說的`, cant(slG())]] },
     pick:i => { const c = cur(h); c.ch = i; const nm = FN(); step(h, 'sle', sl.end);
       if (i === 0) { fx(sl.tell); Q(h).cold = dk() + sl.cold; if (S.dqF) S.dqF.sit = 0; logLife(`知道了是老闆說出${nm}要走的路`); return [nar('se', { e:'難過' }, '你把那天晚上的事，全部告訴他。|他聽完了。一句都沒有問。', { min:1400 }), ckHush(h.name), me('se', { e:'難過' }, '賣去說'), me('se', { key:1 }, '賣放鑰匙', { min:5000 }), nar('sf', { m:'in' }, `他去跟${nm}說了。|後來，診所的簾子一直拉著，沒有人開門。`, { min:2600 })]; }
@@ -84,7 +84,7 @@ Object.assign(PG, {
     pick:i => { const c = cur(h); if (i === 0) { c.ch = 0; payOff(); step(h, 'sge', de.end); logLife(`替${ZH}還清了錢`); return PAID; }
       fx(de.come); step(h, 'sg3', de.look); c.sit = 1; c.wn = 0; return [np('gb', {}, COLN, 'n討債_每週'), me('gb', {}, '債去找')]; },
     end:() => { const c = cur(h); ev('warn', '門口的人', c.sit ? `${COLN}會一直坐在事務所門口，等你們還 ${fmt(oweC())} 金` : `你們替${ZH}還了 ${fmt(oweC())} 金`); } }),
-  sg3:h => ({ must:1, n:'隔壁村的小屋', at:'晚上・事務所', seq:[nar('gd', { m:'in' }, `${h.name}剛從隔壁村回來。`, { min:1700 }), me('gd', {}, '債找到了'), nar('gc', {}, '一間小屋，燈還亮著。', { min:1800 }), nar('gc', {}, `${ZH}抱著生病的孩子。${h.name}站在外面，沒有敲門。`, { r0:1800, min:2200 }), me('gd', {}, '債怎麼辦')],
+  sg3:h => ({ must:1, n:'隔壁村的小屋', at:'晚上・事務所', ats:{ gc:'晚上・隔壁村', gf:'晚上・隔壁村' }, seq:[nar('gd', { m:'in' }, `${h.name}剛從隔壁村回來。`, { min:1700 }), me('gd', {}, '債找到了'), nar('gc', {}, '一間小屋，燈還亮著。', { min:1800 }), nar('gc', {}, `${ZH}抱著生病的孩子。${h.name}站在外面，沒有敲門。`, { r0:1800, min:2200 }), me('gd', {}, '債怎麼辦')],
     ask:{ sc:'gd', c:{}, t:'他在等你說話。', sure:SURE, o:[['coin', `替${ZH}還清`, `付 ${fmt(oweC())} 金`, cant(oweC())], ['say', '說出他在哪裡', `${ZH}會被帶走，孩子會留下來`], ['bag', `讓他們搬${h.name}的東西`, `${h.name}的東西會全部被拿走，信任會少很多`]] },
     pick:i => { const c = cur(h); c.ch = i; c.sit = 0; step(h, 'sge', de.end);
       if (i === 0) { payOff(); logLife(`替${ZH}還清了錢`); return [me('gd', { e:'無言' }, '債還清')].concat(PAID); }
