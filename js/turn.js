@@ -8,11 +8,11 @@ let TURN = null;      // 只在記憶裡：{ ph, c:這一步過了多久（毫�
 let TURN_IN = 0, TURN_LV = [];   // 正在結算委託；結算時升的級先收在這裡
 const turnBusy = () => !!TURN && !offline && TURN.ph !== 'wait' && !(TURN.ph === 'bag' && (V.inside || V.look));            // 新功能卡、人生大事、小事的演出先等
 const turnHush = () => !!TURN && ['sign', 'lv', 'bag'].includes(TURN.ph);    // 他頭上的話先等
-const turnNpc = () => !TURN || ['npc', 'wait'].includes(TURN.ph);            // 門衛、村民可以說話了
+const turnNpc = () => (!TURN || ['npc', 'wait'].includes(TURN.ph)) && !gvHold();            // 門衛、村民可以說話了
 const turnBag = () => !!TURN && TURN.ph !== 'bag';                           // 進倉庫的圖示還沒輪到
 const turnGate = () => !!TURN && TURN.gate && ['sign', 'lv', 'say', 'npc'].includes(TURN.ph);   // 有人在村口迎接：他站在村口，聽完才往裡面走
 const turnStay = () => turnGate() && !offline && !V.exiting && !V.inside && V.x != null && Math.abs(V.x - VD.gate) < 6 && heroMapRaw(H()) === 'vil';   // 站著聽的時候時鐘幾乎停住（main.js slowMul）
-const turnWel = () => { const w = S.welcome && S.welcome.day === dk() && hourOf() < 20 ? npc(S.welcome.id) : null; return w && w.alive ? 1 : 0; };
+const turnWel = () => { const w = S.welcome && S.welcome.day === dk() && hourOf() < 20 ? npc(S.welcome.id) : null; return w && w.alive || gvReady().length ? 1 : 0; };
 const turnSignOn = now => typeof RES !== 'undefined' && !!RES && !RES.mini && now - RES.t < 4200;
 const turnWk = () => FXQ.some(f => f.wk != null);
 function turnGo(ph){ TURN.ph = ph; if (ph === 'say') TURN.sd = 0;   /* sd：做完委託的感想說過第一句了（main.js eveSay） */ TURN.c = TURN.q = 0; }
@@ -37,7 +37,7 @@ function turnTick(now){ const T = TURN; if (!T) return; const h = H(), dt = Math
   if (T.ph === 'say') { T.q = BUB.cur || BUB.q.length ? 0 : T.q + dt; const E = S.evening, more = E && E.lines && E.lines.length && E.day === dk() && !V.inside && hourOf() > E.at - .4;   // 他還有感想沒講完：下一句隔一下才來，多等一會
     if (T.q > (more && !(T.sd && turnStay()) /* §F4-序-1：有人在村口迎接、他說過第一句了——時鐘幾乎停住，下一句等不到，先輪迎接的人，剩的進村再說 */ ? 3400 : 700) || T.c > 24000) turnGo('npc'); return; }
   if (T.ph === 'npc') { T.q += dt;   // 有人在說話時 map.js 會把 q 歸零
-    if (T.q > 900 || T.c > 7000) { if (!turnWk()) TURN = null; else turnGo(vil ? 'bag' : 'wait'); } return; }
+    if (T.q > 900 || T.c > (gvBusy() ? 30000 : 7000)) { if (!turnWk()) TURN = null; else turnGo(vil ? 'bag' : 'wait'); } return; }
   if (!turnWk()) { TURN = null; return; }
   if (T.ph === 'bag') { if (!vil) turnGo('wait'); return; }
   if (T.ph === 'wait' && vil && !(typeof LFE !== 'undefined' && LFE)) turnGo('say'); }
