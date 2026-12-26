@@ -162,7 +162,8 @@ function trSay(x, y, t, w){ try { pxSay(Math.round(x), Math.round(y), t, w); } c
 function trCoach(x, now, moving, a){ if (!ART.ride) return; ctx.save(); ctx.globalAlpha = a; drawRideSpr(ctx, 'coach_' + (moving ? Math.floor(now / 170) % 4 : 0), Math.round(x), V_WALK + 1, false); ctx.restore(); }
 function trHero(h, x, y, now, o){ ctx.save(); ctx.globalAlpha = o.a ?? 1;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 8, 2.6, 0, 0, 7); ctx.fill();
-  if (o.pack) trPack(x, y, o.left, o.big); clwNoBack(() => drawSprite(ctx, h, Math.round(x), Math.round(y), false, now, { moving:o.mv, left:o.left, noEmo:true, expr:o.expr }), o.pack);
+  RN.busy = (o.lamp || o.basket) && !(TRIP && TRIP.me) ? 1 : 0;   // §I4-10-雨-1：提燈、提籃子時傘拿另一隻手
+  if (o.pack) trPack(x, y, o.left, o.big); clwNoBack(() => drawSprite(ctx, h, Math.round(x), Math.round(y), false, now, { moving:o.mv, left:o.left, noEmo:true, expr:o.expr }), o.pack); RN.busy = 0;
   if (o.lamp) trLamp(x, y, o.left, now); if (o.basket) trBasket(x, y, o.left);
   if (cam.z > 1.4 && (o.a ?? 1) > .5) heroTag(ctx, h.name, x, y + 2); ctx.restore(); }
 // 他人不在（狀態上），但畫面上還在走：照 V（村子）或 h（野外）的位置畫他
