@@ -290,7 +290,7 @@ const lzBoss = h => h.date && h.date.day === dk() && !S.agOut ? { meal:h.date.k 
 function lzPick(h){
   const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk());
   if (h.sta < 25) return { k:'sleep' };
-  const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner), any = S.npcs.filter(ok);
+  const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner && !gmAway(n.id)), any = S.npcs.filter(n => ok(n) && !GMP[n.id] /* 公會長、金老闆不去酒館 */);
   const W = { chat:fr.length ? .5 + X * 1.5 + dw(h, 'social') : 0,
     date:ok(pt) && w >= 20 && !(typeof CKB !== 'undefined' && CKB.fight(h)) ? 1.2 + dw(h, 'romance') : 0,
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
@@ -2355,7 +2355,7 @@ function resolveMission(){
   RES = { t:performance.now(), ok, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
-  if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
+  if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && !gmAway(n.id)).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
   else if (!ok && hurt && away && h.lastHurtK === 'heavy' && h.hurtWk === dk() && !carryOn()) S.carry = { day:dk(), ph:'meet' };   // v23.06（第一階段檢查第 17 條）：只有重傷才擡擔架，輕傷自己走進診所（§D4-2）
 }
 { const r0 = resolveMission; resolveMission = function(){ return turnRes(r0); }; }   // §F4-序：看板、升級、說話、圖示一樣一樣出來（js/turn.js）
@@ -2992,7 +2992,7 @@ let EPQ = [], EPC = null;
 const EP_HI = ['來看你了！', '在家嗎？打擾一下～', '我帶了點東西來', '路過，順便來看看', '嗨！有空嗎？'];   // v20.99（12/8 試跑：泡泡只寫「同期」「村子」這種分類字）：改成打招呼
 function epPush(e){ if (offline) return; EPQ.push({ ...e, hi:pick(EP_HI), at:performance.now() }); if (EPQ.length > 6) EPQ.shift(); }
 // 事件文字裡提到村民的名字，就讓那位村民走到勇者旁邊演一段
-function epFromEv(tag, text){ try { if (!S || offline || !S.npcs || VC_Q) return; const n = S.npcs.find(x => x.alive && !x.dark && x.name && text.includes(x.name)); if (n) epPush({ npc:n.id, tag }); } catch (e) {} }
+function epFromEv(tag, text){ try { if (!S || offline || !S.npcs || VC_Q) return; const n = S.npcs.find(x => x.alive && !x.dark && x.name && text.includes(x.name) && !(GMP[x.id] && (tag === '故事' || gmAway(x.id))) /* §F3-發-金：故事裡的金老闆在事務所，不跑去找勇者 */); if (n) epPush({ npc:n.id, tag }); } catch (e) {} }
 function drawEpisode(now){
   try {
     const h = H();

@@ -45,7 +45,7 @@ const gmAway = id => { const P = GMP[id]; return !!P && stvUp(P.story) && stvWho
 const gmMet = (P, n) => { const s = S[P.st] = S[P.st] || {}; s.met = 1; s.mw = dk(); gvQuiet(() => ev('good', P.tag, P.log(n))); };
 function gmQuiet(id, P){ const n = npc(id) || P.add(); gmMet(P, n); vilPos.set(id, { v:177, in:1, w:3, t:VT[P.b] || 0 }); save(); }
 // 一次只認識一位：老倫還在等，或這一週才見到他，後面的先不數
-const gmTurn = id => { if (id === 'gmaster') return true; const s = S.gm; return !(s && !s.met && !gmBan()) && !(s && s.mw === dk()); };
+const gmTurn = id => { if (id === 'gmaster') return !(S.gd && S.gd.mw === dk()); const s = S.gm; return !(s && !s.met && !gmBan()) && !(s && s.mw === dk()); };
 function gmWk(){ Object.entries(GMP).forEach(([id, P]) => { if (npc(id)) { const s = S[P.st] = S[P.st] || {}; s.met = 1; return; } if (!gmTurn(id)) return; let s = S[P.st];
   if (!s) { if (famLv(bzS(P.fam).v) < 2 || !gmOn()) return; s = S[P.st] = { w:0, l:dk() }; }   // 到過一次「熟悉」就記住，之後變淡也算
   if (s.l !== dk()) { s.l = dk(); s.w++; } if (P.off && P.off()) return; if ((gmStory(P) || s.w > GM_WAIT) && gmClear()) gmQuiet(id, P); }); }   // 離線過的時間只算一週

@@ -129,7 +129,7 @@ function gvWait(){ if (!S || !H()) return []; const L = gvReady(); if (!L.length
 const gvIds = () => GV_IN ? [] : gvWait().map(e => (gvFind(e.id, e.nm) || {}).id).concat(GVO.map(x => x.id)).filter(Boolean);
 const gvHold = () => !GV_IN && !offline && !!S && !!S.gvQ && (!!GVP || !!TURN && S.gvQ.length > 0 && gvWait().length > 0 && gvNear());   // 道謝說完以前，別的村民先不過來、不說話（turn.js turnNpc）
    // 這幾位另外畫，平常站的那個收起來（map.js guestIds）
-function gvBack(id){ const x = GVX.get(id); GVX.delete(id); if (x && hourOf() >= 18.8) { GVO.push({ id, x:x.x, y:V_WALK, c:0, at:performance.now() }); return; } if (x) vilPos.set(id, { v:177, x:x.x, tx:x.x, y:V_WALK, ty:V_WALK, t:0, w:.6 }); }   // 說完從站的地方自己走回去
+function gvBack(id){ const x = GVX.get(id); GVX.delete(id); if (x && hourOf() >= (GMP[id] ? id === 'gmaster' ? 21.5 : GM_END : 18.8) /* 公會長、金老闆比較晚回去：先走回自己門口，不能淡掉又站在門口 */) { GVO.push({ id, x:x.x, y:V_WALK, c:0, at:performance.now() }); return; } if (x) vilPos.set(id, { v:177, x:x.x, tx:x.x, y:V_WALK, ty:V_WALK, t:0, w:.6 }); }   // 說完從站的地方自己走回去
 function gvDone(L){ S.gvQ = (S.gvQ || []).filter(e => !L.includes(e)); L.forEach(gvFr); save(); }   // 說完了才從名單拿掉：說到一半關掉重開，下次回來再說
 function gvEnd(){ if (GVP) gvDone(GVP.L); GVP = null; [...GVX.keys()].forEach(gvBack); }
 const gvLen = e => clamp(1400 + e.t.length * 85, 2400, 6000);   // 字多的停久一點

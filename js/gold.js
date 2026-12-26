@@ -31,7 +31,7 @@ const gdWhy = m => m === 'coach' && gdFr() && !gdHalf() ? `<div class="f14 mu bz
 // 你走過車站去搭車，他剛好在門口：說一句（一趟一次）
 let GDW = null;
 function gdWave(P, now){ const o = S.agOut, n = gdN(); if (!o || !n) { GDW = null; return; } const p = vilPos.get('merboss');
-  if (!o.gdw && o.hf && P.w === 'vil' && !P.back && Math.abs(P.x - VD.station) < 45 && gdOut() && p && !p.in && !p.cl && (p.t || 0) === 0 && Math.abs(p.x - VD.station) < 40 && !guestIds().includes('merboss')) { o.gdw = 1; GDW = { t:now }; }
+  if (!o.gdw && o.hf && !o.cap /* 從王都分部來的已經下車了 */ && P.w === 'vil' && !P.back && Math.abs(P.x - VD.station) < 45 && gdOut() && p && !p.in && !p.cl && (p.t || 0) === 0 && Math.abs(p.x - VD.station) < 40 && !guestIds().includes('merboss')) { o.gdw = 1; GDW = { t:now }; }
   if (GDW && now - GDW.t < 3600 && p && !p.in) pxSay(p.x, V_WALK - 40, '車費算我一半。路上小心。'); else GDW = null; }
 function gdTeach(){ if (!S.gd || S.gd.tut || !paceTut() || !gdFr() || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000 || (S.gvQ || []).some(e => e.id === 'merboss')) return;
   S.gd.tut = 1; save(); flipCard(`<i class="gmfc">${pimg(gdN(), 'happy')}</i>`, '馬車車費半價', [`你跑業務搭馬車，${gdN().name}幫你出一半車費。`]); }
