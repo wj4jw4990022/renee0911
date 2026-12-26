@@ -331,6 +331,7 @@ function slowMul(){
     if (gmStay()) return .05;   // §F3-發-長：公會長來認識他，停下來聽
     if (turnStay()) return .05;   // §F4-序：有人在村口迎接，他站著聽
     if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-11：傍晚他站著等你點「？」，晚餐不會被站掉
+    if (RN.wait) return .05;   // §I4-10-雨-1：下雨天走出村口前停下來收傘、戴帽兜
     if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
     if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
