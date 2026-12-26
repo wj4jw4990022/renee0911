@@ -45,8 +45,8 @@ function potCard(k, i){ const h = H(), L = [0, 1, 2].filter(j => k === 's' ? pot
     <div class="mcb"><button class="pb ns au" id="pcG" ${n && potAll(h, k) < POT_MAX ? '' : 'disabled'}>${potAll(h, k) >= POT_MAX ? '他帶滿了' : `現在給${esc(h.name)} 1 瓶`}</button><button class="pb ns" id="pcN">先不要</button></div>`, potName(k, i), '照顧', true);
   $('popOk').style.display = 'none'; $('mBox').querySelectorAll('[data-pz]').forEach(b => b.onclick = () => potCard(k, +b.dataset.pz)); $('pcN').onclick = closeMission; $('pcG').onclick = () => { potGive(k, i); potCard(k, i); }; }
 function potBtn(c){ const [a, k, i] = c.split('_'); if (a === 'c') { potCard(k, +i); return; } if (a === 'g') { potGive(k, +i); return; } if (a === 'mk') { potMake(); return; } if (a === 'gp') { if (typeof gpPaySet === 'function') gpPaySet(); return; } renderAll(); }
-// ---------- 寶箱（E2）：木箱不用鑰匙；銀箱鑰匙斷一成、金箱兩成半，斷了就沒了（不能修）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
-const KEY_BREAK = [0, .1, .25];
+// ---------- 寶箱（E2）：木箱不用鑰匙；銀箱鑰匙斷三成、金箱五成（方絢 12/26），斷了就沒了（不能修）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
+const KEY_BREAK = [0, .3, .5];
 const ckNext = ch => ch.t > 0 && (S.keys || 0) < 1 ? null : S.ware.find(c => c.t === ch.t && c.z === ch.z) || S.ware.find(c => c.t === ch.t) || null;   // v21.80：「再開一個」開同一種、先同一區的
 function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
@@ -88,7 +88,7 @@ function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, 
     ${[0, 1, 2].map(card).join('')}
     ${bag ? `<div class="f14 mu bzmr">${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? '倉庫放不下，先開幾個' : '回到村子就會放進來'}</div>` : ''}`; }   // v22.33：「打怪會撿寶箱」「鑰匙偶爾會斷」搬進右上「？」
 function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t && c.z === z); if (!zs.length) return; if (zs.length === 1) { openChest2(f(zs[0]).id); return; }
-  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>開哪一區的${CHEST[t].n}</b></span></div>${zs.map(z => `<button class="sml bzac ckzr" id="ck4_${z}"><i class="ckcf">${chestSvg(t, 3, false, z)}</i><b>${ZONES[z].n}的${CHEST[t].n}<small>開到${ZONES[z].n}的東西</small></b><span>×${S.ware.filter(c => c.t === t && c.z === z).length}</span></button>`).join('')}${t ? `<div class="f14 mu bznt">鑰匙 ${S.keys || 0} 把・${CHEST[t].n}開的時候${t === 2 ? '兩成半' : '一成'}會斷</div>` : ''}`, '開箱', IC('寶物', 2), true, 1);
+  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>開哪一區的${CHEST[t].n}</b></span></div>${zs.map(z => `<button class="sml bzac ckzr" id="ck4_${z}"><i class="ckcf">${chestSvg(t, 3, false, z)}</i><b>${ZONES[z].n}的${CHEST[t].n}<small>開到${ZONES[z].n}的東西</small></b><span>×${S.ware.filter(c => c.t === t && c.z === z).length}</span></button>`).join('')}${t ? `<div class="f14 mu bznt">鑰匙 ${S.keys || 0} 把・${CHEST[t].n}開的時候${t === 2 ? '五成' : '三成'}會斷</div>` : ''}`, '開箱', IC('寶物', 2), true, 1);
   $('ckBack').onclick = () => { closeMission(); renderAll(); };
     zs.forEach(z => { $('ck4_' + z).onclick = () => { const c = f(z); if (c) openChest2(c.id); }; }); }
 // ---------- 商店（K4-4f 甲）：小級藥水、四種強化卷軸（scroll5.js）；事務所付錢，買的東西放倉庫 ----------

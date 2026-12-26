@@ -540,7 +540,7 @@ function eventView(h){
 }
 function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
-const chestOpenN = () => (S.keys || 0) > 0 ? Math.min((S.ware || []).length, S.keys) : 0;   // §K4 v22.83（AI 試跑 v22.80 第 93～110 步）：選單紅點算的能開的寶箱，倉庫裡「寶箱」分頁也標同一個數字
+const chestOpenN = () => { const L = S.ware || [], w = L.filter(c => !c.t).length; return w + Math.min(L.length - w, S.keys || 0); };   // 木箱不用鑰匙，全部算；銀箱、金箱看鑰匙有幾把（12/26 鑰匙變少，沒鑰匙時木箱也要標）   // §K4 v22.83（AI 試跑 v22.80 第 93～110 步）：選單紅點算的能開的寶箱，倉庫裡「寶箱」分頁也標同一個數字
 // §K1 v23.30 之後（方絢 12/23「委託跟倉庫有顯示1但打開都沒新東西」）：選單格子上的數字，點進去第一眼一定要看得到它在講什麼；不用你處理的不掛
 const cvNew = () => typeof dsNew === 'function' && dsNew();   // 商隊今天的貨還沒看過：掛在「商店」，看過就消失（dayshop.js）
 const sickFr = () => S.npcs.filter(n => n.alive && !n.gone && n.role !== 'fan2' && (n.sick || 0) > dk() && n.aff >= 50);   // 生病的好朋友：掛在「人際」，看過名單就消失（n.sickSee 記看過的是哪一次生病）
