@@ -2,7 +2,7 @@
 // 勇者經紀人 · giver.js：委託是誰發的；做完了，勇者跟那個人的交情變好（方絢 12/26；順序表 專案資料夾 村民交情_1226/事件順序表.md）
 //   委託上記 gv（人的編號）、gvN（名字）、gvA（加多少）、gvM（1＝他自己的事；沒有＝幫外地的人轉達）、gvP（原本發的人，換人接手時記）
 //   等著道謝的記在 S.gvQ；他從村口走進來時，發的人在村口等他。數值結算當下就加，這裡的演出跳過也不會少加
-//   跑業務談來的案子不走這裡，照舊加團體的交情（biz.js bizAfter）
+//   跑業務談來的案子照舊加團體的交情（biz.js bizAfter）；貴族、地下的另外加伯爵、灰鼠個人的（§F3-發-貴、地 visitor.js vsBiz）
 'use strict';
 const GV_A = { n:8, h:12 };       // 一般委託、危險的（困難委託、魔王）：加多少交情（方絢 12/26 選「一般 +8，危險 +12」）
 const GV_L = { lose:3, quit:5 };   // 打輸、你叫他回來：扣多少交情（方絢 12/26 選「打輸扣 3，叫他回來扣 5」）；他自己放棄的照打輸算
@@ -36,6 +36,8 @@ const GV_PERK = {
   guild:['公會委託多一件，報酬 +10%', '變朋友以後，公會板會多貼一件委託，公會委託的報酬多 10%。'],
   gmaster:['每個月可以換一批委託', '變朋友以後，公會板的委託不喜歡，可以在委託頁請他換一批，一個月一次。'],
   post:['採集工薪水便宜 10%', '變朋友以後，他那一區的採集工，每個月薪水便宜 10%。'],
+  nbearl:['找貴族的花費便宜 20%', '變朋友以後，去找貴族王室談案子從 200 金變 160 金，應酬從 600 金變 480 金。車費和送禮不變。'],
+  ugrat:['地下案子的惡名少漲 20%', '變朋友以後，你跑業務談來的地下案子做完，惡名少漲 20%。'],
   merboss:['馬車車費半價', '變朋友以後，你跑業務搭馬車的車費半價。去商會、貴族王室從 200 金變 100 金，去據點也是半價。'],
   priest:['救治費便宜 15%', '變朋友以後，救治費便宜 15%，他倒下時比較容易被救回來，也可以陪他一起出任務。'],
   mayor:['守村比較容易成功', '變朋友以後，魔物來攻村時大家會出來幫忙，比較容易守住。'],
@@ -48,13 +50,13 @@ const GV_PERK = {
 // ---------- 誰來發 ----------
 const gvKey = o => typeof misKey === 'function' ? misKey(o) : String((o && o.n) || '').replace(/^[^：]*：/, ''), gvTxt = o => (typeof MIS_TXT !== 'undefined' && MIS_TXT[gvKey(o)]) || null;
 const GV_NO = ['biz', 'bizK', 'vg', 'post', 'story', 'favor', 'rescue', 'defW', 'defB', 'ug', 'ag', 'rookie', 'duel', 'exam', 'po', 'gvNo'];
-const gvEl = o => !!o && !!o.n && o.z >= 0 && o.reward > 0 && (!o.kind || o.kind === 'offer') && o.scout == null && !GV_NO.some(k => o[k] && !(k === 'post' && opN(o.post) && !opN(o.post).nw));   // 哪些委託有個人在發：公會板、公會聽來的、第一件森林委託、強敵、魔王；據點的，認識那一區的人才算（§F3-發-據 opost.js）
+const gvEl = o => !!o && !!o.n && (vsBiz(o) || o.z >= 0 && o.reward > 0 && (!o.kind || o.kind === 'offer') && o.scout == null && !GV_NO.some(k => o[k] && !(k === 'post' && opN(o.post) && !opN(o.post).nw)));   // 哪些委託有個人在發：公會板、公會聽來的、第一件森林委託、強敵、魔王；據點的，認識那一區的人才算（§F3-發-據 opost.js）
 const gvBoss = o => !!(o.boss || o.boss2), gvHard = o => gvBoss(o) || !!o.hard;
 const gvIll = n => (n.sick || 0) > dk() || !!n.ill || !!n.far;   // 生病；前代病重、搬去後山住的也不出面
 const gvCan = n => !!n && n.alive && !n.gone && !n.dark && !n.ret && !['rival', 'rival2', 'pupil', 'merchant'].includes(n.role) && n.id !== H().partner && !gvIll(n) && !(S.byeV && S.byeV.id === n.id);
-const gvLists = () => { const h = H(); return [...(S.offers || []), ...(S.queue || []), ...(S.wantQ || []).map(x => x && x.o), h && h.mission, h && h.offMis && h.offMis.o]; };
+const gvLists = () => { const h = H(); return [...(S.offers || []), ...(S.agTasks || []), ...(S.queue || []), ...(S.wantQ || []).map(x => x && x.o), h && h.mission, h && h.offMis && h.offMis.o]; };
 const gvSet = (o, n) => { o.gv = n.id; o.gvN = n.name; };
-function gvPick(o){ if (o.post) return opN(o.post); if (gvBoss(o)) return [npc('mayor'), npc('guild')].find(gvCan) || null;
+function gvPick(o){ if (vsBiz(o)) return vsN(o.bizK); if (o.post) return opN(o.post); if (gvBoss(o)) return [npc('mayor'), npc('guild')].find(gvCan) || null;
   if ((o.hard || o.tier === 'hi') && gvCan(npc('gmaster'))) return npc('gmaster');   // §F3-發-長：有點危險的、困難的由公會長發（見過面以後）
   const job = GV_JOB[gvKey(o)] || [], used = new Set((S.offers || []).filter(x => x !== o && x.gv).map(x => x.gv)), last = n => n.gvAt ?? -1;
   if (gvGd(o) && !used.has('merboss') && gvCan(npc('merboss'))) { if ((gvTxt(o) || {}).c === '商人') o.gvM = 1; return npc('merboss'); }   // §F3-發-金：一批最多一件
@@ -82,9 +84,9 @@ function gvFr(e){ if (!e.fr || e.hide || e.fd) return; e.fd = 1; gvQuiet(() => e
 // ---------- 委託上寫的 ----------
 const gvNew = () => (S.gen || 1) === 1 && S.day < 1 && typeof paceTut === 'function' && paceTut();   // 有教學的第一個月：只寫名字，不寫交情
 const gvWho = o => { if (!gvEl(o)) return null; gvMark(o); return o.gv ? npc(o.gv) : null; };
-function gvSay(o){ if (o.post && !o.gvP && OP_SAY[gvKey(o)]) return OP_SAY[gvKey(o)]; const T = gvTxt(o); if (T && gvIsGm(o) && !gvBoss(o) && !o.gvP) return `${gvGmAsk(o)}${gvC(o, T)}說：『${T.b}』`; if (o.gvP) return `${o.gvP}之前交代的事，再麻煩你們了。`; if (T) return o.gvM ? T.b : `${gvC(o, T)}託我來拜託你們：『${T.b}』`; if (gvIsGm(o) && !gvBoss(o)) return gvGmAsk(o); return pick2(o.gv === 'merboss' ? GV_GD.ask : gvBoss(o) ? GV_ASK.boss : o.hard ? GV_ASK.h : GV_ASK.n, o.id); }
+function gvSay(o){ const W = vsOwn(o); if (W) return W.sp[o.ag] || pick2(W.ask, o.id); if (o.post && !o.gvP && OP_SAY[gvKey(o)]) return OP_SAY[gvKey(o)]; const T = gvTxt(o); if (T && gvIsGm(o) && !gvBoss(o) && !o.gvP) return `${gvGmAsk(o)}${gvC(o, T)}說：『${T.b}』`; if (o.gvP) return `${o.gvP}之前交代的事，再麻煩你們了。`; if (T) return o.gvM ? T.b : `${gvC(o, T)}託我來拜託你們：『${T.b}』`; if (gvIsGm(o) && !gvBoss(o)) return gvGmAsk(o); return pick2(o.gv === 'merboss' ? GV_GD.ask : gvBoss(o) ? GV_ASK.boss : o.hard ? GV_ASK.h : GV_ASK.n, o.id); }
 const gvC = (o, T) => T.c === '村長' ? '海邊村子的村長' : `一位${T.c}`, pick2 = (L, k) => L[Math.abs(Math.round(+k || 0)) % L.length];   // 同一件每次打開都是同一句
-function gvThx(o){ if (o.post && !o.gvP && opN(o.post)) return pick(OPP[o.post].thx); const T = gvTxt(o); if (o.gvD) return `${o.gvP}要是知道了，一定會很高興。謝謝你。`; if (gvIsGm(o) && !gvBoss(o)) return pick(GV_GM.thx); if (o.gvP || !T) return pick(o.gv === 'merboss' ? GV_GD.thx : GV_THX); return o.gvM ? pick(T.t) : `謝謝你！${gvC(o, T)}要我跟你說：『${pick(T.t)}』`; }
+function gvThx(o){ const W = vsOwn(o); if (W) return pick(W.thx); if (o.post && !o.gvP && opN(o.post)) return pick(OPP[o.post].thx); const T = gvTxt(o); if (o.gvD) return `${o.gvP}要是知道了，一定會很高興。謝謝你。`; if (gvIsGm(o) && !gvBoss(o)) return pick(GV_GM.thx); if (o.gvP || !T) return pick(o.gv === 'merboss' ? GV_GD.thx : GV_THX); return o.gvM ? pick(T.t) : `謝謝你！${gvC(o, T)}要我跟你說：『${pick(T.t)}』`; }
 const gvRow = o => { const n = gvWho(o); return n ? `<small class="gvr"><i class="gvf">${pimg(n)}</i>${esc(n.name)}拜託的</small>` : ''; };   // 委託板上的一行
 function gvBoard(o, nb){ const n = gvWho(o); if (!n) return ''; const plus = nb || gvNew() ? '' : `<em>交情 完成 +${o.gvA}・打輸 −${GV_L.lose}</em>`;   // 出發前那張
   return `<div class="gvb"><span class="gvbf">${pimg(n)}</span><div><div class="gvbn"><b>${esc(n.name)}</b><small>${esc(n.title || '')}</small>${plus}</div>${nb ? '<div>拜託你們的</div>' : `<div>「${esc(gvSay(o))}」</div>`}</div></div>`; }
@@ -95,12 +97,12 @@ const gvQuitTx = (o, k = 'quit') => { const n = o && !o.gvNl && gvWho(o); return
 // ---------- 做完了：交情當下就加，道謝等他走進村口 ----------
 const gvQuiet = f => { const q = VC_Q; VC_Q = 1; try { f(); } finally { VC_Q = q; } };   // 訊息裡有村民的名字，但不要叫他跑到勇者旁邊
 function gvPaid(o){ try { const n = gvWho(o), h = H(); if (!n || !n.alive || !h) return;
-  const g = h.gen || S.gen, b = n.aff; n.aff = clamp(b + (o.gvA || GV_A.n), 0, 100); n.gvD = S.day; n.gvG = g; const v = Math.round(n.aff - b), up = b < 50 && n.aff >= 50 && n.id !== h.partner, fr = up && n.frG !== g;
+  const g = h.gen || S.gen, b = n.aff; o.gvF0 = b >= 50 ? 1 : 0; n.aff = clamp(b + (o.gvA || GV_A.n), 0, 100); n.gvD = S.day; n.gvG = g; const v = Math.round(n.aff - b), up = b < 50 && n.aff >= 50 && n.id !== h.partner, fr = up && n.frG !== g;
   if (b < 50 && n.aff >= 50) wishHook('friend'); if (fr) { n.frG = g; logLife(`和${n.name}成為朋友`); }
   const live = !offline, here = o.comp === n.id, ill = gvIll(n), thx = live ? gvThx(o) : '', hide = gvNew();
   const line = () => gvQuiet(() => { ev('good', '交情', hide ? `${h.name}幫了${n.name}的忙` : `${h.name}幫了${n.name}的忙，交情${v ? ` +${v}` : '已經滿了'}${fr && (!live || here || ill) ? '，兩個人變成朋友了' : ''}`); if (live && here) ev('good', '道謝', `回來的路上，${n.name}說：「${thx}」`); else if (live && ill) ev('good', '道謝', `${n.name}在家養病，託人帶話：「${thx}」`); });
   if (!live) { line(); return; } setTimeout(line, 0);   // 排在「委託完成」那行後面
-  if (n.role === 'post') { opPush(n, { v, fr:fr ? 1 : 0, t:thx, hide:hide ? 1 : 0 }); return; }   // §F3-發-據：不去村口，等他路過據點
+  if (n.role === 'post' || vsRole(n)) { opPush(n, { v, fr:fr ? 1 : 0, t:thx, hide:hide ? 1 : 0 }); return; }   // §F3-發-據：不去村口，等他路過據點
   if (here || ill) return; const Q = S.gvQ = S.gvQ || [], e = Q.find(x => x.id === n.id && x.g === g);
   if (e) { e.v = (e.lose ? 0 : e.v) + v; e.fr = e.fr || (fr ? 1 : 0); e.fd = 0; e.t = thx; e.wk = dk(); e.lose = 0; e.p = null; e.hide = hide ? 1 : 0; } else Q.push({ id:n.id, nm:n.name, v, fr:fr ? 1 : 0, t:thx, wk:dk(), g, hide:hide ? 1 : 0, q:o.gvD ? 1 : 0 });
   S.welcome = null; } catch (e) { console.error(e); } }   // 有人要道謝，小皮那天就不來迎接
@@ -112,7 +114,7 @@ function gvFail(o, k, P = gvPre(o), mute){ try { const n = P && npc(P.id), h = H
   const g = h.gen || S.gen, b = n.aff; n.aff = clamp(Math.min(b, P.aff - GV_L[k]), 0, 100); const v = Math.round(n.aff - b), hide = gvNew();   // 陪去受傷已經扣過的不再扣一次
   const Q = S.gvQ = S.gvQ || [], e = Q.find(x => x.id === n.id && x.g === g); if (e && e.fr) { if (n.aff >= 50) gvFr(e); else n.frG = 0; e.fr = 0; } else if (e && e.p && n.aff < 50) n.frG = 0;
   const line = () => gvQuiet(() => ev('warn', '交情', `沒幫上${n.name}的忙${hide || !v ? '' : `，交情 −${-v}`}`)); if (offline) { line(); return; } setTimeout(line, 0);
-  if (n.role === 'post') { if (!mute) opPush(n, { v, lose:1, t:pick(GV_OWN.post[k]), hide:hide ? 1 : 0 }); return; }
+  if (n.role === 'post' || vsRole(n)) { if (!mute) opPush(n, { v, lose:1, t:pick(GV_OWN[n.role][k]), hide:hide ? 1 : 0 }); return; }
   const cd = P.comp && npc(P.comp); if (mute || P.comp === n.id || cd && !cd.alive || gvIll(n) || heroMapRaw(h) === 'vil' /* 他已經在村子裡：不用等他走進來 */) return;
   const x = { id:n.id, nm:n.name, v:v + (e && e.lose ? e.v : 0), fr:0, t:pick((GV_OWN[n.role] || GV_SAD)[k]), wk:dk(), g, hide:hide ? 1 : 0, q:0, lose:1, p:e ? e.lose ? e.p : e : null };   // 前面那件的道謝先收著：說的話和數字只照最後一件
   S.gvQ = Q.filter(y => y !== e).concat(x); S.welcome = null; } catch (e) { console.error(e); } }
@@ -160,9 +162,9 @@ function gvVisit(ids){ if (!(S.gvQ || []).length) return; const L = S.gvQ; S.gvQ
 const gvPerk = n => n.role === 'elder' ? ['可以陪他出任務', '他當過勇者。交情到 30 就願意一起出任務，會自己出手打。'] : n.role === 'villager' && n.pw >= .1 ? [GV_PERK.villager[0], `變朋友以後，可以陪他一起出任務，${compFights(n) ? '會自己出手打' : compBuffTxt(n)}。`] : GV_PERK[n.role] || ['', ''];
 const gvPk = n => n.role === 'elder' || !gvPerk(n)[0] ? '' : `：${gvPerk(n)[0].split('，')[0]}`;   // 前代 30 就能一起去，到 50 不用再說一次
 const gvLeft = (n, m) => Math.max(1, Math.ceil(m - n.aff));
-function gvCard(n){ const h = H(); if (n.dark || n.role === 'rival' || n.id === h.partner || n.role === 'pupil') return ''; const [s, d] = gvPerk(n), o = (S.offers || []).find(x => x.gv === n.id && gvEl(x)), el = n.role === 'elder', m = el && n.aff < 30 ? 30 : 50, fr = n.aff >= 50, w = clamp(n.aff / m * 100, 0, 100);
+function gvCard(n){ const h = H(); if (n.dark || n.role === 'rival' || n.id === h.partner || n.role === 'pupil') return ''; const [s, d] = gvPerk(n), o = [...(S.offers || []), ...(S.agTasks || [])].find(x => x.gv === n.id && gvEl(x)), el = n.role === 'elder', m = el && n.aff < 30 ? 30 : 50, fr = n.aff >= 50, w = clamp(n.aff / m * 100, 0, 100);
   return `<div class="gvc"><div class="gvcn"><b>${fr ? '已經是朋友' : `再 ${gvLeft(n, m)} 點${m === 30 ? '願意一起出任務' : '變成朋友'}`}</b>${d ? `<button class="gvq"${TIPA('問號', '變朋友的好處', d)} aria-label="變朋友的好處">${IC('問號', 2)}</button>` : ''}</div>${fr ? '' : `<div class="gvm"><i style="width:${w}%"></i></div>`}${s && !(el && m === 30) ? `<small>${fr || el ? '好處' : '變朋友後'}：${esc(s)}</small>` : ''}${o ? `<button class="pb gvgo" data-gvgo="${n.id}">${IC('任務', 2)}<b>有事想拜託</b></button>` : ''}</div>`; }
-function gvBind(root, close){ root.querySelectorAll('[data-gvgo]').forEach(b => b.onclick = e => { e.stopPropagation(); const o = (S.offers || []).find(x => x.gv === b.dataset.gvgo && gvEl(x)); close(); if (!o) return; openSheet('quest', 'offer'); openMission(o); }); }
+function gvBind(root, close){ root.querySelectorAll('[data-gvgo]').forEach(b => b.onclick = e => { e.stopPropagation(); const o = [...(S.offers || []), ...(S.agTasks || [])].find(x => x.gv === b.dataset.gvgo && gvEl(x)); close(); if (!o) return; openSheet('quest', 'offer'); openMission(o); }); }
 
 // ---------- 每隔一下看一次：新貼的委託補上是誰發的、換人接手、第一次的說明 ----------
 function gvTeach(){ if (S.gvTut || offline || !paceTut() || dk() < 4 || !featOn('ppl')) return; if ((S.gen || 1) > 1) { S.gvTut = 1; return; }
