@@ -17,6 +17,8 @@ const ffFly = (z, ph) => { try { return MFLY.has(monKey(zoneMon(z), ph)) ? 7 : 0
 function ffAdd(o){ if (FGT.P.length < 90) FGT.P.push(o); }
 function ffSpark(x, y, n, cs, now){ if (!ffBits()) return; for (let i = 0; i < n; i++) { const a = ffR(0, 6.28), v = ffR(22, 72); ffAdd({ x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, g:30, s:ffR() < .5 ? 1 : 2, c:cs[Math.floor(ffR(0, cs.length - .01))], t0:now, l:ffR(220, 480) }); } }
 function ffDust(x, y, n, now, v = 1){ if (!ffBits()) return; for (let i = 0; i < n; i++) ffAdd({ x:x + ffR(-6, 6), y, vx:ffR(-30, 30) * v, vy:ffR(-30, -6) * v, g:40, s:1 + Math.floor(ffR(0, 2.9)), c:['#fff4d8', '#e9dcc0', '#c9b090'][Math.floor(ffR(0, 2.99))], t0:now, l:ffR(320, 720), fl:y + 1 }); }
+// 厚皮擋住：灰色石屑往勇者這邊彈回來、掉到地上（d＝勇者在魔王哪一邊的反方向）
+function ffChip(x, y, n, d, now){ if (!ffBits()) return; for (let i = 0; i < n; i++) ffAdd({ x, y:y + ffR(-3, 3), vx:-d * ffR(18, 58), vy:ffR(-58, -14), g:190, s:ffR() < .4 ? 3 : 2, c:['#8a8f9c', '#b9bec9', '#5c5663'][Math.floor(ffR(0, 2.99))], t0:now, l:ffR(420, 760), fl:y + 14 }); }
 const FF_GOLD = ['#fff8b0', '#ffd23a', '#ffffff'], FF_RED = ['#ff8a7a', '#e84537', '#ffffff'], FF_BLUE = ['#a8d8ff', '#ffffff', '#59a8ff'];
 const FF_CP = { y:'#f2c14e', Y:'#fff3a0', o:'#c98f2c', k:'#3f2631' };
 // 打倒怪掉的錢，圖都是新畫的（外框兩格，haSpr 自動加）：小金幣、一小疊硬幣、一疊小鈔票、一袋錢
@@ -43,7 +45,7 @@ function ffShakeX(now){ const s = FGT.sh; if (!s || V.look || V.pan != null || (
 const ffUp = m => ({ up:m.gate ? MFLY.has(lvType(m.z, topI(m.z))) ? 7 : 0 : m.z != null ? ffFly(m.z, m.ph) : MFLY.has(m.type) ? 7 : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
 function ffReg(fx, now){
   const tm = fxTm(fx), end = fxEnd(fx), hs = fx.hits || [{ el:1 }], E = { fx, hit:[], took:[], gh:[], n:0, k:0 }, tg = fx.tg || {};   // 精英、寶箱怪的演出沒有逐下的資料：照原本 0.3 秒打中、0.72 秒還手
-  hs.forEach((x, i) => E.hit.push({ t:fx.t + (fx.hits ? tm[i] : 300), m:x.m || tg, ...ffUp(x.aoe && fx.ghosts ? fx.ghosts.find(g => g.x === x.p[0] && g.y === x.p[1]) || x.m || tg : !x.aoe && fx.ghost && fx.seg && fx.seg[0] && fx.seg[0].dead ? fx.ghost : x.m || tg), rx:x.p ? x.p[0] : tg.x, x:(x.p ? x.p[0] : tg.x) + (x.aoe && x.m && x.m.mo || 0), y:x.p ? x.p[1] : tg.y, crit:!!x.crit, miss:!!x.miss, aoe:!!x.aoe }));
+  hs.forEach((x, i) => E.hit.push({ t:fx.t + (fx.hits ? tm[i] : 300), m:x.m || tg, ...ffUp(x.aoe && fx.ghosts ? fx.ghosts.find(g => g.x === x.p[0] && g.y === x.p[1]) || x.m || tg : !x.aoe && fx.ghost && fx.seg && fx.seg[0] && fx.seg[0].dead ? fx.ghost : x.m || tg), rx:x.p ? x.p[0] : tg.x, x:(x.p ? x.p[0] : tg.x) + (x.aoe && x.m && x.m.mo || 0), y:x.p ? x.p[1] : tg.y, crit:!!x.crit, thk:!!x.thk, miss:!!x.miss, aoe:!!x.aoe }));
   if (fx.took && fx.took.length) { const A = (fx.mis ? (SCN && SCN.mobs) || [] : mons).filter(m => m.atkT === fx.t && m !== tg); if (tg.atkT === fx.t || !A.length) A.unshift(tg);
     fx.took.forEach((x, j) => E.took.push({ t:fx.t + fxTook(fx) + j * HIT_GAP, m:A[j % A.length], x })); }
   else if (!fx.hits && fx.hurt && !fx.kill) E.took.push({ t:fx.t + TOOK_AT, m:tg, x:{} });
@@ -65,6 +67,7 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
   FGT.L = FGT.L.filter(E => now - E.fx.t < 5200);
   FGT.L.forEach(E => { const fx = E.fx, d = E.left ? 1 : -1, K = fx.tg && (fx.tg.gate || fx.tg.hd) ? GATE_K : 1;
     while (E.n < E.hit.length && now >= E.hit[E.n].t) { const q = E.hit[E.n++]; if (late || q.miss) continue; const K2 = q.amb ? 2 : K, x = q.x - d * 4 * K2, y = q.y + 4 - (8 + q.up) * K2;
+      if (q.thk) { ffChip(x, y, q.crit ? 9 : 6, d, now); continue; }   // §C3-難 厚皮擋住：噴石屑，不噴金色火花、畫面不晃
       ffSpark(x, y, q.crit ? 9 : 4, FF_GOLD, now); if (q.crit) ffShake(2, now); }
     while (E.k < E.took.length && now >= E.took[E.k].t) { const q = E.took[E.k++].x; if (late || q.eva) continue; const X = h.x + FGT.off, bl = q.blk || q.imm;
       ffSpark(X + d * 6, h.y - 9, q.crit ? 8 : 4, bl ? FF_BLUE : FF_RED, now); if (!bl) ffShake(q.crit ? 3 : 1.2, now); }
