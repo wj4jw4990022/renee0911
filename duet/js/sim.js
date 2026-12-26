@@ -73,7 +73,7 @@ function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b =
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, 100);
   if (b < 50 && n.aff >= 50 && n.role !== 'rival') wishHook('friend');
-  if (b < 50 && n.aff >= 50 && n.role !== 'rival' && n.id !== H().partner) { ev('good', '朋友', `${H().name}和${n.title}${n.name}成了好朋友`); logLife(`和${n.name}成為好朋友`); } }
+  if (b < 50 && n.aff >= 50 && n.role !== 'rival' && n.id !== H().partner && n.frG !== (H().gen || S.gen)) { n.frG = H().gen || S.gen;   /* §F3-發：一位勇者跟一個人只說一次 */ ev('good', '朋友', `${H().name}和${n.title}${n.name}變成朋友了`); logLife(`和${n.name}成為朋友`); } }
 function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); if (h.mem.length > 30) h.mem.shift(); if (KEEP_M[k]) keep(KEEP_M[k][0], KEEP_M[k][1]); }
 // ================= v21.26：勇者記得你（開發者 12/11；清單 docs/勇者經紀人_勇者記得你_清單草稿.md） =================　§I1-3
 // 只記「你和他之間的事」，一件一輩子記一次、不會自己變淡；c＝6 類（結局主題用），g＝他感激的寫法，b＝他過不去的寫法
@@ -813,7 +813,7 @@ function relWord(n){
   if (n.dark) return n.aff >= 50 ? '很談得來（？）' : '來路不明';
   if (n.role === 'rival') return '對手';
   if (n.id === h.partner) return h.married ? '伴侶' : '戀人';
-  return n.aff >= 80 ? '摯友' : n.aff >= 50 ? '朋友' : n.aff >= 25 ? '認識' : '點頭之交';
+  return n.aff >= 80 ? '摯友' : n.aff >= 65 ? '好朋友' : n.aff >= 50 ? '朋友' : n.aff >= 25 ? '認識' : '點頭之交';
 }
 // 勇者聽不聽你的：回傳 true 表示照你的建議
 const heeds = () => { const h = H(); return chance(clamp(.55 + h.trust * .004 + T(h).obey, .15, .97)); };
@@ -1609,7 +1609,7 @@ function resolveMission0(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
-  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; zgMis(o); if (!o.ag && !o.favor) affAdd('guild', 1);
+  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; zgMis(o); gvPaid(o);   /* §F3-發 跟發委託的人加交情（原本每件都給公會櫃台 +1） */
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, misMZ(o) + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
@@ -1628,7 +1628,7 @@ function resolveMission0(){
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {
     const pr = o.comp && npc(o.comp) && npc(o.comp).role === 'priest';
-    compAfter(o, false, d.i);
+    const gvP = gvPre(o); compAfter(o, false, d.i);
     const R0 = o.res, nd = R0 ? R0.nd : chance([.03, .12, .35][d.i] * (o.comp ? .6 : 1));   // v18：照真的打的結果
     const isResc = !!o.rescue || (typeof scnType === 'function' && scnType(o) === 'rescue');
     if (isResc && o.saved == null) o.saved = chance(.5);
@@ -1642,6 +1642,7 @@ function resolveMission0(){
       adj('mood', -15); adj('stress', 15); whyMis(0, 30); logLife(`沒能救出「${o.n}」的人質`); if (!offline) say(pickS(['……是我太弱了', '如果我再強一點，那個人就不會死了', '我救不了他……']));
     }
     if (o.favor) favorDone(o, false);
+    gvFail(o, 'lose', gvP, isResc);   // §F3-發 打輸扣發的人的交情（有人沒救回來的只寫紀錄）
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
     else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
     else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
@@ -2225,6 +2226,7 @@ function friendVisit(){
   if (pa && pa.alive) { adj('mood', 6); adj('stress', -4); }
   if (!fr.length) { if (!pa || !pa.alive) { adj('mood', -4); say(pickS(['躺了好幾天……都沒有人來看我', '原來我在這個村子裡，沒什麼朋友啊'])); } else say(`${pa.name}一直守在床邊……`); return; }
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });
+  setTimeout(() => gvVisit(fr.map(n => n.id)), 0);   // §F3-發
   const pr = fr.find(n => n.role === 'priest'); if (pr) h.bedDays = Math.max(1, h.bedDays - 1);
   const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
   ev('good', '探病', fr.map(n => `${n.name}帶了${gift(n)}`).join('、') + `來看${h.name}${pr ? '（祭司的祝福讓傷好得快一點）' : ''}`);
@@ -2680,7 +2682,7 @@ function wishTick(){
     ev('warn', '心願落空', `${h.name}一直想「${w.n}」，最後還是沒能實現`); remember('wishFail', { n:w.n }); repAdd(-REP_COLD.wishNo, '勇者的心願落空', true);
     if (w.k === 'boss' && (h.trait === 'brave' || h.trait === 'hot') && !h.bossKill && bossOpen(h) && cellOpen(2) >= 3 && !offline && chance(.5)) {
       say('你不讓我去，我就自己去！'); logLife(`瞞著經紀人獨自挑戰${BOSS.n}`);
-      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, cell:3, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:dk() }; h.actDays = 1; preRoll(h);
+      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, gvNo:1 /* §F3-發：他自己跑去的，不是誰拜託的 */, z:2, cell:3, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:dk() }; h.actDays = 1; preRoll(h);
     } else if (!offline) say(L('wishFail'));
     (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === w.n) p.fail = 1; }); h.wish = null; h.nextWish = ri(8, 14);
   }
@@ -3222,6 +3224,7 @@ function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false,
 function tmQuitDone(h, o){ h.whyMw = dk(); whyDrop('win', 'fail'); h.mission = null; h.alpha = 1; h.leg = null; h.tx = GX; h.ty = GY; if (offline && o.z >= 0 && ZONES[o.z]) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; }
   const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}${o.lv && o.lv.w && !o.lv.goal ? `（${wqTxt(o)}）` : `（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，${skGath(o) ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}）`}，沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
+  gvFail(o, r.by === 'hero' ? 'lose' : 'quit');   // §F3-發
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
 function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || o.defW /* §D6-2：守村隔天接著打是正常的，不問要不要放棄（放棄村子就失守） */ || tmKind(o) !== 'open' || o.d0 == null || wqLead(o) /* §演-7：正牽著牛羊回家 */ || (wqOn(o) && scnType(o) === 'probe' && (o.lv.clue || 0) >= 3) /* 線索查完，只剩躲著的那隻 */ || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
@@ -3252,7 +3255,7 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
   const note = wp ? '天黑也不回家，陪到最後' : lead ? '走到大門就完成' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
   const can = k === 'open' && !wp && !lead && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
   return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
-    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : '叫他回來，這件就放棄了，沒有報酬'}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
+    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : `叫他回來，這件就放棄了，沒有報酬${esc(gvQuitTx(o))}`}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
       : note || can ? `<div class="tmcf"><span>${note}</span>${can ? '<button class="pb" data-b="recall">叫回來</button>' : ''}</div>` : ''}</div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o)) || wqLead(o) /* §演-7：正牽著牛羊回大門 */ || o.lv && o.lv.done) { RC_ARM = 0; return; }
   if (RC_ARM !== (o.id || 1)) { RC_ARM = o.id || 1; return; }

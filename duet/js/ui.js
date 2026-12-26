@@ -442,23 +442,17 @@ function relIcons(n){ const k = relKind(n);
   const f = +k[1]; return [0, 1, 2].map(i => IC(i < f ? '心情' : '空心', 1)).join(''); }
 const roleBg = n => ({ pupil:'#8fae6a', tavern:'#d0607a', smith:'#5a5a5a', guild:'#3f6ea0', priest:'#8a8a8a', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#4a4a3a' }[n.role] || (n.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
 function npcBody(n){   // 點頭像的小框、村子裡點村民（v17.92）共用
-  const h = H(), tr = (n.treat ?? -9) + 3 <= S.day, can = !n.dark && n.role !== 'rival', tags = [];
+  const h = H(), can = !n.dark && n.role !== 'rival', tags = [];
   const m = n.mate && npc(n.mate); if (m && m.alive) tags.push(n.wed ? `和${m.name}結婚了` : `和${m.name}交往中`);
   if (n.kids) tags.push('有小孩'); if (n.owe) tags.push(`欠${h.name} ${n.owe.g} 金`); if ((n.sick || 0) > dk()) tags.push('生病中');
   return `<div class="npw"><span class="pa2 big" style="background:${roleBg(n)}">${pimg(n)}</span><div class="npm"><div class="npn"><b class="f22">${esc(n.name)}</b>${relIcons(n)}</div><div class="f14 mu">${esc(n.title || '')}</div></div></div>
-    ${can ? `<div class="npb"><button class="pb npa" data-treat="${n.id}" ${tr && S.gold >= 30 ? '' : 'disabled'}>${IC('金幣', 2, !(tr && S.gold >= 30))}<span>${tr ? '請客 30' : '剛請過'}</span></button><button class="pb npa" data-nhi="${n.id}" ${n.hiD === dk() ? 'disabled' : ''}>${IC('說話', 2, n.hiD === dk())}<span>${n.hiD === dk() ? '打過招呼' : '打招呼'}</span></button><button class="pb npa" data-ngift="${n.id}" ${S.gold >= 150 && (n.giftD ?? -9) + 6 <= S.day ? '' : 'disabled'}>${IC('寶物', 2, !(S.gold >= 150 && (n.giftD ?? -9) + 6 <= S.day))}<span>${(n.giftD ?? -9) + 6 <= S.day ? '送禮 150' : '剛送過'}</span></button>${canComp(n) ? `<span class="num s">${IC('一起出任務', 2)}<b class="cg">+${Math.round(n.pw * 100)}%</b></span>` : ''}</div>` : ''}
-    <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${relWord(n)}・${tags.join('・')}</div>${ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : ''}`;
-}
-// v17.102：對村民打招呼（免費，一個月一次）、送禮（150，半年一次）
-function npcActBind(root, n, close){
-  root.querySelectorAll('[data-nhi]').forEach(b => b.onclick = e => { e.stopPropagation(); if (n.hiD === dk()) return; n.hiD = dk(); affAdd(n.id, 2); toast(`你跟${n.name}打了招呼`); close(); renderAll(); });
-  root.querySelectorAll('[data-ngift]').forEach(b => b.onclick = e => { e.stopPropagation(); if (S.gold < 150 || (n.giftD ?? -9) + 6 > S.day) return; S.gold -= 150; finAdd('other', -150); n.giftD = S.day; affAdd(n.id, 8); toast(`你送了${n.name}一份禮物`); close(); renderAll(); });
+    ${can && canComp(n) ? `<div class="npb"><span class="num s">${IC('一起出任務', 2)}<b class="cg">${compFights(n) ? `+${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</b></span></div>` : ''}
+    <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${relWord(n)}・${tags.join('・')}</div>${gvCard(n) /* §F3-發 還差多少變朋友、有什麼好處 */ || (ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : '')}`;
 }
 function npcPop(el, id){
   const n = npc(id); if (!n || !n.alive) return; const h = H();
   popAt(el, npcBody(n));
-  $('popbox').querySelectorAll('[data-treat]').forEach(b => b.onclick = e => { e.stopPropagation(); if (S.gold < 30) return; S.gold -= 30; finAdd('treat', -30); n.treat = S.day; affAdd(n.id, 4); toast(`${h.name}和${n.name}吃了頓飯`); $('popbox').classList.remove('on'); renderAll(); });
-  npcActBind($('popbox'), n, () => $('popbox').classList.remove('on'));
+  gvBind($('popbox'), () => $('popbox').classList.remove('on'));
 }
 // v17.66 任務卡（新版）：標頭（事務所紫、委託棕）＋名稱＋名聲／報酬＋危險＋期限；右下加號＝排進去，排了變打勾
 let qSel = null;
@@ -1301,7 +1295,6 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     else if (q === 'unpin') qPin(i, 0);
     queueComment(); renderAll(); }
   qDo = qDo0;
-  B.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { const n = npc(b.dataset.treat); if (!n || S.gold < 30) return; S.gold -= 30; finAdd('treat', -30); n.treat = S.day; affAdd(n.id, 4); toast(`${H().name}和${n.name}吃了頓飯`); renderAll(); });
   B.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { qSel = null; const k = b.dataset.auto, old = S.autonomy || 'ask'; if (k === old) return; S.autonomy = k;
     if (k === 'free') { adj('mood', 3 + dw(h, 'independence') * 5); adj('trust', 2); addMsg('me', '之後你想接什麼就自己接吧'); say(dw(h, 'independence') ? '真的嗎？太好了！' : '好，我會挑適合自己的'); }
     else if (k === 'mine') { if (dw(h, 'independence')) { adj('mood', -6); adj('trust', -3); } addMsg('me', '之後的工作都由我來排'); say(dw(h, 'independence') ? '……又要什麼都聽你的' : '好，聽你安排'); }

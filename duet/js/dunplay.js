@@ -131,13 +131,18 @@ async function after(K, txt, home){ const h = H(); let note = '';
 async function sFlee(auto){ slow = 1; D.bar.style.display = 'none'; clearBub(); btn([{ t:'他往上爬…', off:1 }]); D.boss.style.display = 'none'; tkt(); say(auto ? '血太少，他自己決定先出來。' : '你叫他先回來。'); bub(hero, auto ? '不行了……我先上去！' : '好，先回去！', 1500); sync(); const got = { ...loot }; dunFled(); await wait(900); hero.atk = null; D.fade.style.opacity = 1; await wait(450); follow(null); hero.x = 176; hero.y = 0; hero.jy = 0; mobs = []; boss = null; cam.x = 180; cam.y = 14; look(180, 14); hero.armed = 0; agent.x = 146; agent.dir = 1; hero.dir = -1; clearBub(); D.fade.style.opacity = 0; await wait(300);
   hero.emo = ['累', T + 1e9]; await choose(`${auto ? '他撐不住，先出來了。' : '他先出來了。'}沒受重傷，但下週要休息。${got.gold || got.sh ? `撿到的金幣${got.sh ? '和碎片' : ''}都帶出來了。` : ''}${dunBags().length ? '前面贏的套裝，回村子再打開。' : ''}`, [{ t:'回去休息', s:'下下週可以再下洞', c:'au' }]); close(); dunHome(0); }
 
-// ================= §F3-洞-招 金蟾、蝸牛的大招：時機條（方絢 12/26；草原的地鼠王不用） =================
+// ================= §F3-洞-招 金蟾、蝸牛的大招：時機條（方絢 12/26；草原的地鼠王普通不用，困難、惡夢用） =================
 const GRD = [['Perfect', '#ffd23a'], ['Great', '#8ee08a'], ['Nice', '#8fd0ff'], ['Miss', '#ff6a5a']], NB = DUN_NUM.bar;
-const barShow = v => { D.bar.style.visibility = v ? 'visible' : 'hidden'; }, barAt = k => { D.bar.querySelector('b').style.left = k * 100 + '%'; };
-const gradeOf = k => { const i = NB.w.findIndex(w => Math.abs(k - .5) <= w / 2); return i < 0 ? 3 : i; };
-// 跑一條，回傳 0 Perfect、1 Great、2 Nice、3 Miss。L＝按鈕、need＝要按第幾顆；fake＝指針跑到三成停住再縮回去，沒按回 -1；step(k)＝跑的時候頭目跟著動
+const barShow = v => { D.bar.style.visibility = v ? 'visible' : 'hidden'; }, barAt = k => { D.bar.querySelector('b').style.left = (BR.v ? 1 - k : k) * 100 + '%'; };
+// BR＝這一條：c 指針跑到幾成時最準、v 從右邊跑過來。k 一律是「跑了幾成」，畫出來才看方向
+let BR = { c:.5, v:0 }, brX = .5;
+const gradeOf = k => { const i = NB.w.findIndex(w => Math.abs(k - BR.c) <= w / 2 + 1e-6); return i < 0 ? 3 : i; };
+// 指針開跑以前先把條擺出來，看得到亮格在哪（方絢 12/26「沒有隨機的地方出現？」）。f＝這一招第一次教：固定在正中間、左到右；rev＝這個難度會不會反過來跑。一次只教一件：先教換位置，再教反過來跑。回傳要多寫的那一句
+function aim(seen, f, rev, solo){ const g = guide(), p = g && !seen.pos; let v = 0, c = .5; if (!f) { v = rev && !p && !solo && R() < NB.rev ? 1 : 0; do c = rnd(...NB.pos); while (Math.abs((v ? 1 - c : c) - brX) < .1); } brX = v ? 1 - c : c; BR = { c, v };
+  [...D.bar.querySelectorAll('i')].forEach((e, i) => { const w = NB.w[2 - i]; e.style.left = (brX - w / 2) * 100 + '%'; e.style.width = w * 100 + '%'; }); barShow(1); barAt(0); const tp = !f && !solo && p, tv = v && g && !seen.rev; BR.learn = () => { if (tp) seen.pos = 1; if (tv) seen.rev = 1; }; return tp ? '亮的那格會換位置，看準再按！' : tv ? '這次從右邊跑過來！' : ''; }
+// 跑一條（先叫 aim 擺好），回傳 0 Perfect、1 Great、2 Nice、3 Miss。L＝按鈕、need＝要按第幾顆；fake＝指針跑到三成停住再縮回去，沒按回 -1；step(k)＝跑的時候頭目跟著動
 const beat = (L, need, ms, fake, step) => new Promise(res => { const g0 = gen, t0 = T, STOP = .3; let done = 0; barShow(1); barAt(0);
-  const kAt = () => (T - t0) / ms, end = (g, k) => { if (done || g0 !== gen) return; done = 1; barAt(cl(k, 0, 1)); btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); if (g >= 0) { num(hero.x + 12, hero.y - 42, GRD[g][0], GRD[g][1], 16); } res(g); };
+  const kAt = () => (T - t0) / ms, end = (g, k) => { if (done || g0 !== gen) return; done = 1; barAt(cl(k, 0, 1)); btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); if (g >= 0) { num(hero.x + 12, hero.y - 42, GRD[g][0], GRD[g][1], 16); } BR.learn && BR.learn(); res(g); };
   btn(L, L.length > 1 ? 2 : 0).forEach((e, i) => { const f = () => { const t = T - t0; if (t < NB.grace || fake && t >= STOP * ms && t < STOP * ms + 250 /* 剛停住：手已經按下去的不算 */) return; end(fake || i !== need ? 3 : gradeOf(kAt()), fake ? STOP : kAt()); }; e.onpointerdown = f; e.onclick = v => { if (!v.detail) f(); } /* 用手按的只看按下去那一刻；放開不再算一次。鍵盤照收 */; });
   if (fake) tween(STOP * ms + 900, () => { if (done) return; const t = T - t0 - STOP * ms; barAt(t < 0 ? kAt() : t < 600 ? STOP : STOP * (1 - (t - 600) / 300)); }).then(() => end(-1, 0));
   else tween(ms, k => { if (done) return; barAt(k); if (step) step(k); }).then(() => end(3, 1)); });
@@ -147,21 +152,25 @@ async function took(g){ if (!g) { num(hero.x, hero.y - 20, '閃開！', '#a8f4ff
 async function hold(){ slow = 1; hero.crouch = 0; await wait(350); if (low() < .3 && potTot(H())) { say('血少了，他自己先喝一瓶。'); await drink(); } return low() > .13; }
 function angry(B, F, cx, t){ B.glow = T; B.emo = ['生氣', T + 1e9]; mood('生氣了！', 'r'); shake = 2; SFX('ui_ask', { r:.7, v:1.2 }); look(238 + cx, F - 14, 1.02); say(t); }
 async function back(B, F){ if (B.x !== 292) { await hop(B, 292, 26, 340); dust(B.x, F + 2, 6); } if (Math.abs(hero.x - 196) > 4) await walk(hero, 196, 150); hero.dir = 1; }
-async function moves(B, F, cx, seen){ return run.k === 1 ? toadMv(B, F, cx, seen) : snailMv(B, F, cx, seen); }
+async function moves(B, F, cx, seen){ return !run.k ? moleMv(B, F, cx, seen) : run.k === 1 ? toadMv(B, F, cx, seen) : snailMv(B, F, cx, seen); }
 // 金蟾：連跳幾下照地區；看過真的以後，三成機會先鼓肚子騙一次（一輪最多一次，後面一定接真的）
-async function toadMv(B, F, cx, seen){ const ms = NB.gold[run.z] || NB.gold[1], n = NB.leap[run.z] || 1, L = [{ t:'快躲！', c:'dodge' }];
-  if ((seen.bar || !guide()) && R() < NB.fake) { const f = guide() && !seen.fake; await back(B, F); B.pose = 'puff'; mood('鼓起肚子……', 'r'); SFX('ui_ask', { r:.9 }); say(f ? '牠臉頰鼓鼓的，身體沒有變紅。指針停住就是騙人的，別按！' : '牠鼓起肚子……'); await wait(450); if (f) slow = .55; const g = await beat(L, 0, ms, 1); slow = 1; seen.fake = 1;
+async function toadMv(B, F, cx, seen){ const ms = NB.gold[run.z] || NB.gold[1], n = NB.leap[run.z] || 1, L = [{ t:'快躲！', c:'dodge' }], rev = (run.z || 1) >= NB.revFrom[1];
+  if ((seen.bar && seen.pos || !guide()) && R() < NB.fake) { const f = guide() && !seen.fake; await back(B, F); B.pose = 'puff'; mood('鼓起肚子……', 'r'); SFX('ui_ask', { r:.9 }); const tip = aim(seen, 0, rev, f || guide() && !seen.rev /* 反過來跑只在真的那招教 */); say(f ? '牠臉頰鼓鼓的，身體沒有變紅。指針停住就是騙人的，別按！' : tip || '牠鼓起肚子……'); await wait(450); if (f || tip) slow = .55; const g = await beat(L, 0, ms, 1); slow = 1; seen.fake = 1;
     if (g < 0) { barShow(0); B.pose = 'idle'; bub(B, '嗝～', 900, 0, 44); SFX('poof', { r:.6 }); parts.push(...[0, 1, 2].map(i => ({ x:B.x - 18 - i * 5, y:F - 26 - i * 3, g:-14, s:3, c:'#dff0b0', t0:T, l:700, fl:1e4 }))); await wait(500); bub(hero, any(['牠騙人！', '嚇我一跳……']), 1100); await wait(700); }
     else { hop(hero, hero.x, 14, 380); await wait(300); B.pose = 'slam'; tongue = { t0:T, x:hero.x, y:F - 10 }; SFX('hit_crit', { r:1.3 }); await wait(130); say('那是騙人的！被舌頭打到了。'); await took(3); tongue = null; barShow(0); }
     if (!await hold()) return false; }
-  for (let i = 0; i < n; i++) { await back(B, F); B.pose = 'wind'; const f = guide() && !seen.bar; angry(B, F, cx, f ? '牠要跳過來了！指針跑到中間時按「快躲！」，越準越好。' : i ? '還有一下！' : n > 1 ? '牠生氣了！會連跳！' : '牠生氣了！'); await wait(i ? 250 : 450); B.mark = hero.x; if (f) slow = .55;
-    const x0 = B.x, tx = hero.x + 14, g = await beat(L, 0, ms, 0, k => { B.x = lerp(x0, tx, EZ.io(cl(k * 1.6, 0, 1))); B.jy = EZ.out(cl(k * 1.8, 0, 1)) * 58; }); slow = 1; seen.bar = 1; B.emo = null;   // 判定出來才落地
-    if (!g) { hero.trail = 1; SFX('miss'); hop(hero, Math.max(150, hero.x - 30), 17, 340).then(() => { hero.trail = 0; hero.dir = 1; }); } const x1 = B.x, y1 = B.jy; await tween(170, k => { B.x = lerp(x1, tx, k); B.jy = y1 * (1 - k); }, 'in'); B.jy = 0; B.glow = B.mark = null; B.pose = 'slam'; shake = 9; flash = .3; SFX('gate_hit', { v:1.2 }); dust(B.x - 12, F + 2, 26, 1.8); rocks(); await took(g); await wait(250); barShow(0); if (!await hold()) return false; }
+  for (let i = 0; i < n; i++) if (!await leap(B, F, cx, seen, { ms, rev, L, f:guide() && !seen.bar, key:'bar', say:i ? '還有一下！' : n > 1 ? '牠生氣了！會連跳！' : '牠生氣了！', w:i ? 300 : 450 })) return false;
   return true; }
+// 跳到他頭上（金蟾、困難和惡夢的地鼠王）：指針跑到最準那格時剛好在他頭上，判定出來才落地
+async function leap(B, F, cx, seen, o){ await back(B, F); B.pose = 'wind'; const tip = aim(seen, o.f, o.rev); angry(B, F, cx, o.f ? '牠要跳過來了！指針跑到中間時按「快躲！」，越準越好。' : tip || o.say); await wait(o.w); B.mark = hero.x; if (o.f || tip) slow = .55;
+  const x0 = B.x, tx = hero.x + 14, c = BR.c, g = await beat(o.L, 0, o.ms, 0, k => { B.x = lerp(x0, tx, EZ.io(cl(k / c, 0, 1))); B.jy = EZ.out(cl(k / c * 1.1, 0, 1)) * 58; }); slow = 1; seen[o.key] = 1; B.emo = null;
+  if (!g) { hero.trail = 1; SFX('miss'); hop(hero, Math.max(150, hero.x - 30), 17, 340).then(() => { hero.trail = 0; hero.dir = 1; }); } const x1 = B.x, y1 = B.jy; await tween(170, k => { B.x = lerp(x1, tx, k); B.jy = y1 * (1 - k); }, 'in'); B.jy = 0; B.glow = B.mark = null; B.pose = 'slam'; shake = 9; flash = .3; SFX('gate_hit', { v:1.2 }); dust(B.x - 12, F + 2, 26, 1.8); rocks(); await took(g); await wait(250); barShow(0); return hold(); }
+// 地鼠王困難、惡夢：一輪跳一下，沒有連跳和假動作（方絢 12/26「可以」）；普通還是 1.5 秒的「快躲！」（sBoss）
+const moleMv = (B, F, cx, seen) => leap(B, F, cx, seen, { ms:NB.set[run.d], rev:run.d >= NB.revFrom[0], L:[{ t:'快躲！', c:'dodge' }], f:guide() && !seen.mbar, key:'mbar', say:'牠生氣了！', w:450 });
 // 蝸牛：滾過來要跳、甩石頭要蹲。第一次先只教滾、下一輪只教甩，兩種都看過才混著出；一輪幾招照難度
 async function snailMv(B, F, cx, seen){ const ms = NB.mat[run.d], L = [{ t:'跳起來！', c:'dodge' }, { t:'蹲下！', c:'go' }], tch = guide() && !seen.roll ? 0 : guide() && !seen.toss ? 1 : -1, n = tch < 0 ? NB.moves[run.d] : 1;
-  for (let i = 0; i < n; i++) { const m = tch < 0 ? (R() < .5 ? 0 : 1) : tch, f = tch >= 0; await back(B, F); B.pose = m ? 'wind' : 'roll'; B.fast = 0; angry(B, F, cx, m ? f ? '殼上的石頭在抖，牠要甩石頭！指針到中間時按「蹲下！」。' : '牠要甩石頭！' : f ? '牠縮進殼裡，要滾過來了！指針到中間時按「跳起來！」。' : '牠要滾過來了！'); if (!m) B.emo = null;
-    const shk = setMv(B, F, m); await wait(i ? 350 : 550); if (f) slow = .55; const g = await beat(L, m, ms, 0, shk); slow = 1; if (m) seen.toss = 1; else seen.roll = 1; B.emo = null; B.glow = null;
+  for (let i = 0; i < n; i++) { const m = tch < 0 ? (R() < .5 ? 0 : 1) : tch, f = tch >= 0; await back(B, F); B.pose = m ? 'wind' : 'roll'; B.fast = 0; const tip = aim(seen, f, run.d >= NB.revFrom[2]); angry(B, F, cx, (m ? f ? '殼上的石頭在抖，牠要甩石頭！指針到中間時按「蹲下！」。' : '牠要甩石頭！' : f ? '牠縮進殼裡，要滾過來了！指針到中間時按「跳起來！」。' : '牠要滾過來了！') + tip); if (!m) B.emo = null;
+    const shk = setMv(B, F, m); await wait(i ? 350 : 550); if (f || tip) slow = .55; const g = await beat(L, m, ms, 0, shk); slow = 1; if (m) seen.toss = 1; else seen.roll = 1; B.emo = null; B.glow = null;
     if (m) await toss(B, F, g); else await roll(B, F, g); await wait(250); barShow(0); if (!await hold()) return false; }
   return true; }
 const setMv = (B, F, m) => { let q = 0; return () => { if (T - q < 110) return; q = T; if (m) parts.push({ x:B.x + rnd(-4, 18), y:F - 44, g:60, s:2, c:any(['#a0a8b8', '#6fc3df', '#b58be0']), t0:T, l:420, fl:F }); else dust(B.x + 12, F + 2, 2); B.fast = 1; }; };
@@ -174,13 +183,13 @@ async function toss(B, F, g){ B.pose = 'slam'; shake = 3; SFX('door_slam', { r:1
 function tongueDraw(){ if (!tongue || !boss) return; const k = cl((T - tongue.t0) / 120, 0, 1), x1 = boss.x - 12, x0 = lerp(x1, tongue.x, k), y = tongue.y, w = Math.round(x1 - x0); if (w < 2) return; c2.fillStyle = OL; c2.fillRect(Math.round(x0) - 5, y - 5, 10, 11); c2.fillRect(Math.round(x0), y - 3, w, 7); c2.fillStyle = '#f0718a'; c2.fillRect(Math.round(x0) - 3, y - 3, 6, 7); c2.fillRect(Math.round(x0), y - 1, w, 3); c2.fillStyle = '#ffb0c0'; c2.fillRect(Math.round(x0) - 2, y - 2, 2, 2); }
 
 // ================= 頭目：生氣要躲、累了能打 =================
-async function sBoss(){ const B = boss, K = kOf(), Q = KD[K], cx = K ? 8 : 0 /* 身體比較寬：鏡頭往右一點、站遠一點 */, gx = () => B.x - (far() ? 66 : [34, 38, 46][K]), F = FL[2]; follow(null); look(236 + cx, F - 14);
-  say(Q.r3); btn([]); await walk(hero, 200, 46); hero.dir = 1; hero.emo = ['緊張', T + 1500]; await hop(B, 286, 12, 420); shake = 5; SFX('gate_hit', { r:.7 }); dust(286, F + 2, 16); await wait(200); D.boss.style.display = 'block'; if (K) { D.bar.style.display = 'block'; barShow(0); } tkt(); bossBar(); mood('正常'); SFX('boss_start'); await banner(Q.b, Q.sub, 1900);
+async function sBoss(){ const B = boss, K = kOf(), bar = K || run.d /* 用時機條的 */, Q = KD[K], cx = K ? 8 : 0 /* 身體比較寬：鏡頭往右一點、站遠一點 */, gx = () => B.x - (far() ? 66 : [34, 38, 46][K]), F = FL[2]; follow(null); look(236 + cx, F - 14);
+  say(Q.r3); btn([]); await walk(hero, 200, 46); hero.dir = 1; hero.emo = ['緊張', T + 1500]; await hop(B, 286, 12, 420); shake = 5; SFX('gate_hit', { r:.7 }); dust(286, F + 2, 16); await wait(200); D.boss.style.display = 'block'; if (bar) { D.bar.style.display = 'block'; barShow(0); } tkt(); bossBar(); mood('正常'); SFX('boss_start'); await banner(Q.b, Q.sub, 1900);
   let round = 0; btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); const seen = dun().seen = dun().seen || {};
   while (B.hp > 0) { round++; say('盯著牠的臉：生氣，還是累了？'); mood('正常'); B.pose = 'idle'; await walk(hero, gx(), 80); hero.dir = 1;
     for (let i = 0; i < 2 && B.hp > 0; i++) { await swing(B); await wait(160); if (B.hp <= 0) break; if (i) { const x0 = B.x; tween(130, k => B.x = x0 - 9 * k, 'in').then(() => tween(200, k => B.x = x0 - 9 * (1 - k))); await wait(130); if (R() < cl(.08 + run.hs.eva / 100, 0, .5)) { num(hero.x, hero.y - 26, '閃', '#a8f4ff'); SFX('miss'); hop(hero, hero.x - 3, 4, 160); } /* 一般攻擊：跟小怪一樣算他的閃避 */ else hurt(.07 / run.r); await wait(300); } }
     if (B.hp <= 0) break; if (low() < .3 && potTot(H())) { say('血少了，他自己先喝一瓶。'); await drink(); } if (low() <= .13) return sFlee(1);
-    if (K) { if (!await moves(B, F, cx, seen)) return sFlee(1); } else {
+    if (bar) { if (!await moves(B, F, cx, seen)) return sFlee(1); } else {
     // 生氣：往後跳開 → 舉爪、變紅、發光
     await hop(B, 292, 8, 300); dust(B.x, F + 2, 6); B.pose = 'wind'; B.glow = T; B.emo = ['生氣', T + 1e9]; mood('生氣了！', 'r'); shake = 2; SFX('ui_ask', { r:.7, v:1.2 }); look(238 + cx, F - 14, 1.02); const f1 = guide() && !seen.dodge; say(f1 ? '牠生氣了，要放大招！按下面喊他閃開。' : '牠生氣了！'); B.mark = hero.x;
     if (f1) slow = .55; const ok = await shout('快躲！', f1 ? '按這裡，喊給他聽' : '', 'dodge', f1 ? 2600 : 1500); slow = 1; if (ok) seen.dodge = 1;
@@ -342,7 +351,7 @@ function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = {
   box = document.createElement('div'); box.id = 'thea'; box.className = 'dgn';   // 用劇場同一個代號：會跳出來的東西（新功能卡、問題、演出）全部認得，會先等
   box.innerHTML = `<canvas class="dcv"></canvas><div class="dfade"></div><div class="dbox dtk" hidden></div><div class="dbox dboss"><div><span class="dbnm"></span><span class="dbst"></span></div><i><b></b></i></div><div class="dban"></div><div class="dbox dcard"></div><div class="dbubs"></div><div class="dbox dpanel"><div class="drow"></div><p class="dsay" aria-live="polite"></p><div class="dtm"><b></b></div><div class="dbar"><i></i><i></i><i></i><b></b></div><div class="dbtns"></div></div>`;
   const q = s => box.querySelector(s); cv = q('.dcv'); c2 = cv.getContext('2d'); D = { fade:q('.dfade'), boss:q('.dboss'), tk:q('.dtk'), bnm:q('.dbnm'), bst:q('.dbst'), bhp:q('.dboss i b'), ban:q('.dban'), card:q('.dcard'), bubs:q('.dbubs'), panel:q('.dpanel'), row:q('.drow'), say:q('.dsay'), tm:q('.dtm'), bar:q('.dbar'), btns:q('.dbtns') };
-  if (typeof sheetT !== 'undefined' && sheetT) closeSheet(); $('app').appendChild(box); [...D.bar.querySelectorAll('i')].forEach((e, i) => { const w = DUN_NUM.bar.w[2 - i] * 100; e.style.left = 50 - w / 2 + '%'; e.style.width = w + '%'; }); kind = k; T = 0; last = performance.now(); size();
+  if (typeof sheetT !== 'undefined' && sheetT) closeSheet(); $('app').appendChild(box); BR = { c:.5, v:0 }; brX = .5; kind = k; T = 0; last = performance.now(); size();
   (k === 'quake' ? sQuake(arg) : k === 'run' ? sRun() : sIdent(k === 'make' ? arg : null)).catch(e => { console.error(e); close(); }); size(); raf = requestAnimationFrame(loop); return true; }
 function close(){ if (!box) return; tasks = []; gen++; cancelAnimationFrame(raf); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
 return { open, close, get on(){ return box ? kind : ''; }, get dbg(){ return { T, hero, boss, mobs, run, tick:ms => { for (let i = 0; i < ms / 16; i++) tick(16 * slow); } }; } };
