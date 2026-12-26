@@ -110,7 +110,7 @@ function light(xs, y){ const a = lerp(.07, .74, dimK), w = Math.ceil(LW) + 2; if
 // 牆上的木牌
 function plaque(x, y, p, drop = 0){ const Y = Math.round(y + drop); bx(x, Y, 40, 15, '#e0a55c'); q(x, Y, 40, 1, '#ffd89a'); q(x, Y + 14, 40, 1, '#b8783a'); [[1, 2], [38, 2]].forEach(([a, b]) => q(x + a, Y + b, 1, 1, '#8a5236')); for (let i = 0; i < 3; i++) { q(x + 4, Y + 10 - i * 3, 11, 1, '#fff'); q(x + 5, Y + 11 - i * 3, 9, 1, '#8b9bb4'); } TX.push([p.n, x + 27, Y + 5.5, 5], [p.v + ' 個', x + 27, Y + 11, 5]); }
 let TX = [];   // 牆上的字：用真正的解析度寫，才看得清楚
-const NPCS = no => (S.npcs || []).filter(n => n.alive && !n.gone && !n.dark && !n.far && !n.kidh && !no.includes(n.id) && !((n.sick || 0) > dk()) && !['rival', 'rival2', 'pupil', 'merchant'].includes(n.role)).sort((a, b) => (b.aff || 0) - (a.aff || 0) + (hash1(a.id) - hash1(b.id)) * 30);
+const NPCS = no => (S.npcs || []).filter(n => n.alive && !n.gone && !n.dark && !n.far && !n.kidh && !no.includes(n.id) && !GMP[n.id] && !((n.sick || 0) > dk()) && !['rival', 'rival2', 'pupil', 'merchant'].includes(n.role)).sort((a, b) => (b.aff || 0) - (a.aff || 0) + (hash1(a.id) - hash1(b.id)) * 30);
 const hash1 = s => { let k = 0; for (const c of String(s)) k = (k * 31 + c.codePointAt(0) + S.day * 7) % 997; return k / 997; };
 
 // ================= 推杯子 =================
