@@ -31,7 +31,7 @@ const OF5_ORIG_IMG = new Image(); OF5_ORIG_IMG.src = OF5_ORIG;
 function of5Who(){ const h = H(), W = {}, z = h && typeof lzOn === 'function' ? lzOn(h) : null, lv = k => facLv(k);
   const inO = !!h && V.inside === 'office';   // 他真的走進事務所了才畫在房間裡（還在路上就不畫，v21.91）
   const yd = !!h && z && z.k === 'ytrain' && (inO || lzAt(h, 'ytrain'));   // 後院：走到事務所那裡才算
-  const atBar = inO && z && z.k === 'boss' && !z.done && (z.dk || (z.meal ? 'meal' : 'drink')) === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
+  const atBar = inO && z && z.k === 'boss' && !z.done && (z.dk || 'drink') === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
   W.hero = atBar ? 'bar' : !inO ? (yd ? 'yard' : '') : z && z.k === 'sofa' ? 'sofa' : yd ? 'yard' : z && z.k === 'lchat' ? 'cards' : '';
   const wz = typeof meWith === 'function' ? meWith() : null, bed = typeof ME !== 'undefined' && ME.bed;   // 跟左上你那格同一套：陪他出去、睡了就不在桌前
   W.me = atBar && wz ? 'bar' : S.agOut || wz || wmTrip(h) || wmTripPos() || bed || (typeof meAway === 'function' && meAway()) || (typeof cbMe === 'function' && cbMe()) ? '' : 'desk';   // 12/16：陪完走回來的路上還不在桌前
@@ -67,10 +67,9 @@ function of5Dorm(lv, W) { const n = OF5_NOW, hr = hourOf(); oRM(oNight() ? 'win_
 function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) return;
   if (lv >= 4) oRM('rug', 24, 54);
   const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0, aU = ck ? 'up' : 'diag', bar = W.me === 'bar' || W.hero === 'bar';   // 乾杯
-  const du = bar && OFX === ctx && typeof duBar === 'function' && lsRm('duo') ? duBar(h, n, { mx:12, my:34, hx:32, hy:34, ct:31, tx:22, lg:1 }) : null;   // §I2-3j 兩個人一段一段（duo.js）：人先畫，手上的東西等吧台畫完再畫
-  if (du) {} else if (bar) { if (W.me === 'bar') oSp(me, 12, 34, { expr:ck ? 'happy' : undefined, armF:aU }); if (W.hero === 'bar' && h) oSp(h, 32, 34, { left:true, expr:'happy', armF:aU }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）；§I2-3d 原本站太低，整個人被吧台蓋住
+  if (bar) { if (W.me === 'bar') oSp(me, 12, 34, { expr:ck ? 'happy' : undefined, armF:aU }); if (W.hero === 'bar' && h) oSp(h, 32, 34, { left:true, expr:'happy', armF:aU }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）；§I2-3d 原本站太低，整個人被吧台蓋住
   oRM('counter', 2, 52);
-  if (du) du(); else if (bar) { const [a, b] = flHandAt(aU); if (W.me === 'bar') { oCup(18, 25, ck ? 2 : 0); oR(12 + a - 1, 34 + b - 1, 2, 2, flSkin(me)); } if (W.hero === 'bar' && h) { oCup(23, 25, ck ? 2 : 0); oR(32 - a - 1, 34 + b - 1, 2, 2, flSkin(h)); } } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
+  if (bar) { const [a, b] = flHandAt(aU); if (W.me === 'bar') { oCup(18, 25, ck ? 2 : 0); oR(12 + a - 1, 34 + b - 1, 2, 2, flSkin(me)); } if (W.hero === 'bar' && h) { oCup(23, 25, ck ? 2 : 0); oR(32 - a - 1, 34 + b - 1, 2, 2, flSkin(h)); } } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
   if (lv >= 3) { oFD(FS.stove(), 72, 50); oFD(FS.pot(), 76, 26); OFX.globalAlpha = .7; for (let i = 0; i < 3; i++) { const q = (n / 1400 + i / 3) % 1; oR(79 + Math.sin(q * 6) * 2, 18 - q * 14, 2, 2, '#fff'); } OFX.globalAlpha = 1; oR(75, 46, 8, 1, Math.floor(n / 200) % 2 ? '#f28c28' : '#f7c94a'); }   // 爐子冒煙、火光
   if (lv >= 2) { const cards = W.hero === 'cards' && W.friends.length;
     if (cards) { const F = W.friends; if (F.length >= 2) { oSp(F[0], 24, 47); oSp(F[1], 62, 47, { left:true }); oSp(h, 42, 45, { expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } else { oSp(F[0], 26, 47); oSp(h, 62, 47, { left:true, expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } }
@@ -215,8 +214,8 @@ Object.assign(LZ_SAY, { lchat:['約了朋友來事務所打牌', '今晚交誼�
     if (z.k === 'ytrain' && !offline) { if (!lgTr(h)) gainExp(2 + (L('gym') >= 2 ? 1 : 0)); /* §I2-3i */ adj('sta', L('gym') >= 4 ? -2 : -5); adj('stress', 1); if (z.vsId) affAdd(z.vsId, 3);
       if (S.pupil && L('gym') >= 3) S.pupil.xp = (S.pupil.xp || 0) + .05; return; }
     return s0(h, z); }; }
-{ const n0 = lzNow; lzNow = function(h){ const z = lzOn(h); if (z && z.k === 'boss' && (z.dk || (z.meal ? 'meal' : 'drink')) === 'drink' && (S.office.lounge || 0) >= 1) return ['office', 1]; return n0(h); }; }
-{ const t0 = LZ.boss.txt; LZ.boss.txt = z => V.inside !== 'tavern' && (z.dk || (z.meal ? 'meal' : 'drink')) === 'drink' && (S.office.lounge || 0) >= 1 ? '在事務所交誼廳和老闆喝一杯' : t0(z); }
+{ const n0 = lzNow; lzNow = function(h){ const z = lzOn(h); if (z && z.k === 'boss' && (z.dk || 'drink') === 'drink' && (S.office.lounge || 0) >= 1) return ['office', 1]; return n0(h); }; }
+{ const t0 = LZ.boss.txt; LZ.boss.txt = z => (z.dk || (z.meal ? 'meal' : 'drink')) === 'drink' && (S.office.lounge || 0) >= 1 ? '在事務所交誼廳和老闆喝一杯' : t0(z); }
 { const d0 = dateSettle; dateSettle = function(h){ const d = h.date; d0(h); if (d && d.k === 'drink' && (S.office.lounge || 0) >= 3 && !offline) { adj('mood', 4); sys('（你在交誼廳的爐灶煮了宵夜）'); } }; }
 // 每個月（officeTick 之後）：情報站眼線、招待所客人、年度派對、院內比武、診所免費治舊傷
 { const o0 = officeTick; officeTick = function(){ const was = S && S.ofDay; o0(); if (!S || !H() || was === S.day || S.ofDay !== S.day) return; try { of5Month(H()); } catch (e) { console.error(e); } }; }

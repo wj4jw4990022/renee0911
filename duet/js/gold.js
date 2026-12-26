@@ -32,10 +32,12 @@ const gdWhy = m => m === 'coach' && gdFr() && !gdHalf() ? `<div class="f14 mu bz
 let GDW = null; const GDW_T = '車費算我一半。路上小心。';
 const gdStay = () => !!GDW && GDW.st && !offline && performance.now() - GDW.at < 1000;
 function gdWave(P, now){ const o = S.agOut, n = gdN(); if (!o || !n || offline) { GDW = null; return; } const p = vilPos.get('merboss'), dx = P.x - VD.station;
-  if (!GDW && !o.gdw && o.hf && !o.cap /* 從王都分部來的已經下車了 */ && P.w === 'vil' && !P.back && gdOut() && p && !p.in && !p.cl && (p.t || 0) === 0 && Math.abs(p.x - VD.station) < 40 && P.x >= p.x - 26 && dx < 60 && !guestIds().includes('merboss')) { o.gdw = 1; GDW = { t:0, w:0, at:now, st:!!(V.look && V.look.me) }; }
-  if (!GDW) return; const G = GDW, dt = Math.min(100, now - G.at); G.at = now; if (!p || p.in || G.t > 3400) { GDW = null; return; }
+  if (!GDW && !o.gdw && o.hf && !o.cap /* 從王都分部來的已經下車了 */ && P.w === 'vil' && !P.back && gdOut() && p && !p.in && !p.cl && (p.t || 0) === 0 && Math.abs(p.x - VD.station) < 40 && P.x >= p.x - 26 && dx < 60 && !guestIds().includes('merboss')) { o.gdw = 1; GDW = { o, t:0, w:0, at:now }; }
+  if (GDW && GDW.o !== o) GDW = null;   // 上一趟沒說完就算了，不帶到下一趟
+  if (!GDW) return; const G = GDW; G.st = !!(V.look && V.look.me && !V.look.pit);   // 鏡頭離開你就不停了
+  const dt = Math.min(100, now - G.at); G.at = now; if (!p || p.in || G.t > 3400) { GDW = null; return; }
   if (S.q || S.paused || document.querySelector('#mission.on')) return;
-  if (G.st && !G.t && BUB.cur && G.w < 5000) { G.w += dt; return; }   // 勇者剛好在旁邊說話：等他說完，泡泡不疊在一起
+  if (G.st && !G.t && BUB.cur && heroMap(H()) === 'vil' && G.w < 5000) { G.w += dt; return; }   // 勇者剛好在旁邊說話：等他說完，泡泡不疊在一起
   G.t += dt; pxSay(p.x, V_WALK - 40, GDW_T); }
 function gdTeach(){ if (!S.gd || S.gd.tut || !paceTut() || !gdFr() || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000 || (S.gvQ || []).some(e => e.id === 'merboss')) return;
   S.gd.tut = 1; save(); flipCard(`<i class="gmfc">${pimg(gdN(), 'happy')}</i>`, '馬車車費半價', [`你跑業務搭馬車，${gdN().name}幫你出一半車費。`]); }

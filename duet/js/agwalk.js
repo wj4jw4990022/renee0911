@@ -176,12 +176,12 @@ function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx
 function agcMe(g, P, now){ const x = Math.round(P.x), y = Math.round(P.y); g.save(); g.globalAlpha = P.a;
   if (!P.ride && !P.lie) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); g.fill(); }
   if (P.ride && ART.ride) { const f = Math.floor(now / 90) % 4; drawRideSpr(g, 'horse_run_' + f, x, y + 1, P.left, RIDE_AX); drawSprite(g, bossP(), x, y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left:P.left, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, x, y + 1, P.left); }
-  else { const q = P.pose; drawSprite(g, bossP(), x + Math.round(q ? q.ox || 0 : 0), y - Math.round(q ? q.up || 0 : 0), !!P.lie, now, Object.assign({ moving:P.mv, left:P.left, crouch:!!P.crouch, noEmo:true }, q && q.o, q && q.d ? (q.d < 0) === !!(q.o && q.o.left) ? { armF:q.a, armB:q.b } : { armF:q.b, armB:q.a } : null)); }   // §I2-3j 跟大畫面同一個動作
+  else drawSprite(g, bossP(), x, y, !!P.lie, now, { moving:P.mv, left:P.left, crouch:!!P.crouch, noEmo:true });
   g.restore(); }
 // 你現在在地圖上哪裡走（沒有在走就回 null）
 function agcWhere(){ const o = S && S.agOut;
   if (o) { const P = agPos(); if (!P || (P.w !== 'vil' && P.w !== 'wild')) return null; return { w:P.w, x:P.x, y:P.w === 'vil' ? V_WALK : P.y ?? 141, a:P.a, mv:G_MUL > 0, left:P.left, ride:P.ride }; }
-  if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:!!ME_F.mv, left:ME_F.left, lie:!!ME_F.lie, crouch:!!ME_F.crouch, pose:ME_F.pose };   // 陪他走過去：你跟在他旁邊
+  if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:!!ME_F.mv, left:ME_F.left, lie:!!ME_F.lie, crouch:!!ME_F.crouch };   // 陪他走過去：你跟在他旁邊
   return null; }
 const AGC = { x:null };
 { const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null;
