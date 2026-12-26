@@ -149,7 +149,7 @@ QH.g5eve = function(i){ const G = g5(); G.ans = i; if (i >= 0) adj('mood', 3); }
 // G.up：1＝卡看過了，等第一次強化武器；2＝演過了。G.upg＝黃框還在帶路
 const g5G1 = () => !!S && !offline && (S.gen || 1) === 1 && !!H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);   // 打倒守門以後也照演
 const g5Smith = () => { const n = npc('chen'); return n && n.alive ? n : null; };
-const g5W = h => { const it = gearOf(h).w; return it && (it.f || 0) < FORGE_MAX ? it : null; };
+const g5W = h => { const it = gearOf(h).w; return it && fgLv(h, 'w') < FORGE_MAX ? it : null; };
 const g5Eve2 = hr => hr >= 17 && hr < 20.5;
 function g5UpDue(h){ const G = g5(); return G.up == null && !zgHold() && !g5RumorDue() && S.day >= 6 && wkOf() >= 1 && G.m !== S.day && S.featWk !== dk() && S.featHd !== dk() /* §K0-1-3：剛離線回來那週不跳 */ && !!g5Smith() && !!g5W(h); }
 function g5Up(h, now){ const G = g5();
@@ -157,7 +157,7 @@ function g5Up(h, now){ const G = g5();
   if (!g5UpDue(h) || !g5Eve2(hourOf()) || S.agOut || popBusy() || g5LzBusy() || !g5Home(h, 17.5)) return;
   say('老葛說，可以幫我把武器打亮！'); if (featOn('up')) { G.up = 1; G.m = S.day; save(); return; }   // 強化早就開著的（選不用教、舊存檔）：只說這句，下次強化武器就演
   G5U = { t:now, wk:dk() }; }
-function g5UpCard(h){ const it = g5W(h); if (!it) return; const rich = S.gold >= forgeP(it) && !forgeLack(forgeNeed(it)), lead = rich && !!(S.tut && S.tut.on), f = featRow('up'); popMark(); S.featDay = dk();
+function g5UpCard(h){ const it = g5W(h); if (!it) return; const rich = S.gold >= forgeP(h, 'w') && !forgeLack(forgeNeed(h, 'w')), lead = rich && !!(S.tut && S.tut.on), f = featRow('up'); popMark(); S.featDay = dk();
   flipCard(IC('強化劍', 5), f.t, [f.pg[0], f.pg[1], !rich ? '錢夠了再來，按鈕在「打造」頁。' : lead ? '我帶你去，照黃框按就好。' : f.pg[2]], () => { const G = g5(), o = S.featOpen = S.featOpen || []; if (!o.includes(24)) o.push(24); S.featWk = dk(); G.up = 1; G.m = S.day; if (lead) G.upg = 1; ev('good', '新功能', '新功能：強化'); tutDraw(); save(); }); }
 // 黃框：選單 → 打造 → 強化 → 武器 → 按「強化」；按 ✕「這步先不用」就收掉
 const G5_TU = { n:'g5up', when:() => true, at:() => { const q = s => document.querySelector(s), b = q('#mission.on #mBox [data-sm="up"]:not([disabled])');
@@ -166,7 +166,7 @@ const G5_TU = { n:'g5up', when:() => true, at:() => { const q = s => document.qu
   if (sheetT === 'menu') return [q('[data-mb="craft"]'), '點「打造」。']; if (sheetT) return [null, '']; return [$('bMenu'), '點「選單」。']; } };
 { const p0 = tutPick; tutPick = function(){   // tut.js 之後才載入（index.html）
     const G = S && S.g5; if (G && G.upg) { const h = H(), it = h && g5W(h);
-    if ((S.gen || 1) !== 1 || !S.tut || !S.tut.on || G.up !== 1 || tutHas('k', 'g5up') || !it || S.gold < forgeP(it) || forgeLack(forgeNeed(it))) G.upg = 0;   // 教學關掉、演過了、錢花掉了：不再帶
+    if ((S.gen || 1) !== 1 || !S.tut || !S.tut.on || G.up !== 1 || tutHas('k', 'g5up') || !it || S.gold < forgeP(h, 'w') || forgeLack(forgeNeed(h, 'w'))) G.upg = 0;   // 教學關掉、演過了、錢花掉了：不再帶
     else if (!offline && !S.q && !LFE && !S.agOut && !$('tmenu') && !$('hmenu') && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#thea, #end.on, #dying.on, #evp.on') && (!document.querySelector('#mission.on') || document.querySelector('#mission.on #mBox [data-sm="up"]')) && hourOf() >= 17 && hourOf() < (sheetT ? 22 : 20.5) && heroMapRaw(h) === 'vil') return G5_TU; }
   return p0.apply(this, arguments); }; }
 // 按下「強化」、錢扣了（smith.js smithForge 叫）：他在村子、有空才演；不行就照平常的短動畫，下次再演
@@ -174,7 +174,7 @@ function g5Shine(h, sl, it, pw0){ const G = g5(); if (sl === 'w') G.upg = 0;   /
   if (G.up !== 1 || sl !== 'w' || !g5G1() || !g5Smith() || S.agOut || S.q || LFE || lfeBusy() || h.gjob || h.act === 'mission' || heroMapRaw(h) !== 'vil' || heroHidden(h) && !V.inside || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) return false; const hr = hourOf(); if (hr < 8 || hr >= 22) return false;
   G.up = 2; G.upg = 0; closeMission(); if (sheetT) closeSheet(); if (V.inside) { V.inside = null; h.alpha = 1; } const d = Math.round((powerN(h) - pw0) * 100), W0 = 1200, D0 = W0 + GJ_DONE, J = { t:'forge', sl:'w', at:0 };
   g5Play({ leg:'在鐵匠鋪看老葛打亮武器', mute:/打亮/, x:VD.smith, t:VT.smith || 0, dur:D0 + 6400, ids:[g5Smith().id], endX:VD.smith - 4, meT:() => `陪${H().name}在鐵匠鋪打亮武器`,
-    end(){ if (!offline) { ev('good', '強化', `老葛把${h.name}的武器打亮了，+${it.f}`); renderAll(); save(); } },
+    end(){ if (!offline) { ev('good', '強化', `老葛把${h.name}的武器打亮了，+${fgLv(h, 'w')}`); renderAll(); save(); } },
     draw(T, p, now, h){ const X = T.x, Y = T.y, k = dlyK(p, 0, W0), x = X - 46 * (1 - k), mv = p < W0, q = p - D0;
       T.me = { x:x - 15, y:Y, mv, left:false }; T.hp = { x, y:Y, moving:mv, left:false };
       dlyFade(Math.min(1, k * 4), () => dlySp(bossP(), x - 15, Y, now, { moving:mv, expr:q > 0 ? 'happy' : undefined }));
