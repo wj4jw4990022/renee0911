@@ -127,7 +127,7 @@ const CN_ROOM = {
 const cBoss = (g, now) => { cR(g, 0, 50, 26, 54, AK_OL); cR(g, 0, 50, 24, 54, '#c83a3a'); cR(g, 6, 50, 2, 54, '#8e2430'); cR(g, 16, 50, 2, 54, '#8e2430'); cS(g, bossP(), 13, 96, now, { left:false }); };
 // ================= ① 大武具店 =================
 const cnTab = () => cnOn('smith') ? `<button class="${SM.tab === 'shop' ? 'g' : ''}" data-b="sm_t_shop">大武具店</button>` : '';
-// §製-3（方絢 12/26「維持原本的價錢」）：打造改用前三層的素材後，大武具店這三種照換材料之前的素材算價：[強弱, 幾個]
+// §A2-5-2 §製-3（方絢 12/26「維持原本的價錢」）：打造改用前三層的素材後，大武具店這三種照換材料之前的素材算價：[強弱, 幾個]
 const CAP_PM = { w:[[3, 2], [2, 2]], sub:[[2, 1], [3, 1]], acc:[[1, 2], [3, 1]] };
 // 每個月 3 件：2 件菁英、1 件英雄；他的職業能穿、他現在打得動的地區；先挑身上比較差的那幾格
 function cnStock(h){ const k = [S.day, S.gen || 1, h.cls].join('|'), c = S.cb; if (c.wp && c.wp.k === k) return c.wp.L; let z = Math.max(0, Math.min(6, topZ(), safeZoneS())); while (z > 0 && h.lv < ZLV[z]) z--;
