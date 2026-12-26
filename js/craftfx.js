@@ -45,7 +45,7 @@ function potAnim(h, i, from, n = 1){ const r = POT_RCP[i], pn = ['照顧', '體�
     [1850, () => { st.classList.remove('cfboil'); st.classList.add('cfdone'); msg.innerHTML = `做好${cnt}${r.n}！`; }],
     [2450, () => st.classList.add('cffly')],
     [2900, () => { cn.textContent = n1; bag.classList.add('cfbump'); }],
-  ], () => { const can = POT_RCP[i] && (h[r.f] || 0) < POT_MAX && S.gold >= rcpG(r) && r.m.every(([k, n]) => ((S.mat || {})[k] || 0) >= n);
+  ], () => { const can = POT_RCP[i] && potRoom(h, r.f) > 0 && S.gold >= rcpG(r) && r.m.every(([k, n]) => ((S.mat || {})[k] || 0) >= n);
     B.querySelector('.cfend').innerHTML = `<div class="fgbt">${can ? `<button class="pb au smb" id="cfMore">再做一瓶</button>` : ''}<button class="pb au smb fgg" id="cfOk">好</button></div>`;
     const back = () => { if (from === 'pop' && typeof potCraftPop === 'function') potCraftPop(); else closeMission(); renderAll(); };
     $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = () => { potCraft(i); renderAll(); }; }); }

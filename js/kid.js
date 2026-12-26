@@ -47,7 +47,7 @@ function kidSend(h){ const c = h.child, o = kidPick(h), { k, i } = o, lv = kidLv
   (c.sn[k] = c.sn[k] || []).push(i); c.last = S.day; const body = kidBody(c, kidFill(KID_L[k][i], h, x));
   if (k === 'ask' || k === 'bad') { const m = kidMail(h, body, 0); c.q = { k, i, g:x.g, b:body, wk:dk() }; return m; }
   kidMail(h, body, 1);
-  if (k === 'money') { h.wallet += x.g; wlAdd(h, 'kid', x.g, `${c.name}寄回來的`); } if (k === 'gift') { if (i < 2) adj('mood', 6); else if (i === 2) h.pots = Math.min(POT_MAX, (h.pots || 0) + 2); else { const mk = matKey(clamp(topZ(), 0, 3), 1); S.mat = S.mat || {}; S.mat[mk] = (S.mat[mk] || 0) + 1; } }
+  if (k === 'money') { h.wallet += x.g; wlAdd(h, 'kid', x.g, `${c.name}寄回來的`); } if (k === 'gift') { if (i < 2) adj('mood', 6); else if (i === 2) potGot(h, 'pots', 2); else { const mk = matKey(clamp(topZ(), 0, 3), 1); S.mat = S.mat || {}; S.mat[mk] = (S.mat[mk] || 0) + 1; } }
   if (k === 'good') { if (i === 2) c.love = S.day; if (i === 3) { c.wed = S.day; c.wn = freeName(c.name); } if (i === 4) c.baby = S.day; adj('mood', 4); if (i > 2) logLife(i === 3 ? `${c.name}結婚了` : '抱孫了'); }
   if (k === 'home') { c.home = { at:dk() + 1, s:0 }; c.homeAt = S.day; }
   adj('mood', 2); say(kidFill(k === 'good' ? KID_M.good[i] : pickS(KID_M[k]), h)); }
