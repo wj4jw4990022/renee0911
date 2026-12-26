@@ -1669,7 +1669,7 @@ function dayEnd(){
   if (!eH && (was === 'hunt' || was === 'home')) { const r = h.zone >= 0 ? ratio(h, zD(h.zone)) : 1.2; adj('stress', 3 + Math.max(0, 1 - r) * 25); adj('mood', h.huntKills > 6 ? 4 : h.huntKills < 2 ? -6 : 0); }
   const fw = !!h.wkFaint && (was === 'rest' || was === 'bed');   // v21.63：這週是累倒才躺下的，不是休假——照有工作的一週算（倦怠 +8、疲勞 +1、壓力不減）
   if (!fw && (was === 'rest' || was === 'bed' || was === 'slack' || was === 'strike')) { adj('stress', -12); if (was === 'rest' && h.whyMw !== dk()) whyAdd('rest', 12);   /* 這週出過委託、回來才躺的不算休假 */ }
-  if (was === 'train') { if (!twPay(h, 0)) { const v = twV(h); if (!offline) sys(`${h.name}練了一整週，經驗 +${fmt(Math.round(v * expMul(h)))}`); gainExp(v); } adj('stress', 4); }   // §K4-1a：照顧頁的特訓傍晚就給了，不給第二次   // v21.28：訓練一週的經驗（暫定原本一個月的一半）
+  if (was === 'train') { if (!twPay(h, 0)) { const v = twV0(h); if (!offline) sys(`${h.name}練了一整週，經驗 +${fmt(Math.round(v * expMul(h)))}`); gainExp(v); } adj('stress', 4); }   // §K4-1a：照顧頁的特訓傍晚就給了，不給第二次   // v21.28：訓練一週的經驗（暫定原本一個月的一半）
   if (was === 'side') { const g = Math.round(ri(40, 120) * (1 + h.lv / 8) * WK_Y * 2); h.wallet += g; if (typeof wlAdd === 'function') wlAdd(h, 'side', g, '自己接的'); adj('mood', 3); ev('warn', '外快', `${h.name}自己接案賺了 ${g} 金，沒有經過你，錢放進他自己的錢包`); }   // §G2 v22.84（Duet 五局第 3 局：接外快一整週紀錄上看不到）：每次接完都記一筆（原本三成才記），寫明錢去哪
   // 倦怠：v21.30（開發者 12/11「過勞依照體力值決定」、依推薦）看這一週體力最低掉到多少，不再看連續工作幾週。數字暫定：
   // 有工作的週：最低還有 75 以上 −3（排得剛好）、55～75 不動、55 以下 +4、這週累倒過 +8；壓力很高再 +3；這週硬撐過（pushMark）再 +6。休假那週 −9，其他沒工作的週 −5（照舊）
@@ -2590,7 +2590,7 @@ function heroShop(){
   if (offline && typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.73：你在的時候，嗜好也是下班去商店買   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
-  if (!careHas('ctrain') && !twD(h) /* §K4-1a 這週才剛特訓完 */ && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && (offline || heroMapRaw(h) === 'vil') /* 人在村子裡才報名 */ && !(typeof t1Safe === 'function' && t1Safe()) /* 前兩個月先照教學帶的走 */ && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
+  if (!careHas('ctrain') && !twD(h) /* §K4-1a 這週才剛特訓完 */ && !twFull(h, dk() + 1) /* §K4-1a-2 一個月一次；報了名是下一週去 */ && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && (offline || heroMapRaw(h) === 'vil') /* 人在村子裡才報名 */ && !(typeof t1Safe === 'function' && t1Safe()) /* 前兩個月先照教學帶的走 */ && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
     h.wallet -= coachC; if (typeof wlAdd === 'function') wlAdd(h, 'other', -coachC, '進修班', 1); ev('good', '自費進修', `${h.name}自己花錢報名了進修班（${fmt(coachC)} 金）`); clue('自己花錢去考證照'); twOwn(h, coachC); return;   // §K4-1a-1：緊接著的早上去上一整天（trainwk.js；原本報了名，隔天早上就被當天的安排蓋掉）
   }
   // 送禮
