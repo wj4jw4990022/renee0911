@@ -72,8 +72,8 @@ async function drink(){ const h = H(); if (!potTot(h)) return false; sync(); dri
 function gain(x, y, g, sh){ if (g > 0) { ffMoney(x, y, g, T, hero.x > x ? -1 : 1); SFX('coin', { d:420 }); }
   for (let i = 0; i < sh; i++) { const d = { x, y:y - 8, k:'shard', a:1 }; drops.push(d); const x1 = x + (hero.x > x ? 1 : -1) * (12 + i * 9); (async () => { const y0 = d.y; await tween(420, k => { d.x = lerp(x, x1, k); d.y = lerp(y0, y - 2, k) - Math.sin(k * Math.PI) * 18; }); await wait(700 + i * 120); const X = d.x, Y = d.y; SFX('pick_mat'); await tween(300, k => { d.x = lerp(X, hero.x, k); d.y = lerp(Y, hero.y - 9, k); }, 'in'); d.a = 0; })(); } }
 // [圖, 幾下打倒（戰力剛好時）, 打他一下掉幾成血, 高, 離地]
-const MOB = { z1c:[4.8, .085, 15], z3a:[3.2, .05, 14], z3b:[4, .06, 16], z3d:[4.8, .085, 18], /* 異空裂縫裡的：跟原本站同一個位置的怪一樣耐打、一樣痛，換怪不會變難 */  z0a:[3, .05, 14], z0c:[3.2, .05, 14, 8], z3c:[3.5, .055, 13, 9], mini:[3.5, .06, 13], z1a:[4, .06, 15], z0b:[4.8, .085, 15] };
-function mob(k, x, y){ const [n, at, h, air] = MOB[k], m = { k, at:at / run.r, h, air:air || 0, x, y, ph:R() * 9 }; m.hp = m.max = Math.round(run.hs.atk * n / run.r); mobs.push(m); return m; }
+const MOB = { /* 名字後面多一條底線：同一張圖，耐打和傷害照原本站那個位置的怪 */ 'z3c_':[3.2, .05, 13, 9], 'z3a_':[3, .05, 14], z1c:[4.8, .085, 15], z3a:[3.2, .05, 14], z3b:[4, .06, 16], z3d:[4.8, .085, 18], /* 異空裂縫裡的：跟原本站同一個位置的怪一樣耐打、一樣痛，換怪不會變難 */  z0a:[3, .05, 14], z0c:[3.2, .05, 14, 8], z3c:[3.5, .055, 13, 9], mini:[3.5, .06, 13], z1a:[4, .06, 15], z0b:[4.8, .085, 15] };
+function mob(k, x, y){ const [n, at, h, air] = MOB[k], m = { k:k.replace('_', ''), at:at / run.r, h, air:air || 0, x, y, ph:R() * 9 }; m.hp = m.max = Math.round(run.hs.atk * n / run.r); mobs.push(m); return m; }
 async function fight(L){
   for (const m of L) { const side = m.x >= hero.x ? 1 : -1, g = gapOf(); hero.dir = side; if (Math.abs(m.x - hero.x) > g) await walk(hero, m.x - side * g, 66);
     if (far()) { await swing(m); if (m.hp > 0) { const x0 = m.x; await tween(320, k => m.x = lerp(x0, hero.x + side * 21, k)); } } else { const x0 = m.x; await tween(240, k => m.x = lerp(x0, hero.x + side * 21, k)); }
@@ -138,7 +138,7 @@ const gradeOf = k => { const i = NB.w.findIndex(w => Math.abs(k - .5) <= w / 2);
 // 跑一條，回傳 0 Perfect、1 Great、2 Nice、3 Miss。L＝按鈕、need＝要按第幾顆；fake＝指針跑到三成停住再縮回去，沒按回 -1；step(k)＝跑的時候頭目跟著動
 const beat = (L, need, ms, fake, step) => new Promise(res => { const g0 = gen, t0 = T, STOP = .3; let done = 0; barShow(1); barAt(0);
   const kAt = () => (T - t0) / ms, end = (g, k) => { if (done || g0 !== gen) return; done = 1; barAt(cl(k, 0, 1)); btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); if (g >= 0) { num(hero.x, hero.y - 42, GRD[g][0], GRD[g][1], 16); } res(g); };
-  btn(L, L.length > 1 ? 2 : 0).forEach((e, i) => { const f = () => { const t = T - t0; if (t < NB.grace || fake && t >= STOP * ms && t < STOP * ms + 250 /* 剛停住：手已經按下去的不算 */) return; end(fake || i !== need ? 3 : gradeOf(kAt()), fake ? STOP : kAt()); }; e.onpointerdown = f; e.onclick = f; });
+  btn(L, L.length > 1 ? 2 : 0).forEach((e, i) => { const f = () => { const t = T - t0; if (t < NB.grace || fake && t >= STOP * ms && t < STOP * ms + 250 /* 剛停住：手已經按下去的不算 */) return; end(fake || i !== need ? 3 : gradeOf(kAt()), fake ? STOP : kAt()); }; e.onpointerdown = f; e.onclick = v => { if (!v.detail) f(); } /* 用手按的只看按下去那一刻；放開不再算一次。鍵盤照收 */; });
   if (fake) tween(STOP * ms + 900, () => { if (done) return; const t = T - t0 - STOP * ms; barAt(t < 0 ? kAt() : t < 600 ? STOP : STOP * (1 - (t - 600) / 300)); }).then(() => end(-1, 0));
   else tween(ms, k => { if (done) return; barAt(k); if (step) step(k); }).then(() => end(3, 1)); });
 // 判定完他怎麼反應：Perfect 沒事；Great、Nice 擦到，站得住；Miss 被撞倒
