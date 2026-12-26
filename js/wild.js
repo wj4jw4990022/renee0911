@@ -533,7 +533,7 @@ function stayTick(h, hr){ const o = h.mission, L = o && o.lv;
   if (!post) { o.stay = dk() + 1; L.otD = dk(); mcPitch(h, o, !h.otPitch); return; }   /* 加班收工才紮營的，前面已經說過「收工」，不再多說一句 */
   o.stay = dk() + 1; L.otD = dk(); /* v22.05：有人跟著的任務不住小屋（上面擋掉） */ if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
-  const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
+  const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while (potCnt(h, f) < want && /* 大小瓶一起算 */ h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());
   if (n && typeof wlPot === 'function') wlPot(h, g, n);
   if (n) { ev('', '據點', `${h.name}在${OUTPOST_N[z]}的小攤補了 ${n} 瓶藥水（${fmt(g)} 金，比村子貴兩成）`); } }
@@ -554,7 +554,7 @@ function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
-  if ((h.pots || 0) <= 1 && (P0 => P0.n || P0.bn)(potWant(h))) return false;   /* 87-17：櫃子有也回村拿 */   // v21.74：藥水快沒了又買得起，就回村買
+  if (potTot(h) <= 1 && (P0 => P0.n || P0.bn)(potWant(h))) return false;   /* 87-17：櫃子有也回村拿 */   // v21.74：藥水快沒了又買得起，就回村買
   const n = h.campN || 0; if (n >= 5) return false;
   let p = .35 + (['brave', 'hot'].includes(h.trait) ? .25 : 0) - (h.trait === 'careful' ? .15 : 0) + (hx(h, 'O') - .5) * .3 - (hx(h, 'E') - .5) * .2 + c * .06 + z * .04 - n * .15;
   if (h.child) p -= .2; if (h.partner) p -= .1; if (h.sta < 50) p -= .15;

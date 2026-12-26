@@ -114,7 +114,7 @@ function boxTake(h, P){ if (!P.bn) return 0; const bx = potBox(); let n = 0; P.B
   if (n) { const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`從事務所櫃子拿了 ${n} 瓶藥水`, k:'櫃子拿藥' }); if (hb.length > 30) hb.shift(); sysSee(`${h.name}從事務所櫃子拿了${P.B.filter(x => x.n).map(x => ` ${x.n} 瓶${x.nm}`).join('、')}`); }
   return n; }
 const potTxt = P => P.L.map(x => ` ${x.n} 瓶${x.nm}`).join('、');
-const errNeed = (h, P) => P.n + (P.bn || 0) >= 3 || (P.n + (P.bn || 0) > 0 && ((h.pots || 0) <= Math.min(3, P.W[0] / 2) || (h.staPots || 0) <= Math.min(2, P.W[1] / 2) || ((typeof skMinCost !== 'function' || skMinCost(h)) && (typeof potAll === 'function' ? potAll(h, 'm') : h.mpPots || 0) <= Math.min(2, P.W[2] / 2))));   /* v23.04：魔力藥水快見底也去買 */   // 少一兩瓶不特地跑一趟，快見底才去
+const errNeed = (h, P) => P.n + (P.bn || 0) >= 3 || (P.n + (P.bn || 0) > 0 && (potCnt(h, 'pots') <= Math.min(3, P.W[0] / 2) || potCnt(h, 'staPots') <= Math.min(2, P.W[1] / 2) || ((typeof skMinCost !== 'function' || skMinCost(h)) && (typeof potAll === 'function' ? potAll(h, 'm') : h.mpPots || 0) <= Math.min(2, P.W[2] / 2))));   /* v23.04：魔力藥水快見底也去買 */   // 少一兩瓶不特地跑一趟，快見底才去
 const errDay = h => h && h.err && h.err.day === dk() ? h.err : null;
 const errOn = h => { const E = errDay(h); return !offline && !!E && !E.done && lzFree(h); };   // 正在去商店、在商店買
 const errGot = h => { const E = errDay(h); return !!(E && E.got); };

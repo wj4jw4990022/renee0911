@@ -1388,9 +1388,9 @@ function buy0(k){
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
   if (['p', 'sp', 'mp'].includes(k) && typeof prAway === 'function' && prAway(h) && !prBad(h)) { prSendPop({ p:'h', sp:'s', mp:'m' }[k]); return; }   // 藥水剩量（開發者 12/15 選甲）：他人在外面，買的藥改成跑腿送過去，不再瞬間到手
-  if (k === 'p') { const pp = shopPotP('h'); if (S.gold < pp || h.pots >= POT_MAX) return; S.gold -= pp; h.pots++; }
-  if (k === 'sp') { const pp = shopPotP('s'); if (S.gold < pp || (h.staPots || 0) >= POT_MAX) return; S.gold -= pp; h.staPots = (h.staPots || 0) + 1; }   // v18.44
-  if (k === 'mp') { const pp = shopPotP('m'); if (S.gold < pp || (h.mpPots || 0) >= POT_MAX) return; S.gold -= pp; h.mpPots = (h.mpPots || 0) + 1; }
+  if (k === 'p') { const pp = shopPotP('h'); if (S.gold < pp || !potRoom(h, 'pots')) return; S.gold -= pp; h.pots++; }
+  if (k === 'sp') { const pp = shopPotP('s'); if (S.gold < pp || !potRoom(h, 'staPots')) return; S.gold -= pp; h.staPots = (h.staPots || 0) + 1; }   // v18.44
+  if (k === 'mp') { const pp = shopPotP('m'); if (S.gold < pp || !potRoom(h, 'mpPots')) return; S.gold -= pp; h.mpPots = (h.mpPots || 0) + 1; }
   if (k === 'd') { const c = 80 + h.lv * 20; if (S.gold < c || h.docM === S.day) return; h.docM = S.day; /* v17.96：一個月看一次 */ S.gold -= c; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', 3); sys('你帶' + pron(h) + '去看了醫生'); }
   if (k === 'c') { const c = 150 + h.lv * 40; if (S.gold < c) return; S.gold -= c; h.trainDays = 0; setAct('train');   /* v18.8 開發者：改成 1 個月、經驗砍半（原本 v17.110 的 2 個月） */ h.tx = 250; h.ty = 255; say(hx(h, 'C') < .3 ? '咦……特訓？非去不可嗎' : '特訓！來吧！'); }
   if (k === 'rehab') { const c = 1500 + h.lv * 80; if (S.gold < c || clinicLv() < 3) return; const what = hasP(h, 'scar') ? 'scar' : 'side'; if (!hasP(h, what)) return;

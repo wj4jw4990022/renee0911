@@ -11,6 +11,10 @@ const potMk = (k, i) => !!potOpen(i) && (i === 0 || k !== 's');   // 診所做�
 const carry = (h, k, i) => h[PT.find(p => p[0] === k)[2 + i]] || 0;
 const potBox = () => (S.potBox = S.potBox || {});
 const potTot = h => (h.pots || 0) + (h.potM || 0) + (h.potL || 0);
+// 身上最多 POT_MAX 瓶是大小瓶一起算；f＝'pots'／'staPots'／'mpPots'
+const potCnt = (h, f) => potAll(h, PT.find(p => p[2] === f)[0]), potRoom = (h, f) => Math.max(0, POT_MAX - potCnt(h, f));
+// 別人送的小瓶：身上放得下就放身上，放不下的進事務所櫃子
+function potGot(h, f, n){ const g = Math.min(n, potRoom(h, f)), k = potKey(PT.find(p => p[2] === f)[0], 0); h[f] = (h[f] || 0) + g; if (n > g) potBox()[k] = (potBox()[k] || 0) + n - g; }
 // 喝血量藥水：先喝最小夠用的。b＝[小, 中, 大] 各幾瓶、need＝少多少血；真的打和一次算好的（fightSim、rdSim）都用這一套挑
 const potBag = h => [h.pots || 0, h.potM || 0, h.potL || 0], potPick = (b, need) => need >= PV.h[2] * .8 && b[2] ? 2 : need >= PV.h[1] * .8 && b[1] ? 1 : b[0] ? 0 : b[1] ? 1 : 2;
 // 一次算好的打完，照喝掉的 [小, 中, 大] 扣
