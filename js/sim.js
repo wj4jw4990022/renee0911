@@ -382,7 +382,7 @@ function payQuit(g, t){ const P = S.pay; if (!P) return; const n = payQuitN(), g
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
 function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
   if (h.jl) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, jl:1 }; return; }   // §惡-8 關著的那個月不發薪，欠的先停住
-  if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月在養傷，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
+  if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月躺在床上，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
   let due = Math.round(P.due + P.owe) + held; if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */
   const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
   const n = Math.min(due, payCan()); S.gold -= n; finAdd('pay', -n); h.wallet += n;   /* 89-6：先留維護費 */ if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
@@ -507,7 +507,7 @@ function ownChoice(){
 // §D4-2e（方絢 12/27：流行病選了不買藥，他躺在草原上、寫著「臥床養傷」）：躺床的原因 h.bedWhy（sick 生病、rest 過勞和復健；受傷看 hurtEnd、h.hw），狀態、泡泡照這個寫。舊存檔沒記的：流行病那三週算生病，其他寫休養
 const bedW = h => !h ? 'rest' : h.hurtEnd != null && dk() <= h.hurtEnd || h.hw && h.hw.k !== 'sick' ? 'hurt' : h.bedWhy || (S.plgWk > dk() ? 'sick' : 'rest'), bedN = h => ({ hurt:'養傷', sick:'養病', rest:'休養' })[bedW(h)], bedIll = h => !!h && h === H() && (h.act === 'bed' || h.bedDays > 0) && bedW(h) === 'sick';
 // 他要躺床了、人還不在床上：早上排好的目的地、正在打的怪都取消，自己慢慢走去躺（h.hw.k＝'sick'：不擡擔架、不撐樹枝、不冒血）。人在王都那邊照舊躺分部（branch.js cbTick）；離線直接回村。setAct 和 main.js 每一步都會叫，已經躺在野外的舊存檔打開也會走回來
-function bedGo(h, vil){ if (!h || h.act !== 'bed' || h.capBed) return; if (typeof cbFar === 'function' && cbOpen() && cbFar(h)) { h.leg = null; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return; }
+function bedGo(h, vil){ if (!h || h.act !== 'bed' || h.capBed) return; if (!h.hw && typeof cbFar === 'function' && cbOpen() && cbFar(h)) { h.leg = null; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return; }
   if (offline) { if (!inVil(h)) { h.x = GX; h.y = GY; } h.tx = GX; h.ty = GY; return; } if (h.hw) return;
   if (h.tx !== GX || h.ty !== GY) h.leg = null; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; const v = vil || heroMap(h) === 'vil'; if (v && !inVil(h)) { h.x = GX; h.y = GY; }   /* 畫面上還在村子裡、正要走去村口：不算出去過 */
   const w = bedW(h); if (v ? w !== 'hurt' && V.x != null && V.inside !== bedPlace(h) : 1) { h.hw = { k:w !== 'hurt' ? 'sick' : h.lastHurtK === 'heavy' ? 'heavy' : 'light', d:dk() }; h.leg = null; } }
@@ -1041,7 +1041,7 @@ const QH = {
     if (!go) { adj('stress', 8); if (h.trait === 'brave' || h.trait === 'hot') adj('mood', -8); ev('warn', '嘲笑', `${rv.name}到處說${h.name}是膽小鬼`); return; }
     // v20.74（開發者 12/7「躺在診所裡，按了接受就直接顯示打贏打輸，很不自然」）：接下戰帖＝排進排程，等他能出門那天在鬥技場打（跟新秀挑戰一樣），打完才知道輸贏（ev10After）
     const wait = Math.max(0, h.bedDays || 0); S.queue.unshift({ id:S.day * 100 + 79, urg:1, ag:'arena', kind:'ag', n:`決鬥：${rv.name}`, days:1, D:Math.round(powerS(h) * rand(.85, 1.15)), z:-1, fame:10, gold:0, share:0, duel:rv.id, until:S.day + wait + 3 }); S.qKey = S.queue.map(x => x.id).join(',');
-    ev('good', '決鬥', `${h.name}接下了${rv.name}的戰帖，${wait ? '等傷好了' : '最近'}在鬥技場打（排進排程了）`); say(wait ? pickS(['等我傷好，一定讓他好看', '先記著，傷好了再算帳']) : pickS(['好，來吧', '讓他見識一下'])); },
+    ev('good', '決鬥', `${h.name}接下了${rv.name}的戰帖，${wait ? '等身體好了' : '最近'}在鬥技場打（排進排程了）`); say(wait ? pickS(['等我好了，一定讓他好看', '先記著，好了再算帳']) : pickS(['好，來吧', '讓他見識一下'])); },
   raid(i){ const h = H(); let go = i === 0;
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
     if (!go && (h.trait === 'loyal' || h.trait === 'brave') && !heeds()) { go = true; say('村子是我的家，我不能躲！'); }

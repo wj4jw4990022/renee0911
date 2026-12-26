@@ -21,7 +21,7 @@ setInterval(() => { try { const h = S && H(); if (!h || !rxOk() || ['bed', 'dead
   if (S.rxWx !== dk() && hr >= 6.5 && hr < 10 && h.act === 'hunt') { S.rxWx = dk(); const k = RX_WX[S.weather]; if (k && chance(S.weather === 'clear' ? .3 : .6)) { const t = famGrief(h) ? null : k === '天氣_下雨' ? voLine('rain') : rxLine(k); if (t) say(t); } }
 } catch (e) { console.error(e); } }, 2000);
 // 躺床養傷時的閒聊
-{ const c0 = chatter; chatter = function(){ const h = H(); if (h && h.act === 'bed' && chance(.5)) { const t = rxLine('受傷_躺床'); if (t) { say(t); return; } } return c0.apply(this, arguments); }; }
+{ const c0 = chatter; chatter = function(){ const h = H(); if (h && h.act === 'bed' && chance(.5)) { const t = rxLine(bedIll(h) && chance(.5) ? '受傷_生病' : '受傷_躺床'); if (t && !(bedW(h) !== 'hurt' && /傷|換藥|癢|手指動|腳趾/.test(t)) /* §D4-2e：生病、復健不說傷口 */) { say(t); return; } } return c0.apply(this, arguments); }; }
 // 換上新裝備
 { const e0 = equipItem; equipItem = function(h, it, sl){ const r = e0.apply(this, arguments); try { if (h === H() && rxOk() && chance(.5)) { const t = rxLine(chance(.5) ? '好事_好裝備' : '好事_換裝'); if (t) setTimeout(() => say(t), 600); } } catch (e) {} return r; }; }
 // 強化一級

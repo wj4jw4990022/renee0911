@@ -2378,7 +2378,7 @@ function drawResBanner(now){
     ctx.globalAlpha = a; akSign(x, Math.round(y) - 4, w, 62);   // §美-1 v23.09（第 13 條）：黑色長條換成米色底、粗框的牌子；成功金色標題、失敗紅色標題
     ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; akTitle(t1, 180, Math.round(y) + 17, 16, RES.ok || RES.mini ? '#f7c94a' : '#e8695a');
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, Math.round(y) + 34);
-    const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? ' · 受傷了' : ''}`;
+    const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? (bedIll(H()) ? ' · 生病了' : ' · 受傷了') : ''}`;
     ctx.fillStyle = '#7a5a48'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, Math.round(y) + 48); ctx.globalAlpha = 1;
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
