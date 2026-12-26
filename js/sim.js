@@ -2123,7 +2123,7 @@ function showSummary(a){
       const k = x.dataset.aw;
       { const d = x.nextElementSibling; if (d && d.classList.contains('awdet')) { d.hidden = !d.hidden; x.setAttribute('aria-expanded', String(!d.hidden)); return; } }   // 草圖甲：有細節的卡，點了在下面打開／收起
       if (k === 'want') wantCard();
-      else if (k === 'gu') { if (!guOk()) return show(); openPop(`${pSay(h, gu.text.replace(/^「|」$/g, ''))}<div class="awl"><button class="pb awr" data-gu="0"><div><b class="f16">好，回來吧</b><small>放棄這件，沒有報酬</small></div></button><button class="pb awr" data-gu="1"><div><b class="f16">再撐一下</b><small>${esc(h.name)}心情 −5</small></div></button></div>`, `${h.name}想放棄委託`, '驚嘆');
+      else if (k === 'gu') { if (!guOk()) return show(); openPop(`${pSay(h, gu.text.replace(/^「|」$/g, ''))}<div class="awl"><button class="pb awr" data-gu="0"><div><b class="f16">好，回來吧</b><small>放棄這件，沒有報酬${esc(gvQuitTx(h.mission, 'lose'))}</small></div></button><button class="pb awr" data-gu="1"><div><b class="f16">再撐一下</b><small>${esc(h.name)}心情 −5</small></div></button></div>`, `${h.name}想放棄委託`, '驚嘆');
         $('mBox').querySelectorAll('[data-gu]').forEach(y => y.onclick = () => { const i = +y.dataset.gu, d = gu.data; gu = null; QH.giveup(i, d); save(); show(); }); }
       else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw tp">${IC('近況', 2)}<div><b>村子</b><div>${esc(n.t)}</div></div></div>`)]), '其他', '近況');
       else if (k === 'alb') { if (!sheetOk('hero', 'album')) return; closeMission(); openSheet('hero', 'album'); return; }
