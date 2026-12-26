@@ -53,7 +53,7 @@ function sellView(){ if (SL8 && SL8.p !== (PG.sell || 0)) SL8 = 0; const M = S.m
   if (!ks.length) return t8Empty('倉庫裡沒有素材可以賣');
   const can = matFree, sp = sellP8, tot = ks.reduce((a, k) => a + can(k) * sp(k), 0);   /* v21.49：顯示的價錢也算商會的金秤 */
   return `<div class="pb ofc t8s"><span><small>全部能賣</small><b class="f22">${gIC(tot, 2)}</b></span><button class="pb au t8all" data-sl8="*" ${tot ? '' : 'disabled'}>${SL8 ? '真的全部賣掉？<br>再按一次' : '全部賣掉'}</button></div>`
-    + (([P, bar]) => P.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${matNs(k) ? `（${matNs(k)} 個只能打造）` : ''}・一個 ${gIC(sp(k))}</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${gIC(n * sp(k))}</small></button></div>`; }).join('') + bar)(pager('sell', ks, 5)); }
+    + (([P, bar]) => P.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${matNs(k) ? `（${matNs(k)} 個不能賣）` : ''}・一個 ${gIC(sp(k))}</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${gIC(n * sp(k))}</small></button></div>`; }).join('') + bar)(pager('sell', ks, 5)); }
 const sellP8 = k => Math.round(matPrice(k) * scaleK() * (typeof stT === 'function' && stT('mer', 0) ? 1.1 : 1));   // v21.49：列表顯示和真的賣用同一個價錢（金秤、鬥技場商人）
 function sell8(k){ const M = S.mat || {}, ks = (k === '*' ? Object.keys(M) : [k]).filter(x => !matNoSell(x)); let g = 0, n = 0;
   ks.forEach(x => { const m = matFree(x); if (!m) return; M[x] -= m; if (!(M[x] > 0)) delete M[x]; g += sellP8(x) * m; n += m; });
