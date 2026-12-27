@@ -81,15 +81,14 @@ const scn = () => (S.scn = S.scn || {}), noTut = () => !!(S.tut && !S.tut.on);  
 
 // ---------- 買一種的小卡（卷軸、石頭、特殊票券；素材也用這張，dayshop.js） ----------
 // 不進素材倉庫的（商隊的藥劑、鑰匙、寶物）多三個：no() 現在為什麼不能買、give() 買到後怎麼給、sub 名字下面那行
-// o＝{ k, one:一天只有一份的記號, n0:一份幾個, p1／g1:一個的價錢, rec, tl:小字, L:[說明], note, ok(買了幾個) }
+// o＝{ k, one:一天只有一份的記號, n0:一份幾個, p1／g1:一個的價錢, rec, tl:小字, L:[一句作用, 要提醒的], note, ok(買了幾個) }
 let S5C = null;
 function s5Card(o){ S5C = o; o.n = o.n || 1; s5Draw(); }
 function s5Draw(){ const o = S5C, gem = o.g1 != null, mx = o.one ? 1 : Math.min(99, shLeft(o.k, o.rec)), n = o.n = Math.max(1, Math.min(o.n, Math.max(1, mx))), tot = (gem ? o.g1 : o.p1) * n;
   const q = { k:o.k, rec:o.rec, one:o.one, no:o.no, give:o.give, n:o.one ? o.n0 : n, [gem ? 'g' : 'p']:tot }, why = o.msg || shWhy(q), have = isTkt(o.k) ? tktHave(o.k) : (S.mat || {})[o.k] || 0, u = isTkt(o.k) || /^s\d$/.test(o.k) ? '張' : isStone(o.k) ? '顆' : '個', pr = x => gem ? gemIC(x) : gIC(fmt(x));
-  const use = o.one && o.one !== 'r' && !isStone(o.k) && !isTkt(o.k) ? matUse(o.k) : o.L[0], hot = o.L.slice(1).filter(x => /class="cr"|才用得到|不能賣/.test(x)), rest = o.L.slice(1).filter(x => !hot.includes(x));   // 第一行＝作用；紅字、「不能賣」「開了才用得到」一定看得到；其他收進「更多」
-  itShow(() => openPop(itHead(matImgTag(o.k, 40), `${esc(o.nm || matName(o.k))}${o.one ? ` ×${o.n0}` : ''}`, o.sub != null ? esc(o.sub) : `${o.one ? '' : `一${u} ${pr(gem ? o.g1 : o.p1)}・`}有 ${have} ${u}`) + itUse(use) + hot.map(x => `<div class="itw">${x}</div>`).join('') + (o.bub ? `<div class="itw">${esc(shName())}：「${esc(o.bub)}」</div>` : '')
+  itShow(() => openPop(itHead(matImgTag(o.k, 40), `${esc(o.nm || matName(o.k))}${o.one ? ` ×${o.n0}` : ''}`, o.sub != null ? esc(o.sub) : `${o.one ? '' : `一${u} ${pr(gem ? o.g1 : o.p1)}・`}有 ${have} ${u}`) + itUse(o.L[0]) + o.L.slice(1).map(x => `<div class="itw">${x}</div>`).join('') + (o.bub ? `<div class="itw">${esc(shName())}：「${esc(o.bub)}」</div>` : '')
     + (o.one ? '' : `<div class="itn"><button class="pb ns" id="s5m" aria-label="少一${u}" ${n <= 1 ? 'disabled' : ''}>－</button><b>${n}</b><button class="pb ns" id="s5p" aria-label="多一${u}" ${n >= mx ? 'disabled' : ''}>＋</button></div>`)
-    + `<div class="itbt"><button class="smb" id="s5B" ${why ? 'disabled' : ''}>${why ? esc(why) : `買 ${pr(tot)}`}</button></div>${why ? '' : `<div class="itz">${gem ? `買完剩 ${GEM.have() - tot} 顆鑽石（測試用的，不用花錢）` : `買完剩 ${fmt(S.gold - tot)} 金`}</div>`}${o.odds ? '<button class="itm2" id="s5O" type="button">看機率 ›</button>' : ''}${itMore(rest)}${o.law ? `<div class="s5w">${GEM_LAW}</div>` : ''}`, `${o.ti || '商店'}・${o.nm || matName(o.k)}`, IC('金幣', 2), true, 1));
+    + `<div class="itbt"><button class="smb" id="s5B" ${why ? 'disabled' : ''}>${why ? esc(why) : `買 ${pr(tot)}`}</button></div>${o.odds ? '<button class="itm2" id="s5O" type="button">看機率 ›</button>' : ''}${o.law ? `<div class="s5w">${GEM_LAW}</div>` : ''}`, `${o.ti || '商店'}・${o.nm || matName(o.k)}`, IC('金幣', 2), true, 1));
   const st = d => { o.n = n + d; o.msg = ''; s5Draw(); }; if ($('s5m')) { $('s5m').onclick = () => st(-1); $('s5p').onclick = () => st(1); } if ($('s5O')) $('s5O').onclick = () => oddsPop(() => s5Draw());
   $('s5B').onclick = async () => { { const now = Date.now(); if (now - shopT < 500) return; shopT = now; } const b = $('s5B'); if (gem) { b.disabled = true; b.textContent = '連線中……'; } const r = await shPay(q); if (r === '…') return;
     if (r === '換新的貨了') { if (S5C === o && b.isConnected) closeMission(); toast(r); if (o.late) o.late(); renderAll(); return; }
@@ -110,9 +109,9 @@ const shGoBtn = () => SH_SAY === 'b' ? `<button class="pb au s5go" data-b="sh_go
 // 一種一行：成功率、價錢；買滿、買不起的也照樣看得到（點進去小卡寫為什麼）
 function scrRow(t){ const k = 's' + t, o = SH5[k], gem = o.g != null, full = shLeft(k) <= 0, noG = gem && !GEM.on(), poor = !full && !noG && (gem ? GEM.have() < o.g : S.gold < o.p);
   return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${`成功率 ${scrOdds(t)}・${poor ? `<em>還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}</em>` : `加 ${Math.round(SCR_V[t] * 100)}%`}`}</i></span><b>${noG ? '打魔王拿' : full ? '賣完了' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
-function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(), lf = shLeft(k, rec); let bub = ''; if (t && !scn().r && !noTut()) { scn().r = 1; bub = '可能會失敗，但裝備不會壞。'; }
+function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(); let bub = ''; if (t && !scn().r && !noTut()) { scn().r = 1; bub = '可能會失敗，但裝備不會壞。'; }
   const h = H(), room = SLOTS7.some(sl => scrRoom(h, sl));
-  s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[`成功率 <b>${scrOdds(t)}</b>，成功時隨機一行詞條 <b>${scrPlus(t)}</b>（血量、魔力加倍）`, t ? '失敗只用掉卷軸，次數不會少，裝備不會壞' : '貼上去會用掉 1 次能貼的次數', ...(o.lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 張` : `今天買滿 ${o.lim} 張了`] : []), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
+  s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[matUse(k), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
     ok:n => { const S1 = scn(); shFly(k, n, gem); if (!S1.b) S1.b = 1; if (!S1.t && !noTut() && (typeof sheetOk !== 'function' || sheetOk('gear', 'smith'))) { S1.t = 1; SH_SAY = 'b'; } save(); } }); }
 const shBuy5 = k => gsShop(k) ? true : k === 'gosm' ? (SH_SAY = '', scrGo(null), true) : /^s\d$/.test(k) ? (scrBuy(k), true) : /^day_\d$/.test(k) ? (dayBuy(+k[4]), true) : false;   // cards.js shopBuy 先問這裡
 // 帶去鐵匠的「貼卷軸」：t＝先選好哪一種

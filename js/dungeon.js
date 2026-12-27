@@ -17,7 +17,7 @@ const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 // S.dun＝{ o:地震的週、om:月、st:0 卡還沒跳／1 黃框帶路／2 講完, ld:帶路開始的週, led:帶路結束的週, tk:森林教完的週, nx:最早哪週地震, hd:他等地震不出門的週數{w,n},
 //   best:打贏過最難的（-1 沒有）, sh:碎片, last:上次下洞的週, go:這週正要去, gk:去的是哪個副本（0 套裝 1 金錢 2 經驗）, gsp:答應用特殊票券, m1:第一次下洞回來的月, rw:撤退後休息的週, bags:[還沒鑑定的幾件], mk:剛拼好還沒收的那件,
 //   w1:第一次下洞的週, bk:撤退 1／打贏 2，還沒按「回去」,
-//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gz、gw:金錢副本在哪一區贏了幾次、xw:經驗副本贏了幾次、sw:速刷的紀錄、hz:這一位到了哪一區、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
+//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gz、gw:金錢副本在哪一區贏了幾次、xw:經驗副本贏了幾次、sw:掃蕩的紀錄、hz:這一位到了哪一區、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
 //   run:{ k:哪個副本, P:建議戰力, a、w、z:金錢副本這趟的金額、第幾次、哪一區, 經驗副本也一樣，a 是還沒乘加成的、xg:真的拿到的經驗、l0:下去時幾級, d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
 //   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、套裝櫃、打贏過的難度都留著
 const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{} });
@@ -92,7 +92,7 @@ function dunPopK(k, note, many){ const h = H(), D = dun(), P = powerN(h), need =
   const fr = !!sp && DUN_AD.free() && dtkAdOk(k) /* 買了去廣告：免費的先領，再用特殊票券 */, out = !mine && !n && (!sp || fr), no = go || q || R && !mine || out || full, ad = out && !q && !go && !R;
   const tx = go ? '他今天就要去' : R && !mine ? `先把${DUN_KN[R.k || 0]}打完` : q ? '已經排好了' : out ? `${DUN_TNM[k]}用完了` : full ? '排程滿了，有空位再排' : mine ? '接著上次打，排進排程' : n ? '排進排程' : '用 1 張特殊票券，排進排程';
   openPop(`<div class="dnp" data-dkind="${k}">${k ? dunBoss(k, 2) : dunImg(4)}
-    ${k ? `<div class="f16">${dunGet(k)}</div>${dkCh(k) ? `<div class="f14 co">${dkCh(k)}<br>前輩最高打到第 ${dkP(k) + 1} 次</div>` : ''}` : ''}${row('在哪裡', k ? '異空裂縫' : '草原的坑洞')}${row(`建議戰力（${dunNeedN(k)}）`, pwN(need))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(need) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('魔力', `${Math.floor(dmMp(h))}／${maxMp(h)}`, h.mpv < maxMp(h) / 2 ? 'cr' : '')}${row('身上的魔力藥水', `${dmPots(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
+    ${k ? `<div class="f16">${dunGet(k)}</div>${dkCh(k) ? `<div class="f14 co">${dkCh(k)}<br>前輩最高打到第 ${dkP(k) + 1} 級</div>` : ''}` : ''}${row('在哪裡', k ? '異空裂縫' : '草原的坑洞')}${row(`建議戰力（${dunNeedN(k)}）`, pwN(need))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(need) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('魔力', `${Math.floor(dmMp(h))}／${maxMp(h)}`, h.mpv < maxMp(h) / 2 ? 'cr' : '')}${row('身上的魔力藥水', `${dmPots(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
     ${row(`<span class="dtn">${dtkImg(k)}${DUN_TNM[k]}<span${TIPA('問號', DUN_TNM[k], DUN_TIP(k))}>${IC('問號', 2)}</span></span>`, `<span class="${note === 1 ? 'dtj' : ''}">${n} 張</span>`)}${D.sp ? row(`<span class="dtn">${dtkImg(3)}特殊票券</span>`, `${D.sp} 張`) : ''}
     ${note === 2 ? '<div class="f14 co">這次沒有拿到</div>' : ''}<button class="pb au qbtn" data-dun="q" ${no ? 'disabled' : ''}>${IC('排程', 2)}${tx}</button>
     ${ad ? dtkAdOk(k) ? dunFit(h) ? `<button class="pb qbtn" data-dun="ad">${dtkAdT(k).replace('\n', '<br><small>')}</small></button>` : `<div class="f14 mu">${pron(h)}太累或受傷了，先休息</div>` : `<div class="f14 mu">${dtkWhen()}</div>` : ''}
@@ -183,7 +183,7 @@ function dunBegin(d, k = 0, sw){ const h = H(), D = dun(), pay = dtkPay(k, D.gsp
   else if (k === 2) { const w = sw ? sw.w : dxW(), z = sw ? sw.z : dgZ(2); Object.assign(R, { w, z, a:dxPay(w, z), xg:0, l0:h.lv, P:dgD(w, z), m:[['z3a', 'z3c'], ['z3b', 'z3c']] }); }
   else { const c = Math.min(DUN_CMAX, wpick(DUN_COL[d])), it = mkItem(h, pick(SET_SLOTS), 0, c), L1 = ['z0a', 'z0c'], L2 = ['mini', pick(['z1a', 'mini'])]; it.set = 0; if (d) { L1.push('z3c'); L2.push('z0b'); } Object.assign(R, { P:dunD(d), m:[L1, L2], sh:DUN_SHP[d].map(p => chance(p) ? 1 : 0), it }); }
   D.run = Object.assign(R, dunSnapOf(h)); D.last = dk(); adj('sta', -DUN_NUM.sta); save(); return true; }
-// 速刷：按下去就用票、把整趟的東西全部給好存好，後面只是演（關掉再開就當打完了）。次數不動、紀錄不動
+// 掃蕩：按下去就用票、把整趟的東西全部給好存好，後面只是演（關掉再開就當打完了）。次數不動、紀錄不動
 function dunSweep(d, k){ const s = swOf(k, d), h = H(), at = () => h.lv + Math.min(.999, h.exp / expNeed(h.lv)), p0 = at(); if (!s || !dunBegin(d, k, s)) return null; const R = dun().run, l0 = h.lv;
   for (const i of [0, 1]) { R.m[i].forEach((m, j) => dunKill(i, j)); dunRoom(i); } const g = dunWin(); g.g = R.g; g.sh = R.s; g.R = R; if (g.p) g.p[0] = p0; g.lu = k !== 2 && h.lv > l0 ? h.lv : 0; return g; }
 // 金錢副本的金幣：全部進事務所，不跟勇者分，也不吃職業和護符加成（小卡寫多少就是多少）
@@ -197,7 +197,7 @@ function dunKill(i, j){ const R = dun().run, n = R ? R.m[i].length : 0; if (!R |
 function dunPay(i, sh){ const h = H(), D = dun(), R = D.run, K = R.k || 0, g = i < 2 || K === 2 ? 0 : K ? R.a - R.g /* 前兩關拿過的扣掉，合起來剛好是寫的金額 */ : Math.round(DUN_G[R.d] * DUN_PART[i]), hp = h.hp; if (K === 2) { if (i === 2) dxGive(R.a * DUN_PART[2]); } else { if (g) K ? dunGold(g) : earn(g, 'hunt'); gainExp((K ? DUN_NUM.gold.xp : DUN_XP[R.d]) * DUN_PART[i]); h.hp = hp; } const G = K ? g : earnG(g), first = sh > 0 && !D.seen.sf; if (sh) dunShard(sh); R.g += G; R.s += sh; return { g:G, sh, first }; }
 function dunShard(n){ const D = dun(); D.sh += n; D.seen.sf = 1; if (D.sh >= DUN_SH && D.s3 == null) D.s3 = dk(); }
 function dunRoom(i){ const D = dun(), r = dunPay(i, D.run.sh[i]); D.run.r = i + 1; D.run.pk = 0; dunSnap(); return r; }
-function dunWin(){ const h = H(), D = dun(), R = D.run, K = R.k || 0, at = () => h.lv + Math.min(.999, h.exp / expNeed(h.lv)), p0 = at(), r = dunPay(2, 0), nm = K ? `第 ${R.w + 1} 次` : DUN_N[R.d];
+function dunWin(){ const h = H(), D = dun(), R = D.run, K = R.k || 0, at = () => h.lv + Math.min(.999, h.exp / expNeed(h.lv)), p0 = at(), r = dunPay(2, 0), nm = K ? dgT(R.w) : DUN_N[R.d];
   r.bd = typeof bossDrop === 'function' ? bossDrop(h, 0, null, DUN_BN[K]) : null;   // §E1-5c：卷軸、石頭很少才掉，一次最多一樣（三種副本的頭目都算）
   if (R.sw) { r.sw = 1; if (K) r.all = K === 1 ? R.a : Math.round(R.xg); if (K === 2) { r.p = [p0, at()]; r.l1 = h.lv > R.l0 ? h.lv : 0; } if (!K) dunBags().push(R.it); ev('good', K ? '異空裂縫' : '坑洞', `${h.name}又打贏了${DUN_BN[K]}${K ? `，${K === 1 ? `事務所拿到 ${fmt(R.a)} 金` : `經驗 +${fmt(r.all)}${r.l1 ? `，升到 Lv${h.lv}` : ''}`}` : `（${DUN_N[R.d]}）`}`); D.bk = 2; dunEnd(); return r; }
   if (K) swPut(K, R.w, R.z);
@@ -207,7 +207,7 @@ function dunWin(){ const h = H(), D = dun(), R = D.run, K = R.k || 0, at = () =>
   try { D.lg = D.lg || {}; const g = (S.gen || 1) + '-' + K + '-' + (K ? 0 : R.d); const old = !K && (h.log || []).some(x => (x.t || '').includes(`草原坑洞的草帽地鼠王（${DUN_N[R.d]}）`)); /* v23.41 以前寫過的 */ if (!D.lg[g]) { D.lg[g] = 1; if (!old) logLife(`打贏了${K ? '異空裂縫' : '坑洞'}的${DUN_BN[K]}${K ? '' : `（${DUN_N[R.d]}）`}`); } } catch (e) {}   // 一天能打好幾次：人生紀錄裡，同一隻同一種難度只寫第一次
   D.bk = 2; dunEnd(); return r; }
 // 打贏後「再打一次」：同一天、同一個副本，不用重新排；先在洞口坐下回一些血
-function dunAgain(k, sp, sw){ const D = dun(), h = H(); D.bk = 0; D.go = dk(); D.gk = k; D.gsp = sp ? 1 : 0; if (!sw) { h.hp = Math.min(1, h.hp + DUN_NUM.rest); const M = dmMp(h); h.mpv = Math.min(M, h.mpv + M * DUN_NUM.restMp); } /* 速刷沒扣血和魔力，也不補 */ save(); }
+function dunAgain(k, sp, sw){ const D = dun(), h = H(); D.bk = 0; D.go = dk(); D.gk = k; D.gsp = sp ? 1 : 0; if (!sw) { h.hp = Math.min(1, h.hp + DUN_NUM.rest); const M = dmMp(h); h.mpv = Math.min(M, h.mpv + M * DUN_NUM.restMp); } /* 掃蕩沒扣血和魔力，也不補 */ save(); }
 // auto＝他撐不住自己逃出來，算打輸：次數退一次（最少 0），回傳 1；你叫他撤退的不算
 function dunFled(auto){ const h = H(), D = dun(), R = D.run, K = R && R.k || 0; let dn = 0; if (auto && K && R.w > 0) { swOf(K); D.tp = D.tp || {}; D.tp[K] = Math.max(D.tp[K] || 0, R.w); /* 最高紀錄先記好再退（追趕前輩用） */ D[K === 1 ? 'gw' : 'xw'] = R.w - 1; dn = 1; } { const w = D.run && D.run.k ? '異空裂縫' : '坑洞'; ev('warn', w, `${h.name}從${w}撤退，下週先休息${K === 2 && R.xg >= 1 ? `。經驗 +${fmt(Math.round(R.xg))}${h.lv > (R.l0 ?? h.lv) ? `，升到 Lv${h.lv}` : ''}` : ''}`); } D.bk = 1; dunEnd(); D.rw = dk() + 1; if (!S.queue.some(x => x.kind === 'rest' && x.wk === dk() + 1)) S.queue.push({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', wk:dk() + 1 }); save(); return dn; }
 function dunEnd(){ const D = dun(); D.run = null; D.go = null; if (D.m1 == null) { D.m1 = S.day; D.w1 = dk(); } save(); }

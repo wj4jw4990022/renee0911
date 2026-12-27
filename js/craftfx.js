@@ -26,29 +26,27 @@ function cfFlask(i, lv){ const k = i + '_' + lv; if (CF_ART[k]) return CF_ART[k]
 const cfSmoke = () => CF_ART.smoke || (CF_ART.smoke = pxArt(16, 11, (x, y) => { const a = Math.hypot((x - 5) / 1.1, y - 6) <= 4.3, b = Math.hypot((x - 10) / 1.1, y - 5) <= 4.6, c = Math.hypot(x - 7.5, y - 3.2) <= 2.8; return a || b || c ? (y <= 4 ? '#e4ded6' : '#b4aca2') : null; }));
 const cfSparks = (n, r0, r1) => Array.from({ length:n }, (_, i) => { const a = -Math.PI * (.02 + .96 * i / (n - 1)), r = i % 2 ? r1 : r0; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
 
-// ---------- 做藥水：草藥一個個掉進瓶子 → 咕嘟咕嘟滿起來 → 噗！變成藥水 → 飛進他的包包，身上 +1（一次做多瓶：圖示旁寫 ×N、身上 +N）----------
-// from：'pop'＝從診所做藥水小窗來的（演完回那張小窗）
-function potAnim(h, i, from, n = 1){ const r = POT_RCP[i], pn = ['照顧', '體力藥水', '魔力藥水'][i], n1 = h[r.f] || 0, n0 = n1 - n, cnt = n > 1 ? ` ${n} 瓶` : '一瓶', pr = typeof npc === 'function' ? npc('priest') : null;
-  const herbs = r.m.flatMap(([k, n]) => Array(n).fill(k)).slice(0, 4);
+// ---------- 做藥水：草藥一個個掉進瓶子 → 咕嘟咕嘟滿起來 → 噗！變成藥水 → 飛進櫃子，櫃子裡 +1（ware.js potBrewGo；k＝h、s、m，sz＝小中大，herbs＝用掉的草藥）----------
+function potAnim(k, sz, herbs){ const i = ['h', 's', 'm'].indexOf(k), nm0 = potName(k, sz), n = 1, n1 = potBox()[potKey(k, sz)] || 0, n0 = n1 - 1, pr = typeof npc === 'function' ? npc('priest') : null;
   const mh0 = cfH0(); openPop(`<div class="cfx cfp" style="--pc:${CF_PC[i][0]};--pl:${CF_PC[i][1]}"><div class="cfgl"></div><div class="cfsp">${cfSparks(9, 46, 60)}</div>
-      ${herbs.map((k, j) => `<span class="cfh" style="--hx:${(j - (herbs.length - 1) / 2) * 18}px;animation-delay:${j * .22}s">${matImgTag(k, 26)}</span>`).join('')}
-      <img class="cff" src="${cfFlask(i, 0)}" alt=""><span class="cfpo">${IC(pn, 3)}${n > 1 ? `<b class="cfxn">×${n}</b>` : ''}</span>
+      ${herbs.map((hk, j) => `<span class="cfh" style="--hx:${(j - (herbs.length - 1) / 2) * 18}px;animation-delay:${j * .22}s">${matImgTag(hk, 26)}</span>`).join('')}
+      <img class="cff" src="${cfFlask(i, 0)}" alt=""><span class="cfpo">${matImgTag(potKey(k, sz), 48)}</span>
       <div class="cfbb">${[0, 1, 2, 3, 4, 5].map(j => `<i style="--bx:${[-9, 4, -2, 8, -6, 1][j]}px;animation-delay:${j * .17}s"></i>`).join('')}</div><b class="cfk">咕嘟</b></div>
     <div class="cft">${pr && pr.alive ? `<span class="prf cfw">${pimg(pr)}</span>` : ''}<b class="cfmsg">${esc(pr && pr.alive ? pr.name : '祭司')}：草藥放進去……</b></div>
-    <div class="cfbag"><span class="prf">${pimg(h)}</span><span>${esc(h.name)}身上的${r.n}</span><b class="cfn">${n0}</b><b class="cfadd">+${n}</b></div>
-    <div class="cfend"></div>`, `藥水・做${r.n}${n > 1 ? ` ×${n}` : ''}`, '醫務室', true, 1);
+    <div class="cfbag"><span class="prf">${matImgTag(potKey(k, sz), 32)}</span><span>櫃子裡的${nm0}</span><b class="cfn">${n0}</b><b class="cfadd">+${n}</b></div>
+    <div class="cfend"></div>`, `藥水・做${nm0}`, '醫務室', true, 1);
   const B = $('mBox'), st = B.querySelector('.cfx'), fl = B.querySelector('.cff'), msg = B.querySelector('.cfmsg'), cn = B.querySelector('.cfn'), bag = B.querySelector('.cfbag'), nm = pr && pr.alive ? esc(pr.name) : '祭司';
   const lv = v => () => { fl.src = cfFlask(i, v); };
   cfxRun([
     [380, () => st.classList.add('cfin')],
     [720, lv(1)], [900, () => { lv(2)(); st.classList.add('cfboil'); msg.innerHTML = `${nm}：咕嘟咕嘟……`; }], [1080, lv(3)], [1260, lv(4)], [1440, lv(5)],
-    [1850, () => { st.classList.remove('cfboil'); st.classList.add('cfdone'); msg.innerHTML = `做好${cnt}${r.n}！`; }],
+    [1850, () => { st.classList.remove('cfboil'); st.classList.add('cfdone'); msg.innerHTML = `做好一瓶${nm0}！`; }],
     [2450, () => st.classList.add('cffly')],
     [2900, () => { cn.textContent = n1; bag.classList.add('cfbump'); }],
-  ], () => { const can = POT_RCP[i] && potRoom(h, r.f) > 0 && S.gold >= rcpG(r) && r.m.every(([k, n]) => ((S.mat || {})[k] || 0) >= n);
+  ], () => { const can = potMk(k, sz) && herbN(sz) >= 3 && S.gold >= Math.round(PFEE[sz] * potDisc());
     B.querySelector('.cfend').innerHTML = `<div class="fgbt">${can ? `<button class="pb au smb" id="cfMore">再做一瓶</button>` : ''}<button class="pb au smb fgg" id="cfOk">好</button></div>`;
-    const back = () => { if (from === 'pop' && typeof potCraftPop === 'function') potCraftPop(); else closeMission(); renderAll(); };
-    $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = () => { potCraft(i); renderAll(); }; }); }
+    const back = () => { potMake(); renderAll(); };
+    $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = () => potBrewGo(k, sz); }); }
 
 // ---------- 強化（v22.53 改成只花金幣）：金幣叮叮掉進裝備 → 光點轉圈 → 「+N」跳出來（一定成功）
 //   跳階（每 5 級）：放的素材一個個飛進去，光環轉更久、更亮，爆開（鐵砧上的裝備不畫星星，開發者 12/17：星星只在裝備圖示上）

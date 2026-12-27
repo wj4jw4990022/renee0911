@@ -3812,8 +3812,14 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .itu { padding:7px 10px; background:#fff1c8; border-radius:6px; font-size:16px; line-height:1.45; color:#3f2631; } #mBox .itw { font-size:14px; line-height:1.4; color:#8a4a1c; }
 #mBox .itn { display:flex; align-items:center; justify-content:center; gap:8px; } #mBox .itn b { min-width:44px; text-align:center; font-size:16px; color:#3f2631; } #mBox .itn button { min-width:44px; height:44px; padding:0 8px; font-size:16px; color:#3f2631; }
 #mBox .itbt { display:flex; gap:8px; } #mBox .itbt .smb { flex:1; min-width:0; min-height:46px; margin:0; padding:4px 6px; font-size:16px; line-height:1.3; } #mBox .itbt .smb.fgg { background:#e8dcc4; }
-#mBox .itz { text-align:center; font-size:14px; color:#6b452d; } #mission.itb #mBox .s5w { margin:0; } #mission.itb #mBox .pts { margin:0; }
+#mission.itb #mBox .s5w { margin:0; } #mission.itb #mBox .pts { margin:0; }
 #mBox :is(.itm, .itm2) { align-self:center; min-height:36px; padding:4px 14px; border:0; background:none; box-shadow:none; font-size:14px; color:#2f6fb0; } #mBox .itd { border-top:2px dashed #e2cfa6; padding-top:6px; font-size:14px; line-height:1.5; color:#6b452d; } #mBox .itd > div + div { margin-top:4px; }
 #sheet .itsel { outline:3px solid #f8a51c !important; outline-offset:1px; }
 #app #shB .shc2.dim:not(.s5r) { opacity:.65; }
 @media (prefers-reduced-motion:reduce) { #app #mission.itb.itin #mBox { animation:none; } }
+#mBox .itbt .smb.itno { background:#e2604e; color:#fff; }   /* 真的要丟？ */
+/* 丟進垃圾桶（loot.js tossFly） */
+.tsfly .tsb { left:-30px; top:0; width:60px; height:60px; animation:tsb 1.5s both; } @keyframes tsb { 0%{opacity:0; transform:translateY(12px)} 12%,56%{opacity:1; transform:none} 62%{transform:rotate(-7deg)} 70%{transform:rotate(6deg)} 78%{transform:none; opacity:1} 100%{opacity:0} }
+.tsfly .tsi { left:-20px; top:-46px; animation:tsi .85s ease-in both; } @keyframes tsi { 0%{transform:translate(-60px,10px) scale(.6); opacity:0} 20%{opacity:1} 50%{transform:translate(-24px,-44px) rotate(150deg)} 92%{transform:translate(0,40px) rotate(330deg) scale(.7); opacity:1} 100%{transform:translate(0,48px) rotate(350deg) scale(.5); opacity:0} }
+.tsfly .tss { left:-16px; top:-14px; width:32px; height:22px; opacity:0; animation:tss .55s .85s ease-out; } @keyframes tss { 0%{opacity:.9; transform:scale(.4)} 100%{opacity:0; transform:translate(var(--sx),-26px) scale(1.1)} }
+@media (prefers-reduced-motion:reduce) { .tsfly * { animation-duration:.01s !important; } }

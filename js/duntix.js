@@ -12,9 +12,9 @@ const DUN_NUM = {
   needHp:.7, needSta:40,   // 血量、體力要到多少才下得去
   // §F3-洞-魔 魔力（方絢 12/27「加魔力，難度照現在」；下面兩項的數字是 Claude 先算的建議，等方絢選）
   restMp:.5,     // 連著打時，坐下休息回幾成魔力
-  mana:{ warrior:1.1, archer:1.35, mage:1.4, thief:1.1,   // 會放招式以後，怪和頭目的血乘多少（算到「魔力全滿下去，挨的打跟以前一樣多」）。還沒轉職；下面是轉職 15、30、45 級
-    sword:[1.2, 1.2, 1.35], knight:[1.1, 1.1, 1.25], lancer:[1.05, 1.2, 1.1], hunter:[1.35, 1.65, 1.7], xbow:[1.2, 1.4, 1.55],
-    fire:[1.6, 1.85, 2.15], ice:[1.45, 1.75, 1.9], priest:[2, 2, 2], assassin:[1.2, 1.2, 1.35], rogue:[1.1, 1.2, 1.25] },
+  mana:{ warrior:1.1, archer:1.35, mage:1.4, thief:1.1,   // 會放招式以後，怪和頭目的血乘多少（算到「魔力全滿下去，跟以前一樣難」）。這行是還沒轉職，下面是 15、30、45 級轉職後
+    sword:[1.25, 1.2, 1.35], knight:[1.1, 1.15, 1.3], lancer:[1.1, 1.25, 1.15], hunter:[1.35, 1.7, 1.7], xbow:[1.25, 1.4, 1.55],
+    fire:[1.65, 1.85, 2.2], ice:[1.45, 1.8, 1.95], priest:[2, 2, 2], assassin:[1.25, 1.25, 1.35], rogue:[1.15, 1.25, 1.35] },
   rest:.2,       // 連著打時，在洞口坐下回幾成血（Claude 先定的）
   part:[.2, .3, .5],       // 三關各給幾成（金幣、經驗）
   set:{ gold:[200, 350, 500], xp:[120, 220, 350], need:[0, 60, 100] },   // 套裝：普通、困難、惡夢的金幣、經驗、建議戰力（畫面上乘 100；普通＝草原守門那麼強）
@@ -22,6 +22,7 @@ const DUN_NUM = {
   chase:3,       // 換新勇者：追到上一代最高的紀錄之前，打贏一次算幾次（方絢 12/26 選「追趕」）
   gold:{ xp:120,   // 金錢：順便拿的經驗（Claude 先定的）
     z:{ 1:[500, 20], 2:[965, 20], 3:[2020, 20], 4:[2330, 20], 5:[3205, 20], 6:[3850, 20] } },   // 走到哪一區：[第一趟, 每贏一次多]；1 森林 2 荒地 3 礦坑 4 海岸 5 雪山 6 魔王城。方絢 12/26：森林第一次 500、每區每贏一次加 20、換區不重算（贏過的次數一直累積）
+  go:1000,       // 頭目累了，「趁現在！」能按幾毫秒（方絢 12/27「趁現在1秒」；第一次教學放慢，照舊）
   // 金蟾、蝸牛的時機條（方絢 12/26）：指針跑到亮格最準，亮格每次換位置。w＝Perfect、Great、Nice 各佔整條多寬；hit＝Perfect、Great、Nice、Miss 各受幾成傷（方絢選「更難」）；dmg＝Miss 一下扣他全部血的幾成（戰力剛好時）
   bar:{ w:[.1, .3, .6], hit:[0, .5, .8, 1], dmg:.22, grace:250,   // Great、Nice 的寬度、剛出來 0.25 秒內不收：Claude 先定的
     gold:{ 1:1200, 2:1100, 3:1000, 4:900, 5:850, 6:800 }, set:[0, 1200, 1000],   // 指針跑一條幾毫秒：金錢、經驗照地區（方絢 12/26「不分等級」），套裝照普通／困難／惡夢（普通不用時機條）；方絢 12/26「可以」
@@ -69,16 +70,16 @@ function dgZ(k = 1){ const D = dun(), g = S.gen || 1, w = dkW(k), P = power(H())
 const dkP = k => (dun().pt || {})[k] || 0;
 function dkWon(k, w){ const D = dun(), p = dkP(k), n = p > w ? Math.min(p, w + DUN_NUM.chase) : w + 1; D[k === 1 ? 'gw' : 'xw'] = n; D.tp = D.tp || {}; D.tp[k] = Math.max(D.tp[k] || 0, n); const ch = p > w ? n >= p ? 2 : 1 : 0; if (p && n >= p) delete D.pt[k]; return ch; }   // 回傳 1 追趕中、2 剛好追到
 function dkGen(){ const D = dun(); D.pt = D.pt || {}; D.tp = D.tp || {}; for (const k of [1, 2]) { const n = Math.max(D.pt[k] || 0, D.tp[k] || 0, dkW(k)); if (n) D.pt[k] = n; } D.gw = D.xw = 0; D.tp = {}; }
-const dkCh = k => dkP(k) > dkW(k) ? `追趕前輩，贏一次算 ${DUN_NUM.chase} 次` : '';
-const dkCv = (k, own) => dkCh(k) ? `追趕前輩（最高打到第 ${dkP(k) + 1} 次），${own ? '自己打' : ''}贏一次算 ${DUN_NUM.chase} 次。` : '';   // 洞口用的；own＝旁邊有速刷可選（速刷不算次數）
+const dkCh = k => dkP(k) > dkW(k) ? `追趕前輩，贏一次升 ${DUN_NUM.chase} 級` : '';
+const dkCv = (k, own) => dkCh(k) ? `追趕前輩（最高打到第 ${dkP(k) + 1} 級），${own ? '自己打' : ''}贏一次升 ${DUN_NUM.chase} 級。` : '';   // 洞口用的；own＝旁邊有掃蕩可選（掃蕩不升級）
 const dgPay = (w, z = dgZ()) => { const G = DUN_NUM.gold.z[z]; return G[0] + G[1] * w; };   // 沒有上限，每贏一次照樣加
 const dgD = (w = dgW(), z = dgZ()) => cellD0(z, 0) * Math.pow(1 + DUN_NUM.up, w);   // 頭目的建議戰力（金錢、經驗共用）
-const dgT = w => `第 ${w + 1} 次`;
+const dgT = w => `第 ${w + 1} 級`;   // 畫面上叫「級」：贏一次升一級、輸一次退一級（方絢 12/27「下一級」）
 
 // ================= 經驗副本：跟金錢副本同一套（不分難度，越打越多，換區不重算；方絢 12/26「經驗副本跟金錢副本 不分等級」） =================
 // S.dun.xw＝總共贏了幾次。R.a＝這趟的經驗（還沒乘加成），dxN＝他現在真的會拿到多少（畫面上都寫這個）
 const dxPay = (w, z = dgZ(2)) => DUN_NUM.exp.z[z] * (1 + DUN_NUM.exp.up * w), dxN = (raw, h = H()) => Math.max(1, Math.round(raw * expMul(h) / BAL_EXP));
-// ================= 速刷（方絢 12/26「已經打過上一關的人，可以直接速刷」）：打贏過的不用再自己操作 =================
+// ================= 掃蕩（原本叫速刷，方絢 12/27 改名；方絢 12/26「已經打過上一關的人，可以直接速刷」）：打贏過的不用再自己操作 =================
 // S.dun.sw＝{ 1、2:{ g:第幾代、z:哪一區、w:那次贏過幾次 } }，記獎勵最高的那次；套裝看 D.lg（這一代打贏過哪種難度）。沒打贏過回 null；v＝穩拿多少
 function swOf(k, d){ const D = dun(), g = S.gen || 1, L = D.lg || {}; if (!k) return L[`${g}-0-${d}`] || (H().log || []).some(x => (x.t || '').includes(`草原坑洞的草帽地鼠王（${DUN_N[d]}）`)) /* v23.41 以前寫在人生紀錄裡 */ ? { d } : null; const W = D.sw = D.sw || {};
   if (!W[k] && L[`${g}-${k}-0`] && dkW(k) > 0) W[k] = { g, z:k === 1 && D.gz || dgZ(k), w:dkW(k) - 1 };   // 有速刷以前就打贏過的
@@ -94,5 +95,5 @@ const dunDue = () => { const D = S.dun; if (!D || D.m1 == null) return 0; const 
 const dunNeed = k => { const D = dun(); return k ? dgD(dkW(k), dgZ(k)) : dunD(Math.min(2, D.best + 1)); };   // 小卡上寫的建議戰力
 const dunNeedN = k => k ? dgT(dkW(k)) : DUN_N[Math.min(2, dun().best + 1)];
 const dunGet = k => k === 1 ? `打贏拿 ${fmt(dgPay(dgW()))} 金` : k === 2 ? `打贏拿 ${fmt(dxN(dxPay(dxW())))} 經驗` : `打贏拿${SET_D[0].n}`;
-const chN = k => dkCh(k) ? `追上前輩的紀錄以前，打贏一次算 ${DUN_NUM.chase} 次，獎勵和頭目都一次加 ${DUN_NUM.chase} 次的份。` : '';
-const DUN_TIP = k => `手機時間每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '拿到的經驗都算數' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏一次就多 ${DUN_NUM.gold.z[dgZ()][1]} 金，頭目也強 ${Math.round(DUN_NUM.up * 100)}%；打輸就退回上一次。打贏過的可以速刷。${chN(1)}走到新的一區，打得動那裡的頭目，金額就更高，次數接著算。`, `記憶晶石裡是以前勇者的經驗，打碎了就是${H().name}的。打贏一次就多 ${Math.round(DUN_NUM.exp.up * 100)}%，頭目也強 ${Math.round(DUN_NUM.up * 100)}%；打輸就退回上一次。打贏過的可以速刷。${chN(2)}走到新的一區，打得動那裡的頭目，經驗就更多，次數接著算。`][k]}他太累或受傷就不能去。魔力夠才放得出招式，怪也比較耐打，魔力藥水記得帶。`;
+const chN = k => dkCh(k) ? `追上前輩的紀錄以前，打贏一次升 ${DUN_NUM.chase} 級，獎勵和頭目都一次加 ${DUN_NUM.chase} 級的份。` : '';
+const DUN_TIP = k => `手機時間每天早上 ${DUN_NUM.hour} 點送 ${DUN_NUM.free} 張，打一次用 1 張，沒用完的不留到隔天。先撤退也算打一次，${k === 2 ? '拿到的經驗都算數' : '撿到的都帶走'}。${['', `金幣全部給事務所。打贏升一級，多 ${DUN_NUM.gold.z[dgZ()][1]} 金，頭目也強 ${Math.round(DUN_NUM.up * 100)}%；打輸退一級。打贏過的可以掃蕩。${chN(1)}走到新的一區，打得動那裡的頭目，金額就更高，級數接著算。`, `記憶晶石裡是以前勇者的經驗，打碎了就是${H().name}的。打贏升一級，多 ${Math.round(DUN_NUM.exp.up * 100)}%，頭目也強 ${Math.round(DUN_NUM.up * 100)}%；打輸退一級。打贏過的可以掃蕩。${chN(2)}走到新的一區，打得動那裡的頭目，經驗就更多，級數接著算。`][k]}他太累或受傷就不能去。魔力夠才放得出招式，怪也比較耐打，魔力藥水記得帶。`;
