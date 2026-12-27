@@ -3,7 +3,7 @@
 'use strict';
 const AG_RACE = { vamp:['吸血鬼', '紅眼、白皮膚'], elf:['精靈', '尖耳朵、身形細長'], demon:['魔族', '一對角、紫色皮膚'], tree:['樹人', '頭上長葉子、樹皮色皮膚'], fox:['妖狐', '狐狸耳朵、大尾巴'], angel:['天使', '頭上光環、背後小翅膀'] };
 const AG_CLOTH = ['#9a5a80', '#4a7a5a', '#3a5a8a', '#8a3a3a', '#6a4a8a', '#c88a2a'];
-const AG_WAS = { 冒險者:'眼光 +2', 商人:'口才 +2', 公會職員:'人脈 +2', 村裡的老住戶:'人脈 +2' };
+const AG_WAS = { 冒險者:'眼光 +2', 商人:'速度 +2', 公會職員:'人脈 +2', 村裡的老住戶:'人脈 +2' };
 const AG_NAMES = ['小莉', '阿維', '小菲', '阿洛', '小黛', '阿路', '小雅', '阿奧'];   // v22.02 命名：阿／小＋洋名一個字，不分男女
 // 經紀人外觀套到 ME_LOOK（地圖、頭像、劇場、相簿都用它）
 function agApply(){ if (!S || !S.agLook) return; const L = S.agLook; ME_LOOK.look = alLook(L); ME_LOOK._cloth = L.cloth; ME_LOOK.race = S.agRaceK; ME_LOOK.sex = L.sex || 'f'; if (drawMe.sig !== JSON.stringify(L)) { drawMe.sig = JSON.stringify(L); drawMe.ok = 0; } }
@@ -57,3 +57,11 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd
 // 開新遊戲：先搭配經紀人，再選勇者；舊存檔第一次開新版時跳一次（題 18）
 { const sp0 = startPick; startPick = function(){ if (!S.agMade) return agentMake(sp0); sp0(); }; }
 setInterval(() => { try { if (!S) return; agApply(); if (!S.agMade && S.hero && !S.pick && !AGM && !$('end').classList.contains('on')) { S.paused = true; agentMake(null); } } catch (e) {} }, 1000);
+// §業-4-1 舊進度讀進來時整理一次：停在代言開價那題的收掉（照行情給）；商人的「口才 +2」換成「速度 +2」；正在上口才課的退學費；排著要去上的取消（還沒付錢）。main.js migrate 讀檔時叫
+function ngOld(o){ if (!o) return; const no = q => !(q && q.key === 'endorse'); if (!no(o.q)) o.q = null; ['qq', 'bigQ'].forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(no); });
+  if (o.tut) { o.tut.lq = (o.tut.lq || []).filter(x => x !== 'negoEnd'); if (o.tut.line === 'negoEnd') o.tut.line = o.tut.lq.shift() || null; }   // 停在「談完了」那句：那句拿掉了，接著說後面的
+  ['agAsk', 'gsU', 'gsI'].forEach(k => delete o[k]); if (!o.ag || !o.ag.kou || o.agKouX) return; o.agKouX = 1;   // o.ag.kou 留著不用，只當紀錄
+  if (o.agWas === '商人') { const A = o.ag.spd = o.ag.spd || [2, 0]; A[0] = Math.min(10, A[0] + 2); }
+  if (o.agOut && o.agOut.k === 'class' && o.agOut.sk === 'kou') { o.agKouR = [200, 200, 200, 200, 300, 500, 800][o.ag.kou[0]] || 800; o.gold = (o.gold || 0) + o.agKouR; o.agOut = null; }
+  if (o.agPend && o.agPend.t === 'class' && o.agPend.k === 'kou') { o.agPend = null; o.agKouR = o.agKouR || -1; } }
+setInterval(() => { try { if (!S || !S.agKouR || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; const r = S.agKouR; S.agKouR = 0; ev('', '上課', `公會的講習停辦了，${r > 0 ? `學費 ${r} 金退給你` : '你排好的那堂課取消，沒有收錢'}`); } catch (e) { console.error(e); } }, 1500);

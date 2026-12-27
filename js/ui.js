@@ -94,7 +94,7 @@ function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], h
   if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `${goV(h)}${Z.n}${nh ? '加班' : ''}`;
   if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `${goV(h)}${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
   const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `${goV(h)}${Z.n}`;
-  const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.elite) return `${at}和${tg.mimic ? '寶箱怪' : '強敵'}對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
+  const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.roam) return `${at}打${elNm(tg)}`; if (tg && tg.elite) return `${at}和強敵對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
   // v20.43（開發者「顯示走去草原打野豬，但第一層根本沒野豬」）：還沒鎖定時寫身邊最近那隻（畫面上就是這層的怪），不再用路線的代表怪
   let m = tg && tg.ph != null ? tg : null; if (!m && typeof mons !== 'undefined') { let bd = 1e9; mons.forEach(o => { if (o.z === h.zone && o.ph != null) { const d = Math.abs(o.x - h.x); if (d < bd) { bd = d; m = o; } } }); }
   return `${at}打${m && MON_NAMES[h.zone] ? MON_NAMES[h.zone][monIdx(m)] : '怪'}`; }   // v17.107：寫正在打的那隻
@@ -142,6 +142,7 @@ function renderAlerts(){
     E.forEach(([m, t, ic]) => { const d = (m - mo + 12) % 12; if (d === 1) a.push(['', `下個月：${t}`, 'quest', 'queue', ic, 'e']); else if (!d) a.push(['', `這個月：${t}`, 'quest', 'queue', ic, 'e']); }); }
   if (typeof bossWait === 'function') { const B = bossWait(h); if (B) a.push(['', `約 ${B.n} 個月後可以再打${B.nm}`, 'bossw', '', '危險', 'e']); }   // §C2-輸
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
+  if (typeof dunBell === 'function') { const t = dunBell(h); if (t) a.push(t); }   // §F3-洞：草原的怪聲、家旁邊的怪光
   if (typeof vbTodo === 'function') { const t = vbTodo(); if (t) a.push(t); }   // §村-1～3：蓋好一期、等揭幕（vbuild.js）
   const up = facUp();   // 跟選單「事務所」的數字同一個算法
   if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac9']);
@@ -159,7 +160,7 @@ function renderAlerts(){
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
   if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'ckm') CKB.missGo(); else if (x[2] === 'bossw') bossWaitPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'dunQ') dunAsk(); else if (x[2] === 'rfQ') rfAsk(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'ckm') CKB.missGo(); else if (x[2] === 'bossw') bossWaitPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
@@ -301,7 +302,7 @@ const qTot = q => qMs(q);
 // v21.14（開發者 12/9 手機截圖：剩 48 金還能選「只蓋柵欄（800 金）」，選了柵欄沒蓋也沒說）：要花錢的回答，錢不夠就灰掉、寫「錢不夠」
 function optCost(t){ const m = String(t).match(/^花\s*([\d,]+)\s*金/) || String(t).match(/^付罰金\s*([\d,]+)/) || String(t).match(/([\d,]+)\s*金）?$/) || String(t).match(/（(?:事務所出\s*)?([\d,]+)）$/);   /* v21.92：「包大包的（事務所出 300）」也要認得出價錢 */ return m ? +m[1].replace(/,/g, '') : 0; }
 // 問的那句寫了價錢（例：「可以拿去磨嗎？（80 金）」），第一個回答就是答應花錢的那個
-const optPoor = (t, q, i) => { if (q && q.key === 'endorse' /* 代言喊價：是拿到的錢 */) return false; const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
+const optPoor = (t, q, i) => { const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
 // §I7-5（方絢 12/23 看草圖選）：小問題的按鈕：說的話一行，價錢這種看得到的事實放下面小字
 const OPT_SUB = { '先借你，從薪酬扣':['先借你', '之後從薪酬扣'], '好，回來吧（放棄，沒報酬）':['好，回來吧', '放棄，沒報酬'] };
 function optBx(t){ if (OPT_SUB[t]) { const [a, b] = OPT_SUB[t]; return [a, a === '好，回來吧' ? b + gvQuitTx(H() && H().mission, 'lose') /* §F3-發 */ : b]; } const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], /\d$/.test(m[2]) ? m[2] + ' 金' : m[2]] : [optTx(t)[0], '']; }
@@ -857,7 +858,7 @@ FEAT.push({ id:19, k:['comp'], ic:'盾牌', t:'出發前多兩樣', d:'建議戰
 FEAT.push({ id:20, k:['smx', 'mreq'], ic:'素材堆', t:'素材還能怎麼用', d:'加工、加好料、交給公會', p:'', pg:['「加工」可以把素材做成更好的材料。', '打造時打開「加好料」，比較容易做出好東西。', '公會也收素材，在「委託」頁最下面按「交出」就有錢拿。'] });   // §K0（方絢 12/22）：原本兩張（鐵匠還能做更多、交出素材）合成一張；「強化」拆出去第 7 個月才開（FEAT id 24）；捐錢不另外講，那一列有問號
 //   v22.70（12/19 選「教學期間只留要做的那件」）：打造頁的加工、捐錢、加好料，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:21, k:['tlk'], ic:'聊天心', t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
-FEAT.push({ id:22, k:['bzx'], t:'業務還能做更多', d:'應酬、帶禮、村民', p:'', pg:['業務除了「談案子」，還能「應酬」：不帶案子回來，交情漲最多。', '「免費幫忙」不用錢，交情變好、惡名變少。', '多帶一份禮，交情多漲一點。也可以選怎麼去。', '村民那邊也能去談，越熟帶回來的案子越多。', '談回來的案子多要好處時，有四種能挑。先聽客戶說什麼，再開口。'] });   // v22.70（12/19 選「兩段都只留要按的」）：業務的應酬、免費幫忙、帶禮、怎麼去、村民，還有多要好處的其他三樣，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:22, k:['bzx'], t:'業務還能做更多', d:'應酬、帶禮、村民', p:'', pg:['業務除了「談案子」，還能「應酬」：不帶案子回來，交情漲最多。', '「免費幫忙」不用錢，交情變好、惡名變少。', '多帶一份禮，交情多漲一點。也可以選怎麼去。', '村民那邊也能去談，越熟帶回來的案子越多。'] });   // v22.70（12/19 選「兩段都只留要按的」）：業務的應酬、免費幫忙、帶禮、怎麼去、村民，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:23, k:['otx'], ic:'夜晚', t:'可以叫他加班', d:'委託打不完，留在野外做', p:'', pg:['排程頁多了「加班」開關。', '開著時，委託打不完他會留在野外，做到半夜。', '體力不夠他會喝體力藥水，喝多了會傷身。'] });   // §夜-3 v23.07（方絢 12/21「用一個按鈕設定是否開啟加班」）：新手前兩個月不出現，之後一週開一樣（翻頁卡）
 FEAT.push({ id:25, k:['why'], ic:'心情', t:'他的心情為什麼這樣', d:'狀態裡多了一行原因', p:'', pg:['「狀態」裡，他的心情下面多了一行，寫是什麼原因。', '有「›」的，點下去就帶你去能幫他的地方。'] });   // §B5-3-1（方絢 12/22「可以」）：新手前兩個月不出現，排在「互動還有很多」後面，一週開一樣（翻頁卡）
 // §E3-2（方絢 12/22「其他可以」）：「強化」第 7 個月才開，他傍晚說「老葛說，可以幫我把武器打亮！」才跳卡（grass5.js g5Up）；那個月一直碰不到他，第 10 個月照一般新功能卡開
@@ -885,7 +886,7 @@ function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate); }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）

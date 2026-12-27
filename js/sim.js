@@ -449,6 +449,7 @@ function dayStart(){
   if (MS && !offline && humanEvent()) return;   // v21.28：出走、挖角、談抽成這類事一個月看一次
   if (typeof gateAuto === 'function') gateAuto(h);   // v22.66（檢查員 12/18）：放在排程前面，排程有委託時也會自己把守門排第一
   if (typeof dunTalk === 'function' && dunTalk(h)) { setAct('rest'); return; }   // §F3-洞：打贏草原守門的下一週，他留在村裡找你談
+  if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：森林入口教完了，他自己去草原看怪聲，到了那裡才地震
   if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
   if (h.goal === 'slash' && h.sta > 40 && chance(.15)) { setAct('side'); clue('又自己跑去接外快'); if (!offline && chance(.5)) say(pickS(['今天有個外快，我先去一下', '朋友介紹的案子，很快就回來'])); h.st.self++; return; }
@@ -1325,7 +1326,6 @@ function startTask(it){
   if (it.by !== 'hero' && (h.sta < 45 || h.stress > 70)) pushMark(h, `${h.sta < 45 ? '很累了' : '壓力很大'}，還是被排去「${it.n}」`);   // 硬撐 2（他自己想接的不算）
   it = prepComp(h, it);
   h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = it.days; if (typeof misLvEst === 'function' && misLvEst(it)) h.mission.estW = estDays(h, it); preRoll(h);   /* §F1-10 v23.07：照隻數估的週數記在委託上（estW），排程、預計、想放棄都看它；actDays 照舊（第一天、送行靠它判斷） */ h.zone = -1; h.target = null; h.fighting = false;
-  endorseAsk(h, h.mission);   // v17.102：代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（${misLen(h, h.mission)}）`);
   const d = it.D ? danger(ratio(h, misD(it)) * compMul(it.comp)) : { i:0 };

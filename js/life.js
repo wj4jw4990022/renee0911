@@ -220,7 +220,7 @@ function doCmd(k){
   switch (k) {
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
-    case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
+    case 'breath': adj('sta', 8); if (!(h.target && h.target.roam)) h.target = null;   /* §C2-5：正在打精英怪，喘口氣接著打 */ say('呼……喘口氣'); break;
     case 'gday': S.gatherDay = dk() + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
     case 'l:tavern': if (lzCost(h, { k:'drink' }) > (h.wallet || 0)) { say('我也想……可是錢包空空的'); break; } lw('drink'); say(youth(h) ? '好，去酒館喝果汁' : '好，去喝一杯'); break;   // v21.50 少年
     case 'l:friend': { const n = dqFriend(h); if (!n) { say('……我好像沒有可以找的朋友'); break; } lw('chat', { id:n.id, nm:n.name }); say(`那我去找${n.name}`); break; }
@@ -485,23 +485,6 @@ QH.interview = function(i, d){
   if (i === 1) { addFame(15 * fr); repAdd(-2, '受訪太囂張'); adj('stress', 5); if (chance(.3)) { const r = pick(S.rivals); r.hostile = (r.hostile || 0) + 1; ev('warn', '記仇', `${r.n}看了報導很不爽`); } say((IV_SAY[d.q] || [])[1] || '這一帶沒有人打得贏我'); }
   if (i === 3) { adj('trust', -5); addFame(10); ev('good', '道歉', `${h.name}在週報上哭著道歉，大家的氣消了一半`); }
   if (rp) affAdd(rp.id, 2);
-};
-
-// =====================================================================
-// 1 代言喊價（名聲 100 以上）
-// =====================================================================
-// §名-5
-function endorseAsk(h, it){
-  if (offline || it.ag !== 'endorse' || S.fame < 100 || it.nego) return;
-  it.nego = 1; if (h.mission) h.mission.nego = 1;
-  ask('endorse', `（商會的人搓著手來談代言：「行情是 ${fmt(it.gold)} 金喔～您看，要怎麼「開價」呢？」）`, [`照行情（${fmt(it.gold)}）`, `開高一點（${fmt(Math.round(it.gold * 1.5))}）`, `獅子大開口（${fmt(Math.round(it.gold * 2.5))}）`], {}, 1);
-}
-QH.endorse = function(i){
-  const h = H(), o = h.mission; if (!o || o.ag !== 'endorse') return;
-  if (i <= 0) return;
-  if (i === 1) { if (chance(Math.min(.9, .5 + S.fame / 2000))) { o.gold = Math.round(o.gold * 1.5); sys('（商會答應了）'); if (hx(h, 'H') < .3) adj('mood', 5); } else { o.gold = Math.round(o.gold * 1.2); sys('（商會殺價，最後談成 1.2 倍）'); } }
-  if (i === 2) { if (chance(Math.min(.6, .15 + S.fame / 4000))) { o.gold = Math.round(o.gold * 2.5); sys('（商會咬牙答應了！）'); if (hx(h, 'H') < .3) adj('mood', 5); if (dw(h, 'independence')) adj('mood', -8); }
-    else { affAdd('guild', -3); h.mission = null; setAct('rest'); ev('bad', '談判破裂', '商會覺得你開價太離譜，代言取消了'); } }
 };
 
 // =====================================================================

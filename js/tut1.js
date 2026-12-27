@@ -165,7 +165,6 @@ const T1L = { out:[() => H() && (H().act === 'mission' || mPhase(H()) === 'prep'
   paid:[() => `報酬整筆先進事務所，月底再發我的勇者薪酬（${100 - cutOf('board')}%）。`, 'gold'], /* §G2-薪 v22.84 */
   mc1:['第一個月過完，要算帳了。事務所收多少、花多少，等一下看得到。', 'he'] /* 月結卡跳出來之前先講（方絢 12/26） */,
   bell2:['還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。', 'bell'] /* v23.07 第 2 個月講的鈴鐺 */,
-  negoEnd:['談完了，這件已經接下。什麼時候去，由你決定。', 'he'] /* §新-1 v23.07（Duet v23.06 第 1 局：談完好處教學框直接不見）：收尾一句 */,
   pot:['這格是我身上的藥水。', 'pot'], pot2:['紅的補血，藍的補魔力，我會自己喝。', 'pot'] /* §D3 v23.06（第一階段檢查 12/21 E，方絢選「縮短成兩句」）：一句 18 字內，按了馬上接第二句 */ /* §D3 v22.84（Duet 五局第 2 局：魔力藥水沒人教；開發者 12/19「每個職業都要」） */ /* v22.83（AI 試跑 v22.80：框平常是綠的，寫「紅框」對不上；綠色 10 看不懂） */, wait:[() => S.tut.wt ? '那我現在就去！你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:[() => `${typeof agName === 'function' ? agName() : '老闆'}，你出門跑業務的時候，我們沒辦法當面說話。要找我一樣點我，你說的話會變成訊息傳過來。`, ''] /* v22.83（AI 試跑 v22.80 第 75、81 步：新手沒發現「你」就是自己） */, bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
   nd:['剛剛差點沒命。之後可不會這麼好運。', 'he'], hurt:[() => S.tut.hurtT || '我受傷了，要躺幾天。', 'he'] };
 TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
@@ -220,7 +219,7 @@ function t1NextTick(){ try {
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || isAsleep()) return;
   const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcData.off && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
   if (mc && S.tut.mcSeen !== S.day && S.day === 2 && wkOf() === 0) return;   // 等月結卡先跳（第 1 週過了還沒跳就不等了）
-  if (hourOf() < 7 || hourOf() >= 21 || wkOf() === 0 && hourOf() < 10 || LFE || wkOf() < 2 && lfeDue() /* 他一直在外面、排著的演不了：第 3 週起不等 */ || lfeBusy() || uiOpen()) return;   // 月初早上先留給月結和揭幕，10 點後才跳（跟新功能卡一樣）；村子裡正在演、排著要演的，演完再跳
+  if (hourOf() < 7 || hourOf() >= 21 || wkOf() === 0 && hourOf() < 10 || LFE || wkOf() < 2 && lfeDue() /* 他一直在外面、排著的演不了：第 3 週起不等 */ || lfeBusy() || dunWk() /* 他正要去看草原的怪聲：下一週再講 */ || uiOpen()) return;   // 月初早上先留給月結和揭幕，10 點後才跳（跟新功能卡一樣）；村子裡正在演、排著要演的，演完再跳
   if (S.q || S.bq || tutCur || S.tut.line || (typeof popBusy === 'function' && popBusy()) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // v23.06 第三輪檢查員 6：頭上有泡泡、教學框、剛跳過東西時也等
   if (typeof sheetT !== 'undefined' && sheetT && typeof closeSheet === 'function') closeSheet();   // 跳之前先把開著的頁面收起來（跟新功能卡一樣）
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
@@ -265,13 +264,6 @@ const t1LineVis = () => !document.hidden && !document.querySelector('#mission.on
 setInterval(() => { try { const T = S && S.tut; if (!T || T.on || !T.safe || (S.gen || 1) > 1 || offline || T.paidSay || tutSaid('paid') || !(typeof yr === 'function' && yr().mis >= 1)) return;
   const h = H(); if (!h || S.q || isAsleep() || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act) || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;
   T.paidSay = 1; (T.s = T.s || []).push('paid'); TALKN++; try { say(`報酬整筆先進事務所，月底再發我的勇者薪酬（${100 - cutOf('board')}%）。`); } finally { TALKN--; }   /* 檢查員：也寫進紀錄 */ if (typeof save === 'function') save(); } catch (e) {} }, 1500);
-// §新-1 v23.09（試跑 12/22：談條件沒談成那一刻，上面的字、「談完了」黃框、出發前卡三樣同時出來，框蓋在卡中間；方絢「可以」）：
-// 新手第一個月談完條件，先講「談完了」那句，按「知道了」（或 8 秒自己收掉）才跳出發前的卡
-let T1_NEGO = null;   // 談完要開的那張卡（只在這次開著的頁面；重新整理就照一般從委託頁點開）
-// 談完好處：guess.js ngEnd 按「知道了，去看案子」時扣住（看客戶反應的時候還沒排進收尾那句）
-addEventListener('DOMContentLoaded', () => { const o0 = openMission; openMission = function(o){ if (T1_NEGO && !T1_NEGO.c && performance.now() - T1_NEGO.t < 1500 && o && typeof o === 'object') { T1_NEGO.c = o; T1_NEGO.t = performance.now(); tutDraw(); return; } return o0.apply(this, arguments); }; });   /* 等全部程式載完再包：cards.js 教學期間會直接開一頁的出發前，包在它外面才扣得住（試跑 m3） */
-{ const l0 = t1LineOk; t1LineOk = function(){ const k = S && S.tut && S.tut.line, r = l0.apply(this, arguments); if (k === 'negoEnd' && T1_NEGO && T1_NEGO.c) { const c = T1_NEGO.c; T1_NEGO = null; setTimeout(() => { try { if (S.offers.includes(c) || S.agTasks.includes(c)) openMission(c); } catch (e) { console.error(e); } }, 400); } return r; }; }
-setInterval(() => { try { if (T1_NEGO && T1_NEGO.c && performance.now() - T1_NEGO.t > 3000 && !(S.tut && (S.tut.line === 'negoEnd' || (S.tut.lq || []).includes('negoEnd')))) { const c = T1_NEGO.c; T1_NEGO = null; openMission(c); } } catch (e) {} }, 1000);   // 保險：扣住了卻沒排進「談完了」，3 秒後照常開卡
 
 // ---------- §新-1a 沒案子時他來問接案、第一件委託當天出發（v23.32，方絢 12/23「勇者主動來問接案」→「照順序表做」；專案資料夾 新手第一天試跑_1223/事件順序表_主動來問接案.md） ----------
 // 新手試跑 v23.27：四局沒自己打開委託板的，第 2 個月一件都沒做；第一筆報酬約 4 分鐘才拿到

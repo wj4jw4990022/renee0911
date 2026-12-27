@@ -42,9 +42,9 @@ function ffShake(a, now){ if (ffBits() && (!FGT.sh || a >= FGT.sh.a * .7)) FGT.s
 function ffShakeX(now){ const s = FGT.sh; if (!s || V.look || V.pan != null || (typeof DEV !== 'undefined' && DEV)) return 0; const k = s.a - (now - s.t) / 95; if (k <= 0) { FGT.sh = null; return 0; } return Math.sin((now - s.t) / 17 + 1.2) * k * .7; }   // 只左右晃（上下晃，地圖最下面那條接縫會露出來）
 
 // ---------- 每一次交手登記一次，時間到了放火花、塵土、金幣 ----------
-const ffUp = m => ({ up:m.gate ? MFLY.has(lvType(m.z, topI(m.z))) ? 7 : 0 : m.z != null ? ffFly(m.z, m.ph) : MFLY.has(m.type) ? 7 : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
+const ffUp = m => ({ up:m.mimic ? 0 : m.roam ? MFLY.has(zoneMon(m.z) + 'e') ? 7 : 0 : m.gate ? MFLY.has(lvType(m.z, topI(m.z))) ? 7 : 0 : m.z != null ? ffFly(m.z, m.ph) : MFLY.has(m.type) ? 7 : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
 function ffReg(fx, now){
-  const tm = fxTm(fx), end = fxEnd(fx), hs = fx.hits || [{ el:1 }], E = { fx, hit:[], took:[], gh:[], n:0, k:0 }, tg = fx.tg || {};   // 精英、寶箱怪的演出沒有逐下的資料：照原本 0.3 秒打中、0.72 秒還手
+  const tm = fxTm(fx), end = fxEnd(fx), hs = fx.hits || [{ el:1 }], E = { fx, hit:[], took:[], gh:[], n:0, k:0 }, tg = fx.tg || {};   // 沒有逐下資料的演出：照原本 0.3 秒打中、0.72 秒還手
   hs.forEach((x, i) => E.hit.push({ t:fx.t + (fx.hits ? tm[i] : 300), m:x.m || tg, ...ffUp(x.aoe && fx.ghosts ? fx.ghosts.find(g => g.x === x.p[0] && g.y === x.p[1]) || x.m || tg : !x.aoe && fx.ghost && fx.seg && fx.seg[0] && fx.seg[0].dead ? fx.ghost : x.m || tg), rx:x.p ? x.p[0] : tg.x, x:(x.p ? x.p[0] : tg.x) + (x.aoe && x.m && x.m.mo || 0), y:x.p ? x.p[1] : tg.y, crit:!!x.crit, thk:!!x.thk, miss:!!x.miss, aoe:!!x.aoe }));
   if (fx.took && fx.took.length) { const A = (fx.mis ? (SCN && SCN.mobs) || [] : mons).filter(m => m.atkT === fx.t && m !== tg); if (tg.atkT === fx.t || !A.length) A.unshift(tg);
     fx.took.forEach((x, j) => E.took.push({ t:fx.t + fxTook(fx) + j * HIT_GAP, m:A[j % A.length], x })); }
@@ -53,7 +53,7 @@ function ffReg(fx, now){
   E.dt = fx.kill ? (fx.seg && fx.seg[0] ? !!fx.seg[0].dead : true) : false;   // 正在打的那隻有沒有倒（範圍技能掃死旁邊的不算）
   E.die = fx.kill ? (E.hit.filter(q => !q.aoe).pop() || { t:fx.t + end }).t : 0;
   E.left = H().x < (tg.x ?? 0); FGT.L.push(E); if (FGT.L.length > 6) FGT.L.shift();
-  const h = H(); if (!fx.mis && fx.hits && h.act === 'hunt' && !RANGED(h) && !tg.elite) {   // 衝上去：這隻的第一下
+  const h = H(); if (!fx.mis && fx.hits && h.act === 'hunt' && !RANGED(h) && (!tg.elite || tg.roam)) {   // 衝上去：這隻的第一下
     const e = FGT.eng; if (h.target === tg) { if (!e || e.m !== tg) FGT.eng = { m:tg, t:fx.t }; } else if (!h.target && fx.kill) FGT.eng = { m:null, t:e && e.m === tg ? e.t : fx.t, x:h.tx, miss:e && e.m === tg ? e.miss : null }; }
 }
 const ffBossG = h => SCN && SCN.t === 'boss' && h.mission ? earnG(h.mission.reward || 0) : 0;
@@ -73,7 +73,7 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
       ffSpark(X + d * 6, h.y - 9, q.crit ? 8 : 4, bl ? FF_BLUE : FF_RED, now); if (!bl) ffShake(q.crit ? 3 : 1.2, now); }
     if (E.gh.length) E.gh.forEach(g => { if (g.done || now < g.t + 80) return; g.done = 1; if (late) return; ffDust(g.x + d * 6, g.y + 4, 7, now); ffMoney(g.x + d * 4, g.y + 4, g.g, now, d); });
     if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（小怪掉 fx.mg 那份錢；魔王掉的是那件委託的報酬）
-      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? fx.mg || ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.mis && !fx.mg ? 700 : 0), d); } });
+      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? fx.mg || ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.tg.roam || fx.mis && !fx.mg ? 700 : 0), d); } });
   FGT.P = FGT.P.filter(p => now - p.t0 < p.l);
 }
 
@@ -86,6 +86,7 @@ function ffMon(m, now, left){ const d = left ? 1 : -1;
       return { kind:bs && a > -60 ? 'attack' : bs && E.fx.bigHit ? 'glow' : 'idle', f:bs && a > 0 ? Math.floor(a / 110) % 4 : 0, dx:ffPounce(a, d) }; }   /* §C3：魔王出手停久一點，看得到大角頂、拳頭砸地 */
     const r = ffHitPose(E.hit.filter(q => q.m === m), now, d); if (r) return r; }
   return null; }
+const ffBite = (m, now) => { for (let i = FGT.L.length - 1; i >= 0; i--) for (const q of FGT.L[i].took) if (q.m === m && now - q.t > -260 && now - q.t < 200) return now - q.t; return null; };   // §E2 寶箱怪：離咬到他還有（過了）幾毫秒；沒有要咬就 null
 // §C3 魔王舉拳預告：1＝重擊正要砸下來（一直舉到砸到為止）、0＝還有一下普通攻擊沒打出來（先不舉）、null＝沒有排著的攻擊
 function ffWind(m, now){ for (const E of FGT.L) for (const q of E.took) if (q.m === m && now < q.t - 60) return E.fx.bigHit ? 1 : 0; return null; }
 function ffHitPose(hs, now, d){ for (let j = hs.length - 1; j >= 0; j--) { const q = hs[j], a = now - q.t; if (a < 0 || a > 180 || q.miss) continue;
@@ -117,7 +118,7 @@ function ffTint(c, h, cv){ if (!FGT.tint || (c !== ctx && c !== FGT.tg) || !S ||
 // 畫他之前：把他畫在「衝到怪面前」的位置；畫完（ffRest）放回真正的位置
 function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000), e = FGT.eng, o0 = FGT.off, rv = 110 * clamp(S.speed || 1, 1, 3) * dt; FGT.pt = now; FGT.cd = 0;
   const v = h.x - (FGT.hx ?? h.x); FGT.hx = h.x;
-  const ok = h.act === 'hunt' && !ELX && !(TA && TA.t >= 0) && !RANGED(h) && Math.abs(h.ty - h.y) < 3 && Math.abs(h.tx - h.x) < 170, D = h.tx - h.x;
+  const ok = h.act === 'hunt' && !(TA && TA.t >= 0) && !RANGED(h) && Math.abs(h.ty - h.y) < 3 && Math.abs(h.tx - h.x) < 170, D = h.tx - h.x;
   const run = ok && h.fighting && h.target && !h.target.gate && !(h.target.amb && h.target.amb.ph === 'run') && !(e && e.m === h.target);   // 選好下一隻、還沒打到：跑過去
   const on = ok && e && (e.m ? h.target === e.m && h.fighting : !h.target && Math.abs(h.tx - e.x) < 1);   // 打到了：貼著怪站
   if (S.paused || ((!G_MUL || (TA && TA.t < 0)) && !(on && now - e.t < 400))) { FGT.h = h; FGT.x0 = h.x; h.x += FGT.off; return; }   // 暫停、跳問題、數字還在飄：站在原地不動（一下就打倒、接著演別的：先把衝過去那一步走完，不隔空打倒）

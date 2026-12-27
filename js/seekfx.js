@@ -86,9 +86,9 @@ function skOf(o){ const n = (o && o.n) || '', z = clamp((o && o.z) || 0, 0, 6), 
 const skSay = a => { if (BUB.h === H()) { BUB.q = []; BUB.cur = null; } say(Array.isArray(a) ? pickS(a) : a); };   // 前一句還掛著也先換成這句，不然「找到你了」會等牛走出來才冒
 const skImg = K => K.m ? gathImg(K.m) : skSpr(K.k);
 const skPet = o => !!o && !!o.lv && !!o.lv.sp && o.lv.sp.length > 0 && scnType(o) === 'search' && skOf(o).g === 'pet';   // 要送回大門的（follow.js）
-const skBusy = () => !!(SCN && !SCN.off && SCN.t === 'search' && SCN.rv);   // 正在演翻到的那一下：不打怪、不去撿寶箱、不去帶旅人
+const skBusy = () => !!(SCN && !SCN.off && (SCN.t === 'search' || SCN.t === 'probe') && SCN.rv);   // 正在演翻到的那一下：不打怪、不去撿寶箱、不去帶旅人
 // 剛演出「找到了」就到收工時間：當場算找到（main.js），不讓他說「明天繼續」又重找一次
-function skDusk(h, o){ if (!skBusy() || !SCN.rv.end || h.act !== 'mission' || !o || !o.lv || o.lv.done) return; const s = SCN, p = skPs(s, o)[s.rv.i]; s.rv = null; skGot(s, h, o, skOf(o), p); }
+function skDusk(h, o){ if (!skBusy() || !SCN.rv.end || h.act !== 'mission' || !o || !o.lv || o.lv.done) return; if (SCN.t === 'probe') { inqDusk(SCN, o); return; } /* §F4-查 */ const s = SCN, p = skPs(s, o)[s.rv.i]; s.rv = null; skGot(s, h, o, skOf(o), p); }
 const skGath = o => !!o && scnType(o) === 'search' && skOf(o).g === 'gather';
 const skGathN = () => 3;   // 採集固定採 3 處（原本隨機 1～4 處，常常採一個就做完，方絢 12/24「只要一個？」；試過照週數加到 5 處，森林入口會做太久、他自己放棄）
 
@@ -145,9 +145,9 @@ function skCue(s, h, K, r, a, now){ const p = skPs(s, H().mission)[r.i], y = skY
   else if (K.g === 'pet') { if (skEv(a, b, .4)) { pop('找到了！', p.x, y - 36); skSay(['找到你了！', '原來你在這裡']); if (typeof SFX === 'function') SFX('chest_open'); } if (skEv(a, b, 1.9)) pop(K.k === 'cow' ? '哞～' : '咩～', p.x - r.sd * 12, y - 32); }
   else if (skEv(a, b, 1)) { pop(`找到了！${K.nm}`, p.x, y - 40); skSay(['真的在這裡！', '是水！真的有綠洲！']); if (typeof SFX === 'function') SFX('chest_open'); } }
 // 他的樣子：翻的時候一蹲一起、臉朝要翻的地方
-const skOn = h => SCN && !SCN.off && SCN.t === 'search' && h === H() && h.act === 'mission' && h.mission && !(h.mission.lv && h.mission.lv.done) ? SCN : null;
-function skCrouch(h, now){ const s = skOn(h); if (!s || skOf(h.mission).g === 'place') return false; return s.rum ? Math.floor(now / 230) % 3 !== 2 : !!(s.rv && s.rv.t < .25); }
-function skFace(h){ const s = skOn(h); if (!s || !(s.rum || s.rv)) return null; const P = skPs(s, h.mission), p = s.rv ? P[s.rv.i] : P.find(q => !q.d); return p ? p.x < h.x : null; }
+const skOn = h => SCN && !SCN.off && (SCN.t === 'search' || SCN.t === 'probe') && h === H() && h.act === 'mission' && h.mission && !(h.mission.lv && h.mission.lv.done) ? SCN : null;
+function skCrouch(h, now){ const s = skOn(h); if (s && s.t === 'probe') return inqCrouch(s, now); /* §F4-查 */ if (!s || skOf(h.mission).g === 'place') return false; return s.rum ? Math.floor(now / 230) % 3 !== 2 : !!(s.rv && s.rv.t < .25); }
+function skFace(h){ const s = skOn(h); if (s && s.t === 'probe') return inqFace(s, h); if (!s || !(s.rum || s.rv)) return null; const P = skPs(s, h.mission), p = s.rv ? P[s.rv.i] : P.find(q => !q.d); return p ? p.x < h.x : null; }
 
 // ---------- 畫 ----------
 const SK_COW = { W:'#fbf4e6', w:'#dccfbd', B:'#9a5a3c', b:'#7a4430', P:'#f4b0a4', n:'#a85a58', h:'#e8c98a', k:'#3f2631', r:'#d8443c', y:'#f2c14e', Y:'#fff3a0', o:'#c98f2c', t:'#58433c', T:'#806258' };
@@ -179,10 +179,10 @@ function skOasis(x, y, a, now, wave){ if (a <= 0) return; const al = ctx.globalA
   E(25, 7, '#3f2631'); E(23, 5, '#f3d6a0'); E(19, 3, '#59b8f0'); const g = Math.floor(now / 300) % 3; pR2(Math.round(x) - 10 + g * 3, Math.round(y) - 6, 5, 1, '#bfe8ff'); pR2(Math.round(x) + 4 - g * 2, Math.round(y) - 4, 4, 1, '#ffffff'); ctx.globalAlpha = al; }
 // 做委託時淡入、收工和做完時淡出（原本的發光點是一下出現、一下不見）
 let SKV = null;
-function skScene(now, view){ const h = H(), on = SCN && SCN.t === 'search' && !SCN.off && scnHas(h) && ZONES[SCN.z].map === view ? SCN : null;
+function skScene(now, view){ const h = H(), on = SCN && (SCN.t === 'search' || SCN.t === 'probe') && !SCN.off && scnHas(h) && ZONES[SCN.z].map === view ? SCN : null;
   if (on && (!SKV || SKV.key !== on.key)) SKV = { key:on.key, a:0, t:now }; if (!SKV) return; if (on) { SKV.s = on.lg ? Object.assign({}, on, on.lg, { rv:null, rum:0 }) : on; SKV.o = h.mission; }
   const dt = Math.min(.1, Math.max(0, (now - SKV.t) / 1000)); SKV.t = now; SKV.a = clamp(SKV.a + (on ? dt : -dt) / .6, 0, 1); if (SKV.a <= 0 && !on) { SKV = null; return; }
-  if (ZONES[SKV.s.z].map !== view) return; const al = ctx.globalAlpha; ctx.globalAlpha = al * SKV.a; try { skDraw(SKV.s, SKV.o, h, now, !!on); } catch (e) { if (!scnErr++) console.error(e); } ctx.globalAlpha = al; }
+  if (ZONES[SKV.s.z].map !== view) return; const al = ctx.globalAlpha; ctx.globalAlpha = al * SKV.a; try { (SKV.s.t === 'probe' ? inqDraw : skDraw)(SKV.s, SKV.o, h, now, !!on); } catch (e) { if (!scnErr++) console.error(e); } ctx.globalAlpha = al; }
 function skDraw(s, o, h, now, on){ const L = o.lv, K = skOf(o), y = skY(s), P = skPs(s, o), r = on ? s.rv : null, ci = P.findIndex(p => !p.d), hit = L ? L.hit : -1, al = ctx.globalAlpha;
   const near = p => on && Math.abs(h.x - p.x) < 72 && Math.abs(h.y - (y - 1)) < 14, opOf = (p, i) => r && r.i === i ? ffK(r.t, .3) : p.d ? 1 : 0;
   if (K.g === 'pet' || K.k === 'basket') {   // 腳印（麵包籃是一路掉的麵包屑）：翻過一處，才露出往下一處的
@@ -205,7 +205,7 @@ function skDraw(s, o, h, now, on){ const L = o.lv, K = skOf(o), y = skY(s), P = 
       if (on && !p.d && i === ci && !b && K.g === 'lost' && Math.floor(now / 420) % 3 === 0) { pR2(Math.round(p.x) + 4, y - 14, 2, 6, '#fff3a0'); pR2(Math.round(p.x) + 2, y - 12, 6, 2, '#fff3a0'); } }); }
 const skBask = (s, h, r, p) => r ? r.sd : p ? (h.x < p.x ? -1 : 1) : -1;
 // 畫在勇者前面的：拿起來舉過頭頂、跳進籃子、線索、冒出來的字
-function skFront(now, view){ const h = H(), s = skOn(h) || (SCN && SCN.t === 'search' && !SCN.off ? SCN : null); if (!s || ZONES[s.z].map !== view) return; const o = h.mission; if (!o) return; const K = skOf(o), r = s.rv, L = o.lv, p = r && skPs(s, o)[r.i], y = skY(s);
+function skFront(now, view){ const h = H(), s = skOn(h) || (SCN && (SCN.t === 'search' || SCN.t === 'probe') && !SCN.off ? SCN : null); if (!s || ZONES[s.z].map !== view) return; const o = h.mission; if (!o) return; const pb = s.t === 'probe', K = pb ? null : skOf(o), r = pb ? null : s.rv, L = o.lv, p = r && skPs(s, o)[r.i], y = skY(s);
   if (r && p) { const t = r.t;
     if (r.hit && K.g === 'gather') { const k = ffK(t, .45); if (k < 1) skPut(skImg(K), p.x - 5 + (h.x + (s.bsk ?? r.sd) * 13 - p.x + 5) * k, y - Math.sin(Math.PI * k) * 24 - k * 8); }
     else if (r.hit && K.g === 'lost') { const im = skImg(K), k = ffOut2(ffK(t - .3, .45)), q = ffK(t - 1.8, .4); if (t > .3 && q < 1) { const x = p.x + (h.x - p.x) * k, yy = y - 4 - (17 * k) * (1 - q) - Math.sin(Math.PI * Math.min(1, k)) * 6 - q * 6;

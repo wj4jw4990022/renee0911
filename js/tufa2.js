@@ -208,7 +208,7 @@ function tf2Tick(){ const h = H(); if (!h || offline) return; const hr = hourOf(
   // 路痴：走到上一層（那層的高度）才發現走錯；過三小時再回原本那層
   const L = h.lostGo; if (L) { if (L.wk !== dk() || h.act !== 'hunt' || h.zone !== L.z || h.gateGo === L.z) { h.lostGo = null; if (!L.said) tfRunEvLost(L); }
     else if (!L.said) { const yy = campXY(L.z, L.c - 1)[1] + 3; if ((Math.abs(h.y - yy) < 10 && !h.fighting) || hr > L.at + 1.5) { L.said = 1; tfRunEvLost(L); if (tfCanShow(h, true)) tfScene({ k:'lost2', dur:2600, pose:(p, now) => ({ opt:{ left:Math.floor(p / 650) % 2 === 1 }, prop:(x, y) => emoAt('疑惑', x, y - 24, now) }) }); } }
-    else if (hr > L.at + 3) { h.cell = L.c; h.target = null; h.lostGo = null; } }
+    else if (hr > L.at + 3 && !(h.target && h.target.roam) /* 正在打菁英怪、寶箱怪：打完再走 */) { h.cell = L.c; h.target = null; h.lostGo = null; } }
   // 半夜小偷（那一週 1:30 起）：看得到他家就演，看不到 3:00 照算
   const T = h.thief; if (T) { if (T.wk !== dk()) { h.thief = null; tfRunEv('stolen'); h.thiefMad = dk(); }
     else if (hr >= 25.5 && !TS && !T.go) { const y = V_WALK + VOFF[VT.home || 0]; if (!['pots', 'potM', 'potL'].some(f => Math.floor((h[f] || 0) / 2) > 0)) { h.thief = null; } else if (tfSeen(VD.home, y) || hr >= 27) { T.go = 1;   /* 半夜開演前再看一次：白天喝光了就沒東西可偷，整件取消 */ if (tfSeen(VD.home, y)) tfThief(); else { h.thief = null; tfRunEv('stolen'); h.thiefMad = dk() + 1; } } } }

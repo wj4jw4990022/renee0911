@@ -37,7 +37,7 @@ function otTick(h, hr){
   if (h.act !== 'mission' || !o || !otAble0(h, o)) { if (h.act === 'mission' && o && o.lv && (o.lv.done || o.lv.endWait)) return; otStop(h, 'done'); return; }   // 做完了、沒接到下一件就收工
   if (h.sta <= 8 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { otStop(h, 'tired'); return; }
   // 晚餐：18:00 以後、手上沒在打的時候坐下來
-  if (!h.ot.m0 && hr >= OT_MEAL[0] && hr < 19.5 && o.lv && !wqLead(o) /* §演-7：牽著牛羊不生火 */ && scnType(o) !== 'guard' /* 檢查員：守田時坐下吃飯，別的怪會去啃田 */ && otFree(h)) { h.ot.m0 = hr; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() }); if (!m.dn) { m.dn = 1; adj('sta', 3); } }
+  if (!h.ot.m0 && !elHold() /* §C2-5：跟精英怪打完再坐下 */ && hr >= OT_MEAL[0] && hr < 19.5 && o.lv && !wqLead(o) /* §演-7：牽著牛羊不生火 */ && scnType(o) !== 'guard' /* 檢查員：守田時坐下吃飯，別的怪會去啃田 */ && otFree(h)) { h.ot.m0 = hr; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() }); if (!m.dn) { m.dn = 1; adj('sta', 3); } }
   if (h.ot.m0 && !h.ot.ms && hr - h.ot.m0 >= .3) { h.ot.ms = 1; say(pickS(['吃飽再打！', '好香……再一口就好', '野外吃飯也不錯嘛'])); }
 }
 // 手上沒在打：正在打的那隻不在旁邊
@@ -46,7 +46,7 @@ function otFree(h){ const s = typeof SCN !== 'undefined' && SCN; if (!s || s.off
   if (Math.abs(h.y - (s.sy + 4)) > 6 || Math.abs((h.tx ?? h.x) - h.x) > 1 || Math.abs((h.ty ?? h.y) - h.y) > 1) return false;   // 檢查員：要站在那一層的路面上、沒在走，才坐下（不會在繩子上、半路生火）
   return !s.mobs.some(m => !m.kt && !m.fl && m.fi === L.fi && Math.abs(m.x - h.x) < g + 26); }
 // 晚餐動畫在哪一段：light 生火 → roast 烤肉 → eat 吃 → stamp 踩熄（共 0.7 小時）
-function otMealPh(h){ if (!h || h !== H() || !h.ot || !h.ot.m0 || h.ot.d !== dk() || h.ot.stop || h.act !== 'mission') return null; const e = hourOf() - h.ot.m0;
+function otMealPh(h){ if (elOn('mis') || EL_DOWN) return null;   /* §C2-5：正在打精英怪，打完再吃 */ if (!h || h !== H() || !h.ot || !h.ot.m0 || h.ot.d !== dk() || h.ot.stop || h.act !== 'mission') return null; const e = hourOf() - h.ot.m0;
   return e < 0 ? null : e < .1 ? 'light' : e < .3 ? 'roast' : e < .6 ? 'eat' : e < .7 ? 'stamp' : null; }
 function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o = h.mission, n = h.ot.n || 0, p = h.ot.p || 0, hr = hourOf();
   h.fat = Math.min(typeof FAT_MAX !== 'undefined' ? FAT_MAX : 12, (h.fat || 0) + .5);   // 加班一晚，累積疲勞多半點

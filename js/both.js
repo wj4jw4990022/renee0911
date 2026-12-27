@@ -76,7 +76,7 @@ setInterval(() => { try { if (CBS && CBS.k === 'sick' && performance.now() - CBS
   if (!cbMe()) { const M = L.find(x => x.big) || (hr >= 8 && hr < 21 ? L[0] : null); if (M && !S.agOut && !S.q && heroMapRaw(h) === 'vil' && !(h.leg) && free) cbMailAsk(M, 0); return; }   // 回到村子了：那個人自己走來問
   if (!free) return; const big = L.find(x => x.big && !x.run); if (big) { cbPostman(big); return; }
   if (h.capBaby && h.capUrg !== dk() && !h.capB && !capBedOn(h) && cbFar(h)) { cbPostman({ big:1 }); return; }
-  if (S.cb.hp === 2) { const M = L.find(x => !x.big && x.d < dk()); if (M && hr >= 7.5 && hr < 20 && !(h.capB)) cbPostman(M); } } catch (e) { console.error(e); } }, 450);
+  if (S.cb.hp === 2) { const M = L.find(x => !x.big && x.d < dk()); if (M && hr >= 7.5 && hr < 20 && !(h.capB) && !cbFight(h) /* 正在打怪：打完這隻再來 */) cbPostman(M); } } catch (e) { console.error(e); } }, 450);
 let CB_HC = 0;
 
 // ================= 庚、在分部養傷 =================

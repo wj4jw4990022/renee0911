@@ -4,7 +4,7 @@
 //   這裡管：地圖上的裂縫、第一次出現的演出、他走去裂縫、回到原本的入口。裡面的背景在 riftbg.js，打法在 dunplay.js，票和開放的時間在 duntix.js、dungeon.js
 'use strict';
 const RF_VX = 812, RF_CX = 787;   // 裂縫的位置：村莊（街上座標）、王都（從王都左邊算）
-Object.defineProperty(VD, 'rift', { value:RF_VX, enumerable:false }); Object.defineProperty(VT, 'rift', { value:1, enumerable:false });   // 跟池塘邊一樣：可以走到，不是房子
+Object.defineProperty(VD, 'rift', { value:RF_VX, enumerable:false }); Object.defineProperty(VT, 'rift', { value:1, enumerable:false }); Object.defineProperty(VD, 'rift2', { value:RF_VX - 34, enumerable:false }); Object.defineProperty(VT, 'rift2', { value:1, enumerable:false }); /* rift2：裂開前，他站在旁邊看 */   // 跟池塘邊一樣：可以走到，不是房子
 // S.dun.rf＝{ v:村莊那道 0 還沒出現／1 小（只有金錢）／2 大（兩個都有）, c:1 王都那道看過了, cd:演過了、還沒看卡（1 金錢 2 經驗 3 舊存檔搬家）}；S.dun.at＝今天從哪個入口進去（'v' 村莊 'c' 王都，null 是草原坑洞）
 const rfS = () => { const D = dun(); return D.rf || (D.rf = { v:0, c:0, cd:0 }); };
 const rfSeen = () => !!(S && S.dun && S.dun.rf && S.dun.rf.v);
@@ -19,7 +19,7 @@ function rfGo(h){ const D = dun(); D.at = rfWay(h) || 'v'; D.go = dk(); if (D.at
   say(D.run ? '今天去裂縫，接著上次打！' : D.gk === 1 ? pickS(['今天去裂縫，找那隻金蟾！', '金蟾，我來了！']) : pickS(['今天去裂縫，找那隻大蝸牛！', '去敲碎那些晶石！'])); save(); }
 const rfNear = h => { const D = dun(); return D.at === 'c' ? cbAt(h) : heroMap(h) === 'vil' && V.x != null && !V.inside && !V.st && (V.t || 0) === 1 && Math.abs(V.x - RF_VX) < 4; };
 // 到了就等你有空：村莊走到裂縫前面直接進去；王都先演他從分部走過去
-function rfWait(h){ if (!rfNear(h) || h.leg || !zgFree(24) || !dunShow() || document.hidden) return; if (V.look && dun().at === 'c') return; if (dun().at === 'v' || dun().run) { dunRun(h); return; } if (!rfS().c) { rfScene(4); return; } rfWalk(h); }
+function rfWait(h){ if (!rfNear(h) || h.leg || !zgFree(24) || !dunShow() || document.hidden) return; if (V.look && dun().at === 'c') return; if (dun().at === 'v' || dun().run) { dunRun(h); return; } if (!rfS().c) { rfWalk(h, () => { const q = H(); if (rfDay(q)) dunRun(q); }); return; } rfWalk(h); }
 // 打完、撤退：從原本的入口出來。王都那邊留在分部；村莊從裂縫走回家
 function rfHome(won){ const D = dun(), h = H(), at = D.at; if (!at) return false; D.at = null; const t = ((won ? 17 : 14) - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; V.look = null; cam.snap = 1;
   if (at === 'c' && cbOpen() && cbFar(h)) { cbStay(h, 1); if (!won) h.capR = dk(); } else { goHome(); h.x = GX; h.y = GY; h.leg = null; trReset(RF_VX - 14); V.t = 1; V.left = true; V.lastRaw = 'vil'; if (!won) setAct('rest'); } save(); return true; }
@@ -29,29 +29,40 @@ function rfHome(won){ const D = dun(), h = H(), at = D.at; if (!at) return false
 const RF_T = { open:1700, dur:5200 };
 function rfScene(k, then){ const R = rfS(), at = k === 4 ? 'c' : 'v', z0 = k === 2 ? 1 : 0, z1 = k === 4 ? R.v : k === 2 || k === 3 && dunHas(2) ? 2 : 1, h = H();
   if (sheetT) closeSheet(); if (k === 4) R.c = 1; else { R.v = z1; R.cd = k; }   // 先記好：演到一半離開，回來直接看卡
-  const both = at === 'v' && heroMap(h) === 'vil' && !V.inside && V.x != null && ['idle', 'rest', 'home'].includes(h.act) && !(h.bedDays > 0); save(); rfCam(at);
-  CBS = { k:'rift', kk:k, at, z0, z1, both, me:k !== 4, c:0, lt:performance.now(), t0:performance.now(), dur:k === 4 ? 4200 : RF_T.dur, bits:[], end(){ if (k === 4) { V.look = null; cam.snap = 1; scnFade(); ev('good', '異空裂縫', '王都也有一道一樣的裂縫，通到同一個地方'); toast('王都也有一道一樣的裂縫，通到同一個地方'); } else { rfTick(H()); if (V.look && V.look.rf && !document.querySelector('#evp.on, #mission.on')) { V.look = null; cam.snap = 1; scnFade(); } } renderAll(); save(); then && then(); } }; SFX('thunder', { r:.8, v:.7 }); }
-function rfCam(at){ if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:at === 'c' ? { x:CAP.x0 + RF_CX - 25, w:2, t:0, y:18 } : { x:RF_VX - 21, w:2, t:1 }, hn:H().name, gen:S.gen, me:1, pit:1, rf:1 }; }
+  const both = at === 'v' && heroMap(h) === 'vil' && !V.inside && V.x != null && ['idle', 'rest', 'home'].includes(h.act) && !(h.bedDays > 0) || k === 4, there = k === 4 || both && vgoOn(h) && VGO.k === 'rift2' && vgoAt('rift2'); save(); if (there) { rfAim(at); if (k !== 4) VGO.t = performance.now() + RF_T.dur; /* 演完再回家 */ } else rfCam(at);
+  CBS = { k:'rift', kk:k, at, z0, z1, both, there, me:k !== 4 && !cbMe(), c:0, lt:performance.now(), t0:performance.now(), dur:k === 4 ? 4200 : RF_T.dur, bits:[], end(){ if (k === 4) { V.look = null; cam.snap = 1; scnFade(); ev('good', '異空裂縫', '王都也有一道一樣的裂縫，通到同一個地方'); toast('王都也有一道一樣的裂縫，通到同一個地方'); } else { rfTick(H()); if (V.look && V.look.rf && !document.querySelector('#evp.on, #mission.on')) { V.look = null; cam.snap = 1; scnFade(); } } renderAll(); save(); then && then(); } }; SFX('thunder', { r:.8, v:.7 }); }
+function rfCam(at){ if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); rfAim(at); }
+function rfAim(at){ V.look = { b:at === 'c' ? { x:CAP.x0 + RF_CX - 25, w:2, t:0, y:18 } : { x:RF_VX - 21, w:2, t:1 }, hn:H().name, gen:S.gen, me:1, pit:1, rf:1 }; }
 const rfLook = () => { if (sheetT) closeSheet(); rfCam('v'); };
 // 舊存檔的一頁卡
 function rfMoved(){ const two = dunHas(2), done = () => { rfS().cd = 0; if (two) dun().xk = 1; if (V.look && V.look.rf) { V.look = null; cam.snap = 1; scnFade(); } }; if (!dunTut()) { S.featWk = dk(); done(); ev('good', '異空裂縫', `金錢副本搬到異空裂縫了${two ? '，材料副本改成經驗副本，也在裡面' : ''}`); save(); return; }
   zgCard('裂縫', '異空裂縫', [two ? `金錢副本搬到異空裂縫了，在${H().name}家的右邊。\n材料副本改成經驗副本，也在裡面。` : `金錢副本搬到異空裂縫了，在${H().name}家的右邊。\n票和打過的紀錄都還在。`], done); }
 // 裂縫已經看過、之前開的是材料副本的進度：講一次改成什麼（方絢 12/26「材料副本改經驗副本」）
 function dxMoved(){ const done = () => { dun().xk = 1; S.featWk = dk(); save(); }; if (!dunTut()) { done(); ev('good', '異空裂縫', '材料副本改成經驗副本了'); return; } zgCard('蝸牛', '經驗副本', [`材料副本改成經驗副本了。\n打贏大蝸牛，${H().name}會多很多經驗。`], done); }
+// 該裂開哪一道了（0 沒有）；這週可不可以（不看他在哪）
+const rfPend = () => { const R = rfS(); return R.cd ? 0 : dunHas(1) && !R.v ? 3 : dunDue(); };
+const rfOkA = () => !S.scrNew && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓、進修班那天：改天再裂開 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !g5ArmWk() /* 留給比腕力那週 */ && !dunWant() && !dunWk0() && !S.agOut && !document.hidden;
+// 他人在村裡、閒著：說一句、自己走到家旁邊去看，走到了、你有空才裂開（方絢 12/26：條件一到不要硬切畫面）
+function rfCome(k, h){ const D = S.dun; if (!rfOkA()) return false; if (D.rp == null) D.rp = dk(); if (hourOf() >= 20.5 || !dunShow() || !vgoTo('rift2', h)) return false;
+  if (D.sk !== dk()) { D.sk = dk(); say(k === 2 ? '裂縫那邊有怪聲，我去看看。' : '我家旁邊怎麼有怪聲？我去看看。'); save(); }
+  if (vgoAt('rift2') && dunSee() && zgFree()) { D.rp = null; rfScene(k); } return true; }
+// 待辦點「家旁邊有怪光」：你自己去看
+function rfAsk(){ const k = rfPend(); if (!k || !rfOkA() || !dunShow() || !zgFree()) { toast('現在有別的事，等一下再去看'); return; } S.dun.rp = null; rfScene(k); }
 // 一秒看一次（dungeon.js dunTick）：卡還沒看、舊存檔要搬家、第一次在王都
 function rfTick(h){ const D = S.dun, R = rfS(); if (CBS && CBS.k === 'rift') return true;
   if (R.cd) { if (zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
   S.queue.forEach(x => { if (x.kind === 'dun' && x.dn) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
-  const ok = () => dunShow() && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓、進修班那天：改天再裂開 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !g5ArmWk() && !dunWant() && !dunWk() && !S.agOut && !document.hidden && zgFree();
-  if (dunHas(1) && !R.v) { if (!S.scrNew && ok()) { rfScene(3); return true; } return false; }
+  const ok = () => rfOkA() && dunSee() && zgFree();
+  if (dunHas(1) && !R.v) return rfCome(3, h);
   if (R.v && dunHas(2) && !D.xk && ok()) { dxMoved(); return true; }
-  if (R.v && !R.c && cbOpen() && cbAt(h) && !V.look && ok()) { rfScene(4); return true; }
+  if (R.v && !R.c && cbOpen() && cbAt(h) && ok()) { rfWalk(h, () => {}); return true; }
   return false; }
 
 // ================= 王都：他從分部走到裂縫 =================
-function rfWalk(h){ const x0 = cbDoorX(), x1 = CAP.x0 + RF_CX - 16, y = t => CAPG[t] - 5, st = CAP_ST[0], L = [[x0, y(0), CAP.x0 + st[1], y(0)], [CAP.x0 + st[1], y(0), CAP.x0 + st[0], y(1)], [CAP.x0 + st[0], y(1), x1, y(1)]]; let s = 0; L.forEach(p => { p.n = Math.hypot(p[2] - p[0], p[3] - p[1]); s += p.n; });
+// see：還沒看過那道裂縫，他聽到怪聲走過去看，走到旁邊停下來，裂縫才打開；看完接著做 see
+function rfWalk(h, see){ const x0 = cbDoorX(), x1 = CAP.x0 + RF_CX - (see ? 34 : 16), y = t => CAPG[t] - 5, st = CAP_ST[0], L = [[x0, y(0), CAP.x0 + st[1], y(0)], [CAP.x0 + st[1], y(0), CAP.x0 + st[0], y(1)], [CAP.x0 + st[0], y(1), x1, y(1)]]; let s = 0; L.forEach(p => { p.n = Math.hypot(p[2] - p[0], p[3] - p[1]); s += p.n; });
   if (sheetT) closeSheet(); rfCam('c'); V.look.b.x = Math.round(x0) - 1; V.look.b.y = 128; const tw = clamp(s / 105 * 1000, 2000, 6000);
-  CBS = { k:'rift', kk:0, at:'c', walk:1, P:{ L, s }, tw, c:0, lt:performance.now(), t0:performance.now(), dur:tw + 900, bits:[], end(){ V.look = null; cam.snap = 1; const q = H(); if (rfDay(q)) dunRun(q); } }; }
+  CBS = { k:'rift', kk:0, at:'c', walk:1, P:{ L, s }, tw, c:0, lt:performance.now(), t0:performance.now(), dur:tw + (see ? 300 : 900), see:!!see, bits:[], end(){ if (see) { rfScene(4, see); return; } V.look = null; cam.snap = 1; const q = H(); if (rfDay(q)) dunRun(q); } }; }
 
 // ================= 畫 =================
 // 裂縫：外框兩格；裡面一層一層的紫光，中間看得到另一邊。z 大小、f 第幾格（0～7）、g 裂開幾成
@@ -87,14 +98,14 @@ function rfOpenDraw(A, now){ const t = A.c, v = A.at === 'v', X = v ? RF_VX : CA
   if (t > RF_T.open - 60 && !A.hit) { A.hit = 1; SFX(A.kk === 2 ? 'gate_hit' : 'forge_star', { v:.8 }); const L = A.kk === 4 ? [] : A.z1 > 1 ? A.kk === 3 ? ['coin', 'rock', 'coin', 'mem1'] : ['rock', 'mem1', 'rock', 'mem1'] : ['coin', 'coin', 'coin', 'coin', 'coin']; L.forEach((k, i) => A.bits.push({ k, t:RF_T.open + i * 170, x1:X - 12 - i * 9 + (i % 2) * 34 })); }
   if (t > RF_T.open && t < RF_T.open + 700) { const k = cbK(t, RF_T.open, RF_T.open + 700); ctx.save(); ctx.globalAlpha = 1 - k; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = 14 + k * 26; ctx.fillStyle = i % 2 ? '#e2c6ff' : '#8fe6f2'; ctx.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y - 26 + Math.sin(a) * r), 2, 2); } ctx.restore(); }
   A.bits.forEach(b => { const q = t - b.t; if (q < 0) return; const c = RF_ART[b.k], k = Math.min(1, q / 520), k2 = clamp((q - 520) / 260, 0, 1), x = X + (b.x1 - X) * k, y = Y - 26 + (G - Y + 26) * k * k - Math.sin(k2 * Math.PI) * 6 * (k2 < 1 ? 1 : 0); if (q > 480 && !b.s) { b.s = 1; SFX(b.k === 'coin' ? 'coin' : 'chest_drop', { v:.5, gap:60 }); } ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height)); });
-  if (!A.me) return; const yw = V_WALK + VOFF[1], one = (p, x1, d, i) => { const k = cbK(t, d, d + 1500), x = x1 - 74 * (1 - k); if (k <= 0) return x1; ctx.save(); ctx.globalAlpha = Math.min(1, k * 5); drawSprite(ctx, p, Math.round(x), Math.round(yw) - (k < 1 ? cbHop(now, i) : 0), false, now + i * 60, { moving:k < 1, left:false, noEmo:true, expr:t > RF_T.open ? 'shock' : 'normal' }); ctx.restore(); return x; };
-  const me = X - (A.both ? 58 : 36), hx = X - 34; one(bossP(), me, 1300, 1); if (A.both) one(H(), hx, 1500, 2); if (t > 3000) emoAt('疑惑', me, yw - 22, now);
-  if (A.both && t > 3100 && t < 5000) tfSay(hx + 4, yw - 40, A.kk === 2 ? '裂縫變大了！' : '這是什麼？'); }
-function rfWalkDraw(A, now){ const t = A.c, h = H(), d = A.P.s * cbK(t, 0, A.tw), q = cbK(t, A.tw, A.tw + 700), [x, y, lf] = cnAtP(A.P, d), X = CAP.x0 + RF_CX, xx = x + (X - x) * q; ctx.save(); ctx.globalAlpha = cbK(t, 0, 250) * (1 - cbK(t, A.tw + 350, A.tw + 700)); drawSprite(ctx, h, Math.round(xx), Math.round(y) - (q < 1 ? cbHop(now, 0) : 0), false, now, { moving:true, left:lf, noEmo:true }); ctx.restore();
-  if (t > 300 && t < 2400) tfSay(xx, y - 40, '走吧，去裂縫！'); if (q > .4 && !A.hit) { A.hit = 1; SFX('forge_star', { v:.8 }); }
+  if (!A.me && !A.both) return; const yw = v ? V_WALK + VOFF[1] : CAPG[1] - 5, one = (p, x1, d, i) => { const k = cbK(t, d, d + 1500), x = x1 - 74 * (1 - k); if (k <= 0) return x1; ctx.save(); ctx.globalAlpha = Math.min(1, k * 5); drawSprite(ctx, p, Math.round(x), Math.round(yw) - (k < 1 ? cbHop(now, i) : 0), false, now + i * 60, { moving:k < 1, left:false, noEmo:true, expr:t > RF_T.open ? 'shock' : 'normal' }); ctx.restore(); return x; };
+  const me = X - (A.both ? 58 : 36), hx = X - 34; if (A.me) one(bossP(), me, 1300, 1); if (A.both) one(H(), hx, A.there ? -2000 : 1500, 2); if (A.me && t > 3000) emoAt('疑惑', me, yw - 22, now);
+  if (A.both && t > (A.there ? 2300 : 3100) && t < 5000) tfSay(hx + 4, yw - 40, A.kk === 2 ? '裂縫變大了！' : '這是什麼？'); }
+function rfWalkDraw(A, now){ const t = A.c, h = H(), d = A.P.s * cbK(t, 0, A.tw), q = A.see ? 0 : cbK(t, A.tw, A.tw + 700), [x, y, lf] = cnAtP(A.P, d), X = CAP.x0 + RF_CX, xx = x + (X - x) * q; ctx.save(); ctx.globalAlpha = cbK(t, 0, 250) * (A.see ? 1 : 1 - cbK(t, A.tw + 350, A.tw + 700)); const mv = !A.see || t < A.tw; drawSprite(ctx, h, Math.round(xx), Math.round(y) - (q < 1 && mv ? cbHop(now, 0) : 0), false, now, { moving:mv, left:lf, noEmo:true }); ctx.restore();
+  if (t > 300 && t < 2400) tfSay(xx, y - 40, A.see ? '那邊有怪聲，去看看。' : '走吧，去裂縫！'); if (q > .4 && !A.hit) { A.hit = 1; SFX('forge_star', { v:.8 }); }
   if (V.look) { V.look.b.x = Math.min(Math.round(xx) - 1, CAP.x0 + RF_CX - 25); V.look.b.y = 128 - Math.round(CAPG[0] - 5 - y); } }
 cv.addEventListener('click', e => { if (!(CBS && CBS.k === 'rift')) return; e.stopImmediatePropagation(); if (CBS.c > 400) cbNext(); }, true);
 setInterval(() => { try { const A = CBS; if (A && A.k === 'rift' && !S.paused && performance.now() - A.t0 > A.dur * 3 + 8000) cbNext(); } catch (e) { console.error(e); } }, 800);   // 萬一沒畫到，也不要把時間卡住
 { const p0 = pipCtx; pipCtx = function(){ return CBS && CBS.k === 'rift' ? null : p0.apply(this, arguments); }; }
-{ const t0 = meText; meText = function(){ if (CBS && CBS.k === 'rift') return CBS.walk ? `送${H().name}去異空裂縫` : '看見一道裂縫'; return t0.apply(this, arguments); }; }
-{ const l0 = legTxt; legTxt = function(h){ if (h === H() && rfDay(h)) { if (S.dun.at === 'c') return CBS && CBS.walk ? '走去異空裂縫' : '準備去異空裂縫'; if (rfNear(h)) return '在異空裂縫前面等你'; } return l0.apply(this, arguments); }; }
+{ const t0 = meText; meText = function(){ if (CBS && CBS.k === 'rift') return CBS.walk && !CBS.see ? `送${H().name}去異空裂縫` : '看見一道裂縫'; return t0.apply(this, arguments); }; }
+{ const l0 = legTxt; legTxt = function(h){ if (h === H() && rfDay(h)) { if (S.dun.at === 'c') return CBS && CBS.walk ? CBS.see ? '去看怪聲' : '走去異空裂縫' : '準備去異空裂縫'; if (rfNear(h)) return '在異空裂縫前面等你'; } return l0.apply(this, arguments); }; }

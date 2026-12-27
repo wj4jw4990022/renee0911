@@ -32,17 +32,16 @@ function hmSrc(h, why){ const o = HM_O, s = {};
 
 // ---------- 什麼時候演 ----------
 const hmBusy = () => { HM_CHK = 1; try { return wpBusy() || mapCovered(); } finally { HM_CHK = 0; } };   // 問題框、大事、選單、小卡、教學框、暫停
-const hmOther = h => !!(TA || GWIN || ELX || TS || WR || CH || V.look || tfOther() || (typeof FORKFX !== 'undefined' && FORKFX));   // 別的演出正在演、鏡頭在看別的地方
+const hmOther = h => !!(TA || GWIN || elOn() && elOn().mimic || EL_DOWN || TS || WR || CH || V.look || tfOther() || (typeof FORKFX !== 'undefined' && FORKFX));   // 別的演出正在演、鏡頭在看別的地方
 const hmSee = h => !heroHidden(h) && heroMap(h) === 'wild' && tfSeen(h.x, h.y);
 const hmTutOn = () => { const b = $('tutB'); return taTut() || !!(b && !b.hidden); };   // 教學框掛著：這次不演、不算演過，下次再演（框可能掛很久，不能停著時鐘等）
 const hmWhere = h => [h.act, h.zone, h.act === 'hunt' ? h.cell : '', h.gateGo].join('|');   // 他在做什麼、在哪一區哪一層：變了＝你叫他去做別的
 const hmZn = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return ZONES[z] ? ZONES[z].n : '野外'; };
-// ② 打倒一隻（combat.js mStep 直接叫；野外、精英怪和寶箱怪在下面包）
+// ② 打倒一隻（combat.js mStep 直接叫；野外在下面包，精英怪和寶箱怪在 map.js eliteWin 叫）
 function hmKill(nm, h, fx){ const M = h && h.hm; if (h && (h.gateDk === dk() || famGrief(h))) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
   if (offline || HM || !M || M.w || !M.foe || h !== H() || hmKey(nm) !== M.foe) return;
   const s0 = fx && fx.seg && fx.seg[0]; HMP = { h, nm:hmNm(nm), at:hmWhere(h), zn:hmZn(h), left:!!s0 && s0.x < h.x, till:fx ? fx.t + Math.max(fxDly(fx) * 1000 + 1150, taFxMs(fx)) : 0 }; }   // till：倒下淡掉、傷害數字飄完
 { const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) hmKill(M.nm, h, fx); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
-{ const e0 = eliteDuel; eliteDuel = function(h, e, win, apply){ let X = null; e0(h, e, win, () => { apply(); if (win && X && X.e.z >= 0) hmKill(X.e.mimic ? '寶箱怪' : ELITE_N[X.e.z], h, null); }); X = ELX; }; }
 // ① 走到那個地方前面
 function hmPassTry(h, now){ const M = h.hm; if (h.gateDk === dk() || h.gateGo != null) return false;   // 合成一版 12/22：去打守門的路上、打完那天也不停下來
   if (!M || M.p || M.x == null || now - HM_LAST < 3000 || !['hunt', 'mission', 'home'].includes(h.act) || h.hw || h.bedDays > 0) return false;
