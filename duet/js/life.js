@@ -153,9 +153,13 @@ function dqPlan(h){
 function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比較有主見，能忍的次數 -1
   if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5 - e; return 3 - e; }
 // v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
+// 加油只給教學用：第一個月新手教學、或教學開著而第 2 步「點我一下」還沒學會
+const cheerTut = () => !!(S && S.tut && S.tut.on) && (typeof t1On === 'function' && t1On() || !tutHas('d', 2) && !tutHas('k', 2));
 function cmdOptions(h){
-  if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], /* §夜-3 v23.07（方絢 12/21 選「拿掉，只剩開關」）：做委託時不再有今晚加班、今晚收工，看排程頁的加班開關 */ ...(typeof withPerson === 'function' && withPerson(h.mission) || wqLead(h.mission) /* §演-7：牽著牛羊回大門 */ ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
-  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ...(heroMap(h) === 'vil' ? [] : [['retreat', '回村', '往上']]) /* v22.66（12/18 決定 12）：人還在村子裡不列「回村」 */, ...(typeof nightHunting === 'function' && !nightHunting(h) && hourOf() < 22 && !(typeof t1On === 'function' && t1On() && dk() === 0) /* 第一天不列「今晚加班」 */ ? [['night', '今晚加班', '月亮']] : []), ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];   // v22.15（開發者 12/15 選「打怪時點他多一顆今晚加班」）：白天在野外也能叫他晚上加班，不用等回村
+  // §I2-2（方絢 12/27「方針 刪掉」「加油 只在教學中出現」「今晚加班 刪掉」）：戰術方針整個拿掉（D7），一律照他的習慣；加油只在教學帶著按的時候列；做委託要不要加班看排程頁的開關（夜-3）
+  const ch = cheerTut() ? [['cheer', '加油', '說話']] : [];
+  if (h.act === 'mission') return [...ch, ...(typeof withPerson === 'function' && withPerson(h.mission) || wqLead(h.mission) /* §演-7：牽著牛羊回大門 */ ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
+  if (h.act === 'hunt') return [...ch, ['breath', '休息', '休息'], ...(heroMap(h) === 'vil' ? [] : [['retreat', '回村', '往上']]) /* v22.66（12/18 決定 12）：人還在村子裡不列「回村」 */, ['zone', '換地方', '快轉'], ['file', '檔案', '個性']];
   // §I2-2（方絢 12/26「互動裡面的叫他去練功可以刪掉了」）：不列「去練功」；他自己休閒去練、花錢的特訓照舊。下面的 train 留著：舊存檔正在免費練功那週，點他還是有互動
   const lz = lzFree(h);
   if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], ['file', '檔案', '個性']];
@@ -169,42 +173,41 @@ function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 // v21.41（第八輪試跑錯 AA）：他在屋裡（診所）時，點別的地方、按 Esc 都關不掉小選單，一直浮在畫面上 → 點選單以外的任何地方、按 Esc、換週都關
 document.addEventListener('pointerdown', e => { const m = $('hmenu'); if (m && !(e.target.closest && e.target.closest('.hmb, .hcard'))) closeHMenu(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeHMenu(); if (typeof closeTalkMenu === 'function') closeTalkMenu(); } });   // v21.45：互動選單也能用 Esc 關
-// §I2-2 §D7
+// §I2-2
 function openCmd(){
   closeHMenu(); const h = H(), ops = cmdOptions(h), pt = heroScr(); if (!pt) { openSheet('hero', 'state'); return; }
   const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';
-  const half = Math.ceil(ops.length / 2), PIT = 49, BH = 35, y0 = clamp(pt.y - (34 + BH + (half - 1) * PIT) * z, 70 * z, st.clientHeight - 220 * z);   // v19.69（照定案草圖 02-09）：鈕大一點、行距 49、圍在他頭上兩側
-  const cx = clamp(pt.x, 128 * z, W - 128 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
-  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, odd = !L && ops.length - half < half, r = L ? i : i - half + (odd ? .5 : 0), zz = odd ? 10 : r === 1 ? 15 : 0, top = (y0 + r * PIT * z) / z,   /* v21.41（第八輪試跑）：右邊少一顆時往下半格，兩邊對稱 */ x = ops.length === 1 ? `left:${clamp(pt.x, 64 * z, W - 64 * z) / z}px;transform:translateX(-50%)` /* v22.70：只有一顆（新手教學期間）時放在他頭上正中間，站在畫面邊邊也不會被切掉 */ : L ? `right:${(W - cx + (30 + zz) * z) / z}px` : `left:${(cx + (36 + zz) * z) / z}px`;   /* 中間那顆往外一點，像圍成弧形 */
+  // §I2-2 方絢 12/27：按鈕圍在他身體兩邊和腳下，不蓋頭上的泡泡。由上到下：身體左右一排 → 名字牌 → 其他的兩顆一排 → 存檔離開（stay.js）；多出來的一顆放正中間
+  const BH = 35, PIT = 43, sv = typeof cpyOut === 'function' && cpyOut(h) ? 1 : 0, r1 = ops.length > 1 ? 1 : 0, low = Math.ceil((ops.length - r1 * 2) / 2);   // r1：身體旁邊有沒有一排；low：名字牌下面有幾排
+  const bt = HERO_BT && BUB.cur && performance.now() - HERO_BT.at < 400 ? HERO_BT.y1 * cv.clientHeight / cv.height + 5 * z : 0, dk0 = $('chat').getBoundingClientRect().top - st.getBoundingClientRect().top;
+  const end = (16 + 32 + (low + sv) * PIT) * z, py = Math.min(pt.y, dk0 - end - 4 * z), y1 = Math.max(py - 27 * z, bt), yT = Math.max(py + 16 * z, y1 + (r1 ? BH + 4 : 0) * z), y2 = yT + 34 * z;   // 下面放不下就整組往上挪
+  const cx = clamp(pt.x, 154 * z, W - 154 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
+  m.innerHTML = ops.map(([k, n, ic], i) => { const side = r1 && i < 2, j = i - r1 * 2, mid = !side && i === ops.length - 1 && j % 2 === 0, top = (side ? y1 : y2 + Math.floor(j / 2) * PIT * z) / z,
+      x = mid ? `left:${cx / z}px;transform:translateX(-50%)` : i % 2 === 0 ? `right:${(W - cx + (side ? 36 : 6) * z) / z}px` : `left:${(cx + (side ? 36 : 6) * z) / z}px`;
     return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b>${k === 'talk' && typeof fnwAt === 'function' && fnwAt('tlk') ? '<i class="nwt">新</i>' /* §K0-1-3 */ : ''}</button>`; }).join('')
-    + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 16 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
-  st.appendChild(m); m.dataset.act = h.act; m.dataset.px = pt.x; m.dataset.py = pt.y;   // v22.84：記下開的時候他在做什麼、在哪
+    + `<span class="pb ns htag" style="left:${cx / z}px;top:${yT / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
+  st.appendChild(m); m.dataset.act = h.act; m.dataset.px = pt.x; m.dataset.py = pt.y; m.dataset.sx = cx / z; m.dataset.sy = (y2 + low * PIT * z) / z; hmTag(m);   /* 字很長的名字牌不超出畫面 */   // v22.84：記下開的時候他在做什麼、在哪
+  HMF = { m, cx, py, lim:dk0 - end - 4 * z, x:0, y:0 }; requestAnimationFrame(hmFollow);
   m.onclick = e => { if (e.target === m) closeHMenu(); };
-  m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.cmd; if (k !== 'tac' && k !== 'quit') closeHMenu(); doCmd(k); });
+  m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.cmd; if (k !== 'quit') closeHMenu(); doCmd(k); });
 }
+// §I2-2 方絢 12/27：按鈕開著時間照走，他走動、爬繩子時按鈕跟著他，不會變成蓋住泡泡（下面的小卡開著時不動）
+const hmTag = m => { const g = m.querySelector('.htag'), z = UIZ, W = $('mapw').clientWidth, cx = +m.dataset.sx * z; if (!g) return; const hw = g.getBoundingClientRect().width / 2 + 6 * z, wide = hw * 2 >= W - 1; g.style.left = (wide ? W / 2 : clamp(cx, hw, W - hw)) / z + 'px'; g.style.setProperty('translate', wide ? '0 var(--my, 0)' : ''); };
+let HMF = null;   // { m, cx, py, lim, x, y }：開的時候他在哪、挪了多少
+function hmFollow(){ const F = HMF; if (!F) return; if (!F.m.isConnected) { HMF = null; return; } requestAnimationFrame(hmFollow); if (F.m.querySelector('.hcard')) return; const p = heroScr(); if (!p) return; const z = UIZ, W = $('mapw').clientWidth;
+  const tx = clamp(p.x, 154 * z, W - 154 * z) - F.cx, ty = Math.min(p.y, F.lim) - F.py; if (!F.on && Math.hypot(tx - F.x, ty - F.y) < 3) return; F.on = Math.hypot(tx - F.x, ty - F.y) > .6; F.x += (tx - F.x) * .25; F.y += (ty - F.y) * .25;
+  F.m.style.setProperty('--mx', F.x / z + 'px'); F.m.style.setProperty('--my', F.y / z + 'px'); }
 function hCard(title, rows, on){ const m = $('hmenu') || (() => { const d = document.createElement('div'); d.className = 'hmenu'; d.id = 'hmenu'; d.onclick = e => { if (e.target === d) closeHMenu(); }; $('mapw').appendChild(d); return d; })();
   const old = m.querySelector('.hcard'); if (old) old.remove();
   const c = document.createElement('div'); c.className = 'pb hcard'; c.innerHTML = `<div class="hct">${title}</div>` + rows.map(([v, n, d, g]) => `<button class="pb${g ? ' g' : ''}" data-hv="${v}"><b>${n}</b>${d ? `<small>${d}</small>` : ''}</button>`).join('');
   m.appendChild(c); c.querySelectorAll('[data-hv]').forEach(b => b.onclick = e => { e.stopPropagation(); closeHMenu(); on(b.dataset.hv); }); }
-// v19.0：戰術方針（D7）：叮嚀一句，聽不聽看個性和信任；一直叫他拚壓力會漲，叫謹慎的人拚他不高興
-function tacPick(){ const h = H(), cur = h.tac || 0;
-  hCard('戰術方針（今天出門前／打怪中都能改）', [[1, '這次保守一點', h.act === 'mission' && typeof withPerson === 'function' && withPerson(h.mission) ? '喝藥水提早一成（有人跟著，不撤退）' : '撤退、喝藥水都提早一成', cur === 1], [0, '照你的習慣', cur === 0 ? '（現在）' : '', cur === 0], [-1, '這次拚一點', '都晚一成，壓力會漲', cur === -1]], v => { v = +v;
-    const ok = hasT(h, 'loyal') || (!(hasT(h, 'calm') || hasT(h, 'rash') || hasT(h, 'curious')) || chance(.5)) && heeds();
-    if (!ok) { h.tac = 0; say(pickS(['我照我的習慣就好', '放心，我知道分寸', '我自己看著辦'])); renderAll(); return; }
-    h.tac = v;
-    if (v === -1) { adj('stress', 3); if (hasT(h, 'careful')) { adj('mood', -4); say('……好啦，我盡量'); } else say(pickS(['好，拚了！', '包在我身上'])); }
-    else if (v === 1) say(pickS(['好，我小心一點', '嗯，不勉強']));
-    else say('好，照平常那樣');
-    renderAll(); }); }
 function doCmd(k){
-  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night') { toast(typeof bigWant === 'function' && bigWant(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
-  if (!['tac', 'file', 'talk', 'heart', 'quit', 'night', 'cheer'].includes(k) && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半叫他換地方、回村
-  if (['tac', 'file', 'talk', 'heart', 'quit', 'zone', 'night'].includes(k)) { const h = H();
-  if (k === 'tac') { tacPick(); return; }
+  if (S.agOut && k !== 'file' && k !== 'talk') { toast(typeof bigWant === 'function' && bigWant(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
+  if (!['file', 'talk', 'heart', 'quit', 'cheer'].includes(k) && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半叫他換地方、回村
+  if (['file', 'talk', 'heart', 'quit', 'zone'].includes(k)) { const h = H();
   if (k === 'zone') { cellCard('go'); return; }
   if (k === 'file') { openSheet('hero', 'state'); return; }
   if (k === 'talk') { openTalkMenu(); return; }
-  if (k === 'night') { const i = TALK.findIndex(t => t.k === 'night'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.t); else talk(i); } return; }   // v22.15：跟互動選單裡的「今晚加班」同一則訊息（打怪中照樣打完這一場才回）
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
   if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
   if (k === 'quit' && wqLead(h.mission)) { closeHMenu(); say(pickS(['快到大門了，牽到就好', '牠還跟著我，先送到大門'])); return; }   // §演-7
@@ -1004,5 +1007,5 @@ if (typeof ART !== 'undefined' && ART.ui && typeof MAT_IMG !== 'undefined') ART.
 { const c0 = cmdOptions; cmdOptions = function(h){ const a = c0(h); return typeof sheetOk === 'function' ? a.filter(o => o[0] !== 'file' || sheetOk('hero', 'state')) : a; }; }
 // §K4-1 v22.84（Duet 五局第 5 局：點他跳出的小框一直黏在畫面上，字是舊的、位置跟他錯開）：他換事做、或走開了，小框自己收起來（下面的小卡開著時不收）
 setInterval(() => { try { const m = $('hmenu'); if (!m || !m.dataset.act || m.querySelector('.hcard')) return; const h = H(), pt = typeof heroScr === 'function' ? heroScr() : null;
-  { const t = m.querySelector('.htag'), x = h && $('act') ? `${h.name}・${($('act').textContent || '').replace(/^[^：]*：/, '')}` : ''; if (t && x && t.textContent !== x) t.textContent = x; }   // 第二階段試跑，方絢 12/22「可以」：開著的時候，那行字跟右下狀態一起換
+  { const t = m.querySelector('.htag'), x = h && $('act') ? `${h.name}・${($('act').textContent || '').replace(/^[^：]*：/, '')}` : ''; if (t && x && t.textContent !== x) { t.textContent = x; hmTag(m); } }   // 第二階段試跑，方絢 12/22「可以」：開著的時候，那行字跟右下狀態一起換
   if (!h || h.act !== m.dataset.act || !pt || Math.hypot(pt.x - +m.dataset.px, pt.y - +m.dataset.py) > 90 * (typeof UIZ !== 'undefined' ? UIZ : 1)) closeHMenu(); } catch (e) {} }, 500);

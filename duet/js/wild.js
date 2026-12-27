@@ -714,7 +714,7 @@ function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourO
   const R = ZONES[h.zone].rect; h.tx = rand(Math.max(R[0] + 20, monLo(h.zone)), R[2] - 20); h.ty = rand(R[1] + 6, R[3] - 6); gatherOne(h); }   // v19.84：採集也不站在農田上
 
 // ---------- v21.17 夜-1 夜裡打怪（開發者 12/9「不逼他每晚睡，可以為了賺錢熬夜」選甲、夜行怪選甲）----------　§夜-1
-// 晚上 8 點到凌晨 2 點、草原森林荒地；夜行怪＝白天的怪換成晚上的樣子，強一成五、掉的錢和材料 1.5 倍；他看錢、體力、個性自己決定，你可以傳訊息叫他加班或別去；隔天睡到 9 點
+// 晚上 8 點到凌晨 2 點、草原森林荒地；夜行怪＝白天的怪換成晚上的樣子，強一成五、掉的錢和材料 1.5 倍；他看錢、體力、個性自己決定，你可以傳「叫他早點休息」叫他別去；隔天睡到 9 點
 const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
 const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序
 const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === dk();
@@ -725,16 +725,16 @@ function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h) || gateHm(
   if (S.lz && S.lz.day === dk() && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）
   const z = camp ? h.campZ : Math.min(NIGHT_ZMAX, typeof bestSafeZone === 'function' ? bestSafeZone() : 0); if (z < 0 || !zoneOpen(z)) return;
   let p = .08 + ((h.wallet || 0) < 150 ? .3 : 0) + ({ seiko:.15, etf:.2, shop:.12, slash:.08, health:-.25 }[h.goal] || 0) + (hx(h, 'C') - .5) * .3 + (h.sta > 85 ? .08 : 0);
-  const od = h.nightOrd && h.nightOrd.day === dk() ? h.nightOrd.v : 0; if (od > 0) p = .9; if (od < 0) p = 0;
+  const od = h.nightOrd && h.nightOrd.day === dk() ? h.nightOrd.v : 0; if (od < 0) p = 0;
   if (!chance(clamp(p, 0, .9))) return;
   if (S.lz && S.lz.day === dk()) S.lz = null; h.nightTo = 26; h.nightMore = 0; h.nightCamp = camp ? 1 : 0;
   if (camp) { h.act = 'hunt'; h.zone = z; h.cell = h.campC || 0; h.target = null; h.fighting = false; } else startHunt(z); if (h.act !== 'hunt') return;
   if (!camp && h.cell > 0) { h.cell--; cellMark(h, z, h.cell); }   /* 夜行怪比較強：比白天淺一層（營地就打營地那層） */ h.nightHunt = dk(); h.nightG0 = h.wallet || 0; h.nightK0 = h.huntKills || 0;
-  ev('warn', '加班', `${h.name}晚上去${ZONES[z].n}加班打怪`); say(pickS(od > 0 ? ['好，今晚多打一點', '加班就加班！'] : (h.wallet || 0) < 150 ? ['錢包快空了……晚上去打一下', '今晚去賺點外快'] : ['晚上的怪比較值錢，去打一下', '睡不著，去打幾隻']));
+  ev('warn', '加班', `${h.name}晚上去${ZONES[z].n}加班打怪`); say(pickS((h.wallet || 0) < 150 ? ['錢包快空了……晚上去打一下', '今晚去賺點外快'] : ['晚上的怪比較值錢，去打一下', '睡不著，去打幾隻']));
 }
 // 凌晨 2 點：照錢、體力、個性決定要不要乾脆打到天亮（開發者 12/9「也可以不睡覺」）；打到天亮體力會掉很多，可能累倒
-function nightMore(h){ if (!h.nightMore) { h.nightMore = 1; const od = h.nightOrd && h.nightOrd.day === dk() ? h.nightOrd.v : 0;
-    const p = .12 + ((h.wallet || 0) < 100 ? .25 : 0) + ({ seiko:.12, etf:.18 }[h.goal] || 0) + (od > 0 ? .15 : 0) + (h.trait === 'hot' || h.trait === 'brave' ? .1 : 0) - (h.goal === 'health' ? .3 : 0);
+function nightMore(h){ if (!h.nightMore) { h.nightMore = 1; 
+    const p = .12 + ((h.wallet || 0) < 100 ? .25 : 0) + ({ seiko:.12, etf:.18 }[h.goal] || 0) + (h.trait === 'hot' || h.trait === 'brave' ? .1 : 0) - (h.goal === 'health' ? .3 : 0);
     if (h.sta >= 45 && chance(clamp(p, 0, .7))) { h.nightTo = 29.5; if (!offline) say(pickS(['……不睡了，打到天亮', '怪還很多，再撐一下', '反正也睡不著，繼續打'])); ev('warn', '熬夜', `${h.name}決定不睡了，打到天亮`); return; } }
   nightEnd(h); }
 function nightEnd(h, early, gate){ if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   // §C2-5

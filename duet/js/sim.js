@@ -583,7 +583,7 @@ function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
   else if (h.act !== 'mission' && h.act !== 'bed' && !(typeof inVil === 'function' && inVil(h))) goHome();
   if (why) ev('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/一跛一跛/g, '').replace(/圍攻$/, '圍攻，先退了下來')}${potTot(h) > 0 ? '，還好藥水帶得夠，沒受傷' : '，藥水用完了，趕緊退開，沒受傷'}`);   /* v23.09 檢查員 D：出門不再補滿，身上 0 瓶時不說藥水帶得夠 */   // 檢查員：失敗、撤退要寫一行原因
   if (!offline && h.m1Say !== dk()) { h.m1Say = dk(); const q0 = SAYQ; SAYQ = null; /* 委託結算時也當場說，不留到晚上 */ TALKN++; try { say(m1Line(h)); } finally { TALKN--; SAYQ = q0; } } }
-function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
+function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[(H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
   if (typeof CKB !== 'undefined') CKB.hurt(kind);   // §惡-7-3 硬撐：說開以後，再受傷他自己來說
@@ -1717,7 +1717,6 @@ function dayEnd(){
   if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; h.postWake = dk() + 1; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
   if (was !== 'visit' && !h.jl) { heroShop(); if (typeof campBuy === 'function') campBuy(h); }   // §I2-5c（方絢 12/23「修」）：人在老家那幾週不逛街、不強化、不送禮、不完成心願，回來再做   // v21.05（野-5）：存夠了自己買帳篷
-  if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟
   if (ME && typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
     if (h.act === 'visit' || h.jl) h.awayLast = S.day;   // v20.99（12/8 試跑：回老家兩個月一回來就說很久沒陪）：他不在村子的日子不算
@@ -2810,13 +2809,6 @@ const TALK = [
       if ((h.wallet || 0) < 20 && chance(.5)) { say('在算錢……這個月好像又不夠用了'); return; }
       if (hurt && chance(.5)) { say('在擦藥，上次的傷還有點痛'); return; }
       say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練功' }[h.act] || '沒幹嘛'); } },
-  { k:'night', n:'今晚加班', f(){ const h = H(), hr = hourOf();   // v21.17 夜-1：叫他今晚去打怪（聽不聽看信任、體力）
-      if (nightHunting(h)) { say('已經在打了啦！'); return; }
-      if (gateHm(h)) { say('今天打倒守門了耶！明天再打啦'); return; }   // §D4-3 當天不再打
-      if (hr >= 22 || hr < 6 || h.act === 'mission' || h.campOut || h.bedDays > 0) { say(pickS(['今晚沒辦法啦', '現在？……下次吧'])); return; }
-      if (h.sta < 60) { adj('mood', -3); say(pickS(['我已經很累了……', '今晚真的不行，體力不夠'])); return; }
-      if (heeds()) { h.nightOrd = { day:dk(), v:1 }; if (hr >= 20) { h.nightTry = -1; nightTry(h); } else say(pickS(['好，晚上去打', '知道了，晚上加班'])); }
-      else { adj('mood', -2); say(pickS(['今晚想休息……', '白天已經打很多了啦'])); } } },
   { k:'rest', n:'叫他早點休息', f(){ const h = H();
       if (nightHunting(h)) { if (heeds() || h.sta < 30) { nightEnd(h, true); adj('trust', 1); } else say(pickS(['再打幾隻就回去', '晚上的怪很值錢耶……'])); return; }   // v21.17：在加班＝叫他今晚別打了
       if (hourOf() >= 17 && hourOf() < 20 && ['idle', 'home', 'hunt'].includes(h.act)) h.nightOrd = { day:dk(), v:-1 };   // 傍晚說＝今晚別去加班
@@ -2855,7 +2847,7 @@ const talkLeft = (h, k) => { if (MSG_TALK.includes(k)) { const w = (h.talkW || {
 const talkU = k => MSG_TALK.includes(k) ? '週' : '個月';
 const talkMul = (h, k) => { if (k === 'sorry') return sorryMul(h);   /* §I2-7-1：道歉有自己的打折 */ const W = MSG_TALK.includes(k), now = W ? dk() : S.day; return 1 / (1 + (((W ? h.talkLogW : h.talkLog) || {})[k] || []).filter(d => now - d < 12).length * .35); };   // v21.49：傳訊息照週（12 週內用幾次），約出去照月
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
-const TALK_PIX = { supply:'照顧', night:'月亮', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
+const TALK_PIX = { supply:'照顧', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
 const TALK_IC = {
   praise:'<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.5 0 2.5 1 2 3l-1 3h6c1 0 2 1 1.7 2.2l-1.6 6.3c-.3 1-1 1.5-2 1.5H7"/>',
   warn:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
@@ -2871,7 +2863,6 @@ function talkState(h, t){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   const msg = MSG_TALK.includes(t.k);
   if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
-  if (t.k === 'night' && h.act === 'mission') return { off:1, t:typeof otAble === 'function' && otAble(h) && featOn('otx') ? '看排程的加班' : '做委託中' };   // §夜-3 v23.07：做委託要不要加班，只看排程頁的開關（檢查員 2：開關還沒開、這件不能加班，就不指去排程）
   if (t.k === 'rest' && h.act === 'mission' && h.ot && h.ot.d === dk() && !h.ot.stop) return { off:1, t:'看排程的加班' };   // 檢查員 1：加班中叫他早點休息，嘴上答應人卻還在打 → 改成指去排程頁關加班
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && sorryNo(h)) return { off:1, t:'他不想聽' };
@@ -2900,7 +2891,7 @@ function openTalkMenu(pg){
   if (talkPg === 0) h.msgSeen = [...new Set(seen.concat(['ask', 'rest']))];
   if (talkPg === 1 && !nb) bondSeen(h);   // 先畫好「新」，再記成看過（分頁上的紅點就不會亮）
   const tabs = typeof BOND === 'undefined' || !nbPg1 ? '' : `<div class="tb1">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="${talkPg === i ? 'on' : ''}" data-pg="${i}">${n}${i === 1 && !nb && bondNew(h) ? '<i class="d"></i>' : ''}</button>`).join('')}</div>`;
-  const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodNow(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3">${cells}</div></div>`;
+  const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodNow(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3${!nb && talkPg === 0 ? ' d8' : ''}">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
   d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
@@ -2910,7 +2901,7 @@ function openTalkMenu(pg){
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
-const TALK_ME = { night:'今晚去打一下怪，多賺一點吧', get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
+const TALK_ME = { get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
 // v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
 const MEET_TALK = ['drink', 'meal', 'gift'];   // 交情頁前三格（定義在 TALK，其餘五格在 life.js 的 BOND）；v21.40：聊心事不再單獨一格，第九格改放「心裡話」
 const meetNo = h => (h.sta < 20 || h.mood < 25) && !(typeof tNew === 'function' && tNew());   // v22.67（試跑 12/18）：新手第一個月約他一定答應（教學教約吃飯，他說「好累改天」會一直重來卡住）

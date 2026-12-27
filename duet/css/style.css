@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12271436') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12271436') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12271501') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12271501') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -792,7 +792,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #tmenu .th { display:flex; align-items:center; gap:6px; justify-content:flex-start; }
 #tmenu .th > b { font-size:16px; color:var(--text); font-weight:700; }
 #tmenu .th .num b { font-size:14px; color:var(--text); }
-#tmenu .tg3 { gap:8px; }
+#tmenu .tg3 { gap:8px; } #tmenu .tg3.d8 { grid-template-columns:repeat(6, minmax(0, 1fr)); } #tmenu .tg3.d8 > * { grid-column:span 2; } #tmenu .tg3.d8 > :nth-child(n+7) { grid-column:span 3; }   /* §I2-7：日常八格，最後兩格各佔一半 */
 #tmenu .tc2 { min-height:72px; padding:6px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; position:relative; filter:drop-shadow(3px 3px 0 var(--shd)); }
 #tmenu .tc2 b { font-size:14px; }
 #tmenu .tc2 i { font-style:normal; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:3px; }
@@ -1710,8 +1710,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 
 /* v19.69（定案草圖 02-09）：點勇者的選單——鈕 114×35、字 16 不加粗、圖示大一點；名字白牌在腳下 */
 #app .hmb { min-width:114px; height:35px; box-sizing:border-box; gap:8px; padding:0 14px 0 8px; font-size:16px; }
+#app .hmenu > :is(.hmb, .htag) { translate:var(--mx, 0) var(--my, 0); }
 #app .hmb b { font-weight:400; } #app .hmb .ic { width:24px; height:auto; }
-#app .htag { padding:3px 14px; font-size:14px; background:#fff8ea; }
+#app .htag { padding:3px 14px; font-size:14px; background:#fff8ea; box-sizing:border-box; max-width:calc(100% - 12px); overflow:hidden; text-overflow:ellipsis; }
 #app .htag, #app .htag * { font-weight:400; }
 
 /* v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：這幾個照螢幕高度縮放（--zb），位置由 dockVars 量了再貼 */
@@ -3581,7 +3582,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox #mGo.smb { gap:8px; font-size:18px; } #mBox #mGo.smb img { height:24px; width:auto; }
 #mBox.ckmv.ckbkL > .mbd { animation:none; } #mBox.ckmv.ckbkL .mbd > * { animation-name:ckFromL; }
 #mBox .smno.cr { color:#c0392b; }
-/* §I2-11「今天先到這裡」（js/stay.js） */
+/* §I2-11「存檔離開」（js/stay.js） */
 #tmenu .cpyt { width:100%; min-height:48px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:16px; }
 #app .hmb.cpyo { transform:translateX(-50%); }
 #cpyb { position:absolute; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center; padding:0 16px 32px; background:rgba(40,28,40,.28); }

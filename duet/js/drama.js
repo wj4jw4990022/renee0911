@@ -44,7 +44,7 @@ const LONE_W = { with:'出去走走', drink:'喝一杯', meal:'吃飯', walk:'�
 const zhN = n => n <= 10 ? '零一兩三四五六七八九十'[n] : n < 20 ? '十' + '零一二三四五六七八九'[n - 10] : String(n);
 const zhLong = m => m <= 0 ? '不久' : m >= 24 ? zhN(Math.floor(m / 12)) + '年多' : m >= 12 ? '一年多' : m >= 10 ? '快一年' : zhN(Math.max(1, m)) + '個月';
 function lone12(h, ctx){ const tk = h.talked || {}, ks = Object.keys(tk).filter(k => !isNaN(+tk[k])), fl = ctx.flags = [], v = ctx.v = Object.assign({}, ctx.v || {});
-  const meet = ks.filter(k => !MSG_TALK.includes(k)).sort((a, b) => tk[b] - tk[a])[0], md = meet ? +tk[meet] : -99, away = h.awayLast ?? -99;
+  const meet = ks.filter(k => !MSG_TALK.includes(k) && k !== 'night' /* 舊存檔傳過的「今晚加班」（方絢 12/27 拿掉）是訊息，不算見面 */).sort((a, b) => tk[b] - tk[a])[0], md = meet ? +tk[meet] : -99, away = h.awayLast ?? -99;
   const base = Math.max(h.born || 0, away, md); v.多久 = zhLong(S.day - base);
   if (meet && md >= away) { fl.push('上次有約'); v.上次 = LONE_W[meet] || (((typeof BOND !== 'undefined' && BOND.find(b => b.k === meet)) || {}).n || '出去').replace(/^(一起|陪他)/, ''); }
   else if (!meet && base === (h.born || 0)) fl.push('沒約過');
