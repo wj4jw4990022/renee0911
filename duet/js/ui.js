@@ -506,7 +506,7 @@ function cvGet(h, c, k){ c.sold = c.sold || {}; c.sold[k] = 1; S.mat = S.mat || 
   if (k === 'mat') { const mk = matKey(c.mz, 1); S.mat[mk] = (S.mat[mk] || 0) + 3; }
   if (k === 'mat3') { const mk = matKey(c.mz, 3); S.mat[mk] = (S.mat[mk] || 0) + 2; }
   if (k === 'key') gainKey(2); }
-const FINN = { pot:['藥水', '#e0503c'] /* §D3-3b v23.09 */, pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬', '#6fcf97'], hunt:['打怪抽成', '#9bd88f'], treat:['請他吃喝、送禮', '#f2a65a'], merc:['同行傭金', '#c08457'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], cbrent:['王都分部房租', '#c96a5a'], cbopen:['王都分部開張費', '#c96a5a'], loan:['還高利貸', '#ff5a5a'], shop:['商店', '#ffb347'], svc:['工錢、跑腿', '#e0b48a'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
+const FINN = { pot:['藥水', '#e0503c'] /* §D3-3b v23.09 */, pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬', '#6fcf97'], hunt:['打怪抽成', '#9bd88f'], treat:['請他吃喝、送禮', '#f2a65a'], merc:['同行傭金', '#c08457'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], cbrent:['王都分部房租', '#c96a5a'], cbopen:['王都分部開張費', '#c96a5a'], loan:['還高利貸', '#ff5a5a'], shop:['商店', '#ffb347'], svc:['工錢、跑腿', '#e0b48a'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['寶箱、素材', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
   if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出事務所的錢怎麼變和錢的去向</div>`;
@@ -778,7 +778,7 @@ const MB = {
   me:{ g:3, n:'經紀人', ic:'名牌', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
   ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['gear', 'tkt', '票券', () => !tktOn()] /* §K4-券 */, ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
   craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工', () => typeof featOn === 'function' && !featOn('smx') /* v22.70：加工等鐵匠進階的翻頁卡開了才有 */]] },
-  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'day', '商隊', () => !(typeof dshOn === 'function' && dshOn())] /* §K4-店 */, ['gear', 'sell', '賣東西'] /* 做好第一件裝備才有（pgOn） */, ['gear', 'gem', '鑽石', () => !GEM.open()] /* §K4-鑽 */, ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))]] },
+  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'day', '商隊', () => !(typeof dshOn === 'function' && dshOn())] /* §K4-店 */, ['gear', 'gem', '鑽石', () => !GEM.open()] /* §K4-鑽 */, ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))]] },
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   mail:{ g:5, n:'信箱', ic:'信箱', tabs:[['mail', 'news', '公告'], ['mail', 'gift', '禮物', () => !mlGemOn()]] },   // §K2-12（方絢 12/25）：mailbox.js
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
@@ -792,7 +792,7 @@ function navPush(t, sb){ const pk = sheetT && sheetT !== 'menu' ? mbK : null, nk
   NAVB = NAVB.filter(x => x.k !== nk); NAVB.push({ t:sheetT, s:sub[sheetT], k:pk }); if (NAVB.length > 6) NAVB.shift(); }
 function navBack(){ const x = NAVB.pop(); if (!x) { openSheet('menu'); return; } NAVK = 1; openSheet(x.t, x.s); }
 const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物 ③買賣
-  ware:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['shop', 'gear', 'sell', '賣東西', '金幣'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
+  ware:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['shop', 'gear', 'shop', '商店', '金幣'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
   craft:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['shop', 'gear', 'shop', '商店', '金幣']],
   shop:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['craft', 'gear', 'smith', '打造', '鐵匠']],
   equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['ware', 'gear', 'chest', '寶箱', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
@@ -810,7 +810,7 @@ function relRow(){ const e = $('shR'); REL_L = (mbK && REL[mbK] || []).filter(x 
 function relGo(i){ const x = REL_L[i]; if (!x) return; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => [x, ...(x[4] || [])].some(y => y[0] === t && y[1] === s))) || null;   // 第二排的頁也算
 // §K1-併：同一顆按鈕裡，每一頁自己開不開（沒列的＝按鈕開了就有）
-const PG_F = { 'office/fac9':() => featOn('fac'), 'office/asst':() => featOn('fac'), 'office/money':() => featOn('fin'), 'office/fame':() => featOn('fame'), 'office/comp':() => featOn('fame'), 'hero/album':() => featOn('mem'), 'hero/promise':() => featOn('mem'), 'hero/mem':() => featOn('mem'), 'gear/sell':() => shFull() };
+const PG_F = { 'office/fac9':() => featOn('fac'), 'office/asst':() => featOn('fac'), 'office/money':() => featOn('fin'), 'office/fame':() => featOn('fame'), 'office/comp':() => featOn('fame'), 'hero/album':() => featOn('mem'), 'hero/promise':() => featOn('mem'), 'hero/mem':() => featOn('mem') };
 const pgOn = (t, s) => { const f = PG_F[t + '/' + s]; return !f || f(); };
 const tabOn = x => !(x[3] && x[3]()) && (x[4] ? x[4].some(y => pgOn(y[0], y[1])) : pgOn(x[0], x[1]));
 const tabGo = x => x[4] ? x[4].find(y => pgOn(y[0], y[1])) || x : x;   // 有第二排的：打開第二排第一個開了的
@@ -852,7 +852,7 @@ const FEAT = [
   { id:12, k:['sch'], pg1:'他每週要做什麼看這裡。', t:'排程', d:'排他接下來每週做什麼', p:'接下來每一週要做什麼，都排在這裡。', pg:['他接下來每週要做什麼，都排在「排程」。', '一格是一週，排好的委託在這裡看得到。', '他累了，也可以在這裡幫他排一週休假。'] },   /* §K0-1-1 v23.07：翻頁卡三頁 */
   { id:13, k:['hero'], pg1:'他的血、體力、心情看這裡。', t:'狀態', d:'他現在的血、體力、心情', p:'我現在好不好，看這裡就知道。', pg:['他現在的血、體力、心情，都在「狀態」。', '累了、不開心了，這裡先看得出來。', '選單裡多了「狀態」，想看再點。'] },
   { id:14, k:['equip'], t:'裝備', d:'他身上穿戴的東西', p:'我身上穿的、拿的都在這裡。', pg:['他身上穿的、拿的，看這裡。'] },
-  { id:15, k:['shop'], t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['商店開了，可以幫他買藥水。', '公會前兩個月會送藥水，先不買也可以。'] },
+  { id:15, k:['shop'], t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['商店開了。買的藥水放進櫃子，他會自己來拿。', '公會前兩個月會送藥水，先不買也可以。'] },
   { id:16, k:['care'], t:'照顧', d:'他累了、受傷了，在這裡照顧他', p:'我累了、受傷了，可以在這裡照顧我。', pg:['他累了、受傷了，在「照顧」幫他。'] },
   { id:17, k:['me'], pg1:'你自己的資料看這裡。', t:'經紀人', d:'你自己的資料', p:'這是你自己的資料，說話的口氣也在這裡改。', pg:['這是你自己的資料。', '說話的口氣，也在這裡改。'] } ];
 FEAT.push({ id:19, k:['comp'], ic:'盾牌', t:'出發前多兩樣', d:'建議戰力、帶誰一起去', p:'', pg:['接委託的「出發前」，多了「建議戰力」。', '跟他現在的戰力比一比，就知道打不打得贏。', '打不贏的，按「找人一起去」，可以花錢請人幫忙。'] });   // v22.70（12/19 選「教學期間收成一頁」）：出發前的建議戰力、帶誰一起去，教學結束後一週開一樣（翻頁卡）
@@ -875,7 +875,7 @@ function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut &
   if (!S.featV25) { S.featV25 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 2)) { const o = S.featOpen = S.featOpen || []; if (!o.includes(25)) o.push(25); } }   // §B5-3-1：舊存檔、選「不用，我很熟了」的，心情原因直接有，不跳卡
   if (!S.featV5g) { S.featV5g = 1; const o = S.featOpen = S.featOpen || []; if (o.includes(20) && !o.includes(24)) o.push(24); }   // §E3-2：舊存檔「鐵匠還能做更多」開過的，強化照舊開著
   if (!S.featV84) { S.featV84 = 1; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); }   // v22.84（檢查員 G）：舊存檔已經聽過傳聞的，案件簿直接算開了（不再跳一次新功能卡）
-  if (!S.featP1) { S.featP1 = 1; const o = S.featOpen = S.featOpen || []; if (o.includes(3)) [7, 26].forEach(x => { if (!o.includes(x)) o.push(x); });   /* §K0-1-1（方絢 12/25）：人際換成 26 號；以前開過 3 號的，業務和人際都算開了 */ if (o.includes(15)) S.shFull = 1;   /* 商店早就開了的：強化卷軸、賣東西照舊都在 */
+  if (!S.featP1) { S.featP1 = 1; const o = S.featOpen = S.featOpen || []; if (o.includes(3)) [7, 26].forEach(x => { if (!o.includes(x)) o.push(x); });   /* §K0-1-1（方絢 12/25）：人際換成 26 號；以前開過 3 號的，業務和人際都算開了 */ if (o.includes(15)) S.shFull = 1;   /* 商店早就開了的：強化卷軸、素材丟棄照舊都在 */
     if (S.featNw) S.featNw = [...new Set(S.featNw.map(x => x === 3 ? 26 : x))];   /* 還沒看介紹的人際也換號碼，不然「新」消不掉 */
     if (((S.tut || {}).d || []).includes(8)) { S.shFull = 1; const p = S.pc = S.pc || {}; p.mk = p.mk || 1; if (!o.includes(14)) p.eq = 1; }   /* 更新前已經做過第一件的 */ }
   if (S.featV === 2) return; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); [[1, [8, 9]], [4, [10]], [5, [11]]].forEach(([a, b]) => { if (o.includes(a)) b.forEach(x => { if (!o.includes(x)) o.push(x); }); }); S.featV = 2; }
@@ -970,7 +970,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'quest' && sb === 'ug') return 'biz';
   return sb; }
 const sheetOk = (t, sb) => { sb = sheetFix(t, sb); if (!sb) return true; const mk = mbFind(t, sb); return (!mk || featOn(mk)) && pgOn(t, sb); };   // §K0 v22.84（Duet 五局：按鈕帶去還沒開的功能）：這一頁開了沒
-function openSheet(t, sb){ if (typeof SL8 !== 'undefined') SL8 = 0; if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); if (t === 'office' && sb === 'fac9' && !featOn('fac') && featOn('fin')) sb = 'money';   /* §K1-併：設施還沒開，點地圖上的事務所先看收支 */ if (!sheetOk(t, sb)) { toast('這個還沒開放，再玩一陣子就會開'); return; }   // v20.45：點建築也擋住還沒開的功能
+function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); if (t === 'office' && sb === 'fac9' && !featOn('fac') && featOn('fin')) sb = 'money';   /* §K1-併：設施還沒開，點地圖上的事務所先看收支 */ if (!sheetOk(t, sb)) { toast('這個還沒開放，再玩一陣子就會開'); return; }   // v20.45：點建築也擋住還沒開的功能
   navPush(t, sb);   // v22.11（開發者 12/15 快速跳轉草圖「可以」）：從別頁跳過來，記住剛剛那頁，左上變「◀ 剛剛那頁」
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
@@ -987,7 +987,7 @@ try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (
 // 方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」：選單每一頁都一樣高（＝sheetMax 算出來的最高），東西多的在裡面滑；「相關」那排貼在最下面（style.css §K總-13）
 function fixH(){ const sh = $('sheet'); sh.style.minHeight = ''; sh.style.height = sh.style.maxHeight || ''; }
 let archArm = false;
-function closeSheet(){ if (typeof SL8 !== 'undefined') SL8 = 0; if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
@@ -1268,7 +1268,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12271906</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12271937</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白
@@ -1314,7 +1314,6 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(b.dataset.b));
   B.querySelectorAll('[data-crc]').forEach(b => b.onclick = () => careCard(b.dataset.crc)); B.querySelectorAll('[data-prc]').forEach(b => b.onclick = () => procCard(b.dataset.prc));   // v22.33：照顧、加工的一行小卡，點了跳第二張
   if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }
-  if (typeof tabs8Bind === 'function') tabs8Bind(B);
   if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax() || DKR.stop()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });
@@ -1386,10 +1385,6 @@ function buy0(k){
   if (typeof lootBuy === 'function' && lootBuy(k)) return;   // v18.6：開箱、修鑰匙、強化
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
-  if (['p', 'sp', 'mp'].includes(k) && typeof prAway === 'function' && prAway(h) && !prBad(h)) { prSendPop({ p:'h', sp:'s', mp:'m' }[k]); return; }   // 藥水剩量（開發者 12/15 選甲）：他人在外面，買的藥改成跑腿送過去，不再瞬間到手
-  if (k === 'p') { const pp = shopPotP('h'); if (S.gold < pp || !potRoom(h, 'pots')) return; S.gold -= pp; h.pots++; }
-  if (k === 'sp') { const pp = shopPotP('s'); if (S.gold < pp || !potRoom(h, 'staPots')) return; S.gold -= pp; h.staPots = (h.staPots || 0) + 1; }   // v18.44
-  if (k === 'mp') { const pp = shopPotP('m'); if (S.gold < pp || !potRoom(h, 'mpPots')) return; S.gold -= pp; h.mpPots = (h.mpPots || 0) + 1; }
   if (k === 'd') { const c = 80 + h.lv * 20; if (S.gold < c || h.docM === S.day) return; h.docM = S.day; /* v17.96：一個月看一次 */ S.gold -= c; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', 3); sys('你帶' + pron(h) + '去看了醫生'); }
   if (k === 'c') { const c = 150 + h.lv * 40; if (S.gold < c) return; S.gold -= c; h.trainDays = 0; setAct('train');   /* v18.8 開發者：改成 1 個月、經驗砍半（原本 v17.110 的 2 個月） */ h.tx = 250; h.ty = 255; say(hx(h, 'C') < .3 ? '咦……特訓？非去不可嗎' : '特訓！來吧！'); }
   if (k === 'rehab') { const c = 1500 + h.lv * 80; if (S.gold < c || clinicLv() < CLINIC.rehab) return; const what = hasP(h, 'scar') ? 'scar' : 'side'; if (!hasP(h, what)) return;

@@ -42,7 +42,7 @@ function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有�
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under' && !(S.vb && S.vb.g) /* §H3-6：他的家人正住著 */;   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : vsCut(k, B.cost[a === 'wine' ? 1 : 0]) /* §F3-發-貴 */)) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
-const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）
+const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能丟）
 const dayTxt = d => { const m = Math.max(0, d) * 24 * 60; if (m < 60) return `${Math.max(10, Math.ceil(m / 10) * 10)} 分鐘`; const hh = Math.round(m / 30) / 2; return hh % 1 ? `${Math.floor(hh)} 小時半` : `${hh} 小時`; };   // §F2 v22.84（Duet 五局：寫「談 6 小時」，左上卻是「還要 7 小時」）：算到半小時   // v21.98（開發者 12/15「上課、談案子還是顯示半週，應該要顯示時間」）：一週＝24 小時，改寫幾小時
 // v21.98：哪個時間回來（24 小時制）；過了早上 6 點換下一週就寫「下週」
 const bzAt = back => { const n = Math.floor(back) - Math.floor(bzNow()); return (n >= 2 ? `${n} 週後 ` : n === 1 ? '下週 ' : '') + clock24(6 + (back - Math.floor(back)) * 24); };   /* v21.47（開發者 12/12「之前的天，是現在的週」） */
@@ -155,7 +155,7 @@ function eyeTxt(e){ const y = agLv('yan'), c = e.c; if (y < 5) return '';
 // v21.71（開發者 12/13「太複雜，不清晰」→ 草圖甲）：這張只看難不難、多久、報酬，按「接下這件」就接（方絢 12/27「談加成拿掉」）　§源-5
 function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, misD(c))).i : -1;
-  const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${matFree(c.mat)}`, matFree(c.mat) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
+  const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${matFree(c.mat)}`, matFree(c.mat) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(poRw(c))} 金`)
     : (c.D ? f('困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週`)   /* §F1-10 v23.07：照隻數估 */  + f('報酬', `${fmt(misPay(c, c.reward || c.gold || 0))} 金`);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
   const eye = eyeTxt(e);
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦<span${TIPA('問號', '怎麼選', '拚交情：交情夠高就是你的。讓一點：報酬少一成，一定拿到。讓給他們：交情不掉。')}>${IC('問號', 2)}</span></b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div></div>` : '';
@@ -180,10 +180,10 @@ function bizTake(i){
 function poTake(i, give){ const e = S.bizBack[i]; if (!e) return; const c = e.c; S.bizBack.splice(i, 1); c.until = S.day + 4; S.po = S.po || []; S.po.push(c);
   if (give) poGive(S.po.length - 1); else { ev('good', '採購單', `收下商會的採購單：${matName(c.mat)} ×${c.cnt}`); closeMission(); renderAll(); } }
 function poGive(i){ const c = (S.po || [])[i]; if (!c) return; if (matFree(c.mat) < c.cnt) { toast('倉庫的不夠'); return; }   // §K4-券：掉寶券多掉的不能交
-  { const x = matNs(c.mat); matTake(c.mat, c.cnt); if (x) S.mns[c.mat] = x; } S.gold += c.price; finAdd('cut', c.price);   /* v23.04：採購單也是委託，算委託報酬 */ S.po.splice(i, 1); bzS('mer').a = clamp(bzS('mer').a + 4, 0, 100);
-  ev('good', '採購單', `交了 ${matName(c.mat)} ×${c.cnt}，商會付了 ${fmt(c.price)} 金`); closeMission(); renderAll(); }
+  { const x = matNs(c.mat); matTake(c.mat, c.cnt); if (x) S.mns[c.mat] = x; } { const g = poRw(c); S.gold += g; finAdd('cut', g); }   /* v23.04：採購單也是委託，算委託報酬 */ S.po.splice(i, 1); bzS('mer').a = clamp(bzS('mer').a + 4, 0, 100);
+  ev('good', '採購單', `交了 ${matName(c.mat)} ×${c.cnt}，商會付了 ${fmt(poRw(c))} 金`); closeMission(); renderAll(); }
 function poPop(){ const L = S.po || [];
-  bzPop(L.length ? L.map((c, i) => `<div class="pb ns bzpo">${typeof matImgTag === 'function' ? matImgTag(c.mat, 32) : ''}<div><b>${esc(matName(c.mat))} ×${c.cnt}</b><small>${fmt(c.price)} 金・剩 ${Math.max(0, c.until - S.day)} 個月・倉庫有 ${matFree(c.mat)}</small></div><button class="pb au" data-bz="po_g_${i}" ${matFree(c.mat) >= c.cnt ? '' : 'disabled'}>交貨</button></div>`).join('') : '<div class="f14 mu" style="text-align:center">現在沒有採購單。跟商會打好交情，商會會下單收購素材</div>', '商會採購單', '商隊'); }
+  bzPop(L.length ? L.map((c, i) => `<div class="pb ns bzpo">${typeof matImgTag === 'function' ? matImgTag(c.mat, 32) : ''}<div><b>${esc(matName(c.mat))} ×${c.cnt}</b><small>${fmt(poRw(c))} 金・剩 ${Math.max(0, c.until - S.day)} 個月・倉庫有 ${matFree(c.mat)}</small></div><button class="pb au" data-bz="po_g_${i}" ${matFree(c.mat) >= c.cnt ? '' : 'disabled'}>交貨</button></div>`).join('') : '<div class="f14 mu" style="text-align:center">現在沒有採購單。跟商會打好交情，商會會下單收購素材</div>', '商會採購單', '商隊'); }
 // ---------- 按鈕 ----------
 let BZSEL = { k:'guild', a:'talk', g:0 };
 // v22.70（開發者 12/19 選「兩段都只留要按的」）：教學期間業務只列公會、只能談案子、走路去；其他的教學結束後跳翻頁卡「業務還能做更多」（ui.js FEAT id 22）才出現
@@ -285,7 +285,7 @@ function bizTick(){ if (!S || !H()) return;
     if (b.v && S.day - b.last > 12 && S.day % 6 === 0) b.v = Math.max(0, b.v - 1);   // 很久沒去會慢慢生疏
     if (B.rv && b.v && !b.lost && S.day - b.last >= 6 && b.a > 0 && chance(.12)) { const t = bzTier(k), lo = [0, 35, 70][t]; b.a = t ? Math.max(lo - 8, b.a - 15) : Math.max(0, b.a - 6); b.lost = B.rv; rvLog(`${B.rv}去找${B.n}拉關係，交情掉了`); if (k === 'out' && typeof outAdd === 'function') { const zs = Object.keys(S.safe || {}).filter(z => +z >= 1); outAdd(zs.length ? pick(zs) : Math.max(1, topZ()), -10); }   /* 採集工分地區（12/15）：對手去拉某一區的據點 */   // 對-2：很久沒顧，對手來拉；最多掉一級
       if ((S.office.intel || 0) >= 3) ev('warn', '情報', `聽說${B.rv}最近常去找${B.n}`); } });
-  if (rankOf() >= 4 && bzS('mer').a >= 30 && (S.po || []).length < 3 && chance(.06)) { const c = bzPO('mer', 0); c.until = S.day + 4; S.po = S.po || []; S.po.push(c); ev('good', '採購單', `商會派人送來採購單：${matName(c.mat)} ×${c.cnt}（${fmt(c.price)} 金）`); }
+  if (rankOf() >= 4 && bzS('mer').a >= 30 && (S.po || []).length < 3 && chance(.06)) { const c = bzPO('mer', 0); c.until = S.day + 4; S.po = S.po || []; S.po.push(c); ev('good', '採購單', `商會派人送來採購單：${matName(c.mat)} ×${c.cnt}（${fmt(poRw(c))} 金）`); }
   if (!S.ugKnow) { if (S.underworld) S.ugKnow = 1;
     else { const t = npc('tao'); if (t && t.alive && t.aff >= 70 && chance(.04)) { S.ugKnow = 1; ev('warn', '門路', `酒館的${t.name}壓低聲音說：「晚上要找人辦事，就敲後面那扇門。」`); }
       else if ((S.office.intel || 0) >= 1 && chance(.02 + .01 * facEf('intel'))) { S.ugKnow = 1; ev('warn', '門路', '情報站打聽到：晚上酒館後面有人在接不乾淨的案子'); }   // v22.10（開發者 12/15「依建議」）：助理去酒館打聽改由情報站，有蓋就有機會，越高越容易

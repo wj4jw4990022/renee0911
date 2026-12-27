@@ -100,4 +100,4 @@ function b1Card(h){ const ok = h.lv >= ABY.lv, seen = () => { S.b1Tip = 1; close
   openPop(`<div class="g8tip"><span class="pb ns g8tic" data-g8="7">${matImgTag('b1', 48)}</span><b>深淵結晶</b><div>${ok ? '拿去鐵匠鋪做魔王城的裝備，一定會做出最高級的「深淵」。' : `等${esc(h.name)} ${ABY.lv} 級，拿去鐵匠鋪做魔王城的裝備，一定會做出最高級的「深淵」。`}</div></div>
     ${ok ? '<button class="smb g8pu" id="b1Go">去鐵匠鋪</button>' : ''}`, '稀有素材', IC('鐵匠', 2), true, 1);
   $('popX').onclick = seen; $('mission').onclick = e => { if (e.target.id === 'mission') seen(); };
-  const b = $('b1Go'); if (b) b.onclick = () => { seen(); const g = matGo('b1'); if (g) g[1](); }; }
+  const b = $('b1Go'); if (b) b.onclick = () => { seen(); SM.tab = 'make'; openSheet('gear', 'smith'); if (zoneOpen(ABY.z)) { SM.z = ABY.z; renderAll(); } }; }
