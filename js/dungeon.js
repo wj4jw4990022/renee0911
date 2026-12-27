@@ -43,7 +43,7 @@ const dunCb = h => { if (typeof cbFar !== 'function' || !zoneOpen(2)) return fal
 // 有分部的話，等地震那週他人在村子就改去草原打怪，不然天天在王都、永遠震不到（branch.js startHunt）
 const dunNearWk = h => { const D = S.dun; return !offline && !!D && D.o == null && D.tk != null && D.tk !== dk() && dk() >= (D.nx ?? 0) && S.featWk !== dk() && S.gateCh == null && cbOpen() && !cbFar(h) && !dunCb(h); };
 // 他去草原看怪聲的那個白天、坑洞的卡還沒跳、他在洞口等你：照 ×1 跑（×10 時早上到傍晚只有四秒，會錯過）
-function dunLive(){ if (offline || !S || !gateWon(0)) return false; const D = S.dun, h = H(), hr = hourOf(); if (!D || !h) return false; if (D.o == null) return D.tk != null && hr < 17 && dunSoon(h) && dunDay(h) && (D.sk === dk() ? h.act === 'hunt' : D.tk === dk() && hr < 13); return D.st === 0 && hr < 21 || D.go === dk() && (D.gk ? rfNear(h) : dunNear(h)); }
+function dunLive(){ if (offline || !S || !gateWon(0)) return false; const D = S.dun, h = H(), hr = hourOf(); if (!D || !h) return false; if (D.o == null) return D.tk != null && hr < 17 && dunSoon(h) && dunDay(h) && (D.sk === dk() ? h.act === 'hunt' : D.tk === dk() && hr < 13); return D.st === 0 && hr < 21 || hr >= 7 && hr < 21 && vgoOn(h) /* 他走過去看、站著等你 */ || D.go === dk() && (D.gk ? rfNear(h) : dunNear(h)); }
 // ---------- 地震在哪裡、什麼時候演（方絢 12/26「勇者在家深蹲 突然就開草原副本動畫」）：時間到了只先記著，等他人走到草原、手上沒事才演 ----------
 const DUN_QX = DUN_X - 40;   // 他站在會塌的地方左邊
 const dunAtQ = h => Math.abs(h.x - DUN_QX) <= 8;
@@ -58,7 +58,8 @@ let DUN_QT = 0;   // 他喊你的那一刻
 function dunQuake(){ DGN.open('quake', () => { dunBroke(); setTimeout(() => { try { if (zgClear()) dunCard(); } catch (e) { console.error(e); } }, 500); }); }
 const zgClear = () => !document.querySelector('#mission.on, #thea, #evp.on, #end.on, #dying.on') && !S.q && !(typeof DR !== 'undefined' && DR);
 // 一次一件：其他新功能卡看這個（zoneguide.js zgHold、zgWait、zgMonth）
-const dunWant = () => { if (!S || !gateWon(0) || zg().all) return false; const D = S.dun || {}; return D.o == null ? D.tk != null && dk() - D.tk < 3 : D.st < 2 && dk() - D.o < 2; };
+const dunWant = () => dunWant0() || rfLate() === 1;   // 裂縫等超過一週：別的新東西先讓它三週
+const dunWant0 = () => { if (!S || !gateWon(0) || zg().all) return false; const D = S.dun || {}; return D.o == null ? D.tk != null && dk() - D.tk < 3 : D.st < 2 && dk() - D.o < 2; };
 const dunWk0 = () => { const D = S.dun; return !!D && (D.o === dk() || D.w1 === dk() || D.m1 == null && (D.go === dk() || D.last === dk())); };   // 只算地震那週、第一次下洞那週；以後每週下洞不擋別的
 const dunWk = () => dunWk0() || !!S.dun && S.dun.sk === dk();   // sk：他今天正要去看怪聲（草原的地震、裂縫），這週的新東西先留給它
 // 小屋的案子那些：第一次下洞回來的下個月再繼續；一直不排，最多等兩個月
@@ -139,12 +140,22 @@ function dunGo(h, it){ const D = dun(), g = S.gateCh; D.gk = it && it.dn || 0; D
 // ---------- 他在村裡走過去看（裂縫、拿東西到事務所門口）：每秒續一次，沒人續就照平常過日子 ----------
 let VGO = null;   // { k:去哪（VD）, h, t }
 const VGO_LZ = ['walk', 'fish', 'read', 'sleep', 'sofa', 'nap', 'pray', 'horse', 'kids', 'guild', 'stars', 'train', 'ytea', 'yshop', 'yspring', 'ystar'];   // 一個人的休閒可以先放下
-const vgoFree = h => !offline && !!h && h === H() && ['idle', 'rest', 'home'].includes(h.act) && inVil(h) && heroMap(h) === 'vil' && V.x != null && !V.exiting && !h.leg && !h.hw && !h.capB && !(h.bedDays > 0) && !sleeping() && !bigWait(h) && !vCarry() && tourRound() < 0 && !errOn(h) && !gjOn(h) && !lzBoss(h) && !lzTwo() /* 你正陪著他 */ && !(lzOn(h) && (S.lz.vs || !VGO_LZ.includes(S.lz.k))) && !routineNow(h);
+const vgoFree = h => !offline && !!h && h === H() && (['idle', 'rest', 'home'].includes(h.act) || h.act === 'mission' && lzFree(h) /* 天天有委託的人，收工回到村子也算閒著 */) && inVil(h) && heroMap(h) === 'vil' && V.x != null && !V.exiting && !h.leg && !h.hw && !h.capB && !(h.bedDays > 0) && !sleeping() && !bigWait(h) && !vCarry() && tourRound() < 0 && !errOn(h) && !gjOn(h) && !lzBoss(h) && !lzTwo() /* 你正陪著他 */ && !(lzOn(h) && (S.lz.vs || !VGO_LZ.includes(S.lz.k))) && !routineNow(h);
 const vgoOn = h => !!VGO && VGO.h === h && performance.now() - VGO.t < 2500 && vgoFree(h);
 const vgoTo = (k, h) => { if (!vgoFree(h)) return false; VGO = { k, h, t:performance.now() }; return true; };
 const vgoAt = k => !V.inside && !V.pk && !V.st && (V.t || 0) === (VT[k] || 0) && Math.abs(V.x - VD[k]) < 4;
+// ---------- 天天排委託、開著加班：他早出晚歸，白天在外面、半夜才回來，永遠沒空去看（方絢 12/27「已經過下個月了」）→ 早上先去看完再出門 ----------
+// 等太久的裂縫、拿回來還沒打開的東西（還沒看的 bags、拼好的 mk）
+const dunAmK = () => { const D = S.dun; return !D || D.o == null ? '' : dunBags().length || D.mk ? 'office' : rfLate() ? 'rift2' : ''; };
+const dunAmOk = h => !offline && S.queue.length > 0 && wkOf() > 0 /* 月初早上留給月結 */ && !dunUrg() && !S.agOut && inVil(h) && heroMap(h) === 'vil' && !h.campOut && !h.offMis && !(h.bedDays > 0) && !(h.visit > 0) && !famGrief(h) && !twLock();
+// dayStart（sim.js）：這天早上先不出門
+function dunAm(h){ const k = dunAmK(), D = S.dun; if (!k || !dunAmOk(h) || k === 'rift2' && !rfOkA(7)) return false; D.am = dk(); say(k === 'office' ? '等一下，先把帶回來的東西看一看。' : rfSay()); return true; }
+const DUN_AM = 11;   // 等到幾點（中午前還來得及出門）
+// 看完了，或等到 11 點你都沒空：照排程出門
+function dunAmTick(h){ const D = S.dun; if (D.am !== dk()) return false; if (h.act !== 'rest') { D.am = null; return false; } const hr = hourOf(), k = dunAmK();
+  if ((!k || hr >= DUN_AM) && !rfS().cd && !(CBS && CBS.k === 'rift') && !uiOpen() && !S.q) { D.am = null; VGO = null; if (S.queue.length && goNow()) runQueue(); return true; } return false; }
 const dunSee = () => dunShow() && !V.look && V.pan == null && !document.hidden;   // 鏡頭正跟著他
-{ const l0 = legTxt; legTxt = function(h){ const D = S && S.dun; if (D && D.o == null && D.sk === dk() && !offline && h === H() && h.act === 'hunt' && h.tx === (dunAtQ(h) ? h.x : DUN_QX) && !h.target && heroMap(h) !== 'vil') return dunAtQ(h) ? '在看草原的怪聲' : '去看草原的怪聲'; if (vgoOn(h) && vgoAt(VGO.k)) return VGO.k === 'office' ? '在事務所門口等你' : '在看家旁邊的怪聲'; return l0.apply(this, arguments); }; }
+{ const l0 = legTxt; legTxt = function(h){ const D = S && S.dun; if (D && D.o == null && D.sk === dk() && !offline && h === H() && h.act === 'hunt' && h.tx === (dunAtQ(h) ? h.x : DUN_QX) && !h.target && heroMap(h) !== 'vil') return dunAtQ(h) ? '在看草原的怪聲' : '去看草原的怪聲'; if (vgoOn(h) && vgoAt(VGO.k)) return VGO.k === 'office' ? '在事務所門口等你' : '在看旁邊的怪聲'; return l0.apply(this, arguments); }; }
 const dunNear = h => Math.abs(h.x - DUN_X) <= 8;
 function dunStep(h){ const D = S.dun; if (D && D.bk && !offline && h.act === 'hunt') { h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return true; } if (D && D.o == null && D.sk === dk() && !offline && h.act === 'hunt' && h.zone === 0) { const hr = hourOf(), at = dunAtQ(h); if (h.target || hr >= (at ? 19 : 17) || D.sx === dk() || !dunSoon(h) || S.agOut) return false;   /* 手上這隻打完才走過去；太晚了就照平常回家，下次再去 */
     if (D.sc == null) { D.sc = h.cell; h.cell = 0; }   // 這時才換到第 1 層：正在打的那隻不會憑空不見
@@ -225,7 +236,7 @@ const dunShow = () => !MC_W && !AW_ON && !S.awM && !CBS && !ROADV;   // 月結�
 function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.needPick) return; const h = H(); if (!h || !gateWon(0)) return; const D = dun(), k = DGN.on;
   if (k) { if (k === 'quake' && D.qw !== dk() || k === 'run' && D.go !== dk() && D.run) DGN.close(); return; }   // 開著的時候離開很久、換週了：先收起來，下次再演
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { D.go = null; return; }
-  if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; dkGen(); /* 換新勇者：頭目和獎勵都從第一次重算，追趕上一代（duntix.js） */ } D.gen = S.gen || 1; VGO = null; D.sk = D.sc = D.sn = D.sa = D.sx = D.rp = null; D.ask = 0; D.hd = null; }
+  if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; dkGen(); /* 換新勇者：頭目和獎勵都從第一次重算，追趕上一代（duntix.js） */ } D.gen = S.gen || 1; VGO = null; D.sk = D.sc = D.sn = D.sa = D.sx = D.am = D.rn = null; D.ask = 0; D.hd = null; }
   if (h.jobN && zgFree()) { delete h.jobN; if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) askJob(); return; }   // 一次跨過兩次轉職的第二題
   if (D.o == null) { if (D.tk == null) { if (!dunTaught() || S.featNew && !S.featQ /* 舊存檔先補開（featq.js） */) return; D.tk = dk(); if (S.featWk === dk() && S.featZ !== dk() || S.featHd === dk() /* 這週剛補開一批 */) D.nx = dk() + 1; /* 這週已經開過別的（v23.09 的存檔剛更新時）：地震下一週再來；剛教完森林入口的照舊同一週 */ } const hr = hourOf(); if (!dunSoon(h) || !dunDay(h)) return;
     if (h.act !== 'hunt') { if ((D.ask || D.tk === dk()) && hr >= 7 && hr < 13 && vgoFree(h) && zgFree(13)) dunTrip(h); return; }   // 人在村裡：他自己走去草原，不在家裡演
@@ -238,6 +249,7 @@ function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.n
   if (D.go != null && (D.go !== dk() || (D.gk ? !rfDay(h) || hourOf() >= 20 : h.act !== 'hunt'))) { const old = D.gk && !D.at && h.act === 'hunt'; dunBack(); if (old) goHome(); /* 搬家以前就走在草原上的：先回村 */ return; }
   if (D.st === 0) { if (zgFree()) dunCard(); return; }
   if (D.go === dk()) { if (D.gk) { rfWait(h); return; } if (dunNear(h) && !(h.leg) && zgFree(24)) dunRun(h); return; }
+  if (dunAmTick(h)) return;
   if (rfTick(h)) return;
   if ((dunBags().length || D.mk) && !S.agOut && vgoTo('office', h)) { if (vgoAt('office') && zgFree(23) && dunSee()) DGN.open(dunBags().length ? 'ident' : 'make', D.mk); return; }   // 他先走到事務所門口，才打開來看
   if (D.s3 != null && !S.scrNew /* 卷軸換算那張先跳 */ && !D.seen.sh3 && dk() > D.s3 && D.sh >= DUN_SH && S.featWk !== dk() && hourOf() >= 10 && !dunWant() && zgFree()) { dunSh3(); return; }
@@ -250,7 +262,7 @@ setInterval(() => { try { dunTick(); } catch (e) { console.error(e); } }, 1000);
 // 待辦（鈴鐺）：等了一週他還沒去看 → 留一條，點了叫他去（ui.js renderAlerts）
 function dunBell(h){ const D = S.dun; if (!D || offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if (D.o == null) return D.tk != null && dk() > D.tk && !D.ask && D.sk !== dk() && dunSoon(h) ? ['', '草原那邊有怪聲', 'dunQ', '', '問號'] : null;
-  return D.rp != null && dk() > D.rp && rfPend() && rfOkA() && hourOf() < 21 ? ['', `${h.name}家旁邊有怪光`, 'rfQ', '', '問號'] : null; }
+  return rfLate() && !S.agOut && hourOf() >= 7 && hourOf() < 21 ? ['', `${rfPl()}旁邊有怪光`, 'rfQ', '', '問號'] : null; }
 function dunAsk(){ const D = dun(), h = H(); openPop(`<div class="dnp"><div class="f16">門衛說，草原那邊有怪聲。</div><button class="pb au qbtn" data-dnask="1">叫他去看看</button></div>`, '草原有怪聲', IC('問號', 2), 0, 1);
   document.querySelector('#mBox [data-dnask]').onclick = () => { D.ask = 1; closeMission(); if (!(h.act !== 'hunt' && hourOf() >= 7 && hourOf() < 13 && vgoFree(h) && dunTrip(h))) toast(`${h.name}有空就去看看`); renderAll(); save(); }; }
 

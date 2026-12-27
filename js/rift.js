@@ -29,30 +29,36 @@ function rfHome(won){ const D = dun(), h = H(), at = D.at; if (!at) return false
 const RF_T = { open:1700, dur:5200 };
 function rfScene(k, then){ const R = rfS(), at = k === 4 ? 'c' : 'v', z0 = k === 2 ? 1 : 0, z1 = k === 4 ? R.v : k === 2 || k === 3 && dunHas(2) ? 2 : 1, h = H();
   if (sheetT) closeSheet(); if (k === 4) R.c = 1; else { R.v = z1; R.cd = k; }   // 先記好：演到一半離開，回來直接看卡
-  const both = at === 'v' && heroMap(h) === 'vil' && !V.inside && V.x != null && ['idle', 'rest', 'home'].includes(h.act) && !(h.bedDays > 0) || k === 4, there = k === 4 || both && vgoOn(h) && VGO.k === 'rift2' && vgoAt('rift2'); save(); if (there) { rfAim(at); if (k !== 4) VGO.t = performance.now() + RF_T.dur; /* 演完再回家 */ } else rfCam(at);
+  const both = at === 'v' && !V.inside && vgoFree(h) || k === 4, there = k === 4 || both && vgoOn(h) && VGO.k === 'rift2' && vgoAt('rift2'); save(); if (there) { rfAim(at); if (k !== 4) VGO.t = performance.now() + RF_T.dur; /* 演完再回家 */ } else rfCam(at);
   CBS = { k:'rift', kk:k, at, z0, z1, both, there, me:k !== 4 && !cbMe(), c:0, lt:performance.now(), t0:performance.now(), dur:k === 4 ? 4200 : RF_T.dur, bits:[], end(){ if (k === 4) { V.look = null; cam.snap = 1; scnFade(); ev('good', '異空裂縫', '王都也有一道一樣的裂縫，通到同一個地方'); toast('王都也有一道一樣的裂縫，通到同一個地方'); } else { rfTick(H()); if (V.look && V.look.rf && !document.querySelector('#evp.on, #mission.on')) { V.look = null; cam.snap = 1; scnFade(); } } renderAll(); save(); then && then(); } }; SFX('thunder', { r:.8, v:.7 }); }
 function rfCam(at){ if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); rfAim(at); }
 function rfAim(at){ V.look = { b:at === 'c' ? { x:CAP.x0 + RF_CX - 25, w:2, t:0, y:18 } : { x:RF_VX - 21, w:2, t:1 }, hn:H().name, gen:S.gen, me:1, pit:1, rf:1 }; }
 const rfLook = () => { if (sheetT) closeSheet(); rfCam('v'); };
 // 舊存檔的一頁卡
 function rfMoved(){ const two = dunHas(2), done = () => { rfS().cd = 0; if (two) dun().xk = 1; if (V.look && V.look.rf) { V.look = null; cam.snap = 1; scnFade(); } }; if (!dunTut()) { S.featWk = dk(); done(); ev('good', '異空裂縫', `金錢副本搬到異空裂縫了${two ? '，材料副本改成經驗副本，也在裡面' : ''}`); save(); return; }
-  zgCard('裂縫', '異空裂縫', [two ? `金錢副本搬到異空裂縫了，在${H().name}家的右邊。\n材料副本改成經驗副本，也在裡面。` : `金錢副本搬到異空裂縫了，在${H().name}家的右邊。\n票和打過的紀錄都還在。`], done); }
+  zgCard('裂縫', '異空裂縫', [two ? `金錢副本搬到異空裂縫了，在${rfPl()}的右邊。\n材料副本改成經驗副本，也在裡面。` : `金錢副本搬到異空裂縫了，在${rfPl()}的右邊。\n票和打過的紀錄都還在。`], done); }
 // 裂縫已經看過、之前開的是材料副本的進度：講一次改成什麼（方絢 12/26「材料副本改經驗副本」）
 function dxMoved(){ const done = () => { dun().xk = 1; S.featWk = dk(); save(); }; if (!dunTut()) { done(); ev('good', '異空裂縫', '材料副本改成經驗副本了'); return; } zgCard('蝸牛', '經驗副本', [`材料副本改成經驗副本了。\n打贏大蝸牛，${H().name}會多很多經驗。`], done); }
 // 該裂開哪一道了（0 沒有）；這週可不可以（不看他在哪）
 const rfPend = () => { const R = rfS(); return R.cd ? 0 : dunHas(1) && !R.v ? 3 : dunDue(); };
-const rfOkA = () => !S.scrNew && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓、進修班那天：改天再裂開 */ && S.featWk !== dk() && S.featHd !== dk() && hourOf() >= 10 && !mcAgain() && !g5ArmWk() /* 留給比腕力那週 */ && !dunWant() && !dunWk0() && !S.agOut && !document.hidden;
+// 等多久了：該開的那個月過了第 1 週還沒開 → 1（三週內，別的新東西先讓它）、2（更久）；0 還不用催
+const rfLate = () => { if (offline || !S || !S.dun || S.dun.m1 == null && !dunHas(1)) return 0; const k = rfPend(); if (!k) return 0; const D = S.dun, n = dk() - ((k === 1 ? D.m1 : k === 2 ? D.op[1] : S.day - 9) + 1) * WK; return n < 1 ? 0 : n < 4 ? 1 : 2; };
+// 那個角落旁邊是哪一棟：他有自己的房子、租小木屋，招牌寫「○○的家」；租房間、睡馬廄的，那棟是「出租小屋」（map.js 招牌同一個算法）
+const rfPl = () => HOME_B !== 'home' ? '出租小屋' : `${H().name}家`;
+const rfSay = () => rfPend() === 2 ? '裂縫那邊有怪聲，我去看看。' : `${HOME_B !== 'home' ? '出租小屋' : '我家'}旁邊怎麼有怪聲？我去看看。`;
+const rfOkA = (h0 = S.dun.am === dk() ? 7 : 10) => !S.scrNew && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓、進修班那天：改天再裂開 */ && S.featWk !== dk() && S.featHd !== dk() && (h0 === 7 || hourOf() >= h0) && !mcAgain() && !g5ArmWk() /* 留給比腕力那週 */ && !dunWant0() && !dunWk0() && !S.agOut && !document.hidden;
 // 他人在村裡、閒著：說一句、自己走到家旁邊去看，走到了、你有空才裂開（方絢 12/26：條件一到不要硬切畫面）
-function rfCome(k, h){ const D = S.dun; if (!rfOkA()) return false; if (D.rp == null) D.rp = dk(); if (hourOf() >= 20.5 || !dunShow() || !vgoTo('rift2', h)) return false;
-  if (D.sk !== dk()) { D.sk = dk(); say(k === 2 ? '裂縫那邊有怪聲，我去看看。' : '我家旁邊怎麼有怪聲？我去看看。'); save(); }
-  if (vgoAt('rift2') && dunSee() && zgFree()) { D.rp = null; rfScene(k); } return true; }
+function rfCome(k, h){ const D = S.dun; if (!rfOkA()) return false; if (hourOf() >= 20.5 || !dunShow() || !vgoTo('rift2', h)) return false;
+  if (D.sk !== dk()) { D.sk = dk(); if (D.am !== dk()) say(rfSay()); save(); }
+  if (vgoAt('rift2') && dunSee() && zgFree()) rfScene(k); return true; }
 // 待辦點「家旁邊有怪光」：你自己去看
-function rfAsk(){ const k = rfPend(); if (!k || !rfOkA() || !dunShow() || !zgFree()) { toast('現在有別的事，等一下再去看'); return; } S.dun.rp = null; rfScene(k); }
+function rfAsk(){ const k = rfPend(), T = S.tut; if (!k || S.agOut || twLock() || !dunShow() || mcAgain() || S.q || S.bq && S.bq.open || LFE || GWIN || DR || T && T.on && (T.fk || T.line) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) { toast('現在有別的事，等一下再去看'); return; } rfScene(k); }   // 你自己點的：這週開過別的也照樣去看
 // 一秒看一次（dungeon.js dunTick）：卡還沒看、舊存檔要搬家、第一次在王都
 function rfTick(h){ const D = S.dun, R = rfS(); if (CBS && CBS.k === 'rift') return true;
   if (R.cd) { if (zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
   S.queue.forEach(x => { if (x.kind === 'dun' && x.dn) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
   const ok = () => rfOkA() && dunSee() && zgFree();
+  if (rfLate() && D.rn !== rfPend() && heroMap(h) !== 'vil' && hourOf() >= 8 && hourOf() < 20 && dunShow() && zgFree()) { D.rn = rfPend(); ev('', '異空裂縫', `${rfPl()}旁邊有怪光。點右上的鈴鐺，可以去看看`); toast(`${rfPl()}旁邊有怪光，點鈴鐺去看`); save(); }   // 他在外面、一直沒空去看：跟你說一次
   if (dunHas(1) && !R.v) return rfCome(3, h);
   if (R.v && dunHas(2) && !D.xk && ok()) { dxMoved(); return true; }
   if (R.v && !R.c && cbOpen() && cbAt(h) && ok()) { rfWalk(h, () => {}); return true; }
