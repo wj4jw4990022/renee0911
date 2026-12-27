@@ -135,8 +135,11 @@ function shell(f){ const g = grid(48, 46), cx = 24, cy = 23, S = '#a77a55', SD =
 // 記憶晶石（藍、紫、金）和碎開後的光點：甩出來的、打贏掉的、裂縫變大時掉的
 const mem = i => rows(['...a...', '..aAb..', '..aAb..', '.aAabb.', '.aAabb.', '.aAabb.', '..aab..', '...b...'], [{ a: '#6fc3df', A: '#d3f6ff', b: '#3d87ad' }, { a: '#b58be0', A: '#ead6ff', b: '#7a55a8' }, { a: '#f2c14e', A: '#fff3a0', b: '#c98f2c' }][i]);
 const orb = () => rows(['.aa.', 'aAAa', 'aAAa', '.aa.'], { a: '#8fe6f2', A: '#ffffff' });
-// 副本入場券：右上角、小卡、按鈕用；sp＝特殊票券（紫色）
-const ticket = sp => { const g = grid(22, 14), B = sp ? '#b58be0' : '#f2c14e', L = sp ? '#ead6ff' : '#fff3a0', K = sp ? '#7a55a8' : '#c98f2c'; g.rect(2, 2, 18, 10, B); g.rect(2, 2, 18, 1, L); g.rect(2, 11, 18, 1, K); [[2, 6], [2, 7], [19, 6], [19, 7]].forEach(([x, y]) => g.set(x, y, null)); for (let y = 3; y < 11; y += 2) g.set(14, y, K); g.rect(5, 5, 7, 4, L); g.rect(6, 6, 5, 2, K); return g.out().cv(); };
+// 副本的券：右上角、小卡用。k＝0 副本入場券（金黃）、1 金錢副本券（橘紅，印金幣）、2 經驗副本券（青綠，印記憶晶石）、3 特殊票券（紫）；要跟倉庫的經驗券（藍）、掉寶券（草綠）分得出來（方絢 12/27）
+const TK_C = [['#f2c14e', '#fff3a0', '#c98f2c'], ['#ea6a48', '#ffc2a6', '#a83a2a'], ['#25a99c', '#a6f0e2', '#12695f'], ['#b58be0', '#ead6ff', '#7a55a8']],
+  TK_P = { 1:[['.yyyy.', 'yWyyyo', 'yyooyo', 'yyooyo', 'yyyyyo', '.oooo.'], { y:'#ffd84a', W:'#fffbe0', o:'#b9701c' }], 2:[['..WA..', '.WWAA.', 'WWAAAB', 'WAAABB', '.AABB.', '..AB..'], { W:'#ffffff', A:'#c9f7ff', B:'#5fb6d8' }] };
+const ticket = (k = 0) => { const g = grid(22, 14), [B, L, K] = TK_C[k], p = TK_P[k]; g.rect(2, 2, 18, 10, B); g.rect(2, 2, 18, 1, L); g.rect(2, 11, 18, 1, K); [[2, 6], [2, 7], [19, 6], [19, 7]].forEach(([x, y]) => g.set(x, y, null)); for (let y = 3; y < 11; y += 2) g.set(14, y, K);
+  if (p) p[0].forEach((r, y) => [...r].forEach((c, x) => { if (p[1][c]) g.set(x + 6, y + 4, p[1][c]); })); else { g.rect(5, 5, 7, 4, L); g.rect(6, 6, 5, 2, K); } return g.out().cv(); };
 const hat = () => { const g = grid(36, 16), cx = 18, hy = 8; g.ell(cx, hy + 3, 15, 2.8, '#c98f2c'); g.ell(cx, hy + 2, 14.6, 2.2, '#f2c14e'); g.ell(cx, hy - 1, 8, 5, '#f2c14e'); g.ell(cx - 2, hy - 3, 4, 2, '#ffe08a'); g.rect(cx - 8, hy + 1, 17, 1, '#d5463a'); return g.out().cv(); };
 // 小地鼠（提議）
 const miniMole = () => rows(['....aaaa....', '..aaabbaaa..', '.aabbbbbbaa.', '.abkbbbbkba.', '.abkbppbkba.', 'paabcppcbaap', 'pwabcccccawp', 'wwaacwwcaaww', '..aaccccaa..', '..aaaaaaaa..', '...pp..pp...'], { a: '#6f4e55', b: '#96706a', c: '#f6d8b2', k: '#262b44', p: '#f0718a', w: '#fff6e0' });
