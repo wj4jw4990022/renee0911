@@ -91,6 +91,7 @@ function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢
 // 離開遊戲時：開著就每天直接補（沒人看，不演小弟）
 { const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H() && H().act !== 'bed' && !(H().bedDays > 0) /* 躺床的那幾週不補，跟他自己買的時候一樣 */) { const h = H(), n = gpPayN(h, 1); if (n.h) { const g = n.h * potP(); S.gold -= g; finAdd('pot', -g, `藥水 ${n.h} 瓶`); h.pots = (h.pots || 0) + n.h; } } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 // 早上出門前：小弟送來的還在櫃子裡（受傷躺床那幾天送的、昨晚沒空拿），先走去櫃子拿再出門；用原本拿藥水的動畫（wallet.js errTick、map.js boxShow）。回傳 true＝先去櫃子（map.js vilTick）
+const gpBig = h => !!h.mission && isFight(h.mission) && nightJob(h.mission) /* 晚上才做的，傍晚沒空去櫃子 */ || h.act === 'mission' && !!h.mission && isFight(h.mission) || h.act === 'hunt' && !!(h.target && h.target.gate || h.gateGo != null);
 let GPM = null;   // 這次出門的進度（不存檔）：a 走到櫃子前、t 拿了、done 不用去或拿完了
 const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done && !GPM.s && !GPM.q;   // 正站在櫃子前拿（map.js boxOn）
 // §D3-3b 早上一瓶紅的都沒有（養傷那幾天沒去商店）、錢又夠：先走去商店買了再出門（第一階段重跑，12/22）。GPM.s＝去商店、GPM.sa 站到店門口、GPM.sb 買好了
@@ -121,7 +122,7 @@ function gpMornBuy(h, now){
 function gpMorn(h, now){ const rt = GPM && GPM.n ? now - GPM.n : 0; if (GPM) GPM.n = now;
   if (gpMornShop() && (S.paused || S.q)) { GPM.sa += rt; if (GPM.sb) GPM.sb += rt; return true; }
   if (gpMornAt() && (S.paused || S.q)) { GPM.a += rt; if (BOX_FX) ['a', 't0', 'cl', 'end'].forEach(k => { if (BOX_FX[k]) BOX_FX[k] += rt; }); return true; }   // 暫停、有小卡、他在問你：等一下再演，不在卡片後面演完
-  if (!GPM) { const B = !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], go = B.length && ((S.gen || 1) > 1 ? gpHave(h, 'h') === 0 && B.some(x => x.k === 'pots') /* 第二代起：身上一瓶紅的都沒有才先去櫃子 */ : gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots')));   // 公會不送了、你關掉以後，櫃子剩的也拿
+  if (!GPM) { const B = !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], rm = B.some(x => x.k !== 'staPots') /* 只差體力藥水不特地繞去 */, go = rm && (gpBig(h) || ((S.gen || 1) > 1 ? gpHave(h, 'h') === 0 && B.some(x => x.k === 'pots') /* 第二代起：身上一瓶紅的都沒有才先去櫃子 */ : gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots'))));   // 公會不送了、你關掉以後，櫃子剩的也拿；接的是打怪的案子、要打守門：櫃子有就先帶滿再去（方絢 12/27：你不能直接給他了）
     GPM = go ? {} : gpMornNeed(h) ? { s:1 } : !gpPend() && gpMornAsk(h) ? { q:1 } : { done:1 }; GPM.n = now; }
   if (GPM.q && !GPM.asked && S.agOut) GPM = potWant(h).L.some(x => x.k === 'pots') ? { s:1, n:now } : { done:1 };   // §H9-1a：要去問你藥水錢，你剛好出門：不去門口等，買得起就去商店，買不起就直接出發
   if (GPM.done) return false; if (GPM.s) return gpMornBuy(h, now);

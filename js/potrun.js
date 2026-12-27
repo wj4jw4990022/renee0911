@@ -4,9 +4,8 @@
 //   ①右下狀態列最前面：藥水瓶＋血量藥水大中小加起來幾瓶；剩 2 瓶以下紅底、瓶子一閃一閃；跑腿的在路上時旁邊多一個小黃點
 //   ②點狀態列：「藥水・他身上」小卡＝血量、三種藥水各幾瓶（大中小分開寫）、照這區的怪大概還能打幾隻、金色「緊急送藥」
 //   ③緊急送藥：選幾瓶（櫃子有的先拿，沒有才照商店價買）＋跑腿費；近的地方跑腿的從村口跑過去（照距離算時間），
-//     礦坑以後的遠地驛站送到據點、晚上拿到（最後一段從那區入口走過去）；一天一次；他在村子裡就直接去倉庫給他
+//     礦坑以後的遠地驛站送到據點、晚上拿到（最後一段從那區入口走過去）；一天一次；他在村子裡就自己去櫃子拿
 //   ④野外演出來：跑腿的背紅色藥箱跑過去 → 站在他旁邊遞藥、頭上「藥送來了！」、他頭上「＋3」 → 他說謝謝，跑腿的往回走淡出
-//   ⑤他人在外面時，倉庫藥水頁的「給他」「買」改成走這條送藥（不再瞬間到他手上）
 'use strict';
 const PR_FEE = { near:15, far:20 }, PR_LOW = 2;
 const PR_P = { seed:'potrun-boy', name:'', sex:'m', age:14, _cloth:'#4a7fc1' };   // 跑腿的（驛站的小弟）
@@ -35,7 +34,7 @@ function prEst(h){ const z = prZ(h); if (z == null || z < 0 || !MON2[z] || typeo
 function prState(h){ const r = S.potRun;
   if (r) return { off:1, t:`跑腿的在路上，預計 ${clock24(6 + (r.at - dk()) * 24)} 到` };
   if (prBad(h)) return { off:1, t:'他現在收不到藥' };
-  if (!prAway(h)) return typeof sheetOk === 'function' && !sheetOk('gear', 'pot') ? { off:1, t:'他在村子裡，缺藥水會自己去買' } : { mode:'vil', t:'他在村子裡，去倉庫直接給他' };   // §K0 v22.84（Duet 五局第 4 局：「去倉庫給他」按了是還沒開放）
+  if (!prAway(h)) return { off:1, t:'他在村子裡，會自己去櫃子拿' };   // 玩家不能直接給他（方絢 12/27）
   if (S.potRunDay === dk()) return { off:1, t:'今天送過了，明天才能再送' };
   const m = prMode(h); return { mode:m, t:m === 'far' ? `驛站送到據點，${hourOf() >= 15 ? '明天' : '今天'}晚上拿到` : `約 ${prHrTxt(prHr(h))} 送到` }; }
 const prHr = h => Math.abs((h.x || GX) - GX) / (UPH.walk * WILD_K * 1.6) + .15;   // 跑腿的用跑的，比勇者走路快六成（12/21 勇者走路 50，跟著乘 WILD_K）
@@ -51,11 +50,11 @@ function prCard(){ const h = H(); if (!h) return; const hp = Math.round(clamp(h.
   const mp0 = potAll(h, 'm') <= 0;   // §D3 v22.84（Duet 第 2 局：魔力藥水 0 瓶還寫「藥水還夠」）
   const et = bt ? `<div class="prest">${mp0 && h.mpMax ? '魔力藥水沒了，魔力用完就放不出技能。' : ''}這次打的是${bt[0]}，${bt[1] ? `血量剩到<b>約 ${Math.round(bt[1] * 100)}%</b>，他就會先撤退` : '有人跟著，他不會自己撤退'}</div>` : est == null ? '' : `<div class="prest">${mp0 && est > 0 ? `魔力藥水沒了，魔力用完就放不出技能。` : ''}${est >= 30 ? (mp0 ? '血量藥水還夠，照這區的怪能打很久' : '藥水還夠，照這區的怪能打很久') : est <= 0 ? '再打下去很危險，<b>現在就該撤退</b>' : `照這區的怪，大概還能打<b> 約 ${est} 隻</b>；藥水用完會提早撤退回村`}</div>`;
   openPop(`<div class="prhp"><span>血量 ${hp}%</span><i><b style="width:${hp}%;background:${hp > 50 ? '#6fcf97' : hp > 25 ? '#ffb347' : '#ff7b7b'}"></b></i></div>${rows}${et}
-    <button class="pb au mgo" id="prGo" ${st.off ? 'disabled' : ''}><span class="prgt"><b>${st.mode === 'vil' ? '去倉庫給他 ›' : '緊急送藥 ›'}</b><small>${esc(st.t)}</small></span></button>`, `藥水・${h.name}身上`, '時間', false, true);
-  $('prGo').onclick = () => { if (st.mode === 'vil') { closeMission(); openSheet('gear', 'pot'); } else prSendPop(); }; }
+    <button class="pb au mgo" id="prGo" ${st.off ? 'disabled' : ''}><span class="prgt"><b>緊急送藥 ›</b><small>${esc(st.t)}</small></span></button>`, `藥水・${h.name}身上`, '時間', false, true);
+  $('prGo').onclick = () => prSendPop(); }
 // ---------- ③ 選幾瓶、送出去 ----------
 function prCost(h, sel){ let buy = 0, n = 0; for (const [k] of PT) { const want = sel[k] || 0, bx = [0, 1, 2].reduce((a, i) => a + (potBox()[potKey(k, i)] || 0), 0); n += want; buy += Math.max(0, want - bx) * shopPotP(k); } return { n, buy, fee:PR_FEE[prMode(h)], tot:buy + PR_FEE[prMode(h)] }; }
-function prSendPop(pre){ const h = H(), st = prState(h); if (st.off) { toast(st.t); return; } if (st.mode === 'vil') { closeMission(); openSheet('gear', 'pot'); return; }
+function prSendPop(pre){ const h = H(), st = prState(h); if (st.off) { toast(st.t); return; }
   if (!PRSEL || PRSEL.gen !== S.gen || PRSEL.day !== dk() || pre) { PRSEL = { gen:S.gen, day:dk(), h:Math.max(0, Math.min(3, POT_MAX - potAll(h, 'h'))), s:0, m:Math.max(0, Math.min(2, POT_MAX - potAll(h, 'm'))) };   /* §D3 v22.84（Duet 第 2 局：送藥預設魔力 0 瓶；開發者 12/19「預設每個職業都一樣」）：預設也送 2 瓶魔力藥水 */ if (pre) PRSEL[pre] = Math.max(1, Math.min(POT_MAX - potAll(h, pre), PRSEL[pre])); }
   const C = prCost(h, PRSEL), far = st.mode === 'far', Z = ZONES[prZ(h)];
   const rows = PT.map(([k, n]) => { const bx = [0, 1, 2].reduce((a, i) => a + (potBox()[potKey(k, i)] || 0), 0), mx = POT_MAX - potAll(h, k); if (k === 'm' && !h.mpMax && !bx) return '';
@@ -66,13 +65,15 @@ function prSendPop(pre){ const h = H(), st = prState(h); if (st.off) { toast(st.
     <button class="pb au mgo" id="prSend" ${no ? 'disabled' : ''}><b>${no || '送出去'}</b></button>`, `送藥・送給${h.name}`, '時間', false, true);
   $('mBox').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const k = b.dataset.pk; PRSEL[k] = clamp((PRSEL[k] || 0) + +b.dataset.d, 0, POT_MAX - potAll(H(), k)); prSendPop(); });
   $('prSend').onclick = () => prGo(); }
-function prGo(){ const h = H(), st = prState(h); if (st.off || st.mode === 'vil') { toast(st.t); return; } const C = prCost(h, PRSEL); if (!C.n || S.gold < C.tot) return;
+function prGo(){ const h = H(), st = prState(h); if (st.off) { toast(st.t); return; } const C = prCost(h, PRSEL); if (!C.n || S.gold < C.tot) return;
   const p = {}; for (const [k, , ...F] of PT) { let want = PRSEL[k] || 0; for (const i of [2, 1, 0]) { const bk = potKey(k, i), u = Math.min(want, potBox()[bk] || 0); if (u) { potBox()[bk] -= u; p[F[i]] = (p[F[i]] || 0) + u; want -= u; } } if (want) p[F[0]] = (p[F[0]] || 0) + want; }
   S.gold -= C.tot; finAdd('shop', -(C.tot - C.fee)); finAdd('svc', -C.fee, '送藥跑腿'); const far = st.mode === 'far', now = bzNow(), z = prZ(h);
   const at = far ? dk() + (hourOf() >= 15 ? 1 : 0) + 12 / 24 : now + prHr(h) / 24;   // 遠地：晚上 6 點送到據點（跟送補給一樣）
   S.potRun = { st:now, at, far:far ? 1 : 0, z, p, fee:C.fee }; S.potRunDay = dk(); PRSEL = null;
   addMsg('me', far ? '我請驛站把藥水送去據點了，晚上記得拿' : potTot(h) <= PR_LOW ? '藥水快沒了吧？我叫跑腿的送過去了，等一下就到' : '我叫跑腿的送藥水過去，等一下就到');   /* v22.84（Duet 五局第 2 局：身上還有 6 瓶也說「快沒了吧」） */
   ev('good', '緊急送藥', `${far ? '驛站' : '跑腿的'}帶著 ${prDesc(p)} 出發了（${fmt(C.tot)} 金）`); toast(far ? '驛站馬車出發了，晚上送到' : '跑腿的出發了'); closeMission(); renderAll(); }
+// 早上他問「可以先買一瓶嗎」，你答應時他已經出門了（life.js）：跑腿的送這一瓶過去，不另外收跑腿費、不算今天的緊急送藥
+function prOne(h){ const r = S.potRun; if (r) { r.p.pots = (r.p.pots || 0) + 1; return; } const now = bzNow(); S.potRun = { st:now, at:now + prHr(h) / 24, far:0, z:prZ(h), p:{ pots:1 }, fee:0 }; }
 const prDesc = p => PT.map(([k, n, ...F]) => { const t = F.reduce((a, f) => a + (p[f] || 0), 0); return t ? `${t} 瓶${n}藥水` : ''; }).filter(Boolean).join('、') || '藥水';
 // ---------- 送到 ----------
 function prTick(){ const r = S && S.potRun; if (!r) return; const h = H(); if (!h || bzNow() < r.at) return; S.potRun = null;
@@ -109,5 +110,3 @@ function prDraw(now, view){ if (offline || view === 'vil') return; const h = H()
     if (give > 1500) { const t = (give - 1500) / 1500, Y = h.y - 12 - t * 8; /* 從他身上往上飄，不跟頭上的泡泡疊 */ ctx.globalAlpha = a * clamp(1.6 - t * 1.6, 0, 1); ctx.font = 'bold ' + fz(9) + 'px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#3f2631'; ctx.strokeText(`藥水＋${PRV.n}`, h.x, Y); ctx.fillStyle = '#7bea8a'; ctx.fillText(`藥水＋${PRV.n}`, h.x, Y); ctx.textAlign = 'left'; } }
   ctx.restore(); }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); try { prDraw(now, view); } catch (e) { if (!scnErr++) console.error(e); } }; }
-// ---------- ⑤ 他人在外面：倉庫的「給他」改成送過去 ----------
-{ const g0 = potGive; potGive = function(k, i){ const h = H(); if (h && prAway(h) && !prBad(h)) { if (typeof t1On === 'function' && t1On()) { toast(`${h.name}在外面，回來再給`); return; } /* v23.06：新手第一個月沒有緊急送藥 */ prSendPop(k); return; } return g0(k, i); }; }

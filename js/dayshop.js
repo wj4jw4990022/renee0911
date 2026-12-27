@@ -5,7 +5,7 @@
 // ---------- 容易改的數字（都是暫定） ----------
 const dsShuf = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const DS_N = 6;   // 每天擺幾樣（方絢 12/27「六樣商品」）
-const DS_X = 3;   // 素材賣多少：自己賣掉的價錢的幾倍（方絢定）
+const DS_X = 3;   // 素材賣多少：素材本身價錢的幾倍（方絢定）
 const DS_TIER = [[0, 5], [1, 5], [2, 3], ['r', 1]];   // 素材：[強弱, 一份幾個]，弱、普通、偏強、少見（怪物偶爾才掉的那種）各四分之一
 const DS_UP = [2, 1];   // 升星素材：強敵素材幾個、精英素材幾個（各一半機會）
 const DS_RARE = 1 / 7;   // 暫定：平均幾天多帶一樣少見的（現實一天抽一次）
@@ -32,17 +32,17 @@ function rareMk(k, a){ const tz = Math.max(0, topZ()), mz = Math.min(6, tz + 1);
 function rareRoll(rec){ const D = dsh(); if (D.rs) { const [k, a] = D.rs; delete D.rs; return rareMk(k, a) || rareMk('key');   /* 帶不下、喝滿了：換成鑰匙，不會不見 */ } if (!dshOn() || D.rd === rec.d || !chance(DS_RARE)) return null;   // 商隊來了就可能有（方絢 12/26：第 4 個月跟商隊一起）；介紹新東西那天不擺
   const L = ['boost', 'key', 'mat', 'mat3', 'charm'].map(k => rareMk(k)).filter(Boolean); return L.length ? pick(L) : null; }
 function rareO([k, p, a]){ const h = H(), o = { one:'r', p, n0:1, no:() => rareNo(k, a) }, m = k === 'mat' || k === 'mat3' ? matKey(a, k === 'mat' ? 1 : 3) : '';
-  if (m) return Object.assign(o, { k:m, n0:k === 'mat' ? 3 : 2, no:undefined, d:k === 'mat' ? '打造用' : '升星用', L:[k === 'mat' ? `遠方${ZONES[a].n}的材料，打造用` : `遠方${ZONES[a].n}強敵的素材，跳階升星用`].concat(!zoneOpen(a) ? [`${ZONES[a].n}開了才用得到`] : []) });
-  if (k === 'boost') return Object.assign(o, { k:'cvb', nm:'力量藥劑', d:'戰力 +5%', sub:`${h.name}喝過 ${h.boostN || 0} 瓶`, L:['買了他當場喝掉，戰力永久 +5%', `一位勇者最多喝 ${BOOST_MAX} 瓶`], give:() => cvGet(h, {}, 'boost') });
-  if (k === 'key') return Object.assign(o, { k:'cvk', nm:'寶箱鑰匙', n0:2, d:'開寶箱', sub:`有 ${S.keys || 0} 把`, L:['開銀箱、金箱用，村裡買不到'], give:() => cvGet(h, {}, 'key') });
-  const T = TREASURES[a], id = 'tr_' + a; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; return Object.assign(o, { k:id, nm:T.n, d:'寶物', sub:`寶物`, L:[esc(T.d), '買了他直接帶在身上'], give:() => { vaultAdd(a, true); h.charms.push(a); (h.charmAt = h.charmAt || {})[a] = S.day; } }); }
+  if (m) return Object.assign(o, { k:m, n0:k === 'mat' ? 3 : 2, no:undefined, d:k === 'mat' ? '打造用' : '升星用', L:[] });
+  if (k === 'boost') return Object.assign(o, { k:'cvb', nm:'力量藥劑', d:'戰力 +5%', sub:`${h.name}喝過 ${h.boostN || 0}／${BOOST_MAX} 瓶`, L:['他當場喝掉，戰力永久 +5%'], give:() => cvGet(h, {}, 'boost') });
+  if (k === 'key') return Object.assign(o, { k:'cvk', nm:'寶箱鑰匙', n0:2, d:'開寶箱', sub:`有 ${S.keys || 0} 把`, L:['開銀箱、金箱用'], give:() => cvGet(h, {}, 'key') });
+  const T = TREASURES[a], id = 'tr_' + a; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; return Object.assign(o, { k:id, nm:T.n, d:'寶物', sub:`寶物`, L:[`${esc(T.d)}。他直接帶在身上`], give:() => { vaultAdd(a, true); h.charms.push(a); (h.charmAt = h.charmAt || {})[a] = S.day; } }); }
 
 // 那一天的貨：第一次打開就決定、存起來；今天才開放的那一格當場補上
 // 不滿六樣的用打造素材補滿：這一區和前兩區的弱、普通、偏強，少見的最多一種（草原種類不夠時才多幾種）。份數、價錢跟第一格同一套；沒有重複的
 function dsFill(g, z, one){ const no = [g.m[0]], C = [], R = dsShuf([0, 1, 2, 3]).map(i => ['r' + matKey(z, i), DS_TIER[3][1]]); if (g.r && /^mat/.test(g.r[0])) no.push(matKey(g.r[2], g.r[0] === 'mat' ? 1 : 3));
   for (let y = Math.max(0, z - 2); y <= z; y++) DS_TIER.slice(0, 3).forEach(([t, n]) => C.push([matKey(y, t), n])); if (g.m[0][0] !== 'r' && chance(.5)) C.push(R.pop());
   return dsShuf(C).concat(R).filter(([k], i, L) => !no.includes(k) && L.findIndex(x => x[0] === k) === i).slice(0, DS_N - 1).map(([k, n]) => one(k, n)); }
-function dsGoods(rec){ cvOld(); const D = dsh(), g = rec.g = rec.g || {}, z = dsZ(), one = (k, n) => [k, n, Math.max(1, Math.round(matPrice(k) * n * scaleK() * DS_X))];
+function dsGoods(rec){ cvOld(); const D = dsh(), g = rec.g = rec.g || {}, z = dsZ(), one = (k, n) => [k, n, Math.max(1, Math.round(matPrice(k) * n * DS_X))];
   if (!g.m) { const [t, n] = pick(DS_TIER); g.m = one(t === 'r' ? 'r' + matKey(z, ri(0, 3)) : matKey(z, t), n); }
   if (D.st.up && !g.u) g.u = chance(.5) ? one(matKey(z, 3), DS_UP[0]) : one('e' + z, DS_UP[1]);
   if (!g.s) { const k = dsNextSt(); if (k) { g.s = k; D.li = k; } } if (g.r === undefined) g.r = rareRoll(rec); if (!g.x) g.x = dsFill(g, z, one);
@@ -51,9 +51,8 @@ function dsGoods(rec){ cvOld(); const D = dsh(), g = rec.g = rec.g || {}, z = ds
   if (GEM.on()) { if (D.st.tk && typeof dtkDay === 'function') L.push({ k:'tk', g:SH5.tk.g, d:'多下一次' }); if (g.s) L.push({ k:g.s, g:SH5[g.s].g, d:DS_D[g.s] }); } if (g.r) L.push(rareO(g.r));
   // 補的素材接在第一格後面；當天又多開一樣，就少擺最後一種，一直是六樣
   L.splice(1, 0, ...g.x.slice(0, Math.max(0, DS_N - L.length)).map(([k, n, p], i) => ({ k, n0:n, one:'x' + i, p, d:'打造用' }))); return L; }
-const DS_D = { cube:'重抽能力', xadd:'多貼 1 次', xmove:'搬卷軸', xlock:'鎖住一行' };   // 卡片上只放得下幾個字，詳細的點開看（DS_L）
-const DS_L = { s2:['貼在裝備上，隨機一行詞條變強', '失敗只用掉卷軸，裝備不會壞'], tk:['副本的券用完了，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
-  xadd:['貼滿的裝備可以再多貼 1 次，還要有卷軸才能貼', `一件最多用 ${SX_MAX} 顆`], xmove:['換裝備時，把卷軸加的搬到新的那件', `一位勇者最多用 ${MV_MAX} 顆`], xlock:['洗鍊的時候一起用，鎖住 1 行不會變', '附帶能力要有 2 行以上才能用'] };
+const DS_D = { cube:'重抽能力', xadd:'多貼 1 次', xmove:'搬卷軸', xlock:'鎖住一行' };   // 卡片上只放得下幾個字，點開看作用（matUse）
+const DS_L = k => k === 'tk' ? '副本的券用完了，用這張下副本' : matUse(k);
 const dsNm = (k, o) => o && o.nm || (k === 'tk' ? '特殊票券' : matName(k));
 const dsWhy = (o, rec) => shWhy({ no:o.no, give:o.give, k:o.k, rec, one:o.one, n:o.one ? o.n0 : 1, [o.g != null ? 'g' : 'p']:o.g ?? o.p }), dsSold = (o, rec) => o.one ? !!rec.b[o.one] : shLeft(o.k, rec) <= 0;
 
@@ -65,8 +64,8 @@ function dayView(){ if (!DS) { const rec = shRec(), L = dsGoods(rec), D = dsh();
   return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${pimg(carMan())}</span><b class="f14">商隊老闆：「${esc(DS.say)}」</b>${gem ? `<small class="s5h">${gemIC(GEM.have())}<br>測試用</small>` : ''}</div>
     <canvas id="dsCv" class="dsc" width="${DSW}" height="${DSH}" aria-label="商隊的攤位"></canvas>
     <div class="dsl dsl6">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 dsc6${w ? ' dim' : ''}" data-b="sh_day_${i}"><span>${matImgTag(o.k, 32)}<small>${esc(dsNm(o.k, o))}${o.one && (o.n0 > 1 || !o.nm) ? ` ×${o.n0}` : ''}</small></span><span><i>${w && !s ? `<em>${esc(w.replace('還差 ', '差 ').replace(' 顆鑽石', ' 顆').replace(/，.*/, ''))}</em>` : o.d}</i><b>${s ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></span></button>`; }).join('')}</div>`; }
-function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null, lf = o.one ? 0 : shLeft(o.k, rec), lim = !o.one && SH5[o.k].lim;
-  const L = o.one ? [...(o.L || [o.one === 'u' ? '裝備跳階升星要用的素材' : '打造、加工用的素材']), o.one === 'r' ? '今天只有這一份，明天就帶走了' : '今天只有這一份'] : [...DS_L[o.k], ...(lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> ${o.k === 's2' ? '張' : '顆'}` : `今天買滿 ${lim} ${o.k === 's2' ? '張' : '顆'}了`] : [])];
+function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null;
+  const L = o.one ? o.L && o.L.length ? o.L : [matUse(o.k)] : [DS_L(o.k)];
   s5Card({ ti:'商隊', sub:o.sub, no:o.no, give:o.give, k:o.k, nm:dsNm(o.k, o), one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube' || o.k === 's2', late(){ DS = null; },
     ok(){ if (DS === D0 && $('dsCv') && !(typeof pref !== 'undefined' && !pref.fx)) { DS.fx = { i, t0:performance.now(), gem, k:o.k }; if (typeof SFX === 'function') { SFX('coin'); SFX('chest_drop', { v:.5, d:620 }); } } else shFly(o.k, 1, gem); } }); }
 
