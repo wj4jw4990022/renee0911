@@ -267,7 +267,7 @@ async function sBoss(){ const B = boss, K = kOf(), bar = K || run.d /* 用時機
     // 累了：爪子卡住 → 坐下喘氣
     B.pose = 'tired'; B.emo = ['累', T + 1e9]; mood('累了', 't'); look(233 + cx, F - 14, 1.1); const f2 = guide() && !seen.go; say(f2 ? Q.t1 + '按下面叫他打一下重的。' : Q.t2); if (f2) slow = .6; const ok2 = await shout('趁現在！', f2 ? '按這裡，叫他衝上去' : '', 'go', f2 ? 2600 : DUN_NUM.go); slow = 1; if (ok2) seen.go = 1;
     if (ok2) { bub('up', '趁現在！', 900, 1); await walk(hero, gx(), 170); await smash(B, F); }
-    else { await walk(hero, gx(), 60); for (let i = 0; i < 2 && B.hp > 0; i++) await swing(B, 1, 0, 1); }   // 沒按到：只普通打，不放招式，不然會比按到還痛
+    else { await walk(hero, gx(), 60); if (B.hp > 0) await swing(B, 1, 0, 1); }   // 沒按到：只打 1 下（方絢 12/27），而且只普通打，不放招式，不然會比按到還痛
     B.emo = null; if (B.hp <= 0) break; await wait(200); look(238 + cx, F - 14, 1); B.pose = 'idle'; const hx = hero.x; tween(300, k => hero.x = lerp(hx, Math.min(hx, 216), k)); await hop(B, 286, 14, 380); shake = 3; dust(B.x, F + 2, 8); }
   // 倒下：勝負和掉什麼先記好，再演
   sync(); const lv0 = H().lv, g = dunWin(); g.lu = K !== 2 && H().lv > lv0 ? H().lv : 0; return sDown(B, K, F, g); }
