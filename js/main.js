@@ -291,7 +291,7 @@ function simulate(dt){
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
-    S.t = 0; MTURN = !offline && monEnd() ? mtCard() ? 2 : 1 : 0; try { dayEnd(); if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
+    S.t = 0; MTURN = !offline && monEnd() ? mtCard() ? 2 : 1 : 0; try { try { dayEnd(); } catch (e) { if (offline) throw e; frameErr(e); }   /* §Z8-1：換週算到一半跳錯：照樣往下一週走，不把同一週（薪酬、房租）再算一次 */ if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
     S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (typeof featWeek === 'function') try { featWeek(dk() - 1); } catch (e) { console.error(e); }   /* §K0-1-3：這週沒開到新東西就往前一樣，離線也算 */ if (wkOf() === 0 && typeof monthTurn === 'function') try { monthTurn(); } catch (e) { console.error(e); }   /* 月結卡 */ if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ } finally { mtEnd(); } if (!offline) { save(); renderAll(); }
   }
@@ -349,20 +349,26 @@ function slowMul(){
 //   ③不會動的背景先畫好存起來：map.js bgCache
 const FPS_MS = 1000 / 30; let drawAt = -1e9, FRAME_N = 0;   // FRAME_N：畫了幾格（「？」泡泡、新手教學的框跟著同一拍更新，bubq.js、tut.js）
 const mapCovered = () => typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
+// §Z8-1（方絢 12/27「這個畫面卡住不動」）：一格裡哪一段跳錯，只跳過那一段，下一格照樣走（原本一跳錯就再也不畫，畫面、時間全停，只能重開）。
+// 同一種錯只報一次，不洗版；用 setTimeout 丟出去，試跑工具（tools/sim/run.js、AI 試跑）照樣收得到
+const FRAME_ERR = new Set(); let DRAW_BAD = 0;
+function frameErr(e){ const k = String(e && e.stack || e).slice(0, 300); if (FRAME_ERR.has(k) || FRAME_ERR.size > 50) return; FRAME_ERR.add(k); setTimeout(() => { throw e; }, 0); }
 function frame(now){
   if (document.readyState === 'loading') { last = now; requestAnimationFrame(frame); return; }   // 後面的檔案還沒載完（網路慢）：先不走時間、不畫，不然用到還沒有的函式會整個停住（v23.10 檢查員）
   if (now - drawAt < FPS_MS - 4) { requestAnimationFrame(frame); return; }   // 60 次的螢幕隔一格畫一次、120 次的隔三格（留 4 毫秒誤差）
+  requestAnimationFrame(frame);   // §Z8-1：下一格先排好，這一格哪裡跳錯都不會整個停住
   drawAt = now; FRAME_N++;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
+  try {
   const busy = typeof dunOn === 'function' && dunOn() /* §F3-洞 整頁演出時遊戲時鐘停住 */ || !!document.getElementById('opCv') /* §K總-11 開場動畫蓋著時遊戲先停住 */ || $('mission').classList.contains('on') || $('end').classList.contains('on') || $('dying').classList.contains('on') || $('evp').classList.contains('on');
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
   const n = (mk < 1 || gateLive() || defLive() /* §D6-3 */ || typeof dunLive === 'function' && dunLive() /* §F3-洞 */ ? 1 : S.speed) * (isAsleep() ? 3 : 1);   /* v22.52（法師試跑：×10 時打守門一下就過去，沒看到）：打守門、勝利畫面演完前照 ×1 跑 */ G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
   const sm = Math.min(slowMul(), gdStay() || opStay() /* §F3-發-據 路過據點聽他說 */ ? 0 : Infinity /* §F3-發-金 你在車站聽金老闆說話；平常要回無限大，回 1 會把躺床、特訓的快轉壓掉 */, bqSlow(), typeof llSlow === 'function' ? llSlow() : Infinity /* §I7-12 路上停下來聊天 */);   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
-  if (!mapCovered()) drawMap(now);
-  if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderTop();
-  requestAnimationFrame(frame);
+  } catch (e) { frameErr(e); try { const h = H(); if (h && h.act === 'mission' && !h.mission) goHome(); } catch (x) { frameErr(x); } }   // 結算到一半跳錯、手上已經沒有委託：回村，不呆站
+  try { if (!mapCovered()) { if (DRAW_BAD) { DRAW_BAD = 0; cv.width = cv.width; }   /* 上一格畫到一半跳錯：畫布的位移、裁切還停在一半，先整個清乾淨再畫 */ DRAW_BAD = 1; drawMap(now); DRAW_BAD = 0; } } catch (e) { frameErr(e); }
+  try { if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderTop(); } catch (e) { frameErr(e); }
 }
 function catchUp(base){
   const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now;

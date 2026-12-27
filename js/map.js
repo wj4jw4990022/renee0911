@@ -4008,7 +4008,9 @@ function scnFoe(h, now){ const s = SCN; if (!s || s.off || !h || h.act !== 'miss
 // v22.39（開發者 12/16「現在勇者會直接穿到下一張地圖，改成勇者在終點等候，馬車穿越他走到目的地」）：護送時他走到終點前一點停下，篷車從他身邊經過走到終點才結算
 const escWaitX = s => s.p1[0] - 20, escWaitOn = (s, h) => !!(s && s.p1 && !s.back && h && h.x >= escWaitX(s) - 3);   // 他站到等的位置後，篷車可以越過他
 function scnGoal(h){
-  const s = SCN; if (!s || s.off || !scnOn(h)) return null; if (s.down) return [h.x, h.y, 0];
+  const s = SCN; if (!s || s.off || !scnOn(h)) return null;
+  if (s.key !== (h.mission.id || 0) + '|' + h.mission.n) return [h.tx, h.ty, 0];   // §演-7-1（方絢 12/27「這個畫面卡住不動」）：剛做完一件、同一格就接了下一件，這時演出還是上一件的（下一次畫圖 scnTick 才換）：照剛排好的目的地走，不拿上一件的人、篷車來算要走去哪（帶人回來的那件，人已經交給 follow.js、這裡是空的，會跳錯整個停住）
+  if (s.down) return [h.x, h.y, 0];
   if (s.back && s.cart) return [s.cart[0] + 42, s.cart[1], 0];
   if (s.vicDead) return [h.x, h.y, 0];   // 人質沒救成功：站在原地
   if (h.mission.lv && s.t !== 'boss' && s.t !== 'escort') { const g = stageGoal(s, h, h.mission); if (g) return g; }   // v21.05
