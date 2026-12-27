@@ -817,11 +817,12 @@ function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   const hw = 180 / cam.z;
   vilHits = [];
-  if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && vlkOpen())) return;   /* v21.60：小地圖開著時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
+  if (WILD_ONLY) gvAway();
+  if ((WILD_ONLY || cam.x - hw - 80 > VW) && !(typeof MAPZ !== 'undefined' && vlkOpen())) return;   /* v21.60：小地圖開著時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
   const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = ofStage(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   if (typeof ydSync === 'function') ydSync(); vilSky(now);
-  [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 1 && typeof ydBack === 'function') { vbBack(ctx, now); ydBack(ctx, now); } if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住
+  [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 0) { ctx.fillStyle = TIER_G[0]; ctx.fillRect(-250, VH + 28, VW + 270, 400); }   /* §K-順：大街前面的草地直接鋪到底，不再把畫面最後兩排拉長 */ if (t === 1 && typeof ydBack === 'function') { vbBack(ctx, now); ydBack(ctx, now); } if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住
     VSLOTS.forEach(b => { if (b.t !== t) return; const sh = b.k === 'house' ? shops[b.i] : null, gy = V_BASE + VOFF[t] + 2;
       if (!inV(b.x, b.w)) { if (b.k !== 'house' && BFRONT[fName(b.k, b.i, st, hmS)]) vilHits.push({ r:b.r, k:b.k }); return; }
       if (b.k === 'garden' || b.k === 'well' || b.k === 'laundry' || b.k === 'pond') { vilProp(b, gy, now); return; }
@@ -838,7 +839,7 @@ function drawVillage(now){
       if (label && !hNear && !(b.k === 'office' && typeof elvNoTag === 'function' && elvNoTag())) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
       if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else vilHits.push({ r:b.r, k:b.k, i:b.i }); if ((b.k === 'smith' || b.k === 'office') && typeof stvMark === 'function') { stvMark(ix, iy, F[0], now, b.k); if (b.k === 'smith') stvHiFrame(ix, iy, F[0], F[1], now); } }); if (t === 1 && typeof ydDraw === 'function') ydDraw(ctx, now);   /* §錢-5 他家的院子 */   // v21.55：民宅也點得到
     });
-  if (bm !== 'day') { ctx.fillStyle = bm === 'late' ? 'rgba(16,18,48,.45)' : 'rgba(30,30,70,.28)'; ctx.fillRect(cam.x - hw - 40, VTOP - 200, hw * 2 + 80, VH - VTOP + 260); }   // v19.3：晚上整個村子暗一點（正面建築圖沒有夜間版）
+  if (bm !== 'day') { ctx.fillStyle = bm === 'late' ? 'rgba(16,18,48,.45)' : 'rgba(30,30,70,.28)'; ctx.fillRect(cam.x - hw - 40, VTOP - 200, hw * 2 + 80, VH - VTOP + 660); }   // v19.3：晚上整個村子暗一點（正面建築圖沒有夜間版）
   drawVilShow(now); ctx.save(); ctx.translate(0, VOFF[VT.arena]); drawTourShow(now); if (H().act === 'train' || lzAt(H(), 'train')) arenaShow(now, 'train'); ctx.restore(); if (H().act === 'strike' || H().act === 'side') plazaShow(now, H().act); drawVilGuests(now); drawEpisode(now);
   // v19.3：左端的河、橋、小山拿掉（三層村子的左邊是菜園和墓園）
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
@@ -1124,6 +1125,7 @@ function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [vbLeft() /* §村-3�
   if (x >= CAP.x0 - 8 && x <= CAP.x1 + 14) return [CAP.x0, CAP.x1 + 14, 'cap'];
   for (let z = 1; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (x < r[2] + 14) return [r[0], r[2] + 14, 'z' + z]; }
   return [0, WW, 'w']; }
+let WILD_ONLY = 0;
 function drawMap(now){
   fitCanvas(); BLD_LIT.length = 0; ffTick(now);
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
@@ -1141,9 +1143,10 @@ function drawMap(now){
   ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z + shk + ffShakeX(now) * cam.z), sc * (SH / 2 - cam.y * cam.z));
   ctx.imageSmoothingEnabled = false;
   let bub = null;
-  drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
+  WILD_ONLY = CAMLOCK && !gwFree() && !(typeof DEV !== 'undefined' && DEV) && /^z/.test(SCN_[2]) ? (SCN_[2] === 'z4' && cam.x + hw > SCN_[1] - 10 ? 1 : 2) : 0;   // §K-順：整個畫面都是野外時，後面那層舊的天空、地面和場景外的村子都被蓋住，不用畫（海岸最右邊會露出一條，天空、地面照畫）
+  try { if (WILD_ONLY < 2) drawSky(now); drawVillage(now); drawWild(now); } finally { WILD_ONLY = 0; }   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !gwFree() && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
-  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !/^z/.test(SCN_[2]) /* 野外最下面由 wild.js underDeep 畫土層 */ && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); if (sVil && typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
+  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !/^z/.test(SCN_[2]) /* 野外最下面由 wild.js underDeep 畫土層 */ && !(typeof DEV !== 'undefined' && DEV)) { if (!sVil) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } if (sVil && typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
   if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   skScene(now, 'wild'); dfDraw(now, 'wild'); /* §D6-4 */ drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
@@ -2786,13 +2789,13 @@ function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   { ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(VW, 100); for (let x = VW, i = 0; x <= WW + 22; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(WW + 22, 100); ctx.fill(); }   // v19.59：野外天空下面一排綠色遠山（草圖 02-03、02-05）
-  ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
+  if (WILD_ONLY < 2) ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
   // v19.71（開發者 16:26「王都比擬村莊製作，之後會在王都裡加很多東西」→ 16:27 依建議 → 16:28 草圖_王都三層「可以」）：
   //   上中下三層、石砌擋土牆、石階連起來（大街→中層在右、中層→上層在左）、石板地、最後面有塔樓的城牆、路燈晚上亮、衛兵巡邏；
   //   §A2-5 方絢 12/22：大街＝驛站、大武具店、大劇院、分部、往荒地的城門；中層＝商會、拍賣場、貴族、大競技場；上層＝王城
   if (CAP.x1 + 14 > L && CAP.x0 < R) drawCapital(now, h);
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
-    drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R); if (z === 0 && typeof dunMap === 'function') dunMap();
+    if (!WILD_ONLY) drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R); if (z === 0 && typeof dunMap === 'function') dunMap();
     // 路標（還沒開放的區域：名字寫在柵欄上方，不立路標）
     const open = zoneOpen(z);
     if (open && z) { ctx.fillStyle = '#6a4428'; ctx.fillRect(x0 + 6, 104, 2, 16); nameTag(ctx, Z.n, x0 + 7, 102, 'npc'); }   /* 草原的入口是村口大門，不另外立路牌 */
