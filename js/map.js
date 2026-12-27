@@ -3091,7 +3091,7 @@ function staSleep(h, hr){
   if (isAsleep()) return true;
   if (h.act === 'bed' && hr >= 22.5) return true;
   if (h.act === 'post' && (hr >= 20.5 || hr < 6.5)) return true;   // v19.18：據點裡睡
-  const z = lzOn(h); return !!z && z.k === 'sleep' && hr >= 19 && (offline || V.inside === 'home'); }
+  const z = lzOn(h); return !!z && z.k === 'sleep' && hr >= 19 && (offline || V.inside === 'home' || typeof CKB !== 'undefined' && CKB.inNow && CKB.inNow(h) === 'office'); }
 // v21.35（開發者 12/11 晚選甲「讓疲勞會累積」、依推薦，數字暫定）：累積疲勞 h.fat 0～12；有工作的一週 +1、休假或養傷的一週 −4（sim.js dayEnd）；每 1 點晚上少補 4% 體力，最多少補一半
 const FAT_MAX = 12, FAT_STEP = .04, FAT_REST = 4;
 const fatK = h => 1 - Math.min(.5, (h.fat || 0) * FAT_STEP);
