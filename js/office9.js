@@ -20,7 +20,9 @@ function facBuild(k){ const l = facLv(k), c = officeCost(k, l); if (S.build || S
   ev('good', '施工', `${OFFICE[k].n}開工了（${buildDays(l + 1)} 週），這段時間不能用`); closeMission(); renderAll(); }
 function facTick(){ const b = S.build; if (!b || dk() < b.until) return; S.office[b.k] = b.to; S.build = null; bdEv(b.k, b.to, `${OFFICE[b.k].n}${b.to > 1 ? `升到 ${b.to} 級` : '蓋好了'}：${OFFICE[b.k].d[b.to - 1]}`); }   // §H3-5-演：馬上能用；揭幕演完才寫這一行（feel5.js）
 // ================= 採集工（v22.10 開發者 12/15「依建議」：拿掉助理留下的程式：助理頁、徵人、薪水、臨時吩咐、安全底線） =================
-const scaleK = () => 1 + .1 * ((S.vault && S.vault.mscale) ? S.vault.mscale.lv || 1 : 0);   // v21.49（開發者 12/12 選甲）：商會的金秤改成你自己賣素材多一成，每級再多一成
+// 商會的金秤、鬥技場商人（story.js）：素材不能賣了，改成素材委託、採購單的報酬多一成（方絢 12/27 素材不能賣；改成什麼是 Claude 定的）
+const rwK = () => scaleK() * (typeof stT === 'function' && stT('mer', 0) ? 1.1 : 1), mqRw = q => Math.round(q.reward * rwK()), poRw = c => Math.round(c.price * rwK());
+const scaleK = () => 1 + .1 * ((S.vault && S.vault.mscale) ? S.vault.mscale.lv || 1 : 0);   // 商會的金秤：一級一成
 // 採集工分地區（開發者 12/15「採集工有分地區」）：各區請當地人；薪水各區不同（約那區一位每月採的東西賣價的一半）
 const SAFE_WAGE_Z = [20, 50, 140, 240, 400, 550, 570];
 // 各區據點交情分開算（S.outA[區]，0～100）；舊存檔第一次讀時照原本共用的據點交情
@@ -51,13 +53,13 @@ function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]
   { const cap = safeCap(z); if (s.w > cap) { const n = s.w - cap; s.w = cap; ev('warn', '採集工', `${CELL_N[z][0]}有 ${n} 位採集工辭職了：跟${OUTPOST_N[z]}的人交情變淡，當地人不想再替你做`); } }   // 採集工分地區（開發者 12/15 選乙）：交情掉了，多出來的月底自己辭職
   }); safeSend(); }   // 送回倉庫：safego.js（第一次有畫面）
 // 年度總結、月報（⑤記帳月報）
-const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', dun:'金錢副本' /* §F3-洞-2 */, treat:'請他吃喝、送禮', merc:'同行傭金', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'商店', svc:'工錢、跑腿', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', cbrent:'王都分部房租', cbopen:'王都分部開張費', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', heal:'還神官', cure:'神官救治', recycle:'回收', trav:'車費', pot:'藥水' /* §D3-3b v23.09 */, evi:'突發收入', evo:'突發支出', other:'其他' };
+const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', dun:'金錢副本' /* §F3-洞-2 */, treat:'請他吃喝、送禮', merc:'同行傭金', biz:'跑業務', ag:'事務所任務', mat:'寶箱、素材', shop:'商店', svc:'工錢、跑腿', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', cbrent:'王都分部房租', cbopen:'王都分部開張費', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', heal:'還神官', cure:'神官救治', recycle:'回收', trav:'車費', pot:'藥水' /* §D3-3b v23.09 */, evi:'突發收入', evo:'突發支出', other:'其他' };
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:'' });
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
-const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '你賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
+const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '素材委託、採購單多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
   crystal:['預言水晶', '情報站的情報多一點', '地下的機密案'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你，最高到 60', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
 const V_NEED = [0, 1, 3, 5, 7];
 const vault = () => (S.vault = S.vault || {});

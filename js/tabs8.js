@@ -1,6 +1,6 @@
 // §K4-2 §K1　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · tabs8.js：v20.25 選單補的「新」分支（草圖 ~/Desktop/勇者草圖_選單）
-// 委託 › 進行中／已完成、排程 › 方針、對手動向、案件簿 › 結案紀錄、商店 › 賣東西
+// 委託 › 進行中／已完成、排程 › 方針、對手動向、案件簿 › 結案紀錄
 // 做完的委託紀錄（S.qDone，map.js 的 resolveMission 收工時記）
 function qDoneAdd(h, o, ok, g, f){ S.qDone = S.qDone || []; S.qDone.push({ d:S.day, n:(o.n || '').replace(/^[^：]*：/, ''), ok:ok ? 1 : 0, g:Math.round(g), f:Math.round(f), who:h.name, bz:o.biz ? (o.bizK || 'guild') : null, ug:o.ug ? 1 : 0 }); if (S.qDone.length > 60) S.qDone.shift(); }
 function rvLog(t){ S.rvLog = S.rvLog || []; S.rvLog.push({ d:S.day, t }); if (S.rvLog.length > 20) S.rvLog.shift(); }
@@ -47,19 +47,6 @@ function closedView(){ const L = (S.qDone || []).filter(x => x.bz).slice().rever
   if (!L.length) return t8Empty('還沒有結案的案子。跑業務帶回來的案子做完，會記在這裡');
   const by = {}; L.forEach(x => by[x.bz] = (by[x.bz] || 0) + 1);
   return `<div class="pb ofc t8s">${Object.keys(by).map(k => `<span><small>${esc((BIZ[k] || {}).n || k)}</small><b class="f22">${by[k]}</b></span>`).join('')}</div>` + L.map(x => t8Done(Object.assign({}, x, { who:((BIZ[x.bz] || {}).n || '') + '・' + (x.who || '') }))).join(''); }
-// ---------- 商店 › 賣東西 ----------
-let SL8 = 0;   // 「全部賣掉」按過一次了：{ t 什麼時候按的, p 第幾頁 }；換頁、關掉、按賣一種就不算（ui.js openSheet、closeSheet 也會清）
-function sellView(){ if (SL8 && SL8.p !== (PG.sell || 0)) SL8 = 0; const M = S.mat || {}, ks = Object.keys(M).filter(k => matFree(k) > 0 && !matNoSell(k)).sort((a, b) => matPrice(b) * M[b] - matPrice(a) * M[a]);
-  if (!ks.length) return t8Empty('倉庫裡沒有素材可以賣');
-  const can = matFree, sp = sellP8, tot = ks.reduce((a, k) => a + can(k) * sp(k), 0);   /* v21.49：顯示的價錢也算商會的金秤 */
-  return `<div class="pb ofc t8s"><span><small>全部能賣</small><b class="f22">${gIC(tot, 2)}</b></span><button class="pb au t8all" data-sl8="*" ${tot ? '' : 'disabled'}>${SL8 ? '真的全部賣掉？<br>再按一次' : '全部賣掉'}</button></div>`
-    + (([P, bar]) => P.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${matNs(k) ? `（${matNs(k)} 個不能賣）` : ''}・一個 ${gIC(sp(k))}</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${gIC(n * sp(k))}</small></button></div>`; }).join('') + bar)(pager('sell', ks, 5)); }
-const sellP8 = k => Math.round(matPrice(k) * scaleK() * (typeof stT === 'function' && stT('mer', 0) ? 1.1 : 1));   // v21.49：列表顯示和真的賣用同一個價錢（金秤、鬥技場商人）
-function sell8(k){ const M = S.mat || {}, ks = (k === '*' ? Object.keys(M) : [k]).filter(x => !matNoSell(x)); let g = 0, n = 0;
-  ks.forEach(x => { const m = matFree(x); if (!m) return; M[x] -= m; if (!(M[x] > 0)) delete M[x]; g += sellP8(x) * m; n += m; });
-  if (!g) return; S.gold += g; finAdd('mat', g); toast(`賣了 ${n} 個${k !== '*' ? matName(k) : '東西'}，+${fmt(g)} 金`); renderAll(); }
-function tabs8(h){ const t = sheetT; if (t !== 'gear' || !SS('sell')) SL8 = 0;
+function tabs8(h){ const t = sheetT;
   if (t === 'quest') return SS('run') ? qRunView(h) : SS('done') ? qDoneView() : SS('pol') ? polView(h) : SS('rv') ? rvView() : SS('closed') ? closedView() : '';
-  if (t === 'gear' && SS('sell')) return sellView();
   return ''; }
-function tabs8Bind(B){ B.querySelectorAll('[data-sl8]').forEach(b => b.onclick = () => { if (b.dataset.sl8 === '*' && !SL8) { SL8 = { t:performance.now(), p:PG.sell || 0 }; renderAll(); return; }   /* 第三版試玩：一次全賣光、收不回來，先問一次 */ if (b.dataset.sl8 === '*' && performance.now() - SL8.t < 600) return; SL8 = 0; sell8(b.dataset.sl8); }); }
