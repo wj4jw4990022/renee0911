@@ -196,13 +196,13 @@ const TRAITS = {
   cheery:  { n:'樂天', retreat:.25, stress:.7,  obey:0,    d:'壓力累積慢，輸了、受傷心情只掉一半；撤退偏晚，常帶輕傷' },   // §B4-1 方絢 12/22「可以」
 };
 const hasT = (h, k) => !!h && (h.trait === k || h.trait2 === k);
-// 撤退線：主個性＋副個性拉一半；壓力高提早一成；戰術方針 ±一成；魔王戰少 5%；忠誠在你指定的地方、好勝在大場面撐更久
+// 撤退線：主個性＋副個性拉一半；壓力高提早一成；魔王戰少 5%；忠誠在你指定的地方、好勝在大場面撐更久
 // §B4-1 方絢 12/22：膽小的人收到「鼓勵」後，一週內撤退線從四成降到三成（再低就會變成帶傷才退，鼓勵反而害他受傷）
 const cheerNow = () => dk() * DAY_SEC + S.t, cheerOn = h => h.cheerT != null && cheerNow() - h.cheerT >= 0 && cheerNow() - h.cheerT < DAY_SEC;
 const rtOf = (h, k) => k === 'timid' && cheerOn(h) ? .3 : TRAITS[k].retreat;
 function rtLine(h, c = {}){ const k1 = TRAITS[h.trait] ? h.trait : 'calm', r1 = rtOf(h, k1);
   let r = r1 + (TRAITS[h.trait2] ? (rtOf(h, h.trait2) - r1) * .5 : 0);
-  if (h.stress > 70) r += .1; r += (h.tac || 0) * .1; if (c.boss) r -= .05;
+  if (h.stress > 70) r += .1; if (c.boss) r -= .05;
   if (c.mine && hasT(h, 'loyal')) r = Math.min(r, .2); if (c.big && hasT(h, 'proud')) r = Math.min(r, .1); if (hasT(h, 'hot') && (h.streak || 0) >= 3) r = Math.min(r, .15);
   return clamp(r, .05, .6); }
 const potLine = (h, c) => rtLine(h, c) + .1;
@@ -213,7 +213,6 @@ const moodNow = h => h.jl ? h.stress >= 65 ? '在衛兵所裡，睡不好' : '�
 const TRUST_T = [30, 50, 70, 88], trustI = h => { const idx = v => TRUST_T.filter(t => v >= t).length; h.trI = clamp(h.trI == null ? idx(h.trust) : h.trI, idx(h.trust - 3), idx(h.trust + 3)); return h.trI; };   // v21.26：過了門檻 3 點才換字，不在一段對話裡來回跳
 const trustTxt = h => (i => [`${h.name}最近好像有話想說`, `${h.name}還在觀察你`, `${h.name}覺得你還算可靠`, `${h.name}很信任你`, `${h.name}覺得你是可以把命託付的人`][i])(trustI(h));
 const agName = () => (typeof S !== 'undefined' && S && S.agName) || '小莉';   // v19.0：經紀人名字（H1 經紀人人物做進來前先用莉絲）
-const TAC_N = ['照你的習慣', '這次保守一點', '這次拚一點'];   // h.tac：0 習慣、1 保守、-1 拚（D7）
 const TK = Object.keys(TRAITS);
 const PERKS = {   // v19.0：天生特質改叫「特點」（B4 12/2 23:28）
   genius: { n:'天才', d:'經驗 +30%' },

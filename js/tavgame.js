@@ -112,7 +112,7 @@ function treatTick(h, hr){ const C = TVN.treat, k = h.treat ? 'treat' : 'wash', 
 
 // ---------- 一直看著 ----------
 function tvTick(){ if (!S || offline || typeof OFFP !== 'undefined' && OFFP || !H() || S.needPick) return; const h = H(), hr = hourOf();
-  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (S.tav) S.tav.go = null; return; } if (TVG.on || LFE) return; if (typeof cpyHold === 'function' && cpyHold()) return;   /* 「今天先到這裡」停著：什麼都先不開 */ const T = tav();
+  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (S.tav) S.tav.go = null; return; } if (TVG.on || LFE) return; if (typeof cpyHold === 'function' && cpyHold()) return;   /* 「存檔離開」停著：什麼都先不開 */ const T = tav();
   if (T.go) { if (T.go.wk !== dk() || hr >= 22.3 || h.bedDays > 0) { if (T.go.wk === dk() && !(h.bedDays > 0)) say('太晚了，下次再一起去。'); tvUndo(T); save(); return; } if (g5Tav(() => g5VilOk(h, true)) && !popBusy() && performance.now() - TVAT > 200) { tvWalk(h, T.go.k); TVAT = performance.now() + 3000; } return; }
   TVAT = performance.now();
   if (T.self && dk() > T.self.wk) { const R = T.self; if (dk() > R.wk + 2) T.self = null; else if (hr >= 7.5 && hr < 12 && !S.q && !S.bq && !popBusy() && h.act !== 'bed' && !heroHidden(h) && !(typeof popHold === 'function' && popHold())) { T.self = null; adj('mood', R.w ? 5 : 1); say(tvSelfTx(R)); ev(R.w ? 'good' : '', TV_N[R.k], `${h.name}自己去酒館${R.k === 'cup' ? `推杯子，推中 ${R.v} 杯` : `端盤子，端了 ${R.v} 個${R.w ? '' : '，後來全摔了'}`}`); save(); return; } }

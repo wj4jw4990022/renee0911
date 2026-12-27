@@ -2,7 +2,7 @@
 // 勇者經紀人 · stay.js：他在乎你陪他多久（方絢 12/24「可以，舊的 9 句也換掉」「可以，開始做進遊戲」）
 //   規劃、事件順序表、草圖：專案資料夾 陪他多久_1224/、改動日誌/。台詞：stay_lines.js
 //   時間都用現實時間：離開不到 30 分鐘算同一次；一天從早上 5 點開始；30 分鐘沒碰畫面就不算時間、也不說話
-//   ①隔天才問一次「你這次可以待多久？」②說好的時間到了 ③待滿 1 小時 ④滿 2、4、6、8 小時勸休息 ⑤很晚了 ⑥「今天先到這裡」⑦隔天的招呼
+//   ①隔天才問一次「你這次可以待多久？」②說好的時間到了 ③待滿 1 小時 ④滿 2、4、6、8 小時勸休息 ⑤很晚了 ⑥「存檔離開」⑦隔天的招呼
 //   不加不扣任何數值；他不說幾天沒來、不說你答應了沒做到、不留人
 //   S.cpy = { g, hn, last, day, opens, sit:{ t0, ms, late }, ytd:{ d, ms, late }, hist:[{ e 晚上來, s 只來一下 }], … }；時間記 tNow()，不存 performance.now
 'use strict';
@@ -120,7 +120,7 @@ function cpyList(h, C){ const s = C.sit, now = tNow(), L = [];
   if (h.trust >= 35 && s.ms >= 60 * CPY_MIN && !s.hr && (s.ans == null || s.ans === 3)) L.push({ k:'hr', id:'hr', ln:9, a:'joy' });
   return L; }
 function cpyDrop(C, x){ const s = C.sit; if (x.k === 'late') C.lateD = C.nd; else if (x.k === 'rest') s.rs = CPY_REST.filter(r => r <= x.r); else if (x.k === 'due') s.due = null; else s.hr = 1; if (C.w) delete C.w[x.id]; }
-const cpyBye1 = () => cpyOut(H()) ? '要走的話，點我，選「今天先到這裡」' : '要走的話，點我、按「互動」，選「今天先到這裡」';
+const cpyBye1 = () => cpyOut(H()) ? '要走的話，點我，選「存檔離開」' : '要走的話，點我、按「互動」，選「存檔離開」';
 function cpyLines(h, C){ const s = C.sit, L = cpyList(h, C); if (!L.length) { C.w = null; return; } const W = C.w = C.w || {}, sep = C.said != null && tNow() - C.said < CPY_SEP;
   L.forEach(x => { if (W[x.id] == null) W[x.id] = s.ms; if (sep && (x.k === 'late' || x.k === 'rest')) W[x.id] = s.ms; });   // 剛說過話的 20 分鐘不算等
   L.filter(x => x.k !== 'due' && s.ms - W[x.id] > CPY_WAIT).forEach(x => cpyDrop(C, x)); const x = L.find(x => W[x.id] != null); if (!x || sep) return;
@@ -148,7 +148,7 @@ function cpyTick(){ const now = performance.now(), dt = Math.min(2000, now - cpy
     if (t - s.t0 > CPY_WAIT) C.askOn = 0; else if (!ok) cpyIdle = now; else if (now - cpyScr >= 6000 && now - cpyIdle >= 1000) { cpyAsk(h, C); return; } }
   cpyLines(h, C); }
 setInterval(() => { try { cpyTick(); } catch (e) { console.error(e); } }, 250);
-// ---------- ⑥「今天先到這裡」：選單關掉、時間停住 → 他轉過來說一句、點頭 → 存檔 →「存好了，可以關掉了」 ----------
+// ---------- ⑥「存檔離開」：選單關掉、時間停住 → 他轉過來說一句、點頭 → 存檔 →「存好了，可以關掉了」 ----------
 let CPB = null;   // { t0, card }
 const cpyHold = () => !offline && !!CPB;   // main.js uiHold：時間停住；sim.js uiOpen：排著的問題先等
 { const b0 = bigTick; bigTick = function(){ if (CPB) return; return b0.apply(this, arguments); }; }
@@ -156,16 +156,16 @@ function cpyBye(){ if (CPB || !S || S.q) { if (S && S.q) toast('先回完這一�
   CPB = { t0:performance.now(), n:0 }; CPA = null; if (s.bye || famGrief(h) || !lifeOk(h) || heroHidden(h) || bqSleep(h) && h.act !== 'bed') { CPB.n = 1; return; }   // 這次說過了、家裡出事、他不在或睡著：直接存檔
   s.bye = 1; const t = cpyLine(14); BUB.q = []; BUB.cur = null; TALKN++; try { if (!h.fighting && h.act !== 'bed' && cpyShow()) { cpyTell(t); CPA = { k:'nod', t0:performance.now(), hn:h.name }; } else cpyTell(t); } finally { TALKN--; } renderFeed(true); }
 function cpyByeTick(){ if (!CPB || CPB.card || performance.now() - CPB.t0 < (CPB.n ? 0 : 2200)) return; CPB.card = 1; save();
-  const d = document.createElement('div'); d.id = 'cpyb'; d.innerHTML = `<div class="pb cpyc" role="dialog" aria-label="今天先到這裡"><b>存好了，可以關掉了</b><button class="pb g" id="cpyGo">再待一下</button></div>`; $('app').appendChild(d); { const c = $('chat').getBoundingClientRect(), a = d.getBoundingClientRect(); if (c.height && a.height) d.style.paddingBottom = Math.max(32, Math.min(a.height * .45, a.bottom - c.top + 14) * d.clientHeight / a.height) + 'px'; }   // 排在訊息列上面，不蓋住他剛說的那句
+  const d = document.createElement('div'); d.id = 'cpyb'; d.innerHTML = `<div class="pb cpyc" role="dialog" aria-label="存檔離開"><b>存好了，可以關掉了</b><button class="pb g" id="cpyGo">再待一下</button></div>`; $('app').appendChild(d); { const c = $('chat').getBoundingClientRect(), a = d.getBoundingClientRect(); if (c.height && a.height) d.style.paddingBottom = Math.max(32, Math.min(a.height * .45, a.bottom - c.top + 14) * d.clientHeight / a.height) + 'px'; }   // 排在訊息列上面，不蓋住他剛說的那句
  
   $('cpyGo').onclick = e => { e.stopPropagation(); const n = CPB && CPB.n; cpyByeEnd(); if (!n) cpyTell('好啊'); }; }
 function cpyByeEnd(){ CPB = null; const d = document.getElementById('cpyb'); if (d) d.remove(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (CPB) save(); } else if (CPB) cpyByeEnd(); });   // 切走再回來：時間照常接著走（離開夠久照離線規則補）
 // 按鈕：互動 › 日常最上面一整條；在外面打怪、做委託、紮營、躺床時選單沒有「互動」，直接放在點他的選單裡
 { const t0 = openTalkMenu; openTalkMenu = function(){ const r = t0.apply(this, arguments), g = document.querySelector('#tmenu .tg3'); if (!g || talkPg !== 0 || !cpySt() || talkNb()) return r;
-    const b = document.createElement('button'); b.className = 'pb cpyt'; b.innerHTML = `${IC('月亮', 2)}<b>今天先到這裡</b>`; b.onclick = cpyBye; g.before(b); return r; }; }
+    const b = document.createElement('button'); b.className = 'pb cpyt'; b.innerHTML = `${IC('月亮', 2)}<b>存檔離開</b>`; b.onclick = cpyBye; g.before(b); return r; }; }
 const cpyOut = h => cpySt() && !cmdOptions(h).some(x => x[0] === 'talk');
-{ const o0 = openCmd; openCmd = function(){ const r = o0.apply(this, arguments), m = $('hmenu'), g = m && m.querySelector('.htag'); if (!g || !cpyOut(H())) return r;   // 放在他名字下面正中間，不擠到兩邊的按鈕
-    const b = document.createElement('button'), z = UIZ, W = $('mapw').clientWidth; b.className = 'pb hmb cpyo'; b.style.left = clamp(parseFloat(g.style.left) * z, 90 * z, W - 90 * z) / z + 'px'; b.style.top = parseFloat(g.style.top) + 36 + 'px'; b.innerHTML = `${IC('月亮', 2)}<b>今天先到這裡</b>`; b.onclick = e => { e.stopPropagation(); cpyBye(); }; m.appendChild(b); return r; }; }
+{ const o0 = openCmd; openCmd = function(){ const r = o0.apply(this, arguments), m = $('hmenu'), g = m && m.querySelector('.htag'); if (!g || !cpyOut(H())) return r;   // 放在最下面正中間（位置 openCmd 算好放在 data-sy）
+    const b = document.createElement('button'); b.className = 'pb hmb cpyo'; b.style.left = m.dataset.sx + 'px'; b.style.top = m.dataset.sy + 'px'; b.innerHTML = `${IC('月亮', 2)}<b>存檔離開</b>`; b.onclick = e => { e.stopPropagation(); cpyBye(); }; m.appendChild(b); return r; }; }
 // 手機通知報平安：真的沒事才說（main.js pushSync 帶給通知）
 const cpyFine = () => { const h = S && S.hero; return !!h && lifeOk(h) && h.act !== 'bed' && !(h.bedDays > 0) && !h.hw && h.mood >= 40 && h.stress < 70 && !famGrief(h) && !['private', 'gone'].includes(h.act); };
