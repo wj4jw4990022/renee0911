@@ -45,14 +45,24 @@ function potCard(k, i){ const h = H(), L = [0, 1, 2].filter(j => k === 's' ? pot
     <div class="mcb"><button class="pb ns au" id="pcG" ${n && potAll(h, k) < POT_MAX ? '' : 'disabled'}>${potAll(h, k) >= POT_MAX ? '他帶滿了' : `現在給${esc(h.name)} 1 瓶`}</button><button class="pb ns" id="pcN">先不要</button></div>`, potName(k, i), '照顧', true);
   $('popOk').style.display = 'none'; $('mBox').querySelectorAll('[data-pz]').forEach(b => b.onclick = () => potCard(k, +b.dataset.pz)); $('pcN').onclick = closeMission; $('pcG').onclick = () => { potGive(k, i); potCard(k, i); }; }
 function potBtn(c){ const [a, k, i] = c.split('_'); if (a === 'c') { potCard(k, +i); return; } if (a === 'g') { potGive(k, +i); return; } if (a === 'mk') { potMake(); return; } if (a === 'gp') { if (typeof gpPaySet === 'function') gpPaySet(); return; } renderAll(); }
-// ---------- 寶箱（E2）：木箱不用鑰匙；銀箱鑰匙斷三成、金箱五成（方絢 12/26），斷了就沒了（不能修）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
+// ---------- 寶箱（E2）：木箱不用鑰匙；銀箱、金箱開一次用掉 1 把鑰匙，銀箱三成、金箱五成會斷，斷了＝沒打開、沒有獎勵，箱子留著（方絢 12/26、12/27）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
 const KEY_BREAK = [0, .3, .5], KEY_HILT = .15;
 const keyHilt = () => typeof stT === 'function' && stT('vil', 2);   // §故 閉眼劍柄「留一手」：鑰匙比較不容易斷，銀箱 15%、金箱 35%（方絢 12/26）
 const keyBreakP = t => t > 0 ? KEY_BREAK[t] - (keyHilt() ? KEY_HILT : 0) : 0;
+const ckOdds = t => ['', keyHilt() ? '八成半' : '七成', keyHilt() ? '六成半' : '五成'][t];   // 打得開的機會，跟 keyBreakP 同一套
 const ckNext = ch => ch.t > 0 && (S.keys || 0) < 1 ? null : S.ware.find(c => c.t === ch.t && c.z === ch.z) || S.ware.find(c => c.t === ch.t) || null;   // v21.80：「再開一個」開同一種、先同一區的
+const ckHead = ch => `<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>${ZONES[clamp(ch.z, 0, 6)].n}的${CHEST[ch.t].n}</b></span></div>`;
+const ckKeyRow = (ok, tx) => `<div class="ckkey${ok ? ' ok' : ''}">${pxImg(MAT_IMG.key, 24, 24)}<span>${tx}</span><b>還有 ${S.keys || 0} 把</b></div>`;
+// 鑰匙斷了：沒打開、沒有獎勵，箱子還在（方絢 12/27）。鑰匙按下去就扣好、存好，演出只是給人看
+function ckFail(ch, cont){ const z = clamp(ch.z, 0, 6), can = (S.keys || 0) > 0, nm = `${ZONES[z].n}的${CHEST[ch.t].n}`; save();
+  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:0, key:1, broke:1, cont, stay:cont === 2 };
+  if (typeof CX_LOG !== 'undefined') CX_LOG = `鑰匙斷了，${nm}沒打開，箱子還在`;
+  const body = `<div class="sml bzac ckrw"><i class="ckcf">${chestSvg(ch.t, 3, false, z)}</i><b>箱子還在<small>${can ? '鑰匙斷了，可以再試一次' : '等拿到鑰匙再來開'}</small></b><span></span></div>${ckKeyRow(0, '斷掉 1 把鑰匙')}<div class="ckbt"><button class="sml" id="ckMore" ${can ? '' : 'disabled'}><b>再試一次<small>${can ? `用 1 把鑰匙・${ckOdds(ch.t)}打得開` : '沒有鑰匙了'}</small></b><span>›</span></button><button class="smb" id="ckOk">好</button></div>`;
+  openPop(`${ckHead(ch)}${chestStage(ch.t, z, [], '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1); chestPlay();
+  $('ckOk').onclick = $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => openChest2(ch.id, 2); }   // 2＝再試同一個箱子：箱子留在原地
 function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
-  let broke = false; if (ch.t > 0) { S.keys--; broke = chance(keyBreakP(ch.t)); if (!broke) S.keys++; }   // 用了沒斷，鑰匙還在
+  if (ch.t > 0) { S.keys--; if (chance(keyBreakP(ch.t))) return ckFail(ch, cont); }   // 開一次就用掉 1 把；斷了就沒打開
   S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = [], M = new Map(), flies = []; let fly = '', trNew = null, trBefore = 0, goldGot = 0; const tkHad = () => new Set(Object.keys(vault()));   // v21.38（開發者 12/11 晚，清單 138、139）：開到幾樣就飛出幾樣（同一種合成一個、寫數量）；視窗高度固定   // v21.11（開發者 12/9「寶箱動畫沒看到」）：真正的開箱在這裡，飛出來的是開到的第一樣東西
   const addM = (k, n) => { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; M.set(k, (M.get(k) || 0) + n); };
   if (ch.t === 0) { const x = Math.random(); if (x < .4) { const g = Math.round(ZONES[z].gold * 25 * rand(.8, 1.2)); S.gold += g; finAdd('mat', g); goldGot = g; got.push(`${fmt(g)} 金`); fly = IC('金幣', 3); }
@@ -70,27 +80,27 @@ function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S
   const pack = ch.t === 0 && M.size > 1;
   if (pack) body += `<div class="ckhh">素材包：放進倉庫了</div><div class="ckmat">${[...M].map(([k, n]) => `<div>${matImgTag(k, 28)}<span>${esc(matName(k))}</span><b>×${n}</b></div>`).join('')}</div>`;
   else M.forEach((n, k) => { body += row(matImgTag(k, 32), matName(k), mDesc(k), `×${n}`); });
-  const left = S.keys || 0, nx = ckNext(ch), more = nx ? S.ware.filter(c => c.t === ch.t).length : 0;
-  body += `<div class="ckkey${ch.t && broke ? '' : ' ok'}">${pxImg(MAT_IMG.key, 24, 24)}<span>${ch.t ? (broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷') : '木箱不用鑰匙'}</span><b>${ch.t && broke ? '還有' : '鑰匙'} ${left} 把</b></div>`;
+  const nx = ckNext(ch), more = nx ? S.ware.filter(c => c.t === ch.t).length : 0;
+  body += ckKeyRow(1, ch.t ? '用掉 1 把鑰匙' : '木箱不用鑰匙');
   body += `<div class="ckbt"><button class="sml" id="ckMore" ${nx ? '' : 'disabled'}><b>再開一個<small>${nx ? `${CHEST[ch.t].n}還有 ${more} 個` : S.ware.some(c => c.t === ch.t) ? '沒有鑰匙了' : `${CHEST[ch.t].n}開完了`}</small></b><span>›</span></button><button class="smb" id="ckOk">好</button></div>`;
-  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:ch.t === 2 ? (trNew && trNew.isNew ? 3 : 2) : [...M.keys()].some(k => /^(s\d|e\d|r)/.test(k)) ? 1 : 0, key:ch.t > 0, broke, cont, isNew:!!(trNew && trNew.isNew), coin:goldGot > 0 || !!(trNew && trNew.max) };   // §E2-3-1：光的顏色照開到的東西
-  if (typeof CX_LOG !== 'undefined') CX_LOG = `打開${ZONES[z].n}的${CHEST[ch.t].n}：` + [trNew && TREASURES[trNew.k] ? TREASURES[trNew.k].n + (trNew.max ? `（已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[trNew.k].z) + 1))} 金）` : '') : '', goldGot ? `${fmt(goldGot)} 金` : '', ...[...M].map(([k, n]) => `${matName(k)} ×${n}`)].filter(Boolean).join('、') + (broke ? '。鑰匙斷了' : '');
-  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>${ZONES[z].n}的${CHEST[ch.t].n}</b></span></div>${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1);
+  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:ch.t === 2 ? (trNew && trNew.isNew ? 3 : 2) : [...M.keys()].some(k => /^(s\d|e\d|r)/.test(k)) ? 1 : 0, key:ch.t > 0, broke:0, cont, stay:cont === 2, isNew:!!(trNew && trNew.isNew), coin:goldGot > 0 || !!(trNew && trNew.max) };   // §E2-3-1：光的顏色照開到的東西
+  if (typeof CX_LOG !== 'undefined') CX_LOG = `打開${ZONES[z].n}的${CHEST[ch.t].n}：` + [trNew && TREASURES[trNew.k] ? TREASURES[trNew.k].n + (trNew.max ? `（已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[trNew.k].z) + 1))} 金）` : '') : '', goldGot ? `${fmt(goldGot)} 金` : '', ...[...M].map(([k, n]) => `${matName(k)} ×${n}`)].filter(Boolean).join('、');
+  openPop(`${ckHead(ch)}${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1);
   $('mBox').querySelectorAll('.ckres3 > *, .ckres3 .ckmat > *').forEach((e, i) => { e.style.animationDelay = (i * 70) + 'ms'; });
-  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const n2 = ckNext(ch); if (n2) openChest2(n2.id, 1); }; renderAll(); save(); }
+  save(); chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const n2 = ckNext(ch); if (n2) openChest2(n2.id, 1); }; }   // 後面那頁等演完才重畫（chestfx.js），不會先看到箱子少一個
 // v21.79（開發者 12/13「寶箱的畫面太複雜了」→ 草圖_寶箱頁簡化 選甲）：木、銀、金三格圖，按「打開」就開；同一種箱子有好幾區的，先問開哪一區
 const ckZs = t => [...new Set((S.ware || []).filter(c => c.t === t).map(c => c.z))].sort((a, b) => b - a);   // 這種箱子有哪幾區（遠的在前）
 function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, key = S.keys || 0;   // v22.31：三格改成業務頁那種一行小卡（草圖_開寶箱改成小卡，開發者 12/16「可以」）
-  const card = t => { const L = S.ware.filter(c => c.t === t), zs = ckZs(t), no = t > 0 && key < 1, need = t ? '要 1 把鑰匙' : '直接開，不用鑰匙';
+  const card = t => { const L = S.ware.filter(c => c.t === t), zs = ckZs(t), no = t > 0 && key < 1, need = t ? `1 把鑰匙，${ckOdds(t)}打得開` : '直接開，不用鑰匙';
     const zt = zs.map(z => `${ZONES[z].n}${zs.length > 1 ? ` ${L.filter(c => c.z === z).length}` : ''}`).join('・');
     const ic = `<span class="ckci">${chestSvg(t, 4, false, zs.length ? zs[0] : 0)}</span>`;
     const r = ckRow(ic, `${CHEST[t].n}${L.length ? ` ×${L.length}` : ''}`, L.length ? `${zt}・${no ? '沒有鑰匙了' : need}` : `還沒有・${need}`, !L.length ? '—' : no ? '缺鑰匙' : '打開', !L.length || no ? 0 : t === 2 ? 3 : 2, L.length && !no ? `data-b="ck3_${t}"` : '');
     return L.length && !no ? r : r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"'); };
   return `<div class="pb ns ofc ckt ck3t">${pxImg(MAT_IMG.key, 32, 32)}<b>鑰匙 ${key} 把</b><span>寶箱 ${S.ware.length}／${WARE_MAX}</span></div>
     ${[0, 1, 2].map(card).join('')}
-    ${bag ? `<div class="f14 mu bzmr">${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? '倉庫放不下，先開幾個' : '回到村子就會放進來'}</div>` : ''}`; }   // v22.33：「打怪會撿寶箱」「鑰匙偶爾會斷」搬進右上「？」
+    ${bag ? `<div class="f14 mu bzmr">${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? chestOpenN() ? '倉庫放不下，先開幾個' : '倉庫放不下，要有鑰匙才開得了' : '回到村子就會放進來'}</div>` : ''}`; }   // v22.33：「打怪會撿寶箱」「鑰匙偶爾會斷」搬進右上「？」
 function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t && c.z === z); if (!zs.length) return; if (zs.length === 1) { openChest2(f(zs[0]).id); return; }
-  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>開哪一區的${CHEST[t].n}</b></span></div>${zs.map(z => `<button class="sml bzac ckzr" id="ck4_${z}"><i class="ckcf">${chestSvg(t, 3, false, z)}</i><b>${ZONES[z].n}的${CHEST[t].n}<small>開到${ZONES[z].n}的東西</small></b><span>×${S.ware.filter(c => c.t === t && c.z === z).length}</span></button>`).join('')}${t ? `<div class="f14 mu bznt">鑰匙 ${S.keys || 0} 把・${CHEST[t].n}開的時候${keyHilt() ? (t === 2 ? '三成半' : '一成半') : t === 2 ? '五成' : '三成'}會斷</div>` : ''}`, '開箱', IC('寶物', 2), true, 1);
+  openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>開哪一區的${CHEST[t].n}</b></span></div>${zs.map(z => `<button class="sml bzac ckzr" id="ck4_${z}"><i class="ckcf">${chestSvg(t, 3, false, z)}</i><b>${ZONES[z].n}的${CHEST[t].n}<small>開到${ZONES[z].n}的東西</small></b><span>×${S.ware.filter(c => c.t === t && c.z === z).length}</span></button>`).join('')}${t ? `<div class="f14 mu bznt">鑰匙 ${S.keys || 0} 把・開一次用 1 把，${ckOdds(t)}打得開</div>` : ''}`, '開箱', IC('寶物', 2), true, 1);
   $('ckBack').onclick = () => { closeMission(); renderAll(); };
     zs.forEach(z => { $('ck4_' + z).onclick = () => { const c = f(z); if (c) openChest2(c.id); }; }); }
 // ---------- 商店（K4-4f 甲）：小級藥水、四種強化卷軸（scroll5.js）；事務所付錢，買的東西放倉庫 ----------
