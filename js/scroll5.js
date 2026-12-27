@@ -62,7 +62,7 @@ const shPeek = (d = shDay()) => { const L = (S && S.shd) || [], f = x => L.find(
 // 現在為什麼不能買（空字串＝可以買）。o＝{ p 或 g：總價, k, n:買幾個, rec, lim1:一天只有一份 }
 function shWhy(o){ const { k, rec } = o, gem = o.g != null;
   if (gem && !GEM.on()) return '打魔王拿'; if (gem && !GEM.open()) return '還沒有鑽石';
-  if (o.one ? rec.b[o.one] : shLeft(k, rec) < o.n) return o.one ? '賣完了' : s5T; if (o.no) { const w = o.no(); if (w) return w; } if (!o.give && !o.now /* 換裝備時買了馬上用掉，不佔格子 */ && !matRoom(k)) return '倉庫滿了，先清一格或擴充倉庫';
+  if (o.one ? rec.b[o.one] : shLeft(k, rec) < o.n) return '賣完了'; if (o.no) { const w = o.no(); if (w) return w; } if (!o.give && !o.now /* 換裝備時買了馬上用掉，不佔格子 */ && !matRoom(k)) return '倉庫滿了，先清一格或擴充倉庫';
   if (gem && !GEM.net()) return '連上網路才能買'; if (gem && GEM.have() < o.g) return `還差 ${o.g - GEM.have()} 顆鑽石`; if (!gem && S.gold < o.p) return `還差 ${fmt(o.p - S.gold)} 金`; return ''; }
 // 真的買：回傳空字串＝買到了。用金幣買的照小卡那一天算；用鑽石買的過了早上 6 點 10 分就不賣舊的那一批
 let S5BUSY = 0;
@@ -110,10 +110,10 @@ function shTalk(){ if (!shIn5()) SH_SAY = ''; else if (!SH_SAY && !scn().a && !n
 const shGoBtn = () => SH_SAY === 'b' ? `<button class="pb au s5go" data-b="sh_gosm">去找鐵匠 ›</button>` : '';
 // 一種一行：成功率、價錢；買滿、買不起的也照樣看得到（點進去小卡寫為什麼）
 function scrRow(t){ const k = 's' + t, o = SH5[k], gem = o.g != null, full = shLeft(k) <= 0, noG = gem && !GEM.on(), poor = !full && !noG && (gem ? GEM.have() < o.g : S.gold < o.p);
-  return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${full ? s5T : `成功率 ${scrOdds(t)}・${poor ? `<em>還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}</em>` : `加 ${Math.round(SCR_V[t] * 100)}%`}`}</i></span><b>${noG ? '打魔王拿' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
+  return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${`成功率 ${scrOdds(t)}・${poor ? `<em>還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}</em>` : `加 ${Math.round(SCR_V[t] * 100)}%`}`}</i></span><b>${noG ? '打魔王拿' : full ? '賣完了' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
 function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(), lf = shLeft(k, rec); let bub = ''; if (t && !scn().r && !noTut()) { scn().r = 1; bub = '可能會失敗，但裝備不會壞。'; }
   const h = H(), room = SLOTS7.some(sl => scrRoom(h, sl));
-  s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[`成功率 <b>${scrOdds(t)}</b>，成功時隨機一行詞條 <b>${scrPlus(t)}</b>（血量、魔力加倍）`, t ? '失敗只用掉卷軸，次數不會少，裝備不會壞' : '貼上去會用掉 1 次能貼的次數', ...(o.lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 張，手機早上 6 點重新算` : `今天買滿 ${o.lim} 張了，${s5T}`] : []), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
+  s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[`成功率 <b>${scrOdds(t)}</b>，成功時隨機一行詞條 <b>${scrPlus(t)}</b>（血量、魔力加倍）`, t ? '失敗只用掉卷軸，次數不會少，裝備不會壞' : '貼上去會用掉 1 次能貼的次數', ...(o.lim ? [lf > 0 ? `今天還能買 <b>${lf}</b> 張` : `今天買滿 ${o.lim} 張了`] : []), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
     ok:n => { const S1 = scn(); shFly(k, n, gem); if (!S1.b) S1.b = 1; if (!S1.t && !noTut() && (typeof sheetOk !== 'function' || sheetOk('gear', 'smith'))) { S1.t = 1; SH_SAY = 'b'; } save(); } }); }
 const shBuy5 = k => gsShop(k) ? true : k === 'gosm' ? (SH_SAY = '', scrGo(null), true) : /^s\d$/.test(k) ? (scrBuy(k), true) : /^day_\d$/.test(k) ? (dayBuy(+k[4]), true) : false;   // cards.js shopBuy 先問這裡
 // 帶去鐵匠的「貼卷軸」：t＝先選好哪一種
