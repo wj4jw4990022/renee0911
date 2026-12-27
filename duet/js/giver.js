@@ -141,11 +141,12 @@ const GV_POP = 1500;   // 跳「♥ +8」多久（據點、伯爵、灰鼠共用
 const gvLen = e => { const n = [...e.t].length; return tonePlan(e.t, null, { cap:1600 }).ms + Math.max(BUB_HOME.min, BUB_HOME.base + n * BUB_HOME.ch); };   // 字跑完再停一下，跟勇者回村說話同一套（方絢 12/26「等待時間太久」）
 const gvBusy = () => !!GVP;
 function gvOff(now){ GVO = GVO.filter(p => { const n = npc(p.id); if (!n || heroMap(H()) !== 'vil') return false; const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.c += dt; p.x -= 34 * dt; p.y = Math.max(V_DOOR, p.y - 20 * dt); const lf = p.x - (VD.gate - 98); ctx.globalAlpha = clamp(lf / 14, 0, 1); drawSprite(ctx, n, p.x, p.y, false, now, { moving:true, left:true }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, p.y, now, true, false); return lf > 0; }); }   // 走裡面那條線，進馬車站的門
+function gvAway(){ if (!GVP && !GVO.length && !GVX.size || heroMap(H()) === 'vil') return; if (GVP) gvEnd(); GVO = []; GVX.clear(); }   // §K-順：他走到野外、村子不畫的時候，把村口沒收完的收掉，下次回來才不會接著上次的
 function gvDraw(now){ gvOff(now); if (GVP && (!gvUp() || !gvNear())) gvEnd(); const L = gvWait(); if (!L.length) { if (GVX.size) gvEnd(); return; }
   const near = gvNear(); let set = true;
   L.forEach((e, i) => { const n = gvFind(e.id, e.nm); if (!n) return; const tx = VD.gate - 24 - i * 22;   // 站在路上、村子那一側：他從右邊走進來，馬跟在他右邊，不會疊在一起
     let p = GVX.get(n.id);
-    if (!p) { const q = vilPos.get(n.id), by = near && q && !q.in && !q.cl && (q.t || 0) === 0 && Math.abs(q.x - tx) < 120; p = { x:!near ? tx : by ? q.x : tx - 60, a:!near || by ? 1 : 0, at:now }; GVX.set(n.id, p); }
+    if (!p) { const q = vilPos.get(n.id), by = near && q && !q.in && !q.cl && (q.t || 0) === 0 && Math.abs(q.x - tx) < 120, st = !near || V.homeAt > 0 && now - V.homeAt < 500;   /* 他剛踏進村口：人早就站好在等，不能這時候才冒出來 */ p = { x:st ? tx : by ? q.x : tx - 60, a:st || by ? 1 : 0, at:now }; GVX.set(n.id, p); }
     const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.a = Math.min(1, p.a + dt * 3); const d = tx - p.x, go = Math.abs(d) > 1; if (go) { p.x += clamp(d, -50 * dt, 50 * dt); set = false; }
     ctx.globalAlpha = p.a; drawSprite(ctx, n, p.x, V_WALK, false, now, { moving:go, left:go ? d < 0 : false }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, V_WALK, now, go, true); });
   if (!near || !TURN) return; if (TURN.ph === 'npc') TURN.q = 0;   /* 勇者還在說的那一步不能歸零：會一直等到 24 秒才輪到村民 */ const hold = !!S.q || !!document.querySelector('#mission.on') || document.hidden;
