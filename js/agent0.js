@@ -64,4 +64,4 @@ function ngOld(o){ if (!o) return; const no = q => !(q && q.key === 'endorse'); 
   if (o.agWas === '商人') { const A = o.ag.spd = o.ag.spd || [2, 0]; A[0] = Math.min(10, A[0] + 2); }
   if (o.agOut && o.agOut.k === 'class' && o.agOut.sk === 'kou') { o.agKouR = [200, 200, 200, 200, 300, 500, 800][o.ag.kou[0]] || 800; o.gold = (o.gold || 0) + o.agKouR; o.agOut = null; }
   if (o.agPend && o.agPend.t === 'class' && o.agPend.k === 'kou') { o.agPend = null; o.agKouR = o.agKouR || -1; } }
-setInterval(() => { try { if (!S || !S.agKouR || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; const r = S.agKouR; S.agKouR = 0; ev('', '上課', `公會的講習停辦了，${r > 0 ? `學費 ${r} 金退給你` : '你排好的那堂課取消，沒有收錢'}`); } catch (e) { console.error(e); } }, 1500);
+setInterval(() => { try { if (!S || !S.agKouR || offline || typeof OFFP !== 'undefined' && OFFP || document.querySelector('#opCv')) return; const r = S.agKouR; S.agKouR = 0; ev('', '上課', `你的口才課停開了，${r > 0 ? `學費 ${r} 金退給你` : '你排好的那堂課取消，沒有收錢'}`); } catch (e) { console.error(e); } }, 1500);
