@@ -5,9 +5,9 @@
 //   ③村子裡用走的；商會、貴族在村口搭馬車到王都（付錢一下就到）再走去；據點可走路、騎馬、加錢搭馬車；
 //   ④你可以自己買馬（5000 金、每月飼料 100 金，勇者的馬同價），騎馬是走路的 2.5 倍；⑤地圖上看得到你走，點左上你那格鏡頭跟過去
 'use strict';
-// ---------- 第四種能力：速度（經-速） ----------
+// ---------- 第三種能力：速度（經-速） ----------
 AGN.spd = '速度'; AG_CLASS.spd = '驛站的信差教抄近路';
-const AG_K4 = ['kou', 'ren', 'yan', 'spd'];
+const AG_K4 = ['ren', 'yan', 'spd'];
 { const a0 = agS; agS = function(){ const A = a0(); if (!A.spd) A.spd = [2, 0]; return A; }; }   // 舊存檔沒有速度：從 2 級開始
 const AG_WALK_K = 40 / 34;   // 12/21（方絢「經紀人走路是40」）：你走路 40（原本 34），騎馬一樣是走路的 2.5 倍（100）
 const agSpdMul = () => AG_WALK_K * (1 + (agLv('spd') - 2) * .1);   // 2 級＝40；每級差一成
@@ -22,7 +22,7 @@ const AGW_FAR = { mer:'cap', noble:'cap', out:'out' };
 function agModes(k){ const f = AGW_FAR[k], m = f === 'cap' ? ['coach'] : f === 'out' ? ['walk', 'coach'] : ['walk']; if (agHorse()) m.splice(f === 'cap' ? 1 : 1, 0, 'horse'); return m; }
 function agModeOf(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.includes(BZSEL.m)) return BZSEL.m; return L.includes('horse') && k === 'out' ? 'horse' : L[0]; }
 // 目的地：村子裡的門口（大街）或野外的位置
-const CLS_B = { kou:'guild', ren:'tavern', yan:'temple', spd:'station' };   // v21.99（開發者 12/15 選甲「上課跟跑業務一樣走過去」）：上課的地方；神殿在上層，走到階梯口就算上去了
+const CLS_B = { ren:'tavern', yan:'temple', spd:'station' };   // v21.99（開發者 12/15 選甲「上課跟跑業務一樣走過去」）：上課的地方；神殿在上層，走到階梯口就算上去了
 function agDestX(k){ if (typeof k === 'string' && k.startsWith('cls:')) { const b = CLS_B[k.slice(4)] || 'guild'; return (VT[b] || 0) ? stairOf(0, true, VD.office, VD[b]).lo : VD[b]; }
   if (k === 'guild') return VD.guild; if (k === 'vil') return VD.stage; if (k === 'under') return VD.tavern;
   if (k === 'mer' || k === 'noble') return capDoor(k); return ZONES[agOutDz()].rect0[0] + 30; }   // 採集工分地區（開發者 12/15「要越走越遠」）：選哪一區的據點就走到那區入口

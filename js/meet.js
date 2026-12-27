@@ -19,7 +19,7 @@ function qWho(q){
   const N = id => { const n = npc(id); return n && n.alive && !n.gone ? { p:n, n:n.name, t:n.title === '村長' ? '村長' : '', id } : null; };
   if (k === 'donate' || k === 'vbuild' /* §村 */) return N('mayor');
   if (k === 'vAudit') return { p:qSeed('audit'), n:'王國稽查官', s:'audit' };
-  if (k === 'endorse' || k === 'contract') return { p:qSeed('guild'), n:'商會的人', s:'guild' };
+  if (k === 'contract') return { p:qSeed('guild'), n:'商會的人', s:'guild' };
   return null;
 }
 // 存在訊息裡的「誰」→ 畫頭像用的人

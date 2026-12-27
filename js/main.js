@@ -69,7 +69,7 @@ function migrate(o){
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
   scrOld(o);   // §E1-5a：舊卷軸換成五種的寫法（scroll5.js）
-  (o.cands || []).forEach(fixHero); if (typeof famOld === 'function') famOld(o);   // §I2-5b
+  (o.cands || []).forEach(fixHero); if (typeof famOld === 'function') famOld(o); if (typeof ngOld === 'function') ngOld(o);   // §I2-5b
   return o;
 }
 let noSave = false;

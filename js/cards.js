@@ -158,14 +158,14 @@ function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.fin
     S.gold -= c; finAdd('shop', -c); if (pot) potBox()[k] = (potBox()[k] || 0) + n; else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; }
     closeMission(); toast(`買了 ${nm}${n > 1 ? ` ×${n}` : ''}`); renderAll(); }; }
 // ---------- 樣板二：經紀人・上課（學哪一項 → 去哪上、出發） ----------
-const CK_CLSIC = { kou:'說話', ren:'人際', yan:'說明書', spd:'地圖' };
-classView = function(){ agS(); const o = S.agOut, K = typeof AG_K4 !== 'undefined' ? AG_K4 : ['kou', 'ren', 'yan'];
+const CK_CLSIC = { ren:'人際', yan:'說明書', spd:'地圖' };
+classView = function(){ agS(); const o = S.agOut, K = typeof AG_K4 !== 'undefined' ? AG_K4 : ['ren', 'yan'];
   return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(0, o.back - bzNow()))}，${bzAt(o.back)} 回來</div>` : '')
     + `<div class="ckl ckin">${K.map((k, i) => { const lv = agLv(k), c = classCost(k);
       return ckRow(ckIc(CK_CLSIC[k] || '說話'), AGN[k], `${AG_CLASS[k]}・${lv >= 7 ? '6 級以上只能實際去做' : `24 小時・${fmt(c)} 金`}`, `${lv} 級`, lv >= 7 ? 3 : 2, `data-bz="cls_${k}" style="animation-delay:${i * 55}ms"`); }).join('')}</div>`
     + '';   /* v22.33：「上課只算到 6 級」搬進右上「？」 */ };
 classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv, 0], need = agXpNeed(lv), pc = lv >= 10 ? 100 : Math.min(99, Math.floor((A[1] || 0) / need * 100));
-  const g = typeof agGoHr === 'function' ? agGoHr('cls:' + k, 'walk') : 0, where = { kou:'公會', ren:'酒館', yan:'神殿', spd:'驛站' }[k] || '上課的地方', away = bzAway(), dis = away || S.gold < c || lv >= 7;
+  const g = typeof agGoHr === 'function' ? agGoHr('cls:' + k, 'walk') : 0, where = { ren:'酒館', yan:'神殿', spd:'驛站' }[k] || '上課的地方', away = bzAway(), dis = away || S.gold < c || lv >= 7;
   openPop(`<div class="pb ofc mtb"><div><span>現在</span><b>${AGN[k]} ${lv} 級・這一級 ${pc}%</b></div><div><span>上限</span><b>上課只算到 6 級</b></div></div>
     <div class="f14 mu bzsec">去哪上</div><button class="sml bzac on"><b>${AG_CLASS[k]}<small>${AGN[k]}經驗 +4 成</small></b><span>24 小時<br>${fmt(c)} 金</span></button>
     <div class="f14 mu bznt">從事務所走去${where}，路上${typeof hrTxt === 'function' ? hrTxt(g) : '不到 1 小時'}；上課這段時間你不在事務所</div>
@@ -224,7 +224,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     const none = !comps.length && !cools.length && !busyC.length;
     html = `<div class="dpc"><div class="dpt">${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}<div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${inf.join('・')}</small></div></div>
       ${(o.boss || o.boss2) && !o.defB ? (t => t ? `<div class="dpl co">${t}</div>` : '')(loseTip(h, (S.bossLose || {})[bossLoseK(o)], misShow(o), 1)) : ''}
-      ${o.nego && !(o.nego.seen && !o.nego.ok) ? `<div class="dpl${o.nego.ok ? ' cg' : ''}">${o.nego.ok ? `談成了！${esc(o.nego.t)}` : '沒談成，照原本的條件接'}${o.nego.ok && o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '<small>報酬已經是這一區最高的了</small>' : o.nego.ok && o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83：談好處的結果 */}
+      ${o.nego && o.nego.ok ? `<div class="dpl cg">談成了！${esc(o.nego.t)}${o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '<small>報酬已經是這一區最高的了</small>' : o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83：舊進度談成的好處，做完為止 */}
       ${gvBoard(o, nb) /* §F3-發 是誰拜託的；教學期間只寫名字 */ || (!nb && typeof misBoard === 'function' ? misBoard(o) /* v22.81：沒有個人在發的，照舊寫委託人的話（js/event_more.js） */ : '')}
       <div class="dp2"><div><small>困難度</small><b class="${dc}">${di < 0 ? '不用打' : [bs ? '不好打' : '簡單', bs ? '不好打' : '普通', '困難'][di]}</b></div><div class="dpg" data-tipup="2"${TIPA('金幣', '報酬', tip)}><small>報酬${add > 0 ? `<em class="cg">（含加成 +${fmt(add)}）</em>` : ''}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</small><b>${IC('金幣', 2)}${fmt(tot)}<u>›</u></b></div></div></div>
     <div class="dpc dpm"${nb ? '' : ` data-tipup="2"${TIPA('體力', h.name, meTip)}`}><span class="dpf">${pimg(h)}</span><div><div class="dpn"><b>${esc(h.name)}</b><div class="mbub2">${esc(ckMisSay(h, o, d, fd, cn))}</div></div>
