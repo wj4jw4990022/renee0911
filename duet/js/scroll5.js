@@ -42,7 +42,7 @@ const gemIC = (n, z = 16) => `<span class="gem5"><img src="${MAT_IMG.gem5}" widt
 const GEM_ON = 1;
 const GEM = { on:() => !!GEM_ON, open:() => GEM.on() && !!(S && S.gem && S.gem.i) /* 介紹過鑽石（第一次在商店點開強化卷軸，gemshop.js gsIntro） */, have(){ if (GEM.on() && !S.gem) S.gem = { n:GEM_T0, b:0 }; return (S.gem && S.gem.n) || 0; },
   net:() => navigator.onLine !== false && (SRV_OFF != null || (gemSync(), false)) /* 開遊戲那次沒對到時間：看到鑽石按鈕的時候自己補對 */, pay(n){ if (GEM.have() < n) return false; S.gem.n -= n; S.gem.b = 1; return true; } };
-let GSY = 0; function gemSync(){ if (GSY > Date.now()) return; GSY = Date.now() + 8000; syncClock().then(() => { if (SRV_OFF == null) return; if (sheetT) renderAll(); const b = $('s5B'); if (S5C && b && !S5BUSY) s5Draw(); }); }
+let GSY = 0; function gemSync(){ if (GSY > Date.now()) return; GSY = Date.now() + 8000; syncClock().then(() => { if (SRV_OFF == null) return; if (sheetT) renderAll(); const b = $('s5B'); if (S5C && b && !S5BUSY && $('mission').classList.contains('on') /* 已經關掉的不要自己跳回來 */) s5Draw(); }); }
 // 要用鑽石買的那一刻，先跟網路對一次時間；連不上就不扣
 async function gemChk(){ try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000), r = await fetch(location.pathname + '?clk=' + Date.now(), { method:'HEAD', cache:'no-store', signal:ac.signal }); clearTimeout(tm);
     const t = Date.parse(r.headers.get('Date') || ''); if (t) SRV_OFF = t + 500 - Date.now(); return !!t; } catch (e) { return false; } }
@@ -86,15 +86,14 @@ let S5C = null;
 function s5Card(o){ S5C = o; o.n = o.n || 1; s5Draw(); }
 function s5Draw(){ const o = S5C, gem = o.g1 != null, mx = o.one ? 1 : Math.min(99, shLeft(o.k, o.rec)), n = o.n = Math.max(1, Math.min(o.n, Math.max(1, mx))), tot = (gem ? o.g1 : o.p1) * n;
   const q = { k:o.k, rec:o.rec, one:o.one, no:o.no, give:o.give, n:o.one ? o.n0 : n, [gem ? 'g' : 'p']:tot }, why = o.msg || shWhy(q), have = isTkt(o.k) ? tktHave(o.k) : (S.mat || {})[o.k] || 0, u = isTkt(o.k) || /^s\d$/.test(o.k) ? '張' : isStone(o.k) ? '顆' : '個', pr = x => gem ? gemIC(x) : gIC(fmt(x));
-  openPop(`${o.bub ? shBub(o.bub) : ''}<div class="smh"><span>${matImgTag(o.k, 40)}</span><div><b>${esc(o.nm || matName(o.k))}${o.one ? ` ×${o.n0}` : ''}</b><small>${o.sub != null ? esc(o.sub) : `${o.one ? '' : `一${u} ${pr(gem ? o.g1 : o.p1)}・`}${isTkt(o.k) ? '有' : '倉庫有'} ${have} ${u}`}</small></div></div>
-    <div class="s5l">${o.L.map(x => `<div>${x}</div>`).join('')}</div>${o.odds ? `<button class="sml" id="s5O"><b>看機率</b><span>›</span></button>` : ''}
-    ${o.one ? '' : `<div class="crcnt"><button class="pb ns" id="s5m" aria-label="少一${u}" ${n <= 1 ? 'disabled' : ''}>－</button><b>${n}</b><button class="pb ns" id="s5p" aria-label="多一${u}" ${n >= mx ? 'disabled' : ''}>＋</button></div>`}
-    <button class="smb" id="s5B" ${why ? 'disabled' : ''}>${why ? esc(why) : `買 ${pr(tot)}`}</button>
-    <div class="smno">${why ? '&nbsp;' : gem ? `買完剩 ${GEM.have() - tot} 顆鑽石（測試用的，不用花錢）` : `買完剩 ${fmt(S.gold - tot)} 金`}</div>${o.law ? `<div class="s5w">${GEM_LAW}</div>` : ''}`, `${o.ti || '商店'}・${o.nm || matName(o.k)}`, IC('金幣', 2), true, 1);
+  const use = o.one && o.one !== 'r' && !isStone(o.k) && !isTkt(o.k) ? matUse(o.k) : o.L[0], hot = o.L.slice(1).filter(x => /class="cr"|才用得到|不能賣/.test(x)), rest = o.L.slice(1).filter(x => !hot.includes(x));   // 第一行＝作用；紅字、「不能賣」「開了才用得到」一定看得到；其他收進「更多」
+  itShow(() => openPop(itHead(matImgTag(o.k, 40), `${esc(o.nm || matName(o.k))}${o.one ? ` ×${o.n0}` : ''}`, o.sub != null ? esc(o.sub) : `${o.one ? '' : `一${u} ${pr(gem ? o.g1 : o.p1)}・`}有 ${have} ${u}`) + itUse(use) + hot.map(x => `<div class="itw">${x}</div>`).join('') + (o.bub ? `<div class="itw">${esc(shName())}：「${esc(o.bub)}」</div>` : '')
+    + (o.one ? '' : `<div class="itn"><button class="pb ns" id="s5m" aria-label="少一${u}" ${n <= 1 ? 'disabled' : ''}>－</button><b>${n}</b><button class="pb ns" id="s5p" aria-label="多一${u}" ${n >= mx ? 'disabled' : ''}>＋</button></div>`)
+    + `<div class="itbt"><button class="smb" id="s5B" ${why ? 'disabled' : ''}>${why ? esc(why) : `買 ${pr(tot)}`}</button></div>${why ? '' : `<div class="itz">${gem ? `買完剩 ${GEM.have() - tot} 顆鑽石（測試用的，不用花錢）` : `買完剩 ${fmt(S.gold - tot)} 金`}</div>`}${o.odds ? '<button class="itm2" id="s5O" type="button">看機率 ›</button>' : ''}${itMore(rest)}${o.law ? `<div class="s5w">${GEM_LAW}</div>` : ''}`, `${o.ti || '商店'}・${o.nm || matName(o.k)}`, IC('金幣', 2), true, 1));
   const st = d => { o.n = n + d; o.msg = ''; s5Draw(); }; if ($('s5m')) { $('s5m').onclick = () => st(-1); $('s5p').onclick = () => st(1); } if ($('s5O')) $('s5O').onclick = () => oddsPop(() => s5Draw());
   $('s5B').onclick = async () => { { const now = Date.now(); if (now - shopT < 500) return; shopT = now; } const b = $('s5B'); if (gem) { b.disabled = true; b.textContent = '連線中……'; } const r = await shPay(q); if (r === '…') return;
     if (r === '換新的貨了') { if (S5C === o && b.isConnected) closeMission(); toast(r); if (o.late) o.late(); renderAll(); return; }
-    if (r) { o.msg = r.startsWith('連不上') ? '' : r; if (S5C === o && b.isConnected) { s5Draw(); if (r.startsWith('連不上')) toast(r); } return; }
+    if (r) { o.msg = r.startsWith('連不上') ? '' : r; if (!$('mission').classList.contains('on')) toast(r); /* 等連線時已經關掉：只跳提示，小框不自己回來 */ else if (S5C === o && b.isConnected) { s5Draw(); if (r.startsWith('連不上')) toast(r); } return; }
     if (S5C === o && b.isConnected) closeMission(); toast(`買了 ${o.nm || matName(o.k)}${q.n > 1 ? ` ×${q.n}` : ''}`); if (o.ok) o.ok(q.n); else shFly(o.k, q.n, gem); renderAll(); }; }
 // 買到的演出：錢飛過去、東西跳進木箱，送進倉庫（畫在最上面，不擋按鈕）
 function shFly(k, n, gem){ if (offline || typeof pref !== 'undefined' && !pref.fx) return; const e = document.createElement('div'); e.className = 's5fly';
