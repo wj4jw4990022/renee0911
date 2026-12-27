@@ -1154,13 +1154,15 @@ function drawMap(now){
   if (view === 'wild' || hm !== 'vil') { ffPlace(h, now); ffDrawCoins(h, now); }   // §D1-5
   // 勇者
   if (hm === view) {
-    const [hx0, hy0] = view === 'vil' ? arPos(h) : [h.x, h.y];   // arPos：鬥技場打鬥時往前衝（arenafx.js）
+    let [hx0, hy0] = view === 'vil' ? arPos(h) : [h.x, h.y], subX = 0, subY = 0;   // arPos：鬥技場打鬥時往前衝（arenafx.js）
     if (h.alpha > 0 && !heroHidden(h) && !(typeof rfHide === 'function' && rfHide()) && !(view === 'vil' && V.inside) && !(view !== 'vil' && typeof mcIn === 'function' && mcIn(h))) {   // v22.48：睡在帳篷裡
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
       const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(EL_DOWN && performance.now() > EL_DOWN.t) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
+      if (!lying || view === 'vil' && vCarry()) { subX = hx0 - Math.round(hx0); subY = hy0 - Math.round(hy0); hx0 -= subX; hy0 -= subY; ctx.translate(subX, subY); }   // §K-順-2（方絢 12/27「野外還是會頓頓的」）：鏡頭是滑的、他是一格一格的，走路時他會前後抖 → 他和腳下的光圈、血條、名字照整格畫好，再一起補上差的那一點，跟鏡頭一樣滑
       if (!lying && !(view === 'vil' && typeof ydUp === 'function' && ydUp())) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
       if (view === 'vil' && vMeet()) drawCarryEmpty(now, Math.round(hy0)); else if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
-      RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? (lying ? 0 : hsVilRide(now, h, Math.round(hx0), Math.round(hy0))) : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
+      RIDE_FRONT = null; RIDE_HA = 1; SUBP = [subX, subY]; const ride = view === 'vil' ? (lying ? 0 : hsVilRide(now, h, Math.round(hx0), Math.round(hy0))) : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
+      SUBP = [0, 0];
       ctx.globalAlpha = h.alpha * vfa * RIDE_HA;
       const ydL = view === 'vil' && !lying && typeof ydLift === 'function' ? ydLift() : 0;   // §錢-5
       { const t = ctx.getTransform(), Y = Math.round(hy0) - 8 - ydL; HERO_SCR = { x:t.a * Math.round(hx0 - (ydL ? 6 : 0)) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
@@ -1188,13 +1190,14 @@ function drawMap(now){
       if (h.act === 'hunt' && !(typeof hmPose === 'function' && hmPose())) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // 血條等怪物打到才掉
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
           if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } }   // v18.6：魔力條
-      if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0); if (view === 'wild') dfSay(now); /* §D6-4 */
+      if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0); if (view === 'wild') { ctx.translate(-subX, -subY); dfSay(now); ctx.translate(subX, subY); } /* §D6-4 */
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag] && view !== 'vil' && ride !== 'hide' && !lying) drawComp(h, npc(h.mission.comp), hx0, hy0, now);   // v18.57：夥伴改成他自己的 Kenney 小人（原本紫色方塊）
       ctx.globalAlpha = 1;
       if (view !== 'vil' && routineNow(h) === 'lunch' && !(typeof hmShown === 'function' && hmShown())) drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (view !== 'vil' && typeof otMealPh === 'function') { const ph = otMealPh(h); if (ph) drawOtMeal(hx0 + 5, hy0, now, ph); else if (POT_FX) drawPotSip(h, hx0, hy0, now); }   // v22.42：加班生火吃晚餐、喝體力藥水
-      if (!(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0 - (ydL ? 6 : 0), hy0 - ydL, lying ? 12 : 18 + (typeof hmUp === 'function' ? hmUp() : 0) + rnUp()];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
+      if (!(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0 + subX - (ydL ? 6 : 0), hy0 + subY - ydL, lying ? 12 : 18 + (typeof hmUp === 'function' ? hmUp() : 0) + rnUp()];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
       if (cam.z > 1.4 && vfa > .5 && !(typeof ydMidUp === 'function' && view === 'vil' && ydMidUp()) && !(typeof hmPose === 'function' && hmPose()) && !document.getElementById('hmenu')) heroTag(ctx, h.name, hx0 - (ydL ? 6 : 0), hy0 - ydL + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
+      if (subX || subY) ctx.translate(-subX, -subY);
     }
   }
   if (view !== 'vil') skFront(now, 'wild'); ffDrawBits(now); drawVilFront(now); if (typeof hmSnap === 'function') hmSnap();   // §D4-5：打贏那張照片（泡泡、數字還沒畫）
@@ -2788,7 +2791,7 @@ function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆�
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
-  { ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(VW, 100); for (let x = VW, i = 0; x <= WW + 22; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(WW + 22, 100); ctx.fill(); }   // v19.59：野外天空下面一排綠色遠山（草圖 02-03、02-05）
+  if (WILD_ONLY < 2) { ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(VW, 100); for (let x = VW, i = 0; x <= WW + 22; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(WW + 22, 100); ctx.fill(); }   // v19.59：野外天空下面一排綠色遠山（草圖 02-03、02-05）
   if (WILD_ONLY < 2) ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
   // v19.71（開發者 16:26「王都比擬村莊製作，之後會在王都裡加很多東西」→ 16:27 依建議 → 16:28 草圖_王都三層「可以」）：
   //   上中下三層、石砌擋土牆、石階連起來（大街→中層在右、中層→上層在左）、石板地、最後面有塔樓的城牆、路燈晚上亮、衛兵巡邏；
@@ -2954,8 +2957,9 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
   return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，${eta === '明天' ? '預計明天到' : `預計 ${eta} 到`}`; }   // v20.99：「預計 明天 到」多空格
 // 畫交通工具：回傳 'hide' 表示勇者在車裡，不畫人；回傳數字表示勇者要往上抬幾格（騎在馬上）
+let SUBP = [0, 0];   // §K-順-2：這一格替勇者補了多少；畫站在路上不動的人、馬、怪時先扣回去，不然換他們抖
 function drawRide(now, h, x, y){
-  const L = h.leg; if (!L || offline) return 0;
+  const L = h.leg; if (!L || offline) return 0; ctx.translate(-SUBP[0], -SUBP[1]);
   if (L.tp && now - L.tp < 1500) { const a = 1 - (now - L.tp) / 1500; ctx.globalAlpha = a; [[x, y], L.tpFrom].forEach(([px, py]) => { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(px, py + 1, 14, 4, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#f1e8ff'; for (let i = 0; i < 5; i++) ctx.fillRect(px - 10 + i * 5, py - 6 - ((now / 60 + i * 7) % 18), 1.5, 3); }); ctx.globalAlpha = 1; }
   if (L.enc && !L.met && L.encX != null) { const ey = y, left = L.encX > x;   // v20.73：還沒碰上：站在半路等（怪物在原地晃、旅人和商人面向他來的方向）
     if (L.enc === 'mon') { const z = Math.max(0, ZONES.findIndex(Z => L.encX >= Z.rect[0] && L.encX <= Z.rect[2] + 14)); drawMonster(ctx, zoneMon(z), L.encX, ey, 'idle', Math.floor(now / 200) % 4, false, left, L.encSeed ??= Math.random()); }
@@ -2971,6 +2975,7 @@ function drawRide(now, h, x, y){
       const pk = L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:L.enc === 'merc' ? 44 : 30, _cloth:pk });
       drawSprite(ctx, p, L.npx, L.npy, false, now, { moving:false, left:L.npx > x, scale:1, noEmo:true }); ctx.globalAlpha = 1;
       if (now - L.encT < ENC_REPLY / Math.max(1, Math.min(G_MUL, 3)) + 200) ENC_BUB = [L.npt, L.npx, L.npy, 18]; } }
+  ctx.translate(SUBP[0], SUBP[1]);
   const left = L.toX < L.fromX;
   // v17.39：驛馬車（灰白馬走路、輪子轉）；進出驛馬車路段時勇者和馬車交叉淡入淡出
   if (L.mode === 'coach' && h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2) {
