@@ -15,7 +15,7 @@ const ELV_GIFT = {   // 人生目標 → 小東西、第 1／2／3 年各一句
   filial:['pie', '照我媽的做法烤的。形狀不要看。', '今年沒有焦。……底下不要翻。', '做法我寫下來了，放在盒子裡。'],
 };
 const ELV_GN = { basket:'一籃自己種的菜', bottle:'一瓶自家的酒', cup0:'', plant:'一盆小盆栽', box:'一盒點心', scroll:'一張他寫的字', pie:'一個派' };
-const ELV_TT = { shop:'開小店', health:'種田', filial:'回老家幫忙', seiko:'到處玩', etf:'收房租', slash:'幫商隊顧貨', cert:'訓練場教練' };   // 接在稱號後面的短寫法
+const ELV_TT = { shop:'小店老闆', health:'種田人', filial:'老家的幫手', seiko:'旅人', etf:'房東', slash:'商隊保鑣', cert:'訓練場教練' };   // 接在稱號後面、名字前面，要寫成一種人（「回老家幫忙阿柏」會不通順）
 const ELV_JOB = { shop:'在村裡開了一間小店', health:'在村子邊種田', filial:'在老家的田裡幫忙', seiko:'到處玩，錢花完才回來', etf:'在家裡收房租', slash:'偶爾幫商隊顧貨', cert:'在訓練場當教練' };
 // 他會記得的事（sim.js KEEP 的好事）：[對新勇者說, 只有你在時說（沒寫就把「你老闆」換成「你」）]
 const ELV_KEEP = {

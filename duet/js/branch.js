@@ -49,7 +49,7 @@ function cbGo(h){ const c = S.cb, M = cbMode(h); c.go = 1; cbLook(VD.gate - 60);
   CBS = { k:'go', M, c:0, lt:performance.now(), dur:4200, end(){ cbRoad('cap', M, () => { cbLook(cbDoorX() - 6, 1); CBS = { k:'sign', M, c:0, lt:performance.now(), dur:8200, end:cbArrive }; }); } }; }
 // 兩個人一起趕路：一個騎馬、一個搭車時一起到
 function cbRoad(d, M, end){ V.look = null; ROADV = { who:'both', d, m:M[0], M, c:0, dur:roadDur(), lt:performance.now(), end }; }
-const cbFare = (h, M) => { if (M[0] === 'coach') { const f = Math.min(COACH_FARE, Math.max(0, h.wallet)); h.wallet -= f; trPay(h, f); } if (M[1] === 'coach') { const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); } };
+const cbFare = (h, M) => { if (M[0] === 'coach') { const f = Math.min(COACH_FARE, Math.max(0, h.wallet)); h.wallet -= f; trPay(h, f); } if (M[1] === 'coach') { const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); if (S.tourShow && f) S.tourShow.car = (S.tourShow.car || 0) + f; return f; } return 0; };
 const cbHours = (h, M) => M.includes('horse') ? RIDE_H(h.horse ? h : null) : .25;
 // 到了：車費和時間在這裡一次算（演完、跳過、演到一半關掉都走這裡，只算一次）
 function cbArrive(quiet){ const h = H(), c = S.cb; if (c.st === 'on') return; const M = cbMode(h), mv = !quiet || (heroMapRaw(h) === 'vil' && ['idle', 'rest', 'hunt'].includes(h.act) && !h.mission && !(h.bedDays > 0) && !h.hw);   // 演到一半關掉、回來時他正躺床、出任務或不在：只記開張，不搬他

@@ -509,7 +509,7 @@ function raceTick(h){
   if (!ents.length) return; S.raceY = curY();
   if (!horseOk(h)) return raceRun(null);
   if (!h.horse.name) Object.assign(h.horse, newHorse(h.horse.by || 'self'), { since:h.horse.since });   // v18.19：舊存檔沒名字的馬補一個
-  ask('race', `（今年的賽馬大會開始報名了。${h.name}和「${h.horse.name}」要參加嗎？）`, ['報名，全力衝', '報名，穩穩跑', '不報名'], {}, 1);
+  ask('race', `（今年的賽馬大會開始報名了。${h.name}和「${h.horse.name}」要參加嗎？報名不用錢。全力衝比較快，但馬可能會受傷。）`, ['報名，全力衝', '報名，穩穩跑', '不報名'], {}, 1);
 }
 QH.race = function(i){ raceRun(i === 2 ? null : i === 0 ? 'full' : 'safe'); };   // 跑的畫面在 events10.js raceRun（方絢 12/24「照表改」：不下注了，選完直接開始跑）
 

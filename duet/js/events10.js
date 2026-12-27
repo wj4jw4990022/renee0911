@@ -22,7 +22,7 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
   e10Pop(`<div class="tbh">${AB_LINE ? `<div class="pb ns">${esc(AB_LINE)}</div>` : `<span class="pb ns">${pimg(h)}</span><div class="pb ns">${AB_SAY ? esc(AB_SAY) + '<br>' : ''}${line}</div>`}</div>
     <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
     <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
-    <div class="f14 mu bzc">你不在時照樣比，全部錄下來，回來看重播</div>`, `武鬥大會・第 ${curY()} 年・${AB_ON ? '' : '8 月報名、'}10 月開打`, '對手');
+    <div class="f14 mu bzc">你不在時照樣比，全部錄下來，回來看重播</div>`, `武鬥大會・第 ${curY()} 年・10 月底開打`, '對手');
   $('mBox').querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { const v = b.dataset.tb;
     closeMission(); if (v === 'no') { QH.tReg(2, { fee }); S.tourPre = null; return; }
     QH.tReg(0, { fee }); if (S.tour) { S.tour.ppl = L; if (v === 'wait') S.tour.waitMe = 1; } S.tourPre = null; renderAll(); }); }
@@ -115,7 +115,7 @@ function raceRun(mode){
   document.querySelectorAll('.rcr canvas').forEach((c, i) => { try { const e = ents[i]; hsWith(e && e.me ? hsFix(h.horse) : { coat:pick(HS_COAT), mane:pick(HS_MN) }, () => drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false)); } catch (e) {} });   // §I5：跑的就是他那匹
   const t0 = performance.now(); clearInterval(RACE_T);
   RACE_T = setInterval(() => { const t = (performance.now() - t0) / 1000, el = $('rcNow'); if (!el || !$('mission').classList.contains('on')) { clearInterval(RACE_T); tell(); return; }
-    const pos = ents.map(e => clamp(t / e.T + Math.sin(t * 2 + e.w) * .03 * (t < e.T ? 1 : 0), 0, 1));
+    const pos = ents.map(e => clamp(t / e.T + Math.sin(t * 2 + e.w) * .03 * (t < e.T ? 1 : 0), 0, 1) * (1 - res.indexOf(e) * .06));   /* 跑完照名次停：第一名在最前面 */
     ents.forEach((e, i) => { const r = $('rcr' + i); if (r) r.style.left = `calc(${pos[i] * 86}% )`; });
     el.textContent = '現在：' + ents.map((e, i) => [e, pos[i]]).sort((a, b) => b[1] - a[1] || a[0].T - b[0].T).map(([e], k) => `${'①②③④⑤'[k]} ${e.n}`).join('　');
     if (mode && t > 3 && t < 3.3) $('rcSay').textContent = `${h.horse.name}，最後一段了，衝啊！`;
@@ -194,10 +194,10 @@ function elderCrowd(){ const L = eldersHere().sort((a, b) => (+a.id.replace('eld
 // 新地區開了：住村裡的前代說一句「我那時候還沒有這裡」（以後擴建地圖也走這裡）
 function elderNewZone(z){ const e = eldersHere().find(n => !n.ill); if (!e || offline || !ZONES[z]) return; const w = (S.wall || []).find(x => 'elder' + x.gen === e.id); if (w && w.topZ != null && w.topZ >= z) return;
   ev('good', '前代', `${e.name}聽說往${ZONES[z].n}的路開了：「${pick(['我那時候還沒有這條路。換你們去看看了', `${ZONES[z].n}啊……我那一代只在地圖上看過`, '我走不到的地方，有人替我走到了。真好'])}」`); }
-function elderTick(h){ elderCrowd(); (S.npcs || []).filter(n => n.role === 'elder').forEach(e => { if (e.alive && !e.far && (!e.job2 || (ELV_JOB[elvG(e)] && e.job2 !== ELV_JOB[elvG(e)]))) { e.job2 = elderJob(e); e.title = '退休的前代勇者・' + (ELV_TT[elvG(e)] || '住在村裡'); } const w = (S.wall || []).find(x => 'elder' + x.gen === e.id);
+function elderTick(h){ elderCrowd(); (S.npcs || []).filter(n => n.role === 'elder').forEach(e => { if (e.alive && !e.far && (!e.job2 || (ELV_JOB[elvG(e)] && e.job2 !== ELV_JOB[elvG(e)]))) { e.job2 = elderJob(e); e.title = '退休的前代勇者・' + (ELV_TT[elvG(e)] || '住在村裡'); } { const o = { '開小店':'shop', '種田':'health', '回老家幫忙':'filial', '到處玩':'seiko', '收房租':'etf', '幫商隊顧貨':'slash' }[(e.title || '').split('・')[1]]; if (o) e.title = '退休的前代勇者・' + ELV_TT[o]; }   /* 舊進度的稱號換成新寫法 */ const w = (S.wall || []).find(x => 'elder' + x.gen === e.id);
   if (e.lifeEnd == null) { const t = w ? (w.happy >= 70 ? 0 : w.happy >= 40 ? 1 : 2) : 1; e.lifeEnd = Math.max([ri(65, 70), ri(60, 65), ri(55, 60)][t], e.age + [ri(15, 20), ri(10, 15), ri(6, 10)][t]);   /* v21.49 人生時鐘：退休後照過得好不好再活三四年、兩三年、一兩年 */ e.bmo = S.day % 12; }
   if (!e.alive) { if (w && !w.died) { w.died = Math.floor(e.age); (w.log = w.log || []).push({ a:w.died, t:'在村子裡過世' }); if (!e.met) w.regret = '最後一面沒見到'; ev('bad', '前代', `${e.name}過世了。紀念碑上的名字旁邊多了一束花`); elderWill(e, w, h); } return; }
-  if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}${e.far ? '從後山' : ''}寄來一封信：「${pick((ELDER_LT[e.goal] || ELDER_LT.x).filter(t => !e.fam || famOk(t, famSync(e.fam))).concat(e.fam && !(ELDER_LT[e.goal] || []).some(t => famOk(t, e.fam)) ? ELDER_LT.x : []))}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
+  if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}${e.far ? '從後山寄來一封信' : '託人送來一張紙條' /* 住在村子裡，不用寄信 */}：「${pick((ELDER_LT[e.goal] || ELDER_LT.x).filter(t => !e.fam || famOk(t, famSync(e.fam))).concat(e.fam && !(ELDER_LT[e.goal] || []).some(t => famOk(t, e.fam)) ? ELDER_LT.x : []))}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
   { const n = S.day - elvT0(e); if (n > 0 && (n % 12 === 4 || n % 12 === 8) && e.lastVis !== S.day && !offline && !e.ill && !e.far) { e.lastVis = S.day; adj('mood', 3); ev('good', '前代', `${e.name}（${e.job2 || '住在村裡'}）路過事務所，在門口打了聲招呼`); } }   // §J4-6（方絢 12/22）：一年一次的「回來坐坐」改成演一段（elder.js），另外兩次只是路過
   if (e.age >= e.lifeEnd - .5 && !e.ill && funeralOk()) {   /* v21.54：跟別的喪事隔開半年，一次一位 */ e.ill = S.day; ev('warn', '前代', `有人來說：${e.name}病得很重，想見你一面`); }
   if (e.ill && !e.met && !offline && !S.agOut && !$('mission').classList.contains('on') && S.day - e.ill <= 1) { e.met = 1; const L = (w && w.log || []).slice(0, 3).map(x => x.t);

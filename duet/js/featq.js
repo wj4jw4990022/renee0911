@@ -75,7 +75,7 @@ const firstGear = () => paceTut() && (S.gen || 1) === 1 && S.day < 2 && !tutHas(
 const FNW_AT = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', comp:'q', smx:'craft', bzx:'biz', otx:'sch', why:'hero', up:'craft' }, FNW_Z = { case:'q', camp:'hero', safe:'office', rv:'office', mer:'biz' };
 const FNW_SB = { fin:['money'], fame:['fame', 'comp'], fac:['fac9', 'asst'], rv:['comp'], safe:['asst'], mem:['album', 'promise', 'mem'], why:['state'], camp:['state'] };
 // 原本要帶你去按、沒有翻頁介紹的三樣
-const FNW_PG = { craft:['素材夠了，可以請鐵匠打一件裝備。', '缺的木材、皮革，打造時會順便買。'], biz:['你也可以自己出門，去公會談案子。', '談回來的案子，要不要接由你決定。'], fac:['事務所可以蓋房間，讓事務所變強。', '錢夠了就能蓋。'] };
+const FNW_PG = { craft:['可以請鐵匠打一件裝備了。', '還缺的材料，打造時會順便買。'], biz:['你也可以自己出門，去公會談案子。', '談回來的案子，要不要接由你決定。'], fac:['事務所可以蓋房間，讓事務所變強。', '錢夠了就能蓋。'] };
 const FNW_OFF = 3;   // 一次離線最多直接開幾樣
 const fnwL = () => (S && S.featNw) || [];
 const fnwKy = x => typeof x === 'string' ? x.slice(2) : (FEAT.find(f => fid(f) === x) || { k:[''] }).k[0];

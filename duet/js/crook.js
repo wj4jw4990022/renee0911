@@ -21,7 +21,9 @@ CKB.won = n => { const h = H(); if (h && n && n.alive && n.role !== 'reporter' &
 const mateN = () => { const n = CKB.mate(); return n ? n.name : '同伴'; };
 const voc = h => ({ timid:'timid', cheery:'sunny' })[h.trait] || voiceOf(h);
 const LAST = {};
-const L = g => { const h = H(), v = CKL_V[g], a = v && (v[voc(h)] || v.none) || CKL[g] || ['……'], b = CKB.mate() ? a : a.filter(x => !x.includes('{同伴}')) /* 同伴過世、搬走了：不說提到他的那句 */, a1 = b.length ? b : a, t = a1.filter(x => x !== LAST[g]); LAST[g] = pick(t.length ? t : a1); return LAST[g].replace(/\{同伴\}/g, mateN()); };
+const L = g => { const h = H(), v = CKL_V[g], a = v && (v[voc(h)] || v.none) || CKL[g] || ['……'], b = CKB.mate() ? a : a.filter(x => !x.includes('{同伴}')) /* 同伴過世、搬走了：不說提到他的那句 */, a1 = b.length ? b : a, t = a1.filter(x => x !== LAST[g]); LAST[g] = pick(t.length ? t : a1); return wpTx(g, LAST[g].replace(/\{同伴\}/g, mateN())); };
+// 他說自己的武器：弓手說弓、法師說法杖、盜賊說短刀
+const WPN = { archer:['弓', '射箭'], mage:['法杖', '揮法杖'], thief:['短刀', '揮短刀'] }, wpTx = (g, t) => { const w = WPN[H().cls]; return w && /^(1線索|3大話|傷_)/.test(g) ? t.replace(/揮劍/g, w[1]).replace(/揮不動劍/g, w[0] === '弓' ? '拉不動弓' : '揮不動' + w[0]).replace(/劍/g, w[0]) : t; };
 const cz = h => C4[ckOf(h).c] || '太累';
 
 // ================= 每一段演什麼 =================
@@ -29,6 +31,12 @@ const me = (s, c, g, o) => Object.assign({ s, c, who:H().name, t:L(g) }, o), np 
 const opt = (ic, t) => [ic, t];
 const step = (h, s) => { const k = h.ck; k.s = s; k.wt = 0; };
 const omaAff = v => { const n = CKB.oma(); if (n) n.aff = clamp(n.aff + v, 0, 100); }, mateAff = v => { const n = CKB.mate(); if (n) n.aff = clamp(n.aff + v, 0, 100); };
+// 演完接回村子：故事裡他回去睡了、你們一起進門了，地圖上他今晚就待在屋裡，不再走出來（h.ckIn＝[哪一週, 在哪]）；故事寫「晚上」的，時間至少到那個鐘頭（只往後，不倒退）
+// 今晚已經有別的事（跟你約好、陪他去、上夜班、要出遠門）：不留他在屋裡，那件事優先
+const ckBusy = h => !!(h.date && h.date.day === dk()) || lzTwo() || typeof g5Nite === 'function' && g5Nite(h) || typeof TRIP !== 'undefined' && !!TRIP;
+const stayIn = (h, w, hr) => { if (offline || !S || h !== H() || heroMap(h) !== 'vil' || ckBusy(h)) return; if (hr) { const t = (hr - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; } if (hourOf() < 16) return; if (typeof cnTourBq === 'function') cnTourBq(); h.lzWant = { day:dk(), k:'sleep' }; if (typeof bqLzSwap === 'function') bqLzSwap({ key:'daily' }); h.ckIn = [dk(), w]; V.inside = w; V.x = VD[w]; V.t = VT[w] || 0; V.st = null; };
+const inNow = h => h && h === H() && h.ckIn && h.ckIn[0] === dk() && hourOf() >= 16 && !offline && !ckBusy(h) && !heroHidden(h) ? h.ckIn[1] : ''; CKB.inNow = inNow;
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments), w = inNow(h); return w && !vCarry() && !(tourRound() >= 0) && h.act !== 'bed' && !(h.act === 'mission' && ['slot', 'work', 'nout'].includes(mPhase(h))) ? [w, 1] : g; }; }
 const PG = {
   b1:h => ({ n:'徽章歪了', at:'傍晚・事務所', seq:[nar('b1', { m:'in' }, '他看著窗外，桌上的飯沒有動。', { min:900 }), me('b1', { m:'on' }, '1開場'), nar('b1k', {}, '他胸口的徽章歪了，還蒙上一層灰。')],
     ask:{ sc:'b1', c:{ m:'in' }, t:'他好像有事沒有說。', o:[opt('hand', '幫他把徽章別正'), opt('say', '問他怎麼了'), opt('bag', '把飯再熱一次')] },
@@ -36,22 +44,22 @@ const PG = {
       return i === 0 ? [nar('b1', { m:'near' }, ''), nar('b1k', { fix:1 }, '你把徽章別正，順手擦了一下。', { min:1700 }), me('b1', { m:'by', e:'害羞' }, '1別正'), cl] : i === 1 ? [nar('b1', { m:'near' }, '你走到他旁邊，問他最近怎麼了。'), me('b1', { m:'by', e:'無言' }, '1問他'), cl] : [nar('b1', { m:'x', heat:1 }, '你把飯重新熱過，放回桌上。', { min:1200 }), me('b1', { m:'x', heat:1, e:'害羞' }, '1熱飯'), Object.assign({}, cl, { c:{ m:'x', heat:1, e:'無言' } })]; },
     end:() => ev('', '他有心事', `${h.name}說了一句：${({ 缺錢:'他最近好像很省', 家裡:'他把錢都寄回家了', 不在乎:'他覺得你沒在看他', 太累:'他好像很累' })[cz(h)]}`) }),
   ea:h => ({ n:'擦亮的徽章', at:'事務所', seq:[nar('ea', { m:'in' }, '你一進門，看到他在擦徽章。', { min:1200 }), me('ea', { m:'on' }, 'A擦徽章')], end:() => { h.ck.end = 'A'; adj('trust', 5); adj('mood', 10); logLife('把歪掉的徽章擦亮，自己別正了'); ev('good', '徽章亮了', `${h.name}的煩惱解決了，他自己把徽章別正了`); } }),
-  b2:h => ({ n:'客人還在等', at:'傍晚・阿婆家門口', seq:[nar('b2', { ask:1 }, '阿婆坐在行李上。他答應早上來幫她搬家。', { min:1300 }), np('b2', {}, '阿婆', 'n阿婆_等')],
+  b2:h => ({ n:'客人還在等', at:'傍晚・阿婆家門口', ats:{ b2n:'晚上・池塘邊' }, seq:[nar('b2', { ask:1 }, '阿婆坐在行李上。他答應早上來幫她搬家。', { min:1300 }), np('b2', {}, '阿婆', 'n阿婆_等')],
     ask:{ sc:'b2', c:{}, t:'天快黑了，他還是沒有來。', o:[opt('hand', '先幫阿婆搬'), opt('go', '先把他找回來'), opt('back', '陪阿婆等')] },
     pick:i => { step(h, 2); h.ck.ch[2] = i; omaAff(i === 1 ? -10 : -6); adj('trust', 1); logLife('答應幫阿婆搬家，卻沒有去'); const nt = i === 0 ? '你把行李一箱一箱搬到新家。' : i === 1 ? '你請阿婆再等一下，跑去找他。' : '你坐下來陪阿婆，一直等到天黑。';
       return [nar('b2', { ch:i }, nt, { min:i === 2 ? 3200 : 2200 }), nar('b2n', { m:'in' }, '晚上，你在池塘邊找到他。他的釣竿沒有線。', { min:1500 }), me('b2n', { m:'on' }, '2找到他'), me('b2n', { m:'on', e:'沮喪' }, ['2先幫阿婆搬', '2先找他', '2陪阿婆等'][i])]; },
-    end:() => ev('warn', '客人在等', `${h.name}沒有去幫阿婆搬家`) }),
-  b3:h => { h.ck.m = h.ckWin.id; const M = mateN(); return { n:'都是我一個人打的', at:'公會', seq:[nar('b3', { st:0 }, '大家圍著他，問那一場怎麼打贏的。'), me('b3', { st:0 }, '3大話'), np('b3', { st:1 }, M, 'n同伴_走掉', { min:900 }), nar('b3', { st:1 }, `${M}的手上還包著繃帶。`)],
+    end:() => { ev('warn', '客人在等', `${h.name}沒有去幫阿婆搬家`); stayIn(h, 'home', 20); } }),
+  b3:h => { h.ck.m = h.ckWin.id; const M = mateN(); return { n:'都是我一個人打的', at:'公會', ats:{ b3r:'回家路上' }, seq:[nar('b3', { st:0 }, '大家圍著他，問那一場怎麼打贏的。'), me('b3', { st:0 }, '3大話'), np('b3', { st:1 }, M, 'n同伴_走掉', { min:900 }), nar('b3', { st:1 }, `${M}的手上還包著繃帶。`)],
     ask:{ sc:'b3', c:{ st:2 }, t:`${M}往門口走了。`, o:[opt('say', `跟大家說${M}也有打`), opt('go', `去追${M}`), opt('back', '回家路上再問他')] },
     pick:i => { step(h, 3); h.ck.ch[3] = i; const n = CKB.mate(); mateAff([-6, -5, -10][i]); if (n) n.compCd = Math.max(n.compCd || 0, S.day + 3); adj('trust', 1); logLife(`把${M}的功勞說成自己的`);
       return [...(i === 0 ? [nar('b3', { st:2, ch:0 }, `你走過去跟大家說，${M}也有打。`, { min:900 }), me('b3', { st:2, ch:0, e:'緊張' }, '3當場說')] : i === 1 ? [nar('b3', { st:2, ch:1 }, `你追出去，陪${M}走到門口。`, { min:3800 }), me('b3', { st:2, ch:1, rt0:1, e:'沮喪' }, '3去追')] : [nar('b3r', {}, '回家的路上，你問他為什麼那樣說。', { min:1500 }), me('b3r', { e:'沮喪' }, '3路上問')]), nar('b3k', {}, '隔天，公告上還是只有他一個人的名字。')]; },
     end:() => ev('warn', '一個人的名字', `${M}這陣子不想跟${h.name}一起出門`) }; },
-  b4:h => ({ n:'阿柯跑進來', at:'早上・事務所', seq:[nar('b4', { m:'in' }, '', { min:1500, sfx:'door_slam' }), np('b4', { m:'on' }, '阿柯', 'n阿柯_衝進來')],
+  b4:h => ({ n:'阿柯跑進來', at:'早上・事務所', ats:{ b4a:'阿婆家門口' }, seq:[nar('b4', { m:'in' }, '', { min:1500, sfx:'door_slam' }), np('b4', { m:'on' }, '阿柯', 'n阿柯_衝進來')],
     ask:{ sc:'b4', c:{ m:'on' }, t:'他站在旁邊，都聽到了。', o:[opt('say', '請阿柯先不要登'), opt('go', '自己去跟公會說'), opt('hand', '叫他一起去道歉')] },
     pick:i => { const ok = i === 2 && h.trust >= 45; step(h, 4); h.ck.ch[4] = i; if (ok) { h.ck.fix = 1; h.ck.br = 0; brBreak(); adj('trust', 4); omaAff(6); mateAff(6); const mt = CKB.mate(), no = mt ? 0 : 1; logLife(`去向阿婆${mt ? `和${mt.name}` : ''}道歉，幫忙修村口的橋`); return [me('b4', { turn:1, m:'on' }, '4願意去'), nar('b4a', { no }, '你陪他走到阿婆家門口。', { min:900 }), me('b4a', { bow:1, no }, 'B道歉'), ...(mt ? [me('b4a', { bow:1, to:1 }, 'B道歉同伴')] : []), np('b4a', { ok:1, no }, '阿柯', 'n阿柯_道歉後'), nar('b4a', { ok:1, no }, '接下來兩週，他早上都去修橋。')]; }
-      adj('trust', i === 1 ? -1 : 0); return i === 2 ? [me('b4', { turn:1, m:'on' }, '4不願意'), nar('b4', { m:'on' }, '他先走了。阿柯把報紙一張一張撿起來。')] : i === 0 ? [nar('b4', { m:'on' }, '阿柯想了很久，把報紙收起來了。'), me('b4', { turn:1, m:'on' }, '4先不登')] : [nar('b4', { m:'on' }, '你說你會自己去跟公會說清楚。'), me('b4', { turn:1, m:'on' }, '4跟公會說')]; } }),
+      adj('trust', i === 1 ? -1 : 0); return i === 2 ? [me('b4', { turn:1, m:'on' }, '4不願意'), nar('b4', { m:'on', go:1, pk:2 }, '他先走了。阿柯把報紙一張一張撿起來。', { min:3200 })] : i === 0 ? [nar('b4', { m:'on', pk:2 }, '阿柯想了很久，把報紙收起來了。', { min:3200 }), me('b4', { turn:1, m:'on', pk:1 }, '4先不登')] : [nar('b4', { m:'on' }, '你說你會自己去跟公會說清楚。'), me('b4', { turn:1, m:'on' }, '4跟公會說')]; } }),
   bfix:h => ({ n:'橋修好了', at:'村口的小橋', seq:[nar('bfix', {}, '你跟他一起站在修好的橋上。'), me('bfix', {}, 'B修完橋')], end:() => { h.ck.end = 'B'; S.ckBr = 1; adj('trust', 6); adj('mood', 12); omaAff(6); mateAff(8); logLife('跟大家一起修好了村口的橋'); ev('good', '橋修好了', `${h.name}把村口的橋修好了，大家也不生氣了`); } }),
-  b5:h => ({ n:'只有一把傘', at:'回村路上', ats:{ b5d:'事務所門口' }, seq:[nar('b5w', { talk:1 }, '回村的路上下大雨。你還在說阿婆和報紙的事。', { min:900 }), me('b5w', { talk:1 }, '5先走'), nar('b5', { slow:1 }, '他拿著傘走了。只有這一把。', { min:3200 }), nar('b5d', {}, '你淋濕回到事務所。他的房門關著，門口放了一條乾毛巾。', { min:2200 })], end:() => { step(h, 5); logLife('拿走唯一的傘，先回去了'); ev('warn', '只有一把傘', `${h.name}拿走傘先回去了，在門口留了一條乾毛巾`); } }),
+  b5:h => ({ n:'只有一把傘', at:'回村路上', ats:{ b5d:'事務所門口' }, seq:[nar('b5w', { talk:1 }, '回村的路上下大雨。你還在說阿婆和報紙的事。', { min:900 }), me('b5w', { talk:1 }, '5先走'), nar('b5', { slow:1 }, '他拿著傘走了。只有這一把。', { min:3200 }), nar('b5d', {}, '你淋濕回到事務所。他的房門關著，門口放了一條乾毛巾。', { min:2200 })], end:() => { step(h, 5); logLife('拿走唯一的傘，先回去了'); ev('warn', '只有一把傘', `${h.name}拿走傘先回去了，在門口留了一條乾毛巾`); stayIn(h, 'home'); } }),
   b6:h => ({ n:'公會收走徽章', at:'公會櫃台', seq:[nar('b6h', {}, '公會知道了那些事，叫你們過去一趟。', { min:1300 }), np('b6h', { open:1 }, '小琪', 'n小琪_收徽章'), nar('b6', {}, '他把徽章放進木盒。', { min:2000 }), me('b6', { stay:1 }, '6放下徽章'), nar('b6', { shut:1 }, `公會停權${h.ck.ch[4] === 0 ? '三' : '兩'}個月。這段時間不能接委託。`, { min:2700 })],
     end:() => { step(h, 6); h.ck.ban = h.ck.ban0 = h.ck.ch[4] === 0 ? 12 : 8; h.ck.br = 0; banStart(h); logLife('公會收走徽章，停權'); ev('warn', '停權', `公會停權${h.ck.ban0 / 4}個月。${h.name}說早上要去修村口的橋`); } }),
   b7:h => ({ n:'他在修橋', at:'村口的小橋', seq:[nar('b7', { m:'in' }, '他每天早上都來搬石頭。', { min:2600 }), me('b7', { m:'on' }, '7看到你')], ask:{ sc:'b7', c:{ m:'on' }, t:'他停下來看你。', o:[opt('hand', '捲起袖子一起搬'), opt('bag', '把便當放在石頭上'), opt('back', '坐在旁邊不說話')] },
@@ -59,7 +67,7 @@ const PG = {
   b8:h => ({ n:'門口的雨', at:'事務所門口', ats:{ b8p:'村口的小橋' }, seq:[nar('b8p', {}, '橋通了。第一個走過去的是阿婆。', { min:4200 }), np('b8p', { stay:1 }, '阿婆', 'n阿婆_走橋'), nar('b8', { m:'in' }, '那天晚上又下雨。他坐在門口，傘收著放在旁邊。', { min:1800 }), me('b8', { m:'on' }, '8那把傘'), me('b8', { m:'on' }, '8真話_' + cz(h))],
     ask:{ sc:'b8', c:{ m:'on' }, t:'雨聲很大。', o:[opt('back', '坐到他旁邊'), opt('say', '「對不起，我太晚問了。」'), opt('hand', '先拿毛巾給他')] },
     pick:i => { step(h, 8); h.ck.ch[8] = i; h.ck.r = 0; S.ckBr = 1; adj('trust', 14); adj('stress', -15); adj('mood', 8); h.burn = Math.min(h.burn || 0, 60); omaAff(4); logLife('在雨裡說出了真話'); return [nar('b8', { ch:i, tw:i === 2 }, ['你什麼都沒說，坐到他旁邊。', '你跟他說對不起。', '你拿毛巾幫他擦頭髮。'][i], { min:900 }), me('b8', { ch:i, tw:i === 2, st:1 }, ['8坐下', '8對不起', '8毛巾'][i]), nar('b8', { end:1 }, '你們一起進門。', { min:2000 })]; },
-    end:() => ev('good', '說出來了', `${h.name}說出了真正的原因，想重新開始`) }),
+    end:() => { ev('good', '說出來了', `${h.name}說出了真正的原因，想重新開始`); stayIn(h, 'home', 20); } }),
   r1:h => ({ n:'太早到', at:'清晨・阿婆家門口', seq:[nar('r1', {}, '天剛亮。他坐在阿婆家門口睡著了。', { min:1700 }), me('r1', { wake:1 }, 'b早到')], end:() => { rDone(h); omaAff(8); } }),
   r2:h => { const M = mateN(); return { n:'補上的名字', at:'公會', seq:[nar('r2', {}, '他站在公告前面，拿著筆。', { min:1500 }), nar('b3k', { add:1 }, `他在自己的名字下面，補上${M}。`, { min:2900 }), me('r2', { on:1 }, 'b補名字'), np('r2', { on:1 }, M, 'n同伴_公告')], end:() => { rDone(h); mateAff(12); const n = CKB.mate(); if (n) n.compCd = Math.min(n.compCd || 0, S.day); } }; },
   r3:h => ({ n:'兩把傘', at:'回村路上', seq:[nar('r3', {}, '又下雨了。他站在路上等你。', { min:1800 }), me('r3', { two:1 }, 'b兩把傘')], end:() => { rDone(h); adj('trust', 3); } }),
@@ -68,20 +76,20 @@ const PG = {
     pick:i => { h.ck.s = 9; h.ck.ch[9] = i; h.ck.pin = i === 1 ? 1 : 0; h.ck.end = 'ok'; adj('trust', 8); adj('mood', 15); mateAff(6); omaAff(6); addFame(10); logLife('重新開始'); return [nar('b10p', { ch:i }, '', { min:2300 }), me('b10e', {}, ['9很正', '9歪一點', '9自己來'][i])]; }, end:() => ev('good', '重新開始', `${h.name}戴上了徽章，重新開始`) }),
   // ----- 吵架睡沙發 -----
   f0:h => ({ n:'中間空了一段', at:'廣場', seq:[nar('f0', {}, `他跟${npc(h.partner).name}走在一起，中間空了一大段。`, { min:3000 })], end:() => { h.qr.s = 1; h.qr.wt = 0; h.qr.w = dk(); } }),
-  f1:h => ({ n:'半夜有人敲門', at:'半夜・事務所', seq:[nar('f1', { m:'in' }, '他抱著枕頭站在門口。', { min:1300, sfx:'ui_ask' }), me('f1', { m:'on' }, '吵_敲門')], ask:{ sc:'f1', c:{ m:'on' }, t:'他的鞋子穿反了。', o:[opt('hand', '幫他鋪沙發'), opt('say', '問他吵了什麼'), opt('go', '陪他走回去')] },
+  f1:h => ({ n:'半夜有人敲門', at:'半夜・事務所', ats:{ f1w:'半夜・他家門口' }, seq:[nar('f1', { m:'in' }, '他抱著枕頭站在門口。', { min:1300, sfx:'ui_ask' }), me('f1', { m:'on' }, '吵_敲門')], ask:{ sc:'f1', c:{ m:'on' }, t:'他的鞋子穿反了。', o:[opt('hand', '幫他鋪沙發'), opt('say', '問他吵了什麼'), opt('go', '陪他走回去')] },
     pick:i => { h.qr.s = 2; h.qr.wt = i === 2 ? -1 : 0; /* 明天才搬來：摺棉被那段也晚一週 */ h.qr.ch = i; h.qr.from = i === 2 ? dk() + 1 : dk(); adj('trust', 3); adj('stress', -4); logLife(`跟${npc(h.partner).name}吵架，搬去事務所睡沙發`); return i === 0 ? [nar('f1', { m:'on', make:1 }, '你拿出棉被和枕頭，把沙發鋪好。', { min:1600 }), me('f1', { m:'on', made:1 }, '吵_鋪沙發'), nar('f1', { made:1, sleep:1 }, '他很快就睡著了。')] : i === 1 ? [me('f1', { m:'on' }, '吵_問他'), nar('f1', { m:'on', make:1 }, '你聽他說完，才去拿棉被。', { min:1600 }), nar('f1', { made:1, sleep:1 }, '他很快就睡著了。')] : [nar('f1w', {}, '你陪他走回家。', { min:2800 }), me('f1w', { on:1 }, '吵_走回去'), nar('f1w', { on:1 }, '他說明天再去睡事務所。')]; },
-    end:() => ev('', '吵架', h.qr.ch === 2 ? `你陪${h.name}走回家。明天他會搬來事務所睡` : `${h.name}今天睡事務所的沙發`) }),
+    end:() => { ev('', '吵架', h.qr.ch === 2 ? `你陪${h.name}走回家。明天他會搬來事務所睡` : `${h.name}今天睡事務所的沙發`); stayIn(h, h.qr.ch === 2 ? 'home' : 'office', 20); } }),
   f3:h => ({ n:'摺好的棉被', at:'早上・事務所', seq:[nar('f3', {}, '棉被摺得很整齊。他一直看門口。'), me('f3', {}, '吵_看門口')], end:() => { h.qr.s = 3; h.qr.wt = 0; h.qr.w = dk(); adj('mood', 5); } }),
-  f2:h => { const p = npc(h.partner); return { n:'一袋鞋子', at:'傍晚・事務所門口', seq:[nar('f2', { m:'in' }, `${p.name}來了，手上拿著一袋鞋子。`, { min:2400 }), np('f2', { m:'on' }, p.name, '吵_伴侶來'), me('f2', { end:1 }, '吵_回家', { min:1500 })], end:() => { qrEnd(h); } }; },
+  f2:h => { const p = npc(h.partner); return { n:'一袋鞋子', at:'傍晚・事務所門口', seq:[nar('f2', { m:'in' }, `${p.name}來了，手上拿著一袋鞋子。`, { min:2400 }), np('f2', { m:'on' }, p.name, '吵_伴侶來'), me('f2', { end:1 }, '吵_回家', { min:1500 })], end:() => { qrEnd(h); stayIn(h, 'home'); } }; },
   // ----- 受傷硬撐 -----
   h0:h => ({ n:'用過的紗布', at:'事務所', seq:[nar('h0', {}, '垃圾桶裡有一團用過的紗布。'), me('h0', {}, '傷_紗布')], end:() => { h.hb.s = 1; h.hb.w = dk(); } }),
-  h1:h => ({ n:'半夜的訓練場', at:'半夜・訓練場', seq:[nar('h1', { m:'in' }, '他手上包著紗布，還在揮劍。', { min:1500 })], ask:{ sc:'h1', c:{ m:'on' }, t:'紗布鬆開了一半。', o:[opt('hand', '幫他重新包好'), opt('say', '問他為什麼不說'), opt('back', '坐下來等他停')] },
+  h1:h => ({ n:'半夜的訓練場', at:'半夜・訓練場', seq:[nar('h1', { m:'in' }, wpTx('傷_', '他手上包著紗布，還在揮劍。'), { min:1500 })], ask:{ sc:'h1', c:{ m:'on' }, t:'紗布鬆開了一半。', o:[opt('hand', '幫他重新包好'), opt('say', '問他為什麼不說'), opt('back', '坐下來等他停')] },
     pick:i => { h.hb.s = 2; h.hb.wt = 0; h.hb.rw = dk() + 1; adj('trust', 6); adj('stress', -8); logLife('受傷了沒說，半夜被老闆發現'); if (!S.queue.some(q => q.kind === 'rest' && !qRestLater(q))) S.queue.unshift({ id:Date.now(), kind:'rest', n:'養手傷', days:1, by:'you', urg:1 }); S.qKey = S.queue.map(x => x.id).join(',');
       return [me('h1', { ch:i }, ['傷_包好', '傷_問他', '傷_等他停'][i], { min:i === 2 ? 3000 : 900 }), me('h1', { ch:i, st:1 }, '傷_真話'), nar('h1', { ch:i, st:1 }, '你跟他說好，下週先休息。')]; }, end:() => ev('good', '他說了', `${h.name}手上的傷還沒好，下週先休息`) }),
   h2:h => ({ n:'曬太陽', at:'事務所門口', seq:[nar('h2', {}, '你陪他坐在門口曬太陽。'), me('h2', {}, '傷_太陽')], end:() => { h.hb.s = 3; h.sta = Math.min(100, h.sta + 20); adj('trust', 4); adj('mood', 6); } }),
   h3:h => ({ n:'這次他說了', at:'事務所門口', seq:[me('h2', { pain:1 }, '傷_說了'), nar('h2', { pain:1 }, '這次，他自己來跟你說。')], end:() => { h.hb.end = 1; h.hb.d = S.day; delete h.hb.hurt; adj('trust', 4); logLife('受傷了，第一次自己說出來'); } }),
   // ----- 檯面下的案子：他們來煩人（只看） -----
-  u1:h => { const k = S.ugPr.k; return { n:{ face:'滿牆的鬼臉', sign:'倒過來的招牌', pot:'不見的花盆', walk:'學他走路的人' }[k], at:'事務所門口', seq:[nar('u1', { k }, { face:'門口畫滿了鬼臉。', sign:'招牌被倒過來掛了。', pot:'門口的花盆全部不見了。', walk:'有人跟在他後面，學他走路。' }[k], { min:1000 }), nar('u1', { k }, S.ugPr.g ? `你請人來處理，花了 ${fmt(S.ugPr.g)} 金。` : k === 'walk' ? '他走快，後面的人也走快。' : '沒有錢請人，你們自己慢慢弄好了。')], end:() => { const P = S.ugPr; S.ugPr = null; if (P) ugPrank(P); } }; },
+  u1:h => { const P0 = S.ugPr, k = P0.k; const g0 = Math.min(P0.g || 0, Math.max(0, S.gold)); /* 錢是前幾週定的：演的時候手上不夠就付到剩 0，畫面寫的和扣的同一個數字；看完才扣 */ const pay = g0 ? fmt(g0) : '', why = P0.bag ? '他是地下商會的人。你們退了他們的東西，他們不高興。' : '他是地下商會的人。你沒有接他們的案子，他們不高興。'; return { n:{ face:'滿牆的鬼臉', sign:'倒過來的招牌', pot:'不見的花盆', walk:'學他走路的人' }[k], at:'事務所門口', seq:k === 'walk' ? [nar('u1', { k }, '有人跟在他後面，學他走路。', { min:1000 }), nar('u1', { k }, why), nar('u1', { k }, pay ? `前幾天門口也被弄亂。你請人整理，花了 ${pay} 金。` : '他走快，後面的人也走快。')] : [nar('u1', { k, m:'in' }, { face:'有人在門口亂畫。看到你們，就跑掉了！', sign:'有人把招牌倒過來掛。看到你們，就跑掉了！', pot:'有人抱走門口的花盆。看到你們，就跑掉了！' }[k], { min:2600 }), nar('u1', { k, m:'on' }, why), nar('u1', { k, m:'fix', me:pay ? 0 : 1 }, pay ? { face:`你請人來擦，花了 ${pay} 金。`, sign:`你請人來掛好，花了 ${pay} 金。`, pot:`你請人買新的花盆，花了 ${pay} 金。` }[k] : { face:'你跟他一起擦乾淨。', sign:'你跟他一起掛好。', pot:'你跟他一起種了新的花。' }[k], { min:3600 })], end:() => { const P = S.ugPr; S.ugPr = null; if (P) { P.g = g0; ugPrank(P); } } }; },
 };
 CKB.L = L; CKB.T = { me, np, nar, opt, omaAff };   // §G2-缺 §惡-8 dark.js 用同一套
 function rDone(h){ h.ck.r = (h.ck.r || 0) + 1; h.ck.wt = 0; adj('mood', 4); }
@@ -100,7 +108,7 @@ const OPN = {
 const okH = h => !(h.bedDays > 0) && !h.hw && !(h.visit > 0) && !(h.goneDays > 0) && !(h.privDays > 0) && !famGrief(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'gone', 'visit', 'private'].includes(h.act) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k)) && h.wedMsg == null;
 const rainOk = () => S.weather !== 'snow';   // 冬天下雪：那三段等不下雪的月份
 // §惡-7-5 今晚已經有別的安排：怪物潮那週（§D6-5）、去酒館、請客、洗碗、套圈圈（§I2-10）、出發打魔王前一晚去故事館坐（§村-3）→ 這週先不演，下週再說
-const ckLater = h => typeof stkOn === 'function' && stkOn(h) /* 他在罷工（defcall.js） */ || typeof defWeek === 'function' && defWeek() || S.defEnd === dk() /* 這週剛打完怪物潮 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
+const ckLater = h => typeof stkOn === 'function' && stkOn(h) /* 他在罷工（defcall.js） */ || typeof defWeek === 'function' && defWeek() || S.defEnd === dk() /* 這週剛打完怪物潮 */ || ckBusy(h) /* 今晚跟你約好了、要上夜班：下次再演 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
 CKB.more = h => null;   // §惡-8 那袋錢（dark.js）：這週沒有別的事才輪到它；演完也算這週的一段
 function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; return due1(h) || CKB.more(h) || null; }
 function due1(h){ const k = ckOf(h);
@@ -192,8 +200,8 @@ CKB.wait = h => { try { return WAITG && h === H() && !offline && !S.agOut && !S.
 // ================= 睡事務所的沙發 =================
 CKB.sofa = h => !!(h && h.qr && h.partner && npc(h.partner) && npc(h.partner).alive && (h.qr.s === 2 || h.qr.s === 3) && dk() >= (h.qr.from || 0) && !offline && !(h.bedDays > 0));
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); return g && g[0] === 'home' && CKB.sofa(h) && (sleeping() || hourOf() >= 22 || hourOf() < 7) ? ['office', 1] : g; }; }
-{ const c0 = pipCtx; pipCtx = function(h){ if (h === H() && CKB.sofa(h) && V.inside === 'office' && sleeping()) return { k:'cksofa' }; return c0.apply(this, arguments); }; }
-{ const l0 = legTxt; legTxt = function(h){ return h === H() && CKB.sofa(h) && V.inside === 'office' && sleeping() ? '睡在事務所的沙發上' : l0.apply(this, arguments); }; }
+{ const c0 = pipCtx; pipCtx = function(h){ if (h === H() && CKB.sofa(h) && V.inside === 'office' && (sleeping() || inNow(h) === 'office')) return { k:'cksofa' }; return c0.apply(this, arguments); }; }
+{ const l0 = legTxt; legTxt = function(h){ return h === H() && CKB.sofa(h) && V.inside === 'office' && (sleeping() || inNow(h) === 'office') ? '睡在事務所的沙發上' : l0.apply(this, arguments); }; }
 { const c0 = pipCap; pipCap = function(h, c){ return c && c.k === 'cksofa' ? `${h.name}睡在事務所的沙發上` : c0.apply(this, arguments); }; }
 PIP_DRAW.cksofa = function(h, now){ PIP_DRAW.office(h, now, { k:'office', bare:1 }); const A = CKART; ctx.drawImage(A.sofa(), 26, 26); ctx.drawImage(A.pillow(), 29, 27); clwNoBack(() => { ctx.save(); ctx.beginPath(); ctx.rect(28, 14, 22, 26); ctx.clip(); drawSprite(ctx, h, 39, 45, false, now, { moving:false, noEmo:true, expr:'sleep' }); ctx.restore(); }); ctx.drawImage(A.quilt(), 38, 32); if (Math.floor(now / 1600) % 2) emoAt('想睡', 40, 20, now); };
 { const i0 = insideEmo; insideEmo = function(h){ return V.inside === 'office' && CKB.sofa(h) ? '想睡' : i0.apply(this, arguments); }; }
@@ -224,13 +232,19 @@ CKB.brFront = now => { const h = H(); if (!CKB.atBr() || !BR.k || heroHidden(h))
 CKB.swOn = h => !!h && h === H() && !offline && !ckLaterD() && !LFE && h.sweep === dk() && okH(h) && okA.includes(h.act) && !h.mission && !h.campOut && !h.leg && !CKB.brOn(h) && hourOf() >= 7 && hourOf() < 10;
 CKB.atSw = () => CKB.swOn(H()) && V.x != null && !V.inside && !V.st && !V.pk && Math.abs(V.x - VD.stage) < 1;
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); return CKB.swOn(h) && !(g && (g[0] === 'office' && !g[1] || g[0] === 'arena' && !g[1])) ? ['stage', 0] : g; }; }   // 有事要跟你談的時候先去找你
-{ const d0 = CKB.brDx, p0 = CKB.brPose, f0 = CKB.brFront; let S0 = 0, X = 0, P = null, SL = 0;
-  CKB.brDx = (h, now) => { if (!CKB.atSw()) { if (S0) { V.x += X; S0 = 0; X = 0; P = null; } return d0(h, now); } if (TS) { S0 += now - (SL || now); SL = now; if (P) P = { moving:false, left:P.left, crouch:false }; return X; } SL = now; if (!S0) S0 = now;
+{ const d0 = CKB.brDx, p0 = CKB.brPose, f0 = CKB.brFront; let S0 = 0, X = 0, P = null, SL = 0, SY = 0;
+  CKB.brDx = (h, now) => { if (!CKB.atSw()) { if (S0) { V.x += X; S0 = 0; X = 0; P = null; } return d0(h, now); } if (TS || S.paused) { if (S0) S0 += now - (SL || now); SL = now; if (P) P = { moving:false, left:P.left, crouch:false }; return X; } SL = now; if (!h.swS) { if (typeof BUB !== 'undefined' && (BUB.cur || BUB.q.length)) { X = 0; S0 = 0; P = { moving:false, left:false, crouch:false }; return X; } h.swS = 1; SY = 1; say('公會叫我掃一週廣場。'); save(); } if (SY) { if (typeof BUB !== 'undefined' && (BUB.cur || BUB.q.length)) { P = { moving:false, left:false, crouch:false }; return X; } SY = 0; }   /* 先說為什麼掃，再開始掃 */ if (!S0) S0 = now;
     if (!h.swD && now - S0 > 3000) { h.swD = 1; logLife('被公會叫去掃了一週廣場'); }
-    const t = (now - S0) / 1900; X = 20 * Math.sin(t); const mv = Math.abs(Math.cos(t)) > .25; P = { moving:mv, left:Math.cos(t) < 0, crouch:false }; return X; };   // 左右來回掃
+    const t = (now - S0) / 1900; X = 20 * Math.sin(t); const mv = Math.abs(Math.cos(t)) > .25; P = { moving:mv, left:Math.cos(t) < 0, crouch:false, armF:1, armB:1 }; return X; };   // 左右來回掃
   CKB.brPose = h => CKB.atSw() && P ? P : p0(h);
-  CKB.brFront = now => { f0(now); const h = H(); if (!CKB.atSw() || heroHidden(h)) return; const [x, y] = villagePos(h), l = P && P.left ? -1 : 1, s = P && P.moving ? Math.sin(now / 130) * 3 : 0, bx = Math.round(x + l * 9 + s * .4), by = Math.round(y);
-    [[0, -15, 2, 12, '#c08a54'], [-2 + Math.round(s * .4), -4, 6, 4, '#f7c94a']].forEach(([a, b, w, q]) => { ctx.fillStyle = '#3f2631'; ctx.fillRect(bx + a - 2, by + b - 2, w + 4, q + 4); }); [[0, -15, 2, 12, '#c08a54'], [-2 + Math.round(s * .4), -4, 6, 4, '#f7c94a'], [-1 + Math.round(s * .4), -2, 1, 2, '#c8922a'], [2 + Math.round(s * .4), -2, 1, 2, '#c8922a']].forEach(([a, b, w, q, c]) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, w, q); });
-    if (P && P.moving) for (let i = 0; i < 3; i++) { const k = (now / 700 + i / 3) % 1; ctx.globalAlpha = .5 * (1 - k); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(Math.round(bx + l * (4 + k * 9)), Math.round(by - k * 5 - i), 2, 2); } ctx.globalAlpha = 1; }; }
+  // 落葉：掃過去的就不見，旁邊那堆慢慢變高
+  const LV = [-34, -27, -21, -14, -8, 7, 13, 20, 26, 33], LC = ['#d8843a', '#c8602e', '#e0b040'], bk0 = CKB.brBack;
+  const swept = i => S0 ? clamp(((SL - S0) / 1000 - 4 - i * 2.6) / 1.2, 0, 1) : 0, leaf = (x, y, i) => { const c = LC[i % 3]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 2, y - 2, 7, 5); ctx.fillRect(x - 1, y - 3, 5, 7); ctx.fillStyle = c; ctx.fillRect(x, y, 3, 1); ctx.fillRect(x + 1, y - 1, 2, 2); ctx.fillStyle = '#f0c880'; ctx.fillRect(x + 1, y, 1, 1); };
+  CKB.brBack = now => { bk0(now); const h = H(); if (!CKB.swOn(h) || !seen(VD.stage)) return; const X0 = VD.stage, Y0 = Math.round(V.x != null && CKB.atSw() ? villagePos(h)[1] : V_BASE + (VOFF[VT.stage || 0] || 0) + 6), n = Math.min(LV.length, Math.floor(LV.reduce((a, _, i) => a + swept(i), 0)));
+    LV.forEach((x, i) => { const k = swept(i); if (k < 1) leaf(X0 + x + Math.round((44 - x) * k), Y0 - 1 + i % 3 * 4, i); }); for (let i = 0; i < n; i++) leaf(X0 + 42 + i % 4 * 3 - Math.floor(i / 4), Y0 + 2 - Math.floor(i / 4) * 3, i); };
+  // 掃把斜斜的握在兩手中間，跟著腳步往前推
+  CKB.brFront = now => { f0(now); const h = H(); if (!CKB.atSw() || heroHidden(h) || !S0) return; const [x, y] = villagePos(h), l = P && P.left ? -1 : 1, s = P && P.moving ? Math.sin(now / 130) * 2 : 0, X1 = Math.round(x), Y1 = Math.round(y), px = (a, b, w, q, c) => { ctx.fillStyle = c; ctx.fillRect(l > 0 ? X1 + a : X1 - a - w, Y1 + b, w, q); }, N = 7, st = i => [Math.round(i * 1.4 + s * i / N), -13 + i * 2];
+    for (let i = 0; i < N; i++) { const [a, b] = st(i); px(a - 2, b - 2, 6, 6, '#3f2631'); } const [bx, by] = st(N); px(bx - 4, by - 2, 11, 8, '#3f2631'); for (let i = 0; i < N; i++) { const [a, b] = st(i); px(a, b, 2, 2, '#c08a54'); } px(bx - 2, by, 7, 4, '#f7c94a'); px(bx - 1, by + 2, 1, 2, '#c8922a'); px(bx + 2, by + 2, 1, 2, '#c8922a'); const sk = flSkin(h); [1, 3].forEach(i => { const [a, b] = st(i); px(a - 1, b, 3, 3, sk); });
+    if (P && P.moving) for (let i = 0; i < 3; i++) { const k = (now / 700 + i / 3) % 1; ctx.globalAlpha = .5 * (1 - k); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(Math.round(X1 + l * (14 + k * 8)), Math.round(Y1 - k * 5 - i), 2, 2); } ctx.globalAlpha = 1; }; }
 { const l0 = legTxt; legTxt = function(h){ if (h === H() && CKB.swOn(h)) return CKB.atSw() ? '在掃廣場' : '走去廣場掃地'; return l0.apply(this, arguments); }; }
 })();

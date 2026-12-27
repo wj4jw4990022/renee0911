@@ -103,7 +103,7 @@ function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bi
   S.bigQ.push({ no, ctx, d:S.day }); }
 // §I2-5b v23.09：現在開得出來的是第幾件（−1＝沒有）。家裡出事時只談 famBigOk 那幾件；他要不要去門口等、今晚能不能陪他，也都看這個，才不會站在門口等一件不會開的事
 const BIG_GAP = 3, bigRest = () => { const T = S && S.bigT; return !!T && T[0] === dk() && hourOf() >= T[1] && hourOf() - T[1] < BIG_GAP; };   // 一件大事談完，隔 3 小時才談下一件；太晚了就隔天
-const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length || bigRest() ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(famBigOk) : 0; }, bigAny = () => bigNext(H()) >= 0;
+const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length || bigRest() ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(x => famBigOk(x) && x.lw !== dk()) : Q.findIndex(x => x.lw !== dk()) /* lw＝你按「晚點再談」的那一週：下週再談，先談別件 */; }, bigAny = () => bigNext(H()) >= 0;
 function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut || awBusy() /* 頒獎看完才開 */ || $('thea') /* §F3-洞：坑洞那整頁開著，大事等它收掉 */) return; const h = H();   // v19.9：你出門時大事等你回來
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6 && !(x.no === 1 && !((h.bedDays || 0) > 0) && (['mission', 'hunt'].includes(h.act) || (h.hurtWk != null && dk() - h.hurtWk > 6))));   // v22.47（試跑 v22.46）：「受重傷回來」在他躺著時開不了；傷好直接回去上工了，就不再演（原本隔好幾週還「一跛一跛」、問要躺幾天）
   if (!S.bigQ.length || S.q || uiOpen() /* 開著紀錄、選單、任何一頁：關掉再開始 */ || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -135,7 +135,7 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
   $('app').appendChild(d); $('app').classList.add('drama');
   try { [['thLater', 'hour'], ['thLog', 'menu']].forEach(([id, nm]) => { const [u, w, h2] = tabPx(nm, '#3f2631'), el = $(id).firstElementChild; if (el && el.tagName !== 'SMALL') el.outerHTML = `<span class="tpx" style="width:${w * 3}px;height:${h2 * 3}px;background-image:url(${u})"></span>`; }); } catch (e) {}   // v19.39（定案草圖 01-01 大事）：沙漏、三條線
   thDraw(); if (ctx.fin) { $('thLater').onclick = () => { if (ctx.fin.page) { const f = ctx.fin.page; bigClose(); f(); } else { evShown = ctx.fin.q; bigClose(); } }; }   // v19.15：舊問答換成劇場時，晚點再談＝回到原本的回答列（活動直接打開那一頁）
-  else $('thLater').onclick = () => { const done = (DR && DR.res) || ctx.once; S.bigQ = S.bigQ || []; if (!done) S.bigQ.push({ no, ctx:Object.assign({}, ctx, ctx0, { force:1 }), d:S.day + 1 }); bigClose(); say(ctx.riskId != null && !(ctx.flags || []).includes('換掉') ? '好……那我先照排的出發了' : done ? '好，那就先這樣' : '好，那我們晚點再說'); };   // v22.60（檢查員 12/17）：重新排隊用一開始的情況，不帶這次談到一半記下的結果；已經談出結果（約好、排休、叫他撐……）就不再排
+  else $('thLater').onclick = () => { const done = (DR && DR.res) || ctx.once; S.bigQ = S.bigQ || []; if (!done) S.bigQ.push({ no, ctx:Object.assign({}, ctx, ctx0, { force:1 }), d:S.day + 1, lw:dk() }); bigClose(); say(ctx.riskId != null && !(ctx.flags || []).includes('換掉') ? '好……那我先照排的出發了' : done ? '好，那就先這樣' : '好，那我們晚點再說'); };   // v22.60（檢查員 12/17）：重新排隊用一開始的情況，不帶這次談到一半記下的結果；已經談出結果（約好、排休、叫他撐……）就不再排
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
   const op0 = bigFill((ops || [op])[0], ctx).replace(/^【.*?】/, ''); DR.way = baSeg(op0, 1).way; DR.op0 = op0;   /* §K3-1-1：第一句的（）寫他怎麼進門 */ const id0 = DR.id, nm = bigNm(no, E, ctx), talk = () => { if (!DR || DR.id !== id0) return; const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(t === op0 ? t : bigFill(t, ctx), seq.length ? nx : thRound); }; seq[0] = op0; nx(); };
@@ -148,7 +148,7 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
 function thDraw(){ if (typeof brDraw === 'function') brDraw(DR && DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); }   // v23.21：事務所和兩個人都畫在 bigroom.js（一直在動，這裡只是馬上補畫一格）
 // 出事的時候，名字旁邊不寫「看起來很開心」「心情還不錯」（心情數字高也一樣）；數字本來就低的照舊寫
 const BIG_MD = { 1:'傷口還在痛', 2:'臉色很白', 3:'看起來很累', 11:'有點悶悶的', 12:'有點悶悶的', 13:'有點擔心', 15:'心裡不好受', 16:'心裡不好受', 22:'很擔心', 23:'心裡不好受', 25:'心裡不好受' };
-const bigMood = h => { const t = moodNow(h), b = DR && BIG_MD[+DR.no]; return b && /很開心|還不錯/.test(t) ? b : t; };
+const bigMood = h => { if (DR && DR.emo === 'angry') return '好像不太高興'; if (DR && DR.emo === 'sad') return '有點難過'; /* 剛說錯話：不寫「看起來很開心」 */ const t = moodNow(h), b = DR && BIG_MD[+DR.no]; return b && /很開心|還不錯/.test(t) ? b : t; };
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 // §K3-1-1：（）裡的動作不寫成字，由他演出來（bigact.js 拆、bigroom.js 演）；整句只有動作時不出字幕，演完自己接下一句
 function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ const first = DR.op0 === t, sl = t.indexOf('~'); DR.slow = sl < 0 ? '' : t.slice(sl + 1).split('（')[0]; if (sl >= 0) t = t.replace('~', '');   /* §K3-6：台詞裡的「~」＝從這裡開始慢慢說、變難過（不顯示） */ const sg = baSeg(t, first); if (first) DR.op0 = null; let L = sg.list; const tx = L.map(x => x.say || '').join(''), mute = !/[^…。，\s]/.test(tx) && (first || L.some(x => x.a)); if (mute) L = L.filter(x => x.a);

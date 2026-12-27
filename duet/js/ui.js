@@ -648,7 +648,7 @@ function resolveUg(h, o){
     infamyAdd(o.inf, `「${UG_N(o.n)}」出包被發現`, true); adj('trust', -6);
     h.ugExpT = `${h.name}去「${UG_N(o.n)}」，消息傳了出去`; revealScandal('ug', 0, 0);   // v19.21：出包變醜聞（醜聞再加惡名）
     S.gold -= o.gold; finAdd('ag', -o.gold); ev('bad', '退錢', `「${UG_N(o.n)}」出包，事務所退回 ${fmt(o.gold)} 金`);   // v17.95
-    if (o.ag === 'ugSmuggle' && chance(.3)) { h.sweep = dk() + 1; h.swD = 0; ev('warn', '公會', `公會叫${h.name}下週每天早上去掃廣場`); }   // 原本會入獄（crook.js 畫他在掃）
+    if (o.ag === 'ugSmuggle' && chance(.3)) { h.sweep = dk() + 1; h.swD = h.swS = 0; ev('warn', '公會', `公會叫${h.name}下週每天早上去掃廣場`); }   // 原本會入獄（crook.js 畫他在掃）
   }
 }
 // v17.99：檯面下的案子一直不接，地下商會越來越煩人（連續次數 S.ugSkip；接一件就歸零）。方絢 12/24：只有惡作劇，花錢、壓力變大，不會受傷。下一週白天看得到（crook.js u1）
@@ -883,6 +883,8 @@ function featOn(k){ if (k === 'mail') return mlOn(); /* §K2-12 */ if (!S || !S.
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演完才跳 */ || (typeof hidOpening === 'function' && (hidOpening() || hidPageOn())) /* §I7-13：隱藏事件開場、整頁演完才跳 */ || document.getElementById('opCv') /* §K總-11 開場還沒點掉 */ || (typeof AW_ON !== 'undefined' && (AW_ON || S.awM)) || typeof AUC_GAP !== 'undefined' && performance.now() - AUC_GAP < 400 /* §名-3 §E4：頒獎、拍賣換下一頁的空檔不插進來 */ || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // 比上面多等兩樣：村子裡正在演一段、正在打守門（帶回來的案子、打怪掉的裝備）
+// 他正在說的那一句說完（最多等 6 秒）再跳卡片；只等這一句，不等後面排著的
+function afterTalk(fn){ const c = BUB.cur; if (offline || !c) return fn(); const t0 = performance.now(), t = setInterval(() => { if (BUB.cur === c && performance.now() - t0 < 6000 || typeof LFE !== 'undefined' && LFE || typeof gateFight === 'function' && gateFight()) return; clearInterval(t); popWhenFree(fn); }, 200); }
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
@@ -1265,7 +1267,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 v23.44＋試玩第四版（新手期新節奏）</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12271309</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白

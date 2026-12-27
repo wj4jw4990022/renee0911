@@ -36,7 +36,7 @@ function svWhy(h){ if (!h || offline || ['dead', 'retired', 'left', 'dying'].inc
   if (S.defPend || S.defWait || S.defAsk) return '怪物潮要來了，先守住村子';
   if (S.tour || S.tourShow || S.tourRep || S.tourMs) return '等武鬥大會比完';
   if (S.aucW === dk()) return '等拍賣會結束';
-  if (S.q || (S.qq || []).length || S.bq || (S.bigQ || []).length) return '他有話要跟你說，先聽完';
+  if (S.q || (S.qq || []).length || S.bq || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算 */)) return '他有話要跟你說，先聽完';
   if (popHold() || awBusy()) return '先把這個月的結算看完';
   if (hr >= 20 || hr < 8) return '太晚了，早上 8 點以後再談';
   if (heroHidden(h) || heroMapRaw(h) !== 'vil') return '等他回到村子';
