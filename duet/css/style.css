@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12270938') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12270938') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12271105') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12271105') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2750,7 +2750,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .bzf3 { display:flex; gap:8px; } #mBox .bzf3 > div { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px 3px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; filter:none; } #mBox .bzf3 small { font-size:14px; color:#5c4a37; } #mBox .bzf3 b { font-size:18px; font-weight:normal; line-height:1.3; }
 #mBox .bzw { line-height:1.5; }
 #mBox .bzbt.one { grid-template-columns:1fr; margin-top:2px; }
-#mBox .bzmo { display:flex; flex-direction:column; gap:9px; } #mBox .bzmo button { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:46px; padding:8px 12px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; } #mBox .bzmo b { font-size:16px; font-weight:normal; } #mBox .bzmo small { flex:none; font-size:14px; color:#5f4c3a; }
 #mBox .bzf3 b i { display:block; font-style:normal; font-size:14px; color:#2f7a3a; }
 /* v21.79 寶箱頁三格（草圖_寶箱頁簡化 甲） */
 #app .sb .ck3t { display:flex; align-items:center; gap:10px; padding:8px 12px; background:#fdf3cf; } #app #shB .ck3t b { font-size:18px !important; } #app .sb .ck3t span { margin-left:auto; color:#7a5a44; }
@@ -3793,12 +3792,12 @@ button, .pb b, .pb small { text-wrap:balance; }
 #shB .pb.astb { display:flex; flex-direction:row; align-items:center; justify-content:space-between; width:100%; min-height:44px; margin-bottom:8px; }
 .astt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
 
-/* §業-4-1 多要好處：看客戶猜他在意什麼（guess.js） */
+/* §業-1-1 談什麼：先看他的樣子（visit.js） */
 #mBox .gscv { display:block; width:auto; height:auto; max-width:100%; max-height:calc(27vh / var(--z, 1)); margin:0 auto; border:3px solid #3f2631; border-radius:8px; image-rendering:pixelated; background:#3f2631; }
 #mBox .gssay { background:#fffdf7; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; padding:8px 12px; margin-top:9px; font-size:17px; line-height:1.5; } #mBox .gssay b { display:block; font-size:14px; font-weight:normal; color:#8a5a3c; } #mBox .gssay i { visibility:hidden; font-style:normal; }
 #mBox .gsn { text-align:center; font-size:16px; line-height:1.45; margin:10px 0 9px; color:#6b452d; } #mBox .gsn.cg { color:#2f7a3a; } #mBox .gsn.cr { color:#b8201a; } #mBox .gsq { display:inline-block; vertical-align:middle; margin-left:6px; padding:4px; }
-#mBox .gsm small { flex:none; } #mBox .gsm.off button { opacity:.5; } #mBox .gsno { display:block; font-size:14px; } #mBox .bzbt.one.ngbt { margin-top:10px; } #mBox #gsT { display:block; min-height:1.5em; }
-@media (max-height:720px) { #mBox .gscv { max-height:calc(19vh / var(--z, 1)); } #mBox .gsm { gap:6px; } #mBox .gsm button { min-height:40px; padding:5px 12px; } #mBox .gsn { margin:6px 0; } #mBox .gssay { margin-top:7px; padding:6px 12px; } #mBox .bzbt.one.ngbt { margin-top:7px; } }
+#mBox .bzbt.one.ngbt { margin-top:10px; }
+@media (max-height:720px) { #mBox .gscv { max-height:calc(19vh / var(--z, 1)); } #mBox .gsn { margin:6px 0; } #mBox .gssay { margin-top:7px; padding:6px 12px; } #mBox .bzbt.one.ngbt { margin-top:7px; } }
 #mBox .vzcv { max-height:calc(17vh / var(--z, 1)); } #mBox:has(.vzcv), #mBox > :has(> .vzcv) { row-gap:0; gap:0; } #mBox:has(.vzcv) .sml.bzac, #mBox:has(.vzcv) .sml.bzgi { margin:0 0 8px; padding:6px 12px; } #mBox:has(.vzcv) .bzsec { margin:7px 0 5px; } #mBox .vzs { padding:6px 12px; font-size:16px; } #mBox .vzs b { display:flex; align-items:center; } #mBox .vzs .gsq { margin-left:auto; padding:2px; }
 @media (max-height:720px) { #mBox .vzcv { max-height:calc(14vh / var(--z, 1)); } }
 #mBox .ozg { display:flex; align-items:center; gap:8px; margin-bottom:8px; } #mBox .ozg .sml { flex:none; width:52px; min-height:0; margin:0; padding:6px 0; display:block; text-align:center; } #mBox .ozn { flex:1; text-align:center; font-size:18px; } #mBox .ozn small { margin-left:8px; font-size:14px; color:#8a5a3c; }

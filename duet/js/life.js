@@ -488,23 +488,6 @@ QH.interview = function(i, d){
 };
 
 // =====================================================================
-// 1 代言喊價（名聲 100 以上）
-// =====================================================================
-// §名-5
-function endorseAsk(h, it){
-  if (offline || it.ag !== 'endorse' || S.fame < 100 || it.nego) return;
-  it.nego = 1; if (h.mission) h.mission.nego = 1;
-  ask('endorse', `（商會的人搓著手來談代言：「行情是 ${fmt(it.gold)} 金喔～您看，要怎麼「開價」呢？」）`, [`照行情（${fmt(it.gold)}）`, `開高一點（${fmt(Math.round(it.gold * 1.5))}）`, `獅子大開口（${fmt(Math.round(it.gold * 2.5))}）`], {}, 1);
-}
-QH.endorse = function(i){
-  const h = H(), o = h.mission; if (!o || o.ag !== 'endorse') return;
-  if (i <= 0) return;
-  if (i === 1) { if (chance(Math.min(.9, .5 + S.fame / 2000))) { o.gold = Math.round(o.gold * 1.5); sys('（商會答應了）'); if (hx(h, 'H') < .3) adj('mood', 5); } else { o.gold = Math.round(o.gold * 1.2); sys('（商會殺價，最後談成 1.2 倍）'); } }
-  if (i === 2) { if (chance(Math.min(.6, .15 + S.fame / 4000))) { o.gold = Math.round(o.gold * 2.5); sys('（商會咬牙答應了！）'); if (hx(h, 'H') < .3) adj('mood', 5); if (dw(h, 'independence')) adj('mood', -8); }
-    else { affAdd('guild', -3); h.mission = null; setAct('rest'); ev('bad', '談判破裂', '商會覺得你開價太離譜，代言取消了'); } }
-};
-
-// =====================================================================
 // 9 送他一匹馬＋馬的成長；10 賽馬大會（每年 5 月）
 // =====================================================================
 const HORSE_NAMES = ['栗子', '旋風', '阿黃', '小黑', '雪球', '閃電', '麻糬', '豆花', '疾風', '黑糖'];

@@ -48,11 +48,10 @@ const TUT = [
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會談案子。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會談個案子吧。']; } },
-  { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
-    at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
-      if (mo && mo.disabled) return document.querySelector('#mBox .bzrv') ? [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'] : [document.querySelector('#mBox [data-bz^="take_"]'), '先接下這件。'];
-      if (!mo) return [document.querySelector('#mBox .bzmo'), '他很趕。跟他多要一點報酬，沒談成也照樣接。'];
-      return [mo, '想讓客戶多付一點報酬，就按這裡。']; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
+  { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="take_"]'),
+    at:() => { const tk = document.querySelector('#mBox [data-bz^="take_"]');
+      if (tk && tk.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
+      return [tk, '想接的話，就按這裡接下來。']; } },   // §源-5 方絢 12/27「談加成拿掉」：只教接下
 ];
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
 function tutHero(){ try { const h = H(); if (!h || (V.look && V.inside) || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;
@@ -121,8 +120,8 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if ((typeof tNew === 'function' && tNew()) && S.bq && S.bq.q && (S.bq.q.data || {}).id !== 't1eat' && !S.q) return null;   // v22.70：新手第一個月他頭上有泡泡在等你時，先不出別的黃框（一次一樣）
-  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && ['bell2', 'mc1'].includes(S.tut.line))) { S.tut.line = null; S.tut.lq = []; } else if (S.tut.line === 'negoEnd' && document.querySelector('#mission.on #mBox') && !S.q) return T1LS; /* v23.07 檢查員 3：談完緊接著開出發前卡，收尾句在卡上講 */ else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
-  if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
+  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && ['bell2', 'mc1'].includes(S.tut.line))) { S.tut.line = null; S.tut.lq = []; } else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
+  if (document.querySelector('#mission.on #mBox [data-bz^="take_"]') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
   if (document.querySelector('#mission.on #mBox :is([data-ckm="back"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「排進排程」沒框到
@@ -133,7 +132,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (S.tut.fk && S.tut.fk.k === 'gath' && document.querySelector('#mission.on #mBox [data-of="safeok_0"]')) { const f = t1FS(); if (f) return f; }   // §H9-2-1：請採集工的小窗
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
-  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && hourOf() >= 19.5 && !(S.bizBack || []).length && s9.when() ? s9 : null; }   /* v22.83（AI 試跑 v22.80）：只有快來不及（19:30 以後）才不等，而且談回來的案子先處理完 */   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
+  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && hourOf() >= 19.5 && !(S.bizBack || []).length && s9.when() ? s9 : null; }   /* v22.83（AI 試跑 v22.80）：只有快來不及（19:30 以後）才不等，而且談回來的案子先處理完 */   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
 }
 // 手機最上面那排（時間、電量）有多高：放一個只有那麼高的看不見的東西來量（#app 的內距被蓋成 0，量不到）
@@ -152,7 +151,7 @@ function tutDraw(){
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let d, x, y, z = 48;   // §K0-1-4：箭頭 16 格，平常放大 3 倍；放在按鈕裡、或 48 會蓋到旁邊按鈕時縮成 2 倍（32）
-    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; z = 32; x = r.left + 14; y = cy - 16; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
+    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.bz === 'go' || /^take_/.test(el.dataset.bz || ''))))) { d = 'r'; z = 32; x = r.left + 14; y = cy - 16; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
     else if (r.width > ap.width * .6) { d = 'd'; x = cx - 24; y = r.top - 60; }   // 寬的（回話）：箭頭在上面往下指
     else if (cy < innerHeight * .4) { d = 'u'; x = cx - 24; y = r.bottom + 8; }
     else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 24; }
@@ -162,7 +161,7 @@ function tutDraw(){
       const d0 = d; hideA = true; z = 32; [x, y] = at4(32)[d0]; for (const [q, s] of [d0, ...['u', 'd', 'l', 'r'].filter(q => q !== d0)].flatMap(q => [[q, 48], [q, 32]])) { const C = at4(s)[q]; if (!hit(...C, s)) { d = q; z = s; [x, y] = C; hideA = false; break; } } }
     if (el && el.dataset && el.dataset.sc != null) hideA = true;   // v23.04（Duet v23.03 第 2 局：排程格子上面的箭頭像在指標題）：排程的格子只留黃框
     if (t.line) { G.hidden = true; hideA = false; }   // v22.64（開發者 12/17「只是玩家知道在哪的話，不要用黃框，用箭頭指那個位置就好」）：他說給你聽的那一句只用箭頭指
-    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px', width:z + 'px', height:z + 'px' }); A.hidden = hideA || !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
+    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px', width:z + 'px', height:z + 'px' }); A.hidden = hideA;
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
   const at0 = $('tcol') && tutVis($('tcol')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
@@ -203,9 +202,9 @@ function tutDraw(){
 { const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 2; t0(i); if (was) tutDone(2); }; }
 { const b0 = bondDo; bondDo = function(i){ const was = tutCur && tutCur.n === 2; b0(i); if (was) tutDone(2); }; }
 { const d0 = doCmd; doCmd = function(k){ const was = tutCur && tutCur.n === 2 && k === 'cheer'; d0(k); if (was) tutDone(2); }; }
-// 第 4 步：你出發了就算學會；第 5 步：按了「試著談」或「就這樣接」就算學會
+// 第 4 步：你出發了就算學會；第 5 步：按了「接下這件」就算學會（按鈕一亮就按、黃框還沒跟上也算）
 { const g0 = bizGo; bizGo = function(k, a, g){ g0(k, a, g); if (S.agOut && S.agOut.k !== 'class') tutDone(4); }; }
-{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; const was = (p === 'nego' || p === 'take') && (tutCur && tutCur.n === 5 || p === 'nego' && t1On() && S.tut.d.includes(4) && !S.tut.d.includes(5) /* 按鈕一亮就按，黃框還沒跟上 */); b0(v); if (was) { tutDone(5); if (p === 'nego' && typeof t1On === 'function' && t1On() && S.tut && typeof T1L !== 'undefined') NG_TUT = 1; } }; }   /* v23.07：談完好處，他說一句收尾：看完客戶的反應、按「知道了」才說（guess.js ngEnd） */
+{ const b0 = bizBtn; bizBtn = function(v){ const T = S.tut, was = String(v).split('_')[0] === 'take' && T && T.on && !(T.d || []).includes(5) && !(T.k || []).includes(5); b0(v); if (was) tutDone(5); }; }
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; if (S.q && S.q.key === 't1Ask') { toast('先回答他的問題'); return; }   /* v23.06：第一題就是在問要不要教 */ if (S.tut.on && typeof t1Off === 'function' && (S.gen || 1) === 1 && S.day < 2) { t1Off(); tutDraw(); return; }   /* v23.06：設定頁關教學也走同一個（保護照留） */ S.tut.on = S.tut.on ? 0 : 1; if (!S.tut.on) S.tut.fk = null;   /* 帶到一半的黃框也收掉，不然後面的新功能一直等它 */ if (S.tut.on) { S.tut.k = []; S.tut.v = 2; if ((S.gen || 1) === 1 && S.day < 2) S.tut.m1 = 1; }   /* §新-1 v23.09（第二輪第 25 條）：前兩個月關掉再打開，回來的是新手教學（接著教還沒教的），不是舊版 */ tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
 // v21.87（試跑 12/14）：框的是地圖上的他時，每一格畫面都跟著他（原本一秒只跟 6 次，他走快一點就框到空地）
