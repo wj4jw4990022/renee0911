@@ -26,7 +26,7 @@ const facImg = (k, z = 40, dark) => `<img src="${FACIMG[k]}" width="${z}" height
 // ---------- 經紀人能力：人脈、眼光、速度（經-1～經-3；速度在 agwalk.js；方絢 12/27「談加成拿掉」：口才只管多要好處，一起拿掉）；經驗條滿了升一級；上課只算到 6 級 ----------
 const AGN = { ren:'人脈', yan:'眼光' }, AG_CLASS = { ren:'酒館老闆教應酬', yan:'神殿長老教看人' };
 const agXpNeed = lv => 40 + lv * 20;
-function agS(){ if (!S.ag) { S.ag = { ren:[2, 0], yan:[2, 0], spd:[2, 0] }; S.agRace = S.agRace || '精靈'; S.agWas = S.agWas || '商人'; const o = { 商人:'spd' /* 先放的，等方絢選（原本口才 +2） */, 冒險者:'yan', 公會職員:'ren', 村裡的老住戶:'ren' }[S.agWas] || 'spd'; S.ag[o][0] += 2; } return S.ag; }
+function agS(){ if (!S.ag) { S.ag = { ren:[2, 0], yan:[2, 0], spd:[2, 0] }; S.agRace = S.agRace || '精靈'; S.agWas = S.agWas || '商人'; const o = { 商人:'spd' /* 方絢 12/27 選（原本口才 +2） */, 冒險者:'yan', 公會職員:'ren', 村裡的老住戶:'ren' }[S.agWas] || 'spd'; S.ag[o][0] += 2; } return S.ag; }
 const agLv = k => agS()[k][0];
 function agXp(k, v, lesson){ const A = agS()[k]; if (A[0] >= 10) return; A[1] += v;
   while (A[1] >= agXpNeed(A[0])) { if (lesson && A[0] >= 6) { A[1] = agXpNeed(A[0]) - 1; break; } A[1] -= agXpNeed(A[0]); A[0]++; ev('good', '經紀人', `你的${AGN[k]}升到 ${A[0]} 級`); if (A[0] >= 10) { A[1] = 0; break; } } }
