@@ -145,15 +145,10 @@ function ckRelFoot(){ const B = $('shB'); if (!B) return; let e = B.querySelecto
 CK.buy = { k:null, n:1 };
 shopBuy = function(k){ if (shBuy5(k)) return;   /* §E1-5a：卷軸有自己的小卡 */ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; CK.buy = { k, n:1 };   /* 89-8：每次打開都從 1 個開始 */ ckBuyPop(); };
 function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; const p = shP(k, e0[1]), nm = shopNm(k), pot = k.startsWith('pot_');
-  const have = pot ? (potBox()[k] || 0) : ((S.mat || {})[k] || 0), N = CK.buy.n, t = p * N;
-  openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
-    <div class="f14 mu bzsec">買幾個</div><div class="agmd">${[1, 3, 5].map(n => `<button class="sml agmb${n === N ? ' on' : ''}" data-ckn="${n}" ${S.gold < p * n ? 'disabled' : ''}><b>${n} 個</b><span>${fmt(p * n)} 金</span></button>`).join('')}</div>
-    <div class="f14 mu bznt">買了放進倉庫（${have} → ${have + N} 個），事務所付錢，${S.gold < t ? `還差 ${fmt(t - S.gold)} 金` : `買完剩 ${fmt(S.gold - t)} 金`}</div>
-    <button class="sml" id="ckBk"><b>‹ 回上一步</b></button>
-    <button class="smb" id="ckBy" ${S.gold < t ? 'disabled' : ''}>${S.gold < t ? `錢不夠，要 ${gIC(fmt(t))}` : `買 ${gIC(fmt(t))}`}</button>`, `買${esc(nm)}`, IC('金幣', 2), true, 1);
-  const ok = $('popOk'); if (ok) ok.remove();
+  const have = pot ? (potBox()[k] || 0) : ((S.mat || {})[k] || 0), N = CK.buy.n, t = p * N, u = pot ? '瓶' : '個';
+  itShow(() => openPop(itHead(shopImg(k), esc(nm), `一${u} ${gIC(fmt(p))}・${pot ? '櫃子' : '倉庫'}有 ${have} ${u}`) + itUse(pot ? `${{ h:'血量', s:'體力', m:'魔力' }[k[4]]} +${PV[k[4]][0]}` : '')
+    + `<div class="pts">${[1, 3, 5].map(n => `<button class="${n === N ? 'on' : ''}" data-ckn="${n}" ${n > 1 && S.gold < p * n ? 'disabled' : ''}>${n} ${u}</button>`).join('')}</div><div class="itbt"><button class="smb" id="ckBy" ${S.gold < t ? 'disabled' : ''}>${S.gold < t ? `還差 ${fmt(t - S.gold)} 金` : `買 ${gIC(fmt(t))}`}</button></div>${S.gold < t ? '' : `<div class="itz">買完剩 ${fmt(S.gold - t)} 金</div>`}`, `買${esc(nm)}`, IC('金幣', 2), true, 1));
   $('mBox').querySelectorAll('[data-ckn]').forEach(b => b.onclick = e => { e.stopPropagation(); CK.buy.n = +b.dataset.ckn; ckBuyPop(); });
-  $('ckBk').onclick = e => { e.stopPropagation(); closeMission(); };
   $('ckBy').onclick = e => { e.stopPropagation(); { const now = Date.now(); if (now - shopT < 500) return; shopT = now; } const n = CK.buy.n, c = p * n; if (S.gold < c) return;
     S.gold -= c; finAdd('shop', -c); if (pot) potBox()[k] = (potBox()[k] || 0) + n; else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; }
     closeMission(); toast(`買了 ${nm}${n > 1 ? ` ×${n}` : ''}`); renderAll(); }; }

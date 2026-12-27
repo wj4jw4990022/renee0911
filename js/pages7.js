@@ -53,9 +53,9 @@ function heroGearView(h){ if (hfOn()) return hfInView(h); const g = gearOf(h), s
 // v19.91 定案草圖 03-02 右：點帶著的寶物跳小卡（等級、效果、帶了多久、勇者覺得；換一個、放回寶物庫）
 function charmPop(h, k){ const T0 = TREASURES[k]; if (!T0) return; const e = vault()[k] || { lv:1, dup:0 }, at = (h.charmAt || {})[k], mo = at == null ? null : Math.max(0, S.day - at), inVil = !['mission', 'dying', 'camp'].includes(h.act) && heroMapRaw(h) === 'vil';   /* 12/16 開發者截圖「在家看書，卻沒辦法給勇者寶物」：打完怪回家 h.zone 有時還留著上次那區，改看他現在實際在不在村子 */
   const long = mo == null ? '之前就帶著了' : mo < 1 ? '還不到 1 個月' : `${mo >= 12 ? `${Math.floor(mo / 12)} 年 ` : ''}${mo % 12 ? `${mo % 12} 個月` : ''}`.trim(), feel = mo == null || mo >= 12 ? '用習慣了' : mo >= 3 ? '還不錯' : '還在習慣';
-  ofPop(`<div class="chp"><span class="chpi">${treIc(k, 3)}</span><div class="mtb chpt">${[['等級', `${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : '（滿級）'}`], ['效果', `${T0.d}${e.lv > 1 ? `（+${(e.lv - 1) * 20}%）` : ''}`], ['帶了多久', long], [`${h.name}覺得`, feel]].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div></div>
-    <div class="f14 chpn">寶物是事務所的，借${esc(h.name)}帶；<br>拿走用很久的，${esc(h.name)}會有點不滿</div>
-    <div class="bzbt chpb"><button class="pb au" data-of="treswap_${k}">換一個</button><button class="pb" data-of="treoff_${k}" ${inVil ? '' : 'disabled'}>放回寶物庫</button></div>${inVil ? '' : `<div class="f14 mu bzc">${esc(h.name)}在外面，回村子才能換</div>`}`, `寶物：${T0.n}`, '寶物'); }
+  itShow(() => ofPop(itHead(treIc(k, 2), esc(T0.n), `${e.lv} 級${e.lv < 5 ? '' : '（滿級）'}・帶了${mo == null ? '很久' : long}`) + itUse(`${esc(T0.d)}${e.lv > 1 ? `（+${(e.lv - 1) * 20}%）` : ''}`)
+    + `<div class="itbt"><button class="smb fgg" data-of="treoff_${k}" ${inVil ? '' : 'disabled'}>${inVil ? '放回寶物庫' : '他在外面，不能換'}</button><button class="smb" data-of="treswap_${k}">換一個</button></div>`
+    + itMore([e.lv < 5 && `再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級`, `${esc(h.name)}覺得：${feel}`, `寶物是事務所的，借${esc(h.name)}帶；拿走用很久的，${esc(h.name)}會有點不滿`]), `寶物：${T0.n}`, '寶物')); }
 // ---------- 勇者 → 人際：上面家人戀人、馬；下面認識的人 ----------
 const affWord = n => n.role === 'rival' ? ['cr', '勁敵'] : n.aff >= 80 ? ['cp', '摯友'] : n.aff >= 65 ? ['cg', '好朋友'] : n.aff >= 50 ? ['cb', '朋友'] : ['mu', '認識'];
 function heroPplView(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
