@@ -1100,7 +1100,7 @@ function drawWeather0(now){
   else if ([8, 9, 10].includes(mo)) { ctx.fillStyle = 'rgba(210,130,40,.08)'; ctx.fillRect(0, 0, W, Hh); }
   if (w === 'rain' || w === 'storm') { ctx.fillStyle = w === 'storm' ? 'rgba(20,30,50,.3)' : 'rgba(40,60,90,.15)'; ctx.fillRect(0, 0, W, Hh); ctx.strokeStyle = 'rgba(200,220,255,.45)'; ctx.lineWidth = 1; ctx.beginPath();
     const n = w === 'storm' ? 70 : 40, sl = w === 'storm' ? 6 : 2; for (let i = 0; i < n; i++) { const x = (i * 47 + now / (w === 'storm' ? 3 : 5)) % (W + 20) - 10, y = (i * 83 + now / 2) % Hh; ctx.moveTo(x, y); ctx.lineTo(x - sl, y + 8); } ctx.stroke(); }
-  if (w === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 45; i++) { const x = (i * 61 + Math.sin(now / 900 + i) * 8 + now / 60) % W, y = (i * 37 + now / 25) % Hh; ctx.fillRect(x, y, 2, 2); } }
+  if (w === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); for (let i = 0; i < 45; i++) { const x = (i * 61 + Math.sin(now / 900 + i) * 8 + now / 60) % W, y = (i * 37 + now / 25) % Hh; ctx.rect(x, y, 2, 2); } ctx.fill(); /* 45 片一次畫完 */ }
 }
 // v10.1：跟拍鏡頭
 const cam = { x:180, y:135, z:1, t:0 }, ZOOM = 2.5;   // v17.1：鏡頭拉近一點

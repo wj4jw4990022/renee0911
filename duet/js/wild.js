@@ -340,15 +340,22 @@ function mineArt(){ if (RIDE_CACHE.has('wild:crys')) return; const mk = (w, h, f
   RIDE_CACHE.set('wild:crys', crys('#8fd3f4', '#e8f8ff', '#4f8fc4')); RIDE_CACHE.set('wild:crysP', crys('#c49af0', '#f4e8ff', '#7e5cc0'));
   RIDE_CACHE.set('wild:mrock', mk(14, 9, g => { const R = ['....oooooo....', '..oolllbbboo..', '.olbbbbbbbbbo.', 'olbbbbbbbbbbdo', 'obbbbbbbbbbddo', 'obbbbbbbbbdddo', 'obbddbbbbddddo', '.oddddddddddo.', '..oooooooooo..'], P = { o:'#3f2631', b:'#7a7068', l:'#9a9088', d:'#5a5048' }; R.forEach((r, y) => [...r].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); }));   // 坑道裡的灰色大石頭（不用外面那種土黃色石頭）
   RIDE_CACHE.set('wild:mcart', mk(22, 15, g => { const o = '#3f2631'; g.fillStyle = '#e8b84a'; g.fillRect(5, 1, 4, 3); g.fillStyle = '#8c8c98'; g.fillRect(9, 0, 5, 4); g.fillRect(14, 2, 3, 2); g.fillStyle = o; g.fillRect(1, 3, 20, 9); g.fillStyle = '#7d8692'; g.fillRect(3, 5, 16, 5); g.fillStyle = '#a9b3bf'; g.fillRect(3, 5, 16, 1); g.fillStyle = '#5f6872'; g.fillRect(3, 8, 16, 2); g.fillStyle = o; g.fillRect(3, 11, 6, 4); g.fillRect(13, 11, 6, 4); g.fillStyle = '#5a5a66'; g.fillRect(5, 12, 2, 2); g.fillRect(15, 12, 2, 2); })); }
-function mineWall(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], gy = RY1 + c * DH;   // 坑道：石塊牆＋木頭支架＋吊燈＋牆上的礦石
+// 坑道：石塊牆＋木頭支架＋吊燈＋牆上的礦石。§K-順（方絢 12/27「下雪野外稍微卡頓」）：岩壁、裂縫不會動，先畫好存起來（UBP）；鐘乳石、礦石、木架、吊燈每次畫（mineLive），只畫看得到的
+const UB_BAD = {};   // 存不起來的那區記著，這次就不再試
+let UBP = '';   // 存背景時：still＝不會動的、over＝蓋在燈和火把前面的；平常是空的
+const ubSee = (x, w) => { const hw = 180 / cam.z + 4; return x + w > cam.x - hw && x < cam.x + hw; };
+function mineWall(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z];
   { const W0 = monMix(T.wall[0], '#000000', f), sh = [monMix(T.wall[1], '#000000', f), monMix(T.wall[2], '#000000', f + .1), monMix(T.wall[0], '#ffffff', .06)];   // v19.75（開發者 17:12「下層的背景不像在礦坑裡」）：凹凸不平的岩壁（深淺一塊一塊）＋從天花板垂下的鐘乳石＋裂縫，不再是整齊的石磚
-    for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 19 + y / 11 + c) + Math.sin(x / 7.3 - y / 9 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1.1) { ctx.fillStyle = sh[2]; ctx.fillRect(x, y, 5, 5); } else if (v < -1.1) { ctx.fillStyle = sh[1]; ctx.fillRect(x, y, 5, 5); } else if (v < -.4) { ctx.fillStyle = sh[0]; ctx.fillRect(x, y, 5, 5); } }
-    ctx.fillStyle = monMix(W0, '#000000', .35); for (let i = 0; i < (x1 - x0) / 60; i++) { let x = Math.round(x0 + rnd(i * 17 + 9) * (x1 - x0)), y = Math.round(yA + 14 + rnd(i * 23 + 4) * (yB - yA - 34)); for (let k = 0; k < 9; k++) { ctx.fillRect(x, y, 2, 2); x += rnd(i + k * 5) > .5 ? 2 : -2; y += 2; } }   // 裂縫
-    for (let x = x0, i = 0; x < x1 + 14; i++) { const w = 6 + Math.round(rnd(i * 31 + 2) * 8), h = 4 + Math.round(rnd(i * 13 + 7) * 12); ctx.fillStyle = '#2e2420'; ctx.beginPath(); ctx.moveTo(x, yA); ctx.lineTo(x + w, yA); ctx.lineTo(x + w / 2, yA + h + 2); ctx.fill(); ctx.fillStyle = sh[1]; ctx.beginPath(); ctx.moveTo(x + 2, yA); ctx.lineTo(x + w - 2, yA); ctx.lineTo(x + w / 2, yA + h); ctx.fill(); x += w + 4 + Math.round(rnd(i * 7 + 1) * 26); }   // 鐘乳石
-    ctx.fillStyle = 'rgba(10,6,18,.22)'; ctx.fillRect(x0, yA, x1 - x0 + 14, 6); }
-  for (let i = 0; i < (x1 - x0) / 40; i++) { const x = Math.round(x0 + 6 + rnd(i * 13 + 5) * (x1 - x0 - 12)), y = Math.round(yA + 10 + rnd(i * 7 + 3) * (yB - yA - 30)); ctx.fillStyle = c === 3 ? '#c49af0' : i % 3 ? '#8fd3f4' : '#e8b84a'; ctx.fillRect(x, y, 3, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); }
+    for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 19 + y / 11 + c) + Math.sin(x / 7.3 - y / 9 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1.1) { VG.fillStyle = sh[2]; VG.fillRect(x, y, 5, 5); } else if (v < -1.1) { VG.fillStyle = sh[1]; VG.fillRect(x, y, 5, 5); } else if (v < -.4) { VG.fillStyle = sh[0]; VG.fillRect(x, y, 5, 5); } }
+    VG.fillStyle = monMix(W0, '#000000', .35); for (let i = 0; i < (x1 - x0) / 60; i++) { let x = Math.round(x0 + rnd(i * 17 + 9) * (x1 - x0)), y = Math.round(yA + 14 + rnd(i * 23 + 4) * (yB - yA - 34)); for (let k = 0; k < 9; k++) { VG.fillRect(x, y, 2, 2); x += rnd(i + k * 5) > .5 ? 2 : -2; y += 2; } }   // 裂縫
+  }
+  if (!UBP) mineLive(z, c, x0, x1, yA, yB, f, now); }
+function mineLive(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], gy = RY1 + c * DH, sh1 = monMix(T.wall[2], '#000000', f + .1);
+    for (let x = x0, i = 0; x < x1 + 14; i++) { const w = 6 + Math.round(rnd(i * 31 + 2) * 8), h = 4 + Math.round(rnd(i * 13 + 7) * 12); if (ubSee(x, w)) { ctx.fillStyle = '#2e2420'; ctx.beginPath(); ctx.moveTo(x, yA); ctx.lineTo(x + w, yA); ctx.lineTo(x + w / 2, yA + h + 2); ctx.fill(); ctx.fillStyle = sh1; ctx.beginPath(); ctx.moveTo(x + 2, yA); ctx.lineTo(x + w - 2, yA); ctx.lineTo(x + w / 2, yA + h); ctx.fill(); } x += w + 4 + Math.round(rnd(i * 7 + 1) * 26); }   // 鐘乳石
+    ctx.fillStyle = 'rgba(10,6,18,.22)'; ctx.fillRect(x0, yA, x1 - x0 + 14, 6);
+  for (let i = 0; i < (x1 - x0) / 40; i++) { const x = Math.round(x0 + 6 + rnd(i * 13 + 5) * (x1 - x0 - 12)), y = Math.round(yA + 10 + rnd(i * 7 + 3) * (yB - yA - 30)); if (!ubSee(x, 3)) continue; ctx.fillStyle = c === 3 ? '#c49af0' : i % 3 ? '#8fd3f4' : '#e8b84a'; ctx.fillRect(x, y, 3, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); }
   const lad = [VINEX(z, c - 1), c < 3 ? VINEX(z, c) : -999], step = 112;
-  for (let x = x0 + 70 + c * 30; x < x1 - 30; x += step) { if (lad.some(v => Math.abs(v - x - 24) < 44)) continue; const top = gy - 46;
+  for (let x = x0 + 70 + c * 30; x < x1 - 30; x += step) { if (lad.some(v => Math.abs(v - x - 24) < 44) || !ubSee(x - 8, 70)) continue; const top = gy - 46;
     ctx.drawImage(akBeam(f), x - 5, top - 2);   // §美-1 v23.09（第 5 條）：木架、吊燈重畫（亮邊暗邊、木紋、鐵箍，外框 2 格）
     const lx = x + 25, ly = top + 10; ctx.fillStyle = 'rgba(255,214,120,.16)'; ctx.beginPath(); ctx.arc(lx, ly, 13 + Math.sin(now / 300 + x) * 1, 0, 7); ctx.fill(); ctx.drawImage(akLantern(), lx - 5, top + 3); } }
 let ROPET = null;
@@ -384,10 +391,10 @@ function coastBack(T, x0, x1, yF, now){ const W = x1 - x0 + 14, rnd = i => ((i *
   const sh = Math.sin(now / 900) * 1.5; ctx.fillStyle = '#f4fbff'; ctx.beginPath(); ctx.moveTo(x0, yF + 4); for (let x = x0 - (x0 % 6); x <= x1 + 20; x += 6) ctx.lineTo(x, 118 + Math.round(Math.sin(x / 17) * 1.5 + Math.sin(x / 7) + sh)); ctx.lineTo(x1 + 20, yF + 4); ctx.fill();
   ctx.fillStyle = T.gb; ctx.beginPath(); ctx.moveTo(x0, yF + 4); for (let x = x0 - (x0 % 6); x <= x1 + 20; x += 6) ctx.lineTo(x, 121 + Math.round(Math.sin(x / 17) * 1.5 + Math.sin(x / 7) + sh)); ctx.lineTo(x1 + 20, yF + 4); ctx.fill(); }
 function coastWall(z, c, x0, x1, yA, yB, f){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], lt = monMix(T.wall[2], '#000000', f), dk = monMix(T.wall[1], '#000000', f);   // 灰藍岩壁（一塊一塊深淺）＋從天花板垂下的海草＋小水泡
-  for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 17 + y / 10 + c) + Math.sin(x / 6.7 - y / 8 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1) { ctx.fillStyle = lt; ctx.fillRect(x, y, 4, 4); } else if (v < -1.05) { ctx.fillStyle = dk; ctx.fillRect(x, y, 4, 4); } }
-  ctx.fillStyle = '#e8f6fa'; for (let i = 0; i < (x1 - x0) / 50; i++) ctx.fillRect(Math.round(x0 + rnd(i * 19 + 3) * (x1 - x0)), Math.round(yA + 14 + rnd(i * 29 + 8) * (yB - yA - 34)), 1, 1);
+  for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 17 + y / 10 + c) + Math.sin(x / 6.7 - y / 8 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1) { VG.fillStyle = lt; VG.fillRect(x, y, 4, 4); } else if (v < -1.05) { VG.fillStyle = dk; VG.fillRect(x, y, 4, 4); } }
+  VG.fillStyle = '#e8f6fa'; for (let i = 0; i < (x1 - x0) / 50; i++) VG.fillRect(Math.round(x0 + rnd(i * 19 + 3) * (x1 - x0)), Math.round(yA + 14 + rnd(i * 29 + 8) * (yB - yA - 34)), 1, 1);
   const o = monMix('#22301e', '#000000', f), g1 = monMix('#3c8c46', '#000000', f), g2 = monMix('#5bb05a', '#000000', f);
-  for (let x = x0 + 4, i = 0; x < x1 + 10; i++) { const len = 8 + Math.round(rnd(i * 11 + 4) * 10); for (let y = yA + 2, k = 0; y < yA + 2 + len; y += 2, k++) { const ox = Math.round(Math.sin(k / 2 + i) * 1); ctx.fillStyle = o; ctx.fillRect(x + ox - 2, y, 6, 2); ctx.fillStyle = k % 3 ? g1 : g2; ctx.fillRect(x + ox, y, 2, 2); } ctx.fillStyle = o; ctx.fillRect(x - 1, yA + 2 + len, 4, 2); x += 16 + Math.round(rnd(i * 7 + 2) * 22); } }
+  for (let x = x0 + 4, i = 0; x < x1 + 10; i++) { const len = 8 + Math.round(rnd(i * 11 + 4) * 10); for (let y = yA + 2, k = 0; y < yA + 2 + len; y += 2, k++) { const ox = Math.round(Math.sin(k / 2 + i) * 1); VG.fillStyle = o; VG.fillRect(x + ox - 2, y, 6, 2); VG.fillStyle = k % 3 ? g1 : g2; VG.fillRect(x + ox, y, 2, 2); } VG.fillStyle = o; VG.fillRect(x - 1, yA + 2 + len, 4, 2); x += 16 + Math.round(rnd(i * 7 + 2) * 22); } }
 function snowArt(){ if (RIDE_CACHE.has('wild:srock')) return; const S1 = (k, R, P) => RIDE_CACHE.set('wild:' + k, px2(R, P));   // v19.81 雪山自己畫的小東西（外框 2 格）
   S1('srock', ['...wwww...', '.wwwwwwww.', 'wwgggggwww', 'gglggggggd', 'gggggggddd', '.ggggdddd.'], { w:'#ffffff', g:'#8f9cab', l:'#b4c0cc', d:'#6c7888' });   // 頂上積雪的灰石頭
   S1('snowb', ['...wwww....', '.wwwwwwwww.', 'wwwwwwwwwbb', 'wwwwwwwbbbb'], { w:'#ffffff', b:'#cfdeec' });   // 雪堆
@@ -407,9 +414,9 @@ function snowBack(T, x0, x1, yF, now){ const W = x1 - x0 + 14, rnd = i => ((i * 
   ctx.fillStyle = T.gb; ctx.fillRect(x0, 112, W, yF + 4 - 112); ctx.fillStyle = '#d6e3ef'; for (let x = x0, i = 0; x < x1 + 14; x += 11, i++) ctx.fillRect(x, 116 + (i * 7) % 22, 5, 1);
   ctx.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < W / 9; i++) { const sp = .5 + rnd(i * 11 + 4), x = Math.round(x0 + rnd(i * 7 + 1) * W + Math.sin(now / 900 + i) * 3), y = Math.round((rnd(i * 13 + 5) * 150 + now / 60 * sp) % 150) - 10; if (y < yF - 2) ctx.fillRect(x, y, sp > 1.1 ? 2 : 1, sp > 1.1 ? 2 : 1); } }
 function snowWall(z, c, x0, x1, yA, yB, f){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], lt = monMix(T.wall[2], '#000000', f), dk = monMix(T.wall[1], '#000000', f);   // 冰岩壁（一塊一塊深淺）＋從天花板垂下的冰柱
-  for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 15 + y / 12 + c) + Math.sin(x / 7.1 - y / 7 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1) { ctx.fillStyle = lt; ctx.fillRect(x, y, 4, 4); } else if (v < -1.05) { ctx.fillStyle = dk; ctx.fillRect(x, y, 4, 4); } }
+  for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 15 + y / 12 + c) + Math.sin(x / 7.1 - y / 7 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1) { VG.fillStyle = lt; VG.fillRect(x, y, 4, 4); } else if (v < -1.05) { VG.fillStyle = dk; VG.fillRect(x, y, 4, 4); } }
   for (let x = x0 + 6, i = 0; x < x1 + 10; i++) { const w = 4 + 2 * Math.round(rnd(i * 31 + 2) * 2), len = 6 + Math.round(rnd(i * 13 + 7) * 10), y = yA + 2;
-    ctx.drawImage(akIce(w, len, f), x - 2, y - 2);   // §美-1 v23.09（第 6 條）：冰柱外框加到 2 格，形狀不變
+    VG.drawImage(akIce(w, len, f), x - 2, y - 2);   // §美-1 v23.09（第 6 條）：冰柱外框加到 2 格，形狀不變
     x += w + 10 + Math.round(rnd(i * 7 + 1) * 30); } }
 function demonArt(){ if (RIDE_CACHE.has('wild:dbone')) return; const S1 = (k, R, P) => RIDE_CACHE.set('wild:' + k, px2(R, P));   // v19.83 魔王城自己畫的小東西（外框 2 格）
   S1('dbone', ['..ww....ww.', '.wbwwwwwwbw', '..wwwwwwww.', '....w.w....', '.wwwwwwwww.', 'wbbwwwwwbbw'], { w:'#e8e0cc', b:'#b8ac90' });   // 一堆骨頭
@@ -433,14 +440,17 @@ function demonBack(T, x0, x1, yF, now){ const W = x1 - x0 + 14, rnd = i => ((i *
     x += w + 2 + Math.round(rnd(i * 5 + 9) * 10); }
   ctx.fillStyle = T.gb; ctx.fillRect(x0, base, W, yF + 4 - base); ctx.fillStyle = '#342a3e'; for (let x = x0, i = 0; x < x1 + 14; x += 13, i++) ctx.fillRect(x, base + 4 + (i * 7) % 26, 6, 1); }
 function demonWall(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], m = monMix('#2a2232', '#000000', f), lt = monMix(T.wall[2], '#000000', f);   // 城裡的石磚牆（灰縫 2 格）＋火把＋紅旗
-  for (let y = yA + 2, r = 0; y < yB; y += 10, r++) { ctx.fillStyle = m; ctx.fillRect(x0, y, x1 - x0 + 14, 2); for (let x = x0 - (x0 % 20) + (r % 2 ? 10 : 0); x < x1 + 14; x += 20) { ctx.fillRect(x, y, 2, 10); if (rnd(x * 3 + r) > .8) { ctx.fillStyle = lt; ctx.fillRect(x + 2, y + 2, 18, 8); ctx.fillStyle = m; } } }
+  for (let y = yA + 2, r = 0; y < yB; y += 10, r++) { VG.fillStyle = m; VG.fillRect(x0, y, x1 - x0 + 14, 2); for (let x = x0 - (x0 % 20) + (r % 2 ? 10 : 0); x < x1 + 14; x += 20) { VG.fillRect(x, y, 2, 10); if (rnd(x * 3 + r) > .8) { VG.fillStyle = lt; VG.fillRect(x + 2, y + 2, 18, 8); VG.fillStyle = m; } } }
+  demonDeco(z, c, x0, x1, yA, f, now, UBP ? 1 : 0); }
+// 旗子不會動、火把會：part 0＝都畫、1＝只畫旗子（存起來的那張）、2＝只畫火把
+function demonDeco(z, c, x0, x1, yA, f, now, part){
   const R = [VINEX(z, c - 1), c < 3 ? VINEX(z, c) : -999];
   for (let x = x0 + 50 + c * 24, i = 0; x < x1 - 20; x += 96, i++) { if (R.some(v => Math.abs(v - x) < 30)) continue; const y = yA + 18;
-    if (i % 2) { ctx.drawImage(akFlag(f), x - 10, y - 8); continue; }   // §美-1 v23.09（第 5 條）：紅旗、火把重畫（外框 2 格、有明暗）
-    const fl = Math.sin(now / 120 + x) > 0 ? 1 : 0; ctx.fillStyle = 'rgba(255,170,90,.16)'; ctx.beginPath(); ctx.arc(x, y + 2, 14 + fl, 0, 7); ctx.fill();   // 火把：亮光＋火焰會閃
+    if (i % 2) { if (part !== 2) VG.drawImage(akFlag(f), x - 10, y - 8); continue; }   // §美-1 v23.09（第 5 條）：紅旗、火把重畫（外框 2 格、有明暗）
+    if (part === 1 || !ubSee(x - 18, 36)) continue; const fl = Math.sin(now / 120 + x) > 0 ? 1 : 0; ctx.fillStyle = 'rgba(255,170,90,.16)'; ctx.beginPath(); ctx.arc(x, y + 2, 14 + fl, 0, 7); ctx.fill();   // 火把：亮光＋火焰會閃
     ctx.drawImage(akTorch(fl), x - 7, y - 14); } }
 // v22.35（開發者 12/16「手機很燙」→ 依建議：背景先畫好存起來）：每區的地面拆成兩段——天空和遠山（mode 1，每次畫）、其他（mode 2：草地、路、樹、每層的土牆和土塊）。
-//   草原、森林、荒地沒有會動的東西，mode 2 先畫好存起來（map.js bgCache）；礦坑的吊燈、海岸的浪、雪山的雪、魔王城的火把會動，那幾區照原本每次全部畫（mode 0）。
+//   草原、森林、荒地沒有會動的東西，mode 2 先畫好存起來（map.js bgCache）；礦坑的吊燈、海岸的浪、雪山的雪、魔王城的火把會動，那幾區會動的另外每次畫，其他一樣存起來（12/27 §K-順）。
 function underBase(z, now, x0, x1, mode){ const A = mode !== 2, B = mode !== 1;
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
   if (z === 0) { const yF = gl(0) - 2;   // v19.61（照草圖 02-05／aff.py）：草原入口＝天空、淡綠遠山、一條草地、腳下兩排土塊（寬的橘色路），下面接土
@@ -468,8 +478,8 @@ function underBase(z, now, x0, x1, mode){ const A = mode !== 2, B = mode !== 1;
   if (z && ZT[z]) themeFloor(ZT[z], x0, x1 + 14, gl(0) - 2, 0);
   else if (z) { const ft = wDark('frT', .05); for (let x = x0; x < x1 + 14; x += 16) VG.drawImage(ft, x, gl(0) - 2, Math.min(16, x1 + 14 - x), 16); VG.fillStyle = WC.ol; VG.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }   // 地面那層腳下也是一排土塊（草圖 02-03）
   for (let c = 1; c <= 3; c++) { const T = ZT[z], yA = gl(c - 1) + 14, yB = gl(c) + 2, col = monMix(T ? T.wall[0] : '#5c4232', '#000000', .13 * c);
-    VG.fillStyle = col; VG.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
-    if (T && T.mine) mineWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T && T.sea) coastWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.snow) snowWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.demon) demonWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T) for (let k = 1; k < 3; k++) { VG.fillStyle = monMix(T.wall[k], '#000000', .13 * c); for (let x = x0; x < x1 + 14; x += 4) VG.fillRect(x, Math.round(yA + 8 + k * 9 + Math.sin(x / 23 + k) * 2), 4, 4); }   // 荒地：橫的岩層
+    if (UBP === 'over') VG.clearRect(x0 - 8, yA, x1 - x0 + 30, yB - yA); else { VG.fillStyle = col; VG.fillRect(x0, yA, x1 - x0 + 14, yB - yA); }
+    if (UBP === 'over') { /* 只要蓋在燈前面的樹、路、土塊 */ } else if (T && T.mine) mineWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T && T.sea) coastWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.snow) snowWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.demon) demonWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T) for (let k = 1; k < 3; k++) { VG.fillStyle = monMix(T.wall[k], '#000000', .13 * c); for (let x = x0; x < x1 + 14; x += 4) VG.fillRect(x, Math.round(yA + 8 + k * 9 + Math.sin(x / 23 + k) * 2), 4, 4); }   // 荒地：橫的岩層
     for (let i = 0; i < (T && (T.mine || T.sea || T.snow || T.demon) ? 0 : (x1 - x0) / 7); i++) { const x = x0 + rnd(i * 3 + c) * (x1 - x0 + 10), y = yA + 16 + rnd(i * 5 + c * 7) * Math.max(4, yB - yA - 20); VG.fillStyle = monMix(col, '#000000', .15); VG.fillRect(Math.round(x), Math.round(y), 3, 1); }   // 土裡的小點
     if (!T) { VG.fillStyle = '#60422c'; } for (let i = 0; i < (T ? 0 : (x1 - x0) / 55); i++) { const x = Math.round(x0 + 4 + rnd(i * 11 + c) * (x1 - x0 - 8)); for (let k = 0; k < 12; k++) VG.fillRect(x + Math.round((rnd(i + k) - .5) * 2 * (k / 12)), yA + 14 + k, 1, 1); }   // 樹根
     const LK = WLAY[z] && WLAY[z][c], TS = LK ? LK[0] : (WTREE[z] || WTREE[1]), stp = LK ? LK[1] : c < 2 ? 12 : 16; for (let x = x0 - 4, i = 0; x < x1 + 14; x += stp, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); VG.drawImage(t, Math.round(x), WROAD() + c * DH + 1 - t.height); }   // 後面（v21.04：底部貼這層道路的後緣，跟第一層一樣）
@@ -491,7 +501,8 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   // v19.59（照定案草圖 02-03，程式 design-wip design/ui/k2/down.py）：每層＝後面一排樹＋腳下一排 Kenney 土塊（細路）；層和層之間是土牆（越深越暗、有小點和樹根）；還沒開的層照樣畫，只是沒有藤蔓
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
   if (z <= 2) { underBase(z, now, x0, x1, 1); const o = bgCache('wz' + z, x0 + ',' + x1, Math.floor(x0 - 30), 0, Math.ceil(x1 - x0 + 110), 404, 1, () => underBase(z, now, x0, x1, 2)); if (!bgBlit(o)) underBase(z, now, x0, x1, 2); if (z === 0) underGate(); }   // v22.35：草原、森林、荒地的地面先畫好存起來
-  else underBase(z, now, x0, x1, 0);
+  else { underBase(z, now, x0, x1, 1); const pic = p => { if (UB_BAD[z]) return null; let o = null; try { o = bgCache('wz' + z + p, x0 + ',' + x1, Math.floor(x0 - 30), 0, Math.ceil(x1 - x0 + 110), 404, 1, () => { UBP = p; try { underBase(z, now, x0, x1, 2); } finally { UBP = ''; } }); } catch (e) { console.error(e); } if (!o) UB_BAD[z] = 1; return o; }, mv = z === 3 || z === 6, a = pic('still'), b = mv ? pic('over') : 1;   // §K-順：礦坑到魔王城也先畫好存起來；吊燈、火把照樣每次畫，畫在牆前面、樹和路後面
+    if (!a || !b) underBase(z, now, x0, x1, 2); else { bgBlit(a); if (mv) { for (let c = 1; c <= 3; c++) { const yA = gl(c - 1) + 14, yB = gl(c) + 2; if (z === 3) mineLive(z, c, x0, x1, yA, yB, .13 * c, now); else demonDeco(z, c, x0, x1, yA, .13 * c, now, 2); } bgBlit(b); } } }
   // 藤蔓：開了的才長；剛開的從土裡慢慢長出來（v19.59 照草圖 02-03：Kenney 風格 16 格一節、從這層的土塊垂到下一層，洞口兩邊各一叢草）
   underDeep(z, x0, x1);
   if (S.vineGrow && (S.vineGrow.t > now + 500 || now - S.vineGrow.t > 4000)) S.vineGrow = null;   // v20.75（開發者 12/7「更新後繩索整個不見」）：長繩子的起始時間存在存檔裡，重新整理後時鐘歸零，繩子一直算「還沒開始長」→ 重新整理過或長完了就直接畫整條
