@@ -44,7 +44,7 @@ function dsGoods(rec){ cvOld(); const D = dsh(), g = rec.g = rec.g || {}, z = ds
   if (GEM.open() && shFull() && !D.st.tk && !g.s) L.push({ k:'s2', g:SH5.s2.g, d:`成功率 ${scrOdds(2)}` });   // 票券、石頭還沒開賣之前，先有一樣用鑽石買的（跟商店同價、一起算每天的上限）
   if (GEM.on()) { if (D.st.tk && typeof dtkDay === 'function') L.push({ k:'tk', g:SH5.tk.g, d:'多下一次副本' }); if (g.s) L.push({ k:g.s, g:SH5[g.s].g, d:DS_D[g.s] }); } if (g.r) L.push(rareO(g.r)); return L; }
 const DS_D = { cube:'附帶能力重抽一次', xadd:'貼滿了，多貼 1 次', xmove:'搬卷軸加的能力', xlock:'洗鍊前先鎖一行' };
-const DS_L = { s2:['貼在裝備上，隨機一行詞條變強', '失敗只用掉卷軸，裝備不會壞'], tk:['沒有副本入場券的時候，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
+const DS_L = { s2:['貼在裝備上，隨機一行詞條變強', '失敗只用掉卷軸，裝備不會壞'], tk:['副本的券用完了，可以用這張下副本', '每個副本一天最多用 3 張，用不完會留著'], cube:['裝備的附帶能力全部重抽一次，新的舊的選一個留', '抽到什麼看運氣，每種能力機率一樣'],
   xadd:['貼滿的裝備可以再多貼 1 次，還要有卷軸才能貼', `一件最多用 ${SX_MAX} 顆`], xmove:['換裝備時，把卷軸加的搬到新的那件', `一位勇者最多用 ${MV_MAX} 顆`], xlock:['洗鍊的時候一起用，鎖住 1 行不會變', '附帶能力要有 2 行以上才能用'] };
 const dsNm = (k, o) => o && o.nm || (k === 'tk' ? '特殊票券' : matName(k));
 const dsWhy = (o, rec) => shWhy({ no:o.no, give:o.give, k:o.k, rec, one:o.one, n:o.one ? o.n0 : 1, [o.g != null ? 'g' : 'p']:o.g ?? o.p }), dsSold = (o, rec) => o.one ? !!rec.b[o.one] : shLeft(o.k, rec) <= 0;

@@ -1,6 +1,6 @@
 // §F3-洞　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · dungeon.js：草原坑洞（方絢 12/22「可以」；事件順序表在專案資料夾 建議和點子/副本和套裝_討論紀錄.md 有連結）
-//   要調的數字、副本入場券、金錢和經驗副本的算法都在 duntix.js（DUN_NUM）
+//   要調的數字、每天送的券、金錢和經驗副本的算法都在 duntix.js（DUN_NUM）
 //   打贏草原守門 → 森林入口教完 → 草原地震、塌出坑洞 → 小卡排進行程 → 輪到那週他自己下去（三關，你在洞口喊話）→ 帶回村子鑑定，湊守田人套
 //   這裡管規則和存檔；整頁的演出在 dunplay.js，圖在 dunart.js
 'use strict';
@@ -15,7 +15,7 @@ const dunD = d => d ? DUN_NUM.set.need[d] : gateD(0);   // 套裝副本的建議
 const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 
 // S.dun＝{ o:地震的週、om:月、st:0 卡還沒跳／1 黃框帶路／2 講完, ld:帶路開始的週, led:帶路結束的週, tk:森林教完的週, nx:最早哪週地震, hd:他等地震不出門的週數{w,n},
-//   best:打贏過最難的（-1 沒有）, sh:碎片, last:上次下洞的週, go:這週正要去, gk:去的是哪個副本（0 套裝 1 金錢 2 材料）, gsp:答應用特殊票券, m1:第一次下洞回來的月, rw:撤退後休息的週, bags:[還沒鑑定的幾件], mk:剛拼好還沒收的那件,
+//   best:打贏過最難的（-1 沒有）, sh:碎片, last:上次下洞的週, go:這週正要去, gk:去的是哪個副本（0 套裝 1 金錢 2 經驗）, gsp:答應用特殊票券, m1:第一次下洞回來的月, rw:撤退後休息的週, bags:[還沒鑑定的幾件], mk:剛拼好還沒收的那件,
 //   w1:第一次下洞的週, bk:撤退 1／打贏 2，還沒按「回去」,
 //   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gz、gw:金錢副本在哪一區贏了幾次、xw:經驗副本贏了幾次、sw:速刷的紀錄、hz:這一位到了哪一區、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
 //   run:{ k:哪個副本, P:建議戰力, a、w、z:金錢副本這趟的金額、第幾次、哪一區, 經驗副本也一樣，a 是還沒乘加成的、xg:真的拿到的經驗、l0:下去時幾級, d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
@@ -76,29 +76,29 @@ function dunCard(){ const D = dun(); if (D.o == null || D.st !== 0) return; if (
   zgCard('坑洞', '草原的坑洞', ['裡面有怪，最深的地方有一隻頭目。打贏牠，會拿到套裝。', `每天上線送 ${DUN_NUM.free} 張副本入場券，打一次用 1 張。\n先排進行程，他準備好再去。`],
   () => { D.st = dunLeadOk(0) ? 1 : 2; D.ld = D.led = dk(); QK_NEW = 1; if (D.st === 1) dunLook(); }); }
 // §F3-洞-2、§F3-洞-3 金錢、經驗副本打開：介紹卡 → 黃框帶他點右上的副本快捷
-const DUN_CD = [0, ['金蟾', '異空裂縫', () => ['裂縫後面是一條淹水的地下水道，\n一隻貪吃金蟾把金幣都吞進肚子裡。', `打贏牠，金幣全部給事務所。打贏越多次，拿得越多。\n這裡也是每天 ${DUN_NUM.free} 張副本入場券。`]], ['蝸牛', '裂縫變大了', () => ['裂縫後面多了一座浮在半空的舊礦坑，\n一隻大蝸牛把記憶晶石都背在殼上。', `晶石裡是以前勇者的經驗。打贏牠，${H().name}會多很多經驗。\n這裡也是每天 ${DUN_NUM.free} 張副本入場券。`]]];
+const DUN_CD = [0, ['金蟾', '異空裂縫', () => ['裂縫後面是一條淹水的地下水道，\n一隻貪吃金蟾把金幣都吞進肚子裡。', `打贏牠，金幣全部給事務所。打贏越多次，拿得越多。\n這裡用${DUN_TNM[1]}，每天送 ${DUN_NUM.free} 張。`]], ['蝸牛', '裂縫變大了', () => ['裂縫後面多了一座浮在半空的舊礦坑，\n一隻大蝸牛把記憶晶石都背在殼上。', `晶石裡是以前勇者的經驗。打贏牠，${H().name}會多很多經驗。\n這裡用${DUN_TNM[2]}，每天送 ${DUN_NUM.free} 張。`]]];
 function dunNewK(k){ const D = dun(), go = () => { (D.op = D.op || {})[k] = S.day; if (k === 2) D.xk = 1; rfS().cd = 0; QK_NEW = 1; if (V.look && V.look.rf) { V.look = null; cam.snap = 1; scnFade(); } }; if (!dunTut()) { S.featWk = dk(); go(); ev('good', '新功能', DUN_CD[k][1]); save(); return; }
   zgCard(DUN_CD[k][0], DUN_CD[k][1], DUN_CD[k][2](), () => { go(); if (zgLead() && !dunQ(k) && !dunGoK(k)) { D.kl = { k, d:dk() }; rfLook(); } }); }   // 鏡頭停在裂縫，黃框直接指它
 const dunBoss = (k, z = 1) => { const c = [() => DGA.moleKing('idle', 'n', 0), () => DGA.toad('idle', 0), () => DGA.snail('idle', 0)][k](); return `<img src="${c.toDataURL()}" width="${c.width * z}" height="${c.height * z}" alt="${DUN_BN[k]}" draggable="false" style="image-rendering:pixelated">`; };
-const dtkImg = (sp, z = 1.5) => { const c = DGA.ticket(sp); return `<img src="${c.toDataURL()}" width="${c.width * z}" height="${c.height * z}" alt="" draggable="false" style="image-rendering:pixelated">`; };
+const dtkImg = (k, z = 1.5) => { const c = DGA.ticket(k); /* k＝哪個副本的券，3＝特殊票券 */ return `<img src="${c.toDataURL()}" width="${c.width * z}" height="${c.height * z}" alt="" draggable="false" style="image-rendering:pixelated">`; };
 function dunLook(){ if (sheetT) closeSheet(); if (PIP.shown || heroMap(H()) === 'vil') { cam.snap = 1; scnFade(); } V.pan = null; V.drag = null; V.look = { b:{ x:DUN_X - 1, w:2, t:0 }, hn:H().name, gen:S.gen, me:1, pit:1 }; }   // pit：看的是洞，你剛好出門跑業務時鏡頭不跟著你走（agwalk.js）
 const dunLeadEnd = () => { const D = dun(); if (D.st === 1) { D.st = 2; D.led = dk(); } };
 // 點右上快捷：只開了套裝就直接進小卡；開了兩個以上先選要去哪一個（點草原的洞是 dunPop(0)，點裂縫是 rift.js rfPop）
 function dunPop(k, note){ const L = dunKs(); if (k == null && L.length > 1) { dunPick(L); return; } dunPopK(k ?? 0, note, L.length > 1); }
 const dunWaitR = k => { const R = S.dun && S.dun.run; return !!R && (R.k || 0) !== k; };   // 別的副本有一趟沒打完：要先打完那趟
-function dunPick(L, t = '選一個副本'){ openPop(`<div class="dnp">${L.map(k => `<button class="pb dnk" data-dk="${k}"><span class="dki">${dunBoss(k)}</span><span class="dkt"><b>${DUN_KN[k]}</b><small>${dunGet(k)}</small><small class="dtn">${dtkImg()}副本入場券 ${dtkN(k)} 張${dunWaitR(k) ? `・先把${DUN_KN[S.dun.run.k || 0]}打完` : dunGoK(k) ? '・今天就去' : dunQ(k) ? '・排好了' : ''}</small></span></button>`).join('')}</div>`, t, IC('危險', 2), 0, 1);
+function dunPick(L, t = '選一個副本'){ openPop(`<div class="dnp">${L.map(k => `<button class="pb dnk" data-dk="${k}"><span class="dki">${dunBoss(k)}</span><span class="dkt"><b>${DUN_KN[k]}</b><small>${dunGet(k)}</small><small class="dtn">${dtkImg(k)}${DUN_TNM[k]} ${dtkN(k)} 張${dunWaitR(k) ? `・先把${DUN_KN[S.dun.run.k || 0]}打完` : dunGoK(k) ? '・今天就去' : dunQ(k) ? '・排好了' : ''}</small></span></button>`).join('')}</div>`, t, IC('危險', 2), 0, 1);
   document.querySelectorAll('#mBox [data-dk]').forEach(b => b.onclick = () => dunPop(+b.dataset.dk)); }
 function dunPopK(k, note, many){ const h = H(), D = dun(), P = powerN(h), need = dunNeed(k), q = dunQ(k), full = S.queue.length >= Q_MAX, go = dunGoK(k), R = D.run, mine = !!R && (R.k || 0) === k, n = dtkN(k), sp = dtkSp(k), row = (a, b, c = '') => `<div class="dnr"><span>${a}</span><b class="${c}">${b}</b></div>`;
   const fr = !!sp && DUN_AD.free() && dtkAdOk(k) /* 買了去廣告：免費的先領，再用特殊票券 */, out = !mine && !n && (!sp || fr), no = go || q || R && !mine || out || full, ad = out && !q && !go && !R;
-  const tx = go ? '他今天就要去' : R && !mine ? `先把${DUN_KN[R.k || 0]}打完` : q ? '已經排好了' : out ? '副本入場券用完了' : full ? '排程滿了，有空位再排' : mine ? '接著上次打，排進排程' : n ? '排進排程' : '用 1 張特殊票券，排進排程';
+  const tx = go ? '他今天就要去' : R && !mine ? `先把${DUN_KN[R.k || 0]}打完` : q ? '已經排好了' : out ? `${DUN_TNM[k]}用完了` : full ? '排程滿了，有空位再排' : mine ? '接著上次打，排進排程' : n ? '排進排程' : '用 1 張特殊票券，排進排程';
   openPop(`<div class="dnp" data-dkind="${k}">${k ? dunBoss(k, 2) : dunImg(4)}
     ${k ? `<div class="f16">${dunGet(k)}</div>${dkCh(k) ? `<div class="f14 co">${dkCh(k)}<br>前輩最高打到第 ${dkP(k) + 1} 次</div>` : ''}` : ''}${row('在哪裡', k ? '異空裂縫' : '草原的坑洞')}${row(`建議戰力（${dunNeedN(k)}）`, pwN(need))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(need) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
-    ${row(`<span class="dtn">${dtkImg()}副本入場券<span${TIPA('問號', '副本入場券', DUN_TIP(k))}>${IC('問號', 2)}</span></span>`, `<span class="${note === 1 ? 'dtj' : ''}">${n} 張</span>`)}${D.sp ? row(`<span class="dtn">${dtkImg(1)}特殊票券</span>`, `${D.sp} 張`) : ''}
+    ${row(`<span class="dtn">${dtkImg(k)}${DUN_TNM[k]}<span${TIPA('問號', DUN_TNM[k], DUN_TIP(k))}>${IC('問號', 2)}</span></span>`, `<span class="${note === 1 ? 'dtj' : ''}">${n} 張</span>`)}${D.sp ? row(`<span class="dtn">${dtkImg(3)}特殊票券</span>`, `${D.sp} 張`) : ''}
     ${note === 2 ? '<div class="f14 co">這次沒有拿到</div>' : ''}<button class="pb au qbtn" data-dun="q" ${no ? 'disabled' : ''}>${IC('排程', 2)}${tx}</button>
     ${ad ? dtkAdOk(k) ? dunFit(h) ? `<button class="pb qbtn" data-dun="ad">${dtkAdT(k).replace('\n', '<br><small>')}</small></button>` : `<div class="f14 mu">${pron(h)}太累或受傷了，先休息</div>` : `<div class="f14 mu">${dtkWhen()}</div>` : ''}
     ${many ? '<button class="pb qbtn" data-dun="bk">選別的副本</button>' : ''}</div>`, k || many ? DUN_KN[k] : '草原的坑洞', IC('危險', 2), 0, 1);
   const on = (s, f) => { const b = document.querySelector(`#mBox [data-dun="${s}"]`); if (b) b.onclick = f; };
-  on('q', () => { closeMission(); if (dunAdd(k)) toast(`${k || many ? DUN_KN[k] : '坑洞'}排進排程了`); }); on('bk', () => dunPop()); on('ad', async e => { e.currentTarget.disabled = true; const ok = await dtkAd(k), m = document.querySelector(`#mission.on #mBox .dnp[data-dkind="${k}"]`); if (m) dunPop(k, ok ? 1 : 2); else toast(ok ? '多了 1 張副本入場券' : '這次沒有拿到'); }); }
+  on('q', () => { closeMission(); if (dunAdd(k)) toast(`${k || many ? DUN_KN[k] : '坑洞'}排進排程了`); }); on('bk', () => dunPop()); on('ad', async e => { e.currentTarget.disabled = true; const ok = await dtkAd(k), m = document.querySelector(`#mission.on #mBox .dnp[data-dkind="${k}"]`); if (m) dunPop(k, ok ? 1 : 2); else toast(ok ? `多了 1 張${DUN_TNM[k]}` : '這次沒有拿到'); }); }
 // 排進排程（洞口小卡、右上快捷、排程空格都走這裡）；k＝哪個副本，pin＝沒下成、排回最前面
 const DUN_QN = ['草原的坑洞', '貪吃金蟾', '背晶大蝸牛'], DUN_QP = k => k ? '去異空裂縫：' : '去坑洞：';
 function dunAdd(k = 0, pin){ const h = H(), D = dun(), mine = !!D.run && (D.run.k || 0) === k; if (!dunOpened() || dunQ(k) || dunGoK(k)) return false; if (!pin && S.queue.length >= Q_MAX) { toast('排程滿了，有空位再排'); return false; } if (!pin && !mine && (D.run || !dtkOk(k))) return false;
