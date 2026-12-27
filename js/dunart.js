@@ -149,6 +149,7 @@ const bundle = (f) => { const g = grid(26, 24); g.ell(13, 15, 8.6, 5.6, '#c9b48c
   const s = f ? 1 : 0; g.ell(9, 6 + s, 3.4, 2.4, '#efe2c0'); g.ell(17, 6 - s, 3.4, 2.4, '#efe2c0'); g.rect(11, 6, 4, 3, '#f2c14e'); g.rect(11, 8, 4, 1, '#c98f2c'); g.rect(8, 6 + s, 2, 1, '#c9b48c'); g.rect(17, 6 - s, 2, 1, '#c9b48c');
   g.rect(7, 17, 2, 1, '#c9b48c'); g.rect(17, 11, 2, 1, '#c9b48c'); return g.out().cv(); };
 const cloth = () => { const g = grid(28, 16); for (let x = 3; x < 25; x++) { const y = 5 + Math.round(Math.sin(x * .7) * 1.6); g.rect(x, y, 1, 6, '#efe2c0'); g.set(x, y + 5, '#c9b48c'); if (x % 6 < 2) g.rect(x, y, 1, 5, '#d9c9a2'); } return g.out().cv(); };
+const potionM = () => rows(['..ww..', '..gg..', '.gggg.', 'gbbbbg', 'gBbbbg', 'gbbbbg', '.gggg.'], { w: '#a0683a', g: '#dff2ff', b: '#3f8ae0', B: '#a8d8ff' });   // 魔力藥水：跟血量藥水同一個瓶子
 const potion = () => rows(['..ww..', '..gg..', '.gggg.', 'grrrrg', 'gRrrrg', 'grrrrg', '.gggg.'], { w: '#a0683a', g: '#dff2ff', r: '#e84537', R: '#ff9a8a' });
 const coin = () => rows(['.yyy.', 'yYyyo', 'yYyyo', 'yyyyo', '.ooo.'], { y: '#f2c14e', Y: '#fff3a0', o: '#c98f2c' });
 const shard = () => rows(['..a..', '.aAb.', 'aAabb', '.abb.', '..b..'], { a: '#f2d27a', A: '#fff8dc', b: '#d9a93e' });
@@ -190,5 +191,5 @@ function caveCv(open) {
   }
   return c;
 }
-return { OL, mkCv, mix, grid, moleKing, toad, snail, shell, mem, orb, coinPile, ticket, hat, miniMole, bundle, cloth, potion, coin, shard, carrot, crate, CAVE, caveCv, hsh };
+return { OL, mkCv, mix, grid, moleKing, toad, snail, shell, mem, orb, coinPile, ticket, hat, miniMole, bundle, cloth, potion, potionM, coin, shard, carrot, crate, CAVE, caveCv, hsh };
 })();
