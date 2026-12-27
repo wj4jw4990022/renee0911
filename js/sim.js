@@ -888,7 +888,7 @@ function npcDies(n, why){
   if (dw(h, 'vengeance') && !h.wish && /遇害|喪命|救/.test(why)) {   /* v21.54：老了、病了走的不說要報仇 */ const z = Math.min(topZ(), bestSafeZone() + 1); h.wish = { k:'zone', z, t:20, p:0, n:`想替${n.name}報仇`, until:S.day + 24 }; }
   famDies(h, n);   // §B7 記進家人紀錄（另一半過世：之後不生孩子、不再喜歡別人）
   if (pt) { if (!offline) say(`${n.name}……不要丟下我……`); }
-  else if (!offline) say(/掩護/.test(why) ? `${n.name}……是為了救我……` : /沒能被/.test(why) ? `${n.name}……要是早一點就好了……` : tier === 2 ? (bad ? `${n.name}……為什麼是他……` : `${n.name}……我還想多陪他說說話的……`) : tier ? `${n.name}……以後路上碰不到他了` : `${n.name}走了啊……希望他一路好走`);
+  else if (!offline) say(/掩護/.test(why) ? `${n.name}……是為了救我……` : /沒能被/.test(why) ? `${n.name}……要是早一點就好了……` : tier === 2 ? (bad ? `${n.name}……為什麼是他……` : `${n.name}……我還想多陪他說說話的……`) : tier ? `${n.name}……以後路上碰不到他了` : bad ? `${n.name}……怎麼會這樣……` /* 不是老了走的：不說「一路好走」 */ : `${n.name}走了啊……希望他一路好走`);
 }
 
 const QH = {
@@ -1046,6 +1046,7 @@ const QH = {
   raid(i){ const h = H(); let go = i === 0;
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
     if (!go && (h.trait === 'loyal' || h.trait === 'brave') && !heeds()) { go = true; say('村子是我的家，我不能躲！'); }
+    if (!go && !offline) say(pickS(['……大家會不會有事？', '……我躲在這裡，外面還在響。']));
     if (go) { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1));
       if (chance(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9))) { addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); }); ev('good', '守住了', `${h.name}帶頭擊退了魔物，村民們都來道謝`); logLife('擊退闖進村子的魔物'); }
       else { h.act = 'idle'; injure(chance(.5) ? 'heavy' : 'light', '守村時被魔物打傷'); } }
@@ -1814,7 +1815,7 @@ const SUCC = {
   chen:{ t:'鐵匠', n:[['阿克', 'm'], ['阿柏', 'm'], ['小潔', 'f'], ['阿格', 'm'], ['火花', 'f']], ret:99, age:[26, 36], pw:.25 },
   guild:{ t:'公會櫃台', n:[['小婕', 'f'], ['阿凱', 'm'], ['小妮', 'f'], ['小婭', 'f'], ['阿維', 'm']], ret:55, age:[21, 27], pw:0 },
   priest:{ t:'神殿祭司', n:[['約祭司', 'm'], ['莉祭司', 'f'], ['安祭司', 'm'], ['瑪祭司', 'f'], ['保祭司', 'm']], ret:75, age:[35, 48], pw:.2 },
-  mayor:{ t:'村長', n:[['老羅', 'm'], ['老珍', 'f'], ['老漢', 'm'], ['老迪', 'm'], ['老蘿', 'f']], ret:76, age:[48, 60], pw:0 },
+  mayor:{ t:'村長', n:[['老羅', 'm'], ['老珍', 'f'], ['老漢', 'm'], ['老迪', 'm'], ['老茱', 'f']], ret:76, age:[48, 60], pw:0 },
   reporter:{ t:'《勇者週報》記者', n:[['小葳', 'f'], ['阿路', 'm'], ['小瑪', 'f'], ['阿奇', 'm'], ['小曦', 'f']], ret:60, age:[23, 30], pw:.05 },
   gmaster:{ t:'公會長', n:[['老恩', 'm'], ['老梅', 'f'], ['老路', 'm'], ['老班', 'm'], ['老艾', 'f']], ret:80, age:[48, 58], pw:0 },   // §F3-發-長
   merboss:{ t:'商會會長', n:[['小金', 'm'], ['阿金', 'm'], ['金寶', 'm'], ['金鈴', 'f'], ['金松', 'm']], ret:76, age:[30, 42], pw:0 },   // §F3-發-金：都是金家的人，故事裡一樣叫金老闆
@@ -1920,7 +1921,7 @@ function npcLifeTick(){
 // ================= v9：武鬥大會 =================　§名-2
 const TOUR_NAMES = ['北境的狂戰士', '流浪劍客', '王都騎士見習生', '沙漠來的拳師', '神殿的武僧', '蒙面的怪人', '獵龍人', '前任冠軍'];
 const curY = () => Math.floor(S.day / 12) + 1;
-// v17.50：武鬥大會改成四年一次（第 4、8、12…… 年的 8 月報名、10 月比賽）
+// v17.50：武鬥大會改成四年一次（第 4、8、12…… 年的 8 月底報名、10 月底比賽）
 const TOUR_EVERY = 4, tourYear = y => y % TOUR_EVERY === 0;
 // 離下一屆的某個月份（7＝報名、9＝比賽）還有幾個月
 function monthsToTour(m){ const y = curY(), mo = S.day % 12; for (let k = 0; k <= TOUR_EVERY; k++) { const yy = y + k; if (tourYear(yy) && (k > 0 || mo <= m)) return k * 12 + m - mo; } return 0; }
@@ -1932,7 +1933,7 @@ function seasonTick(){
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
     if (MTURN === 2 && typeof abLive === 'function') abLive(); /* 月結卡看完再演報名單（askback.js） */ else tourAsk();
   }
-  if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
+  if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `10 月底就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
     if (h.mission && h.mission.stay) { delete h.mission.stay; h.x = h.tx = GX; h.y = h.ty = GY; h.leg = null; }   // v21.91：住在獵人小屋的，大會前趕回村子，不算缺席
     if (h.act === 'camp' || (h.mission && typeof mHome === 'function' && mHome(h))) { if (h.act === 'camp') { h.zone = -1; setAct('idle'); } }   // v21.26（試玩報告）：人在村裡（任務的空檔、在野外過夜趕得回來）不算缺席

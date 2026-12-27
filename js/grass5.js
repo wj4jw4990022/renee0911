@@ -222,7 +222,7 @@ function g5ArmA(h, now){ const A = G5A; if (!A || !A.in) return armShow(h, now);
 function g5ArmTap(){ const A = G5A; if (!A || !A.in || A.res != null || A.t < 1900 || A.n >= 3 || A.t - A.lt < 180) return; A.pv = A.v; A.n++; A.lt = A.t; if (typeof SFX === 'function') SFX('ui_pick'); g5Btn(); }
 // §I2-10（方絢 12/24 順序表「二、跟老葛比腕力」）：不賭錢了。贏＝小莎端一碗燉肉，他坐下來吃；你說過要請宵夜就再推一碗過去，兩個人一起吃；輸＝甩甩手，不扣錢
 const ARM_SNACK = 20;   // 宵夜一碗多少金
-function armRes(h, z){ const w = chance(clamp(g5ArmP(h) + (z.cheer ? .2 : 0), 0, 1)) ? 1 : 0, me = !!z.with, two = w && z.snack && me && S.gold >= ARM_SNACK; if (w && z.snack && !two) { z.snack = 0; if (me) ev('', '比腕力', '事務所的錢不夠，說好的宵夜下次再請'); } z.res = w; adj('mood', w ? 5 : -2);
+function armRes(h, z){ { const b = S.bq; if (b && !b.open && (b.q.key === 'g5arm' || b.q.key === 'lzJoin')) { if (b.q.key === 'g5arm') g5().armD = 1; S.bq = null; bqDraw(); } }   /* 開始比了：「？」收掉，不再問要不要去看 */  const w = chance(clamp(g5ArmP(h) + (z.cheer ? .2 : 0), 0, 1)) ? 1 : 0, me = !!z.with, two = w && z.snack && me && S.gold >= ARM_SNACK; if (w && z.snack && !two) { z.snack = 0; if (me) ev('', '比腕力', '事務所的錢不夠，說好的宵夜下次再請'); } z.res = w; adj('mood', w ? 5 : -2);
   if (w) (me ? say : gladSay)(me ? `贏了！${z.cheer ? '都是你幫我加油' : '你有看到嗎'}！` : '比腕力贏了，小莎請我吃燉肉！'); else say(pickS(['……輸了，手好痠', '下次一定贏回來！']));
   if (two) { const c = ARM_SNACK; S.gold -= c; finAdd('treat', -c); adj('trust', 1); adj('mood', 2); ev('good', '比腕力', `${h.name}比腕力贏了老葛，你請他吃宵夜（-${c} 金）`); } }
 let ARM_T = null;   // 只在這個頁面：看到結果多久了

@@ -14,7 +14,7 @@ const VBD = {
   school:{ n:'村子學堂',   p:[23000, 23000, 24000], gen:4, mon:0,  st:['地基', '牆和屋架', '屋頂和門窗'], sp:'學堂' },
   hall:  { n:'歷代故事館', p:[40000, 40000, 40000], gen:5, mon:6,  st:['地基', '牆和屋架', '屋頂和門窗'], sp:'故事館' } };
 
-// ---------- 狀態：S.vb[樣] = { ask:談過, n:蓋好幾期, w:{ i, at, until }, op:揭幕那個月 }、S.vb.rib = 綁了締帶的是第幾位 ----------
+// ---------- 狀態：S.vb[樣] = { ask:談過, n:蓋好幾期, w:{ i, at, until }, op:揭幕那個月 }、S.vb.rib = 綁了緞帶的是第幾位 ----------
 const vbOf = k => (typeof S !== 'undefined' && S && S.vb && S.vb[k]) || null;
 const vbGot = k => { const b = vbOf(k); return !!b && b.op != null; };
 const vbBuilt = k => { const b = vbOf(k); return !!b && !!(b.op != null || b.n || b.w); };   // 開工了（付了第一期）：地圖「村子」那頁就有這一格
@@ -54,13 +54,13 @@ function vbGoSee(){ const k = vbNow(), b = VBLK.find(x => x.vb === k); if (b) vl
 const vbRowOn = () => !!(S.vb && VBK.some(k => vbOf(k) && vbOf(k).ask != null));
 function vbRowTxt(){ const k = vbNow(); if (!k) return VBK.every(vbGot) ? '三樣都蓋好了' : `${VBK.filter(vbGot).map(x => VBD[x].sp).join('、')}蓋好了`; const b = vbOf(k), D = VBD[k];
   return b.w ? `${D.n}：正在做${D.st[b.w.i]}` : b.n >= 3 ? `${D.n}：等揭幕` : b.n ? `${D.n}：可以付下一期` : `${D.n}：還沒開始蓋`; }
-{ const f0 = facView; facView = function(){ const t = f0.apply(this, arguments); return vbRowOn() ? t.replace('<button class="pb ns of5cl" data-of="clinic"', `<button class="pb ns of5cl" data-of="vb"><span class="of5ci">${IC('事務所', 3)}</span><span><b class="f16">村子建設</b><small>${esc(vbRowTxt())}</small></span><i>›</i></button><button class="pb ns of5cl" data-of="clinic"`) : t; }; }
+{ const f0 = facView; facView = function(){ const t = f0.apply(this, arguments); return vbRowOn() ? t.replace('<button class="pb ns of5cl" data-of="clinic"', `<button class="pb ns of5cl" data-of="vb"><span class="of5ci">${IC('村子', 3)}</span><span><b class="f16">村子建設</b><small>${esc(vbRowTxt())}</small></span><i>›</i></button><button class="pb ns of5cl" data-of="clinic"`) : t; }; }
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'vb') { vbPop(); return; } if (/^vbpay_/.test(v)) { const k = v.slice(6), b = vbOf(k); if (b && vbPay(k, b.n)) closeMission(); renderAll(); return; } return b0(v); }; }
 function vbPop(){ const k = vbNow() || [...VBK].reverse().find(vbGot), b = vbOf(k), D = VBD[k]; if (!b) return; const n = b.n, end = b.op != null, wait = !b.w && n < 3 && !end, c = wait ? D.p[n] : 0;
   const did = VBK.filter(x => x !== k && vbGot(x)).map(x => VBD[x].n).concat(n ? [`${D.n}（${D.st.slice(0, n).join('、')}）`] : []);
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('事務所', 4)}</span><div><b class="f16">${D.n}<span${TIPA('問號', '村子建設', `一樣分三期，每期蓋 ${VBN.wk} 週，沒有維護費。蓋好以後，他會去坐、去講故事，心情會變好；不加戰力。換了勇者也會接著蓋。`)}>${IC('問號', 2)}</span></b>${sqN(3, n)}</div></div>
+  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('村子', 4)}</span><div><b class="f16">${D.n}<span${TIPA('問號', '村子建設', `一樣分三期，每期蓋 ${VBN.wk} 週，沒有維護費。蓋好以後，他會去坐、去講故事，心情會變好；不加戰力。換了勇者也會接著蓋。`)}>${IC('問號', 2)}</span></b>${sqN(3, n)}</div></div>
     <div class="pb ofc mtb"><div><span>蓋好了</span><b>${did.length ? did.join('、') : '還沒有'}</b></div>${end ? '' : b.w ? `<div><span>這一期</span><b>${D.st[b.w.i]}，還要 ${Math.max(1, b.w.until - Math.max(dk(), b.w.at))} 週</b></div>` : n >= 3 ? '<div><span>這一期</span><b>都好了，等你和他一起揭幕</b></div>' : `<div><span>這一期</span><b>${D.st[n]}（蓋 ${VBN.wk} 週）</b></div><div><span>要付</span><b>${fmt(c)} 金</b></div>`}</div>
-    ${wait ? payShort(c) : ''}<div class="bzbt">${wait ? `<button class="pb au" data-of="vbpay_${k}" ${S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${DKR.lock() ? '先補薪水' : S.gold >= c ? `付第 ${n + 1} 期` : '錢不夠'}</button>` : ''}<button class="pb" data-of="no">${wait ? '先不要' : '好'}</button></div>`, '村子建設', '事務所'); }
+    ${wait ? payShort(c) : ''}<div class="bzbt">${wait ? `<button class="pb au" data-of="vbpay_${k}" ${S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${DKR.lock() ? '先補薪水' : S.gold >= c ? `付第 ${n + 1} 期` : '錢不夠'}</button>` : ''}<button class="pb" data-of="no">${wait ? '先不要' : '好'}</button></div>`, '村子建設', '村子'); }
 // 第一次付完：黃框帶你按到設施頁那一列，只講一句（關了教學就不帶）
 const VBFS = { n:'f', when:() => true, at:() => { const q = s => document.querySelector(s); if (sheetT === 'menu') return [q('[data-mb="office"]'), `點「${MB.office.n}」。`]; if (sheetT) return q('[data-of="vb"]') ? [q('[data-of="vb"]'), '之後在這裡付下一期。'] : [null, '']; return [$('bMenu'), '點「選單」。']; } };
 { const f0 = t1FS; t1FS = function(){ const F = S.tut.fk; if (!F || F.k !== 'vb') return f0.apply(this, arguments); const end = () => { S.tut.fk = null; save(); return null; };
@@ -91,14 +91,14 @@ function vbTree(g, st, now, rib){ const X = VBG.tree.X, gy = VBG.tree.gy, yr = v
 function vbDraw(g, k, now){ const b = vbOf(k); if (!b || !b.n && !b.w) return; const { X, gy, w, h } = VBG[k], L = vbShow(), open = !!L && L.it.s === 'open' && L.it.b === k, n = b.op != null ? 3 : b.n, cov = b.op == null && n >= 3, big = g === ctx;
   if (k === 'tree') { if (n) vbTree(g, n, now, open ? L.rib || 0 : L && L.rib != null ? L.rib : vbRib().length); }
   else { if (n) akPut(g, n >= 3 ? VB[k](vbNt()) : VB.stage(k, n), X, gy + 1); if (k === 'school' && b.op != null) akPut(g, VB.board(), X - 68, gy + 2); }
-  if (cov && big) { const q = open ? L.ck || 0 : 0; if (q < 1) { const ch = k === 'tree' ? 38 : h + 6, cw = k === 'tree' ? 78 : w + 8; f5Cloth(X - cw / 2, gy - ch, cw, ch + 1, now, q); if (!q) f5Bow(X, gy - ch * .55); } }
+  if (cov && big) { const q = open ? L.ck || 0 : 0; if (q < 1) { const ch = k === 'tree' ? 38 : h + 6, cw = k === 'tree' ? 78 : w + 8; f5Cloth(X - cw / 2, gy - ch, cw, ch + 1, now, q, 0 /* 你和他一人一邊拉 */); if (!q) f5Bow(X, gy - ch * .55); } }
   else if (cov) { g.fillStyle = '#3f2631'; const ch = k === 'tree' ? 38 : h + 6, cw = k === 'tree' ? 78 : w + 8; g.fillRect(X - cw / 2 - 2, gy - ch - 2, cw + 4, ch + 4); g.fillStyle = '#d9d2f0'; g.fillRect(X - cw / 2, gy - ch, cw, ch); } }
 function vbSee(k, x, hw){ const G = VBG[k]; return G.X + 90 > x - hw && G.X - 90 < x + hw; }
 function vbBack(g, now){ if (!S || !S.vb) return; const x = cam.x, hw = 200 / cam.z; VBK.forEach(k => { if (!vbOf(k) || !vbSee(k, x, hw)) return; vbDraw(g, k, now);
     if (vbGot(k) && !LFE && !elvNoTag()) { const G = VBG[k], hN = V.x != null && !V.inside && (V.t || 0) === G.t && Math.abs(V.x - G.X) < 30; if (!hN) nameTag(g, VBD[k].sp === '故事館' ? VBD[k].n : k === 'tree' ? '大樹' : VBD[k].n, G.X, G.gy + 9, 'npc'); }
     if (vbGot(k)) { const G = VBG[k], hh = k === 'tree' ? vbTH() : G.h, ww = k === 'tree' ? 80 : G.w; vilHits.push({ r:[G.X - ww / 2, G.gy - hh, ww, hh], k:'vb', i:k }); } }); }
 function vbMini(g, x, hw, now){ if (S && S.vb) VBK.forEach(k => { if (vbOf(k) && vbSee(k, x, hw)) vbDraw(g, k, now); }); }
-function vbTap(k){ if (k === 'tree') { const n = vbRib().length; toast(n ? `大樹：樹枝上綁著 ${n} 位前代的締帶` : '大樹：等第一條締帶'); } else if (k === 'school') toast('村子學堂：早上八點上學，下午三點放學'); else { const L = vbItems().map(o => `${o.w.name}的${o.nm}`); toast(L.length ? `歷代故事館：${L.join('、')}` : '歷代故事館'); } }
+function vbTap(k){ if (k === 'tree') { const n = vbRib().length; toast(n ? `大樹：樹枝上綁著 ${n} 位前代的緞帶` : '大樹：等第一條緞帶'); } else if (k === 'school') toast('村子學堂：早上八點上學，下午三點放學'); else { if (vbLook()) return; const L = vbItems().map(o => `${o.w.name}的${o.nm}`); toast(L.length ? `歷代故事館：${L.join('、')}` : '歷代故事館'); } }
 // 工地：正在做的那一期（晚上收工只剩一盞燈）；已經做好的部分在 vbDraw
 function vbSite(now){ const k = vbNow(), b = k && vbOf(k); if (!b || !b.w || vbShow() || !vbSee(k, cam.x, 200 / cam.z)) return; const { X, gy, w, h } = VBG[k], Y = vbY(k), hr = hourOf(), i = b.w.i, tree = k === 'tree', tall = !tree && i > 0, W = tree ? 54 : w, H1 = h + 4, x = X - W / 2, lift = tall ? gy - H1 * .42 : Y - 1;
   if (dk() < b.w.at) { [-25, 6].forEach((o, n) => { for (let j = 0; j < 3 - n; j++) f5Plank(x + (n ? W + o : o), gy - 3 - j * 3, 17); }); return; }   // 剛付錢、明天才開工：木料先送到
@@ -112,7 +112,7 @@ const VBHOME = VSLOTS.filter(b => b.t === 1 && b.k === 'house').map(b => b.door)
 function vbKids(now){ if (!vbGot('school') || vbShow() && LFE.it.s === 'tell') return; const hr = hourOf(), I = hr >= 7 && hr < 8.25, o = hr >= 15 && hr < 16.1; if (!I && !o || !vbSee('school', cam.x - 60, 200 / cam.z + 120)) return; const G = VBG.school, Y = vbY('school'), bell = I ? hr - 7.9 : hr - 15;
   if (bell > 0 && bell < .34) { [[19, -56], [-17, -56]].forEach(([a, b], i) => { const s = Math.floor(now / 160 + i) % 2; flPx(G.X + a + s, G.gy + b, 1, 4, '#fff6d0'); flPx(G.X + a + (a > 0 ? 3 : -3) + s, G.gy + b - 2, 1, 7, '#fff6d0'); }); }
   const T = k => clamp(k, 0, 1); flA(I ? T((hr - 7) * 8) * T((8.25 - hr) * 8) : T((hr - 15) * 8) * T((16.1 - hr) * 8), () => { lfeSp(VBPT, G.X + 14, G.gy + 4, now, { left:true, expr:'happy' }); f9UmbIf(VBPT, G.X + 14, G.gy + 4, now, false, true); });
-  VBPK.forEach((p, i) => { const d = VBHOME[i % VBHOME.length] || G.X + 90, s = (I ? 7.1 : 15.08) + i * .1, k = (hr - s) / .72; if (k < 0 || k > 1) return; const a = I ? d : G.X, b = I ? G.X : d, x = a + (b - a) * k, y = Y + 1 + i % 2 * 3; flA(Math.min(1, k * 9, (1 - k) * 9), () => { lfeSp(p, x, y, now + i * 170, { moving:true, left:b < a, expr:'happy' }); f9UmbIf(p, x, y, now + i * 170, true, b < a); }); });
+  VBPK.forEach((p, i) => { const d = VBHOME[i % VBHOME.length] || G.X + 90, s = (I ? 7.1 : 15.08) + i * .1, k = (hr - s) / .72; if (k < 0 || k > 1) return; const a = I ? d : G.X, b = I ? G.X : d, x = a + (b - a) * k, sk = I ? 1 - k : k /* 離學堂多遠 */, y = Y + 1 + i % 2 * 3 - (sk < .1 ? (1 - sk / .1) * (Y + 1 + i % 2 * 3 - G.gy) : 0) /* 踏上門口、走進門裡 */; flA(Math.min(1, (I ? k : 1 - k) * 9, sk * 45), () => { lfeSp(p, x, y, now + i * 170, { moving:true, left:b < a, expr:'happy' }); f9UmbIf(p, x, y, now + i * 170, true, b < a); }); });
   if (I && hr > 7.45 && hr < 8.05 && !LFE && !S.q) lfeSay(G.X + 14, G.gy - 40, S.vb.mo && S.vb.mo[0] === dk() ? S.vb.mo[1] : (S.vb.mo = [dk(), vbT('morning', H())])[1]); }
 let VB_BELL = null;
 { const v0 = drawVilGuests; drawVilGuests = function(now){ if (S && S.vb) try { vbSite(now); vbKids(now); } catch (e) { if (!scnErr++) console.error(e); } v0(now); }; }

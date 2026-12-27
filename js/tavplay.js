@@ -165,9 +165,10 @@ async function cupGame(){
   tao.F = 0; hero.dir = 1; await wait(200);
   let i0 = 0;
   // 第一次：只有一個客人、一杯，滑給你看，推中一次才開始
-  if (tut) { const a = cust[0]; await pour(tao, hero); a.F = 'up'; await lightUp(a.x, C.tutZ); bub(tao, '你先試試看。', 2200); say('按住杯子往右滑，再放手', '停在綠色就對了'); let hit = 0;
-    while (!hit) { handAt('sw'); const v = await swipe(true, true); handAt(''); say('', ''); hit = await throwIt(v, a, C.tutZ, 1); if (!hit) { await wait(300); await pour(tao, hero, 1); a.F = 'up'; await lightUp(a.x, C.tutZ); say('再試一次，這杯不算', CP.lastR === 'far' ? '剛剛滑太快了，慢一點' : '剛剛太慢了，快一點'); } }
-    await bub(tao, '就是這樣！那開始囉，五杯！', 1900); }
+  if (tut) { const a = cust[0]; await pour(tao, hero); a.F = 'up'; await lightUp(a.x, C.tutZ); bub(tao, '你先試試看。', 2200); say('按住杯子往右滑，再放手', '停在綠色就對了'); let hit = 0, nT = 0;
+    while (!hit && nT < 3) { nT++; handAt('sw'); const v = await swipe(true, true); handAt(''); say('', ''); hit = await throwIt(v, a, C.tutZ, 1); if (!hit && nT < 3) { await wait(300); await pour(tao, hero, 1); a.F = 'up'; await lightUp(a.x, C.tutZ); say('再試一次，這杯不算', CP.lastR === 'far' ? '剛剛滑太快了，慢一點' : '剛剛太慢了，快一點'); } }
+    say('', ''); await bub(tao, hit ? '就是這樣！那開始囉，五杯！' : '沒關係，邊玩邊學！開始囉，五杯！' /* 練 3 杯都沒中也開始 */, 1900); }
+  if (!i0) { i0 = 1; say(`接到 ${C.need} 杯就算贏`, `一共 ${C.n} 杯`); await wait(1500); }
   const count = () => `第 ${CP.i} 杯，共 ${C.n} 杯　接到 ${CP.got} 杯`;
   for (let n = 1; n <= C.n; n++) { CP.i = n; say('準備好……', count()); if (n > 1) await wait(rash ? C.nextRash : C.next);
     if (lv >= 3 && n > 1) { for (const a of cust) if (a.dp) await a.dp; await seatSwap(cust); }
@@ -342,7 +343,7 @@ function open(k, o){ if (box || $('thea') || !o.tao || !o.chen && !TV_SC[k]) ret
   size(); (k === 'cup' ? cupScene : dishScene)(); bindCup(); bindDish(); s('.tvq').onclick = e => { e.stopPropagation(); quitAsk(); }; box.addEventListener('pointerdown', e => { if (e.target.closest('.tvc, button')) return; fast = 1; }); ['pointerup', 'pointercancel'].forEach(x => box.addEventListener(x, () => fast = 0));
   last = performance.now(); ({ cup:cupGame, dish:dishGame, treat:treatGame, wash:washGame })[k]().catch(e => { console.error(e); if (box) close(1); }); raf = requestAnimationFrame(loop); return true; }
 let quitT = 0;
-function quitAsk(){ const b = box.querySelector('.tvq'); if (TV_SC[kind] || T - quitT < 3000 && quitT) { close(0); return; } quitT = T || 1; b.textContent = '再按一次'; const id = gen; setTimeout(() => { if (box && gen === id) { quitT = 0; b.textContent = '先不玩'; } }, 3000); }   // 手滑按到不會直接關掉
+function quitAsk(){ const b = box.querySelector('.tvq'); if (TV_SC[kind] || quitT) { close(0); return; } quitT = 1; b.textContent = '再按一次'; const id = gen; setTimeout(() => { if (box && gen === id) { quitT = 0; b.textContent = '先不玩'; } }, 3000); }   // 手滑按到不會直接關掉
 function kill(){ if (!box) return null; const f = cfg.done; tasks = []; gen++; cancelAnimationFrame(raf); clearB(); box.remove(); box = null; quitT = 0; SW = BAL = null; kind = ''; if (typeof popMark === 'function') popMark(); return f; }
 function close(away){ const f = kill(); if (f) f({ quit:1, away }); }
 function finish(r){ const f = kill(); if (f) f(r); }

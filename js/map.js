@@ -346,7 +346,7 @@ function lzTick(h, hr){
   lzPoor(h, z);   // v21.88：中途才改成要花錢的（你叫他去、路上買了東西）也要看錢包
   if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
   if (z.treat && z.treat === z.k && !z.trAt && lzOn(h) && (LZ[z.k].g[1] ? V.inside === LZ[z.k].g[0] : lzAt(h, z.k))) z.trAt = 1;   // §I2-3e：說好你請客的那攤，他真的到了才算（結算時看這個付錢）
-  if (z.k === 'arm' && z.res == null && !z.g5 && !offline && hr >= 20.9 && hr < 21.5 && V.inside === 'tavern') armRes(h, z);   // §I2-10
+  if (z.k === 'arm' && z.res == null && !z.g5 && !offline && !(S.bq && S.bq.open) /* 你正在看那一題 */ && hr >= 20.9 && hr < 21.5 && V.inside === 'tavern') armRes(h, z);   // §I2-10
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
   if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) { z.done = 1; if (typeof dateSettle === 'function') dateSettle(h); } return; }
   z.done = 1; lzSettle(h, z);

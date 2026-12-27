@@ -186,7 +186,7 @@ function bqDraw(){
   try { let el = $('bqb'); const b = S && S.bq, st = $('mapw');
     if (!b || b.open || bqHide()) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('button'); el.id = 'bqb'; el.type = 'button'; el.className = 'bqb'; el.setAttribute('aria-label', '他有事想問你，點一下回答'); el.onclick = e => { e.stopPropagation(); bqOpen(); }; st.appendChild(el); }
-    const cup = b.q.key === 'lzJoin', yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : '');   // v21.53：少年是果汁杯
+    const cup = b.q.key === 'lzJoin' && !!S.lz && ['drink', 'arm', 'tchat'].includes(S.lz.k) /* 去酒館的才畫杯子，散步、看星星畫「？」 */, yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : cup ? 'C' : '');   // v21.53：少年是果汁杯
     if (el._k !== bk) { el._k = bk; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
     el.hidden = false; if (!document.hidden) b.q.vis = 1; if (bqAm(b)) bqStOf(b).sh = 1;
     const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 62 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）

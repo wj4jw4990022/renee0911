@@ -648,7 +648,7 @@ function resolveUg(h, o){
     infamyAdd(o.inf, `「${UG_N(o.n)}」出包被發現`, true); adj('trust', -6);
     h.ugExpT = `${h.name}去「${UG_N(o.n)}」，消息傳了出去`; revealScandal('ug', 0, 0);   // v19.21：出包變醜聞（醜聞再加惡名）
     S.gold -= o.gold; finAdd('ag', -o.gold); ev('bad', '退錢', `「${UG_N(o.n)}」出包，事務所退回 ${fmt(o.gold)} 金`);   // v17.95
-    if (o.ag === 'ugSmuggle' && chance(.3)) { h.sweep = dk() + 1; h.swD = 0; ev('warn', '公會', `公會叫${h.name}下週每天早上去掃廣場`); }   // 原本會入獄（crook.js 畫他在掃）
+    if (o.ag === 'ugSmuggle' && chance(.3)) { h.sweep = dk() + 1; h.swD = h.swS = 0; ev('warn', '公會', `公會叫${h.name}下週每天早上去掃廣場`); }   // 原本會入獄（crook.js 畫他在掃）
   }
 }
 // v17.99：檯面下的案子一直不接，地下商會越來越煩人（連續次數 S.ugSkip；接一件就歸零）。方絢 12/24：只有惡作劇，花錢、壓力變大，不會受傷。下一週白天看得到（crook.js u1）
@@ -883,6 +883,8 @@ function featOn(k){ if (k === 'mail') return mlOn(); /* §K2-12 */ if (!S || !S.
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演完才跳 */ || (typeof hidOpening === 'function' && (hidOpening() || hidPageOn())) /* §I7-13：隱藏事件開場、整頁演完才跳 */ || document.getElementById('opCv') /* §K總-11 開場還沒點掉 */ || (typeof AW_ON !== 'undefined' && (AW_ON || S.awM)) || typeof AUC_GAP !== 'undefined' && performance.now() - AUC_GAP < 400 /* §名-3 §E4：頒獎、拍賣換下一頁的空檔不插進來 */ || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // 比上面多等兩樣：村子裡正在演一段、正在打守門（帶回來的案子、打怪掉的裝備）
+// 他正在說的那一句說完（最多等 6 秒）再跳卡片；只等這一句，不等後面排著的
+function afterTalk(fn){ const c = BUB.cur; if (offline || !c) return fn(); const t0 = performance.now(), t = setInterval(() => { if (BUB.cur === c && performance.now() - t0 < 6000) return; clearInterval(t); popWhenFree(fn); }, 200); }
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等

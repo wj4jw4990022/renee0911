@@ -32,7 +32,7 @@ const kinSee = h => !offline && !heroHidden(h) && !(typeof pipIn === 'function' 
 function kinNum(x, y, P, t){ const k = clamp(t / 3200, 0, 1); ctx.save(); ctx.globalAlpha = Math.min(1, t / 200, (1 - k) * 5); const yy = Math.round(y - 14 * Math.min(1, t / 500) - 6 * k); const T = (s, y1, px, col) => { ctx.font = px + 'px Cubic11, sans-serif'; const x1 = Math.round(x - ctx.measureText(s).width / 2); ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = AK_OL; ctx.strokeText(s, x1, y1); ctx.fillStyle = col; ctx.fillText(s, x1, y1); };
   T(P[0], yy, 12, P[2] ? '#ff9a8a' : '#a8f07a'); if (P[1]) T(P[1], yy + 10, 7, '#fff6e8'); ctx.restore(); }
 function kinDraw(now){ const h = H(); if (!h || offline) return; const L = h.kinQ;
-  if (!KINP) { if (!L || !L.length || LFE || !kinSee(h)) return; KINP = { P:L.shift(), c:0, lt:now }; }
+  if (!KINP) { if (!L || !L.length || LFE || !kinSee(h) || typeof CKB !== 'undefined' && CKB.fight(h) /* 跟伴侶吵架中：和好以後再跳 */) return; KINP = { P:L.shift(), c:0, lt:now }; }
   KINP.c += Math.min(100, now - KINP.lt); KINP.lt = now; if (KINP.c > 3200) { KINP = null; return; }
   const vil = heroMapRaw(h) === 'vil' && V.x != null, [x, y] = vil ? villagePos(h) : [h.x, h.y]; kinNum(x, y - 34, KINP.P, KINP.c); }
 { const f0 = drawVilFront; drawVilFront = function(now){ const r = f0.apply(this, arguments); try { kinDraw(now); } catch (e) { KINP = null; console.error(e); } return r; }; }
