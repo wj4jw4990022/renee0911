@@ -187,8 +187,8 @@ async function toss(B, F, g){ B.pose = 'slam'; shake = 3; SFX('door_slam', { r:1
 // 金蟾的舌頭：外框兩格
 function tongueDraw(){ if (!tongue || !boss) return; const k = cl((T - tongue.t0) / 120, 0, 1), x1 = boss.x - 12, x0 = lerp(x1, tongue.x, k), y = tongue.y, w = Math.round(x1 - x0); if (w < 2) return; c2.fillStyle = OL; c2.fillRect(Math.round(x0) - 5, y - 5, 10, 11); c2.fillRect(Math.round(x0), y - 3, w, 7); c2.fillStyle = '#f0718a'; c2.fillRect(Math.round(x0) - 3, y - 3, 6, 7); c2.fillRect(Math.round(x0), y - 1, w, 3); c2.fillStyle = '#ffb0c0'; c2.fillRect(Math.round(x0) - 2, y - 2, 2, 2); }
 
-// 「趁現在！」：蓄力 → 跳起來一下重擊（弓、法師原地跳起來射一發大的），一定爆擊，只打一次（方絢 12/27）。打多重看 DUN_NUM.goX
-async function smash(B, F){ const hs = run.hs, r = far(), x0 = hero.x, d = Math.max(1, Math.round(hs.atk * DUN_NUM.goX * rnd(.94, 1.06))), bx = B.x; B.emo = null; /* 汗滴泡泡會擋到數字 */ hero.dir = 1; hero.crouch = 1; SFX('ui_ask', { r:.8 });
+// 「趁現在！」：蓄力 → 跳起來一下重擊（弓、法師原地跳起來射一發大的），一定爆擊，只打一次；多重跟野外打怪的爆擊一樣：攻擊 × 他的爆擊傷害 hStats().crd（方絢 12/27「爆擊等於勇者正常的打怪時的爆擊」）
+async function smash(B, F){ const hs = run.hs, r = far(), x0 = hero.x, d = Math.max(1, Math.round(hs.atk * hs.crd * rnd(.8, 1.2))), bx = B.x; B.emo = null; /* 汗滴泡泡會擋到數字 */ hero.dir = 1; hero.crouch = 1; SFX('ui_ask', { r:.8 });
   for (let i = 0; i < 3; i++) { spark(hero.x + rnd(-10, 10), F - rnd(4, 18), 4, ['#fff3a0', '#ffd23a', '#ffffff']); await wait(90); } hero.crouch = 0; look(lerp(hero.x, B.x, .6), F - 18, 1.22);
   hero.trail = 1; hop(hero, r ? x0 - 4 : x0 + 6, r ? 16 : 30, 420); await wait(200); slow = .4; tween(330, k => hero.atk = Math.min(5, Math.floor(k * 6))).then(() => hero.atk = null); if (r) shots.push({ x0:hero.x + 10, x1:B.x, y:hero.y - 22, y1:B.y - B.h * .45, t:T + 20, d:1, big:1 }); await wait(130);
   B.hp -= d; B.hs = [{ t:T, crit:1 }]; flash = .55; shake = 9; SFX('hit_crit', { v:1.2 }); SFX('gate_hit', { r:.9 }); spark(B.x - 10, B.y - B.h * .5, 26); dust(B.x - 8, F + 2, 18, 1.6); num(B.x, B.y - B.h - 8, d + '！', '#ffd23a', 24); bossBar();
