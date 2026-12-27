@@ -24,6 +24,7 @@ const TIP = {
   '經驗':['經驗', '滿了就升級'], '下降':['每月開銷', '每個月固定花掉的錢'], '鎖':['還沒看出來', '相處久一點才知道'],
 };
 const TIPA = (n, nm, d) => { const t = TIP[n] || [nm || n, d || '']; return ` data-tip="${esc(n + '|' + (nm || t[0]) + '|' + (d || t[1]))}"`; };
+const setT = (el, t) => { t = String(t); if (el && el.textContent !== t) el.textContent = t; };   // 字沒變就不重寫（§K-順-2：標題卡原本每半秒整張重排一次）
 const setH = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };   // 一樣就不重畫（圖示是 data URL，重畫會閃）
 document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = IC(e.dataset.ic, +(e.dataset.sc || 1)); });
 // v19.35（K4-0 定案草圖 01-01）：書籤四個圖示照草圖的畫素圖（外框 #3f2631），平常圖示塗書籤色、翻開的那條圖示塗淡卡其
@@ -192,8 +193,8 @@ let devShow = 0, devTap = 0, trLast = null;
 function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
-  $('gold').textContent = fmt(goldShown()); $('gold').classList.toggle('neg', goldShown() < 0);   /* 89-6：負的寫紅字 */
-  $('fame').textContent = fmt(Math.round(S.fame));
+  setT($('gold'), fmt(goldShown())); $('gold').classList.toggle('neg', goldShown() < 0);   /* 89-6：負的寫紅字 */
+  setT($('fame'), fmt(Math.round(S.fame)));
   // §G2-薪 v22.84（開發者 12/20 選「左上不放，只在月結看」）：左上不寫勇者薪酬（原本那行信任條也拿掉了），錢不夠發時最後一週提醒一次、月結卡列在支出裡
   if ($('trB')) { const tv = Math.round(clamp(h.trust || 0, 0, 100)), now = performance.now();   // v21.07（評語 5，草圖 A）：信任條；變了就在旁邊跳 +3／-2 一下
     if (trLast == null || trLast.gen !== S.gen) trLast = { v:tv, gen:S.gen, t:0, d:0 }; else if (tv !== trLast.v) { trLast.d = tv - trLast.v; trLast.v = tv; trLast.t = now; }
@@ -206,8 +207,8 @@ function renderTop(){
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
-  $('hname').textContent = h.name;
-  $('hsub').textContent = `Lv${h.lv}`;
+  setT($('hname'), h.name);
+  setT($('hsub'), `Lv${h.lv}`);
   let at0 = (LFE && legTxt(h) ? legTxt(h) /* 村子裡正在演的那一段：寫他在做的事，不寫演之前在哪 */ : tourRound() >= 0 ? tourTxt() : typeof wrTxt === 'function' && wrTxt(h) ? wrTxt(h) /* §I7-15 v23.07：道別那幾秒 */ : typeof owTxt === 'function' && owTxt(h) ? owTxt(h) /* §H9-1a：來找你，你剛出門 */ : vMeet() ? '受了重傷，等人擡擔架來接' : typeof gpMornTxt === 'function' && gpMornTxt() ? gpMornTxt() : vCarry() ? (bedPlace(h) === 'home' ? '受了傷，被擡回家' : '受了傷，被擡去診所') : typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h) && offDoor() ? '在事務所門口，有事想跟你說' : typeof bigAt === 'function' && bigAt(h) ? '在事務所門口，有事想跟你說' : typeof ltrAt === 'function' && ltrAt(h) ? '在事務所門口，有信想請你寄' : hwOn(h) && !V.inside && (h.hw.k === 'sick' || heroMap(h) !== 'vil') ? ACT_TXT(h) /* §D4-2e：受傷、生病走回來的路上寫他怎麼了 */ : legTxt(h) ? legTxt(h) : vWalkTxt(h) ? vWalkTxt(h) : errOn(h) ? (errGoal(h) === 'office' ? '在事務所拿藥水' : '在商店買東西') : gjOn(h) ? gjTxt(h) : routineTxt(h) ? routineTxt(h) : lzTxt(h) ? lzTxt(h) : mPhase(h) && mPhase(h) !== 'work' && mPhase(h) !== 'slot' ? mTxt(h) : sleeping() ? (h.act === 'drink' ? (youth(h) ? '吃太飽，在酒館的椅子上睡著了' : '喝醉了，在酒館趴著睡') : '在家睡覺') : hourOf() >= 18.5 && ['idle', 'home'].includes(h.act) ? '晚上在村子裡放鬆' : ACT_TXT(h));
   if (typeof otOn === 'function' && otOn(h) && !otMealPh(h)) at0 += '（加班中）';   // v22.42
   if (['idle', 'rest', 'home', 'slack', 'drink', 'train', 'strike', 'side'].includes(h.act) && heroMap(h) !== 'vil' && !legTxt(h) && tourRound() < 0) at0 = '回村子的路上';   // v18.10：收工後人還在野外，不寫「在村子裡閒晃」「在家休息」

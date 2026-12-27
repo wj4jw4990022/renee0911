@@ -89,11 +89,11 @@ function drawDlv(now, view){ const h = H(); if (!h || view !== 'wild') return; [
 function drawFol(d, now){ if (d.pet) { skFol(d, now); return; }
   const key = d.k === 'lost' ? '#b07a4a|lost' : '#59a8ff|3', p = PXP[key] || (PXP[key] = d.k === 'lost' ? { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' } : { seed:'px#59a8ff|3', name:'', sex:'f', age:22, _cloth:'#59a8ff' });
   let a = d.fw != null ? Math.min(1, d.fw / .5) : 1; if (d.ph === 'bye') a = Math.min(a, 1 - Math.max(0, (d.bw || 0) - 1.7) / (DLV_BYE - 1.7));
-  if (a <= 0) return; const al = ctx.globalAlpha; ctx.globalAlpha = al * a; const x = Math.round(d.x), y = Math.round(d.y + (d.oy || 0));   // 救援的人原本畫在路面上 4 格（跟任務演出時一樣）
+  if (a <= 0) return; const al = ctx.globalAlpha; ctx.globalAlpha = al * a; const x = Math.round(d.x), y = Math.round(d.y + (d.oy || 0)), sx = d.x - x, sy = d.y + (d.oy || 0) - y; ctx.translate(sx, sy);   /* §K-順-2：跟勇者一樣走得滑 */   // 救援的人原本畫在路面上 4 格（跟任務演出時一樣）
   try { drawSprite(ctx, p, x, y, false, now, { moving:!!d.mv && !S.paused, left:!!d.left, noEmo:true });
     if (d.ph === 'bye' && (d.bw || 0) < 1.3 && !d.cut) emoAt('開心', x, y - 18, (d.bw || 0) * 1000);   // 道謝
     else if (d.ph === 'walk' && d.k === 'lost' && (d.ew || 0) < 1.6) emoAt('驚訝', x, y - 18, (d.ew || 0) * 1000); } catch (e) {}
-  ctx.globalAlpha = al; }
+  ctx.translate(-sx, -sy); ctx.globalAlpha = al; }
 
 // ---------- 迷路的旅人：看到就走過去，帶他走到大門 ----------
 function lostNear(h){ const l = S.mt && S.mt.lost; if (!l || h.act !== 'hunt' || h.dlv || elHold()) return null;

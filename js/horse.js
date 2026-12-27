@@ -166,8 +166,8 @@ let HS_AT = null;   // 馬最後站的地方（只在記憶裡）
 function hsVilRide(now, h, x, y){ const hs = h.horse; if (!hs || !hs.out || LFE) return 0;
   if (hsMount(h)) { const f = Math.floor(now / (V.st ? 220 : 90)) % 4; drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, V.left, RIDE_AX); RIDE_FRONT = ['horse_runF_' + f, x, y + 1, V.left]; return 10 - (V.st ? 0 : RIDE_LIFT[f]); }
   // 停下來時馬站在旁邊；抓小偷是用跑的，馬留在他下馬的地方
-  if (CH) { if (HS_AT && HS_AT.t === V.t) drawRideSpr(ctx, 'horse_stand', HS_AT.x, V_WALK + VOFF[V.t || 0] - 1, true); return 0; }
-  if (!V.pk) { const F = hsLed(now, x, h), hx = Math.round(F.x), s = F.left ? -1 : 1; HS_AT = { x:hx, t:V.t }; drawRideSpr(ctx, F.mv ? 'horse_walk_' + Math.floor(now / 170) % 4 : 'horse_stand', hx, y - 1, F.left);
+  if (CH) { if (HS_AT && HS_AT.t === V.t) { ctx.translate(-SUBP[0], -SUBP[1]); drawRideSpr(ctx, 'horse_stand', HS_AT.x, V_WALK + VOFF[V.t || 0] - 1, true); ctx.translate(SUBP[0], SUBP[1]); } return 0; }
+  if (!V.pk) { const F = hsLed(now, x, h), hx = Math.round(F.x), s = F.left ? -1 : 1; HS_AT = { x:hx, t:V.t }; if (!F.mv) ctx.translate(-SUBP[0], -SUBP[1]); drawRideSpr(ctx, F.mv ? 'horse_walk_' + Math.floor(now / 170) % 4 : 'horse_stand', hx, y - 1, F.left); if (!F.mv) ctx.translate(SUBP[0], SUBP[1]);
     if (LZ_W && (LZ_W.mv || LZ_W.rest) && (x - hx) * s > 13) { ctx.fillStyle = '#3f2631'; const L = Math.abs(x - hx) - 13; for (let i = 0; i <= L; i++) ctx.fillRect(hx + s * (9 + i) - 1, y - 9 + Math.round(3 * Math.sin(Math.PI * Math.min(1, i / L * .75))), 2, 2); } }   // 韁繩：從馬嘴垂到他手上
   return 0; }
 // 他下馬以後馬站在旁邊不動；只有在廣場散步（人走、V.mv 不動）時牽著走，差一個馬身就跟上、腳會踏，他回頭走就等他走過去再轉身。你陪他散步時你走在他旁邊，馬離遠一點

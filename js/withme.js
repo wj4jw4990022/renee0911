@@ -49,7 +49,7 @@ function wmMeal(x, yb, now, left, seat){ if (!wmHere(now)) return; if (!seat) FD
 { const f0 = meFollow; meFollow = function(now){
     if (WM.P && (!meWith() || S.agOut)) { const { x, y } = WM; WM.P = null; WM.key = ''; if (!S.agOut) { ME_LK = null; ME_F = null; meHomeGo(x, y, now, false); } }   // 走到一半他就散了：從走到的地方轉身回去
     if (WM.load > 0) return;   // 剛打開遊戲、他正要回到屋裡：你不從事務所重走一次
-    f0(now); if (WM.P && !offline) drawSprite(ctx, bossP(), Math.round(WM.x), Math.round(WM.y), false, now, { moving:G_MUL > 0, left:WM.left, noEmo:true }); }; }
+    f0(now); if (WM.P && !offline) { const x = Math.round(WM.x), y = Math.round(WM.y), sx = WM.x - x, sy = WM.y - y; ctx.translate(sx, sy); /* §K-順-2：跟勇者一樣走得滑 */ drawSprite(ctx, bossP(), x, y, false, now, { moving:G_MUL > 0, left:WM.left, noEmo:true }); ctx.translate(-sx, -sy); } }; }
 // 陪他回老家，還在村子裡走的那兩段（去車站、下車走回事務所）你在哪（位置跟 trip.js trDraw 一樣）
 function wmTripPos(){ const T = TRIP, h = H(); if (!T || !T.me || T.k !== 'visit' || S.agOut || !h || V.x == null) return null;
   if (T.ph === 'out' && T.st === 'drive' || T.ph === 'in' && T.st === 'coach') return { w:'vil', x:Math.min(T.cx, VW - 90 / AGC_K), y:V_WALK, a:1, mv:G_MUL > 0, coach:1 };   // 你們都在馬車上；鏡頭停在村口，不拍到村子外面的空白
