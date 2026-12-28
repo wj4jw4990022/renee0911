@@ -32,7 +32,7 @@ const RM_K = {
 const RM_FAV = { guild:['繩子', '幫公會找一捆繩子'], vil:['木頭', '幫村裡找一批木頭'], mer:['箱子', '幫商會找幾個空箱子'], out:['柴火', '幫據點找一批柴火'], noble:['蠟燭', '幫府上找一盒蠟燭'], under:['袋子', '幫忙找幾個袋子'] };
 const grOf = o => !o ? 1 : o.gr != null ? o.gr : o.tier === 2 ? 5 : o.tier === 1 ? 3 : 1;   // 舊存檔的三級：一般→E、內部→C、機密→A
 const grChip = (o, q) => { const s = o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>` + (q ? `<span class="hq"${TIPA('問號', '案子等級', '案子分等級，F 最低，A 最高。等級越高報酬越好，也要多跑幾趟才談得成。S 以上是特殊案件，不是聊出來的。等級跟他打不打得過沒有關係。')}>${IC('問號', 2)}</span>` : ''); };
-const rmEar = () => `<svg class="rmei" width="14" height="16" viewBox="0 0 7 8" shape-rendering="crispEdges"><path fill="#3f2631" d="M2 0h4v1h1v4h-1v1h-1v2h-3v-1h-1v-2h1v-1h-1v-3h1z"/><path fill="#f4d8b8" d="M3 1h2v1h1v2h-1v1h-1v2h-1v-2h-1v-1h1v-2h1z"/><path fill="#c98f68" d="M3 2h1v2h-1z"/></svg>`;
+const rmEar = () => `<svg class="rmei" width="18" height="20" viewBox="-1 -1 9 10" shape-rendering="crispEdges"><path fill="#3f2631" stroke="#3f2631" stroke-width="2" stroke-linejoin="miter" d="M2 0h4v1h1v4h-1v1h-1v2h-3v-1h-1v-2h1v-1h-1v-3h1z"/><path fill="#f4d8b8" d="M3 1h2v1h1v2h-1v1h-1v2h-1v-2h-1v-1h1v-2h1z"/><path fill="#c98f68" d="M3 2h1v2h-1z"/></svg>`;
 const rmN = k => k === 'out' ? '據點' : BIZ[k].n;
 // ---------- 風聲放在哪：每一家一個；據點每一區分開 ----------
 const rmGet = (k, oz) => { const b = bzS(k); return k === 'out' ? (b.rz || {})[oz || 1] || null : b.r || null; };
@@ -180,3 +180,8 @@ function rmRoyalMake(){ const top = Math.max(1, topZ()), ty = pick([['王室委�
 function rmScoutRoll(){ if (typeof scoutZ !== 'function') return; const G = S.rmSc = S.rmSc || {}; scoutZ().forEach(z => { const has = o => o && o.scout === z; if ([...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c)].some(has) || has(H() && H().mission)) return; if (G[z] === S.day) return;
     const o = bzOffer('guild', 1, z, 3, 1, 1, `偵察${CELL_N[z][3]}的守門`, { scout:z, payX:GR_NUM.S.scout, until:S.day + 3 }); S.offers.push(o); const first = G[z] == null; G[z] = S.day;
     if (first) (S.rmScNew = Array.isArray(S.rmScNew) ? S.rmScNew : []).push(z); else ev('', '公會', `公會又把「偵察${CELL_N[z][3]}的守門」放到委託板上了`); }); }
+// §業-風-頁：一趟帶回兩件（幫忙多一件、喝茶多一件）：第一張決定完，第二張接著開；畫面被別的事佔著就只提醒一句
+let RM_NEXT = [];
+{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_'), mine = (p[0] === 'take' || (p[0] === 'po' && (p[1] === 'take' || p[1] === 'give'))) && RM_NEXT.length; const r = b0(v);
+    if (mine) { const c = RM_NEXT.shift(); setTimeout(() => { try { const i = (S.bizBack || []).findIndex(x => x.c === c); if (i < 0) return; if ($('mission').classList.contains('on')) toast('還有一件帶回來的案子，在「業務」裡等你決定'); else bizCasePop(i); } catch (e) { console.error(e); } }, 500); }
+    return r; }; }

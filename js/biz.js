@@ -76,7 +76,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   else if (!rm.ok) ev('', '跑業務', `${B.n}這次沒談成，風聲還在，下次去機會更高`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
   const R = vzBack(o, 0, b.a - a0, g); renderAll(); if (offline) return;
-  vzWait(() => rmPop(o, { R, got, da:Math.round(b.a - a0) }, () => { const e = got.length ? (S.bizBack || []).find(x => x.c === got[0]) : null, i = e ? S.bizBack.indexOf(e) : -1; if (i >= 0) bizCasePop(i); })); }   // 他正在問你、正在演：等完了再打開；先一頁一頁看這一趟，再看帶回來的案子（rmpop.js）
+  vzWait(() => rmPop(o, { R, got, da:Math.round(b.a - a0) }, () => { RM_NEXT = got.slice(1); const e = got.length ? (S.bizBack || []).find(x => x.c === got[0]) : null, i = e ? S.bizBack.indexOf(e) : -1; if (i >= 0) bizCasePop(i); })); }   // 他正在問你、正在演：等完了再打開；先一頁一頁看這一趟，再看帶回來的案子（rmpop.js）
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
 const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
