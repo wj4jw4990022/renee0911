@@ -65,9 +65,12 @@ function placeAt(bx, el){   // 小框放在被點的東西下面（放不下就�
 }
 function popAt(el, html){ const bx = $('popbox'); bx.innerHTML = html + '<i class="tar"></i>'; placeAt(bx, el); }
 document.addEventListener('click', e => { const p = $('popbox'); if (p && p.classList.contains('on') && !p.contains(e.target) && !(e.target.closest && e.target.closest('[data-np]'))) p.classList.remove('on'); }, true);
+// 說明框的內容：平常是一段話；「表:欄,欄;列,列#底下一句」畫成小表格（數字多的時候用，方絢 12/28）
+function tipBody(d){ if (!d.startsWith('表:')) return `<div class="tbd">${wb(d)}</div>`; const [t, foot] = d.slice(2).split('#'), rows = t.split(';').map(r => r.split(','));
+  return `<table class="tbt">${rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table>${foot ? `<div class="tbd">${wb(foot)}</div>` : ''}`; }
 function showTip(el){
   const [n, nm, d] = el.dataset.tip.split('|'), bx = $('tipbox'), app = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
-  bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${wb(d)}</div>` : ''}<i class="tar"></i>`;
+  bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? tipBody(d) : ''}<i class="tar"></i>`;
   bx.classList.toggle('wd', el.dataset.tipup === '2'); bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
   const x = clamp(cx - w / 2, 8, app.width - w - 8); let below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去

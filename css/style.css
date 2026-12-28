@@ -3843,3 +3843,4 @@ button, .pb b, .pb small { text-wrap:balance; }
 .arr { transform:scaleX(-1); }
 /* 方絢 12/28「文字排版很亂」：做什麼那幾行，右邊的時間、價錢不准斷在中間 */
 #mBox .sml.bzac > span { flex:none; white-space:nowrap; text-align:right; }
+#tipbox .tbt { border-collapse:collapse; margin:6px 0 4px; font-size:14px; } #tipbox .tbt th, #tipbox .tbt td { padding:2px 10px; text-align:right; white-space:nowrap; border-bottom:1px solid rgba(63,38,49,.25); } #tipbox .tbt th:first-child, #tipbox .tbt td:first-child { text-align:left; } #tipbox .tbt th { font-weight:bold; }

@@ -3050,27 +3050,11 @@ function qTick(){
 }
 setInterval(qTick, 250);
 
-// ================= v17.15：小插曲排隊、在地圖上演出 =================　§I4
+// §I4 小插曲（v17.15）拿掉了（方絢 12/28「村民會突然衝過來跟勇者講話，然後原地消失，應該是舊的對話模式，要刪掉」）：
+//   原本訊息裡提到某個村民的名字，就讓他走過來說一句固定招呼、4.2 秒後不畫。訊息列那一則照舊；別的檔還在看 EPC、EPQ「有沒有人正在演」，留著空的
 let EPQ = [], EPC = null;
-const EP_HI = ['來看你了！', '在家嗎？打擾一下～', '我帶了點東西來', '路過，順便來看看', '嗨！有空嗎？'];   // v20.99（12/8 試跑：泡泡只寫「同期」「村子」這種分類字）：改成打招呼
-function epPush(e){ if (offline) return; EPQ.push({ ...e, hi:pick(EP_HI), at:performance.now() }); if (EPQ.length > 6) EPQ.shift(); }
-// 事件文字裡提到村民的名字，就讓那位村民走到勇者旁邊演一段
-function epFromEv(tag, text){ try { if (!S || offline || !S.npcs || VC_Q) return; const n = S.npcs.find(x => x.alive && !x.dark && x.name && text.includes(x.name) && !(GMP[x.id] && (tag === '故事' || gmAway(x.id))) /* §F3-發-金：故事裡的金老闆在事務所，不跑去找勇者 */); if (n) epPush({ npc:n.id, tag }); } catch (e) {} }
-function drawEpisode(now){
-  try {
-    const h = H();
-    if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length && !fstPend() && !(typeof llOn === 'function' && llOn())) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
-    if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
-    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || fstPend() /* 新來的第一天先演完 */ || gmStay() || !turnNpc() /* §F4-序：看板、布條、他說完話，才輪到別人走過來 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
-    if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = typeof llOn === 'function' && llOn() ? null : EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
-    if (!EPC) return; if (TURN && TURN.ph === 'npc' && TURN.c < 6000) TURN.q = 0; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
-    const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = V_WALK + VOFF[V.t || 0];   // 走在路上：他站在池塘旁草地、後院裡時，不踩過水面、不穿過籬笆
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
-    drawSprite(ctx, n, x, y, false, now, { moving:k < 1, left:EPC.x0 > V.x }); const um = f9UmbIf(n, x, y, now, k < 1, EPC.x0 > V.x);
-    nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - um, n.aff >= 50 ? 'friend' : 'npc');
-    if (k >= 1 && EPC.hi) pxSay(x, y - 31 - um, EPC.hi);
-  } catch (e) { if (!scnErr++) console.error(e); }
-}
+function epFromEv(){}
+function drawEpisode(){}
 // 勇者頭上的泡泡：排隊，每則至少停 3.5 秒
 // 難過的話後面要不要接一個「……」：後面本來就停一下的、有別的事在等他說完的（故事要開、教學、收工順序、問你話、回老家）都不接
 const bubHush = (t, h) => bubSad(t, h) && !(typeof RXM !== 'undefined' && RXM.st && RXM.kind === 'sad') /* 旁邊有村民：他先沉默，再輪到勇者 */ && !/…$/.test(t) && !(BUB.q[0] || '').startsWith('…') && !TURN && !S.q && !S.bq && !(S.tut && S.tut.line) && !(typeof CKB !== 'undefined' && CKB.hold > performance.now()) && !(typeof TRIP !== 'undefined' && TRIP && TRIP.st === 'talk');
