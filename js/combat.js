@@ -241,7 +241,8 @@ function monKilled(h, m, M, r, fx, side){
   const g = killGold(h, h.zone, M, rm), e = M.exp * (r > 2 ? .5 : 1) * rm * mst * WK_Y;   // v21.28：一個月打四輪，每隻的錢（killGold）和經驗照 WK_Y 算（一個月的總量跟原本差不多；暫定）
   if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0] * WK_Y * sgX() * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now() + (fx && fx.hits ? fxEnd(fx) : 0)); /* 打中倒下才彈出來 */ } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY * WK_Y)) gainKey(1, `在${Z.n}打怪`);   // 鑰匙變少，拿到要講一聲（12/26）
-  if (typeof gatherOne === 'function' && chance(.18 * WK_Y)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
+  { const pg = S.pinCell && S.pinCell.mat && S.pinCell.k && S.pinCell.k[0] === 'g' && h.zone === S.pinCell.z;   /* 你叫他去採硬木、礦石的那幾週：每打倒一隻 15% 去採，一定採到那一樣（方絢 12/28「依建議」） */
+    if (typeof gatherOne === 'function' && chance(pg ? PIN_GATHER : .18 * WK_Y)) { if (offline) gatherOne(h, pg ? false : undefined); else { h.gWant = 1; h.gOre = pg ? 1 : 0; } } }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   if (chance(WK_Y * sgX())) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   if (nightHunting(h) && chance(.5 * WK_Y * sgX())) matKill(h, h.zone, M, { x:m.x, y:m.y });
   const g0 = earnG(g), amb0 = m && m.amb ? 1 : 0; if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）

@@ -702,13 +702,13 @@ function gatherOne(h, hb){ const z = h.zone, c = h.cell || 0; if (z == null || z
 function gatherWalk(h){ const z = h.zone; if (z == null || z < 0) { h.gWant = 0; h.gSpot = null; return false; }
   const R = ZONES[z].rect, lo = Math.max(R[0] + 20, monLo(z)), hi = R[2] - 20;
   if (!h.gSpot || h.gSpot.z !== z || h.gSpot.cell !== (h.cell || 0)) { const dx = rand(12, 18) * (h.x + 20 > hi ? -1 : h.x - 20 < lo ? 1 : pick([-1, 1]));   // v21.22（節-2 甲）：草叢就在旁邊，不用走遠
-    h.gSpot = { z, cell:h.cell || 0, x:clamp(h.x + dx, lo, hi), herb:chance([.8, .6, .3, .2][h.cell || 0]), t:0 }; }
+    h.gSpot = { z, cell:h.cell || 0, x:clamp(h.x + dx, lo, hi), herb:h.gOre ? false : chance([.8, .6, .3, .2][h.cell || 0]), t:0 }; }
   const g = h.gSpot; h.fighting = false; h.target = null;
   if (Math.abs(h.x - (g.x - 13)) > 3) { h.tx = g.x - 13; h.ty = monGY(z) + 4; return true; }   // 走到草叢左邊
   const now = performance.now(); if (g.t > now) g.t = 0; if (g.born && g.born <= now && now - g.born < 900) return true;   // 重新整理後時間歸零；還在長出來就先等一下
   if (!g.t) { g.t = now; g.st = S.t; h.tx = h.x; h.ty = h.y; return true; }
   if (S.t >= g.st && S.t - g.st < .8) return true;   // 蹲著採（v21.22：照遊戲時間算，快轉也一樣短）
-  gatherOne(h, g.herb); h.gWant = 0; h.gSpot = null; return true; }
+  gatherOne(h, g.herb); h.gWant = 0; h.gOre = 0; h.gSpot = null; return true; }
 function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourOf(); if (hr < 7.5 || hr > 17.5) return;
   if (!h.gNext) h.gNext = hr + .3; if (hr < h.gNext) return; h.gNext = hr + .65;
   const R = ZONES[h.zone].rect; h.tx = rand(Math.max(R[0] + 20, monLo(h.zone)), R[2] - 20); h.ty = rand(R[1] + 6, R[3] - 6); gatherOne(h); }   // v19.84：採集也不站在農田上
