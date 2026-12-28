@@ -167,7 +167,7 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
   // 先看能不能做一件新的（原本 heroCraft）
   for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
     for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && (cur.z >= z || cur.set != null) || gearKeep(h, sl, z, 1)) continue;   /* v22.04：套裝件他不會自己換 */ const R = rcpOf(sl, z);
-      if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) && gearHope(h, sl, z)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
+      if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) && !bodyShort(R) && gearHope(h, sl, z)) return { t:'craft', sl, z, p:R.gold + bodyFee(R), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
   if (typeof featOn === 'function' && !featOn('up')) return null;   // §E3-2（方絢 12/22）：強化還沒開，他自己也不去強化
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && fgLv(h, sl) < 10)   /* v22.04：套裝件他不出錢強化 */
@@ -177,7 +177,7 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
 // v22.24（開發者 12/16「繼續，不用草圖」）：你在的時候，他自己做裝備、強化改成真的走去鐵匠鋪：錢和素材當下付掉，東西等他走到鐵匠鋪、鐵匠敲三下才拿到（map.js gjShow 畫）；離線照舊一下就好
 // 12/20（v22.83 試玩「付了 100 金強化，隔一週才真的強化」）：錢和素材改成鐵匠真的做好那一刻才付（他人在外面就等回村子），不再先付掉
 function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H() && !h.gjob;
-  if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null || gearKeep(h, w.sl, w.z, 1)) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; }
+  if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null || gearKeep(h, w.sl, w.z, 1)) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) || bodyShort(R)) return false; }
   else { if (!g[w.sl] || fgLv(h, w.sl) >= FORGE_MAX || forgeLack(forgeNeed(h, w.sl))) return false; }
   const J = { day:S.day, wk:dk(), t:w.t, sl:w.sl, z:w.z, his, you, pp:1 };
   if (w.t === 'craft') { J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none))); (h.made = h.made || {})[w.sl + '_' + w.z] = 1; } else J.f0 = fgLv(h, w.sl);
@@ -187,12 +187,12 @@ function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H
 // 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那一格已經強化過或做過新的了、'none' 那格空著、'set' 換成套裝件了（他不出錢強化套裝件那格）
 // 檢查員 12/20：等待期間你可能先動了同一件 → 照當下重算價錢和條件
 function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
-  if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z) || gearKeep(h, J.sl, J.z, 1)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return 'mat';
-    const p = R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0); if (J.his) J.his = p; else J.you = p; }
+  if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z) || gearKeep(h, J.sl, J.z, 1)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) || bodyShort(R)) return 'mat';
+    const p = R.gold + bodyFee(R);   /* 12/28：缺的本體不能買，原料夠才順手加工，價錢含加工費 */ if (J.his) J.his = p; else J.you = p; }
   else { const it = g[J.sl]; if (!it) return 'none'; if (it.set != null) return 'set'; if (fgLv(h, J.sl) >= FORGE_MAX || (J.f0 != null && fgLv(h, J.sl) !== J.f0) || fgJump(fgLv(h, J.sl))) return 'done'; if (forgeLack(forgeNeed(h, J.sl))) return 'mat'; const p = forgeP(h, J.sl); if (J.his) J.his = p; else J.you = p; }
   if ((J.his || 0) > (h.wallet || 0)) return 'his'; if ((J.you || 0) > S.gold) return 'you';
   if (J.t === 'craft') { const R = rcpOf(J.sl, J.z);
-    bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
+    bodyMake(R, 'his' /* 加工費已經算在上面那筆裡，這裡只動原料 */); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
   else forgeNeed(h, J.sl).forEach(x => matTake(x.k, x.n));
   if (J.his) { h.wallet -= J.his; wlAdd(h, 'gear', -J.his, J.t === 'craft' ? '做新裝備' : '強化'); }
   if (J.you) { S.gold -= J.you; finAdd('smith', -J.you, `${J.t === 'craft' ? '打造' : '強化'}${SLOT_N[J.sl] || '裝備'}`); }

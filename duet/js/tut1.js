@@ -147,7 +147,7 @@ TUT.push(
       if (sheetT === 'gear' && SS('smith')) { const sl = t1CraftSl(H()); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), t1Gift() && t1GiftL(t1CraftSl(H())).some(x => x.h < x.n) ? '幫我做件裝備，缺的材料老葛會送。' : S.tut.gf ? '材料齊了，幫我做件裝備。' : '幫我做件裝備，差的零件順便買就好。']; } },   // v23.04（Duet v23.03：說「素材夠了」，打造頁卻要先買兩樣）
+      return [$('bMenu'), t1Gift() && t1GiftL(t1CraftSl(H())).some(x => x.h < x.n) ? '幫我做件裝備，缺的材料老葛會送。' : S.tut.gf ? '材料齊了，幫我做件裝備。' : '幫我做件裝備，材料夠了。']; } },   // v23.04（Duet v23.03：說「素材夠了」，打造頁卻要先買兩樣）
   { n:9, when:() => (t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) && wkOf() >= 2 || t2On() /* §新-1 v22.90（五局試玩 v22.89 第 1 局：第 4 週受傷躺著、時間快轉到 2 月，約吃飯沒教到）：第一個月沒教到，第 2 個月接著教 */) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && t1Hr() >= 15 && t1Hr() < 22 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
     at:() => { const tm = $('tmenu');
       if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }
@@ -155,7 +155,7 @@ TUT.push(
       return [tutHero(), '今晚一起吃飯？點我。']; } });
 { const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 9 && TALK[i] && TALK[i].k === 'meal'; t0(i); const d = H().date; if (was && d && d.day === dk() && d.k === 'meal') tutDone(9); }; }
 { const m0 = smithMake; smithMake = function(h){ const was = tutCur && tutCur.n === 8, sum = () => S.gold + Object.values(S.mat || {}).reduce((a, v) => a + v, 0), b = sum(); m0(h); if (was && sum() !== b) tutDone(8); }; }   // 錢或素材真的扣了才算做好（檢查員 1）
-const t1CraftPay = () => { try { const h = H(), sl = t1CraftSl(h), R = rcpOf(sl, (typeof SM !== 'undefined' && SM.z) || 0), tot = R.gold + (t1GiftAt(sl, 0) ? 0 /* 老葛送 */ : bodyBuy(R).reduce((a, x) => a + x.g, 0)); return S.gold >= tot; } catch (e) { return true; } };   // 打造那件要的錢（含要買的本體）付得起
+const t1CraftPay = () => { try { const h = H(), sl = t1CraftSl(h), R = rcpOf(sl, (typeof SM !== 'undefined' && SM.z) || 0), tot = R.gold + (t1GiftAt(sl, 0) ? 0 /* 老葛送 */ : bodyFee(R)); return S.gold >= tot && (t1GiftAt(sl, 0) || !bodyShort(R)); } catch (e) { return true; } };   // 打造那件要的錢（含要買的本體）付得起
 const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' || subOf(h)) && smLack(s, 0) === 0); };
 
 // ---------- 第一個月他另外講的話（每句一句話；tut.js tutSayTick 照順序挑、兩句隔一小段） ----------
