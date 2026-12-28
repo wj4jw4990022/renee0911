@@ -48,8 +48,9 @@ const TUT = [
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會找人聊聊。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會找人聊聊吧。']; } },
-  { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="take_"]'),
-    at:() => { const tk = document.querySelector('#mBox [data-bz^="take_"]');
+  { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="take_"], #mission.on #mBox .rmpg'),
+    at:() => { const tk = document.querySelector('#mBox [data-bz^="take_"]'), nx = document.querySelector('#mBox .rmpg [data-rp="1"]');   /* §業-風-頁：回來那幾頁，帶著按下一頁 */
+      if (!tk && nx) return [nx, '看完這一頁，按這裡往下看。'];
       if (tk && tk.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
       return [tk, '想接的話，就按這裡接下來。']; } },   // §源-5 方絢 12/27「談加成拿掉」：只教接下
 ];
@@ -121,7 +122,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if ((typeof tNew === 'function' && tNew()) && S.bq && S.bq.q && (S.bq.q.data || {}).id !== 't1eat' && !S.q) return null;   // v22.70：新手第一個月他頭上有泡泡在等你時，先不出別的黃框（一次一樣）
   if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && ['bell2', 'mc1'].includes(S.tut.line))) { S.tut.line = null; S.tut.lq = []; } else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
-  if (document.querySelector('#mission.on #mBox [data-bz^="take_"]') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
+  if (document.querySelector('#mission.on #mBox [data-bz^="take_"], #mission.on #mBox .rmpg') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
   if (document.querySelector('#mission.on #mBox :is([data-ckm="back"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「排進排程」沒框到

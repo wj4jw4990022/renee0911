@@ -219,7 +219,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     const inf = nb ? [esc(mLoc)] : [`<i class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</i>`, esc(mLoc), left != null ? `<i class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</i>` : ''].filter(Boolean);
     const meTip = `現在${stt || '沒什麼不舒服'}，身上有 ${pt} 瓶藥水。${fd.i !== d.i ? `${He}自己覺得比實際${fd.i < d.i ? '簡單' : '難'}。` : ''}`;
     const none = !comps.length && !cools.length && !busyC.length;
-    html = `<div class="dpc"><div class="dpt">${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}<div><b>${(o.bizK && o.gr != null) || o.sp ? grChip(o) + ' ' : ''}${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${inf.join('・')}</small></div></div>
+    html = `<div class="dpc"><div class="dpt">${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}<div><b>${(o.bizK && o.gr != null) || o.sp || o.boss || o.boss2 ? grChip(o) + ' ' : ''}${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${inf.join('・')}</small></div></div>
       ${(o.boss || o.boss2) && !o.defB ? (t => t ? `<div class="dpl co">${t}</div>` : '')(loseTip(h, (S.bossLose || {})[bossLoseK(o)], misShow(o), 1)) : ''}
       ${o.nego && o.nego.ok ? `<div class="dpl cg">談成了！${esc(o.nego.t)}${o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '<small>報酬已經是這一區最高的了</small>' : o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83：舊進度談成的好處，做完為止 */}
       ${gvBoard(o, nb) /* §F3-發 是誰拜託的；教學期間只寫名字 */ || (!nb && typeof misBoard === 'function' ? misBoard(o) /* v22.81：沒有個人在發的，照舊寫委託人的話（js/event_more.js） */ : '')}

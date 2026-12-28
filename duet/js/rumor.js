@@ -31,7 +31,7 @@ const RM_K = {
 };
 const RM_FAV = { guild:['繩子', '幫公會找一捆繩子'], vil:['木頭', '幫村裡找一批木頭'], mer:['箱子', '幫商會找幾個空箱子'], out:['柴火', '幫據點找一批柴火'], noble:['蠟燭', '幫府上找一盒蠟燭'], under:['袋子', '幫忙找幾個袋子'] };
 const grOf = o => !o ? 1 : o.gr != null ? o.gr : o.tier === 2 ? 5 : o.tier === 1 ? 3 : 1;   // 舊存檔的三級：一般→E、內部→C、機密→A
-const grChip = (o, q) => { const s = o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>` + (q ? `<span class="hq"${TIPA('問號', '案子等級', '案子分等級，F 最低，A 最高。等級越高報酬越好，也要多跑幾趟才談得成。S 以上是特殊案件，不是聊出來的。等級跟他打不打得過沒有關係。')}>${IC('問號', 2)}</span>` : ''); };
+const grChip = (o, q) => { const s = o && (o.boss || o.boss2) ? 'SSS' /* §業-級-3：討伐魔王 */ : o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>` + (q ? `<span class="hq"${TIPA('問號', '案子等級', '案子分等級，F 最低，A 最高。等級越高報酬越好，也要多跑幾趟才談得成。S 以上是特殊案件，不是聊出來的。等級跟他打不打得過沒有關係。')}>${IC('問號', 2)}</span>` : ''); };
 const rmEar = () => `<svg class="rmei" width="18" height="20" viewBox="-1 -1 9 10" shape-rendering="crispEdges"><path fill="#3f2631" stroke="#3f2631" stroke-width="2" stroke-linejoin="miter" d="M2 0h4v1h1v4h-1v1h-1v2h-3v-1h-1v-2h1v-1h-1v-3h1z"/><path fill="#f4d8b8" d="M3 1h2v1h1v2h-1v1h-1v2h-1v-2h-1v-1h1v-2h1z"/><path fill="#c98f68" d="M3 2h1v2h-1z"/></svg>`;
 const rmN = k => k === 'out' ? '據點' : BIZ[k].n;
 // ---------- 風聲放在哪：每一家一個；據點每一區分開 ----------
@@ -146,7 +146,7 @@ function rmGive(h, o){ const it = o.itm; if (!it) return; const [t, n] = it, z =
   else if (t === 'gold') { S.ware = S.ware || []; if (S.ware.length >= WARE_MAX) { S.rmHold = (S.rmHold || 0) + n; note = `倉庫滿了，先放在${rmN(o.bizK || 'noble')}那邊`; } else for (let i = 0; i < n; i++) S.ware.push({ id:Date.now() % 1e9 + ri(0, 9999), t:2, z }); }
   else { const key = t === 'scr1' ? 's0' : t === 'scr2' ? 's1' : t === 'scr3' ? 's2' : matKey(Math.max(1, z), t === 'rare' ? 3 : ri(0, 2)); S.mat = S.mat || {}; S.mat[key] = (S.mat[key] || 0) + n; o.itKey = key; }
   const nm = (o.n || '').replace(/^[^：]*：/, ''), tx = `${o.itKey && typeof matName === 'function' && /^\d/.test(o.itKey) ? matName(o.itKey) : RM_IT_N[t]} ×${n}`;
-  if (o.itOnly) { const P = misPay(o); S.gold -= P; finAdd('biz', -P, `「${nm}」的報酬是東西`); }
+  if (o.itOnly) { const P = misPay(o); S.gold -= P; finAdd('cut', -P); const pp = payS(); pp.itN = (pp.itN || 0) + (P - Math.round(P * cutOf('board') / 100)); }   /* 月結那一行：sim.js payDay */
   ev('good', '謝禮', `「${nm}」的${o.itOnly ? '報酬' : '謝禮'}：${tx}，${note}`); if (!offline) { S.rmGift = S.rmGift || []; S.rmGift.push({ k:o.bizK || 'guild', tx, note }); } }
 
 const rmItemTxt = c => c && c.itm ? `${RM_IT_N[c.itm[0]]} ×${c.itm[1]}` : '';
@@ -182,6 +182,8 @@ function rmScoutRoll(){ if (typeof scoutZ !== 'function') return; const G = S.rm
     if (first) (S.rmScNew = Array.isArray(S.rmScNew) ? S.rmScNew : []).push(z); else ev('', '公會', `公會又把「偵察${CELL_N[z][3]}的守門」放到委託板上了`); }); }
 // §業-風-頁：一趟帶回兩件（幫忙多一件、喝茶多一件）：第一張決定完，第二張接著開；畫面被別的事佔著就只提醒一句
 let RM_NEXT = [];
-{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_'), mine = (p[0] === 'take' || (p[0] === 'po' && (p[1] === 'take' || p[1] === 'give'))) && RM_NEXT.length; const r = b0(v);
-    if (mine) { const c = RM_NEXT.shift(); setTimeout(() => { try { const i = (S.bizBack || []).findIndex(x => x.c === c); if (i < 0) return; if ($('mission').classList.contains('on')) ev('', '跑業務', '還有一件帶回來的案子，在「委託」最上面等你決定'); else bizCasePop(i); } catch (e) { console.error(e); } }, 500); }
-    return r; }; }
+let RM_CALM = 0;   // 連續兩次都沒有小卡才開：接下第一張後隔一下才開出發前的卡，那個空檔不能插隊（不存檔）
+setInterval(() => { try { if (!RM_NEXT.length || typeof S === 'undefined' || !S || offline) { RM_CALM = 0; return; }
+    if (document.hidden || S.q || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea.on')) { RM_CALM = 0; return; }   /* 前一張、出發前那張、他在問你、整頁畫面：等 */
+    if (++RM_CALM < 2) return; RM_CALM = 0; const c = RM_NEXT.shift();
+    vzWait(() => { const i = (S.bizBack || []).findIndex(x => x.c === c); if (i < 0) return;   /* 要開的那一刻才找它在第幾格 */ if ($('mission').classList.contains('on')) ev('', '跑業務', '還有一件帶回來的案子，在「委託」最上面等你決定'); else bizCasePop(i); }); } catch (e) { console.error(e); } }, 600);
