@@ -43,7 +43,7 @@ const CKP = {
     // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
     const r2 = ckCh(B, '.mrow2'), cap = r2 ? ckTx(r2.querySelector('.mbar b')) : '', full = /^(\d+)／(\d+)$/.test(cap) && +cap.split('／')[0] >= +cap.split('／')[1];
     return { keep:[r2].filter(Boolean), hide:[cats, r2].filter(Boolean), cards:[...cats.children].map((b, i) => { const k = (b.dataset.b || '').replace('mt_c_', '');
-      return { n:ckTx(b), ic:ckIc(k === 'gath' ? '森林' /* v22.84（Duet 五局第 4 局：採集用了生病的紅十字） */ : k === 'elite' ? '危險' : '寶物'), s:i === 0 && full ? '格子滿了，點進去擴充' : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
+      return { n:ckTx(b), ic:k === 'scroll' && typeof matImgTag === 'function' ? `<span class="ckic">${matImgTag('s0', 40)}</span>` : ckIc(k === 'gath' ? '森林' /* v22.84（Duet 五局第 4 局：採集用了生病的紅十字） */ : k === 'elite' ? '危險' : k === 'common' || k === 'rare' ? '素材' : '寶物' /* §K總-12 第 18 項：寶箱圖只留「全部」 */), s:i === 0 && full ? '格子滿了，點進去擴充' : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
   'office/vault': B => { const a = ckCh(B, '.vtop'), b = ckCh(B, '.vtw2'), c = ckCh(B, '.vsh'); if (!a) return; const cnt = el => el ? [...el.querySelectorAll('img')].length : 0;
     return { cards:[
       { n:`${esc(H().name)}帶著的`, ic:ckIc('戰力'), s:'最多 3 樣，出門會用到', tag:`${cnt(a)}／3`, tc:cnt(a) ? 1 : 0, nodes:[a] },
@@ -79,11 +79,11 @@ const CKP = {
     const lv = ckCh(B, '.fmlv'), r = rankOf();   // v22.27（介面整理 ③）：上面那張事務所等級大按鈕也變成一行小卡（點了照舊開等級小卡）
     return { hide:[lv].filter(Boolean), cards:[
       lv && { n:esc(RANKS[r][1]), ic:ckIc('名聲'), s:[ckTx(lv.querySelector('em')), ckTx(lv.querySelector('div > small')).replace(/\s*›$/, '')].filter(Boolean).join('・'), tag:`第 ${r + 1} 級`, tc:2, tap:lv },
-      { n:'口碑', ic:ckIc('名聲'), s:[ckTx(c2.querySelector('.fmh b')), ckTx(c2.querySelector('.fmh small'))].filter(Boolean).join('・'), nodes:[c2] },
+      { n:'口碑', ic:ckIc('口碑'), s:[ckTx(c2.querySelector('.fmh b')), ckTx(c2.querySelector('.fmh small'))].filter(Boolean).join('・'), nodes:[c2] },
       ac && { n:'事務所的成就', ic:ckIc('代表作'), s:ckTx(ac).replace('事務所的成就', '').replace('全部 ›', '').trim(), nodes:[ac] }].filter(Boolean) }; },
   'office/comp': B => { const r = ckCh(B, '.rk2'), s2 = ckCh(B, '.sec2'), g = ckCh(B, '.rvg'); if (!r) return;
     return { cards:[
-      { n:'同業排名', ic:ckIc('名聲'), s:[ckTx(r.querySelector('.ofr b')), ckTx(r.querySelector('.ofr .mu'))].filter(Boolean).join('・'), nodes:[r] },
+      { n:'同業排名', ic:ckIc('金牌'), s:[ckTx(r.querySelector('.ofr b')), ckTx(r.querySelector('.ofr .mu'))].filter(Boolean).join('・'), nodes:[r] },
       g && { n:'每個地方的對手', ic:ckIc('對手'), s:[...g.children].map(x => ckTx(x).split('交情')[0]).join('、'), tag:`${g.children.length} 個`, tc:1, nodes:[s2, g].filter(Boolean) }].filter(Boolean) }; },
   'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
     return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
@@ -127,7 +127,8 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
   walk(B);
   const hd = document.createElement('div'); hd.className = 'ckhd';
   hd.innerHTML = `<button class="pb ns ckbk"><b>‹ 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
-  n0.parentNode.insertBefore(hd, n0);
+  B.insertBefore(hd, B.firstChild);   // §K總-12 第 11 項：「回上一步」固定在分頁正下方，不被上面留著的卡片（名字、錢）擠下去
+  cur.nodes.filter(Boolean).forEach(n => { const e0 = !n.children.length ? n : n.firstElementChild, e = e0 && e0.children.length ? e0.firstElementChild : e0 /* 包在第一行裡的也收（口碑、還沒換上的裝備） */; if (e && !e.children.length && !e.matches('button, summary, input') && ckTx(e) === ckTx(hd.querySelector('.ckt b'))) e.style.display = 'none'; });   // §K總-12 第 12 項：藍色標題寫過了，裡面第一行一樣的小標題收起來
   hd.querySelector('.ckbk').onclick = () => { delete CK.step[k]; CK.dir = -1; B.scrollTop = 0; renderSheet(); };
   if (fresh) B.classList.add('ckst');
 }
@@ -135,7 +136,7 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
 // v22.27（介面整理 ①）：「相關」那排放在清單最下面一行（原本在面板上面，分頁上方多佔一條）
 function ckRelFoot(){ const B = $('shB'); if (!B) return; let e = B.querySelector(':scope > .ckrel'); const L = typeof REL_L !== 'undefined' && sheetT !== 'menu' ? REL_L : [];
   if (!L.length) { if (e) e.remove(); return; }
-  const html = `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}`;
+  const html = `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${/^他的/.test(x[3]) && H() ? esc(H().name) + x[3].slice(1) : x[3]} ›</button>`).join('')}`;
   if (!e) { e = document.createElement('div'); e.className = 'ckrel'; } if (e._h !== html) { e._h = html; e.innerHTML = html; e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); relGo(+b.dataset.rel); }); }
   e.style.display = ''; if (B.lastElementChild !== e) B.appendChild(e); }
 { const a0 = ckApply; ckApply = function(){ const d = CK.dir, before = CK.seen; a0(); try { ckRelFoot(); } catch (e) { console.error(e); } const B = $('shB'); if (B && d < 0 && before !== CK.seen && !CK.step[ckKey()]) { const w = B.querySelector('.ckl'); if (w) w.classList.add('ckback'); CK.dir = 1; } }; }
@@ -213,15 +214,16 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [],   /* v22.90（Duet v22.89 第 2 局：三件都選鐵牙，只有第一件去）：已經排了別件的同伴不能再選 */ cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
   let html;
   if (st === 0) { const raw = o.ag ? o.gold : (o.reward || 0), tot = misPay(o, raw), add = tot - raw, mine = Math.round(tot * pct / 100), dc = di < 0 ? '' : [bs ? 'co' : 'cg', 'co', 'cr'][di], pt = potTot(h), He = pron(h);
-    const tip = o.ag ? `這件報酬 ${fmt(tot)} 金，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(mine)} 金（${pct}%）給${h.name}，事務所留 ${fmt(tot - mine)} 金${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, '')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;   /* §G2-寫：報酬只寫總數（v23.04），整格可以點（v22.84） */
+    const itO = o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '';   /* §業-級-2：報酬是東西 */
+    const tip = itO ? `這件不給錢，給 ${itO}。做完會有人送到事務所。月結時事務所照估價補 ${fmt(mine)} 金給${h.name}。` : o.ag ? `這件報酬 ${fmt(tot)} 金，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(mine)} 金（${pct}%）給${h.name}，事務所留 ${fmt(tot - mine)} 金${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, '')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;   /* §G2-寫：報酬只寫總數（v23.04），整格可以點（v22.84） */
     const inf = nb ? [esc(mLoc)] : [`<i class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</i>`, esc(mLoc), left != null ? `<i class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</i>` : ''].filter(Boolean);
     const meTip = `現在${stt || '沒什麼不舒服'}，身上有 ${pt} 瓶藥水。${fd.i !== d.i ? `${He}自己覺得比實際${fd.i < d.i ? '簡單' : '難'}。` : ''}`;
     const none = !comps.length && !cools.length && !busyC.length;
-    html = `<div class="dpc"><div class="dpt">${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}<div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${inf.join('・')}</small></div></div>
+    html = `<div class="dpc"><div class="dpt">${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}<div><b>${(o.bizK && o.gr != null) || o.sp ? grChip(o) + ' ' : ''}${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${inf.join('・')}</small></div></div>
       ${(o.boss || o.boss2) && !o.defB ? (t => t ? `<div class="dpl co">${t}</div>` : '')(loseTip(h, (S.bossLose || {})[bossLoseK(o)], misShow(o), 1)) : ''}
       ${o.nego && o.nego.ok ? `<div class="dpl cg">談成了！${esc(o.nego.t)}${o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '<small>報酬已經是這一區最高的了</small>' : o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83：舊進度談成的好處，做完為止 */}
       ${gvBoard(o, nb) /* §F3-發 是誰拜託的；教學期間只寫名字 */ || (!nb && typeof misBoard === 'function' ? misBoard(o) /* v22.81：沒有個人在發的，照舊寫委託人的話（js/event_more.js） */ : '')}
-      <div class="dp2"><div><small>困難度</small><b class="${dc}">${di < 0 ? '不用打' : [bs ? '不好打' : '簡單', bs ? '不好打' : '普通', '困難'][di]}</b></div><div class="dpg" data-tipup="2"${TIPA('金幣', '報酬', tip)}><small>報酬${add > 0 ? `<em class="cg">（含加成 +${fmt(add)}）</em>` : ''}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</small><b>${IC('金幣', 2)}${fmt(tot)}<u>›</u></b></div></div></div>
+      <div class="dp2"><div><small>困難度</small><b class="${dc}">${di < 0 ? '不用打' : [bs ? '不好打' : '簡單', bs ? '不好打' : '普通', '困難'][di]}</b></div><div class="dpg" data-tipup="2"${TIPA('金幣', '報酬', tip)}><small>報酬${add > 0 ? `<em class="cg">（含加成 +${fmt(add)}）</em>` : ''}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</small><b>${itO ? esc(itO) : IC('金幣', 2) + fmt(tot) + (o.itm && typeof rmItemTxt === 'function' ? '＋' + esc(rmItemTxt(o)) : '')}<u>›</u></b></div></div></div>
     <div class="dpc dpm"${nb ? '' : ` data-tipup="2"${TIPA('體力', h.name, meTip)}`}><span class="dpf">${pimg(h)}</span><div><div class="dpn"><b>${esc(h.name)}</b><div class="mbub2">${esc(ckMisSay(h, o, d, fd, cn))}</div></div>
       ${nb ? '' : `${o.D ? `<small>戰力 ${pwN(power(h))}${cn && compFights(cn) ? `＋${esc(cn.name)}` : ''}（建議 <i class="${dc}">${pwN(misShow(o))}</i>）</small>` : ''}<small>${[stt, o.D && !pt ? '<i class="cr">沒帶藥水</i>' : ''].filter(Boolean).join('・')}<u>›</u></small>`}</div></div>
     ${nb ? '' : !showComp ? `<div class="dpc dpw"><b>這件${He}一個人去</b></div>`

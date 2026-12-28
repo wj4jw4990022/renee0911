@@ -207,7 +207,7 @@ function stTick(){ if (!S) return; const h = H(); if (!h || ['dead', 'retired', 
     stOffer(k, s.ch); ev('good', '故事', `${D.who}派人送來「${D.n}・第 ${s.ch + 1} 章：${c.n}」，在委託板上`); }
 }
 const stHas = (k, ch) => { const h = H(), y = o => !!(o && o.story && o.story.k === k && o.story.ch === ch); return y(h.mission) || y(h.offMis && h.offMis.o) || (S.offers || []).some(y) || (S.queue || []).some(y) || (S.wantQ || []).some(x => y(x.o)); };   // 這章的委託還在不在
-function stOffer(k, ch){ const D = STORY[k], c = D.ch[ch], o = bzOffer(k, 1, c.z, c.c, 1.1, 1.3, `${D.n}・第 ${ch + 1} 章：${c.n}`, { story:{ k, ch }, until:S.day + 9999 }); S.offers.push(o); return o; }
+function stOffer(k, ch){ const D = STORY[k], c = D.ch[ch], o = bzOffer(k, 3, c.z, c.c, 1, 1, `${D.n}・第 ${ch + 1} 章：${c.n}`, { payX:qUp(c.z, 2) /* 故事線的錢照原本的量 */, sp:'SS', story:{ k, ch }, until:S.day + 9999 }); S.offers.push(o); return o; }
 // 這題有哪些選項：三個都看得到。最後一章的最後一題，前面同一類選過兩次以上才能選，不能選的變灰寫原因（方絢 12/24；原本不能選的整個不見，只剩一顆按鈕）
 const stIdx = () => [0, 1, 2], ST_LOCK = '前面查到的還不夠';
 function stLock(s, c, si){ const no = {}, all = (s.ans || []).concat(s.cur || []); if (!(si && c.last && !c.final)) return no;

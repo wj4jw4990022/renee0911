@@ -59,8 +59,8 @@ function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) =
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
-const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '素材委託、採購單多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
-  crystal:['預言水晶', '情報站的情報多一點', '地下的機密案'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你，最高到 60', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
+const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的 A 級案子偶爾謝禮'], mscale:['商會的金秤', '素材委託、採購單多一成', '商會的 A 級案子做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
+  crystal:['預言水晶', '情報站的情報多一點', '地下的 A 級案子'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你，最高到 60', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
 const V_NEED = [0, 1, 3, 5, 7];
 const vault = () => (S.vault = S.vault || {});
 function vaultAdd(k, quiet){ if (!TREASURES[k] && !SHOPT[k]) return; const V = vault(), T0 = TREASURES[k], nm = T0 ? T0.n : SHOPT[k][0]; if (!V[k]) { V[k] = { lv:1, dup:0, who:[] }; if (!quiet) ev('good', '寶物', `「${nm}」放進寶物庫了`); return; }
@@ -87,7 +87,7 @@ function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.ch
 function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); (h.charmAt = h.charmAt || {})[k] = S.day; if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
   else { h.charms = h.charms.filter(x => x !== k); if (chance(.4)) say('欸……我用習慣了耶'); } closeMission(); renderAll(); }
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
-const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、機密案', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
+const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、A 級案子', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
 // 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
 const rkOpen = i => [...(S.featNew ? FEAT.filter(x => x.r === i && !(S.featOpen || []).includes(fid(x)) && (x.k[0] !== 'rv' || zgAll())).map(x => x.t.replace(/・/g, '、')) : []), i === 4 && !zgOn('mer') ? RK_OPEN[i].replace('商會、', '') : i === 8 && topZ() >= 3 ? RK_OPEN[i].replace('、設施 4 級', '') : i === 11 && topZ() >= 4 ? RK_OPEN[i].replace('設施 5 級、', '') : RK_OPEN[i]].filter(Boolean).join('、');
 // 升級還缺什麼（跟 sim.js 的 rankOk、examLv 同一套規則）：[做到了沒, 名稱, 進度, 小字]

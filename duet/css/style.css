@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12281115') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12281115') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12281641') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12281641') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3823,3 +3823,16 @@ button, .pb b, .pb small { text-wrap:balance; }
 .tsfly .tsi { left:-20px; top:-46px; animation:tsi .85s ease-in both; } @keyframes tsi { 0%{transform:translate(-60px,10px) scale(.6); opacity:0} 20%{opacity:1} 50%{transform:translate(-24px,-44px) rotate(150deg)} 92%{transform:translate(0,40px) rotate(330deg) scale(.7); opacity:1} 100%{transform:translate(0,48px) rotate(350deg) scale(.5); opacity:0} }
 .tsfly .tss { left:-16px; top:-14px; width:32px; height:22px; opacity:0; animation:tss .55s .85s ease-out; } @keyframes tss { 0%{opacity:.9; transform:scale(.4)} 100%{opacity:0; transform:translate(var(--sx),-26px) scale(1.1)} }
 @media (prefers-reduced-motion:reduce) { .tsfly * { animation-duration:.01s !important; } }
+
+/* §業-風 §業-級：等級章、交情條、風聲小字、回來的分頁（12/28） */
+.grc { display:inline-block; min-width:22px; padding:0 4px; margin:0 3px; border:2px solid #3f2631; border-radius:5px; font-style:normal; font-weight:bold; font-size:14px; line-height:18px; text-align:center; color:#3f2631; background:#e8dcc4; vertical-align:middle; }
+.grc.grE { background:#cfe3c0; } .grc.grD { background:#b9d8e8; } .grc.grC { background:#c9c0ea; } .grc.grB { background:#f0c8a0; } .grc.grA { background:#f6d484; }
+.grc.grS, .grc.grSS, .grc.grSSS { background:#3f2631; color:#f6d484; border-color:#f6d484; outline:2px solid #3f2631; }
+#mBox .rmbar { text-align:left; padding:8px 12px; margin:8px 0; } #mBox .rmbar > div { display:flex; align-items:center; justify-content:space-between; } #mBox .rmbar b { font-size:16px; } #mBox .rmbar em { font-style:normal; color:#2f6f9a; margin-left:4px; }
+#mBox .rmbar .rmpb { position:relative; display:block; width:100%; margin:5px 0 4px; } #mBox .rmbar .rmpb u { position:absolute; top:0; bottom:0; background:#6fb0d8; } #mBox .rmbar small { display:block; font-size:14px; color:#6b452d; line-height:1.4; }
+#mBox .rmlast { margin:-2px 0 8px; text-align:left; }
+#app #shB .bzp small.rmear { color:#8a4a1a; white-space:normal; } .rmei { vertical-align:-3px; margin-right:4px; image-rendering:pixelated; }
+#mBox .rmbig { text-align:center; font-size:24px; font-weight:bold; margin:12px 0 4px; color:#3f2631; } #mBox .rmbig.cg { color:#2f7a3a; } #mBox .rmbig.cr { color:#b8201a; }
+#mBox .rmpg .fgbt { margin-top:8px; }
+.rmslip { position:absolute; z-index:30; max-width:210px; padding:5px 9px; background:#fffdf7; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; font-size:14px; line-height:1.4; color:#3f2631; pointer-events:none; transition:opacity .5s; } .rmslip.off { opacity:0; }
+#mBox .rmbar .rmpb i { background:var(--ok); }
