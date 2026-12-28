@@ -75,7 +75,7 @@ function gmTeach(){ if (!S.gm || S.gm.tut || !paceTut() || !gmN() || !isFr('gmas
 
 // ---------- 換一批：哪些能換、換成什麼 ----------
 const GM_NO = [...GV_NO, 'zg', 'rv', 'boss', 'boss2'];
-const gmEl = o => !!o && o.z >= 0 && o.reward > 0 && (o.hard || o.tier === 'safe' || o.tier === 'hi') && !GM_NO.some(k => o[k]) && !(S.wantQ || []).some(x => x && x.o && x.o.id === o.id);   // 公會板上貼的、公會聽來的
+const gmEl = o => !!o && o.z >= 0 && o.reward > 0 && (o.hard || o.tier === 'safe' || o.tier === 'hi') && !GM_NO.some(k => o[k]) && !(typeof tmKind === 'function' && tmKind(o) === 'timed') /* 12/28 檢查員：名字是救人、護送的會被標成限時，限時的不換 */ && !(S.wantQ || []).some(x => x && x.o && x.o.id === o.id);   // 公會板上貼的、公會聽來的
 // 掛著的、排好的、正在做的、先放著的、他想接的、帶回來還沒決定的都不重複
 function gmNames(){ const h = H(); return new Set([...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), ...(S.wantQ || []).map(x => x && x.o), h.mission, h.offMis && h.offMis.o].filter(Boolean).map(nmBare)); }
 // 同一種的還有哪些：[地區, 層, 名字]。打得過的換打得過的、有點危險的換有點危險的；原本那件在他還不安全的新地區，就換新地區第 1 層的；困難的換另一件困難的
@@ -86,22 +86,33 @@ function gmCand(o, no){ const h = H(), P = powerS(h), T = caseTop(), L = [], put
 function gmPick(L, o){ if (!L.length) return null; if (o.hard) return pick(L); const z0 = caseZone(), zs = [...new Set(L.map(x => x[0]))].sort((a, b) => b - a), z = zs.find(x => x <= z0) ?? zs[zs.length - 1], M = L.filter(x => x[0] === z), cs = [...new Set(M.map(x => x[1]))].sort((a, b) => b - a).slice(0, 2), c = pick(cs); return pick(M.filter(x => x[1] === c)); }   // 地區的比例跟貼公會板一樣，層數挑最深的兩層
 const gmList = () => { const no = gmNames(); return (S.offers || []).filter(o => gmEl(o) && gmCand(o, no).length); };
 let GM_NEW = new Set();   // 剛換來的（委託頁掛「新」，離開就收掉）
-function gmSwap(){ const no = gmNames(), rk = guildRk(), out = [], ids = new Set([...S.offers, ...(S.queue || []), ...(S.wantQ || []).map(x => x && x.o), H().mission, H().offMis && H().offMis.o].filter(Boolean).map(o => o.id)); let i = 0;
+function gmSwap(ad){ const no = gmNames(), rk = guildRk(), out = [], ids = new Set([...S.offers, ...(S.queue || []), ...(S.wantQ || []).map(x => x && x.o), H().mission, H().offMis && H().offMis.o].filter(Boolean).map(o => o.id)); let i = 0;
   const id = () => { let v; do v = +(S.day * 10 + 4 + ++i / 100).toFixed(2); while (ids.has(v)); return v; };   // 不跟公會板 0～3.5、據點 5、第一件森林 6.6、公會聽來的 7、魔王 8、9 撞
   const old = S.offers.filter(gmEl), nw = new Map(); old.forEach(o => { const c = gmPick(gmCand(o, no), o); if (!c) return; const n = o.hard ? hardOffer(c[0], c[1], id(), rk) : layerOffer(c[0], c[1], id(), o.tier, rk); if (!o.hard) n.n = c[2]; no.add(nmBare(n)); nw.set(o, n); out.push([o, n]); });
-  if (!out.length) return out; S.gm.sw = S.day; S.offers = S.offers.map(o => nw.get(o) || o); tmSweep(); out.forEach(([o, n]) => { gvMark(n); if (mOffer === o) mOffer = null; if (CK.mis && CK.mis.o === o) CK.mis.o = null; });
+  if (!out.length) return out; if (ad) adRec().bd = 1; else S.gm.sw = S.day;   /* 看廣告換的（§F3-發-廣）一天一次，不佔公會長一個月一次的那次 */ S.offers = S.offers.map(o => nw.get(o) || o); tmSweep(); out.forEach(([o, n]) => { gvMark(n); if (mOffer === o) mOffer = null; if (CK.mis && CK.mis.o === o) CK.mis.o = null; });
   GM_NEW = new Set(out.map(x => x[1].id)); PG.qlist = 0; gvQuiet(() => ev('good', '公會', `${gmNm()}把公會板換了一批，換了 ${out.length} 件`)); save(); return out; }
+// §F3-發-廣（方絢 12/28）：看廣告換一批，一天 1 次。同一套換法、同一段演出；見過公會長以後才有，認識他的那一週先不出（一次只介紹一樣）
+// 回傳 null＝沒有這顆；[能不能按, 字]
+function gmAdState(){ const n = S && S.gm && S.gm.met && H() ? gmN() : null; if (!n || !n.alive || typeof adCan !== 'function' || !adCan() || adN('bd') >= 1 || S.gm.mw === dk() || gmBan()) return null; const hr = hourOf();
+  if (gvIll(n) || hr < 8 || hr >= 19 || gmAway('gmaster') || S.agOut || S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id) || !gmList().length) return null; return [1, DUN_AD.free() ? '直接換一批' : adTest() ? '換一批（測試用的，先不播廣告）' : '看廣告換一批']; }
+function gmAdAsk(){ const s = gmAdState(); if (!s) { renderSheet(); return; } const L = gmList(), n = gmN(); GM_ST = L.map(o => o.id).join();
+  openPop(`<div class="gmq"><span class="gvbf">${pimg(n)}</span><div class="gmsy">「這批不合適？我看看還有哪些。」</div><button class="gvq"${TIPA('問號', '換一批委託', '簡單的換簡單的，危險的換危險的。換來的報酬不一定比較高。接好的、限時的、跑業務帶回來的、魔王都不會換。一天一次。')} aria-label="怎麼換">${IC('問號', 2)}</button></div>
+    <div class="psec f16 mu"><b>會換掉這 ${L.length} 件</b></div><div class="gmls">${L.map(o => `<div>${qIcon(o)}<span>${esc((o.n || '').replace(/^[^：]*：/, ''))}</span></div>`).join('')}</div>
+    <div class="gmbt"><button class="pb" id="gmNo"><b>先不要</b></button><button class="pb au" id="gmGo"><b>${DUN_AD.free() || adTest() ? '換' : '看廣告換'}</b></button></div>${adTest() ? '<div class="smno">測試用的，先不播廣告</div>' : ''}`, '換一批委託', '任務', true, true);
+  $('gmNo').onclick = closeMission; $('gmGo').onclick = async () => { const b = $('gmGo'); if (!gmAdState()) { closeMission(); renderSheet(); return; } if (gmList().map(o => o.id).join() !== GM_ST) { toast('公會板剛剛變了，再看一次'); gmAdAsk(); return; }
+    b.disabled = true; const ok = await adRun(); if (!ok) { if (b.isConnected) b.disabled = false; return; } if (!gmAdState() || gmList().map(o => o.id).join() !== GM_ST) { if (b.isConnected) { closeMission(); toast('公會板剛剛變了，再看一次'); } if (sheetT) renderSheet(); return; }   /* 看完回來板子變了：不換、不記次數 */
+    const all = gmList().length, R = gmSwap(1); if (!R.length) { closeMission(); renderSheet(); return; } gmShow(R.length, all - R.length); }; }
 
 // ---------- 委託頁的按鈕 ----------
 // 回傳 null＝還沒有這顆；[能不能按, 字]
 function gmState(){ const n = S && S.gm && H() ? gmN() : null; if (!n) return null; const fr = n.aff >= 50, hr = hourOf(); if (!fr && !(n.frG === (H().gen || S.gen))) return null;   /* 這位勇者跟他當過朋友才列 */
   if (!n.alive) return [0, '公會長的位子空著']; if (gmBan()) return [0, '停權中不能換']; if (S.gm.sw === S.day) return [0, '下個月再換']; if (!fr) return [0, '再熟一點才能換']; if (gvIll(n)) return [0, `${n.name}生病了`];
   if (hr < 8 || hr >= 19) return [0, '公會早上 8 點開']; if (gmAway('gmaster')) return [0, `${n.name}在事務所等你`]; if (S.agOut) return [0, '你回來再換']; if (S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id)) return [0, `${n.name}在忙`]; return gmList().length ? [1, `請${n.name}換一批`] : [0, '沒有能換的']; }
-const gmHead = show => { const b = gmState(); return show || b ? `<div class="gmhd"><div class="sec2 f16 qbzh">公會板</div>${b ? `<button class="pb${b[0] ? ' au' : ''} gmsw" id="gmSw"${b[0] ? '' : ' disabled'}>${b[0] ? IC('任務', 2) : ''}<b>${esc(b[1])}</b></button>` : ''}</div>` : ''; };
+const gmHead = show => { const b = gmState(), a = gmAdState(); return show || b || a ? `<div class="gmhd"><div class="sec2 f16 qbzh">公會板</div><span class="gmsws">${a ? `<button class="pb gmsw" id="gmAd"><b>${esc(a[1])}</b></button>` : ''}${b ? `<button class="pb${b[0] ? ' au' : ''} gmsw" id="gmSw"${b[0] ? '' : ' disabled'}>${b[0] ? IC('任務', 2) : ''}<b>${esc(b[1])}</b></button>` : ''}</span></div>` : ''; };
 const gmNew = o => GM_NEW.has(o.id) ? '<span class="qkw gmnw">新</span>' : '';
 // 上面還有接好的、帶回來的案子：把公會板捲到看得到的地方
 function gmSee(){ requestAnimationFrame(() => { const e = document.querySelector('#app .gmhd'); let b = e && e.parentElement; while (b && !(b.scrollHeight > b.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(b).overflowY))) b = b.parentElement; if (b) b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 6; }); }
-function gmBind(B){ const b = B.querySelector('#gmSw'); if (b) b.onclick = gmAsk; }
+function gmBind(B){ const b = B.querySelector('#gmSw'); if (b) b.onclick = gmAsk; const a = B.querySelector('#gmAd'); if (a) a.onclick = gmAdAsk; }
 
 // ---------- 小卡：問一次 → 公會裡，他把舊的撕下來、釘上新的 ----------
 let GM_ST = '';
@@ -138,5 +149,5 @@ function gmShow(n, left){ const k = clamp(n, 1, 5), T = GM_T(k);
 let GM_BT = '';
 setInterval(() => { try { if (!S || !H() || !S.npcs || offline) return; gmWk(); gmTeach();
   if (GM_NEW.size && sheetT !== 'quest' && !$('mission').classList.contains('on')) GM_NEW.clear();
-  const b = sheetT === 'quest' && !QPZ && !$('mission').classList.contains('on') ? JSON.stringify(gmState()) : ''; if (b && GM_BT && b !== GM_BT) renderSheet(); GM_BT = b;   // 天黑、換月：按鈕上的字跟著換
+  const b = sheetT === 'quest' && !QPZ && !$('mission').classList.contains('on') ? JSON.stringify([gmState(), gmAdState()]) : ''; if (b && GM_BT && b !== GM_BT) renderSheet(); GM_BT = b;   // 天黑、換月：按鈕上的字跟著換
 } catch (e) { console.error(e); } }, 700);

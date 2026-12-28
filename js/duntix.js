@@ -57,6 +57,15 @@ const DUN_AD = { on:0, ready:() => false, show:async () => false, free:() => fal
 const dtkAdN = k => Math.max(0, DUN_NUM.adMax - dtk().a[k]);
 const dtkAdOk = k => dtkAdN(k) > 0 && (DUN_AD.free() || navigator.onLine !== false && DUN_AD.ready());
 const dtkAdT = k => DUN_AD.free() ? `直接領 1 張${DUN_TNM[k]}\n今天還能領 ${dtkAdN(k)} 次` : `看廣告，多 1 張${DUN_TNM[k]}\n今天還能看 ${dtkAdN(k)} 次`;
+// §K4-廣（方絢 12/28）：商隊換一批、鑰匙斷了拿回來、公會板換一批、半小時經驗券共用。一天＝shRec() 那一筆（早上 6 點換），次數記在 rec.ad
+//   adTest：試玩版（有 DUETLS）真的廣告還沒接，按了直接給，按鈕上寫「測試用的，先不播廣告」；正式版廣告沒接好之前按鈕不出現（跟副本票那顆一樣）
+const adTest = () => typeof DUETLS !== 'undefined' && !DUN_AD.free() && !DUN_AD.ready();
+const adCan = () => DUN_AD.free() || adTest() || navigator.onLine !== false && DUN_AD.ready();
+const adRec = (rec = shRec()) => rec.ad = rec.ad || {}, adN = (k, rec) => adRec(rec)[k] || 0;
+const adWord = (see, free) => DUN_AD.free() ? free : adTest() ? '測試用的，先不播廣告' : see;   // 按鈕第二行：看廣告／直接拿／測試用
+let AD_T = 0;
+async function adRun(){ { const now = Date.now(); if (now - AD_T < 500) return false; AD_T = now; }   /* 半秒內連點只算一次 */ if (DUN_AD.on || !adCan()) return false; if (DUN_AD.free() || adTest()) return true;
+  let ok = false; DUN_AD.on = 1;   /* 播的時候遊戲停住（dungeon.js dunOn），也擋住別顆廣告鈕 */ try { ok = await DUN_AD.show(); } catch (e) { console.error(e); } finally { DUN_AD.on = 0; } return !!ok; }
 async function dtkAd(k){ if (DUN_AD.on || !dtkAdOk(k)) return false; let ok = DUN_AD.free(); if (!ok) { DUN_AD.on = 1; /* 播的時候遊戲停住（dungeon.js dunOn） */ try { ok = await DUN_AD.show(); } catch (e) { console.error(e); } finally { DUN_AD.on = 0; } }
   if (!ok) return false; dtk().a[k]++; save(); return true; }
 
