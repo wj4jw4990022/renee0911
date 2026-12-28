@@ -67,7 +67,8 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.a === 'wine') agXp('ren', 25); if (o.a === 'help') { agXp('ren', 15); if (o.k !== 'under' && o.k !== 'mer' && (S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 2); } if (o.g) agXp('ren', 8);
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`吃飯時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `吃飯時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`]));
-  const rm = o.rm || (o.rm = { none:1 }), got = rmBack(o), nmC = c => `「${c.ag || c.po ? c.n : c.n.replace(/^[^：]*：/, '')}」`, wh = rmEye() && rm.kd && rmKd(o.k, rm.kd) ? rmKd(o.k, rm.kd)[2] : '事';   /* §業-風：照出發時存好的結果算 */
+  const rm = o.rm || (o.rm = { none:1 }), got = rmHome(o), nmC = c => `「${c.ag || c.po ? c.n : c.n.replace(/^[^：]*：/, '')}」`, wh = rmEye() && rm.kd && rmKd(o.k, rm.kd) ? rmKd(o.k, rm.kd)[2] : '事';   /* §業-風：照出發時存好的結果算 */
+  { const T = rmT(); if (offline) { if (rm.first) T.b1 = 1; if (!rm.ok && !rm.bad && !rm.none) T.p3 = 1; } }
   if (rm.hear && !rm.first) ev('good', '跑業務', `聽到風聲：${rmN(o.k)}好像有${wh}`); else if (rm.again) ev('', '跑業務', `${rmN(o.k)}又提起那件事`);
   if (got.length) ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(nmC).join('、')}（3 個月內決定要不要接）`);
   if (rm.bad) ev('warn', '跑業務', `${B.n}・${BIZ_ACT[o.a]}：白跑一趟，他今天不想要這個`);

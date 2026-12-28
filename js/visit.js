@@ -7,15 +7,15 @@
 const VZ_NUM = { n:1, up:1.5, dn:.5, calm:.2 };   // 談案子挑對多帶、挑錯少帶幾件（最少 1 件）；應酬、幫忙挑對、挑錯交情乘多少；「跟平常一樣」的比例
 // [旁邊的東西, 他的精神, 他要什麼, 多常出現, 看懂的一句]
 const VZ_C = [
-  ['pile', 'h', 'talk', 1, k => `${VZ_PILE[k]}堆著，他又急：等人接手。`], ['pile', 't', 'help', 1, k => `${VZ_PILE[k]}堆著，他累壞了：少一雙手。`], ['pile', 'g', 'wine', 1, k => `${VZ_PILE[k]}堆著，他卻很輕鬆：都做完了，想找人聊。`],
-  ['meal', 'h', 'help', 2, () => '擺了一桌，他很急：客人要到了，忙不過來。'], ['meal', 't', 'wine', 2, () => '擺了一桌，他沒精神：等的人沒來，想有人陪。'], ['meal', 'g', 'talk', 2, () => '桌上吃空了，他心情好：可以談正事了。'],
-  ['broke', 'h', 'talk', 1, () => '東西壞了，他很急：要出錢找人處理。'], ['broke', 't', 'help', 1, () => '東西壞了，他累壞了：自己修不動。'], ['broke', 'g', 'wine', 1, () => '東西壞了，他還很輕鬆：不急著修，想坐坐。'],
+  ['pile', 'h', 'talk', 1, k => `${VZ_PILE[k]}堆著，他又急：心裡有事，想找人說。`], ['pile', 't', 'help', 1, k => `${VZ_PILE[k]}堆著，他累壞了：少一雙手。`], ['pile', 'g', 'wine', 1, k => `${VZ_PILE[k]}堆著，他卻很輕鬆：都做完了，想找人聊。`],
+  ['meal', 'h', 'help', 2, () => '擺了一桌，他很急：客人要到了，忙不過來。'], ['meal', 't', 'wine', 2, () => '擺了一桌，他沒精神：等的人沒來，想有人陪。'], ['meal', 'g', 'talk', 2, () => '桌上吃空了，他心情好：想找人聊聊。'],
+  ['broke', 'h', 'talk', 1, () => '東西壞了，他很急：想找人商量。'], ['broke', 't', 'help', 1, () => '東西壞了，他累壞了：自己修不動。'], ['broke', 'g', 'wine', 1, () => '東西壞了，他還很輕鬆：不急著修，想坐坐。'],
 ];
 const VZ_PILE = { guild:'單子', vil:'麥子', mer:'貨', out:'柴火', noble:'信', under:'袋子' };
 const VZ_BAD = { talk:'wine', wine:'help', help:'talk' };   // 他要什麼的時候，最不想要哪一樣
-const VZ_A = { talk:'談案子', wine:'應酬', help:'免費幫忙' };
+const VZ_A = { talk:'聊聊', wine:'請吃飯', help:'幫忙' };
 const vzKey = (k, oz) => k === 'out' ? 'out' + oz : k;
-const vzOn = () => !bzNb() && !(S.tut && S.tut.on && !(S.tut.d || []).includes(4) && !(S.tut.k || []).includes(4));   // 教學還沒教完第一次出門：他都跟平常一樣
+const vzOn = () => typeof rmFull === 'function' ? rmFull() && !!S.rm1 /* 整局第一次出門：他都跟平常一樣 */ : !bzNb();   // 教學還沒教完第一次出門：他都跟平常一樣
 
 // ---------- 他這個月的樣子：第一次看到才抽，存起來；換月重抽 ----------
 function vzGet(k, oz){ const A = S.vz = S.vz || {}, key = vzKey(k, oz); let v = A[key]; if (v && v.m === S.day) return v;
@@ -30,19 +30,20 @@ let VZ_PEND = null;
 function vzTake(k, a, oz){ if (VZ_PEND) { const p = VZ_PEND; VZ_PEND = null; return p; } if (!vzOn()) return null; const v = vzGet(k, oz); if (v.c < 0) return { c:-1, p:v.p, i:v.i, m:v.m, r:0 }; const w = VZ_C[v.c][2]; return { c:v.c, p:v.p, i:v.i, m:v.m, r:w === a ? 1 : VZ_BAD[w] === a ? -1 : 0 }; }
 const vzN = o => o.vz && o.a === 'talk' ? o.vz.r * VZ_NUM.n : 0, vzMul = o => o.vz && o.a !== 'talk' ? o.vz.r > 0 ? VZ_NUM.up : o.vz.r < 0 ? VZ_NUM.dn : 1 : 1;
 // 回來：這個月的事處理好了，變回平常（中途換月的，新的一個月已經重看過，不動）；寫紀錄；要跳「他的反應」那張就回傳內容
-function vzBack(o, d, h, h0){ const z = o.vz; if (!z || !z.r) return null; const A = S.vz || {}, key = vzKey(o.k, o.oz), v = A[key];
-  if (z.r > 0 && v) { v.a = o.a; if (v.m === z.m) { v.c = -1; v.i = vzLine(o.k, 'n'); } }
-  const n = BIZ[o.k].n.replace(/的人$/, ''), t = o.a === 'talk' ? (d ? `${d > 0 ? '多' : '少'}帶 ${Math.abs(d)} 件案子` : '案子一樣帶回 1 件') : h < h0 - .5 ? `${n}的交情滿了` : `${n}的交情 +${Math.round(h)}，比平常${z.r > 0 ? '多' : '少'}一半`;
-  ev(z.r > 0 ? 'good' : 'warn', '跑業務', `${z.r > 0 ? '挑對了' : '他今天不想要這個'}：${t}。${VZ_C[z.c][4](o.k)}`); return { o, t, z }; }
+function vzBack(o, d, h, h0){ const z = o.vz; if (!z) return null; const A = S.vz || {}, key = vzKey(o.k, o.oz), v = A[key];
+  if (v) { if (z.r > 0) v.a = o.a; v.m = -1; }   /* §業-風（方絢 12/28 16:11）：每一趟回來，他的樣子就換一種（下次看的時候重抽） */
+  if (!z.r) return null;
+  const n = BIZ[o.k].n.replace(/的人$/, ''), t = h < h0 - .5 ? `${n}的交情滿了` : `${n}的交情 +${Math.round(h)}，比平常${z.r > 0 ? '多' : '少'}一半`;
+  return { o, t, z }; }
 
 // ---------- 「談什麼」最上面那一格 ----------
 const vzFrom = k => { const c = cbMe() ? 1 : 0, far = k === 'mer' || k === 'noble' ? !c : k === 'out' ? true : !!c; return far ? c ? '助手寫信說的' : '車夫帶回來的話' : k === 'under' ? '昨晚後門看到的' : '早上路過看到的'; };
 let VZV = null;
 function vzTop(k, oz){ if (!vzOn()) { VZV = null; return ''; } const v = vzGet(k, oz); VZV = { k, v, t:performance.now(), id:'vzCv' };
-  return `<canvas id="vzCv" class="gscv vzcv" width="880" height="${VZ_HT}"></canvas><div class="gssay vzs"><b>${vzFrom(k)}<span class="gsq"${TIPA('問號', '先看他的樣子', `他旁邊的東西和他的精神要一起看。挑對了，談案子多帶 ${VZ_NUM.n} 件，應酬、幫忙交情多一半；挑到他不想要的，會少。事情處理好了，他這個月就跟平常一樣。`)}>${IC('問號', 2)}</span></b>${esc(vzSay(k, v))}</div>`; }
+  return `<canvas id="vzCv" class="gscv vzcv" width="880" height="${VZ_HT}"></canvas><div class="gssay vzs"><b>${vzFrom(k)}<span class="gsq"${TIPA('問號', '先看他的樣子', `他旁邊的東西和他的精神要一起看。挑對了，這一趟談成的機會變兩倍，交情也多一半。挑到他最不想要的，會白跑一趟。每去一趟，他的樣子就不一樣。`)}>${IC('問號', 2)}</span></b>${esc(vzSay(k, v))}</div>`; }
 const VZ_HT = 385;
 function vzLoop(id){ const c = $(id), V0 = VZV; if (!c || !V0 || V0.id !== id || !$('mission').classList.contains('on')) return; try { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.scale(11, 11); g.translate(-3, -19); vzDraw(g, V0); } catch (e) { if (!V0.er) { V0.er = 1; console.error(e); } } requestAnimationFrame(() => { if (VZV === V0) vzLoop(id); }); }
-{ const w0 = bzWho; bzWho = function(){ if (S.gsV !== 1 && vzOn() && S.tut && S.tut.on && !S.agOut && !S.agPend && !bzLock(BZSEL.k) && BZSEL.st !== 1) { const k = BZSEL.k; closeMission(); flipCard(IC('說話', 5), '先看他的樣子', ['去之前，先看他今天怎麼樣，再決定談什麼。', '他旁邊的東西和他的精神要一起看。只看一樣，會猜錯。'], () => { S.gsV = 1; save(); BZSEL.k = k; bzWho(); }); return; }
+{ const w0 = bzWho; bzWho = function(){ if (S.gsV !== 1 && vzOn() && S.tut && S.tut.on && !S.agOut && !S.agPend && !bzLock(BZSEL.k) && BZSEL.st !== 1) { const k = BZSEL.k; closeMission(); flipCard(IC('說話', 5), '先看他的樣子', ['去之前，先看他今天怎麼樣。', '他旁邊的東西和他的精神要一起看。只看一樣，會猜錯。'], () => { S.gsV = 1; save(); BZSEL.k = k; bzWho(); }); return; }
     VZV = null; w0(); vzLoop('vzCv'); }; }
 
 // ---------- 回來了：他當時的反應 ----------

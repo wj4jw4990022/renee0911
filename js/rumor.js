@@ -82,7 +82,7 @@ function rmRoll(o){ const k = o.k, r = o.vz ? o.vz.r : 0, res = {}; let R = rmGe
   if (o.a === 'help' && r > 0 && k !== 'under' && Math.random() < GR_NUM.extra) res.extra = 1;   // 幫忙挑對：多一件 F 級小忙
   return res; }
 // ---------- 回來：照存好的結果算（biz.js bizReturn 叫）；回傳帶回來的案子 ----------
-function rmBack(o){ const k = o.k, res = o.rm || { none:1 }, got = [], R = rmGet(k, o.oz), mine = R && (!res.rid || R.id === res.rid);
+function rmHome(o){ const k = o.k, res = o.rm || { none:1 }, got = [], R = rmGet(k, o.oz), mine = R && (!res.rid || R.id === res.rid);
   const push = (c, rv) => { if (!c) return; try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k, until:S.day + 3, wk:dk(), rv }); got.push(c); };
   if (res.ok) { let c = rmMake(k, res.g, res.kd, o.oz); if (!c) { const L = rmKinds(k).filter(q => q[1] === res.g && q[0] !== res.kd); for (const q of L) { c = rmMake(k, res.g, q[0], o.oz); if (c) break; } }   // 那一類剛好做不出來：給同一級別的類
     if (!c) c = rmFavor(k);
@@ -143,3 +143,24 @@ function rmTick(){ const o = S.agOut; rmAll().forEach(([k, oz, R]) => { if (o &&
     const left = GR_NUM.weeks - (dk() - R.wk), B = BIZ[k], q = rmEye() ? rmKd(k, R.kd) : null, what = q ? `那件${q[2]}` : '那件事', sta0 = typeof astOk === 'function' && !astOk();
     if (left <= 0) { rmSet(k, oz, null); ev('warn', '跑業務', `太久沒去，${rmN(k)}${what}，${B.rv ? `${B.rv}接走了` : '他們找別人了'}${sta0 ? '（體力不夠，沒去成）' : ''}`); }
     else if (left === 2 && !R.warn && !sta0) { R.warn = 1; ev('warn', '跑業務', `${rmN(k)}的風聲快被別家接走了，再 2 週`); } }); }
+// ---------- 教學拆四次（一次只講一件；各自記看過了沒：S.rmT） ----------
+// t2＝先看他的樣子、三種相處；t3＝第一次沒談成；t4＝眼光和人脈。第一次（只教聊聊）是原本黃框第 4、5 步。
+const rmT = () => S.rmT = S.rmT || {};
+const rmTutOff = () => !(S.tut && S.tut.on);
+const rmFull = () => !!rmT().b1 || rmTutOff() || (typeof bzNb === 'function' && !bzNb()) || (!!S.rm1 && !S.agOut && !rmT().b1 && !(S.bizBack || []).length && S.day > 2);   // 三格和他的樣子開了沒：第一趟回來、看完那幾頁以後（最後一項：第一趟是離線時回來的，沒看到那幾頁也算）   // 三格和他的樣子開了沒
+function rmTeach(then){ const T = rmT(); if (rmTutOff()) { T.t3 = T.t4 = 1; return false; }
+  if (S.q || (S.tut.fk || S.tut.line) || (typeof DR !== 'undefined' && DR) || S.agOut || S.agPend) return false;
+  const go = (k, ic, t, pg) => { popMark(); flipCard(IC(ic, 5), t, pg, () => { T[k] = 1; save(); if (typeof sheetT !== 'undefined' && sheetT === 'quest') renderSheet(); if (then) then(); }); return true; };
+  if (!T.t3 && T.p3) return go('t3', '任務', '這次沒談成', ['這次沒談成，風聲還在。多去幾次，機會會變高。太久沒去，會被別家搶走。']);
+  if (!T.t4 && S.gsV === 1 && agLv('yan') >= 3 && rmAll().length) return go('t4', '任務', '你的眼光和人脈', ['你的眼光越高，越看得出案子是哪一級、有幾成機會。', '人脈越高，每多去一次，機會漲得越多。']);
+  return false; }
+{ const b0 = bizBtn; bizBtn = function(v){ return v.startsWith('k_') && !bzLock(v.slice(2)) && rmTeach(() => b0(v)) ? undefined : b0(v); }; }
+// ---------- 貴族主動派人來（王室、跨國，SS）：交情 70 以上每月 5%；office5.js 每月叫 ----------
+function rmRoyalRoll(){ if (bzLock('noble') || bzS('noble').a < 70 || (S.infamy || 0) >= 50 || topZ() < 2) return; const has = o => o && o.sp === 'SS' && o.bizK === 'noble'; if ([...(S.offers || []), ...(S.queue || [])].some(has) || has(H() && H().mission) || S.rmRoy) return;
+  if (Math.random() < .05) S.rmRoy = { m:S.day }; }   // 抽到先記著，不寫紀錄；等你在事務所才演（rmpop.js rmRoyTick），過了這個月就算沒來
+function rmRoyalMake(){ const top = Math.max(1, topZ()), ty = pick([['王室委託', GR_NUM.S.royal], ['跨國委託', GR_NUM.S.cross]]);
+  return bzOffer('noble', 5, top, Math.min(cellOpen(top), 3), 1, 1, `${ty[0]}・${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`, { payX:ty[1], sp:'SS', until:S.day + 3 }); }
+// ---------- 偵察守門：不用聊，那一區走到最深一層時公會主動交給你（E 級章） ----------
+function rmScoutRoll(){ if (typeof scoutZ !== 'function') return; const G = S.rmSc = S.rmSc || {}; scoutZ().forEach(z => { const has = o => o && o.scout === z; if ([...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c)].some(has) || has(H() && H().mission)) return; if (G[z] === S.day) return;
+    const o = bzOffer('guild', 1, z, 3, 1, 1, `偵察${CELL_N[z][3]}的守門`, { scout:z, payX:GR_NUM.S.scout * .5, until:S.day + 3 }); S.offers.push(o); const first = G[z] == null; G[z] = S.day;
+    if (first) S.rmScNew = z; else ev('', '公會', `公會又把「偵察${CELL_N[z][3]}的守門」放到委託板上了`); }); }
