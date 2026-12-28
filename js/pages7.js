@@ -98,7 +98,7 @@ function q4Body(ic, n, sub, d, tt, timed, rw, who = ''){ const di = d ? Math.min
 const bdDue = ([o, ag]) => ag && o.until - S.day <= 2 ? 1 : 0;   // 快到期還沒接的（選單「委託」的數字）：排最前面、掛紅牌「快到期」
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])].sort((a, b) => bdDue(b) - bdDue(a)), want = (S.wantQ || []).map(x => x.o.id);
-  const grI = o => (o.bizK && o.gr != null) || o.sp ? grChip(o) : '';   /* §業-級：聊出來的、特殊的案子蓋等級牌 */
+  const grI = o => (o.bizK && o.gr != null) || o.sp || o.boss || o.boss2 ? grChip(o) : '';   /* §業-級：聊出來的、特殊的案子蓋等級牌 */
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, misShow(o))) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
     const src = ag ? ['事務所', 'qtg'] : o.post ? ['據點', 'qtp'] : hard ? ['強敵', 'qtr'] : ['公會', 'qtb'], rw = rmRw(o, fmt(ag || o.reward ? misPay(o) : o.gold || 0));   /* v22.83：照加成後的寫 */   // v19.27（K4-2a）：一張一行的長卡
     const loc = (ag ? '事務所・' : '') + (Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'), tt = misLen(h, o);   /* §F1-10 v23.07：原本寫「月」，單位其實是週 */
