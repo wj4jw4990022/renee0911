@@ -19,7 +19,7 @@ function ast(){ const A = S && S.ast; if (!A || !astClock()) return A || null; c
   const k = Math.floor((now - A.t) / AST_MS); if (k > 0) { A.n = Math.min(AST_NUM.max, A.n + k); A.t = A.n >= AST_NUM.max ? now : A.t + k * AST_MS; } return A; }
 const astOk = () => { const A = ast(); return !A || A.n > 0; };
 const astLeft = () => { const A = ast(); return !A || A.n >= AST_NUM.max ? 0 : Math.max(1, Math.min(AST_NUM.min, Math.ceil((A.t + AST_MS - tNow()) / 6e4))); };   // 還要幾分鐘補 1 格
-const astNo = () => `再 ${astLeft()} 分鐘可以談`;
+const astNo = () => `再 ${astLeft()} 分鐘可以出門`;
 function astUse(){ const A = ast(); if (!A || A.n < 1) return; if (A.n >= AST_NUM.max) A.t = Math.max(A.t, tNow()); A.n--; }   // 滿的時候用掉才開始等
 
 // ================= 用鑽石買：5 顆補滿、一天最多 2 次（方絢 12/24「可以」）=================
@@ -30,7 +30,7 @@ const astBuyOk = () => { const A = ast(); return !!A && A.n < 1 && GEM.open() &&
 const astBuyWhy = () => !GEM.net() ? '連上網路才能買' : GEM.have() < AST_BUY.gem ? `還差 ${AST_BUY.gem - GEM.have()} 顆鑽石` : '';
 const astBuyBtn = () => astBuyOk() ? `<button class="pb ns ofc astb" data-bz="astbuy"><b>補滿 ${AST_NUM.max} 格體力</b>${gemIC(AST_BUY.gem)}</button>` : '';
 function astBuyPop(){ if (!astBuyOk()) return; const full = (S.queue || []).length >= Q_MAX, w = astBuyWhy();
-  bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。</div><div class="f14 mu bzc">今天還能買 ${astBuyN()} 次・你有 ${GEM.have()} 顆鑽石（測試用的，不用花錢）</div>${full ? '<div class="f14 mu bzc">他的排程已經滿了，現在談回來的案子還排不進去。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay" ${w ? 'disabled' : ''}>${w || '補滿'}</button></div>`, '補滿你的體力', '閃電'); }
+  bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。</div><div class="f14 mu bzc">今天還能買 ${astBuyN()} 次・你有 ${GEM.have()} 顆鑽石（測試用的，不用花錢）</div>${full ? '<div class="f14 mu bzc">他的排程已經滿了，現在帶回來的案子還排不進去。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay" ${w ? 'disabled' : ''}>${w || '補滿'}</button></div>`, '補滿你的體力', '閃電'); }
 let AST_PAY = 0, AST_FX = 0;   // 正在對網路時間；剛補滿：閃電一個一個亮起來
 async function astBuy(){ if (AST_PAY) return false; if (!astBuyOk() || astBuyWhy()) { closeMission(); toast(astBuyWhy() || '剛補到 1 格，沒有扣鑽石'); if (sheetT) renderSheet(); return false; } const S0 = S, b = document.querySelector('#mBox [data-bz="astpay"]'); AST_PAY = 1; if (b) { b.disabled = true; b.textContent = '連線中……'; }
   let ok = false; try { ok = await gemChk(); } catch (e) {} finally { AST_PAY = 0; } if (S !== S0) return false;

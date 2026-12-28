@@ -110,7 +110,7 @@ function ratDraw(now){ const dt = Math.min(100, now - VR_AT), fresh = now - VR_A
 { const d0 = gmDraw; gmDraw = function(now){ d0(now); if (!S || !H() || !S.op) return; try { vsDraw(now); } catch (e) { VS = null; if (!scnErr++) console.error(e); } }; }   // 畫壞了也要放開他
 
 // ---------- 變朋友以後：說明一次 ----------
-const VS_T = { n:['找貴族便宜 20%', '精靈伯爵替你打過招呼了。去找貴族王室談案子、應酬，都便宜 20%。'], u:['惡名少漲 20%', '灰鼠幫你壓消息。地下的案子做完，惡名少漲 20%。'] };
+const VS_T = { n:['找貴族便宜 20%', '精靈伯爵替你打過招呼了。去找貴族王室聊聊、請吃飯，都便宜 20%。'], u:['惡名少漲 20%', '灰鼠幫你壓消息。地下的案子做完，惡名少漲 20%。'] };
 function vsTeach(){ if (!paceTut() || !S.op) return; const z = ['n', 'u'].find(k => !(S.vs && S.vs['t' + k]) && vsFr(VSP[k].k) && !(S.opQ && S.opQ[k])); if (!z || VS || OPT || !gmClear() || popHold() || uiBusy() || CBS || ROADV || OFFP || performance.now() < 6000) return;
   (S.vs = S.vs || {})['t' + z] = 1; save(); flipCard(`<i class="gmfc">${pimg(opN(z), 'happy')}</i>`, VS_T[z][0], [VS_T[z][1]]); }
 setInterval(() => { try { if (!S || !H() || !S.npcs || offline) return; vsSweep(); vsTeach(); } catch (e) { console.error(e); } }, 900);

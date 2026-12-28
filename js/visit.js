@@ -28,7 +28,7 @@ const vzSay = (k, v) => VZ_LINE.say[k][v.c < 0 ? 'n' : VZ_C[v.c][1]][v.i] || VZ_
 // 出發那一刻記下來（biz.js bizGo 建行程時叫；先排著的、請他們來住的都走這裡）：r＝1 挑對、-1 挑錯、0 普通
 let VZ_PEND = null;
 function vzTake(k, a, oz){ if (VZ_PEND) { const p = VZ_PEND; VZ_PEND = null; return p; } if (!vzOn()) return null; const v = vzGet(k, oz); if (v.c < 0) return { c:-1, p:v.p, i:v.i, m:v.m, r:0 }; const w = VZ_C[v.c][2]; return { c:v.c, p:v.p, i:v.i, m:v.m, r:w === a ? 1 : VZ_BAD[w] === a ? -1 : 0 }; }
-const vzN = o => o.vz && o.a === 'talk' ? o.vz.r * VZ_NUM.n : 0, vzMul = o => o.vz && o.a !== 'talk' ? o.vz.r > 0 ? VZ_NUM.up : o.vz.r < 0 ? VZ_NUM.dn : 1 : 1;
+const vzN = o => o.vz && o.a === 'talk' ? o.vz.r * VZ_NUM.n : 0, vzMul = o => o.vz ? o.vz.r > 0 ? VZ_NUM.up : o.vz.r < 0 ? VZ_NUM.dn : 1 : 1;
 // 回來：這個月的事處理好了，變回平常（中途換月的，新的一個月已經重看過，不動）；寫紀錄；要跳「他的反應」那張就回傳內容
 function vzBack(o, d, h, h0){ const z = o.vz; if (!z) return null; const A = S.vz || {}, key = vzKey(o.k, o.oz), v = A[key];
   if (v) { if (z.r > 0) v.a = o.a; v.m = -1; }   /* §業-風（方絢 12/28 16:11）：每一趟回來，他的樣子就換一種（下次看的時候重抽） */

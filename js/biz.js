@@ -24,7 +24,7 @@ const famTip = (k, f) => TIPA('人際', `跟${k === 'out' ? '據點' : BIZ[k].n}
 const famQ = () => `<i class="famq">${IC('問號', 1)}</i>`;
 const facImg = (k, z = 40, dark) => `<img src="${FACIMG[k]}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated${dark ? ';filter:brightness(.55) grayscale(.4)' : ''}">`;
 // ---------- 經紀人能力：人脈、眼光、速度（經-1～經-3；速度在 agwalk.js；方絢 12/27「談加成拿掉」：口才只管多要好處，一起拿掉）；經驗條滿了升一級；上課只算到 6 級 ----------
-const AGN = { ren:'人脈', yan:'眼光' }, AG_CLASS = { ren:'酒館老闆教應酬', yan:'神殿長老教看人' };
+const AGN = { ren:'人脈', yan:'眼光' }, AG_CLASS = { ren:'酒館老闆教交朋友', yan:'神殿長老教看人' };
 const agXpNeed = lv => 40 + lv * 20;
 function agS(){ if (!S.ag) { S.ag = { ren:[2, 0], yan:[2, 0], spd:[2, 0] }; S.agRace = S.agRace || '精靈'; S.agWas = S.agWas || '商人'; const o = { 商人:'spd' /* 先放的，等方絢選（原本口才 +2） */, 冒險者:'yan', 公會職員:'ren', 村裡的老住戶:'ren' }[S.agWas] || 'spd'; S.ag[o][0] += 2; } return S.ag; }
 const agLv = k => agS()[k][0];
@@ -127,7 +127,7 @@ function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return;
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦<span${TIPA('問號', '怎麼選', '拚交情：交情夠高就是你的。讓一點：報酬少一成，一定拿到。讓給他們：交情不掉。')}>${IC('問號', 2)}</span></b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div></div>` : '';
   const body = c.po ? `<div class="f14 mu bzw">收下後 4 個月內交就好。</div><div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${matFree(c.mat) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`
     : `${pSay(h, fitSay(c))}${rvRow}<div class="bzbt one"><button class="pb au" data-bz="take_${i}" ${e.rv ? 'disabled' : ''}>接下這件</button></div>`;
-  bzPop(`<div class="bzhd bzhd2">${facImg(e.k, 44)}<div><b class="f18">${esc(c.n.replace(/^[^：]*：/, ''))}</b><small>${esc(B.n)}給的 ${grChip(c)}${c.z >= 0 && c.cell != null ? `・${CELL_N[c.z][c.cell]}` : ''}</small></div></div>
+  bzPop(`<div class="bzhd bzhd2">${facImg(e.k, 44)}<div><b class="f18">${esc(c.n.replace(/^[^：]*：/, ''))}</b><small>${esc(B.n)}給的 ${grChip(c, 1)}${c.z >= 0 && c.cell != null ? `・${CELL_N[c.z][c.cell]}` : ''}</small></div></div>
     <div class="bzf3">${facts}</div>${eye ? `<div class="pb ns bzeye">${esc(eye)}</div>` : ''}${body}`, `帶回來的案子・${left ? `${left} 個月內決定接不接` : '這個月內決定接不接'}`); }
 function bzPop(html, t, ic = '任務'){ openPop(html, t, ic); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); }); }
 function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
@@ -186,12 +186,12 @@ const ugKnown = () => !!(S.ugKnow || S.underworld);
 const bzShow = k => !bzLock(k) || !(k === 'out' && !zgOn('case') || k === 'mer' && !zgOn('mer')) /* §K0-3：還沒輪到的先不列 */ && (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || k === 'mer' && rankOf() >= 4 || bzS(k).v > 0);   /* v21.99（編-5-1 乙）：等級到了、只差森林沒開的商會也列出來，灰掉寫原因 */   // 認識了但暫時不理你的也要列，寫為什麼
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = (typeof cbRow === 'function' ? cbRow() : '') /* §A2-5-1：租王都分部、補清房租，放最上面 */ + (back ? `<div class="bzbks">${back}</div>` : '');
-  const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild')), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
+  const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild' || rmTutOff())), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
   const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small>${!l && rmLine(k) ? `<small class="rmear">${rmEar()}${rmLine(k)}</small>` : ''}</span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">${IC('鎖', 1)} 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
-    return `${astRow()}${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : '交情會變好'}</span></div></div>
+    return `${astRow()}${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : o.a === 'wine' ? `你正在請${BIZ[o.k].n}吃飯` : `你正在找${BIZ[o.k].n}聊聊`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : '交情會變好'}</span></div></div>
       <div class="f14 mu bzsec">跟誰熟不熟</div>${list}${po}`; }   // v22.33（開發者 12/16 說明搬進右上「？」）：「越熟帶回越多」「出門不能當面說話」搬進說明
   return `${astRow()}${backH}${list}${po}`; }   // v22.33：「會認識更多人」搬進右上「？」
 function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic = IC('任務', 2); let h = '';
@@ -237,7 +237,7 @@ function clueView(){ return `<div class="pb ns clb">${CLUE.map(([k, n, ch]) => {
     return `<button class="pb ns clc k-${k}${l && !seen ? ' off' : ''}" data-bz="clue_${k}"><i class="clp"></i><span class="pb ns clic">${facImg(k, 32, !!l && !seen)}</span><span class="clt"><b>${seen ? esc(n) : '？？？'}</b><small>${BIZ[k].n}</small></span><span class="clch">${Array.from({ length:ch }, (_, i) => `<i${i < nc ? ' class="on"' : ''}></i>`).join('')}</span><span class="pb ns clst ${done ? 'y' : seen ? 'b' : l ? 'g' : 'w'}">${tag}</span></button>`; }).join('')}</div>
   ${typeof stAll6 === 'function' && stAll6() ? `<button class="pb ns ofc stall" data-bz="clueall">把線索拼起來 ›</button>` : ''}`; }   // v22.33：「越熟越遠會送來下一章」搬進右上「？」
 function cluePop(k){ const C = CLUE.find(x => x[0] === k), l = bzLock(k);
-  bzPop(`<div class="pb ofc mtb">${Array.from({ length:C[2] }, (_, i) => `<div><span>第 ${i + 1} 章</span><b>${i === 0 ? (l ? `${l}` : `要：跟${BIZ[k].n}「熟悉」，拿得到機密案`) : '？'}</b></div>`).join('')}<div><span>結局</span><b>？？？</b></div></div>
+  bzPop(`<div class="pb ofc mtb">${Array.from({ length:C[2] }, (_, i) => `<div><span>第 ${i + 1} 章</span><b>${i === 0 ? (l ? `${l}` : `要：跟${BIZ[k].n}「熟悉」，聽得到 A 級案子`) : '？'}</b></div>`).join('')}<div><span>結局</span><b>？？？</b></div></div>
     <div class="bzbt"><button class="pb au" data-bz="goclue_${k}" ${l ? 'disabled' : ''}>去跑業務找${BIZ[k].n}</button></div>`, `？？？・${BIZ[k].n}`, '問號'); }
 // ---------- 每天、每小時：回來、搶客人、熟悉變淡、採購單、地下門路 ----------
 function bizTick(){ if (!S || !H()) return;

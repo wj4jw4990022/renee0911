@@ -31,7 +31,7 @@ const RM_K = {
 };
 const RM_FAV = { guild:['繩子', '幫公會找一捆繩子'], vil:['木頭', '幫村裡找一批木頭'], mer:['箱子', '幫商會找幾個空箱子'], out:['柴火', '幫據點找一批柴火'], noble:['蠟燭', '幫府上找一盒蠟燭'], under:['袋子', '幫忙找幾個袋子'] };
 const grOf = o => !o ? 1 : o.gr != null ? o.gr : o.tier === 2 ? 5 : o.tier === 1 ? 3 : 1;   // 舊存檔的三級：一般→E、內部→C、機密→A
-const grChip = o => { const s = o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>`; };
+const grChip = (o, q) => { const s = o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>` + (q ? `<span class="hq"${TIPA('問號', '案子等級', '案子分等級，F 最低，A 最高。等級越高報酬越好，也要多跑幾趟才談得成。S 以上是特殊案件，不是聊出來的。等級跟他打不打得過沒有關係。')}>${IC('問號', 2)}</span>` : ''); };
 const rmEar = () => `<svg class="rmei" width="14" height="16" viewBox="0 0 7 8" shape-rendering="crispEdges"><path fill="#3f2631" d="M2 0h4v1h1v4h-1v1h-1v2h-3v-1h-1v-2h1v-1h-1v-3h1z"/><path fill="#f4d8b8" d="M3 1h2v1h1v2h-1v1h-1v2h-1v-2h-1v-1h1v-2h1z"/><path fill="#c98f68" d="M3 2h1v2h-1z"/></svg>`;
 const rmN = k => k === 'out' ? '據點' : BIZ[k].n;
 // ---------- 風聲放在哪：每一家一個；據點每一區分開 ----------
@@ -86,12 +86,12 @@ function rmRoll(o){ const k = o.k, r = o.vz ? o.vz.r : 0, res = {}; let R = rmGe
 function rmHome(o){ const k = o.k, res = o.rm || { none:1 }, got = [], R = rmGet(k, o.oz), mine = R && (!res.rid || R.id === res.rid);
   const push = (c, rv) => { if (!c) return; try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k, until:S.day + 3, wk:dk(), rv }); got.push(c); };
   if (res.ok) { let c = rmMake(k, res.g, res.kd, o.oz); if (!c) { const L = rmKinds(k).filter(q => q[1] === res.g && q[0] !== res.kd); for (const q of L) { c = rmMake(k, res.g, q[0], o.oz); if (c) break; } }   // 那一類剛好做不出來：給同一級別的類
-    if (!c) c = rmFavor(k);
-    if (c && res.it && !c.po) rmItemPut(c, k, res.g);
+    if (!c) c = rmFavor(k); else if (res.it && !c.po) rmItemPut(c, k, res.g);   // 退成小忙的只給錢
     const B = BIZ[k]; push(c, !res.first && k !== 'under' && B.rv && Math.random() < .2 ? B.rv : null); if (mine && !res.first) rmSet(k, o.oz, null); }
   else if (mine && !res.bad) { R.n++; R.wk = dk(); }
   else if (mine) R.wk = dk();
   if (res.extra) push(Object.assign(rmFavor(k), { fav:1 }), null);
+  if (o.tf === 'tea') { push(Object.assign(rmFavor('mer'), { fav:1 }), null); ev('good', '跑業務', '在王都，商會的人請你喝茶，聊著聊著多出一件小忙'); }   // 王都喝茶（tufa.js）
   if (res.ok && k === 'under' && typeof stT === 'function' && stT('under', 2)) push(rmMake(k, 2, 'u0', o.oz), null);   // 地下勢力故事結局的獎勵：多帶回 1 件 D 級
   agXp('yan', 8);   // 每出門一趟眼光經驗 +8（方絢 12/28 16:11）
   return got; }
@@ -132,7 +132,7 @@ function rmMake(k, g, kd, oz){ const Z = rmZone(k, g), zs = Z.zs, top = topZ(), 
   return bzOffer(k, g, zs, Z.cs, 1, 1, pick(ty), { inf:[0, 0, 4, 5, 7, 16][g] + ri(0, 2) }); }
 // ---------- 報酬給東西 ----------
 // 誰、哪一級給什麼：[種類, 幾個]；種類 pot 小瓶藥水、scr1/2/3 初中高階卷軸、key 鑰匙、mat 當地素材、rare 少見素材、gold 金寶箱
-function rmItemOf(k, g){ if (k === 'vil') return g <= 2 ? ['pot', 2] : null; if (k === 'guild') return g <= 2 ? ['scr1', 1] : g <= 4 ? ['scr2', 1] : null; if (k === 'mer') return g >= 3 ? ['key', 1] : null;
+function rmItemOf(k, g){ if (k === 'vil') return g <= 2 ? ['pot', 2] : null; if (k === 'guild') return g <= 2 ? ['scr1', 1] : g <= 4 ? ['scr1', 2] /* 待方絢確認：最低階 2 張，還是第二階 1 張 */ : null; if (k === 'mer') return g >= 3 ? ['key', 1] : null;
   if (k === 'out') return g <= 2 ? ['mat', 3] : g <= 4 ? ['mat', 6] : ['rare', 3]; if (k === 'noble') return g === 5 ? ['gold', 1] : null; if (k === 'under') return g === 5 ? ['scr3', 1] : null; return null; }
 const rmItemOn = (k, g, kd) => kd !== 'po' && kd !== 'errand' && !!rmItemOf(k, g) && (g === 5 || Math.random() < GR_NUM.item[g]);
 const RM_IT_N = { pot:'小瓶藥水', scr1:'初階卷軸', scr2:'中階卷軸', scr3:'高階卷軸', key:'寶箱鑰匙', mat:'當地素材', rare:'少見的素材', gold:'金寶箱' };
@@ -142,7 +142,7 @@ function rmItemPut(c, k, g){ const it = rmItemOf(k, g); if (!it) return; c.itm =
 const rmRw = (o, money) => o && o.itOnly ? rmItemTxt(o) : o && o.itm ? `${money}＋${rmItemTxt(o)}` : money;
 // 做成了：東西進倉庫（biz.js bizAfter 叫）。金寶箱放不下先寄放在客戶那邊，有空位那一週送來（rmTick）
 function rmGive(h, o){ const it = o.itm; if (!it) return; const [t, n] = it, z = clamp(o.z >= 0 ? o.z : topZ(), 0, 6); let note = '放進倉庫了';
-  if (t === 'pot') potGot(h, 'pots', n); else if (t === 'key') gainKey(n);
+  if (t === 'pot') { potGot(h, 'pots', n); note = `交給${h.name}了`; } else if (t === 'key') gainKey(n);
   else if (t === 'gold') { S.ware = S.ware || []; if (S.ware.length >= WARE_MAX) { S.rmHold = (S.rmHold || 0) + n; note = `倉庫滿了，先放在${rmN(o.bizK || 'noble')}那邊`; } else for (let i = 0; i < n; i++) S.ware.push({ id:Date.now() % 1e9 + ri(0, 9999), t:2, z }); }
   else { const key = t === 'scr1' ? 's0' : t === 'scr2' ? 's1' : t === 'scr3' ? 's2' : matKey(Math.max(1, z), t === 'rare' ? 3 : ri(0, 2)); S.mat = S.mat || {}; S.mat[key] = (S.mat[key] || 0) + n; o.itKey = key; }
   const nm = (o.n || '').replace(/^[^：]*：/, ''), tx = `${o.itKey && typeof matName === 'function' && /^\d/.test(o.itKey) ? matName(o.itKey) : RM_IT_N[t]} ×${n}`;
@@ -166,17 +166,17 @@ const rmTutOff = () => !(S.tut && S.tut.on);
 const rmFull = () => !!rmT().b1 || rmTutOff() || (typeof bzNb === 'function' && !bzNb()) || (!!S.rm1 && !S.agOut && !rmT().b1 && !(S.bizBack || []).length && S.day > 2);   // 三格和他的樣子開了沒：第一趟回來、看完那幾頁以後（最後一項：第一趟是離線時回來的，沒看到那幾頁也算）   // 三格和他的樣子開了沒
 function rmTeach(then){ const T = rmT(); if (rmTutOff()) { T.t3 = T.t4 = 1; return false; }
   if (S.q || (S.tut.fk || S.tut.line) || (typeof DR !== 'undefined' && DR) || S.agOut || S.agPend) return false;
-  const go = (k, ic, t, pg) => { popMark(); flipCard(IC(ic, 5), t, pg, () => { T[k] = 1; save(); if (typeof sheetT !== 'undefined' && sheetT === 'quest') renderSheet(); if (then) then(); }); return true; };
+  const go = (k, ic, t, pg) => { popMark(); if (typeof AST_IN !== 'undefined') AST_IN = 1;   /* 一次只講一張：體力介紹等下次 */ flipCard(IC(ic, 5), t, pg, () => { T[k] = 1; save(); if (typeof sheetT !== 'undefined' && sheetT === 'quest') renderSheet(); if (then) then(); }); return true; };
   if (!T.t3 && T.p3) return go('t3', '任務', '這次沒談成', ['這次沒談成，風聲還在。多去幾次，機會會變高。太久沒去，會被別家搶走。']);
   if (!T.t4 && S.gsV === 1 && agLv('yan') >= 3 && rmAll().length) return go('t4', '任務', '你的眼光和人脈', ['你的眼光越高，越看得出案子是哪一級、有幾成機會。', '人脈越高，每多去一次，機會漲得越多。']);
   return false; }
 { const b0 = bizBtn; bizBtn = function(v){ return v.startsWith('k_') && !bzLock(v.slice(2)) && rmTeach(() => b0(v)) ? undefined : b0(v); }; }
 // ---------- 貴族主動派人來（王室、跨國，SS）：交情 70 以上每月 5%；office5.js 每月叫 ----------
-function rmRoyalRoll(){ if (bzLock('noble') || bzS('noble').a < 70 || (S.infamy || 0) >= 50 || topZ() < 2) return; const has = o => o && o.sp === 'SS' && o.bizK === 'noble'; if ([...(S.offers || []), ...(S.queue || [])].some(has) || has(H() && H().mission) || S.rmRoy) return;
+function rmRoyalRoll(){ if (bzLock('noble') || bzS('noble').a < 70 || (S.infamy || 0) >= 50 || topZ() < 2) return; const has = o => o && o.sp === 'SS' && o.bizK === 'noble' && !o.story; if ([...(S.offers || []), ...(S.queue || [])].some(has) || has(H() && H().mission) || S.rmRoy) return;
   if (Math.random() < .05) S.rmRoy = { m:S.day }; }   // 抽到先記著，不寫紀錄；等你在事務所才演（rmpop.js rmRoyTick），過了這個月就算沒來
 function rmRoyalMake(){ const top = Math.max(1, topZ()), ty = pick([['王室委託', GR_NUM.S.royal], ['跨國委託', GR_NUM.S.cross]]);
   return bzOffer('noble', 5, top, Math.min(cellOpen(top), 3), 1, 1, `${ty[0]}・${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`, { payX:ty[1], sp:'SS', until:S.day + 3 }); }
 // ---------- 偵察守門：不用聊，那一區走到最深一層時公會主動交給你（E 級章） ----------
 function rmScoutRoll(){ if (typeof scoutZ !== 'function') return; const G = S.rmSc = S.rmSc || {}; scoutZ().forEach(z => { const has = o => o && o.scout === z; if ([...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c)].some(has) || has(H() && H().mission)) return; if (G[z] === S.day) return;
-    const o = bzOffer('guild', 1, z, 3, 1, 1, `偵察${CELL_N[z][3]}的守門`, { scout:z, payX:GR_NUM.S.scout * .5, until:S.day + 3 }); S.offers.push(o); const first = G[z] == null; G[z] = S.day;
-    if (first) S.rmScNew = z; else ev('', '公會', `公會又把「偵察${CELL_N[z][3]}的守門」放到委託板上了`); }); }
+    const o = bzOffer('guild', 1, z, 3, 1, 1, `偵察${CELL_N[z][3]}的守門`, { scout:z, payX:GR_NUM.S.scout, until:S.day + 3 }); S.offers.push(o); const first = G[z] == null; G[z] = S.day;
+    if (first) (S.rmScNew = Array.isArray(S.rmScNew) ? S.rmScNew : []).push(z); else ev('', '公會', `公會又把「偵察${CELL_N[z][3]}的守門」放到委託板上了`); }); }

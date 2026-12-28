@@ -79,7 +79,7 @@ const TUT_SAY = [
   { k:'tired', c:h => !isAsleep() && h.act !== 'bed' && (!(typeof tNew === 'function' && tNew()) ? h.sta < 45 : (typeof t2On === 'function' && t2On() && !!S.tut.tired && !S.agOut && !tutHas('k', 7) && !S.bq && hourOf() < 20.5 && !(typeof V !== 'undefined' && V.inside)))   /* 第三輪檢查員 1、4：頭上有泡泡（排程卡、黃框也會等）、20:30 以後（排程卡 21 點後不跳）、他在屋裡（泡泡看不到）先不講，不先降體力 */ /* v23.06 第二輪第 1、7 條：第 2 個月體力等這句講出來才降（tut1.js），排休假那步跳過就不講 */ /* v23.06（檢查員）：新手期只在第 2 個月傍晚「有點累」那時講，不在第一個月被挑到又不顯示 */, t:() => typeof featOn !== 'function' || featOn('sch') ? '老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' : '老闆……我有點累。點我可以叫我休息。' },   // v22.90（五局試玩：排程還沒開就叫你去排程）
   { k:'faint', any:1, c:h => !isAsleep() && h.act !== 'mission' && (S.stat && S.stat['累倒'] > 0), t:'老闆……剛剛我累倒了。排程裡可以幫我排「休假」，太累的時候先讓我休一週，案子才做得完。' },   // 12/16 試跑第一階段（開發者選乙「第一次累倒時他教你」）：新手一直排委託，他累到委託做不完
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
-  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去談新案子。' },
+  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去找人聊聊。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。' },   // v23.07（Duet v23.06：「基本的就這些」跟第 3 個月那張卡重複）
   { k:'wk',    c:h => S.day === 0 && !isAsleep() && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
   { k:'month', c:() => S.day >= 1 && !(S.tut && S.tut.m1) /* 新手局在月結卡跳出來之前先講（tut1.js 的 mc1，方絢 12/26） */, t:'第一個月過了。月結卡看得到事務所收多少、花多少，我的勇者薪酬也是這時候發。' },   // §G2-薪 v22.86：改講勇者薪酬
@@ -92,7 +92,7 @@ const TUT_SAY = [
   { k:'pot',   any:1, c:h => h.act !== 'bed' && !((h.bedDays || 0) > 0) && !isAsleep() && heroMap(h) === 'vil' && (h.buys || []).some(b => b.k === '自己買藥' && b.d === S.day),   /* 12/17（開發者截圖）：躺在診所、睡著時不說；買過很久的不再拖到之後才說 */ t:'我去買了藥水。……狀態列紅框裡的數字，就是我身上還有幾瓶血量藥水，用我自己的錢買的。' },
   { k:'last1', any:1, c:() => !featOn('biz') && !(typeof t1On === 'function' && t1On()) && !S.needPick && (S.offers || []).filter(o => !o.post).length === 1, t:'公會布告欄只剩一件了。……這件接完，選單會開「業務」，你就能自己出門談案子回來。' },
   { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
-  { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件談回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
+  { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件帶回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
   { k:'meet',  any:1, c:() => !!$('tmenu') && typeof talkPg !== 'undefined' && talkPg === 1, t:'約我出去的話，是當天晚上收工才去喔。去了才算錢。' },
   { k:'heart', any:1, c:h => (h.heartN || 0) >= 1, t:'……剛剛那種話，我不常說。你回的，我會記得。檔案的「心裡話」看得到我說過什麼。' },
   { k:'farm',  any:1, c:() => (S.farmN || 0) > 0, t:() => `你不在的時候，我去田裡打工。工錢我自己收著，收到的${matName(S.cropK || farmKey())}放倉庫，可以拿去做藥水。` },   // 開發者 12/15 選甲：講他真的收到的東西（後面幾區不一定是草藥）
