@@ -307,4 +307,9 @@ const FL_CK = 2; let FL_MP = null, FL_MC = null;
     const w = Math.min(180 / FL_CK * kk, cv.width) /* 放大過畫面時剪小一點，不露出空白 */, ck = 180 / w, hh = 62 / ck, cx = wx(FL_MC.x), sx = Math.round(clamp(cx - w / 2, 0, cv.width - w)) /* 靠邊時停在畫面邊上，不露出空白 */, sy = Math.round(wy(FL_MC.y) - 57 / ck), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 180, 62);
     if (ex > 0 && ex < cv.width && sy >= 0 && sy + hh <= cv.height) { g.drawImage(cv, sx, sy, w, hh, 0, 0, 180, 62); return; }
     try { g.save(); g.setTransform(AGC_K, 0, 0, AGC_K, Math.round(90 - L.X * AGC_K), Math.round(AGC_FY - L.Y * AGC_K)); agcVil(g, L.X, L.Y, now); agcMe(g, { x:L.X - 12, y:L.Y, a:1, mv:false }, now); if (rNight()) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(20,24,60,.28)'; g.fillRect(0, 0, 180, 62); } } catch (e) { if (!scnErr++) console.error(e); } finally { g.restore(); } }; }
+// §K-順-4（方絢 12/28「勇者不在的區域 幀數降低」）：左上你那格，他不在旁邊時一秒畫 10 次（原本 30 次）；他也在那一區（陪他、村子裡遇到、人生大事）照樣 30 次；你在事務所裡時算他不在旁邊。
+//   有人來敲門、換問題的那一格馬上畫
+const MEF = { t:-1e9, q:null }, MEF_MS = 100;
+const mefNear = now => { if (LFE || ROADV || CBS || now - ME.t0 < ME_WALK + 200 || now - QV.t0 < 2500 /* 你走去睡、有人走進來那一段 */ || WM_C.ok && now - WM_C.t < 300) return true; const P = agcWhere(); return !!P && sceneOf(P.x, P.w === 'vil')[2] === heroScene(); };
+{ const m0 = meCard; meCard = function(now){ if (!offline && S && H() && S.q === MEF.q && now >= MEF.t && now - MEF.t < MEF_MS - 6 && !mefNear(now)) return; MEF.t = now; MEF.q = S && S.q; return m0(now); }; }
 // 轉職的新衣服等神殿那段演過才換上（還沒演、在外面的時候照舊衣服）：clslook.js clwStage

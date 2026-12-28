@@ -26,7 +26,7 @@ const sfxPref = () => typeof pref !== 'undefined' ? pref : { snd:1, sv:1 };
 const sfxEnabled = () => { const p = sfxPref(); return p.snd !== 0; };
 function sfxLoad(n){ if (SFX_BUF[n] || SFX_LOADING[n] || !SFX_AC) return; SFX_LOADING[n] = 1;
   fetch(`sfx/${n}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => SFX_AC.decodeAudioData(b, ok, no)))
-    .then(buf => { SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
+    .then(buf => { if (/^bgm_/.test(n) && BGM_LN && BGM_LN !== n && n !== 'bgm_vil' && n !== 'bgm_z0') return; /* §K-順-3：載好之前已經換到別首：不留（一首約 20MB） */ SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
 function sfxUnlock(){ try {
   if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? bgmVil() : h ? bgmZone(h) : 'bgm_vil'); } catch (e) {} }
   if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
@@ -42,7 +42,8 @@ function SFX(n, o = {}){ try {
   const now = performance.now(), gap = o.gap ?? 45; if (now - (SFX_LAST[n] || 0) < gap) return; SFX_LAST[n] = now + (o.d || 0);
   const dim = !o.near && SFX_MAP.has(n) && typeof sheetT !== 'undefined' && sheetT ? .4 : 1;   // 選單開著：地圖上的聲音小一點（地圖還看得到一部分）
   const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(); s.buffer = b; s.playbackRate.value = o.r || 1; g.gain.value = (SFX_VOL[n] ?? .5) * (o.v ?? 1) * dim;
-  s.connect(g); g.connect(SFX_GAIN); s.fsG = g; s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
+  s.connect(g); g.connect(SFX_GAIN); s.fsG = g; s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) {} };   // §K-順-3：響完就拆線，不越積越多
+  s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
   return s; } catch (e) {} }
 // 講話聲（方絢 12/20 選「講話 A」）：泡泡裡每露出一個字響一聲（map.js bubType），標點不響。每個人固定一個音高（研究報告：動物森友會、Undertale 一聽就知道誰在講）：
 // 女生高、男生低、路人中間，勇者再照名字上下差一點；每聲只在這個音高附近小跳一下

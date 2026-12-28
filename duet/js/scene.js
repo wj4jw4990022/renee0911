@@ -11,7 +11,7 @@ const sceCv = (w, h) => { const c = document.createElement('canvas'); c.width = 
 const sceMix = (a, b, k) => monMix(a, b, k);
 const sceHr = () => hourOf() % 24;   // 遊戲的 24～30 點是隔天凌晨
 const sceCold = () => [11, 0, 1].includes(S.day % 12);   // 冬天：沒有花、蝴蝶、螢火蟲
-const SCE = { oc:[], pp:[], W:512, sky:{}, art:{}, lit:{}, tf:null };
+const SCE = { oc:[], pp:[], W:512, sky:new Map(), art:{}, lit:{}, tf:null };
 
 // ---------- 天空 ----------
 // 從上到下的顏色：白天、傍晚、晚上、清晨
@@ -22,10 +22,14 @@ const SCE_SKY = {
   dawn:['#8ba4d6', '#a3b3dc', '#bfc2dd', '#dccbd4', '#f2d2c2', '#fbdcb4', '#fdeac6'] };
 const sceMood = hr => hr < 5 || hr >= 19.5 ? ['night', 'night', 0] : hr < 6.5 ? ['night', 'dawn', (hr - 5) / 1.5] : hr < 8 ? ['dawn', 'day', (hr - 6.5) / 1.5] : hr < 16.5 ? ['day', 'day', 0] : hr < 18 ? ['day', 'dusk', (hr - 16.5) / 1.5] : ['dusk', 'night', (hr - 18) / 1.5];
 const sceWide = c => { const w = sceCv(512, c.height), g = w.getContext('2d'); for (let x = 0; x < 512; x += 8) g.drawImage(c, x, 0); return w; };
-function sceSkyTile(hr, sk){ const SK = sk || SCE_SKY, [a, b, k0] = sceMood(hr), k = Math.round(k0 * 8) / 8, wet = clearSky() ? '' : S.weather, key = (SK.n || '') + a + b + k + wet; if (SCE.sky[key]) return SCE.sky[key]; const C = SK[a].map((c, i) => sceMix(c, SK[b][i], k)).map(c => wet ? sceMix(c, '#93a3b4', wet === 'storm' ? .7 : .5) : c), N = C.length, BH = 26, c = sceCv(8, BH * N), g = c.getContext('2d');
+// §K-順-3（方絢 12/28「遊戲玩越久越卡」）：每種天色、天氣、地區各存一張長條天空，原本存了就不丟，玩越久堆越多（一輪走遍各區、各種天氣約 850 張、320MB）。
+//   現在只留最近用到的 SCE_KEEP 張，再舊的馬上還給手機；用到時重畫一張，畫面一樣
+const SCE_KEEP = 8;
+function sceSkyPut(key, T){ const M = SCE.sky; M.delete(key); M.set(key, T); while (M.size > SCE_KEEP) { const [k, o] = M.entries().next().value; M.delete(k); [o.c, o.w].forEach(c => { if (c) c.width = c.height = 0; }); } return T; }
+function sceSkyTile(hr, sk){ const SK = sk || SCE_SKY, [a, b, k0] = sceMood(hr), k = Math.round(k0 * 8) / 8, wet = clearSky() ? '' : S.weather, key = (SK.n || '') + a + b + k + wet; { const T = SCE.sky.get(key); if (T) return sceSkyPut(key, T); } const C = SK[a].map((c, i) => sceMix(c, SK[b][i], k)).map(c => wet ? sceMix(c, '#93a3b4', wet === 'storm' ? .7 : .5) : c), N = C.length, BH = 26, c = sceCv(8, BH * N), g = c.getContext('2d');
   C.forEach((q, i) => { g.fillStyle = q; g.fillRect(0, i * BH, 8, BH); });
   for (let i = 1; i < N; i++) for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) if (BAYER[(y & 3) * 4 + (x & 3)] >= (y + .5) * 1.6) { g.fillStyle = C[i - 1]; g.fillRect(x, i * BH + y, 1, 1); }   // 兩個顏色之間用格子點混過去
-  return SCE.sky[key] = { c, top:C[0], low:C[N - 1] }; }
+  return sceSkyPut(key, { c, top:C[0], low:C[N - 1] }); }
 // ---------- 雲：上面亮、底下帶一點藍灰 ----------
 function sceCloud(n){ const k = 'cl' + n; if (SCE.art[k]) return SCE.art[k]; const [w, h, B] = [[62, 24, [[14, 15, 9], [26, 10, 10], [40, 13, 9], [51, 17, 6]]], [44, 17, [[10, 11, 6], [21, 8, 8], [33, 11, 6]]], [34, 15, [[8, 10, 5], [17, 7, 7], [27, 10, 4]]], [86, 28, [[14, 20, 8], [28, 13, 12], [44, 11, 11], [60, 15, 10], [74, 20, 8]]]][n];
   const c = sceCv(w, h), g = c.getContext('2d'), base = h - 3, inn = (x, y, d) => y <= base && B.some(([a, b, r]) => (x - a) * (x - a) + (y - b + (d || 0)) * (y - b + (d || 0)) * 1.25 <= r * r);

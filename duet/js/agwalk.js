@@ -184,11 +184,11 @@ function agcWhere(){ const o = S && S.agOut;
   if (o) { const P = agPos(); if (!P || (P.w !== 'vil' && P.w !== 'wild')) return null; return { w:P.w, x:P.x, y:P.w === 'vil' ? V_WALK : P.y ?? 141, a:P.a, mv:G_MUL > 0, left:P.left, ride:P.ride }; }
   if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:!!ME_F.mv, left:ME_F.left, lie:!!ME_F.lie, crouch:!!ME_F.crouch, pose:ME_F.pose };   // 陪他走過去：你跟在他旁邊
   return null; }
-const AGC = { x:null };
+const AGC = { x:null, t:0 };
 { const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null;
     const P = !c || offline || (LFE && LFE.k === 'first') || (v && !v.hero && v.p && !(typeof bsOn === 'function' && bsOn())) ? null : agcWhere(); if (!P) { AGC.x = null; return m0(now); }
     const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
-    AGC.x = AGC.x == null || Math.abs(AGC.x - P.x) > 60 ? P.x : AGC.x + (P.x - AGC.x) * .35;   // 鏡頭慢半拍跟上（跟大畫面一樣），跳很遠就直接過去
+    AGC.x = AGC.x == null || Math.abs(AGC.x - P.x) > 60 ? P.x : AGC.x + (P.x - AGC.x) * (1 - Math.pow(.65, clamp((now - AGC.t) / (1000 / 30), .5, 6))); AGC.t = now;   // §K-順-4：照隔多久算，這格畫得慢時鏡頭跟得一樣快；鏡頭慢半拍跟上（跟大畫面一樣），跳很遠就直接過去
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 180, 62);
     try { g.save(); g.setTransform(AGC_K, 0, 0, AGC_K, Math.round(90 - AGC.x * AGC_K), Math.round(AGC_FY - P.y * AGC_K));
       if (P.w === 'vil') agcVil(g, AGC.x, P.y, now); else agcWild(g, AGC.x, P.y);
