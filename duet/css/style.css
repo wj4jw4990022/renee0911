@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12282007') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12282007') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12282321') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12282321') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2961,7 +2961,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ckr .ckic { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
 #app .sb .ckr .ckic img { width:40px; height:40px; max-width:none; object-fit:contain; image-rendering:pixelated; }
 #app .sb .ckr .ckpi img { width:40px; height:40px; max-width:none; max-height:none; }
-#app #shB .ckr small { white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; }   /* 方絢 12/28「字跑版」：小卡列表第二行太長就換到下一行，不再切成「…」（設施、還沒開的功能、人際那幾個列表） */
+#app #shB .ckr small { white-space:normal; overflow:visible; word-break:normal; overflow-wrap:break-word; }   /* 方絢 12/28「字跑版」：小卡列表第二行太長就換到下一行，不再切成「…」（設施、還沒開的功能、人際那幾個列表） */
 #app .sb .ckr.off { opacity:.6; }
 #app .sb .ckl.ckin .ckr { animation:ckUp .3s ease-out both; }
 #app .sb .ckl.ckback .ckr { animation:ckFromL .25s ease-out both; }
@@ -3855,3 +3855,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .gmhd .gmsws { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; min-width:0; } #app .gmhd .gmsws .gmsw { white-space:normal; text-align:left; }   /* §F3-發-廣：兩顆並排放不下就換行 */
 #mBox .ckad { width:100%; margin:0 0 8px !important; } #mBox .ckad small { display:block; font-size:14px; font-weight:normal; }   /* §E2-3-廣 */
 #mBox .s5gp .gpt { font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } #mBox .s5gp .gpt:not(.au)#gpM { background:#f4ead4; }   /* §E3-卡：字跟「回收」一樣大，箭頭用粗的 */
+/* §K總-斷行-列（方絢 12/28）：用「・」隔開的幾件事一件一塊；每塊前面的「・」畫在左邊多出來的那一格，排在行首的那一顆被外框切掉，看不到 */
+#app .ckits { display:block; overflow:hidden; } #app .ckits > .ckiw { display:flex; flex-wrap:wrap; margin-left:-1em; } #app .ckiw > span { position:relative; padding-left:1em; max-width:100%; box-sizing:border-box; } #app .ckiw > span::before { content:'・'; position:absolute; left:0; top:0; } #app .ckiw > .ckbr { flex-basis:100%; height:0; padding:0; } #app .ckiw > .ckbr::before { content:none; }   /* 負的那一格放在整排上：每一行最左邊那顆「・」落在外框外面被切掉，同一行中間的照常顯示 */
+#app .nb { white-space:nowrap; }

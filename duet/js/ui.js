@@ -308,6 +308,7 @@ function wb(s, pre = '', post = ''){ s = String(s == null ? '' : s); const key =
   const out = cls.map((c, ci) => { const nl = c.endsWith('\n'); if (nl) c = c.slice(0, -1); let h = '', prev = '';
     if (WB_SEG && c.length > 6) { for (const w of WB_SEG.segment(c)) { const g = w.segment;   // 不在標點前面、開頭括號後面換行；數字和後面的單位不拆
         h += !h || /^[\u3000-\u303f\uff00-\uffef」』）\s]/.test(g) || /[「『（(]$/.test(prev) || /[\d０-９]\s*$/.test(prev) || (/^\s+$/.test(prev) && /[\d０-９]\s*$/.test(h.replace(/<wbr>/g, ''))) ? esc(g) : '<wbr>' + esc(g); prev = g; } } else h = esc(c);
+    h = h.replace(/（(?:(?!（|）).){1,40}?）/g, m => m.replace(/<wbr>/g, '').length <= 10 ? m.replace(/<wbr>/g, '') : m);   // 短的括號（裡面 8 個字以內）整組不拆（方絢 12/28）
     return `<span class="wbc">${ci ? '' : esc(pre)}${h}${ci === last ? esc(post) : ''}</span>${nl ? '<br>' : ''}`; }).join('');
   if (WB_C.size > 600) WB_C.clear(); WB_C.set(key, out); return out; }
 // v17.58：限時回答（拿掉「已讀不回」）。三個選項排一排，下面時鐘＋倒數條；時間到勇者自己決定（map.js qTick）
@@ -1282,7 +1283,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12282007</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12282321</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白

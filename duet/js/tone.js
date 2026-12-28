@@ -81,6 +81,7 @@ const TN_SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmente
 function toneBk(ch){ const N = ch.length, bk = new Array(N).fill(TN_SEG ? 0 : 1), at = []; let p = 0; ch.forEach((c, i) => { at[p] = i; p += c.length; });
   if (TN_SEG) for (const s of TN_SEG.segment(ch.join(''))) { const k = at[s.index]; if (k != null) bk[k] = 1; }
   for (let i = 1; i < N; i++) { const c = ch[i], q = ch[i - 1]; if (/^[\u3000-\u303f\uff00-\uffef」』）\s…—～]/.test(c) && !/^[「『（]/.test(c)) bk[i] = 0; else if (/[，。！？；：、…—～」』）]$/.test(q)) bk[i] = 2; else if (/[「『（(\d０-９]$/.test(q) || (i > 1 && /^\s+$/.test(q) && /[\d０-９]$/.test(ch[i - 2]))) bk[i] = 0; }
+  { const s = ch.join(''), re = /（[^（）]{1,8}）/g; let m; while ((m = re.exec(s))) { let p0 = 0; ch.forEach((c, i) => { if (p0 > m.index && p0 < m.index + m[0].length) bk[i] = 0; p0 += c.length; }); } }   // 短的括號整組不拆（方絢 12/28）
   bk[0] = 0; return bk; }
 function toneLay(g, P, MW){ if (P.lay && P.layW === MW) return P.lay; g.save(); g.textAlign = 'left'; const w = P.ch.map((c, i) => { g.font = tnFont(P.sz[i]); return g.measureText(c).width; }); g.restore(); const T = w.reduce((a, b) => a + b, 0), M = T <= MW ? 1e9 : Math.max(MW, Math.min(MW * 1.35, T / 2 + 14)), L = []; let l = { i:0, n:0, w:0, z:1 };
   // §K總-斷行（方絢 12/28「地圖上的泡泡也要」）：跟 ui.js wb 同一套。塞不下要換行時，先退到這一行裡最後一個標點後面；沒有標點就退到詞和詞之間，不把一個詞拆開（原本塞滿就換，會斷成「再下／去看看」）
