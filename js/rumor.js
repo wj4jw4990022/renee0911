@@ -146,7 +146,7 @@ function rmGive(h, o){ const it = o.itm; if (!it) return; const [t, n] = it, z =
   else if (t === 'gold') { S.ware = S.ware || []; if (S.ware.length >= WARE_MAX) { S.rmHold = (S.rmHold || 0) + n; note = `倉庫滿了，先放在${rmN(o.bizK || 'noble')}那邊`; } else for (let i = 0; i < n; i++) S.ware.push({ id:Date.now() % 1e9 + ri(0, 9999), t:2, z }); }
   else { const key = t === 'scr1' ? 's0' : t === 'scr2' ? 's1' : t === 'scr3' ? 's2' : matKey(Math.max(1, z), t === 'rare' ? 3 : ri(0, 2)); S.mat = S.mat || {}; S.mat[key] = (S.mat[key] || 0) + n; o.itKey = key; }
   const nm = (o.n || '').replace(/^[^：]*：/, ''), tx = `${o.itKey && typeof matName === 'function' && /^\d/.test(o.itKey) ? matName(o.itKey) : RM_IT_N[t]} ×${n}`;
-  if (o.itOnly) { const P = misPay(o); S.gold -= P; finAdd('cut', -P); const pp = payS(); pp.itN = (pp.itN || 0) + Math.round(P * (100 - cutOf('board')) / 100); }   /* 月結那一行：sim.js payDay */
+  if (o.itOnly) { const P = misPay(o); S.gold -= P; finAdd('cut', -P); const pp = payS(); pp.itN = (pp.itN || 0) + (P - Math.round(P * cutOf('board') / 100)); }   /* 月結那一行：sim.js payDay */
   ev('good', '謝禮', `「${nm}」的${o.itOnly ? '報酬' : '謝禮'}：${tx}，${note}`); if (!offline) { S.rmGift = S.rmGift || []; S.rmGift.push({ k:o.bizK || 'guild', tx, note }); } }
 
 const rmItemTxt = c => c && c.itm ? `${RM_IT_N[c.itm[0]]} ×${c.itm[1]}` : '';
@@ -182,5 +182,8 @@ function rmScoutRoll(){ if (typeof scoutZ !== 'function') return; const G = S.rm
     if (first) (S.rmScNew = Array.isArray(S.rmScNew) ? S.rmScNew : []).push(z); else ev('', '公會', `公會又把「偵察${CELL_N[z][3]}的守門」放到委託板上了`); }); }
 // §業-風-頁：一趟帶回兩件（幫忙多一件、喝茶多一件）：第一張決定完，第二張接著開；畫面被別的事佔著就只提醒一句
 let RM_NEXT = [];
-setInterval(() => { try { if (!RM_NEXT.length || typeof S === 'undefined' || !S || offline) return; if ($('mission').classList.contains('on') || S.q) return;   /* 前一張（或出發前那張、他在問你）還開著：等 */
-    const c = RM_NEXT.shift(), i = (S.bizBack || []).findIndex(x => x.c === c); if (i >= 0) vzWait(() => { if (!$('mission').classList.contains('on') && S.bizBack[i] && S.bizBack[i].c === c) bizCasePop(i); }); } catch (e) { console.error(e); } }, 600);
+let RM_CALM = 0;   // 連續兩次都沒有小卡才開：接下第一張後隔一下才開出發前的卡，那個空檔不能插隊（不存檔）
+setInterval(() => { try { if (!RM_NEXT.length || typeof S === 'undefined' || !S || offline) { RM_CALM = 0; return; }
+    if (document.hidden || S.q || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea.on')) { RM_CALM = 0; return; }   /* 前一張、出發前那張、他在問你、整頁畫面：等 */
+    if (++RM_CALM < 2) return; RM_CALM = 0; const c = RM_NEXT.shift();
+    vzWait(() => { const i = (S.bizBack || []).findIndex(x => x.c === c); if (i < 0) return;   /* 要開的那一刻才找它在第幾格 */ if ($('mission').classList.contains('on')) ev('', '跑業務', '還有一件帶回來的案子，在「委託」最上面等你決定'); else bizCasePop(i); }); } catch (e) { console.error(e); } }, 600);

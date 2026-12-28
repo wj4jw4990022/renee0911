@@ -380,7 +380,7 @@ function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
 const payQuitN = () => { const P = S.pay; return P ? Math.min(Math.round(P.due + P.owe + (P.held || 0)), Math.max(0, Math.floor(S.gold))) : 0; };
 function payQuit(g, t){ const P = S.pay; if (!P) return; const n = payQuitN(), g0 = S.gold; S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); if (!offline) goldRoll(g0, S.gold, 2200); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，${t || '跟前一位勇者結清了'}`); } }
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
-function payDay(h){ const P = payS(), held = Math.round(P.held || 0); if (P.itN) { ev('', '勇者薪酬', `東西報酬，補給${h.name} ${fmt(P.itN)} 金（算在這個月的勇者薪酬裡）`); P.itN = 0; }   /* §業-級-2 */
+function payDay(h){ const P = payS(), held = Math.round(P.held || 0); if (P.itN) { ev('', '勇者薪酬', `這個月有案子的報酬是東西，事務所照估價補給${h.name} ${fmt(P.itN)} 金（算進勇者薪酬）`); P.itN = 0; }   /* §業-級-2 */
   if (h.jl) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, jl:1 }; return; }   // §惡-8 關著的那個月不發薪，欠的先停住
   if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月躺在床上，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
   let due = Math.round(P.due + P.owe) + held; if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */

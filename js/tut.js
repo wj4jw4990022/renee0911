@@ -49,8 +49,8 @@ const TUT = [
       if (sheetT) return [null, ''];
       return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會找人聊聊。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會找人聊聊吧。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="take_"], #mission.on #mBox .rmpg'),
-    at:() => { const tk = document.querySelector('#mBox [data-bz^="take_"]'), nx = document.querySelector('#mBox .rmpg [data-rp="1"], #mBox #rmDok');   /* §業-風-頁：回來那幾頁，帶著按下一頁 */
-      if (!tk && nx) return [nx, nx.id === 'rmDok' ? '看完了，按這裡。' : '一頁一頁看這一趟。'];
+    at:() => { const tk = document.querySelector('#mBox [data-bz^="take_"]'), nx = document.querySelector('#mBox .rmpg [data-rp="1"]');   /* §業-風-頁：回來那幾頁，帶著按下一頁 */
+      if (!tk && nx) return [nx, '看完這一頁，按這裡往下看。'];
       if (tk && tk.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
       return [tk, '想接的話，就按這裡接下來。']; } },   // §源-5 方絢 12/27「談加成拿掉」：只教接下
 ];
