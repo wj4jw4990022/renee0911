@@ -15,7 +15,7 @@ const GR_NUM = {
   item:[.1, .1, .1, .2, .2, 1],        // 報酬改給東西的機會（A 級是錢加東西）
   right:2, extra:.2, weeks:12, under:1.5, intel:10,   // 挑對機會乘幾倍；幫忙挑對多一件；幾週沒去被搶；地下多幾成；情報站 2 級交情當作多多少
   S:{ guest:3, far:2.6, royal:3, cross:3.4, scout:1.2 },   // 特殊案件的固定倍數
-  val:{ pot:30, scr1:200, scr2:1000, scr3:1500, key:200, gold:600, mat:0, rare:0 },   // 卷軸的估價照現在商店的價錢（s0 200、s1 1000；s2 是鑽石商品，先估 1500，待方絢定）   // 東西的估價（只給東西的案子，事務所補他四成）
+  val:{ pot:30, scr1:200, scr2:1000, scr3:1500, key:200, gold:600, mat:0, rare:0 },   // 卷軸的估價照現在商店的價錢（s0 200、s1 1000；s2 是鑽石商品，估 1500，只有地下 A 級多送、不用補）   // 東西的估價（只給東西的案子，事務所補他四成）
 };
 // 交情到多少，各級多常出現（F E D C B A）
 const GR_MIX = [[30, [100]], [40, [75, 25]], [50, [55, 30, 15]], [60, [40, 30, 20, 10]], [70, [30, 30, 20, 15, 5]], [999, [20, 25, 25, 15, 10, 5]]];
@@ -132,7 +132,7 @@ function rmMake(k, g, kd, oz){ const Z = rmZone(k, g), zs = Z.zs, top = topZ(), 
   return bzOffer(k, g, zs, Z.cs, 1, 1, pick(ty), { inf:[0, 0, 4, 5, 7, 16][g] + ri(0, 2) }); }
 // ---------- 報酬給東西 ----------
 // 誰、哪一級給什麼：[種類, 幾個]；種類 pot 小瓶藥水、scr1/2/3 初中高階卷軸、key 鑰匙、mat 當地素材、rare 少見素材、gold 金寶箱
-function rmItemOf(k, g){ if (k === 'vil') return g <= 2 ? ['pot', 2] : null; if (k === 'guild') return g <= 2 ? ['scr1', 1] : g <= 4 ? ['scr1', 2] /* 待方絢確認：最低階 2 張，還是第二階 1 張 */ : null; if (k === 'mer') return g >= 3 ? ['key', 1] : null;
+function rmItemOf(k, g){ if (k === 'vil') return g <= 2 ? ['pot', 2] : null; if (k === 'guild') return g <= 2 ? ['scr1', 1] : g <= 4 ? ['scr1', 2] /* 方絢 12/28 16:28：C、B 級給最低階 2 張 */ : null; if (k === 'mer') return g >= 3 ? ['key', 1] : null;
   if (k === 'out') return g <= 2 ? ['mat', 3] : g <= 4 ? ['mat', 6] : ['rare', 3]; if (k === 'noble') return g === 5 ? ['gold', 1] : null; if (k === 'under') return g === 5 ? ['scr3', 1] : null; return null; }
 const rmItemOn = (k, g, kd) => kd !== 'po' && kd !== 'errand' && !!rmItemOf(k, g) && (g === 5 || Math.random() < GR_NUM.item[g]);
 const RM_IT_N = { pot:'小瓶藥水', scr1:'初階卷軸', scr2:'中階卷軸', scr3:'高階卷軸', key:'寶箱鑰匙', mat:'當地素材', rare:'少見的素材', gold:'金寶箱' };
