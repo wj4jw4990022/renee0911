@@ -110,7 +110,7 @@ const whyOn = h => featOn('why') ? whyPick(h) : null;
 const whyT = (x, h) => { const t = WHYK[x.k].t; return typeof t === 'function' ? t(x, h) : t; };
 // 狀態頁「身體和心情」裡那一整行
 function whyRow(h){ const x = whyOn(h); if (!x) return ''; const W = WHYK[x.k], D = whyDo(h, x.k), tag = D.go ? 'button' : 'div';
-  return `<${tag} class="wyb${W.g ? ' gd' : W.sec ? ' sec' : ''}"${D.go ? ' data-b="hf_why"' : ''}><span class="wi">${whyIc(x.k, h, 3)}</span><span class="wt"><b>${esc(whyT(x, h))}</b>${D.s ? `<small>${D.s}</small>` : ''}</span>${D.go ? '<i>›</i>' : ''}</${tag}>`; }
+  return `<${tag} class="wyb${W.g ? ' gd' : W.sec ? ' sec' : ''}"${D.go ? ' data-b="hf_why"' : ''}><span class="wi">${whyIc(x.k, h, 3)}</span><span class="wt"><b>${esc(whyT(x, h))}</b>${D.s ? `<small>${D.s}</small>` : ''}</span>${D.go ? '<i><i class="arr"></i></i>' : ''}</${tag}>`; }
 // 打開「狀態」第一眼那張小卡的第二行
 function whyLine(h){ const x = whyOn(h); return x ? `</small><small class="wyl">${whyIc(x.k, h, 2)}<span>${esc(whyT(x, h))}</span>` : ''; }
 

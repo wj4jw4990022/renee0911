@@ -160,7 +160,7 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'a') { BZSEL.a = p[1]; BZSEL.aw = 0; bzWho(); return; }
   if (p[0] === 'gift') { BZSEL.g = BZSEL.g ? 0 : 1; bzWho(); return; }
   if (p[0] === 'ugdone') { ugDonePop(); return; }
-  if (p[0] === 'ugquit') { openPop(`<div class="bzqt">他們不會白白放你走，要從三種裡選一種：<br>・付 ${fmt(quitCost())} 金<br>・再做最後一件檯面下的案子<br>・直接翻臉：名聲少 100、惡名多 10</div><button class="smb" data-bz="ugquit2">去跟他們說</button><button class="sml" data-bz="k_under"><b>‹ 先不要</b></button>`, '跟他們斷絕往來', IC('任務', 2), true, 1); bzPopB(); return; }   // 說出口就要選一種，先講清楚代價
+  if (p[0] === 'ugquit') { openPop(`<div class="bzqt">他們不會白白放你走，要從三種裡選一種：<br>・付 ${fmt(quitCost())} 金<br>・再做最後一件檯面下的案子<br>・直接翻臉：名聲少 100、惡名多 10</div><button class="smb" data-bz="ugquit2">去跟他們說</button><button class="sml" data-bz="k_under"><b><i class="arl"></i> 先不要</b></button>`, '跟他們斷絕往來', IC('任務', 2), true, 1); bzPopB(); return; }   // 說出口就要選一種，先講清楚代價
   if (p[0] === 'ugquit2') { closeMission(); if (!quitUnderworld()) toast('現在不行，先回覆其他事'); renderAll(); return; }
   if (p[0] === 'go') { bizGo(BZSEL.k, BZSEL.a, BZSEL.g); return; }
   if (p[0] === 'case') { bizCasePop(+p[1]); return; }
@@ -187,7 +187,7 @@ const bzShow = k => !bzLock(k) || !(k === 'out' && !zgOn('case') || k === 'mer' 
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = (typeof cbRow === 'function' ? cbRow() : '') /* §A2-5-1：租王都分部、補清房租，放最上面 */ + (back ? `<div class="bzbks">${back}</div>` : '');
   const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild' || rmTutOff())), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
-  const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small>${!l && rmLine(k) ? `<small class="rmear">${rmEar()}${rmLine(k)}</small>` : ''}</span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i>›</i>' : ''}`;
+  const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small>${!l && rmLine(k) ? `<small class="rmear">${rmEar()}${rmLine(k)}</small>` : ''}</span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i><i class="arr"></i></i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">${IC('鎖', 1)} 暫時去不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時去不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
@@ -198,7 +198,7 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
   if (k === 'under' && ugKnown()) { const v = Math.round(S.infamy || 0), n = ugList().length;
     h += `<div class="bzug"><div><span>惡名 ${v}／100</span><em class="${v >= 60 ? 'cr' : ''}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</em></div><span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i></span>${v >= 70 ? '<small>貴族不跟你往來，王國可能來查帳</small>' : v >= 60 ? '<small>事務所稱號變成地下版本了。到 70，貴族就不跟你往來</small>' : v >= 45 ? '<small>到 60，事務所稱號會變成地下版本</small>' : v ? '<small>不再做壞事，惡名會慢慢降</small>' : ''}</div>
       <button class="sml" data-bz="ugdone"><b>做過的地下案子</b><span>${n ? `${n} 件 ›` : '還沒有 ›'}</span></button>
-      ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '›'}</span></button>${S.ugSkip ? '<div class="smno bzwn">一直不接，他們會來門口搗蛋</div>' : ''}` : ''}`; }
+      ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '<i class="arr"></i>'}</span></button>${S.ugSkip ? '<div class="smno bzwn">一直不接，他們會來門口搗蛋</div>' : ''}` : ''}`; }
   if (l) h += `<div class="smno">${l}${k === 'noble' && (S.infamy || 0) >= 70 ? '<br>惡名會慢慢降，降到 70 以下就會再理你' : ''}</div>`;
   else if (o) h += '<div class="smno">你現在在外面，回來才能再出門</div>';
   else { const R0 = rmGet(k, k === 'out' ? agOutZ() : undefined), rmH = rmBar(k) + (R0 ? `<div class="f14 mu rmlast">上次聽到的：${rmEye() ? rmTxt(k, R0) : '好像有事'}</div>` : '');   /* §業-風：交情條、上次聽到的；三種都用 1 格體力 */
@@ -209,7 +209,7 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
   openPop(h, `去找${B.n}`, ic, true, 1); bzPopB(); }
 const ugList = () => (S.qDone || []).filter(x => x.ug || x.bz === 'under').slice().reverse();
 function ugDonePop(){ const ug = ugList(), ac = (S.accomp || []).slice().reverse();
-  openPop(`<div class="bzscr">${ug.length ? ug.map(t8Done).join('') : t8Empty('還沒有')}${ac.length ? t8Sec('做過的事') + `<div class="pb ofc t8l">${ac.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : ''}</div><button class="sml" data-bz="k_under"><b>‹ 回上一頁</b></button>`, '做過的地下案子', IC('任務', 2), true, 1); bzPopB(); }
+  openPop(`<div class="bzscr">${ug.length ? ug.map(t8Done).join('') : t8Empty('還沒有')}${ac.length ? t8Sec('做過的事') + `<div class="pb ofc t8l">${ac.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : ''}</div><button class="sml" data-bz="k_under"><b><i class="arl"></i> 回上一頁</b></button>`, '做過的地下案子', IC('任務', 2), true, 1); bzPopB(); }
 const bzPopB = () => $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); });
 // ---------- 經紀人資料（點左上你的小頭像；經-4 第一張） ----------
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;

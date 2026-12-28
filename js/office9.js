@@ -104,12 +104,12 @@ function fameView(){ const r = rankOf(), nx = RANKS[r + 1], f = Math.floor(S.fam
     <div class="pb ns ofc fmc fmc2"><div class="fmh"><span class="mu">口碑</span><b>${['良心事務所', '風評不錯', '有些負評', '血汗事務所', '沒人想來'][seg]}</b><small class="mu">看你怎麼對${esc(H().name)}</small></div><div class="fmr">${[0, 1, 2, 3, 4].map(i => `<i class="${i === seg ? 'on' : ''}"></i>`).join('')}</div><div class="fmr fmt">${['良心', '風評不錯', '有些負評', '血汗', '沒人想來'].map(t => `<small>${t}</small>`).join('')}</div></div>
     <div class="pb ns ofc fmc"><button class="f14 mu bzc fmah" data-of="ach">事務所的成就 ${Object.keys(got).length}／${ACH.length}　全部 ›</button><div class="fmag">${ACH.slice(0, 12).map(a => `<span class="pb ns${got[a.k] ? '' : ' off'}" title="${esc(a.n)}">${IC(got[a.k] ? '金牌' : '問號', 2, !got[a.k])}</span>`).join('')}</div></div>`; }
 // v21.86（開發者 12/14，草圖「事務所等級小卡」）：只列現在、下一級（條件和進度）、再下一個會開東西的；不用考核的等級不寫考核；全部 15 級點了才列
-function ladderPop(all){ const r = rankOf(), nx = r + 1, bk = '<button class="sml" data-of="ladder"><b>‹ 回上一頁</b></button>';
+function ladderPop(all){ const r = rankOf(), nx = r + 1, bk = '<button class="sml" data-of="ladder"><b><i class="arl"></i> 回上一頁</b></button>';
   if (all) { ofPop(`<div class="rkall">${RANKS.map(([f, n], i) => `<div class="pb ns fml${i <= r ? ' on' : ''}"><span class="pb ns">${i + 1}</span><div><b>${esc(n)}${i === r ? '　← 現在' : ''}</b><small>名聲 ${fmt(f)}${i > r && rkOpen(i) ? `・會開 ${rkOpen(i)}` : ''}</small></div></div>`).join('')}</div>${bk}`, '全部等級', '名聲'); return; }
   const head = (i, t) => `<div class="rkh"><span>第 ${i + 1} 級　${esc(RANKS[i][1])}</span><small>${t}</small></div>`, op = (i, t) => rkOpen(i) ? `<div class="rkg">${t}：${rkOpen(i)}</div>` : '';
   let k = nx + 1; while (k < RANKS.length && !rkOpen(k)) k++;
   ofPop(`<div class="rkc now">${head(r, '現在')}</div>${nx < RANKS.length ? `<div class="rkc">${head(nx, '下一級')}${rkNeed(nx).map(([ok, n, v, t]) => `<div class="rkr"><i>${ok ? '✓' : ''}</i><span>${n}${t ? `<small>${t}</small>` : ''}</span><em class="${ok ? 'cg' : ''}">${v}</em></div>`).join('')}${op(nx, '升上去會開')}</div>` : '<div class="smno">已經是最高等級</div>'}
-    ${k < RANKS.length ? `<div class="rkc">${head(k, k === nx + 1 ? '再下一級' : '之後')}${op(k, '會開')}</div>` : ''}<button class="sml" data-of="ladder_all"><b>看全部 ${RANKS.length} 級</b><span>›</span></button>`, '事務所等級', '名聲'); }
+    ${k < RANKS.length ? `<div class="rkc">${head(k, k === nx + 1 ? '再下一級' : '之後')}${op(k, '會開')}</div>` : ''}<button class="sml" data-of="ladder_all"><b>看全部 ${RANKS.length} 級</b><span><i class="arr"></i></span></button>`, '事務所等級', '名聲'); }
 function achPop(){ const got = S.ach || {}; ofPop(`<div class="pb ofc mtb">${ACH.map(a => `<div><span>${got[a.k] ? '✓' : '？'}</span><b>${esc(a.n)}${got[a.k] ? `（${esc(got[a.k].who || '')}）` : ''}</b></div>`).join('')}</div>`, '事務所的成就', '金牌'); }
 // ================= 收支（K4-3e 甲） =================
 // §A5-月 87-15（開發者 12/20）：帳目表每一行底下掛明細（現在只有鐵匠記：每筆強化、打造、加工各多少）

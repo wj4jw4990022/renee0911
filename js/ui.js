@@ -67,7 +67,7 @@ function popAt(el, html){ const bx = $('popbox'); bx.innerHTML = html + '<i clas
 document.addEventListener('click', e => { const p = $('popbox'); if (p && p.classList.contains('on') && !p.contains(e.target) && !(e.target.closest && e.target.closest('[data-np]'))) p.classList.remove('on'); }, true);
 function showTip(el){
   const [n, nm, d] = el.dataset.tip.split('|'), bx = $('tipbox'), app = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
-  bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${esc(d)}</div>` : ''}<i class="tar"></i>`;
+  bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${wb(d)}</div>` : ''}<i class="tar"></i>`;
   bx.classList.toggle('wd', el.dataset.tipup === '2'); bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
   const x = clamp(cx - w / 2, 8, app.width - w - 8); let below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去
@@ -276,7 +276,7 @@ function renderFeed(){
     let pd = null;
     html = all.slice().reverse().map(m => { const dh = dayH(m), hd = dh !== pd ? `<div class="evdh">${esc(dh)}</div>` : ''; pd = dh;
       const tg = isNow(m) && m.hr != null ? clock24(m.hr) : EV_G[m.g] || (/^沒打倒/.test(m.g) ? '沒打倒' : m.g || '事件').slice(0, 4);
-      return hd + `<div class="msg ${m.k} evbox evln${evOpen.has(evKey(m)) ? ' op' : ''}" data-evo="${esc(evKey(m))}"><span class="evtm">${esc(tg)}</span><div class="evb">${m.s ? `<span class="evs">${esc(m.s)}</span><span class="evf">${esc(m.t)}</span>` : esc(m.t)}</div><span class="evar" hidden>›</span></div>`; }).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
+      return hd + `<div class="msg ${m.k} evbox evln${evOpen.has(evKey(m)) ? ' op' : ''}" data-evo="${esc(evKey(m))}"><span class="evtm">${esc(tg)}</span><div class="evb">${m.s ? `<span class="evs">${esc(m.s)}</span><span class="evf">${esc(m.t)}</span>` : esc(m.t)}</div><span class="evar" hidden><i class="arr"></i></span></div>`; }).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
   } else {
     html = all.slice().reverse().map(m => `<div class="msg mailr${m.rd ? '' : ' nw'}" data-mail="${m.i}" role="button"><span class="evi">${IC('歷代', 2)}</span><div class="evc"><b>${esc(mailWho(m))}${m.rd ? '' : '<span class="mnew">新的</span>'}</b><small>「${esc(mailQ(m).length > 18 ? mailQ(m).slice(0, 18) + '…' : mailQ(m))}」</small></div></div>`).join('') || '<div class="ffoot">還沒有信</div>';
   }
@@ -288,15 +288,23 @@ function renderFeed(){
     for (let i = S.msgs.length - 1; i >= 0 && L3.length < 3; i--) if (ok(S.msgs[i]) && !gwHeld(S.msgs[i])) L3.unshift(S.msgs[i]);
     if (clineOld(L3[L3.length - 1])) { setH($('cline'), `<div class="clr ev" style="opacity:.7"><span class="ct mu">— 最近沒有新的話・點這裡看紀錄 —</span></div>`); CLO.k = 1; } else { CLO.k = 0;   // v19.55（開發者 12/6 10:59、14:06）：最近三句，像 LINE——舊的在上、新的在最下面，每句看完整；經紀人的話靠右
     const row = (lm, i) => { const last = i === L3.length - 1, op = last ? 1 : i === L3.length - 2 ? .75 : .55, tail = last ? `<i class="cdot${nw ? ' on' : ''}"></i>${nw ? '<span class="tri"></span>' : '<span class="cpad"></span>'}` : '<span class="cpad"></span>';   /* v22.83（AI 試跑 v22.80 第 101～103 步）：看過了就不畫三角形，免得像「還有下一句」 */
-      if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${esc(lm.t)}</span>${last ? tail : '<span class="cpad"></span>'}</div>`;   // v21.00：不是最後一句也在右邊留同樣寬的空，跟最後一句對齊
-      if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b class="cn">${esc((lm.w && lm.w.n) || '')}</b>${esc(mailLine(lm))}</span>${tail}</div>`;   // v20.85：別人說的話
-      if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${esc(lm.see ? lm.t.replace(/^（([\s\S]*)）$/, '$1') : mailLine(lm))} —</span>${last ? tail : ''}</div>`;   /* v22.52（法師試跑：「補了 3 瓶體力藥水（90 金」少右括號）：跟上面 213 行一樣，前後都有括號才拿掉 */   // v20.80：不是對話的事＝置中小字，不加框
-      return `<div class="clr" style="opacity:${op}"><span class="mav">${lm.gen && lm.gen !== (S.gen || 1) ? '' : pimg(h)}</span><span class="ct"><b class="cn">${esc(lm.who || h.name)}</b>${esc(mailLine(lm))}</span>${tail}</div>`; };
+      if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${wb(lm.t)}</span>${last ? tail : '<span class="cpad"></span>'}</div>`;   // v21.00：不是最後一句也在右邊留同樣寬的空，跟最後一句對齊
+      if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b class="cn">${esc((lm.w && lm.w.n) || '')}</b>${wb(mailLine(lm))}</span>${tail}</div>`;   // v20.85：別人說的話
+      if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${wb(lm.see ? lm.t.replace(/^（([\s\S]*)）$/, '$1') : mailLine(lm))} —</span>${last ? tail : ''}</div>`;   /* v22.52（法師試跑：「補了 3 瓶體力藥水（90 金」少右括號）：跟上面 213 行一樣，前後都有括號才拿掉 */   // v20.80：不是對話的事＝置中小字，不加框
+      return `<div class="clr" style="opacity:${op}"><span class="mav">${lm.gen && lm.gen !== (S.gen || 1) ? '' : pimg(h)}</span><span class="ct"><b class="cn">${esc(lm.who || h.name)}</b>${wb(mailLine(lm))}</span>${tail}</div>`; };
     setH($('cline'), L3.length ? L3.map(row).join('') : `<div class="clr"><span class="ct mu">還沒有新的事</span><span class="tri"></span></div>`); } }
   if (S.msgs.length !== feedN) { if (FFk !== 'hero') f.scrollTop = 0; else if (nearEnd || !feedN) f.scrollTop = f.scrollHeight; }   // 動態、信：新的在上面；對話：新的在最下面（正在往上翻舊的就不拉下來）
   feedN = S.msgs.length;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+// §K總-斷行（方絢 12/28「文字的斷點不好」「文字斷點很亂」）：全遊戲同一套斷行。一句話先斷在標點（每個小句自己一塊，塞不下才整塊換行）；小句太長要在中間換行時，不把一個詞拆開（詞和詞之間才給換行的位置）
+//   用法：畫面上的一段話用 wb(字) 代替 esc(字)。只能用在會顯示出來的字，不能用在 data-、title 這些屬性裡
+const WB_SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity:'word' }) : null, WB_C = new Map();
+function wb(s){ s = String(s == null ? '' : s); if (s.length < 6) return esc(s); const hit = WB_C.get(s); if (hit) return hit;
+  const cls = s.match(/[^，。！？；：、…—～]*[，。！？；：、…—～」』）]*\s*/g).filter(Boolean), out = cls.map(c => { let h;
+    if (WB_SEG && c.length > 6) { h = ''; for (const w of WB_SEG.segment(c)) h += /^[\u3000-\u303f\uff00-\uffef」』）]/.test(w.segment) || !h ? esc(w.segment) : '<wbr>' + esc(w.segment); } else h = esc(c);
+    return `<span class="wbc">${h}</span>`; }).join('');
+  if (WB_C.size > 600) WB_C.clear(); WB_C.set(s, out); return out; }
 // v17.58：限時回答（拿掉「已讀不回」）。三個選項排一排，下面時鐘＋倒數條；時間到勇者自己決定（map.js qTick）
 const qTot = q => qMs(q);
 // v20.69（開發者 12/7「選項裡的括號也拿掉」）：選項最後的（…）：有數字的改成「・60 金」接在後面；其他說明（記成承諾、放棄沒報酬）不放在按鈕上，按下去才跳小字
@@ -928,15 +936,15 @@ function featCard(f, fr){ popMark(); const k = f.k[0], go = FEAT_GO[k] || k, m1 
     if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (!step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
   $('popX').onclick = () => end(0); const b = $('featOk'); if (b) b.onclick = () => end(1); $('mission').onclick = e => { if (e.target.id === 'mission') end(0); }; }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
-// v22.70 翻頁卡：上面大圖示＋名字，中間一頁一句，下面圓點看第幾頁；「‹」回上一頁、「下一頁 ›」、最後一頁「知道了」。開著的時候時間停住（main.js uiHold 看 .flipc）。按 ✕、點外面也算看完
+// v22.70 翻頁卡：上面大圖示＋名字，中間一頁一句，下面圓點看第幾頁；「‹」回上一頁、「下一頁 <i class="arr"></i>」、最後一頁「知道了」。開著的時候時間停住（main.js uiHold 看 .flipc）。按 ✕、點外面也算看完
 function flipCard(ic, title, pages, onEnd, go){   // pages 一頁可以是一句話，也可以是 [圖, 名字, 一句話]（幾樣一起帶過，每頁換自己的圖和名字）
   let i = 0, done = 0;   // go：最後一頁的按鈕寫「去看看」，按了帶過去（§K4-店）；按 ✕ 不帶
   const end = () => { if (done) return; done = 1; closeMission(); onEnd && onEnd(); };
   const draw = () => { const last = i >= pages.length - 1, b = $('mBox').querySelector('.flipc'); if (!b) return;
     const [pi, pt, px] = Array.isArray(pages[i]) ? pages[i] : [ic, title, pages[i]];
-    b.innerHTML = `<div class="flipi">${pi}</div><b class="f22">${esc(pt)}</b><div class="f16 flipt">${esc(px)}</div>
+    b.innerHTML = `<div class="flipi">${pi}</div><b class="f22">${esc(pt)}</b><div class="f16 flipt">${wb(px)}</div>
       <div class="flipd">${pages.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="fgbt">${i > 0 ? '<button class="smb fgg" data-fp="-1">‹</button>' : ''}<button class="smb" data-fp="1">${last ? go ? '去看看' : '知道了' : '下一頁 ›'}</button></div>`;
+      <div class="fgbt">${i > 0 ? '<button class="smb fgg" data-fp="-1"><i class="arl"></i></button>' : ''}<button class="smb" data-fp="1">${last ? go ? '去看看' : '知道了' : '下一頁 <i class="arr"></i>'}</button></div>`;
     b.querySelectorAll('[data-fp]').forEach(x => x.onclick = () => { const d = +x.dataset.fp; if (d > 0 && last) { const g = !done && go; end(); if (g) g(); return; } i = Math.max(0, Math.min(pages.length - 1, i + d)); draw(); }); };
   openPop('<div class="flipc"></div>', '新功能', '說明書', true, true); draw();
   $('popX').onclick = end; $('mission').onclick = e => { if (e.target.id === 'mission') end(); }; }
@@ -1055,7 +1063,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
       ${h.goal === 'filial' && known ? `<div class="f14 mu">${famTxt('已經寄回老家', famOf(h))} ${gIC(fmt(h.sentHome || 0))}</div>` : ''}
       ${h.partner || h.married || h.house ? `<div class="f14 mu">${h.partner || h.married ? '對小孩的想法：' + KIDW[h.kidWish] : ''}${h.house ? ' · 有自己的房子' : ''}</div>` : ''}</div>`;
     const cs = chipsOf(h);
-    html += `<details class="pb ofc hnow"><summary class="ofr">${IC('人際', 2)}<b class="f16">看${pron(h)}現在的樣子</b><span class="rsp"></span><b class="f16 mu">›</b></summary><div class="tags">${cs.map(([k, t]) => `<span class="tag ${k === 'g' ? 'g' : ''}" style="${k === 'r' ? 'border-color:var(--red);color:#b03a30' : k === '' ? 'border-color:#8a6a46;color:var(--muted)' : ''}">${t}</span>`).join('') || '<span class="f14 mu">一切如常</span>'}</div><div class="f14" style="line-height:1.6">${describe(h)}</div></details>`;
+    html += `<details class="pb ofc hnow"><summary class="ofr">${IC('人際', 2)}<b class="f16">看${pron(h)}現在的樣子</b><span class="rsp"></span><b class="f16 mu"><i class="arr"></i></b></summary><div class="tags">${cs.map(([k, t]) => `<span class="tag ${k === 'g' ? 'g' : ''}" style="${k === 'r' ? 'border-color:var(--red);color:#b03a30' : k === '' ? 'border-color:#8a6a46;color:var(--muted)' : ''}">${t}</span>`).join('') || '<span class="f14 mu">一切如常</span>'}</div><div class="f14" style="line-height:1.6">${describe(h)}</div></details>`;
   }
   if (sheetT === 'hero' && SS('charm')) html += gearSlots(h);
   if (sheetT === 'hero' && SS('mind')) {   // v17.69 個性：六角形＋天賦六格＋最在乎的事；看不出來的＝鎖＋還要幾個月，點看得出來的跳說明

@@ -12,7 +12,7 @@ const ckTx = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
 const ckIc = (n, gray) => `<span class="ckic">${IC(n, 3, gray)}</span>`;
 const ckImg = el => { const i = el && el.querySelector('img, canvas'); if (!i) return ''; if (i.tagName === 'CANVAS') { try { return `<span class="ckic"><img src="${i.toDataURL()}" alt=""></span>`; } catch (e) { return ''; } } return `<span class="ckic">${i.outerHTML}</span>`; };
 const CK_TC = { mu:0, cb:1, cg:2, cp:3, cr:4 };
-function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : 'div'} class="pb ns bzp ckr" ${attr || ''}>${ic || ''}<span class="bzpn"><b>${n}</b>${s ? `<small>${s}</small>` : ''}</span>${tag ? `<span class="pb ns etag bzt bzf${tc || 0}">${tag}</span>` : ''}${attr && !noArrow ? '<i>›</i>' : ''}</${attr ? 'button' : 'div'}>`; }
+function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : 'div'} class="pb ns bzp ckr" ${attr || ''}>${ic || ''}<span class="bzpn"><b>${n}</b>${s ? `<small>${s}</small>` : ''}</span>${tag ? `<span class="pb ns etag bzt bzf${tc || 0}">${tag}</span>` : ''}${attr && !noArrow ? '<i><i class="arr"></i></i>' : ''}</${attr ? 'button' : 'div'}>`; }
 const ckKids = B => [...B.children];
 const ckCh = (B, sel) => ckKids(B).find(c => c.matches(sel));
 const ckAll = (B, sel) => ckKids(B).filter(c => c.matches(sel));
@@ -25,7 +25,7 @@ const ckOnBtn = el => el ? [...el.querySelectorAll('button')].filter(b => /(^|\s
 const CKP = {
   'quest/sch': B => { const w = B.querySelector('.sch2'); if (!w) return; const c = [...w.children], n = S.queue.length, pol = ckOnBtn(c[3]), rest = ckOnBtn(c[4]);
     return { cards:[
-      { n:'接下來 12 週', ic:ckIc('排程'), s:n ? `排了 ${n} 件・下一件：${esc((S.queue[0] && S.queue[0].n) || '')}` : '還沒排・點一週排休息或挑委託', tag:`${n} 件`, tc:n ? 1 : 0, nodes:[c[0], c[1]] },
+      { n:'接下來 12 週', ic:ckIc('排程'), s:n ? '' /* 方絢 12/28「顯示右邊的件數就好」 */ : '還沒排・點一週排休息或挑委託', tag:`${n} 件`, tc:n ? 1 : 0, nodes:[c[0], c[1]] },
       { n:'方針', ic:ckIc('說明書'), s:[pol && `自己接案：${pol}`, rest && `沒排程時：${rest}`].filter(Boolean).join('・'), nodes:[c[2], c[3], c[4]].filter(Boolean) }] }; },
   'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
@@ -126,7 +126,7 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
   const walk = el => { [...el.children].forEach(c => { if (want.includes(c) || c.classList.contains('ckrel')) return; if (want.some(w => c.contains(w))) walk(c); else c.style.display = 'none'; }); };
   walk(B);
   const hd = document.createElement('div'); hd.className = 'ckhd';
-  hd.innerHTML = `<button class="pb ns ckbk"><b>‹ 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
+  hd.innerHTML = `<button class="pb ns ckbk"><b><i class="arl"></i> 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
   B.insertBefore(hd, B.firstChild);   // §K總-12 第 11 項：「回上一步」固定在分頁正下方，不被上面留著的卡片（名字、錢）擠下去
   cur.nodes.filter(Boolean).forEach(n => { const e0 = !n.children.length ? n : n.firstElementChild, e = e0 && e0.children.length ? e0.firstElementChild : e0 /* 包在第一行裡的也收（口碑、還沒換上的裝備） */; if (e && !e.children.length && !e.matches('button, summary, input') && ckTx(e) === ckTx(hd.querySelector('.ckt b'))) e.style.display = 'none'; });   // §K總-12 第 12 項：藍色標題寫過了，裡面第一行一樣的小標題收起來
   hd.querySelector('.ckbk').onclick = () => { delete CK.step[k]; CK.dir = -1; B.scrollTop = 0; renderSheet(); };
@@ -165,7 +165,7 @@ classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv
   openPop(`<div class="pb ofc mtb"><div><span>現在</span><b>${AGN[k]} ${lv} 級・這一級 ${pc}%</b></div><div><span>上限</span><b>上課只算到 6 級</b></div></div>
     <div class="f14 mu bzsec">去哪上</div><button class="sml bzac on"><b>${AG_CLASS[k]}<small>${AGN[k]}經驗 +4 成</small></b><span>24 小時<br>${fmt(c)} 金</span></button>
     <div class="f14 mu bznt">從事務所走去${where}，路上${typeof hrTxt === 'function' ? hrTxt(g) : '不到 1 小時'}；上課這段時間你不在事務所</div>
-    <button class="sml" data-bz="no"><b>‹ 回上一步</b></button>
+    <button class="sml" data-bz="no"><b><i class="arl"></i> 回上一步</b></button>
     <button class="smb" data-bz="clsgo_${k}" ${dis ? 'disabled' : ''}>${lv >= 7 ? '6 級以上只能實際去做' : away ? '你現在不在事務所' : S.gold < c ? `錢不夠，要 ${gIC(fmt(c))}` : `${typeof agWithH === 'function' && agWithH() ? `陪完${esc(H().name)}再去上課` : '去上課'} ${gIC(fmt(c))}`}</button>`, `學${AGN[k]}`, IC(CK_CLSIC[k] || '說話', 2), true, 1);
   bzPopB(); };
 // ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
@@ -234,7 +234,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${goB}`; }
   else { const ok = o.D ? `建議 ${pwN(misShow(o))}，${d.i === 0 ? (bs ? '打得過，但不能大意' : '應該沒問題') : d.i === 1 ? (power(h) >= misShow(o) ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
-    html = `<div class="ckhd ckhdm"><button class="pb ns ckbk" data-ckm="back"><b>‹ 回上一步</b></button><span class="pb ns ckt"><b>帶誰一起去</b></span></div>
+    html = `<div class="ckhd ckhdm"><button class="pb ns ckbk" data-ckm="back"><b><i class="arl"></i> 回上一步</b></button><span class="pb ns ckt"><b>帶誰一起去</b></span></div>
     <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去${sel(!mComp)}</b><span></span></button>
     ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small>${sel(mComp === n.id)}</b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}
     ${cools.map(n => `<button class="sml bzac ckcp" disabled><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>剛陪過，在休息</small></b><span>再 ${compCdLeft(n)} 月</span></button>`).join('')}

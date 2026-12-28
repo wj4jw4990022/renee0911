@@ -3836,3 +3836,10 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .rmpg .fgbt { margin-top:8px; }
 .rmslip { position:absolute; z-index:30; max-width:210px; padding:5px 9px; background:#fffdf7; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; font-size:14px; line-height:1.4; color:#3f2631; pointer-events:none; transition:opacity .5s; } .rmslip.off { opacity:0; }
 #mBox .rmbar .rmpb i { background:var(--ok); }
+/* §K總-斷行：一個小句一塊，先斷在標點；塊裡只在詞和詞之間換行（ui.js wb） */
+.wbc { display:inline-block; max-width:100%; word-break:keep-all; overflow-wrap:anywhere; vertical-align:top; }
+/* §K總-箭頭（方絢 12/28「<的圖示要換」）：上一頁、回上一步、左右換頁的箭頭改成粗的像素箭頭，顏色跟著字 */
+.arl, .arr { display:inline-block; width:.62em; height:.8em; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 9' shape-rendering='crispEdges'%3E%3Crect x='4' y='0' width='3' height='1'/%3E%3Crect x='3' y='1' width='3' height='1'/%3E%3Crect x='2' y='2' width='3' height='1'/%3E%3Crect x='1' y='3' width='3' height='1'/%3E%3Crect x='0' y='4' width='3' height='1'/%3E%3Crect x='1' y='5' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='3' y='7' width='3' height='1'/%3E%3Crect x='4' y='8' width='3' height='1'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 9' shape-rendering='crispEdges'%3E%3Crect x='4' y='0' width='3' height='1'/%3E%3Crect x='3' y='1' width='3' height='1'/%3E%3Crect x='2' y='2' width='3' height='1'/%3E%3Crect x='1' y='3' width='3' height='1'/%3E%3Crect x='0' y='4' width='3' height='1'/%3E%3Crect x='1' y='5' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='3' y='7' width='3' height='1'/%3E%3Crect x='4' y='8' width='3' height='1'/%3E%3C/svg%3E") center/contain no-repeat; vertical-align:-.06em; }
+.arr { transform:scaleX(-1); }
+/* 方絢 12/28「文字排版很亂」：做什麼那幾行，右邊的時間、價錢不准斷在中間 */
+#mBox .sml.bzac > span { flex:none; white-space:nowrap; text-align:right; }

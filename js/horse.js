@@ -56,7 +56,7 @@ function hpClose(){ HP = null; $('end').classList.remove('on', 'full'); $('end')
 const hpCoat = () => HS_COAT[HP.i];
 function hpGo(d){ const N = HS_COAT.length; HP.an = { k:'in', d, t:performance.now(), pv:hpCoat() }; HP.i = (HP.i + d + N) % N; hpView(); }
 function hpView(){ const P = HP, o = P.o, E = $('end'), sy = E.classList.contains('on') ? E.scrollTop : 0;
-  const stage = `<div class="pkst"><div class="pkroad"><canvas id="hpCv" width="128" height="84"></canvas>${P.st === 1 ? '<button class="pb pkar l" data-hp="p" aria-label="上一匹">‹</button><button class="pb pkar r" data-hp="n" aria-label="下一匹">›</button>' : ''}</div></div>`;
+  const stage = `<div class="pkst"><div class="pkroad"><canvas id="hpCv" width="128" height="84"></canvas>${P.st === 1 ? '<button class="pb pkar l" data-hp="p" aria-label="上一匹"><i class="arl"></i></button><button class="pb pkar r" data-hp="n" aria-label="下一匹"><i class="arr"></i></button>' : ''}</div></div>`;
   let b = '';
   if (P.st === 1) b = `<div class="pkwho"><div class="enm"><b class="f22">${hpCoat()}</b></div></div><div class="pkdots">${HS_COAT.map((c, j) => `<button class="${j === P.i ? 'on' : ''}" data-hpi="${j}" aria-label="${c}"></button>`).join('')}</div>
       <div class="f14 mu epq">左右滑，看六匹馬。跑得一樣快，挑喜歡的就好。</div><button class="pb tgo" data-hp="s2">就要這匹</button><button class="pb hpb" data-hp="x">先不買</button>`;
