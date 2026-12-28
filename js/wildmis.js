@@ -28,7 +28,7 @@ const wqN = o => !wqOk(o) || wqCount(o) ? (o.nk || clamp(o.days || 1, 1, 6) * 4)
 // ---------- 做一隻怪的資料：照那層會出的怪抽 ----------
 const wqMix = c => { const mix = CELL_MIX[clamp(c, 0, 3)]; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; return t; };
 const wqTier = (z, t) => { const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };
-function wqMon(o, z, c, i){ const L = o.lv, home = z === o.z && c === (o.cell || 0), oi = home ? MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0])) : -1;
+function wqMon(o, z, c, i){ const L = o.lv, home = z === o.z && c === (o.cell || 0), oi = home ? MON2[z].findIndex(r => ((o.monN || '') + (typeof POST_MON !== 'undefined' && POST_MON[o.n] || '') + (o.n || '')).includes(r[0])) : -1;
   if (i == null) { i = wqTier(z, wqMix(c));
     if (oi >= 0 && i !== oi) { const pT = [0, 1, 2, 3].reduce((a, t) => a + (wqTier(z, t) === oi ? CELL_MIX[clamp(c, 0, 3)][t] : 0), 0); if (pT < .1 || (L.ex || 0) >= (L.tn || 0) / 2 + 1) i = oi; } }   // 寫明討伐哪種怪的：別種最多多出一半（跟 v22.46 一樣）
   const m = zMonS(z, i); m.i = i; m.z = z; m.cell = c;
@@ -85,7 +85,7 @@ function wqPlace(s, h, o, now, gm, run){ const L = o.lv, z = s.z, c = s.c || 0; 
   if (s.t === 'guard') stageWave(s, h, o, now, gm, run);
   const live = s.mobs.filter(m => !m.kt && !m.fl), wt = (now - (s.spT || 0)) * gm / wqWide(s); if (!run || L.endWait || L.gate || wt < (L.goal ? WQ_FILL.goal : !live.length ? WQ_FILL.few : WQ_FILL.road)) return;
   const none = L.goal > 0 && s.t === 'slay' && live.every(m => (L.q[m.fi] || {}).ext); if (live.filter(m => !(L.q[m.fi] || {}).hid).length >= MON_N + (none ? 2 : 0)) return;   // 路上全是別種的：多站一隻要討伐的那種
-  const SL = stgSlots(s), oi = none ? MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0])) : -1, busy = i => live.some(m => m.home >= SL[i][0] - 9 && m.home <= SL[i][1] + 9); let cand = SL.map((r, i) => i).filter(i => none || !busy(i)); if (!L.goal && now - (s.spA || 0) < WQ_FILL.road * wqWide(s) / gm) { const to = wqTo(s, h, o), r = s.t === 'escort' && s.cart ? s.cart[0] : h.x; if (to != null) cand = cand.filter(i => { const x = (SL[i][0] + SL[i][1]) / 2; return !((x - r) * (to - r) > 0 && Math.abs(x - r) < Math.abs(to - r) + 20); }); }   // 他正要走過去的那一段，隔久一點才再冒一隻；走過的後面先補（回程又會遇到）
+  const SL = stgSlots(s), oi = none ? MON2[z].findIndex(r => ((o.monN || '') + (typeof POST_MON !== 'undefined' && POST_MON[o.n] || '') + (o.n || '')).includes(r[0])) : -1, busy = i => live.some(m => m.home >= SL[i][0] - 9 && m.home <= SL[i][1] + 9); let cand = SL.map((r, i) => i).filter(i => none || !busy(i)); if (!L.goal && now - (s.spA || 0) < WQ_FILL.road * wqWide(s) / gm) { const to = wqTo(s, h, o), r = s.t === 'escort' && s.cart ? s.cart[0] : h.x; if (to != null) cand = cand.filter(i => { const x = (SL[i][0] + SL[i][1]) / 2; return !((x - r) * (to - r) > 0 && Math.abs(x - r) < Math.abs(to - r) + 20); }); }   // 他正要走過去的那一段，隔久一點才再冒一隻；走過的後面先補（回程又會遇到）
   for (const i of cand.sort(() => Math.random() - .5)) for (let k = 0; k < 12; k++) { const x = rand(SL[i][0], SL[i][1]); if (Math.abs(x - h.x) < (k < 8 ? 80 : 40) && Math.abs(h.y - (s.sy + 4)) <= 14) continue;
     if (!L.goal) { const to = wqTo(s, h, o); if (to == null || (x - h.x) * (to - h.x) > 0) s.spA = now; } put(x, wqMon(o, z, c, oi >= 0 ? oi : null), 1, SCN_Y1 + (s.dy || 0), Math.random() * 6); s.spT = now; return; } }
 // 他現在要去的地方（這一層裡）
