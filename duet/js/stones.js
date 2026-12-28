@@ -25,7 +25,7 @@ function washAsk(sl, keep){ const h = H(), it = gearOf(h)[sl]; if (!it) return; 
   openPop(`<div class="smh"><span>${gearImg(h, sl, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>附帶能力全部重抽一次，新的舊的選一個留</small></div></div>
     <div class="s5ls">${X.map((e, i) => lk ? `<button class="sml${WSL === i ? ' on' : ''}" data-wl="${i}"><b>${lineT(e)}</b><span>${WSL === i ? `${matImgTag('xlock', 24)}不會變` : '點一下鎖住'}</span></button>` : `<div class="sml"><b>${lineT(e)}</b></div>`).join('')}</div>
     <div class="s5l"><div>${matImgTag('cube', 24)}洗鍊石有 ${n} 顆${lk ? `　${matImgTag('xlock', 24)}鎖定石有 ${stN('xlock')} 顆` : ''}</div>${X.some(e => scrRec(e).length) ? '<div>卷軸加的會留著，還能貼幾次也不變</div>' : ''}<div>抽完留舊的，石頭也會用掉</div></div>
-    <button class="smb" id="wsG" ${n ? '' : 'disabled'}>${!n ? '沒有洗鍊石' : on ? '用 1 顆洗鍊石和 1 顆鎖定石' : '用 1 顆洗鍊石'}</button><button class="sml" id="wsO"><b>看機率</b><span>›</span></button>`, `洗鍊・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
+    <button class="smb" id="wsG" ${n ? '' : 'disabled'}>${!n ? '沒有洗鍊石' : on ? '用 1 顆洗鍊石和 1 顆鎖定石' : '用 1 顆洗鍊石'}</button><button class="sml" id="wsO"><b>看機率</b><span><i class="arr"></i></span></button>`, `洗鍊・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('mBox').querySelectorAll('[data-wl]').forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.wl; WSL = WSL === i ? null : i; washAsk(sl, 1); });
   $('wsO').onclick = () => oddsPop(() => washAsk(sl, 1)); $('wsG').onclick = () => washGo(sl, on ? WSL : null); }
 // 按下去那一刻就抽好、存檔：中途關掉，回來還是同樣兩個
@@ -43,7 +43,7 @@ let WSW = 0; setInterval(() => { try { if (!S || offline || OFFP || WSW || perfo
 function oddsPop(back){ const p = n => `${Math.round(1000 / n) / 10}%`, N = ['優良綠', '菁英藍', '英雄紫', '傳說金', '神話紅', '遠古', '深淵'], Z = COL_EXTRA.map((n, c) => n ? [N[c - 1], n, COL_RANGE[c]] : null).filter(Boolean);
   openPop(`<div class="f14 mu bzsec">每一行抽到哪種能力，機率都一樣</div><div class="s5t"><div><b>武器、盾牌</b><span>${XPOOL.map(k => STAT_N[k]).join('、')}，各 ${p(9)}</span></div><div><b>其他部位</b><span>上面 9 種扣掉那件的主要能力，各 ${p(8)}</span></div><div><b>遠古、深淵的衣服</b><span>再扣掉血量，各 ${p(7)}</span></div></div>
     <div class="f14 mu bzsec">數字看裝備的顏色，每個整數機率一樣</div><div class="s5t">${Z.map(([n, c, [a, b]]) => `<div><b>${n}</b><span>${c} 行，${a} 到 ${b}，各 ${p(b - a + 1)}</span></div>`).join('')}</div>
-    <div class="f14 mu bznt">同一件不會重複。血量、魔力的數字是兩倍</div><button class="smb" id="odB">‹ 回上一步</button>`, '洗鍊石・機率', IC('問號', 2), true, 1); $('odB').onclick = back; }
+    <div class="f14 mu bznt">同一件不會重複。血量、魔力的數字是兩倍</div><button class="smb" id="odB"><i class="arl"></i> 回上一步</button>`, '洗鍊石・機率', IC('問號', 2), true, 1); $('odB').onclick = back; }
 
 // ================= 轉移石：換裝備時，卷軸加的搬過去 =================
 // 怎麼放：點數大的先放。舊的一行對新的一行：先對名字一樣的，剩下的照順序對還沒用到的那幾行（不會全部疊在第一行）；對到的那行到上限了，就往下一行找。放不下的留在舊的那件
@@ -67,7 +67,7 @@ function mvAsk(h, sl, cur, it, eq, later){ const P = mvPlan(h, sl, cur, it), n =
   openPop(`<div class="smh"><span>${matImgTag('xmove', 40)}</span><div><b>搬到新的這件</b><small>有 ${n} 顆轉移石・${esc(h.name)}還能用 ${Math.max(0, MV_MAX - used)} 顆</small></div></div>
     <div class="s5ls">${P.x.map((e, i) => { const v0 = it.x[i][1]; return `<div class="sml${e[1] !== v0 ? ' on' : ''}"><b>${statTxt(e[0], v0)}${e[1] !== v0 ? ` → ${statTxt(e[0], e[1])}` : ''}</b></div>`; }).join('')}</div>
     <div class="s5l"><div>${P.no ? `搬得過去 ${P.n} 次，<span class="cr">${P.no} 次放不下</span>` : `${P.n} 次都搬得過去`}</div>${P.sx > (it.sx || 0) ? `<div>加格石多的次數也一起搬過去</div>` : ''}<div>一定成功</div></div>
-    <button class="smb" id="mvG" ${full || !n && why ? 'disabled' : ''}>${full ? '這位勇者不能再搬了' : n ? '用 1 顆轉移石，搬過去再換' : why ? `還沒有轉移石，${esc(why)}` : `還沒有轉移石，買 1 顆 ${gemIC(o.g)}`}</button><button class="sml" id="mvB"><b>‹ 回上一步</b></button>`, `轉移・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
+    <button class="smb" id="mvG" ${full || !n && why ? 'disabled' : ''}>${full ? '這位勇者不能再搬了' : n ? '用 1 顆轉移石，搬過去再換' : why ? `還沒有轉移石，${esc(why)}` : `還沒有轉移石，買 1 顆 ${gemIC(o.g)}`}</button><button class="sml" id="mvB"><b><i class="arl"></i> 回上一步</b></button>`, `轉移・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('popX').onclick = later; $('mission').onclick = null; $('mvB').onclick = () => keepAsk(h, sl, cur, it, eq, later);
   $('mvG').onclick = async () => { const b = $('mvG'); if (!n) { b.disabled = true; b.textContent = '連線中……'; const r = await shPay(q); if (!b.isConnected) return; if (r) { toast(r); } else { toast('買了 1 顆轉移石'); renderAll(); } mvAsk(h, sl, cur, it, eq, later); return; }
     if (H() !== h || gearOf(h)[sl] !== cur || !(stN('xmove') > 0)) { later(); return; } const pr = powerN(h), c0 = Object.assign({}, cur), L = mvDo(h, sl, cur, it); eq(pr); if (gearOf(h)[sl] === it && !offline) mvAnim(h, sl, c0, it, L); }; }

@@ -147,7 +147,7 @@ function of5Click(e){ const cv = e.currentTarget, r = cv.getBoundingClientRect()
 function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 12/21 選「事務所頁寫 10」，Duet v23.03 第 3 局：這裡寫 0、月結卡扣 10）：跟月結卡扣的同一個數字
   setTimeout(() => { const cv = document.getElementById('of5cv'); if (cv) cv.onclick = of5Click; }, 0);
   return `<div class="of5hs"><canvas id="of5cv" width="${OF5_W * 3}" height="${OF5_H * 3}" aria-label="事務所剖面圖，點一間看效果"></canvas></div>
-    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・Lv ${cl}</b><small>${cl ? clWr(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢給診所：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
+    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・Lv ${cl}</b><small>${cl ? clWr(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢給診所：他受傷躺得少、看病便宜'}</small></span><i><i class="arr"></i></i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
     <div class="pb ns ofc f14 bzc offt">每月維護、開銷 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 // §G2-薪 第 4、5 階段細跑第 5 條（方絢 12/23 看過順序表）：花下去以後剩的不夠月底發薪酬，小卡多一行紅字；照樣能按，不擋
@@ -175,11 +175,11 @@ function smHam(sc){ const t = smTier(), u = ART.ui['鐵匠']; if (!t || !u) retu
       for (let k = 0; k < P.length; k += 4) { const h = [0, 1, 2].map(j => ('0' + P[k + j].toString(16)).slice(-2)).join(''); if (h in M) [P[k], P[k + 1], P[k + 2]] = C[M[h]]; }
       x.putImageData(d, 0, 0); SMHAM[t] = c.toDataURL(); document.querySelectorAll('img[data-smham]').forEach(e => { e.src = SMHAM[t]; }); }; im.src = u[2]; }
   return `<img class="ic" data-smham="1" src="${SMHAM[t]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="鐵匠" draggable="false">`; }
-function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" data-b="sm_dn"><span class="of5ci">${smHam(3)}</span><span><b class="f16">村裡的鐵匠鋪・Lv ${l}</b><small>${l ? `做出菁英以上的機會 ${smLvHi(0)}% → ${smLvHi(l)}%` : '捐錢給老葛：更容易做出好裝備'}</small></span><i>›</i></button>`; }
+function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" data-b="sm_dn"><span class="of5ci">${smHam(3)}</span><span><b class="f16">村裡的鐵匠鋪・Lv ${l}</b><small>${l ? `做出菁英以上的機會 ${smLvHi(0)}% → ${smLvHi(l)}%` : '捐錢給老葛：更容易做出好裝備'}</small></span><i><i class="arr"></i></i></button>`; }
 function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx = l < mx, A = smLvRow(RAR.none, l), B = smLvRow(RAR.none, l + 1), t1 = smTier(l + 1);
   // v22.66（12/18 討論決定 5、10）：機率表收進問號，畫面只留「下一級：好裝備多一點・要多少金」；按鈕不再寫一長串（原本「錢不夠（要 500 金）」會斷行）
   const row = r => [0, 1, 2, 3, 4].map(i => `${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%`).join('、');
-  const tip = `沒加好料時，打造出來的顏色——現在：${row(A)}。${nx ? `捐了以後：${row(B)}。` : ''}每一級，每種顏色有 4% 往上跳一色；25 級起不會再做出普通。加了好料也一樣會跳。`;
+  const pc = v => `${Math.round(v * 1000) / 10}%`, tip = `表:顏色,現在${nx ? ',下一級' : ''};${[0, 1, 2, 3, 4].map(i => `${ICOL[i].n},${pc(A[i])}${nx ? ',' + pc(B[i]) : ''}`).join(';')}#每升一級，好顏色更容易出現。`;   // 方絢 12/28「很亂」「寫 下一級」：五種顏色改成小表格（ui.js showTip 認「表:」）
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）<span${TIPA('問號', '捐了有什麼用', tip)}>${IC('問號', 2)}</span></b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
     <div class="pb ofc mtb smdn">${nx ? `<div><span>下一級</span><b>好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
     ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : l >= SMITHY.max ? '已經捐到最高' : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }

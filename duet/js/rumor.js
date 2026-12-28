@@ -31,7 +31,7 @@ const RM_K = {
 };
 const RM_FAV = { guild:['繩子', '幫公會找一捆繩子'], vil:['木頭', '幫村裡找一批木頭'], mer:['箱子', '幫商會找幾個空箱子'], out:['柴火', '幫據點找一批柴火'], noble:['蠟燭', '幫府上找一盒蠟燭'], under:['袋子', '幫忙找幾個袋子'] };
 const grOf = o => !o ? 1 : o.gr != null ? o.gr : o.tier === 2 ? 5 : o.tier === 1 ? 3 : 1;   // 舊存檔的三級：一般→E、內部→C、機密→A
-const grChip = (o, q) => { const s = o && (o.boss || o.boss2) ? 'SSS' /* §業-級-3：討伐魔王 */ : o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>` + (q ? `<span class="hq"${TIPA('問號', '案子等級', '案子分等級，F 最低，A 最高。等級越高報酬越好，也要多跑幾趟才談得成。S 以上是特殊案件，不是聊出來的。等級跟他打不打得過沒有關係。')}>${IC('問號', 2)}</span>` : ''); };
+const grChip = (o, q) => { const s = o && (o.boss || o.boss2) ? 'SSS' /* §業-級-3：討伐魔王 */ : o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}"${q ? ' role="button"' + TIPA('問號', '案子等級', '案子分等級，F 最低，A 最高。等級越高報酬越好，也要多跑幾趟才談得成。S 以上是特殊案件，不是聊出來的。等級跟他打不打得過沒有關係。') : ''}>${s}</i>`; };
 const rmEar = () => `<svg class="rmei" width="18" height="20" viewBox="-1 -1 9 10" shape-rendering="crispEdges"><path fill="#3f2631" stroke="#3f2631" stroke-width="2" stroke-linejoin="miter" d="M2 0h4v1h1v4h-1v1h-1v2h-3v-1h-1v-2h1v-1h-1v-3h1z"/><path fill="#f4d8b8" d="M3 1h2v1h1v2h-1v1h-1v2h-1v-2h-1v-1h1v-2h1z"/><path fill="#c98f68" d="M3 2h1v2h-1z"/></svg>`;
 const rmN = k => k === 'out' ? '據點' : BIZ[k].n;
 // ---------- 風聲放在哪：每一家一個；據點每一區分開 ----------

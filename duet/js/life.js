@@ -928,7 +928,7 @@ function pickView(dir){ const cs = S.pick; if (!cs) return; const N = cs.length,
     <div class="ebd agmk">
       <div class="pkst">
         <div class="pkroad"><canvas id="pkStage" width="128" height="84"></canvas><div class="pksay" id="pkSay">${esc(c.pickSay || '')}</div>
-          <button class="pb pkar l" data-pa="-1">‹</button><button class="pb pkar r" data-pa="1">›</button></div>
+          <button class="pb pkar l" data-pa="-1"><i class="arl"></i></button><button class="pb pkar r" data-pa="1"><i class="arr"></i></button></div>
       </div>
       <div class="pkwho${an}"><div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${CLS[c.cls].n}</span></div>
         <!-- v22.70（開發者 12/18「不要顯示戰力」）：四位都是 Lv1，只差在職業，選勇者頁不寫戰力 -->

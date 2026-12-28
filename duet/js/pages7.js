@@ -19,7 +19,7 @@ function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof ex
 const hfNight = h => hasP(h, 'night') ? `<br>${esc(h.name)}是夜貓子：晚上 6 點後攻擊比較強，早上 6～8 點比較弱。這裡寫的是平常的` : '';
 let hfIn = null;
 const hfOn = () => !!hfIn && hfIn.tab === sub.hero;
-function hfInView(h){ const back = (([n, ic]) => `<div class="ckhd"><button class="pb ns ckbk" data-b="hf_back"><b>‹ 回上一步</b></button><span class="pb ns ckt">${ckIc(ic)}<b>${n}</b></span></div>`)(hfIn.k === 'heart' ? ['心裡話', '說話'] : hfIn.k === 'pw' ? (hfIn.tab === 'gear' ? ['九種能力', '個性'] : ['戰力', '戰力']) : ['內在', '個性']), row = L => `<div class="pb ns ofc hf3">${L.map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('')}</div>`;
+function hfInView(h){ const back = (([n, ic]) => `<div class="ckhd"><button class="pb ns ckbk" data-b="hf_back"><b><i class="arl"></i> 回上一步</b></button><span class="pb ns ckt">${ckIc(ic)}<b>${n}</b></span></div>`)(hfIn.k === 'heart' ? ['心裡話', '說話'] : hfIn.k === 'pw' ? (hfIn.tab === 'gear' ? ['九種能力', '個性'] : ['戰力', '戰力']) : ['內在', '個性']), row = L => `<div class="pb ns ofc hf3">${L.map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('')}</div>`;
   if (hfIn.k === 'heart') return `<div style="display:flex;flex-direction:column">${back}${hlFileRows(h, row)}</div>`;   // v21.02（I2-互，開發者 12/9 選乙）：心裡話一頁
   if (hfIn.k === 'pw') { const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone(), col = (t, L) => `<div class="pb ns ofc pw2c"><b class="pw2h">${t}</b>${L.map(([a, b]) => `<div class="pw2r"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;   // v21.01（開發者 12/8 選甲）：進攻、防守左右兩欄
     return `<div style="display:flex;flex-direction:column">${back}<div class="pb ns ofc pw2t"><b class="f22">戰力 ${pwN(power(h), 1)}</b><small class="mu">在 ${CELL_N[z][cellOf(z)]} ${pwN(zD(z))}</small></div>
@@ -80,7 +80,7 @@ const albList = h => (typeof albLoad === 'function' ? albLoad() : []).filter(p =
 function albumView(h){ const L = albList(h), pages = Math.max(1, Math.ceil(L.length / 6)); if (ALBP == null || ALBP >= pages) ALBP = pages - 1;
   const pg = L.slice(ALBP * 6, ALBP * 6 + 6);
   return `<div class="pb ns ofc albg">${pg.map((p, i) => `<button class="pb ns alc" data-b="al_v_${ALBP * 6 + i}">${p.img ? `<img src="${p.img}" alt="">` : `<span class="alph">${pimg(h)}</span>`}<b>${esc(p.t || '')}</b><small>${albWhen(p.d || 0)}</small></button>`).join('') || `<div class="alnone">還沒有照片。重要的時刻會自己記下來</div>`}</div>
-    <div class="alnav"><button class="pb ns" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}>‹</button><div><b>第 ${ALBP + 1} 頁 / 共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb ns" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}>›</button></div>`; }
+    <div class="alnav"><button class="pb ns" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}><i class="arl"></i></button><div><b>第 ${ALBP + 1} 頁 / 共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb ns" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}><i class="arr"></i></button></div>`; }
 // v19.94 定案草圖 03-04 中：點一張放大（什麼時候、在哪、那時幾歲；跟勇者聊這件事、下一張）
 function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d = p.d || 0;
   openPop(`<div class="alpi">${p.img ? `<img src="${p.img}" alt="">` : pimg(h)}</div>
@@ -143,7 +143,7 @@ function schedView(h){ const np = schedPages(h); SCHP = clamp(SCHP, 0, np - 1); 
   const zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險', tz = topZ();
   const cal = cells.map((x, c0) => { const c = c0 + o, m = (mo0 + Math.floor((wkOf() + c) / WK)) % 12, wn = (wkOf() + c) % WK + 1, qi = x.i != null ? S.queue[x.i] : null, wait = qi && qi.by === 'hero' && !qi.agreed, pin = qi && qi.pin && (c0 === 0 || cells[c0 - 1].i !== x.i), ic = x.ic || x.eic;
     return `<button class="pb ns scl2${c === 0 ? ' now' : ''}${x.c ? ' ' + x.c : ''}${wait ? ' wt' : ''}" data-sc="${c}" aria-label="${m + 1} 月第 ${wn} 週${x.t ? '：' + esc(x.t) : ''}${pin ? '（你排到最前面的）' : ''}${x.e ? '：' + esc(x.e) : ''}"><small>${wn === 1 || c0 === 0 ? (m + 1) + '月' : ''}${wn}週</small>${ic ? IC(ic, 2) : ''}${wait ? '<i class="scw2">?</i>' : ''}${pin ? '<i class="scp2">先</i>' : ''}${whyArw(c)}</button>`; }).join('')
-    + (np > 1 ? `<div class="pgbar scpg"><button class="pb ns" data-scp="-1" ${p <= 0 ? 'disabled' : ''}>‹</button><b>${p + 1} ／ ${np}</b><button class="pb ns" data-scp="1" ${p >= np - 1 ? 'disabled' : ''}>›</button></div>` : '');   /* v22.35：排到 10 件，12 週放不下就翻頁 */
+    + (np > 1 ? `<div class="pgbar scpg"><button class="pb ns" data-scp="-1" ${p <= 0 ? 'disabled' : ''}><i class="arl"></i></button><b>${p + 1} ／ ${np}</b><button class="pb ns" data-scp="1" ${p >= np - 1 ? 'disabled' : ''}><i class="arr"></i></button></div>` : '');   /* v22.35：排到 10 件，12 週放不下就翻頁 */
   const zs = [-1, ...ZONES.slice(0, tz + 1).map((_, i) => i)];
   return `<div class="sch2"><div class="sec3">${p ? `第 ${o + 1}～${o + 12} 週` : '接下來 12 週'}・點一格看詳細、排休息或挑委託</div><div class="scal2">${cal}</div>
     <div class="sec3">方針</div><div class="prow"><b>自己接案</b><div class="pbs">${Object.keys(PN).map(k => `<button class="pb ns${pol === k ? ' g' : ''}" data-auto="${k}">${IC(PIC[k], 1)}${PN[k]}</button>`).join('')}</div></div>
@@ -175,7 +175,7 @@ function schedPop(c){ WHY_ARW = null; const h = H(), x = schedCells(h, Math.floo
 // v21.01（開發者 12/8 一頁放完 ② 甲）：會越來越長的清單改左右翻頁，不上下滑。pager(名字, 清單, 一頁幾個) → [這頁的, 翻頁列]
 const PG = {};
 function pager(k, L, per){ const n = Math.max(1, Math.ceil(L.length / per)), p = PG[k] = Math.min(Math.max(0, PG[k] || 0), n - 1);
-  return [L.slice(p * per, p * per + per), n > 1 ? `<div class="pgbar"><button class="pb ns" data-b="pg_${k}_-1" ${p <= 0 ? 'disabled' : ''}>‹</button><b>${p + 1} ／ ${n}</b><button class="pb ns" data-b="pg_${k}_1" ${p >= n - 1 ? 'disabled' : ''}>›</button></div>` : '']; }
+  return [L.slice(p * per, p * per + per), n > 1 ? `<div class="pgbar"><button class="pb ns" data-b="pg_${k}_-1" ${p <= 0 ? 'disabled' : ''}><i class="arl"></i></button><b>${p + 1} ／ ${n}</b><button class="pb ns" data-b="pg_${k}_1" ${p >= n - 1 ? 'disabled' : ''}><i class="arr"></i></button></div>` : '']; }
 function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'pg') { PG[b] = (PG[b] || 0) + (+c || 0); renderSheet(); return true; }
   if (k === 'hf_wl') { WL_TAB = 0; wlPop(); return true; }   // v21.21（錢-4 甲）：錢包點進去看他的帳本   // v21.02：照顧用品的診所做藥水改跳小框
