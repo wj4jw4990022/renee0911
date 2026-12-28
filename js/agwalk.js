@@ -47,16 +47,16 @@ const hrTxt = h => h < .75 ? '不到 1 小時' : `約 ${Math.round(h * 2) / 2} �
 // 小卡上的時間：「走路約 2 小時＋談半週」
 function agTimeTxt(k, a){ return bzHost(k, a) ? '不用出門' : `談 ${dayTxt(agTalkD(k, a))}`; }   // 第二張只寫談多久，路上多久到第三張看
 // 小卡上「怎麼去」那一排
-// v21.96（開發者 12/15「先選要去拜訪哪一間，在顯示要談什麼，在選要怎麼去，三張卡片」）：找誰 → 談什麼（＋多帶禮）→ 怎麼去（選好按出發）；請他們來住一晚不用出門，第二張就直接出發
+// v21.96（開發者 12/15「先選要去拜訪哪一間，在顯示要做什麼，在選要怎麼去，三張卡片」）：找誰 → 做什麼（＋多帶禮）→ 怎麼去（選好按出發）；請他們來住一晚不用出門，第二張就直接出發
 const agModeBtns = k => { const cur = agModeOf(k); return `<div class="agmd">${agModes(k).map(m => `<button class="sml agmb${m === cur ? ' on' : ''}" data-bz="m_${m}"><b>${AGW_N[m]}</b><span>來回${hrTxt(agGoHr(k, m) * 2)}${m === 'coach' ? `<br>車費 ${agFare(k)} 金${gdNote()}` : ''}</span></button>`).join('')}</div>`; };
-const agModeRow = k => '<div class="f14 mu bzsec">談什麼</div>';
+const agModeRow = k => '<div class="f14 mu bzsec">做什麼</div>';
 const agActCost = (k, a) => bzCost(k, a, 0) - (!bzHost(k, a) && agModeOf(k) === 'coach' ? agFare(k) : 0);   // 第二張還沒選怎麼去：不算車費
 // 採集工分地區（開發者 12/15，草圖_跑業務選哪個據點「小卡可以」）：去據點先選哪一區，每格只寫據點名字和交情；路上時間、車費照舊
 const agOutZ = () => { const t = Math.max(1, Math.min(6, topZ())); if (!(BZSEL.oz >= 1 && BZSEL.oz <= t)) BZSEL.oz = t; return BZSEL.oz; };
 const agOutPick = () => { const cur = agOutZ(), L = []; for (let z = 1; z <= Math.min(6, topZ()); z++) if (zoneOpen(z)) L.push(z); const i = Math.max(0, L.indexOf(cur)), b = (d, t) => L.length < 2 ? '' : `<button class="sml" data-bz="oz_${L[(i + d + L.length) % L.length]}"><b>${t}</b></button>`;
   return `<div class="ozg">${b(-1, '‹')}<div class="ozn">${OUTPOST_N[cur]}<small>${OUT_LVN[safeCap(cur)]}</small></div>${b(1, '›')}</div>`; };   // 12/27：改成左右換一個一個看，每個據點看得到自己的樣子（§業-1-1）
 const agNextBtn = k => `<button class="smb" data-bz="next">下一步：怎麼去 ›</button>`;
-{ const w0 = bzWho; bzWho = function(){ if (BZSEL.st === 1 && !astOk()) BZSEL.st = 0;   /* §F2-體力：停在第三張時用完了（不會多扣），退回談什麼 */
+{ const w0 = bzWho; bzWho = function(){ if (BZSEL.st === 1 && !astOk()) BZSEL.st = 0;   /* §F2-體力：停在第三張時用完了（不會多扣），退回做什麼 */
   if (typeof rmFull === 'function' && !rmFull() && !S.agOut && !bzLock(BZSEL.k)) { BZSEL.a = 'talk'; BZSEL.g = 0; BZSEL.m = 'walk'; return bzWhoNb(); }   /* v22.70：教學期間一頁：只有談案子，直接出發 */
   const k = BZSEL.k, a = BZSEL.a; if (S.agOut || bzLock(k) || bzHost(k, a) || BZSEL.st !== 1) return w0();
     const tot = bzCost(k, a, BZSEL.g), r = agGoHr(k, agModeOf(k)) * 2;
@@ -124,7 +124,7 @@ function agHorseBuy(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast('
     if (p[0] === 'oz') { BZSEL.oz = +p[1]; bzWho(); return; }
     if (p[0] === 'next') { BZSEL.st = 1; bzWho(); return; }
     if (p[0] === 'mback') { BZSEL.st = 0; bzWho(); return; }
-    if (p[0] === 'k') BZSEL.st = 0;   // 每次點找誰，都從談什麼開始
+    if (p[0] === 'k') BZSEL.st = 0;   // 每次點找誰，都從做什麼開始
     if (p[0] === 'horse') { agHorseBuy(); renderSheet && renderSheet(); return; }
     return b0(v); }; }
 // 經紀人資料：速度下面一張「你的馬」

@@ -84,14 +84,14 @@ function rmRoll(o){ const k = o.k, r = o.vz ? o.vz.r : 0, res = {}; let R = rmGe
   return res; }
 // ---------- 回來：照存好的結果算（biz.js bizReturn 叫）；回傳帶回來的案子 ----------
 function rmHome(o){ const k = o.k, res = o.rm || { none:1 }, got = [], R = rmGet(k, o.oz), mine = R && (!res.rid || R.id === res.rid);
-  const push = (c, rv) => { if (!c) return; try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k, until:S.day + 3, wk:dk(), rv }); got.push(c); };
+  const push = (c, rv, kk) => { if (!c) return; try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k:kk || k, until:S.day + 3, wk:dk(), rv }); got.push(c); };   /* 第三個參數：這件是誰給的（喝茶那件是商會，不一定是這趟去的那一家） */
   if (res.ok) { let c = rmMake(k, res.g, res.kd, o.oz); if (!c) { const L = rmKinds(k).filter(q => q[1] === res.g && q[0] !== res.kd); for (const q of L) { c = rmMake(k, res.g, q[0], o.oz); if (c) break; } }   // 那一類剛好做不出來：給同一級別的類
     if (!c) c = rmFavor(k); else if (res.it && !c.po) rmItemPut(c, k, res.g);   // 退成小忙的只給錢
     const B = BIZ[k]; push(c, !res.first && k !== 'under' && B.rv && Math.random() < .2 ? B.rv : null); if (mine && !res.first) rmSet(k, o.oz, null); }
   else if (mine && !res.bad) { R.n++; R.wk = dk(); }
   else if (mine) R.wk = dk();
   if (res.extra) push(Object.assign(rmFavor(k), { fav:1 }), null);
-  if (o.tf === 'tea') { push(Object.assign(rmFavor('mer'), { fav:1 }), null); ev('good', '跑業務', '在王都，商會的人請你喝茶，聊著聊著多出一件小忙'); }   // 王都喝茶（tufa.js）
+  if (o.tf === 'tea') { push(Object.assign(rmFavor('mer'), { fav:1, tea:1 }), null, 'mer'); ev('good', '跑業務', '在王都，商會的人請你喝茶，聊著聊著多出一件小忙'); }   // 王都喝茶（tufa.js）
   if (res.ok && k === 'under' && typeof stT === 'function' && stT('under', 2)) push(rmMake(k, 2, 'u0', o.oz), null);   // 地下勢力故事結局的獎勵：多帶回 1 件 D 級
   agXp('yan', 8);   // 每出門一趟眼光經驗 +8（方絢 12/28 16:11）
   return got; }
@@ -183,5 +183,5 @@ function rmScoutRoll(){ if (typeof scoutZ !== 'function') return; const G = S.rm
 // §業-風-頁：一趟帶回兩件（幫忙多一件、喝茶多一件）：第一張決定完，第二張接著開；畫面被別的事佔著就只提醒一句
 let RM_NEXT = [];
 { const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_'), mine = (p[0] === 'take' || (p[0] === 'po' && (p[1] === 'take' || p[1] === 'give'))) && RM_NEXT.length; const r = b0(v);
-    if (mine) { const c = RM_NEXT.shift(); setTimeout(() => { try { const i = (S.bizBack || []).findIndex(x => x.c === c); if (i < 0) return; if ($('mission').classList.contains('on')) toast('還有一件帶回來的案子，在「業務」裡等你決定'); else bizCasePop(i); } catch (e) { console.error(e); } }, 500); }
+    if (mine) { const c = RM_NEXT.shift(); setTimeout(() => { try { const i = (S.bizBack || []).findIndex(x => x.c === c); if (i < 0) return; if ($('mission').classList.contains('on')) ev('', '跑業務', '還有一件帶回來的案子，在「委託」最上面等你決定'); else bizCasePop(i); } catch (e) { console.error(e); } }, 500); }
     return r; }; }
