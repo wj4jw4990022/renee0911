@@ -20,7 +20,7 @@ const RCP = { w:{ b:[['p', 2]], p:[[2, 2], [1, 2]], g:1.5 }, sub:{ b:[['p', 1], 
 const CRAFT_SLOTS = ['w', 'sub', 'body', 'head', 'hand', 'foot', 'acc'];
 const RAR = { none:[.55, .3, .12, .027, .003, 0], rare:[.25, .45, .23, .06, .01, 0], elite:[0, .45, .4, .12, .02, .01], boss:[0, 0, .5, .35, .1, .05] };   // v21.11（製-3b）：神話只有放精英（1%）、魔王（5%）素材才有
 const bodyKey = (t, z) => t === 'p' || z === 6 ? 'p' + z : 'l' + z;   // 魔王城的皮革改成暗鐵錠
-const SM_FR = .1;   // §F3-發 跟鐵匠是朋友（交情 50）：打造工錢便宜一成（方絢 12/26）；買本體、加工、強化照原價
+const SM_FR = .1;   // §F3-發 跟鐵匠是朋友（交情 50）：打造工錢便宜一成（方絢 12/26）；加工、強化照原價
 const smOff = () => isFr('chen') ? SM_FR : 0;
 function rcpOf(sl, z, full /* 大武具店算價：不打折 */){ const R = RCP[sl], list = []; const add = (k, n) => { const e = list.find(x => x.k === k); if (e) e.n += n; else list.push({ k, n }); };
   R.b.forEach(([t, n]) => add(bodyKey(t, z), n)); R.p.forEach(([t, n]) => add(matKey(z, t), n)); return { list, gold:Math.round(ZBASE[z] * R.g * (full ? 1 : 1 - smOff())) }; }
@@ -33,7 +33,7 @@ const bodyPlan = R => R.list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).map(x
   return { k:x.k, n, raw, need:part + n * 3 /* 倉庫總共要有幾個原料 */, short:Math.max(0, n * 3 - free), fee:procFee(x.k) * n }; });
 const bodyFee = R => bodyPlan(R).reduce((a, x) => a + x.fee, 0), bodyShort = R => bodyPlan(R).reduce((a, x) => a + x.short, 0);
 // 順手加工：扣原料和加工費，本體放上材料架（打造那一刻才叫；原料不夠回傳 false，什麼都不動）
-function bodyMake(R, who){ const P = bodyPlan(R); if (P.some(x => x.short > 0)) return false; P.forEach(x => { matTake(x.raw, x.n * 3); shelf()[x.k] = (shelf()[x.k] || 0) + x.n; if (who !== 'his') { S.gold -= x.fee; finAdd('smith', -x.fee, `加工${matName(x.k)}`); } ev('', '加工', `${matName(x.raw)} ${x.n * 3} 個做成${matName(x.k)} ${x.n} 個，打造時順手加工`); }); return true; }
+function bodyMake(R, who){ const P = bodyPlan(R); if (P.some(x => x.short > 0)) return false; P.forEach(x => { matTake(x.raw, x.n * 3); shelf()[x.k] = (shelf()[x.k] || 0) + x.n; if (who !== 'his') { S.gold -= x.fee; finAdd('smith', -x.fee, `加工${matName(x.k)}`); } ev('', '加工', `${matName(x.raw)} ${x.n * 3} 個做成${matName(x.k)} ${x.n} 個，打造時順手加工`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } }); return true; }
 const bodyBuy = R => R.list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).map(x => ({ k:x.k, n:x.n - haveOf(x.k), g:BODY_P(x.k) * (x.n - haveOf(x.k)) }));
 const smName = () => { const n = typeof npc === 'function' ? npc('chen') : null; return n && n.alive ? n.name : '外地商人'; };
 const haveOf = k => k[0] === 'p' || k[0] === 'l' ? (shelf()[k] || 0) : ((S.mat || {})[k] || 0);
@@ -157,8 +157,7 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z
   if (SM.tab === 'make') {
     if (typeof smithyBtn === 'function' && !nb) o += smithyBtn();
     if (top > 0 && !smOne()) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
-    // v22.23（新手試玩 12/16「全修」③）：缺的本體要花錢買時，不寫「可以打造」，寫「要先花錢買幾樣」
-    // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
+        // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
     o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!smOne() || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), gf = typeof t1GiftAt === 'function' && t1GiftAt(s, SM.z) && t1GiftL(s).some(x => x.h < x.n), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), gf ? '缺的材料老葛送' : l ? ((h.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個材料`) : '可以打造', gf || !l); }).join('')}</div>`;
   } else if (SM.tab === 'scr') { const g = gearOf(h), sls = SLOTS7.filter(s => g[s] && (s !== 'sub' || subOf(h)));
     o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], X = (it.x || []).length, l = X ? scrLeft(it) : 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), smSlN(h, s), !X ? '不能貼' : l ? `還能貼 ${l} 次` : '貼滿了', l > 0); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>';
@@ -199,7 +198,7 @@ const smPc = v => v > 0 && v < .1 ? `${Math.round(v * 1000) / 10}%` : `${Math.ro
 const smStep = (n, t, r = '', cls = '') => `<div class="s3h"><i>${n}</i><b>${t}</b><small class="${cls}">${r}</small></div>`;
 function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()) { SM.z = 0; SM.sl = t1CraftSl(H()); }   /* 第一件還沒做好時，從倉庫「拿去打造」進來也是做那一件 */
   if (typeof t1GiftAt === 'function' && t1GiftAt(SM.sl, SM.z) && t1GiftPop(smithMakePop)) return;   /* 第一件：缺的材料老葛先送（tut1.js） */
-  const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), nb = smNb(), BP = bodyPlan(R), bs = BP.find(x => x.short > 0), lack = smLack(sl, z), miss = R.list.find(x => !isBody(x.k) && haveOf(x.k) < x.n) || (bs ? { k:bs.raw, n:bs.need, body:bs.k } : null) /* 零件先講；零件夠了才講做本體的原料 */, BB = bs ? [] : BP, tot = R.gold + BB.reduce((a, x) => a + x.fee, 0), poor = S.gold < tot; SM_RL = R.list;
+  const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), nb = smNb(), BP = bodyPlan(R), bs = BP.find(x => x.short > 0), lack = smLack(sl, z), miss = (m0 => m0 && BP.find(x => x.raw === m0.k) ? { k:m0.k, n:BP.find(x => x.raw === m0.k).need } /* 這樣零件同時也是做本體的原料：一次講總共要幾個 */ : m0)(R.list.find(x => !isBody(x.k) && haveOf(x.k) < x.n)) || (bs ? { k:bs.raw, n:bs.need, body:bs.k } : null) /* 零件先講；零件夠了才講做本體的原料 */, BB = bs ? [] : BP, tot = R.gold + BB.reduce((a, x) => a + x.fee, 0), poor = S.gold < tot; SM_RL = R.list;
   if (nb || lack) smReset(); if ((SM.ab === 1 && !abyOk(sl, z, h)) || (SM.ab === 2 && !smSetK(sl, z))) SM.ab = 0; if (SM.ab !== 1) SM.abq = 0;
   const best = nb || lack ? null : smBest(sl, z); if (!best && !abyOk(sl, z, h)) SM.on = 0;
   const add = smPick(h), r0 = craftRow(sl, z, null), rr = craftRow(sl, z, add), ab = add === 'b1', sk = smSetK(sl, z), mkS = setMakeZ(sl, z, add) != null, canS = setMakeZ(sl, z, 'e' + z) != null;
@@ -208,7 +207,7 @@ function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()
   const lv = h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : '';
   const buy = BB.length ? `<div class="smno smby"><span>含加工費 ${gIC(fmt(BB.reduce((a, x) => a + x.fee, 0)))}</span><span>${BB.map(x => `<b>${matName(x.raw)} ${x.n * 3} 個做成${matName(x.k)} ${x.n} 個</b>`).join('')}</span></div>` : '';
   let o = smStep(1, `${ZONES[z].n}的${smSlN(h, sl)}`, '選好的部位') + smStep(2, '材料', lack ? `還差 ${miss.n - haveOf(miss.k)} 個${matName(miss.k)}` : BB.length ? '夠了，少的順手加工' : '夠了，自動從倉庫拿', lack ? 'no' : 'ok') + mats;
-  if (lack) { const F = smFoe(miss.k), one = smOne(), P = one ? '' : smPinned(F), more = R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).length + BP.filter(x => x.short > 0).length > 1, G = F.g;
+  if (lack) { const F = smFoe(miss.k), one = smOne(), P = one ? '' : smPinned(F), more = new Set([...R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).map(x => x.k), ...BP.filter(x => x.short > 0).map(x => x.raw)]).size > 1, G = F.g;
     o += one ? `<button class="smb" disabled>材料還差 ${lack} 個</button><div class="smno">要他打怪帶回來</div>`
       : `<button class="smb" data-sm="hunt:${miss.k}" ${P ? 'disabled' : ''}>${P === 'now' ? (F.lock ? `他正在${CELL_N[z][F.c]}` : G ? `他正在採${F.n}` : `他正在打${F.n}`) : P ? '他下次出門就去' : F.lock ? `叫他去${CELL_N[z][F.c]}開路` : G ? `叫他去${CELL_N[F.z][F.c]}採${F.n}` : `叫他去打${F.n}`}</button><div class="smno">${miss.body ? `3 個${matName(miss.k)}才做得出 1 個${matName(miss.body)}。` : ''}${G ? `${F.n}是他打怪途中順手採的${more ? '，其他材料之後再去打' : ''}` : F.lock ? `${F.n}在${CELL_N[z][F.deep]}，${cellLeft(z, F.c) > 0 ? `再打倒 ${cellLeft(z, F.c)} 隻才會開${F.deep - F.c > 1 ? '下一層' : ''}` : '快開了'}` : `${F.n}在${CELL_N[z][F.c]}${more ? '，其他零件之後再去打' : ''}`}</div>`; }
   else { if (!nb) { const use = best && SM.on ? `<div class="s3u${SM.ab ? ' off' : ''}">${matImgTag(best, 32)}<span>${matName(best)} 1 個<small>自動挑最好的，用完剩 ${haveOf(best) - 1} 個</small></span></div>` : '';

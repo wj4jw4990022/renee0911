@@ -47,9 +47,9 @@ const smSetK = (sl, z) => { const k = 'e' + z; return haveOf(k) > 0 && setMakeZ(
 const smPick = (h = H()) => smNb() || !SM.on ? null : SM.ab === 1 && abyOk(SM.sl, SM.z, h) ? 'b1' : SM.ab === 2 && smSetK(SM.sl, SM.z) || smBest(SM.sl, SM.z);
 const smReset = () => { SM.on = SM.ab = SM.abq = 0; };
 // 缺零件：叫他去打那種怪（一層一種主要的怪，任-2：第幾強就在第幾層）；那層還沒開就先去最深的那層把路打開
-function smFoe(k){ if (k[0] === 'g') { const z = mZI(k)[0], top = cellOpen(z), safe = typeof safeCell === 'function' ? safeCell(H(), z) : top; return { z, c:Math.max(0, Math.min(2, top, safe)), n:matName(k), lock:false, deep:0, g:1 }; }   /* 12/28：硬木、礦石是打怪途中採的，去他打得安全的最深那層（越深礦石越多） */ const [z, i] = matZI(k), t = matTier(z, i), top = cellOpen(z); return { z, c:Math.min(t, top), n:MON2[z][i][0], lock:t > top, deep:t }; }
+function smFoe(k){ if (k[0] === 'g') { const z = mZI(k)[0], top = Math.min(2, cellOpen(z)), h = H(); let c = 0; for (let i = 0; i <= top; i++) if (ratio(h, cellD(z, i)) >= 1.3) c = i;   /* 12/28：硬木、礦石是打怪途中採的，去他打得安全的最深那層（跟 wild.js pickCell 同一個算法；越深礦石越多），他才不會嫌危險不去 */ return { z, c, n:matName(k), lock:false, deep:0, g:1 }; } const [z, i] = matZI(k), t = matTier(z, i), top = cellOpen(z); return { z, c:Math.min(t, top), n:MON2[z][i][0], lock:t > top, deep:t }; }
 const smAway = h => !!(h.bedDays > 0 || h.visit > 0 || h.goneDays > 0 || h.privDays > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || !['hunt', 'idle', 'rest', 'home'].includes(h.act));
-const smPinned = F => { const p = S.pinCell, h = H(); return !(p && p.mat && p.z === F.z && p.c === F.c) ? '' : h.act === 'hunt' && h.zone === F.z && (h.cell || 0) === F.c && !isAsleep() ? 'now' : 'next'; };
+const smPinned = F => { const p = S.pinCell, h = H(); return !(p && p.mat && p.z === F.z && p.c === F.c && (!F.g === !(p.k && p.k[0] === 'g')) /* 去採和去打不算同一件 */) ? '' : h.act === 'hunt' && h.zone === F.z && (h.cell || 0) === F.c && !isAsleep() ? 'now' : 'next'; };
 // 叫他去打零件：打到夠為止（身上帶著的也算），真的去了那區的才算一週，最多 4 週；夠了說一聲，之後照原本的安排
 const PIN_WK = 4, PIN_GATHER = .15;   // PIN_GATHER：叫他去採的那幾週，每打倒一隻去採的機會（方絢 12/28）
 function pinTick(h){ const p = S.pinCell; if (!p || !p.mat) return; if (p.k) p.c = smFoe(p.k).c;   /* 開路開好了，就換去真的有那種怪的那層 */ const n = p.k ? haveOf(p.k) + ((h.mats || {})[p.k] || 0) : 0, ok = p.k && n >= p.n;
