@@ -27,7 +27,7 @@ const cfSmoke = () => CF_ART.smoke || (CF_ART.smoke = pxArt(16, 11, (x, y) => { 
 const cfSparks = (n, r0, r1) => Array.from({ length:n }, (_, i) => { const a = -Math.PI * (.02 + .96 * i / (n - 1)), r = i % 2 ? r1 : r0; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
 
 // ---------- 做藥水：草藥一個個掉進瓶子 → 咕嘟咕嘟滿起來 → 噗！變成藥水 → 飛進櫃子，櫃子裡 +1（ware.js potBrewGo；k＝h、s、m，sz＝小中大，herbs＝用掉的草藥）----------
-function potAnim(k, sz, herbs){ const i = ['h', 's', 'm'].indexOf(k), nm0 = potName(k, sz), n = 1, n1 = potBox()[potKey(k, sz)] || 0, n0 = n1 - 1, pr = typeof npc === 'function' ? npc('priest') : null;
+function potAnim(k, sz, herbs, n = 1){ const i = ['h', 's', 'm'].indexOf(k), nm0 = potName(k, sz), n1 = potBox()[potKey(k, sz)] || 0, n0 = n1 - n,   /* n：這次做幾瓶（方絢 12/28 選數量） */ pr = typeof npc === 'function' ? npc('priest') : null;
   const mh0 = cfH0(); openPop(`<div class="cfx cfp" style="--pc:${CF_PC[i][0]};--pl:${CF_PC[i][1]}"><div class="cfgl"></div><div class="cfsp">${cfSparks(9, 46, 60)}</div>
       ${herbs.map((hk, j) => `<span class="cfh" style="--hx:${(j - (herbs.length - 1) / 2) * 18}px;animation-delay:${j * .22}s">${matImgTag(hk, 26)}</span>`).join('')}
       <img class="cff" src="${cfFlask(i, 0)}" alt=""><span class="cfpo">${matImgTag(potKey(k, sz), 48)}</span>
