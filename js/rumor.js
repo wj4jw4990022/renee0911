@@ -92,6 +92,7 @@ function rmHome(o){ const k = o.k, res = o.rm || { none:1 }, got = [], R = rmGet
   else if (mine && !res.bad) { R.n++; R.wk = dk(); }
   else if (mine) R.wk = dk();
   if (res.extra) push(Object.assign(rmFavor(k), { fav:1 }), null);
+  if (res.ok && k === 'under' && typeof stT === 'function' && stT('under', 2)) push(rmMake(k, 2, 'u0', o.oz), null);   // 地下勢力故事結局的獎勵：多帶回 1 件 D 級
   agXp('yan', 8);   // 每出門一趟眼光經驗 +8（方絢 12/28 16:11）
   return got; }
 // ---------- 做出那一件（談成那一刻才做，區域、難度、報酬都是當時的） ----------
@@ -154,6 +155,7 @@ function rmTick(){ const o = S.agOut; if (S.rmHold > 0 && (S.ware || []).length 
   if (S.rmRoy && S.rmRoy.m !== S.day) S.rmRoy = null;   // 貴族派的人：過了那個月就算沒來
   rmAll().forEach(([k, oz, R]) => { if (o && o.k === k && (k !== 'out' || o.oz === oz)) return;   // 你正在那一家：算有去
     if (bzLock(k)) { R.wk++; return; }   // 那一家暫時不理你：期限先停著
+    if (k === 'out' && R.g === 5 && (S.infamy || 0) >= 50) R.g = 4;   // 惡名 50 以上：據點的 A 級風聲降成 B
     const left = GR_NUM.weeks - (dk() - R.wk), B = BIZ[k], q = rmEye() ? rmKd(k, R.kd) : null, what = q ? `那件${q[2]}` : '那件事', sta0 = typeof astOk === 'function' && !astOk();
     if (left <= 0) { rmSet(k, oz, null); ev('warn', '跑業務', `太久沒去，${rmN(k)}${what}，${B.rv ? `${B.rv}接走了` : '他們找別人了'}${sta0 ? '（體力不夠，沒去成）' : ''}`); }
     else if (left === 2 && !R.warn && !sta0) { R.warn = 1; ev('warn', '跑業務', `${rmN(k)}的風聲快被別家接走了，再 2 週`); } }); }

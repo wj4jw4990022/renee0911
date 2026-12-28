@@ -339,10 +339,11 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
     const p = t % 6000, vz = !cls && o.vz, sc = agScene(g, o, t), who = vz ? null : sc, cx = 72, lit = () => { if (o.k === 'vil' && rNight()) rmLit(g, 'fri', t); }; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47); if (vz) vzMan(g, o.k, vz, { x:66, face:1, r:vz.r, q:clamp((q - .1) / .7, 0, 1), now:t });   /* §業-1-1：跟小卡上同一個人、同一個東西 */
     { const wd = ph.e != null && typeof agInWalkD === 'function' ? agInWalkD() : 0, wi = wd ? ph.e / wd : q / .06, wo = wd ? ph.r / wd : (1 - q) / .06;   // 12/16：屋裡走路照外面的速度（agwalk.js agInWalkD）；沒有真的走路的舊行程照舊用比例
       if (wi < 1 || wo < 1) { const x = wi < 1 ? -10 + wi * 58 : 48 - (1 - wo) * 58; agMe(g, x, 'walk', t, 'normal', wi >= 1); lit(); return; } }
-    agRM(g, 'stool', 44, 52); g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 && !(vz && vz.r < 0) ? 'happy' : 'normal'); g.restore();   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點；12/27 凳子改畫在身後，原本會蓋住你的臉
+    if (!cls && typeof rmWin === 'function' && rmWin(g, o, q, t, lit)) return;   /* §業-風-畫：三種相處各有自己的動作；聽到風聲他頭上冒「！」、貼小條子 */
+    agRM(g, 'stool', 44, 52); g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 && (o.rm ? o.rm.ok : !(vz && vz.r < 0)) ? 'happy' : 'normal'); g.restore();   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點；12/27 凳子改畫在身後，原本會蓋住你的臉
     lit();   // 晚上在村民家：先蓋燈光，再畫泡泡
     if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
-    if (q > .85 && !(vz && vz.r < 0)) { agBub(g, 44, 14, 'note', p); if (who || vz) agBub(g, cx + 2, 10, 'note', p); }
+    if (q > .85 && (o.rm ? o.rm.ok : !(vz && vz.r < 0))) { agBub(g, 44, 14, 'note', p); if (who || vz) agBub(g, cx + 2, 10, 'note', p); }
     else if (Math.floor(p / 1500) % 2 === 0) { if (who || vz) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
   } catch (e) {} }); return true; }
 setInterval(() => { try { agAnim(); } catch (e) {} }, 120);

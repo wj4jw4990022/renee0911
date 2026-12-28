@@ -3834,3 +3834,4 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #shB .bzp small.rmear { color:#8a4a1a; white-space:normal; } .rmei { vertical-align:-3px; margin-right:4px; image-rendering:pixelated; }
 #mBox .rmbig { text-align:center; font-size:24px; font-weight:bold; margin:12px 0 4px; color:#3f2631; } #mBox .rmbig.cg { color:#2f7a3a; } #mBox .rmbig.cr { color:#b8201a; }
 #mBox .rmpg .fgbt { margin-top:8px; }
+.rmslip { position:absolute; z-index:30; max-width:210px; padding:5px 9px; background:#fffdf7; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; font-size:14px; line-height:1.4; color:#3f2631; pointer-events:none; transition:opacity .5s; } .rmslip.off { opacity:0; }

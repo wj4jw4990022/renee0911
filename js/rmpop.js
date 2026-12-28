@@ -65,3 +65,13 @@ function rmDoorDraw(g, D, now){ const t = now - D.t, K = '#3f2631', px = (a, b, 
   g.save(); g.translate(Math.round(hx), bow); g.scale(-1, 1); g.drawImage(im, -24, 50 - KEN_FOOT, KEN_W, KEN_H); g.restore();
   const c = kenCanvas(bossP(), 'idle', 0, t > 2000 ? 'happy' : 'normal'); g.drawImage(c, 30 - 24, 50 - KEN_FOOT, KEN_W, KEN_H);
   const gx = t < 2000 ? hx - 9 : 34, gy = 38; if (D.job.kind === 'box') { px(gx, gy, 8, 7, K); px(gx + 1, gy + 1, 6, 5, '#f6d484'); px(gx + 3, gy + 1, 2, 5, '#c0503a'); px(gx + 1, gy + 3, 6, 1, '#c0503a'); } else { px(gx, gy, 8, 6, K); px(gx + 1, gy + 1, 6, 4, '#fffdf7'); px(gx + 3, gy + 2, 2, 2, '#c0503a'); } }
+// ---------- 左上小窗：相處到一半（biz.js agAnim 在你走進去之後叫）；回傳 true＝這一格我畫完了 ----------
+function rmWin(g, o, q, t, lit){ const rm = o.rm; if (!rm) return false; const K = '#3f2631', px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), w, h); }, mid = q > .45, hear = mid && (rm.hear || rm.again) && !rm.bad && !rm.none;
+  if (hear) { const b = Math.floor(t / 200) % 2; px(65, 17 - b, 4, 7, K); px(66, 18 - b, 2, 3, '#ffd84a'); px(66, 22 - b, 2, 1, '#ffd84a'); }   // 他頭上冒「！」
+  if (hear && !o.rmS) { o.rmS = 1; const wh = rmEye() && rm.kd && rmKd(o.k, rm.kd) ? rmKd(o.k, rm.kd)[2] : '事'; rmSlip(rm.again ? '他又提起那件事' : `聽到風聲：${rmN(o.k)}好像有${wh}${rmEye() ? `（${GR[rm.g]} 級）` : ''}`); }
+  if (rm.extra && q > .7 && !o.rmS2) { o.rmS2 = 1; rmSlip(`少了${(RM_FAV[o.k] || RM_FAV.guild)[0]}。他拜託你找人去找。`); }
+  if (o.a === 'wine') { px(53, 44, 12, 2, K); px(54, 45, 10, 1, '#c98f68'); px(55, 46, 2, 5, K); px(61, 46, 2, 5, K); px(55, 41, 4, 3, K); px(56, 42, 2, 1, '#f8dc84'); px(60, 40, 3, 4, K); px(61, 41, 1, 2, '#8fd0f0'); return false; }   // 請吃飯：中間一張桌子，有菜有杯子
+  if (o.a === 'help' && !rm.bad && q <= .85) { const u = (t % 1800) / 1800, x = 36 + (u < .5 ? u * 2 : 2 - u * 2) * 14; agMe(g, x, 'walk', t, 'normal', u >= .5); px(x + 3, 38, 6, 5, K); px(x + 4, 39, 4, 3, '#c98f68'); if (lit) lit(); return true; }   // 幫忙：你真的在動手搬
+  return false; }
+// 小條子：貼在左上小窗下面，停一下就收；不用按、不擋勇者
+function rmSlip(tx){ if (offline) return; try { const w = $('agwin'); if (!w || w.hidden) return; const d = document.createElement('div'); d.className = 'rmslip'; d.textContent = tx; (w.parentNode || document.body).appendChild(d); const r = w.getBoundingClientRect(), pr = (w.offsetParent || document.body).getBoundingClientRect(); d.style.left = (w.offsetLeft) + 'px'; d.style.top = (w.offsetTop + w.offsetHeight + 4) + 'px'; setTimeout(() => d.classList.add('off'), 4200); setTimeout(() => d.remove(), 4800); } catch (e) { console.error(e); } }
