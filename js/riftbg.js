@@ -27,7 +27,7 @@ const cart = (g, x, y) => { box(g, x, y - 15, 24, 10, '#7a8398'); q(g, x, y - 15
 const lamp = (g, x, y) => { q(g, x + 2, y - 8, 2, 8, OL); box(g, x, y, 6, 8, '#ffd96a'); q(g, x + 1, y + 1, 2, 5, '#fffbe0'); q(g, x, y, 6, 1, '#8a5a36'); q(g, x, y + 7, 6, 1, '#8a5a36'); };
 const wood = (g, x, y, w, h, up) => { box(g, x, y, w, h, '#8b5a34'); if (up) { q(g, x, y, 2, h, '#b07a48'); for (let j = 7; j < h; j += 12) q(g, x + 2, y + j, w - 3, 1, '#5e3c26'); } else { q(g, x, y, w, 2, '#b07a48'); for (let i = 9; i < w; i += 17) q(g, x + i, y + 3, 5, 1, '#5e3c26'); } };
 // ---------- 三層的剖面；shut＝還沒走到的地方蓋的那一張 ----------
-function cave(K, shut){ const c = A.mkCv(C.w, C.h), g = c.getContext('2d'), M = Array.from({ length:C.h }, (_, j) => { const r = new Int8Array(C.w); for (let i = 0; i < C.w; i++) r[i] = shut ? K === 1 ? -1 : -2 : where(K, i + C.x0, j + C.y0); return r; });
+function cave(K, shut){ const c = A.mkCv(C.w, C.h), g = c.getContext('2d'), px = A.plot(g, C.w, C.h), M = Array.from({ length:C.h }, (_, j) => { const r = new Int8Array(C.w); for (let i = 0; i < C.w; i++) r[i] = shut ? K === 1 ? -1 : -2 : where(K, i + C.x0, j + C.y0); return r; });
   const edge = (i, j, me) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.abs(a) + Math.abs(b) <= 3) { const r = M[j + b], v = r && r[i + a]; if (v !== undefined && (K === 2 ? v === -2 || v >= 0 : v >= 0)) return true; } return false; };
   for (let j = 0; j < C.h; j++) for (let i = 0; i < C.w; i++) { const X = i + C.x0, Y = j + C.y0, r = M[j][i], d = Math.min(1, Y / 400); let k;
     if (r === -2) k = VOID(X, Y);
@@ -36,8 +36,8 @@ function cave(K, shut){ const c = A.mkCv(C.w, C.h), g = c.getContext('2d'), M = 
     else { const fl = C.rooms[r].fl;
       if (K === 1) { if (Y >= fl - 6 && Y < fl + 3) k = Y < fl - 4 ? '#c2ccd2' : (X + r * 9) % 22 < 1 ? '#5f6f80' : hsh(X >> 1, Y >> 1) > .92 ? '#7f8f9c' : '#98a6b2'; else if (Y >= fl + 3) k = Y < fl + 5 ? OL : '#2f7f9e'; else k = brick(X, Y, ['#43586e', '#3b4d66', '#34445e'][r], ['#50677d', '#465b75', '#3e506c'][r], ['#34465a', '#2d3c54', '#27344c'][r]); }
       else { k = ['#574a7c', '#4d4172', '#443868'][r]; if (Y >= fl - 6) { k = Y < fl - 4 ? '#c3b4e0' : hsh(X >> 1, Y >> 1) > .92 ? '#7a6c9c' : '#9486b6'; if (Y > fl + 6) k = '#6f6190'; } else { const n = hsh((X + ((Y >> 3) & 1) * 6) >> 3, (Y >> 3) + r * 40); if (n > .8) k = mix(k, '#2a1f4a', .22); else if (n < .12) k = mix(k, '#d8c8ff', .12); } } }
-    g.fillStyle = k; g.fillRect(i, j, 1, 1); }
-  if (shut) return c; g.translate(-C.x0, -C.y0);
+    px(i, j, k); }
+  px.done(); if (shut) return c; g.translate(-C.x0, -C.y0);
   if (K === 1) { grate(g, 262, 80); grate(g, 216, 190); grate(g, 200, 300); pipe(g, 158, 62, 26); pipe(g, 302, 58, 34); pipe(g, 172, 170, 30); pipe(g, 288, 168, 22); pipe(g, 146, 280, 34); pipe(g, 330, 282, 26);
     coins(g, 168, 124, 14); coins(g, 316, 125, 22); coins(g, 184, 234, 26); coins(g, 262, 235, 16); coins(g, 226, 362, 20); coins(g, 332, 363, 40); coins(g, 144, 362, 22); chest(g, 208, 233); chest(g, 310, 360); chest(g, 262, 123); coins(g, 284, 124, 12); }
   else { [[176, 0], [306, 0], [184, 1], [300, 1], [196, 2], [330, 2]].forEach(([x, r]) => { const R = C.rooms[r]; wood(g, x, R.top + 6, 6, R.fl - R.top - 12, 1); }); [[166, 158, 0], [174, 142, 1], [188, 156, 2]].forEach(([x, w, r]) => wood(g, x, C.rooms[r].top + 5, w, 5));
@@ -46,13 +46,13 @@ function cave(K, shut){ const c = A.mkCv(C.w, C.h), g = c.getContext('2d'), M = 
     cart(g, 256, 124); cart(g, 206, 234); cart(g, 312, 361); [[164, 124, 0], [318, 125, 1], [250, 235, 2], [166, 361, 1], [232, 362, 0]].forEach(([x, y, i]) => cry(g, x, y, ...[['#6fc3df', '#d3f6ff', '#3d87ad'], ['#b58be0', '#ead6ff', '#7a55a8'], ['#f2c14e', '#fff3a0', '#c98f2c']][i], i !== 2)); }
   return c; }
 // ---------- 裂縫另一邊的地面：他從那裡往下爬 ----------
-function top(K){ const c = A.mkCv(C.w, TH), g = c.getContext('2d'), M = (X, Y) => { if (Math.abs(X - 200) <= 17 && Y > 4) return 9; if (K === 1) return Y < -7 ? 0 : Y < 4 ? 1 : -1; const L = 84 + st(wob(st(Y), 1)) + Math.max(0, Y - 6) * .7, R = 292 - st(wob(st(Y), 4)) - Math.max(0, Y - 6) * .7, bot = 14 + 9 * (1 - ((X - 188) / 104) ** 2) + st(Math.sin(X / 6) * 3); return X < L || X > R || Y < -7 || Y > bot ? -2 : Y < 4 ? 1 : -1; };
+function top(K){ const c = A.mkCv(C.w, TH), g = c.getContext('2d'), px = A.plot(g, C.w, TH), M = (X, Y) => { if (Math.abs(X - 200) <= 17 && Y > 4) return 9; if (K === 1) return Y < -7 ? 0 : Y < 4 ? 1 : -1; const L = 84 + st(wob(st(Y), 1)) + Math.max(0, Y - 6) * .7, R = 292 - st(wob(st(Y), 4)) - Math.max(0, Y - 6) * .7, bot = 14 + 9 * (1 - ((X - 188) / 104) ** 2) + st(Math.sin(X / 6) * 3); return X < L || X > R || Y < -7 || Y > bot ? -2 : Y < 4 ? 1 : -1; };
   for (let j = 0; j < TH; j++) for (let i = 0; i < C.w; i++) { const X = i + TX, Y = j + TY, r = M(X, Y); let k; const near = v => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.abs(a) + Math.abs(b) <= 3 && v(M(X + a, Y + b))) return true; return false; };
     if (r === -2) k = VOID(X, Y); else if (r === 9) k = K === 1 ? (Y % 8 === 7 ? '#1d2740' : '#263250') : near(v => v === -2) ? OL : '#352a58';
     else if (r === 0) k = brick(X, Y, '#4c627a', '#5a728a', '#3a4d64'); else if (near(v => v === 9 || v === -2)) k = OL;
     else if (r === 1) k = Y < -5 ? (K === 1 ? '#c2ccd2' : '#c3b4e0') : K === 1 ? (X % 22 < 1 ? '#5f6f80' : '#98a6b2') : hsh(X >> 1, Y >> 1) > .92 ? '#7a6c9c' : '#9486b6'; else k = K === 1 ? brick(X, Y, '#5a6a80', '#74879c', '#3c4860') : hsh(X >> 2, Y >> 1) > .9 ? '#5a4c7c' : '#6f6190';
-    g.fillStyle = k; g.fillRect(i, j, 1, 1); }
-  g.translate(-TX, -TY);
+    px(i, j, k); }
+  px.done(); g.translate(-TX, -TY);
   if (K === 1) { [[92, 0], [246, 1], [330, 0]].forEach(([x, f]) => { g.fillStyle = OL; g.fillRect(x - 2, -72, 48, 65); g.fillStyle = '#1c2740'; for (let y = 0; y < 62; y++) { const w = y < 18 ? Math.round(22 * Math.sqrt(1 - ((18 - y) / 18) ** 2)) : 22; g.fillStyle = '#74879c'; g.fillRect(x + 22 - w, -70 + y, w * 2, 1); if (w > 4) { g.fillStyle = y > 44 ? '#2f7f9e' : '#182238'; g.fillRect(x + 25 - w, -70 + y + (y < 18 ? 3 : 0), w * 2 - 6, 1); } } for (let i = 8; i < 42; i += 8) q(g, x + i, -58, 2, 50, '#7a98a4'); if (f) coins(g, x + 22, -7, 30); });
     pipe(g, 224, -130, 60); pipe(g, 76, -150, 70); q(g, 40, -92, 400, 2, OL); q(g, 40, -90, 400, 5, '#74879c'); q(g, 40, -90, 400, 1, '#9cb0c0'); q(g, 40, -85, 400, 2, OL); coins(g, 236, 0, 24); coins(g, 108, 0, 16); chest(g, 256, -1); }
   else { cry(g, 104, -4, '#6fc3df', '#d3f6ff', '#3d87ad', 1); cart(g, 228, -3); cry(g, 270, -4, '#b58be0', '#ead6ff', '#7a55a8', 1); wood(g, 218, -56, 5, 50, 1); lamp(g, 226, -44); wood(g, 214, -58, 24, 4); [[70, -120, 34], [250, -96, 46], [330, -150, 40], [340, -20, 30], [58, -34, 22]].forEach(([x, y, w], n) => { const o = A.grid(w + 8, 30), m = (w + 8) / 2; for (let i = 0; i < w; i++) { const u = (i / w - .5) * 2, h = Math.max(2, Math.round(16 * (1 - u * u) + Math.sin(i * 1.3 + n) * 2)); o.rect(4 + i, 6, 1, h, '#5a4c84'); o.rect(4 + i, 6, 1, 2, '#a596cc'); if (i % 5 === 2) o.rect(4 + i, 6 + h - 3, 1, 3, '#453a6c'); } o.rect(Math.round(m - 3), 2, 4, 4, n % 2 ? '#6fc3df' : '#b58be0'); g.drawImage(o.out().cv(), x, y); }); }

@@ -5,7 +5,11 @@
 const DGA = (() => {
 const OL = '#3f2631';
 const mkCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const MIXC = new Map(), mix = (a, b, t) => { const key = a + b + t; let v = MIXC.get(key); if (v) return v; if (MIXC.size > 6000) MIXC.clear(); MIXC.set(key, v = mix0(a, b, t)); return v; };   // 同樣的兩色同樣的比例只算一次（洞壁一張有十幾萬格）
+const mix0 = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+// §K-順-5：整張洞壁一格一格畫要停半秒以上，先寫進一塊記憶體、最後一次放上去，畫出來一樣。用法：px(x, y, 色)…，畫完 px.done()
+function plot(g, w, h){ const D = g.createImageData(w, h), B = new Uint32Array(D.data.buffer), M = new Map(), rgb = k => { let v = M.get(k); if (v === undefined) { const n = parseInt(k.slice(1), 16); M.set(k, v = (0xff000000 | (n & 255) << 16 | n & 0xff00 | n >> 16) >>> 0); } return v; };
+  const px = (x, y, k) => { B[y * w + x] = rgb(k); }; px.done = () => g.putImageData(D, 0, 0); return px; }
 // 一張格子圖；out() 在外面描兩格外框（斜角少一格，跟遊戲裡的小人同一套規則）
 function grid(w, h) {
   const G = Array.from({ length: h }, () => Array(w).fill(null));
@@ -168,7 +172,7 @@ function caveCv(open) {
   const shaft = (x, y) => C.shafts.some((s, i) => y >= s.a + 8 && y < s.b - 4 && Math.abs(x - s.x - step(Math.sin(y / 11 + i) * 1.5)) <= s.w + step(Math.sin(y / 5) * 1));
   const air = Array.from({ length: C.h }, () => new Int8Array(C.w).fill(-1));
   if (open) for (let j = 0; j < C.h; j++) for (let i = 0; i < C.w; i++) { const X = i + C.x0, Y = j + C.y0; let r = room(X, Y); if (r < 0 && shaft(X, Y)) r = 9; air[j][i] = r; }
-  const px = (x, y, k) => { g.fillStyle = k; g.fillRect(x, y, 1, 1); };
+  const px = plot(g, C.w, C.h);
   for (let j = 0; j < C.h; j++) for (let i = 0; i < C.w; i++) {
     const X = i + C.x0, Y = j + C.y0, r = air[j][i];
     if (r < 0) { // 土：越深越暗，一塊一塊的石子
@@ -182,6 +186,7 @@ function caveCv(open) {
       else { const n = hsh((X + ((Y >> 3) & 1) * 6) >> 3, (Y >> 3) + r * 40); if (n > .8) k = mix(k, '#2a1a22', .16); else if (n < .12) k = mix(k, '#ffd9a8', .08); if (Y > fl - 12) k = mix(k, '#2a1a22', .18); }
       px(i, j, k); }
   }
+  px.done();
   { const solid = (x, y, a, b) => { x = Math.round(x - C.x0); y = Math.round(y - C.y0); for (let j = -b; j <= b; j += 2) for (let i = -a; i <= a; i += 2) { const R = air[y + j]; if (!R || R[x + i] === undefined || R[x + i] >= 0) return false; } return true; }; SBG.soil(g, C, solid, open, mix); if (open) SBG.walls(g, C, (x, y, n) => { const R = air[Math.round(y - C.y0)]; return !!R && R[Math.round(x - C.x0)] === n; }); }
   if (open) { // 垂下來的樹根、木架
     const P = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(Math.round(x - C.x0), Math.round(y - C.y0), w, h); };
@@ -191,5 +196,5 @@ function caveCv(open) {
   }
   return c;
 }
-return { OL, mkCv, mix, grid, moleKing, toad, snail, shell, mem, orb, coinPile, ticket, hat, miniMole, bundle, cloth, potion, potionM, coin, shard, carrot, crate, CAVE, caveCv, hsh };
+return { OL, mkCv, mix, plot, grid, moleKing, toad, snail, shell, mem, orb, coinPile, ticket, hat, miniMole, bundle, cloth, potion, potionM, coin, shard, carrot, crate, CAVE, caveCv, hsh };
 })();
