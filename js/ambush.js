@@ -51,7 +51,8 @@ function ambHit(h, m){
   ev('warn', '被偷襲', `${h.name}在${ZONES[z].n}被${M.nm}偷襲了！`);
   if (hasT(h, 'careful')) { say('打不過，快逃！'); ambFlee(h, M); }
   else if (AMB_FIGHT.some(t => hasT(h, t))) { h.ambHold = 1; say('我才不會輸！'); }
-  else if (potTot(h) > 0) { drinkHp(h); say('先喝瓶藥再說……'); }
+  else if (potTot(h) > 0 && h.hp < potLine(h, {})) { drinkHp(h); say('先喝瓶藥再說……'); }
+  else if (potTot(h) > 0) { }   /* 12/28 檢查員：衝出來時先喝過、血還在喝藥線上面，就不再連喝一瓶，照平常打（不多講一句） */
   else { say('沒藥了……快逃！'); ambFlee(h, M); } }
 
 function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.nm}偷襲，逃回村子`); h.ambHold = 0; goHome(); }

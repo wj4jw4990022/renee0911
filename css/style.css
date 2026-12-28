@@ -3856,5 +3856,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .ckad { width:100%; margin:0 0 8px !important; } #mBox .ckad small { display:block; font-size:14px; font-weight:normal; }   /* §E2-3-廣 */
 #mBox .s5gp .gpt { font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } #mBox .s5gp .gpt:not(.au)#gpM { background:#f4ead4; }   /* §E3-卡：字跟「回收」一樣大，箭頭用粗的 */
 /* §K總-斷行-列（方絢 12/28）：用「・」隔開的幾件事一件一塊；每塊前面的「・」畫在左邊多出來的那一格，排在行首的那一顆被外框切掉，看不到 */
-#app .ckits { display:flex; flex-wrap:wrap; overflow:hidden; } #app .ckits > span { position:relative; margin-left:-1em; padding-left:1em; max-width:calc(100% + 1em); box-sizing:border-box; } #app .ckits > span::before { content:'・'; position:absolute; left:0; top:0; }
+#app .ckits { display:block; overflow:hidden; } #app .ckits > .ckiw { display:flex; flex-wrap:wrap; margin-left:-1em; } #app .ckiw > span { position:relative; padding-left:1em; max-width:100%; box-sizing:border-box; } #app .ckiw > span::before { content:'・'; position:absolute; left:0; top:0; } #app .ckiw > .ckbr { flex-basis:100%; height:0; padding:0; } #app .ckiw > .ckbr::before { content:none; }   /* 負的那一格放在整排上：每一行最左邊那顆「・」落在外框外面被切掉，同一行中間的照常顯示 */
 #app .nb { white-space:nowrap; }

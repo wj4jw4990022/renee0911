@@ -362,7 +362,7 @@ function person(o){ const f = Math.floor(T / 130) % 4; let n; if (o === agent) n
   if (o.trail && T - (o.gt || 0) >= 50) { o.gt = T - (o.gt || 0) < 100 ? o.gt + 50 : T; /* 平均每 50 毫秒留一個，不管一秒畫幾次 */ o.ghosts.push({ x:o.x, y, n, t:T, d:o.dir }); } (o.ghosts || []).forEach(g => { const a = 1 - (T - g.t) / 260; if (a > 0) { c2.globalAlpha = a * .55; put(tint(g.n, '#bfe8ff', 0, .75), g.x, g.y + 9, g.d < 0); } }); c2.globalAlpha = 1; if (o.ghosts) o.ghosts = o.ghosts.filter(g => T - g.t < 260);
   put(c, x, y + 9, o.dir < 0, 1, o.lean ? .12 : 0);
   if (o.drink != null) { const k = cl((T - o.drink) / (o.dkM ? o.dkL : 900), 0, 1), up = Math.min(1, k * 4); put(o.dkM ? SP.potionM : SP.potion, o.x + 7 * o.dir * (1 - up * .45), y - 4 - up * 4, 0, 1, -o.dir * up * 1.9); }
-  if (o === hero && scene === 'field' && o.y > 40 && !o.climb) bar(o.x, o.y + 5, 26, o.hp / o.max, low() < .3 && Math.floor(T / 300) % 2 ? '#ffffff' : '#ff5a4a');
+  if (o === hero && scene === 'field' && o.y > 40 && !o.climb) bar(o.x, o.y + 5, 26, o.hp / o.max, low() < DUN_POT && Math.floor(T / 300) % 2 ? '#ffffff' : '#ff5a4a');
   if (o === hero && scene === 'field' && o.y > 40 && !o.climb && run) bar(o.x, o.y + 9, 26, (run.mv ?? (H().mpv || 0)) / run.MX, '#59a8ff');   // 魔力條：跟野外一樣在血條下面
   emo(o, y - 20); }
 function bar(x, y, w, k, c){ x = Math.round(x - w / 2); y = Math.round(y); c2.fillStyle = OL; c2.fillRect(x - 1, y - 1, w + 2, 5); c2.fillStyle = '#6b4a4a'; c2.fillRect(x, y, w, 3); c2.fillStyle = c; c2.fillRect(x, y, Math.max(0, Math.round(w * cl(k, 0, 1))), 3); }

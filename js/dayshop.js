@@ -61,7 +61,7 @@ const DS_RF = { ad:3, g0:1, step:2, key:.05 };   // 看廣告幾次、第四次�
 const dsRfN = rec => adN('cv', rec), dsRfG = rec => DS_RF.g0 + DS_RF.step * (dsRfN(rec) - DS_RF.ad);   // 今天換過幾次、這次要幾顆
 // 這顆現在的樣子：null＝不顯示；{ ad:看廣告那幾次, g:要幾顆, off:不能按, t:第二行 }
 function dsRfState(rec){ const D = dsh(); if (!dshOn()) return null; const n = dsRfN(rec);
-  if (D.rf1 === rec.d) return adCan() ? { off:1, first:1, t:'明天早上 6 點開始' } : null;   /* 方絢 12/28「可以」：只有商隊第一次來的那天不能換，按鈕照樣擺著（淡色）；之後每天都能換，介紹別的新東西那天也照常（原本介紹任何新東西那天都藏起來，擋太多） */
+  if (D.rf1 === rec.d) return { off:1, first:1, t:'明天早上 6 點開始' };   /* 方絢 12/28「可以」：只有商隊第一次來的那天不能換，按鈕照樣擺著（淡色）；之後每天都能換，介紹別的新東西那天也照常（原本介紹任何新東西那天都藏起來，擋太多） */
   if (n < DS_RF.ad) return adCan() ? { ad:1, t:`${adWord('看廣告', '直接換')}・今天還有 ${DS_RF.ad - n} 次` } : null;
   if (!GEM.open()) return { off:1, t:'今天換完了' }; const g = dsRfG(rec); return { g, off:GEM.have() < g, t:GEM.have() < g ? `還差 ${g - GEM.have()} 顆` : '' }; }
 const dsRfBtn = rec => { const s = dsRfState(rec); return !s ? '' : `<button class="pb ns dsrf${s.off ? ' dim' : ''}" data-b="sh_dayrf"><b>換一批貨</b><small>${s.g != null ? gemIC(s.g) : ''}${esc(s.t)}</small></button>`; };
