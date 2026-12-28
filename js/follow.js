@@ -31,7 +31,9 @@ function dlvGoal(h){ const d = h.dlv; if (!d) return null; if (d.k === 'rescue' 
 function folStep(h, d, gap){ const t = d.tr, last = t[t.length - 1], jd = Math.hypot(h.x - last[0], h.y - last[1]), px = d.x, py = d.y;
   if (jd >= 1) t.push([h.x, h.y, jd > 40 ? 1 : 0]);
   // 從他的位置往回量 gap 格（跳過去的那一段不算長度：他剛換區時人還在舊的地方往出口走，等他在新地方走出 gap 格，人才淡入跟上來）
+  // §動-跟（方絢 12/28「被救援的人，走路腳步不會動」→「照建議」）：他到最後一個點之間還沒走滿 1 格的那一小段也算進去。原本只算記下來的點，他每格畫面走不到 1 格時，跟的人一格動、一格不動，走路的動作一直被打斷
   let need = gap, cx = h.x, cy = h.y, i = t.length - 1;
+  if (jd < 1 && jd > 0) need -= jd;
   for (; i > 0; i--) { const p = t[i], q = t[i - 1]; if (p[2]) { cx = q[0]; cy = q[1]; continue; }
     const L = Math.hypot(p[0] - q[0], p[1] - q[1]); if (L >= need) { const k = need / (L || 1); cx = p[0] + (q[0] - p[0]) * k; cy = p[1] + (q[1] - p[1]) * k; need = 0; break; } need -= L; cx = q[0]; cy = q[1]; }
   if (i > 1) t.splice(0, i - 1);

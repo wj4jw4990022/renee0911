@@ -60,7 +60,8 @@ const dsWhy = (o, rec) => shWhy({ no:o.no, give:o.give, k:o.k, rec, one:o.one, n
 const DS_RF = { ad:3, g0:1, step:2, key:.05 };   // 看廣告幾次、第四次幾顆、之後每次多幾顆、刷新時多一格鑰匙的機會（其他少見品刷新時不出現）
 const dsRfN = rec => adN('cv', rec), dsRfG = rec => DS_RF.g0 + DS_RF.step * (dsRfN(rec) - DS_RF.ad);   // 今天換過幾次、這次要幾顆
 // 這顆現在的樣子：null＝不顯示；{ ad:看廣告那幾次, g:要幾顆, off:不能按, t:第二行 }
-function dsRfState(rec){ const D = dsh(); if (!dshOn() || D.rd === rec.d) return null;   /* 今天才介紹過新東西：隔天才有，一次只介紹一樣 */ const n = dsRfN(rec);
+function dsRfState(rec){ const D = dsh(); if (!dshOn()) return null; const n = dsRfN(rec);
+  if (D.rf1 === rec.d) return adCan() ? { off:1, first:1, t:'明天早上 6 點開始' } : null;   /* 方絢 12/28「可以」：只有商隊第一次來的那天不能換，按鈕照樣擺著（淡色）；之後每天都能換，介紹別的新東西那天也照常（原本介紹任何新東西那天都藏起來，擋太多） */
   if (n < DS_RF.ad) return adCan() ? { ad:1, t:`${adWord('看廣告', '直接換')}・今天還有 ${DS_RF.ad - n} 次` } : null;
   if (!GEM.open()) return { off:1, t:'今天換完了' }; const g = dsRfG(rec); return { g, off:GEM.have() < g, t:GEM.have() < g ? `還差 ${g - GEM.have()} 顆` : '' }; }
 const dsRfBtn = rec => { const s = dsRfState(rec); return !s ? '' : `<button class="pb ns dsrf${s.off ? ' dim' : ''}" data-b="sh_dayrf"><b>換一批貨</b><small>${s.g != null ? gemIC(s.g) : ''}${esc(s.t)}</small></button>`; };
@@ -71,7 +72,7 @@ function dsRfDo(rec){ const g = rec.g = rec.g || {}, keep = g.r && !rec.b.r; if 
 let DS_RFB = 0;
 async function dayRefresh(){ if (!DS || DS_RFB) return; const D0 = DS, rec = DS.rec, s = dsRfState(rec); if (!s) return; const stale = () => DS !== D0 || !$('dsCv') || shRec() !== rec;
   if (shRec() !== rec) { toast('換新的貨了'); DS = null; renderSheet(); return; }   // 開著頁面過了早上 6 點：不扣、不記，換成今天的貨
-  if (s.off) { toast(s.t === '今天換完了' ? '今天換完了，明天早上 6 點再來' : `鑽石不夠，${s.t}`); return; }
+  if (s.off) { toast(s.first ? '明天早上 6 點開始可以換' : s.t === '今天換完了' ? '今天換完了，明天早上 6 點再來' : `鑽石不夠，${s.t}`); return; }
   const done = () => { DS.t0 = performance.now(); DS.op = true; DS.say = '換了一批，看看。'; if (typeof SFX === 'function') try { SFX('ui_card', { v:.7 }); } catch (e) {} renderSheet(); };
   if (s.ad) { const n0 = dsRfN(rec); DS_RFB = 1; let ok = false; try { ok = await adRun(); } finally { DS_RFB = 0; } if (!ok) return; if (dsRfN(rec) !== n0) return; if (shRec() !== rec) { toast('換新的貨了'); if (DS === D0) { DS = null; renderSheet(); } return; } dsRfDo(rec); if (!stale()) done(); else if (sheetT) renderSheet(); return; }
   openPop(`<div class="f16 dsrfq">用 ${gemIC(s.g)} 換一批貨？</div><div class="f14 mu dsrfq">用金幣買的那幾樣會換新的；用鑽石買的今天買過幾個照算。</div><div class="gmbt"><button class="pb" id="dsRfNo"><b>先不要</b></button><button class="pb au" id="dsRfGo"><b>換</b></button></div>`, '換一批貨', IC('金幣', 2), true, true);
@@ -135,7 +136,7 @@ function dsGem(){ const G = S.gem; return GEM.open() && shFull() /* 卷軸擺出
 // 商隊第一次該來的那一週：打開頁面才教的先讓它（featq.js tapOk）；只讓這一週，D.y 記是哪一週
 function dsFirst(){ const D = dsh(); if (D.st.mat || noTut() || !featOn('shop') || !DS_STEP[0][4]() || S.tut && S.tut.on && S.tut.m1 && !S.tut.wh && S.day >= 2 && S.day <= 3 /* 第 3 個月初先跳「接下來會碰到的事」，會用掉那週：下一週才輪到商隊優先 */ || S.featWk === dk() || S.featHd === dk() || hourOf() >= 20) return false; if (D.y == null) D.y = dk(); return D.y === dk(); }
 let dsDue = () => { const D = dsh(); return DS_STEP.find(x => !D.st[x[0]] && (x[0] === 'mat' || D.st.mat) && x[4]()); };
-function dsOpen(k){ const D = dsh(); D.st[k] = S.day; D.rd = shNow(); if (k === 'mat' && !noTut()) D.tip = 1; if (DS_ST.includes(k) && GEM.on()) { const r = shRec(); (r.g = r.g || {}).s = k; D.li = k; } { const r = shPeek(); if (r) delete r.sn; } save(); }   // 多了一樣，商店再掛一次「新」；介紹哪一顆，當天那格就擺哪一顆
+function dsOpen(k){ const D = dsh(); D.st[k] = S.day; D.rd = shNow(); if (k === 'mat') D.rf1 = D.rd;   /* rf1＝商隊第一次來的那個現實日（換一批貨隔天才開始） */ if (k === 'mat' && !noTut()) D.tip = 1; if (DS_ST.includes(k) && GEM.on()) { const r = shRec(); (r.g = r.g || {}).s = k; D.li = k; } { const r = shPeek(); if (r) delete r.sn; } save(); }   // 多了一樣，商店再掛一次「新」；介紹哪一顆，當天那格就擺哪一顆
 let DS_ON = 0;
 function dsTick(){ if (!S || offline || OFFP) return; cvOld(); if (V.look && V.look.car && !DS && performance.now() - V.look.car > CAR_MS) carBack(); if (DS_ON || performance.now() < 6000 || S.needPick || S.scrNew) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act) || !featOn('shop')) return; const D = dsh(); if (D.rd === shNow()) return; const x = dsDue(); if (!x) return; const [k, ic, t, pg] = x, more = k === 'up' ? '升星用的素材' : t;
   if (noTut()) { if (DS) return; dsOpen(k); ev('good', k === 'bst' ? '商店' : '商隊', k === 'mat' ? '商隊停在草原入口，每天換一批新貨' : `${k === 'bst' ? '商店' : '商隊'}開始賣${more}`); return; }   // 關掉教學：不跳卡，一樣一天多一格

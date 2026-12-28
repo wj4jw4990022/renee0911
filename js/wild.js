@@ -626,10 +626,11 @@ QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
 // 委託板：每條開了的路線（有據點的）2 件小委託，跟公會委託一起換新；抽成照公會委託
 const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉營地外的沙蟲'], ['礦工營地的骷髏', '護送礦車回營地', '清掉坑道口的石魔像'],
   ['漁港碼頭的螃蟹', '護送漁夫到暗礁', '清掉岸邊的魚人'], ['山屋門口的冰狼', '護送登山客上山', '清掉步道上的雪怪'], ['堡壘外的黑騎士', '護送補給到前線', '清掉城牆下的暗黑法師']];
+const postCell = (z, n) => { const r = MON2[z].find(x => n.includes(x[0])); return r ? Math.max(0, ['弱', '普通', '偏強', '強敵'].indexOf(r[1])) : 0; };   // 這張據點委託該在第幾層（0＝第 1 層）
 function postOffers(){ if (!zgOn('case')) return;   /* §K0-3：「獵人小屋的案子」那張卡看過才有 */ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
-    const ok = L;   // v21.99（任務重排 編-3，開發者 12/15 小事 1 選甲）：護送也走第一層大路，不用等下一層開
-    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
+    const ok = L.filter(n => postCell(z, n) <= cellOpen(z));   // §F3-據-層（方絢 12/28「森林第一層 出現哥布林正常嗎」→「照建議」）：名字寫明哪種怪的，貼在牠原本那一層（原本一律第 1 層，會在第 1 層冒出第 3 層的哥布林）；那層還沒開就不貼。護送、名字對不到怪的照舊第 1 層
+    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = postCell(z, ok[j]), days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------　§K2 §C5
 let MAPZ = null;
 // 方絢 12/25「一個是村莊、一個是野外」：最上面兩顆大頁籤「村莊」「野外」（§K2-5，畫法和判斷在 vlook.js）；MAPZ：'v' 村子、'c' 王都、數字＝野外第幾區
