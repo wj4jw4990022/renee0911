@@ -100,7 +100,7 @@ function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bi
   if (typeof elderCheer === 'function') { const fl = ctx.flags || [], w = no === 6 ? (fl.includes('魔王') ? '打倒了魔王' : '第一次打倒強敵') : no === 8 ? `可以去${(ctx.v || {}).下一區 || '下一區'}了` : no === 10 && fl.includes('得獎') ? '在年度大賞得獎' : null; if (w) elderCheer(w); }   // v19.16：前代來祝賀
   if (no === 23 && (ctx.flags || []).includes('另一半')) S.bigQ = S.bigQ.filter(x => x.no !== 23);   // 另一半過世：排在朋友那段前面，不會被擠掉
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
-  S.bigQ.push({ no, ctx, d:S.day }); }
+  S.bigQ.push({ no, ctx, d:S.day, w:dk() }); }   // w＝哪一週排進來的（§I2-6晚：打倒精英怪的事隔了幾週才談，開場先講是哪一次）
 // §I2-5b v23.09：現在開得出來的是第幾件（−1＝沒有）。家裡出事時只談 famBigOk 那幾件；他要不要去門口等、今晚能不能陪他，也都看這個，才不會站在門口等一件不會開的事
 const BIG_GAP = 3, bigRest = () => { const T = S && S.bigT; return !!T && T[0] === dk() && hourOf() >= T[1] && hourOf() - T[1] < BIG_GAP; };   // 一件大事談完，隔 3 小時才談下一件；太晚了就隔天
 const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length || bigRest() ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(x => famBigOk(x) && x.lw !== dk()) : Q.findIndex(x => x.lw !== dk()) /* lw＝你按「晚點再談」的那一週：下週再談，先談別件 */; }, bigAny = () => bigNext(H()) >= 0;
@@ -111,7 +111,9 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut || awBu
   // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || h.act === 'mission' || h.act === 'hunt') return;
   const atDoor = V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8; if (!atDoor) return;   // v20.69（開發者 12/7「勇者一進村子就跳出來，應該走進事務所才跳」）：拿掉「等超過一天就把他移到門口」，一定等他自己走到事務所
-  const i = bigNext(h); if (i < 0) return; const x = S.bigQ.splice(i, 1)[0]; bigOpen(x.no, x.ctx); }
+  const i = bigNext(h); if (i < 0) return; const x = S.bigQ.splice(i, 1)[0];
+  if (x.no === 6 && x.w != null && dk() > x.w && x.ctx && x.ctx.v && x.ctx.v.地方 && !(x.ctx.flags || []).includes('魔王')) x.ctx.op1 = `（一進門就開口）${dk() - x.w >= 2 ? '前陣子' : '上禮拜'}在${x.ctx.v.地方}打倒${x.ctx.v.精英怪}的事，我一直想找你講！`;   // §I2-6晚（方絢 12/28「沒打倒卻跳打倒了」）：這件事等他走回事務所才談，可能隔了好幾週、中間又打輸別隻；隔週才談就先講清楚是哪一次
+  bigOpen(x.no, x.ctx); }
 // ---------- 劇場畫面 ----------
 let DR = null;
 // v20.98（12/8 說法標籤第三層，開發者「依推薦」）：哪個個性吃哪一套說法——每種喜歡兩套、討厭一套；副個性算一半
