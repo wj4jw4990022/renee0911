@@ -77,7 +77,7 @@ async function dayRefresh(){ if (!DS || DS_RFB) return; const D0 = DS, rec = DS.
   openPop(`<div class="f16 dsrfq">用 ${gemIC(s.g)} 換一批貨？</div><div class="f14 mu dsrfq">用金幣買的那幾樣會換新的；用鑽石買的今天買過幾個照算。</div><div class="gmbt"><button class="pb" id="dsRfNo"><b>先不要</b></button><button class="pb au" id="dsRfGo"><b>換</b></button></div>`, '換一批貨', IC('金幣', 2), true, true);
   $('dsRfNo').onclick = closeMission; $('dsRfGo').onclick = async () => { if (DS_RFB) return; const b = $('dsRfGo'), n0 = dsRfN(rec); DS_RFB = 1; b.disabled = true; b.textContent = '連線中…'; let ok = false; try { ok = await gemChk(); } finally { DS_RFB = 0; }
     if (!ok) { closeMission(); toast('連上網路才能用鑽石'); return; } if (shRec() !== rec || DS !== D0) { closeMission(); toast('換新的貨了'); if (DS === D0) DS = null; if (sheetT) renderSheet(); return; }
-    const s2 = dsRfState(rec); if (dsRfN(rec) !== n0 || !s2 || s2.g == null || s2.off || !GEM.pay(s2.g)) { closeMission(); toast('鑽石不夠'); if (sheetT) renderSheet(); return; }
+    const s2 = dsRfState(rec); if (dsRfN(rec) !== n0 || !s2 || s2.g == null || s2.off || !GEM.pay(s2.g)) { closeMission(); toast(s2 && s2.off ? '鑽石不夠' : '剛剛變了，再按一次'); if (sheetT) renderSheet(); return; }
     dsRfDo(rec); closeMission(); if (DS === D0) done(); }; }
 
 // ---------- 頁面 ----------

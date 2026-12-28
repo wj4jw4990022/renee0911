@@ -94,7 +94,7 @@ function gmSwap(ad){ const no = gmNames(), rk = guildRk(), out = [], ids = new S
 // §F3-發-廣（方絢 12/28）：看廣告換一批，一天 1 次。同一套換法、同一段演出；見過公會長以後才有，認識他的那一週先不出（一次只介紹一樣）
 // 回傳 null＝沒有這顆；[能不能按, 字]
 function gmAdState(){ const n = S && S.gm && S.gm.met && H() ? gmN() : null; if (!n || !n.alive || typeof adCan !== 'function' || !adCan() || adN('bd') >= 1 || S.gm.mw === dk() || gmBan()) return null; const hr = hourOf();
-  if (gvIll(n) || hr < 8 || hr >= 19 || gmAway('gmaster') || S.agOut || S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id) || !gmList().length) return null; return [1, DUN_AD.free() ? '直接換一批' : adTest() ? '換一批（測試用的，先不播廣告）' : '看廣告換一批']; }
+  if (gvIll(n) || hr < 8 || hr >= 19 || gmAway('gmaster') || S.agOut || S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id) || !gmList().length) return null; return [1, DUN_AD.free() ? '直接換一批' : adTest() ? '換一批' : '看廣告換一批']; }
 function gmAdAsk(){ const s = gmAdState(); if (!s) { renderSheet(); return; } const L = gmList(), n = gmN(); GM_ST = L.map(o => o.id).join();
   openPop(`<div class="gmq"><span class="gvbf">${pimg(n)}</span><div class="gmsy">「這批不合適？我看看還有哪些。」</div><button class="gvq"${TIPA('問號', '換一批委託', '簡單的換簡單的，危險的換危險的。換來的報酬不一定比較高。接好的、限時的、跑業務帶回來的、魔王都不會換。一天一次。')} aria-label="怎麼換">${IC('問號', 2)}</button></div>
     <div class="psec f16 mu"><b>會換掉這 ${L.length} 件</b></div><div class="gmls">${L.map(o => `<div>${qIcon(o)}<span>${esc((o.n || '').replace(/^[^：]*：/, ''))}</span></div>`).join('')}</div>

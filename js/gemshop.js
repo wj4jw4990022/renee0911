@@ -107,7 +107,7 @@ const BXH = { n:'半小時經驗券', min:30 };
 const bxhWhy = () => bstOf('bx') > 0 ? '經驗券用著' : bstUsed('bx') >= GS_NUM.bst.bx.use ? '今天用過經驗券了' : gtN('bxh') < 1 ? '沒有券' : '';
 function bxhUse(){ if (bxhWhy()) return false; S.gt.bxh--; const r = shRec(); r.u = r.u || {}; r.u.bx = (r.u.bx || 0) + 1; S.bst = S.bst || {}; S.bst.bx = BXH.min * 6e4; save(); toast(`${BXH.n}開始了，${BXH.min} 分鐘`); if (typeof SFX === 'function') try { SFX('ui_new'); } catch (e) {} bstChip(); return true; }
 const bxhAdOk = () => bstShop() && typeof adCan === 'function' && adCan() && dsh().rd !== shNow();   // 加成券介紹的那天先不出，隔天才有
-async function bxhAd(){ if (!bxhAdOk() || adN('xh') >= 1) return; const ok = await adRun(); if (!ok || adN('xh') >= 1) return; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx;
+async function bxhAd(){ if (bxhAdOk() && adN('xh') >= 1) { toast('今天領過了，明天早上 6 點再來'); return; } if (!bxhAdOk()) return; const ok = await adRun(); if (!ok || adN('xh') >= 1) return; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx;
   S.gt = S.gt || {}; S.gt.bxh = (S.gt.bxh || 0) + 1; adRec().xh = 1; save(); if (typeof shFly === 'function') shFly('bxh', 1, 2); toast(`拿到 1 張${BXH.n}，在倉庫的票券頁`); if (sheetT) renderSheet(); }
 const bxhCard = () => { if (!bxhAdOk()) return ''; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const got = adN('xh') >= 1; return `<button class="pb ns shc2 s5r${got ? ' dim' : ''}" data-b="sh_gs_xa">${matImgTag('bxh', 32)}<span class="s5n"><small>${BXH.n}</small><i>${got ? '明天再來' : `${adWord('看廣告拿 1 張', '直接領 1 張')}・今天 1 次`}</i></span><b>${got ? '領過了' : DUN_AD.free() || adTest() ? '領' : '看廣告'}</b></button>`; };
 const bstMin = k => Math.max(1, Math.ceil(bstOf(k) / 6e4));

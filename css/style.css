@@ -3853,5 +3853,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .dsrf { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:44px; margin-top:8px; padding:6px 12px; background:#fde8cf; } #app .dsrf b { font-size:16px; } #app .dsrf small { display:flex; align-items:center; gap:6px; font-size:14px; color:#6b452d; } #app .dsrf.dim { opacity:1; background:#e8dcc4; color:#6b4e33; }
 #app .dsrfq { margin:6px 4px 10px; line-height:1.5; }
 #app .gmhd .gmsws { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; min-width:0; } #app .gmhd .gmsws .gmsw { white-space:normal; text-align:left; }   /* §F3-發-廣：兩顆並排放不下就換行 */
-#mBox .ckad { width:100%; margin:0 0 8px !important; } #mBox .ckad small { display:block; font-size:12px; font-weight:normal; }   /* §E2-3-廣 */
+#mBox .ckad { width:100%; margin:0 0 8px !important; } #mBox .ckad small { display:block; font-size:14px; font-weight:normal; }   /* §E2-3-廣 */
 #mBox .s5gp .gpt { font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } #mBox .s5gp .gpt:not(.au)#gpM { background:#f4ead4; }   /* §E3-卡：字跟「回收」一樣大，箭頭用粗的 */

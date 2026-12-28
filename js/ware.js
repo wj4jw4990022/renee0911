@@ -72,7 +72,7 @@ function ckFail(ch, cont){ const z = clamp(ch.z, 0, 6), can = (S.keys || 0) > 0,
   openPop(`${ckHead(ch)}${chestStage(ch.t, z, [], '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1); chestPlay();
   $('ckOk').onclick = $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => openChest2(ch.id, 2);
   const ad = $('ckAd'); if (ad) ad.onclick = async () => { if (adN('key') >= 1) return; ad.disabled = true; const ok = await adRun(); if (!ok) { if (ad.isConnected) ad.disabled = false; return; } if (adN('key') >= 1) return;
-    S.keys = (S.keys || 0) + 1; adRec().key = 1; if (typeof CX_LOG !== 'undefined') CX_LOG = `鑰匙斷了，${nm}沒打開，箱子還在；拿回 1 把鑰匙`; save();
+    S.keys = (S.keys || 0) + 1; adRec().key = 1; ev('good', '寶箱', '拿回 1 把斷掉的鑰匙'); save();
     if (!ad.isConnected) { toast('拿回 1 把鑰匙'); return; }   // 小卡已經關了：東西照給，不重畫
     if (typeof shFly === 'function') shFly('key', 1, 2); if (typeof SFX === 'function') try { SFX('coin'); } catch (e) {} ad.remove();
     const kr = document.querySelector('#mission .ckkey'); if (kr) kr.outerHTML = ckKeyRow(1, '拿回 1 把鑰匙'); const m = $('ckMore'); if (m) { m.disabled = false; const sm = m.querySelector('small'); if (sm) sm.textContent = `用 1 把鑰匙・${ckOdds(ch.t)}打得開`; } const tx = document.querySelector('#mission .ckrw small'); if (tx) tx.textContent = '鑰匙拿回來了，可以再試一次'; }; }   // 2＝再試同一個箱子：箱子留在原地

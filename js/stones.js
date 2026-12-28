@@ -17,7 +17,7 @@ function gpX(it){ const X = it.x || [], n = stN('cube'), sm = typeof sheetOk !==
 // §E3-卡（方絢 12/28「點勇者裝備的時候，也要顯示是否可以打造」）：這個部位、他穿得上而且已經走到的最遠那一區的裝備，材料夠不夠；按了到打造頁那一格
 //   打造還沒開、第一件還沒做好（老葛還沒送材料）的不顯示
 function gpMake(sl){ const h = H(), ms = sl === 'acc2' ? 'acc' : sl; if (typeof CRAFT_SLOTS === 'undefined' || !CRAFT_SLOTS.includes(ms) || (ms === 'sub' && !subOf(h)) || (typeof sheetOk === 'function' && !sheetOk('gear', 'smith')) || (typeof t1Gift === 'function' && t1Gift()) || (typeof smOne === 'function' && smOne())) return '';
-  const z = dsZ(), n = smLack(ms, z), nm = ms === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]; return `<div class="ofr s5gp"><button class="pb gpt${n ? '' : ' au'}" id="gpM" data-z="${z}" data-sl="${ms}">${n ? `打造新的${nm}，還差 ${n} 個材料` : `可以打造新的${nm}`} <i class="arr"></i></button></div>`; }
+  const z = dsZ(), n = smLack(ms, z), R = rcpOf(ms, z), poor = !n && S.gold < R.gold + bodyFee(R) /* 材料夠、工錢不夠：不寫「可以打造」 */, nm = ms === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]; return `<div class="ofr s5gp"><button class="pb gpt${n || poor ? '' : ' au'}" id="gpM" data-z="${z}" data-sl="${ms}">${n ? `打造新的${nm}，還差 ${n} 個材料` : poor ? `打造新的${nm}，工錢還差 ${fmt(R.gold + bodyFee(R) - S.gold)} 金` : `可以打造新的${nm}`} <i class="arr"></i></button></div>`; }
 function gpXBind(sl){ const mk = $('gpM'); if (mk) mk.onclick = () => { closeMission(); SM.tab = 'make'; SM.sl = mk.dataset.sl; smReset(); SM.z = +mk.dataset.z; openSheet('gear', 'smith'); smithMakePop(); };
   const t = $('gpT'), c = $('gpC'); if (t) t.onclick = () => { closeMission(); scrGo(null); SM.fs = sl; smithUpPop(); }; if (c) c.onclick = () => washAsk(sl); }
 
