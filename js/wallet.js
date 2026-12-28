@@ -283,7 +283,7 @@ function wlView(h){ const cur = WL_TAB === 0 || !h.wlP, w = cur ? wlS(h) : h.wlP
   const Z = z => `<span class="zz">${[0, 1, 2, 3, 4].map(i => `<i class="${i < z ? 'on' : ''}"></i>`).join('')}</span>`;
   const tabs = `<div class="tb1"><button class="${cur ? 'on' : ''}" data-wl="t0">這個月</button><button class="${!cur ? 'on' : ''}" data-wl="t1" ${h.wlP ? '' : 'disabled'}>上個月</button></div>`;
   return `${tabs}<div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(w.d % 12)}的帳`, w.s, wlRows(w, e), e, cur ? '現在有' : '月底剩')}</div>
-  <div class="pb ns ofc mnc0 lgw"><div class="lgt"><table class="t2"><tr><th colspan="3">他的生活</th></tr>
+  <div class="pb ns ofc mnc0 lgw"><div class="lgt"><table class="t2"><tr><th colspan="3">${esc(H().name)}的生活</th></tr>
     <tr><td>住的地方</td><td>${L.n} ${Z(L.z)}</td><td>${h.house ? '' : '<button class="lgb" data-wl="home">換 ›</button>'}</td></tr>
     <tr><td>在存的錢</td><td>${tg ? `<span class="lbar"><i style="width:${Math.min(100, (h.wallet || 0) / tg.t * 100)}%"></i></span>${esc(tg.n)}` : '<small>沒有在存</small>'}</td><td>${tg ? `${gIC(fmt(Math.min(h.wallet || 0, tg.t)))}<small> / ${fmt(tg.t)}</small>` : ''}</td></tr>
     ${hk.map((k, i) => `<tr><td>${i ? '' : '嗜好'}</td><td>${HOBBY[k][0]}</td><td>${o[k]} ${HOBBY[k][1]}</td></tr>`).join('')}

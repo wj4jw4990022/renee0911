@@ -138,7 +138,7 @@ function careCard(k){ const h = H(); if (!h) return;
   openPop(`<div class="crw">${IC(x.ic, 3)}<span>${esc(x.d)}</span></div><div class="crfx">${x.fx.map(f => `<span>${esc(f)}</span>`).join('')}</div>
     ${x.opts.length > 1 ? x.opts.map(q => `<button class="sml bzac${q[0] === sel ? ' on' : ''}" data-cro="${q[0]}"><b>${esc(q[1])}<small>${esc(q[2])}</small></b><span>${fmt(x.c)} 金</span></button>`).join('') : ''}
     <button class="smb" data-cra="${sel}" ${no ? 'disabled' : ''}>${no ? esc(no) : `${esc(o[1])} ${gIC(fmt(x.c))}`}</button>${x.opts.length === 1 && !no ? `<div class="crno" style="color:#6b452d">${esc(o[2])}</div>` : ''}`,
-    `${x.n}・${x.tag || (x.sec ? '送他的' : `現在健康 ${Math.round(h.health)}`)}`, x.ic, true, 1);
+    `${x.n}・${x.tag || (x.sec ? `送${esc(H().name)}的` : `現在健康 ${Math.round(h.health)}`)}`, x.ic, true, 1);
   careCardBind(k); }
 function careCardBind(k){ const B = $('mBox');
   B.querySelectorAll('[data-cro]').forEach(b => b.onclick = e => { e.stopPropagation(); CR.sel[k] = b.dataset.cro; careCard(k); });

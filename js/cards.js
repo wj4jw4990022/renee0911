@@ -128,7 +128,7 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
   const hd = document.createElement('div'); hd.className = 'ckhd';
   hd.innerHTML = `<button class="pb ns ckbk"><b>‹ 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
   B.insertBefore(hd, B.firstChild);   // §K總-12 第 11 項：「回上一步」固定在分頁正下方，不被上面留著的卡片（名字、錢）擠下去
-  cur.nodes.filter(Boolean).forEach(n => { const e = !n.children.length ? n : n.firstElementChild; if (e && !e.children.length && !e.matches('button, summary, input') && ckTx(e) === ckTx(hd.querySelector('.ckt b'))) e.style.display = 'none'; });   // §K總-12 第 12 項：藍色標題寫過了，裡面第一行一樣的小標題收起來
+  cur.nodes.filter(Boolean).forEach(n => { const e0 = !n.children.length ? n : n.firstElementChild, e = e0 && e0.children.length ? e0.firstElementChild : e0 /* 包在第一行裡的也收（口碑、還沒換上的裝備） */; if (e && !e.children.length && !e.matches('button, summary, input') && ckTx(e) === ckTx(hd.querySelector('.ckt b'))) e.style.display = 'none'; });   // §K總-12 第 12 項：藍色標題寫過了，裡面第一行一樣的小標題收起來
   hd.querySelector('.ckbk').onclick = () => { delete CK.step[k]; CK.dir = -1; B.scrollTop = 0; renderSheet(); };
   if (fresh) B.classList.add('ckst');
 }
