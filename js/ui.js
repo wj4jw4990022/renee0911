@@ -796,7 +796,7 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   craft:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['shop', 'gear', 'shop', '商店', '金幣']],
   shop:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['craft', 'gear', 'smith', '打造', '鐵匠']],
   equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],   // §K總-12 第 15 項：最多三個，一排放完（拿掉寶箱）
-  book:[['biz', 'quest', 'biz', '業務', '說話'], ['q', 'quest', 'q', '委託', '任務']], ppl:[['care', 'hero', 'care', '照顧', '急救箱'], ['hero', 'hero', 'album', '回憶', '心情']],   // §K總-12 第 16 項：案件簿、人際也有「相關」
+  book:[['biz', 'quest', 'biz', '業務', '說話'], ['q', 'quest', 'q', '委託', '任務']], ppl:[['care', 'hero', 'care', '照顧', '急救箱'], ['hero', 'hero', 'album', '回憶', '生平']],   // §K總-12 第 16 項：案件簿、人際也有「相關」
   // v22.12（開發者 12/15 草圖「其他幾條相關那排」「可以」）：關係圖 ④照顧他 ⑤接案子 ⑥事務所 ⑦回憶和約定
   hero:[['care', 'hero', 'care', '照顧', '急救箱'], ['ware', 'gear', 'pot', '藥水', '魔力藥水'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['sch', 'quest', 'sch', '排程', '排程']],
   care:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['ware', 'gear', 'pot', '藥水', '魔力藥水'], ['shop', 'gear', 'shop', '商店', '金幣']],
