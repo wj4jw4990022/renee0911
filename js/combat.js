@@ -284,7 +284,7 @@ function step2(){
   const st = h.sk, br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, n = h.rnd, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), asp = 1 + Math.min(90, s.aspd + (st && st.spd > 0 ? 50 : 0)) / 100;
   // v18.14：攻速＝出手間隔變短（main.js 照 h.aspdC 縮短 STEP）；怪物照時間出手，不跟著勇者變快（v22.39：秒數照這一層，見 monTurns）
   h.aspdC = asp; const mMet0 = m.mMet; m.mMet = 1; const nT = monTurns(h, 'mAcc', monGap(h.zone, h.cell), asp, !mMet0, RANGED(h) && m.fresh && Math.abs(h.x - m.x) > monHalf(zoneMon(h.zone)) + 13 + 12 ? MON_WALK : 0), atkTurn = nT > 0; const aN = h.mAtkN || 0; if (atkTurn) h.mAtkN = aN + 1;
-  const sk = t => { if (!fx.skill) fx.skill = t; };
+  const sk = t => { if (!fx.skill) fx.skill = t; SKW.mark(fx, t); };   // SKW：skillshow.js 照這個演招式畫面
   // v18.6：主動技能要花魔力（不夠就不放）；被動的（鷹眼、神偷…）不花
   const MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; if (mpDrink(h, MX)) fx.mpPot = 1; if (staDrink(h)) fx.staPot = 1;   // v18.44：魔力照時間回（hpMpTick），不夠就喝藥水
   const FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
@@ -294,7 +294,7 @@ function step2(){
   if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) { st.eva = 4; }
   if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) { st.nc = 4; }
   if (br === 'ice' && tryUse(4, L45 ? '暴風雪' : '冰凍')) { st.nc = Math.max(st.nc, L45 ? 4 : 2); }
-  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0;
+  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br);
   // ---- 勇者出手 ----
   let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);   // v18.14：一次出手 1 下（多打的只有連擊、技能）
   const first = m.fresh; m.fresh = 0;
@@ -433,7 +433,7 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
 const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30, BEAT = 600;
 // v18.12（11/30 00:12 開發者：「一開始就連擊」→ 選 1、一樣 4～5 下）：一次交手的基本兩下拉開（隔 BEAT），看起來一下一下打；
 // 速度、連擊、技能多打的（q）才緊接著連跳，玩家看得出是連擊。只改畫面，傷害、收入不變。
-function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.q ? HIT_GAP : BEAT; return t; }); fx.tEnd = t; fx.dly = Math.max(0, t - 290) / 1000; return fx.tm; }
+function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld);   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld; return fx.tm; }
 const fxEnd = fx => (fxTm(fx), fx.tEnd || 120), fxDly = fx => fx && fx.hits ? (fxTm(fx), fx.dly || 0) : 0, fxTook = fx => fx && fx.hits ? fxEnd(fx) + 430 : TOOK_AT;
 const fxHitAge = (fx, now) => { if (!fx || !fx.hits) return now - (fx ? fx.t : now); let a = -1; fxTm(fx).forEach(t => { const d = now - fx.t - t; if (d >= 0 && (a < 0 || d < a)) a = d; }); return a; };   // 離最近一下過了多久（毫秒；還沒打是 -1）   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
 const fade = k => k < .35 ? 1 : 1 - (k - .35) / .65;
@@ -474,7 +474,7 @@ function drawHuntFx(now){
     const [mx, my] = S2(fx.tg.x, fx.tg.y); dmgText('皮好厚！', mx, my - 71 * z - ffOut2(a0 / 1600) * 8, '#e6e9f0', 20, a0 > 1200 ? (1600 - a0) / 400 : 1); });
   // 被打的數字、閃避、格擋
   [...ffOld(now), fx].forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 36 : 0) - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
     if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
@@ -484,11 +484,8 @@ function drawHuntFx(now){
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);
     dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE, '#ff5a4a', 24, a);   /* v22.84：補血一律紅字 */
     ctx.globalAlpha = a; ctx.fillStyle = '#ff5a4a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7 - k * 6; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } ctx.globalAlpha = 1; } }
-  // 技能名稱：頭頂黃框（約 1 秒）
-  if (fx.skill && age < 1100) { const a = age > 850 ? (1100 - age) / 250 : 1; ctx.globalAlpha = a; ctx.font = '13px Cubic11, sans-serif';
-    const t = fx.skill, tw = ctx.measureText(t).width, bw = tw + 12, bh = 17, bx = Math.round(hx - bw / 2), by = Math.round(hy - 21 * z - bh);
-    ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4); ctx.fillStyle = '#ffe14d'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#fff6b8'; ctx.fillRect(bx, by, bw, 2);
-    ctx.fillStyle = '#3b2616'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, hx, by + bh / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  // §D2-畫 招式名：頭上左邊小圖示、右邊名字（約 1 秒，跟副本同一塊牌子，skillfx.js）
+  if (fx.skill && age < 1100) { SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - 28 * z, 1.3, 360); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
 }
 // 勇者的名字：放腳下（打怪時緊貼血條下面），字比村民的名牌小一點（11/29 18:41 定案）
 function heroTag(c, t, x, top){ const sz = fz(6.5); c.font = sz + 'px Cubic11, sans-serif'; const w = c.measureText(t).width, hh = sz + 2;
@@ -759,14 +756,14 @@ function mStep(){
   const nT = monTurns(L, 'macc', monGap(misMZ(p), p.cell, cur.boss), asp, !!L.first && !cur.boss && !met0, farShot || (R && L.first && RANGED(h)) /* §C2-5：牠衝過來時遠程先射到第一下，跟野外一樣 */ ? MON_WALK : 0), atkTurn = nT > 0; const an = L.an || 0; if (atkTurn) L.an = an + 1;   // v22.39：怪物照那一層的秒數出手
   h.mpMax = MX; if (h.mpv == null) h.mpv = MX; mpDrink(h, MX); staDrink(h);   // v18.44
   const fx = { t:now, tg:mob, mis:1, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:mob.x, y:mob.y, m:mob, mhp0:clamp(L.mhp / cur.hp, 0, 1), mmax:cur.hp, from:0 }], skill:null }; HFX = fx;
-  const sk = t => { if (!fx.skill) fx.skill = t; }, FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
+  const sk = t => { if (!fx.skill) fx.skill = t; SKW.mark(fx, t); }, FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
   if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) st.blk = 4;
   if (br === 'knight' && !(st.rv > 0) && tryUse(5, '逆守之刃')) st.rv = 3;   // v18.55
   if (br === 'assassin' && !(st.spd > 0) && tryUse(5, '影分身')) st.spd = 4;
   if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) st.eva = 4;
   if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) st.nc = 4;
   if (br === 'ice' && tryUse(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
-  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0;
+  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br);
   let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);
   const first = L.first; L.first = 0;
   if (br === 'lancer' && first) sw += TEMPO;

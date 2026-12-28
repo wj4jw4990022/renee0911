@@ -1180,7 +1180,7 @@ function drawMap(now){
         else if (view === 'wild' && (!fx || fx === HFX || fx.hx)) { const q = ffHero(h, now, FGT.L.length ? (FGT.L[FGT.L.length - 1].left ? 1 : -1) : d); ox = q.ox; oy = q.oy; FGT.tint = q.tint; }   // §D1-5
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         if (typeof forkFx === 'function' && FORKFX) ctx.globalAlpha *= forkFx(h, now);   // v19.16：岔路口淡出淡入
-        { const mp = typeof mcPose === 'function' && mcPose(h); if (mp) drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), false, now, mp); else drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0 + oy) - (ride || 0), lying, now); FGT.tint = 0; }   /* v22.48：坐在營火邊 */ if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
+        { const mp = typeof mcPose === 'function' && mcPose(h); if (mp) drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), false, now, mp); else if (view === 'wild' && !lying && !ride && SKW.hero(h, Math.round(hx0 + ox), Math.round(hy0 + oy), d, now)) {} /* §D2-畫：偷襲、背刺先不見 */ else drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0 + oy) - (ride || 0), lying, now); FGT.tint = 0; }   /* v22.48：坐在營火邊 */ if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
         if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); if (RANGED(h)) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 110)) / 1000; if (q >= 0 && q < .11) p = .221 + q / .11 * .198; }); } }   /* §D1-5：箭、法術飛到的那一刻才跳數字 */   // v18.6：每打一下一道刀光
           if (p > .22 && p < .42 && RANGED(h)) { const k = (p - .22) / .2, x0 = hx0 + d * 10, y0 = hy0 - 9, x1 = foe.x, y1 = foe.y - 6, X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y0 + (y1 - y0) * k);   // v18.17 遠程：箭、法術飛過去
             if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - d * 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(d > 0 ? X : X - 1, Y - 1, 1, 3); }
@@ -1200,7 +1200,7 @@ function drawMap(now){
       if (subX || subY) ctx.translate(-subX, -subY);
     }
   }
-  if (view !== 'vil') skFront(now, 'wild'); ffDrawBits(now); drawVilFront(now); if (typeof hmSnap === 'function') hmSnap();   // §D4-5：打贏那張照片（泡泡、數字還沒畫）
+  if (view !== 'vil') skFront(now, 'wild'); if (view === 'wild' && hm === view) SKW.wild(h, now); /* §D2-畫 */ ffDrawBits(now); drawVilFront(now); if (typeof hmSnap === 'function') hmSnap();   // §D4-5：打贏那張照片（泡泡、數字還沒畫）
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
   try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }
   try { drawPotNum(performance.now()); } catch (e) { console.error(e); }   // v22.83：喝藥水的 +數字
