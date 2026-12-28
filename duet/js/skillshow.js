@@ -26,17 +26,19 @@ const SKW = (() => {
       if (D.vanish) fx.van = { a:t0 + cl * .2, b:tH, back:D.behind ? tH + 380 : 0, p }; });
     if ((fx.on || []).includes('影分身')) hs.forEach((x, i) => { if (!x.aoe && !x.cp && !x.miss) add('影分身', 'hit', tm[i] + 60, 300, { p:x.p || [fx.tg.x, fx.tg.y] }); });
     return P; };
+  // 鐵壁和逆守之刃一起放：前半只畫鐵壁那面盾，逆守之刃從變成劍開始演，不會疊兩面盾
+  const twoSh = (L, o, k) => o.n === '逆守之刃' && o.s === 'cast' && k < .5 && L.some(q => q.n === '鐵壁' && q.s === 'cast' && Math.abs((q.t ?? q.t0) - (o.t ?? o.t0)) < 300);
   // 聲音、晃一下：每一段開始時一次
   const SND = { 鐵壁cast:['gate_hit', 1.6, .5], 逆守之刃cast:['gate_hit', 1.3, .5], 龍之咆哮cast:['thunder', 1.2, .6, 4], 煙霧彈cast:['poof', .8, .8], 偷襲cast:['poof', 1.3, .5], 背刺cast:['poof', 1.2, .5], 影分身cast:['poof', 1.4, .5], 冰凍hit:['snip', 1.6, .8], 暴風雪hit:['snip', 1.3, .9], 火球hit:['gate_hit', 1.5, .5], 爆炎hit:['gate_hit', 1.3, .5], 隕石hit:['gate_hit', .8, .7, 5], 重擊hit:['gate_hit', 1.1, .5, 3], 致命一箭hit:['gate_hit', 1, .6, 4], 淨化cast:['trust_up', 1.3, .5] };
   const cue = (o, late) => { if (o.on) return; o.on = 1; if (late) return; const q = SND[o.n + o.s]; if (o.s === 'cast' && !q) SFX('forge_star', { v:.3, r:1.3, gap:200 }); if (q) { SFX(q[0], { r:q[1], v:q[2], gap:60 }); if (q[3]) ffShake(q[3], performance.now()); } };
   // 畫這次交手的招式：a＝開始後幾毫秒，(x,y)＝他的腳底，d＝朝哪邊，fy＝怪腳底比座標低多少，up(p)＝打在身上的要畫高多少
-  const run = (c, fx, tm, a, x, y, d, fy, up) => { const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; const r = Math.round; plan(fx, tm).forEach(o => { const k = (a - o.t) / o.l; if (k < 0 || k >= 1) return; cue(o, a - o.t > 300); const h = AIR[o.n] ? up || 0 : 0;
+  const run = (c, fx, tm, a, x, y, d, fy, up) => { const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; const r = Math.round; plan(fx, tm).forEach(o => { const k = (a - o.t) / o.l; if (k < 0 || k >= 1) return; cue(o, a - o.t > 300); if (twoSh(fx.skp, o, k)) return; const h = AIR[o.n] ? up || 0 : 0;
       if (o.to) { const x0 = x + d * 10, y0 = y - 10, x1 = o.to[0] - d * 4, y1 = o.to[1] + fy - 9 - h; SKF.draw(c, o.n, o.s, k, r(x0 + (x1 - x0) * k), r(y0 + (y1 - y0) * k), d); }
       else if (o.p) SKF.draw(c, o.n, o.s, k, r(o.p[0]), r(o.p[1] + fy - h), d); else SKF.draw(c, o.n, o.s, k, r(x), r(y), d); }); c.imageSmoothingEnabled = s0; };
   // 怪身上的：星星轉在頭上（big＝比一般怪高多少）；大隻的，冰左右各一叢才包得住
   const onFoe = (c, n, k, x, y, d, big) => { const r = Math.round; if (n === '龍之咆哮') SKF.draw(c, n, 'hold', k, r(x), r(y - big), d); else if (big >= 14) [-12, 12].forEach(q => SKF.draw(c, n, 'hold', k, r(x + q), r(y), q < 0 ? 1 : -1)); else SKF.draw(c, n, 'hold', k, r(x), r(y), d); };
   // 一直在的那幾樣：盾、金光、煙；結冰、暈的星星畫在怪身上。剛放的那一招等起手（或打中）演完才接上
-  const hold = (c, fx, tm, a, now, x, y, d, foe, big = 0) => { if (!fx.on) return; const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; plan(fx, tm); fx.on.forEach(n => { const l = SKF.ms(n, 'hold'); if (!l) return; const seg = fx.skp.filter(o => o.n === n).pop(); if (seg && a < seg.t + seg.l * .95) return; const k = (now % l) / l;
+  const hold = (c, fx, tm, a, now, x, y, d, foe, big = 0) => { if (!fx.on) return; const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; plan(fx, tm); fx.on.forEach(n => { const l = SKF.ms(n, 'hold'); if (!l) return; const seg = fx.skp.filter(o => o.n === n).pop(); if (seg && a < seg.t + seg.l) return; if (n === '鐵壁' && fx.skp.some(o => o.n === '逆守之刃' && o.s === 'cast' && a >= o.t && a < o.t + o.l * .5)) return; /* 盾正在變成劍，不要兩面疊在一起 */ const k = (now % l) / l;
       if (SKF.D[n].holdOn) { if (foe) onFoe(c, n, k, foe[0], foe[1], d, big); } else SKF.draw(c, n, 'hold', k, Math.round(x), Math.round(y), d); }); c.imageSmoothingEnabled = s0; };
   // 偷襲、背刺：他先不見，背刺從怪的後面冒出來。回傳 null＝照常畫、{hide}＝不畫、{x}＝畫在怪後面
   const van = (fx, tm, a) => { if (!fx.sks) return null; plan(fx, tm); const v = fx.van; if (!v || a < v.a) return null; if (a < v.b - 60) return { hide:1 }; return a < v.back ? { x:v.p[0] } : null; };
@@ -57,5 +59,5 @@ const SKW = (() => {
   const MANY = { 三連射:1, 箭雨:1, 暴風箭雨:1, 旋風斬:1 };
   const own = (fx, i) => !!fx.sks && ffBits() && !quick() && fx.sks.some(q => { const D = SKF.D[q.n]; if (!D || !D.hit || D.clone || D.holdOn) return false; if (MANY[q.n]) return i >= q.i; return i === fx.hits.findIndex((x, j) => j >= q.i && !x.aoe); });
   const names = fx => fx.sks ? fx.sks.map(q => q.n) : fx.skill ? [fx.skill] : [];
-  return { mark, on, lead, run, hold, van, hero, wild, own, onFoe, names };
+  return { mark, on, lead, run, hold, van, hero, wild, own, onFoe, names, twoSh };
 })();

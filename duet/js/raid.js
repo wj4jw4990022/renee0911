@@ -259,11 +259,13 @@ function rdHero(h, R, now, o = {}){ const q = ffHeroPose(R.sw.flatMap(q => q.hs)
   Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x, V_WALK, 1, 1, rdFly(q.m.F))); if (z1) SKW.hold(ctx, z1.fx, z1.tm, R.c - z1.t0, now, x, V_WALK, 1, z1.m.die == null ? [z1.m.x, V_WALK + 1] : null, z1.m.F.el ? 16 : rdFly(z1.m.F)); }
 // 數字、招式名：畫在夜色上面才看得清楚，大小、顏色、飄法跟野外一樣（combat.js drawHuntFx）
 function rdNums(now){ const R = VRAID; if (!R || !S || offline || !R.sw || !ffShow() || !['fight', 'win', 'down'].includes(R.ph)) return; const z = cam.z, h = H();
-  R.fx.forEach(f => { const a0 = R.c - f.t0; if (a0 < 0 || a0 > HIT_LIFE) return; const k = a0 / HIT_LIFE, a = fade(k), pz = ffPop(a0), n = Math.max(1, Math.round(f.d || 0)), X = 180 + ((f.me ? rdX(R) : f.x) - cam.x) * z + f.dx, Y = SH / 2 + (f.y - cam.y) * z - (f.me ? 33 : 26) * z - (f.up ? 44 : 0) - ffOut2(k) * RISE;
+  let box = null; const nums = L => L.forEach(f => { const a0 = R.c - f.t0; if (a0 < 0 || a0 > HIT_LIFE) return; const k = a0 / HIT_LIFE, a = fade(k), pz = ffPop(a0), n = Math.max(1, Math.round(f.d || 0)), X = 180 + ((f.me ? rdX(R) : f.x) - cam.x) * z + f.dx, Y = SH / 2 + (f.y - cam.y) * z - (f.me ? 33 : 26) * z - (f.up ? 44 : 0) - ffOut2(k) * RISE - tagUp(f, 0, box, X, SH / 2 + (f.y - cam.y) * z - (f.me ? 33 : 26) * z - (f.up ? 44 : 0), String(n).length * 9) /* 撞到招式牌就從牌子上面冒 */;
     if (f.k === 'miss') dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (f.k === 'crit') critText(String(n), X, Y - 2, Math.round(32 * pz), a); else if (f.k === 'hit') dmgText(String(n), X, Y, '#ffffff', Math.round(24 * pz), a);
     else if (f.k === 'eva') dmgText('閃！', X, Y, '#f4f0e6', 20, a); else if (f.k === 'imm') dmgText('免傷！', X, Y, '#ffe08a', 20, a); else if (f.k === 'blk') { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + n, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else if (f.k === 'heal') dmgText('+' + n, X, Y, '#ff5a4a', 24, a); else if (f.k === 'tcrit') critText('-' + n, X, Y - 2, Math.round(30 * pz), a); else hurtText('-' + n, X, Y, Math.round(24 * pz), a); });
-  const s = R.sk, age = s ? R.c - s.t0 : 1e9; if (R.ph !== 'fight' || age > 1100) return; const hx = 180 + (rdX(R) - cam.x) * z; SKF.tag(ctx, s.L, age / 1100, hx, SH / 2 + (V_WALK - cam.y) * z - 34 * z, 1.3, 360); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  const s = R.sk, age = s ? R.c - s.t0 : 1e9; const old = f => s && f.t0 < s.t0;   // 放這招之前就飄著的數字畫在牌子後面
+  nums(R.fx.filter(old)); if (R.ph === 'fight' && age <= 1100) { box = SKF.tag(ctx, s.L, age / 1100, 180 + (rdX(R) - cam.x) * z, SH / 2 + (V_WALK - cam.y) * z - 34 * z, 1.3, 360); SKBOX = box; SKBOX_T = performance.now(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  nums(R.fx.filter(f => !old(f))); }
 { const d0 = drawBuyLayer; drawBuyLayer = function(now){ rdNums(now); return d0.apply(this, arguments); }; }   // 夜色蓋完才畫
 function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
   if (!won && h.act === 'bed') return;   // 打輸受傷：受傷那套已經送他去診所
