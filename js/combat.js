@@ -448,6 +448,9 @@ function drawPotNum(now){ if (!POTN.length) return; const h = H(); if (!h || her
     dmgText('+' + p.v, hx + 18 * z, hy - 2 * z + (p.k === 'mp' ? 18 : 0) - k * 16, p.k === 'mp' ? '#4aa8ff' : '#ff5a4a', 18, Math.max(0, a)); }); }
 // 打守門時的數字：打出去的飄在守門外側、他被打的飄在他背後那一側，不疊在「守門」牌子和臉上。回傳守門在他哪一邊（1 右、-1 左），不是守門回 0
 const gateDir = fx => { const T = fx.tg; return T && T.gate ? (T.x < H().x ? -1 : 1) : 0; };
+let SKBOX = null, SKBOX_T = 0;   // 招式牌現在佔的地方（map.js drawFx：「+N 金」停在牌子下面）
+// §D2-畫 打出去的數字會撞到招式牌的：從牌子上面冒（一開始就決定，飄到一半不會跳）。box＝牌子佔的地方，y＝數字冒出來的高度，w＝字寬的一半
+function tagUp(fx, i, box, x, y, w){ const U = fx.nup = fx.nup || {}; if (U[i] == null) U[i] = box && x + w > box[0] && x - w < box[2] && y + 6 > box[1] && y - RISE - 20 < box[3] ? Math.max(0, y - box[1] + 6) : 0; return U[i]; }
 function drawHuntFx(now){
   const h = H(), fx = HFX; if (!fx || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
@@ -465,28 +468,33 @@ function drawHuntFx(now){
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
+  // 上一次交手的數字先畫（在招式牌後面），再畫牌子，這一次的數字最後畫、撞到牌子的往上讓
+  let box = null; const nums = FX => {
   // 打出去的數字（3 倍速不顯示）；§D1-5：上一次交手的也飄完（ffOld）
-  if (!fast) [...ffOld(now), fx].forEach(fx => fx.hits.forEach((x, i) => { const a0 = now - fx.t - fxTm(fx)[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
+  if (!fast) FX.forEach(fx => fx.hits.forEach((x, i) => { const a0 = now - fx.t - fxTm(fx)[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
     const [mx, my] = S2((x.p || [fx.tg.x])[0], (x.p || [0, fx.tg.y])[1]);
-    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(mx + gd * (16 * z + 28) + (i % 2 ? 8 : -6), 38, 322) : mx + (i % 2 ? 8 : -6), Y = my - 18 * z - ffOut2(k) * RISE, pz = ffPop(a0);
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(mx + gd * (16 * z + 28) + (i % 2 ? 8 : -6), 38, 322) : mx + (i % 2 ? 8 : -6), Y = my - 18 * z - ffOut2(k) * RISE - tagUp(fx, i, box, X, my - 18 * z, String(x.d || '沒中').length * 9), pz = ffPop(a0);
     if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.thk) dmgText(String(x.d), mx + [24, -34, 44, -10, 6][i % 5] * (1 + k * .5), my - 10 * z + (k * k * 34 - k * 18), '#c3c8d2', x.crit ? 20 : 17, a);   /* §C3-難 厚皮擋住的：灰字、比較小，彈一下往下掉，不跟往上飄的白字疊在一起 */ else if (x.cp) dmgText(String(x.d), X + 10, Y + 6, '#ffe08a', x.crit ? 24 : 20, a); else if (x.crit) critText(String(x.d), X, Y - 2, Math.round(32 * pz), a); else dmgText(String(x.d), X, Y, '#ffffff', Math.round(24 * pz), a); }));   // v18.57：夥伴的傷害淡黃字、偏右下
   // §C3-難 厚皮：這一場第一次擋住時，魔王頭上寫一句
-  [...ffOld(now), fx].forEach(fx => { const i = fx.thkT ? fx.hits.findIndex(x => x.thk) : -1; if (i < 0) return; const a0 = now - fx.t - fxTm(fx)[i]; if (a0 < 0 || a0 > 1600) return;
+  FX.forEach(fx => { const i = fx.thkT ? fx.hits.findIndex(x => x.thk) : -1; if (i < 0) return; const a0 = now - fx.t - fxTm(fx)[i]; if (a0 < 0 || a0 > 1600) return;
     const [mx, my] = S2(fx.tg.x, fx.tg.y); dmgText('皮好厚！', mx, my - 71 * z - ffOut2(a0 / 1600) * 8, '#e6e9f0', 20, a0 > 1200 ? (1600 - a0) / 400 : 1); });
   // 被打的數字、閃避、格擋
-  [...ffOld(now), fx].forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 7 * z + 38 : 0) /* 從招式牌上面冒 */ - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
+  FX.forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 7 * z + 38 : 0) /* 從招式牌上面冒 */ - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE - (fx.skill && age < 1100 ? 0 : tagUp(fx, 't' + j, box, X, hy - 21 * z, 24)), pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
     if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else if (x.crit) critText('-' + x.d, X, Y - 2, Math.round(30 * pz), a);   // v18.37：怪物爆擊（和勇者爆擊同樣黃字紅框）
     else hurtText('-' + x.d, X, Y, Math.round(24 * pz), a); }));   // v22.84：白字紅邊
+  };
+  nums(ffOld(now));
+  // §D2-畫 招式名：頭上左邊小圖示、右邊名字（約 1 秒，跟副本同一塊牌子，skillfx.js）
+  if (fx.skill && age < 1100) { box = SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - 28 * z, 1.3, 360); SKBOX = box; SKBOX_T = now; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  nums([fx]);
   // 回復（打倒後）
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);
-    dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE, '#ff5a4a', 24, a);   /* v22.84：補血一律紅字 */
+    dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE - tagUp(fx, 'h', box, hx, hy - 21 * z, 24), '#ff5a4a', 24, a);   /* v22.84：補血一律紅字 */
     ctx.globalAlpha = a; ctx.fillStyle = '#ff5a4a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7 - k * 6; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } ctx.globalAlpha = 1; } }
-  // §D2-畫 招式名：頭上左邊小圖示、右邊名字（約 1 秒，跟副本同一塊牌子，skillfx.js）
-  if (fx.skill && age < 1100) { SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - 28 * z, 1.3, 360); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
 }
 // 勇者的名字：放腳下（打怪時緊貼血條下面），字比村民的名牌小一點（11/29 18:41 定案）
 function heroTag(c, t, x, top){ const sz = fz(6.5); c.font = sz + 'px Cubic11, sans-serif'; const w = c.measureText(t).width, hh = sz + 2;
