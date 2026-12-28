@@ -2961,7 +2961,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ckr .ckic { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
 #app .sb .ckr .ckic img { width:40px; height:40px; max-width:none; object-fit:contain; image-rendering:pixelated; }
 #app .sb .ckr .ckpi img { width:40px; height:40px; max-width:none; max-height:none; }
-#app #shB .ckr small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app #shB .ckr small { white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; }   /* 方絢 12/28「字跑版」：小卡列表第二行太長就換到下一行，不再切成「…」（設施、還沒開的功能、人際那幾個列表） */
 #app .sb .ckr.off { opacity:.6; }
 #app .sb .ckl.ckin .ckr { animation:ckUp .3s ease-out both; }
 #app .sb .ckl.ckback .ckr { animation:ckFromL .25s ease-out both; }
