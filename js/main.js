@@ -353,6 +353,15 @@ const mapCovered = () => typeof dunOn === 'function' && dunOn() || ['evp', 'dyin
 // 同一種錯只報一次，不洗版；用 setTimeout 丟出去，試跑工具（tools/sim/run.js、AI 試跑）照樣收得到
 const FRAME_ERR = new Set(); let DRAW_BAD = 0;
 function frameErr(e){ const k = String(e && e.stack || e).slice(0, 300); if (FRAME_ERR.has(k) || FRAME_ERR.size > 50) return; FRAME_ERR.add(k); setTimeout(() => { throw e; }, 0); }
+// §K-順-4（方絢 12/28「勇者不在的區域 幀數降低」）：鏡頭在看他不在的那一區（點小地圖看別棟、看自己、手指滑到別區）時，大地圖一秒畫 15 次；他在的區照樣 30 次。
+//   手指正在滑、鏡頭還在移動、正在演出時照樣 30 次，才不會一頓一頓；時鐘、走路照算，動畫一個都沒拿掉。左上那格小窗在 feel2.js
+const FAR_MS = 1000 / 15, FARV = { d:-1e9, m:-1e9, x:0, y:0, z:0 };
+const heroScene = () => { const h = H(); return sceneOf(h.x, heroMap(h) === 'vil')[2]; };
+function farSkip(now){ const L = V.look, F = FARV;
+  if (cam.x !== F.x || cam.y !== F.y || cam.z !== F.z) { if (Math.abs(cam.x - F.x) + Math.abs(cam.y - F.y) > .05 || Math.abs(cam.z - F.z) > .002) F.m = now; F.x = cam.x; F.y = cam.y; F.z = cam.z; }
+  if (!L && V.pan == null || L && (L.car || L.rf || L.hi || L.ld || L.cb || L.pit) /* 坐車、傳送、故事、下馬、分部、看地洞：演出 */ || CBS || TS || TF_STK !== false || TF_COACH /* 馬車壞在半路 */ || V.drag || cam.snap || DR || LFE || SCN || ROADV || GWIN || TRIP || typeof DEV !== 'undefined' && DEV || offline || !H() || now - F.m < 500 || !cam.side || cam.side === heroScene()) { F.d = now; return false; }
+  if (now - F.d < FAR_MS - 6) { if (cv.isConnected) try { meetTop(now); } catch (e) { frameErr(e); } return true; }   // 左上你那格照自己的次數畫，不跟著少
+  F.d = now; return false; }
 function frame(now){
   if (document.readyState === 'loading') { last = now; requestAnimationFrame(frame); return; }   // 後面的檔案還沒載完（網路慢）：先不走時間、不畫，不然用到還沒有的函式會整個停住（v23.10 檢查員）
   if (now - drawAt < FPS_MS - 4) { requestAnimationFrame(frame); return; }   // 60 次的螢幕隔一格畫一次、120 次的隔三格（留 4 毫秒誤差）
@@ -367,7 +376,7 @@ function frame(now){
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
   } catch (e) { frameErr(e); try { const h = H(); if (h && h.act === 'mission' && !h.mission) goHome(); } catch (x) { frameErr(x); } }   // 結算到一半跳錯、手上已經沒有委託：回村，不呆站
-  try { if (!mapCovered()) { if (DRAW_BAD) { DRAW_BAD = 0; cv.width = cv.width; }   /* 上一格畫到一半跳錯：畫布的位移、裁切還停在一半，先整個清乾淨再畫 */ DRAW_BAD = 1; drawMap(now); DRAW_BAD = 0; } } catch (e) { frameErr(e); }
+  try { if (!mapCovered() && !farSkip(now)) { if (DRAW_BAD) { DRAW_BAD = 0; cv.width = cv.width; }   /* 上一格畫到一半跳錯：畫布的位移、裁切還停在一半，先整個清乾淨再畫 */ DRAW_BAD = 1; drawMap(now); DRAW_BAD = 0; } } catch (e) { frameErr(e); }
   try { if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderTop(); } catch (e) { frameErr(e); }
 }
 function catchUp(base){

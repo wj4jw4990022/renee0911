@@ -1732,8 +1732,7 @@ function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? turnG
 function kenCanvas(h, kind, f, expr, armed){
   const W = myWpn(h);
   const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (CLW_CROP ? '|F' : '');
-  let cv = SPR_CACHE.get(key); if (cv) return cv;
-  if (SPR_CACHE.size > 900) SPR_CACHE.clear();
+  let cv = sprGet(key); if (cv) return cv;
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
   const blit = (G, dx, dy) => G.forEach((row, y) => row.forEach((c, x) => { const X = x + dx, Y = y + dy; if (c && X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H) O[Y][X] = c; }));
   const fx = (x, y, c = '#ffffff') => { if (x >= 0 && x < KEN_W && y >= 0 && y < KEN_H) O[y][x] = c; };
@@ -1770,7 +1769,7 @@ function kenCanvas(h, kind, f, expr, armed){
   if (h.race && kind !== 'down' && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S, kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0);   // §H1-3 經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me && h.race === 'vamp') cv.eyes = ['#de4646'];   // 眨眼要認得吸血鬼的紅眼（feel.js flVar）
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
-  SPR_CACHE.set(key, cv); return cv;
+  return sprPut(key, cv);
 }
 // 表情泡泡：狀態 → 泡泡名稱
 // 受傷的圖示：泡泡裡兩滴血（方絢 12/22 選「丁」，取代 OK 繃；宿醉、滑倒還是用「好痛」）。外框沿用「好痛」那張的泡泡，只換裡面的圖
@@ -1815,15 +1814,18 @@ function drawEmo(c, nm, x, yBottom, now, pe){
   c.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, sx, sy, w, hh);
 }
 // 快取：同一個人同一格只畫一次
-const SPR_CACHE = new Map();
+// §K-順-3（方絢 12/28「遊戲玩越久越卡」）：只留最近用到的 SPR_KEEP 張（畫面上同時用到的約一百多張），舊的一張一張放掉；
+//   原本堆到 900 張才一次全丟，丟的那一下全部的人要一起重畫
+const SPR_CACHE = new Map(), SPR_KEEP = 320;
+function sprGet(key){ const cv = SPR_CACHE.get(key); if (cv) { SPR_CACHE.delete(key); SPR_CACHE.set(key, cv); } return cv; }
+function sprPut(key, cv){ SPR_CACHE.set(key, cv); if (SPR_CACHE.size > SPR_KEEP) SPR_CACHE.delete(SPR_CACHE.keys().next().value); return cv; }
 function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', clwStage(h), hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, famRing(h) ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, typeof CKB !== 'undefined' ? CKB.pin(h) : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
 function sprCanvas(h, kind, f, expr){
   const key = sprSig(h) + '|' + kind + '|' + f + '|' + expr;
-  let cv = SPR_CACHE.get(key); if (cv) return cv;
-  if (SPR_CACHE.size > 600) SPR_CACHE.clear();
+  let cv = sprGet(key); if (cv) return cv;
   const G = sprGrid(h, kind, f, expr); cv = document.createElement('canvas'); cv.width = 24; cv.height = 32;
   const g = cv.getContext('2d'); G.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
-  SPR_CACHE.set(key, cv); return cv;
+  return sprPut(key, cv);
 }
 // 大頭貼＝Kenney 小人整隻（16×16）
 function faceCanvas(h, expr){ const src = kenCrop(h, expr || exprOf(h)), cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.getContext('2d').drawImage(src, KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 16, 16); return cv; }
