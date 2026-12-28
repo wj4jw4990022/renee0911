@@ -450,7 +450,7 @@ function drawPotNum(now){ if (!POTN.length) return; const h = H(); if (!h || her
 const gateDir = fx => { const T = fx.tg; return T && T.gate ? (T.x < H().x ? -1 : 1) : 0; };
 let SKBOX = null, SKBOX_T = 0;   // 招式牌現在佔的地方（map.js drawFx：「+N 金」停在牌子下面）
 // §D2-畫 打出去的數字會撞到招式牌的：從牌子上面冒（一開始就決定，飄到一半不會跳）。box＝牌子佔的地方，y＝數字冒出來的高度，w＝字寬的一半
-function tagUp(fx, i, box, x, y, w){ const U = fx.nup = fx.nup || {}; if (U[i] == null) U[i] = box && x + w > box[0] && x - w < box[2] && y + 6 > box[1] && y - RISE - 20 < box[3] ? Math.max(0, y - box[1] + 6) : 0; return U[i]; }
+function tagUp(fx, i, box, x, y, w){ const U = fx.nup = fx.nup || {}; if (U[i] == null) U[i] = box && x + w > box[0] && x - w < box[2] && y + 6 > box[1] && y - RISE - 20 < box[3] ? Math.max(0, y - box[1] + 18) : 0; return U[i]; }
 function drawHuntFx(now){
   const h = H(), fx = HFX; if (!fx || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
@@ -480,7 +480,7 @@ function drawHuntFx(now){
     const [mx, my] = S2(fx.tg.x, fx.tg.y); dmgText('皮好厚！', mx, my - 71 * z - ffOut2(a0 / 1600) * 8, '#e6e9f0', 20, a0 > 1200 ? (1600 - a0) / 400 : 1); });
   // 被打的數字、閃避、格擋
   FX.forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 7 * z + 38 : 0) /* 從招式牌上面冒 */ - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE - (fx.skill && age < 1100 ? 0 : tagUp(fx, 't' + j, box, X, hy - 21 * z, 24)), pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z  - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE - ((fx.nup = fx.nup || {})['t' + j] ??= fx.skill && age < 1100 ? 7 * z + 38 : 0) /* 從招式牌上面冒：一開始就決定，牌子收掉也不往下掉 */, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
     if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }

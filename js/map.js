@@ -4275,7 +4275,8 @@ function drawFx(now, h, hm, view){
     } else if (f.kind === 'buy') { if (vis) BUY_DRAW.push([f, sx, sy - (f.items[0].src && view === 'vil' && hsMount(h) ? 10 * cam.z : 0) /* 騎馬時人比較高 */, a]);   /* 先記下來，等夜色、泡泡畫完再畫（drawBuyLayer）；他在屋裡、不在這張圖上就不畫 */
   } else {
       const col = f.kind === 'fame' ? '#9fd0ff' : f.kind === 'bad' ? '#ff7a6a' : '#ffe14d';
-      const x = sx + 18 + (f.n - 1) * 14, y0 = sy - 40 - f.n * 14 - Math.min(a, .6) / .6 * 22, y = SKBOX && performance.now() - SKBOX_T < 60 ? Math.max(y0, SKBOX[3] + 9) : y0;   /* §D2-畫 招式牌亮著時停在牌子下面，不蓋住招式名 */
+      const x = sx + 18 + (f.n - 1) * 14, y0 = sy - 40 - f.n * 14 - Math.min(a, .6) / .6 * 22, top = Math.max(...FXQ.filter(q => q.kind !== 'lv' && q.kind !== 'buy').map(q => q.n)), want = SKBOX && performance.now() - SKBOX_T < 60 ? Math.max(0, SKBOX[3] + 9 + (top - f.n) * 14 - y0) : 0;
+      f.dn = f.dn == null ? want : f.dn + (want - f.dn) * .15; const y = y0 + f.dn;   /* §D2-畫 招式牌亮著時停在牌子下面，不蓋住招式名；慢慢讓、慢慢回，不會跳一下 */
       ctx.globalAlpha = a > .7 ? (1 - a) / .3 : 1;
       fxText(f.text, x, y, col, 12);
     }
