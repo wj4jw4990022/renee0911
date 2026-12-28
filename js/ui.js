@@ -293,7 +293,7 @@ function renderFeed(){
     const row = (lm, i) => { const last = i === L3.length - 1, op = last ? 1 : i === L3.length - 2 ? .75 : .55, tail = last ? `<i class="cdot${nw ? ' on' : ''}"></i>${nw ? '<span class="tri"></span>' : '<span class="cpad"></span>'}` : '<span class="cpad"></span>';   /* v22.83（AI 試跑 v22.80 第 101～103 步）：看過了就不畫三角形，免得像「還有下一句」 */
       if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${wb(lm.t)}</span>${last ? tail : '<span class="cpad"></span>'}</div>`;   // v21.00：不是最後一句也在右邊留同樣寬的空，跟最後一句對齊
       if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b class="cn">${esc((lm.w && lm.w.n) || '')}</b>${wb(mailLine(lm))}</span>${tail}</div>`;   // v20.85：別人說的話
-      if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${wb(lm.see ? lm.t.replace(/^（([\s\S]*)）$/, '$1') : mailLine(lm))} —</span>${last ? tail : ''}</div>`;   /* v22.52（法師試跑：「補了 3 瓶體力藥水（90 金」少右括號）：跟上面 213 行一樣，前後都有括號才拿掉 */   // v20.80：不是對話的事＝置中小字，不加框
+      if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">${wb(lm.see ? lm.t.replace(/^（([\s\S]*)）$/, '$1') : mailLine(lm), '— ', ' —')}</span>${last ? tail : ''}</div>`;   /* v22.52（法師試跑：「補了 3 瓶體力藥水（90 金」少右括號）：跟上面 213 行一樣，前後都有括號才拿掉 */   // v20.80：不是對話的事＝置中小字，不加框
       return `<div class="clr" style="opacity:${op}"><span class="mav">${lm.gen && lm.gen !== (S.gen || 1) ? '' : pimg(h)}</span><span class="ct"><b class="cn">${esc(lm.who || h.name)}</b>${wb(mailLine(lm))}</span>${tail}</div>`; };
     setH($('cline'), L3.length ? L3.map(row).join('') : `<div class="clr"><span class="ct mu">還沒有新的事</span><span class="tri"></span></div>`); } }
   if (S.msgs.length !== feedN) { if (FFk !== 'hero') f.scrollTop = 0; else if (nearEnd || !feedN) f.scrollTop = f.scrollHeight; }   // 動態、信：新的在上面；對話：新的在最下面（正在往上翻舊的就不拉下來）
@@ -303,11 +303,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '
 // §K總-斷行（方絢 12/28「文字的斷點不好」「文字斷點很亂」）：全遊戲同一套斷行。一句話先斷在標點（每個小句自己一塊，塞不下才整塊換行）；小句太長要在中間換行時，不把一個詞拆開（詞和詞之間才給換行的位置）
 //   用法：畫面上的一段話用 wb(字) 代替 esc(字)。只能用在會顯示出來的字，不能用在 data-、title 這些屬性裡
 const WB_SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity:'word' }) : null, WB_C = new Map();
-function wb(s){ s = String(s == null ? '' : s); if (s.length < 6) return esc(s); const hit = WB_C.get(s); if (hit) return hit;
-  const cls = s.match(/[^，。！？；：、…—～]*[，。！？；：、…—～」』）]*\s*/g).filter(Boolean), out = cls.map(c => { let h;
-    if (WB_SEG && c.length > 6) { h = ''; for (const w of WB_SEG.segment(c)) h += /^[\u3000-\u303f\uff00-\uffef」』）]/.test(w.segment) || !h ? esc(w.segment) : '<wbr>' + esc(w.segment); } else h = esc(c);
-    return `<span class="wbc">${h}</span>`; }).join('');
-  if (WB_C.size > 600) WB_C.clear(); WB_C.set(s, out); return out; }
+function wb(s, pre = '', post = ''){ s = String(s == null ? '' : s); const key = pre + '\u0001' + s + '\u0001' + post, hit = WB_C.get(key); if (hit) return hit;   // pre、post：要跟第一塊、最後一塊黏在一起的字（旁白前後的破折號），不讓它自己佔一行
+  const cls = s.length < 6 ? [s] : s.match(/[^，。！？；：、…—～\n]*[，。！？；：、…—～」』）]*[ \t]*\n?/g).filter(Boolean), last = cls.length - 1;
+  const out = cls.map((c, ci) => { const nl = c.endsWith('\n'); if (nl) c = c.slice(0, -1); let h = '', prev = '';
+    if (WB_SEG && c.length > 6) { for (const w of WB_SEG.segment(c)) { const g = w.segment;   // 不在標點前面、開頭括號後面換行；數字和後面的單位不拆
+        h += !h || /^[\u3000-\u303f\uff00-\uffef」』）\s]/.test(g) || /[「『（(]$/.test(prev) || /[\d０-９]\s*$/.test(prev) || (/^\s+$/.test(prev) && /[\d０-９]\s*$/.test(h.replace(/<wbr>/g, ''))) ? esc(g) : '<wbr>' + esc(g); prev = g; } } else h = esc(c);
+    return `<span class="wbc">${ci ? '' : esc(pre)}${h}${ci === last ? esc(post) : ''}</span>${nl ? '<br>' : ''}`; }).join('');
+  if (WB_C.size > 600) WB_C.clear(); WB_C.set(key, out); return out; }
 // v17.58：限時回答（拿掉「已讀不回」）。三個選項排一排，下面時鐘＋倒數條；時間到勇者自己決定（map.js qTick）
 const qTot = q => qMs(q);
 // v20.69（開發者 12/7「選項裡的括號也拿掉」）：選項最後的（…）：有數字的改成「・60 金」接在後面；其他說明（記成承諾、放棄沒報酬）不放在按鈕上，按下去才跳小字
@@ -945,7 +947,7 @@ function flipCard(ic, title, pages, onEnd, go){   // pages 一頁可以是一句
   const end = () => { if (done) return; done = 1; closeMission(); onEnd && onEnd(); };
   const draw = () => { const last = i >= pages.length - 1, b = $('mBox').querySelector('.flipc'); if (!b) return;
     const [pi, pt, px] = Array.isArray(pages[i]) ? pages[i] : [ic, title, pages[i]];
-    b.innerHTML = `<div class="flipi">${pi}</div><b class="f22">${esc(pt)}</b><div class="f16 flipt">${wb(px)}</div>
+    b.innerHTML = `<div class="flipi">${pi}</div><b class="f22">${esc(pt)}</b><div class="f16 flipt"><span>${wb(px)}</span></div>
       <div class="flipd">${pages.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
       <div class="fgbt">${i > 0 ? '<button class="smb fgg" data-fp="-1"><i class="arl"></i></button>' : ''}<button class="smb" data-fp="1">${last ? go ? '去看看' : '知道了' : '下一頁 <i class="arr"></i>'}</button></div>`;
     b.querySelectorAll('[data-fp]').forEach(x => x.onclick = () => { const d = +x.dataset.fp; if (d > 0 && last) { const g = !done && go; end(); if (g) g(); return; } i = Math.max(0, Math.min(pages.length - 1, i + d)); draw(); }); };

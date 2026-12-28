@@ -40,13 +40,13 @@ function potAnim(k, sz, herbs, n = 1){ const i = ['h', 's', 'm'].indexOf(k), nm0
   cfxRun([
     [380, () => st.classList.add('cfin')],
     [720, lv(1)], [900, () => { lv(2)(); st.classList.add('cfboil'); msg.innerHTML = `${nm}：咕嘟咕嘟……`; }], [1080, lv(3)], [1260, lv(4)], [1440, lv(5)],
-    [1850, () => { st.classList.remove('cfboil'); st.classList.add('cfdone'); msg.innerHTML = `做好一瓶${nm0}！`; }],
+    [1850, () => { st.classList.remove('cfboil'); st.classList.add('cfdone'); msg.innerHTML = `做好${n > 1 ? ` ${n} 瓶` : '一瓶'}${nm0}！`; }],
     [2450, () => st.classList.add('cffly')],
     [2900, () => { cn.textContent = n1; bag.classList.add('cfbump'); }],
   ], () => { const can = potMk(k, sz) && herbN(sz) >= 3 && S.gold >= Math.round(PFEE[sz] * potDisc());
-    B.querySelector('.cfend').innerHTML = `<div class="fgbt">${can ? `<button class="pb au smb" id="cfMore">再做一瓶</button>` : ''}<button class="pb au smb fgg" id="cfOk">好</button></div>`;
+    B.querySelector('.cfend').innerHTML = `<div class="fgbt">${can ? `<button class="pb au smb" id="cfMore">再做</button>` : ''}<button class="pb au smb fgg" id="cfOk">好</button></div>`;
     const back = () => { potMake(); renderAll(); };
-    $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = () => potBrewGo(k, sz); }); }
+    $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = back;   /* 12/28：回去選種類和瓶數，不直接再做一瓶 */ }); }
 
 // ---------- 強化（v22.53 改成只花金幣）：金幣叮叮掉進裝備 → 光點轉圈 → 「+N」跳出來（一定成功）
 //   跳階（每 5 級）：放的素材一個個飛進去，光環轉更久、更亮，爆開（鐵砧上的裝備不畫星星，開發者 12/17：星星只在裝備圖示上）

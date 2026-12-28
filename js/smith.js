@@ -12,7 +12,7 @@ function procSend(k, n){ const src = procSrc(k), need = n * 3, fee = procFee(k) 
   matTake(src, need); /* 先用不能賣的（§K4-券） */ S.gold -= fee; finAdd('smith', -fee, `加工${matName(k)}`);
   shelf()[k] = (shelf()[k] || 0) + n; ev('good', '加工', `${matName(k)} ×${n} 做好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } toast(`做好 ${n} 份${matName(k)}，放在工坊材料架`); return true; }
 // 舊存檔還在做的那幾批：直接完成（以前要等半天）
-function procTick(){ if (!S.procQ || !S.procQ.length) return; S.procQ.forEach(q => { shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); }); S.procQ = []; if (!offline) renderFeed(true); }
+function procTick(){ if (!S.procQ || !S.procQ.length) return; S.procQ.forEach(q => { shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } }); S.procQ = []; if (!offline) renderFeed(true); }
 // ---------- 打造（製-2、製-3、製-4）：本體（加工好的）＋零件（那區怪的常見素材）＋加成（少見部位／精英／魔王，可不放）＋工錢 ----------
 // 零件只用前三層怪的（0 弱、1 普通、2 偏強）；第 4 層強敵（3）的素材只拿來強化跳階（loot.js FG_JMAT），不要放進配方（方絢 12/26「每個地區都一樣」）
 const RCP = { w:{ b:[['p', 2]], p:[[2, 2], [1, 2]], g:1.5 }, sub:{ b:[['p', 1], ['l', 1]], p:[[2, 1], [1, 1]], g:.8 }, body:{ b:[['l', 2], ['p', 1]], p:[[1, 3]], g:1 }, head:{ b:[['p', 1], ['l', 1]], p:[[0, 3]], g:1 },

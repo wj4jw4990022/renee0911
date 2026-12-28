@@ -73,7 +73,7 @@ const sfxTapAt = (e, now) => { try { const t = e.target; if (!t || !t.closest) r
   const el = t.closest('button, a, [data-b], [onclick], .ckr, .ck, .sli, .sseg, .tab, .mbi, [role="button"]'); if (!el) return;
   if (el.id === 'fgHit') return;   // 打造的「敲！」自己有聲音
   const txt = (el.textContent || '').trim(), lock = el.disabled || el.classList.contains('dis') || el.classList.contains('lock') || el.closest('.lockd, .cklock'),
-    back = /^[‹◀✕×]/.test(txt) || el.id === 'popX' || el.id === 'chX' || /(^|\s)(back|close|x)(\s|$)/.test(el.className || ''),
+    back = /^[‹◀✕×]/.test(txt) || !!(el.querySelector && el.querySelector('.arl')) /* 12/28：返回的箭頭換成圖示了 */ || el.id === 'popX' || el.id === 'chX' || /(^|\s)(back|close|x)(\s|$)/.test(el.className || ''),
     help = el.closest('[data-tip], .tipa');
   const n = lock ? 'ui_no' : help ? 'ui_help' : back ? 'ui_back' : /借|預支/.test(txt) ? 'sign' : 'ui_tap', at = SFX_CLICK;
   if (now) { SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); return; } setTimeout(() => { if (SFX_UI > at) return; SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); }, 0); } catch (er) {} };

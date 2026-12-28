@@ -43,7 +43,7 @@ let WSW = 0; setInterval(() => { try { if (!S || offline || OFFP || WSW || perfo
 function oddsPop(back){ const p = n => `${Math.round(1000 / n) / 10}%`, N = ['優良綠', '菁英藍', '英雄紫', '傳說金', '神話紅', '遠古', '深淵'], Z = COL_EXTRA.map((n, c) => n ? [N[c - 1], n, COL_RANGE[c]] : null).filter(Boolean);
   openPop(`<div class="f14 mu bzsec">每一行抽到哪種能力，機率都一樣</div><div class="s5t"><div><b>武器、盾牌</b><span>${XPOOL.map(k => STAT_N[k]).join('、')}，各 ${p(9)}</span></div><div><b>其他部位</b><span>上面 9 種扣掉那件的主要能力，各 ${p(8)}</span></div><div><b>遠古、深淵的衣服</b><span>再扣掉血量，各 ${p(7)}</span></div></div>
     <div class="f14 mu bzsec">數字看裝備的顏色，每個整數機率一樣</div><div class="s5t">${Z.map(([n, c, [a, b]]) => `<div><b>${n}</b><span>${c} 行，${a} 到 ${b}，各 ${p(b - a + 1)}</span></div>`).join('')}</div>
-    <div class="f14 mu bznt">同一件不會重複。血量、魔力的數字是兩倍</div><button class="smb" id="odB">‹ 回上一步</button>`, '洗鍊石・機率', IC('問號', 2), true, 1); $('odB').onclick = back; }
+    <div class="f14 mu bznt">同一件不會重複。血量、魔力的數字是兩倍</div><button class="smb" id="odB"><i class="arl"></i> 回上一步</button>`, '洗鍊石・機率', IC('問號', 2), true, 1); $('odB').onclick = back; }
 
 // ================= 轉移石：換裝備時，卷軸加的搬過去 =================
 // 怎麼放：點數大的先放。舊的一行對新的一行：先對名字一樣的，剩下的照順序對還沒用到的那幾行（不會全部疊在第一行）；對到的那行到上限了，就往下一行找。放不下的留在舊的那件
