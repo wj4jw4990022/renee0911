@@ -1181,7 +1181,7 @@ function drawMap(now){
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         if (typeof forkFx === 'function' && FORKFX) ctx.globalAlpha *= forkFx(h, now);   // v19.16：岔路口淡出淡入
         { const mp = typeof mcPose === 'function' && mcPose(h); if (mp) drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), false, now, mp); else if (view === 'wild' && !lying && !ride && SKW.hero(h, Math.round(hx0 + ox), Math.round(hy0 + oy), d, now)) {} /* §D2-畫：偷襲、背刺先不見 */ else drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0 + oy) - (ride || 0), lying, now); FGT.tint = 0; }   /* v22.48：坐在營火邊 */ if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
-        if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); if (RANGED(h)) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 110)) / 1000; if (q >= 0 && q < .11) p = .221 + q / .11 * .198; }); } }   /* §D1-5：箭、法術飛到的那一刻才跳數字 */   // v18.6：每打一下一道刀光
+        if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { if (SKW.own(fx, i)) return; /* 這一下招式自己畫了 */ const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); if (RANGED(h)) { p = -1; fx.hits.forEach((x, i) => { if (SKW.own(fx, i)) return; const q = (now - (fx.t + fxTm(fx)[i] - 110)) / 1000; if (q >= 0 && q < .11) p = .221 + q / .11 * .198; }); } }   /* §D1-5：箭、法術飛到的那一刻才跳數字 */   // v18.6：每打一下一道刀光
           if (p > .22 && p < .42 && RANGED(h)) { const k = (p - .22) / .2, x0 = hx0 + d * 10, y0 = hy0 - 9, x1 = foe.x, y1 = foe.y - 6, X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y0 + (y1 - y0) * k);   // v18.17 遠程：箭、法術飛過去
             if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - d * 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(d > 0 ? X : X - 1, Y - 1, 1, 3); }
             else { const c = h.br === 'ice' ? '#bfe8ff' : h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.fillStyle = c; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } }
@@ -3942,7 +3942,7 @@ function scnTick(dt, now){
       return; } if (SCN.off) SCN.mobs.forEach(m => { if (!m.kt && !m.boss) m.born = now; }); SCN.off = 0; SCN.wasOn = 1;   // v17.7：收工、紮營時演出暫停；v21.99：隔天回來，站著的怪淡入
     const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused && !elOn('mis') && !EL_DOWN /* §C2-5：跟精英怪打的時候，委託的怪、篷車停著 */ && !(typeof hmOn === 'function' && hmOn()) /* §D4-5 */; s.f = f; s.back = s.t === 'escort' && lose && !!(o.lv && o.lv.done) && !(o.res && o.res.nd); s.down = lose && (dfOn(o) ? !!(o.lv.done && o.res && (o.res.heavy || o.res.nd)) /* §D6-4：在柵欄前倒下 */ : f > .86) && !s.back;   // v18.31：護送撤退時護著篷車往回跑（瀕死還是倒下）
     const sdt = o.lv ? dt * Math.max(1, Math.min(G_MUL || 1, 10)) : dt, gm = o.lv ? Math.max(1, Math.min(G_MUL || 1, 10)) : 1;   // v18.11：當場打的任務，怪物走路跟著遊戲速度（不然 3 倍速時一天打不了幾隻）
-    s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150)) && (!m.fl || now - m.fl < (m.far ? 2200 : 1400)));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
+    s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150) + (m.kd || 0)) && (!m.fl || now - m.fl < (m.far ? 2200 : 1400)));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
     s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * (m.far ? 62 : 42) * dt; m.vx = m.fd; } });
     if (wqLead(o) && run) wqLeg(s, h, o, now);   // §演-7：帶人回來，走到哪一層就換哪一層的怪
     const alive = s.mobs.filter(m => !m.kt && !m.fl), hx = h.x, hy = h.y, gap = scnGap(s);
@@ -4078,7 +4078,7 @@ function drawScene(now, view){
       if (m.fl && now > m.fl) a = Math.max(0, 1 - Math.max(0, now - m.fl - (m.far ? 1400 : 0)) / 800);   // far＝§D6-4 衝進村子的怪跑遠一點才淡出
          // v17.107：逃走：轉身跑開、淡出
       let sq = 1, lift = 0;
-      if (m.kt && m.boss) { const p = (now - m.kt) / 1000;   // v17.45：魔王倒下：閃三下＋抖 → 坐倒（眼睛打叉、吐舌頭）→ 淡出
+      if (m.kt && m.boss) { const p = (now - m.kt - (m.kd || 0)) / 1000;   // v17.45：魔王倒下：閃三下＋抖 → 坐倒（眼睛打叉、吐舌頭）→ 淡出
         if (p > .3 && p < 1) { kind = Math.floor((p - .3) / .117) % 2 ? 'idle' : 'hurt'; f = 1; dx = d * 2 + (Math.floor(now / 50) % 2 ? 1 : -1); }
         else if (!BOSSART.has(m.type || s.mob)) { if (p >= 1 && p < 1.6) { dx = d * 2; sq = 1 - (p - 1) / .6 * .45; } else if (p >= 1.6) { kind = 'down'; f = 0; dx = d * 2; a = Math.max(0, 1 - (p - 1.6) / .9); } }   // 不是魔王的照舊
         else if (p >= 1 && p < 1.25) { kind = 'down'; f = 0; dx = d * 2; sq = 1.12 - (p - 1) / .25 * .24; }   // §C3：砰一聲坐倒，再躺一會才淡出
@@ -4104,10 +4104,10 @@ function drawScene(now, view){
       if (m.hd) hdDraw(m, m.x + dx, a, kind, f, left, sq, lift);   // §D6-2
       else { ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss), left, m.ph, sq, lift); } ctx.globalAlpha = 1; });
     if (s.t === 'guard' && (s.prop === 'field' || s.farm)) s.mobs.forEach(m => { if (m.lureT && !m.kt && now - m.lureT < 1600) emoAt('戀愛', m.x, m.y + 4 - monH(m.type || s.mob) - 2, now - m.lureT); });   // v22.46：被農田吸引的那隻頭上冒愛心
-    if (s.t === 'boss' && s.mobs[0] && (!s.mobs[0].kt || now < s.mobs[0].kt + 500)) { const m = s.mobs[0], w = BOSSART.has(s.mob) ? 44 : 28, by = m.y + 4 - monH(s.mob) - 5, v = scnBossBar(s, m, now); s.barW = Math.max(v, (s.barW ?? v) - Math.max(.003, ((s.barW ?? v) - v) * .08));
+    if (s.t === 'boss' && s.mobs[0] && (!s.mobs[0].kt || now < s.mobs[0].kt + (s.mobs[0].kd || 0) + 500)) { const m = s.mobs[0], w = BOSSART.has(s.mob) ? 44 : 28, by = m.y + 4 - monH(s.mob) - 5, v = scnBossBar(s, m, now); s.barW = Math.max(v, (s.barW ?? v) - Math.max(.003, ((s.barW ?? v) - v) * .08));
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m.x - w / 2, by, w, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(m.x - w / 2, by, w * s.barW, 3); ctx.fillStyle = '#ff7b7b'; ctx.fillRect(m.x - w / 2, by, w * v, 3);   // v17.45：血條在頭上，寬 28
       if (fx && fx.charge && fx.tg === m && now - fx.t < 1300) { ctx.font = fz(10) + 'px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(16,20,30,.8)'; ctx.fillText('!', m.x - 1, by - 2); ctx.fillStyle = '#ff5a5a'; ctx.fillText('!', m.x - 2, by - 3); } }   // 蓄力時頭上的「！」
-    if (s.bossKt && s.mobs[0] && s.mobs[0].kt) { const p = (now - s.bossKt) / 1000, m = s.mobs[0]; if (p > 1.6 && p < 2.7) { ctx.globalAlpha = Math.min(1, (2.7 - p) / .3); nameTag(ctx, '打倒了！', m.x, m.y - (BOSSART.has(s.mob) ? 56 : 14) - Math.min(4, (p - 1.6) * 10), 'hero'); ctx.globalAlpha = 1; } }
+    if (s.bossKt && s.mobs[0] && s.mobs[0].kt) { const m = s.mobs[0], p = (now - s.bossKt - (m.kd || 0)) / 1000; if (p > 1.6 && p < 2.7) { ctx.globalAlpha = Math.min(1, (2.7 - p) / .3); nameTag(ctx, '打倒了！', m.x, m.y - (BOSSART.has(s.mob) ? 56 : 14) - Math.min(4, (p - 1.6) * 10), 'hero'); ctx.globalAlpha = 1; } }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // 勇者腳下的血條、被打中的傷害數字（進度數字在下方狀態列）

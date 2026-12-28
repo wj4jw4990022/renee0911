@@ -228,7 +228,7 @@ function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; co
 const lvSg = o => surgeIs() || (o && o.lv && o.lv.sg) ? SURGE_X : 1;   // 大潮時排好的那批怪，大潮過了才打完也照大潮給
 function misDrop(h, o, m, mob, sc){ if (!m || !(o.z >= 0)) return; const big = m.boss || m.el;
   if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)) * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(o.z);
-    if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && !(sc.t === 'escort' || (sc.t === 'rescue' && o.lv && o.lv.ph)) && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), mob.kt || 0)); }
+    if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && !(sc.t === 'escort' || (sc.t === 'rescue' && o.lv && o.lv.ph)) && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), (mob.kt || 0) + (mob.kd || 0))); }
     else giveChest(h, t, o.z, `在${ZONES[o.z].n}`); }
   if (chance(DROP_KEY)) gainKey(1, `在${ZONES[o.z].n}打怪`); }
 // 委託結束（成功、失敗、叫回來、時間到）：這件掉的、還沒撿的寶箱一起收進背包，不會留在地上變成少拿
@@ -239,7 +239,7 @@ function monKilled(h, m, M, r, fx, side){
   h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m); if (typeof cellKill === 'function') cellKill(h.zone, h.cell || 0);
   const mst = ((S.dex || {})[h.zone + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
   const g = killGold(h, h.zone, M, rm), e = M.exp * (r > 2 ? .5 : 1) * rm * mst * WK_Y;   // v21.28：一個月打四輪，每隻的錢（killGold）和經驗照 WK_Y 算（一個月的總量跟原本差不多；暫定）
-  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0] * WK_Y * sgX() * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now()); } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
+  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0] * WK_Y * sgX() * (typeof gemDrop === 'function' ? 1 + gemDrop() : 1) /* §K4-券：掉寶券 */)) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now() + (fx && fx.hits ? fxEnd(fx) : 0)); /* 打中倒下才彈出來 */ } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY * WK_Y)) gainKey(1, `在${Z.n}打怪`);   // 鑰匙變少，拿到要講一聲（12/26）
   if (typeof gatherOne === 'function' && chance(.18 * WK_Y)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   if (chance(WK_Y * sgX())) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
@@ -294,7 +294,7 @@ function step2(){
   if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) { st.eva = 4; }
   if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) { st.nc = 4; }
   if (br === 'ice' && tryUse(4, L45 ? '暴風雪' : '冰凍')) { st.nc = Math.max(st.nc, L45 ? 4 : 2); }
-  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br);
+  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br, L45);
   // ---- 勇者出手 ----
   let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);   // v18.14：一次出手 1 下（多打的只有連擊、技能）
   const first = m.fresh; m.fresh = 0;
@@ -433,7 +433,8 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
 const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30, BEAT = 600;
 // v18.12（11/30 00:12 開發者：「一開始就連擊」→ 選 1、一樣 4～5 下）：一次交手的基本兩下拉開（隔 BEAT），看起來一下一下打；
 // 速度、連擊、技能多打的（q）才緊接著連跳，玩家看得出是連擊。只改畫面，傷害、收入不變。
-function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld);   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld; return fx.tm; }
+function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld);   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld; fx.ld = ld; return fx.tm; }
+const fxLd = fx => fx && fx.hits ? (fxTm(fx), fx.ld || 0) : 0;   // 放招式的起手讓打中晚了幾毫秒：照「沒晚」的時間（fxDly）演的，畫面要加上這個（守門倒下、魔王倒下、寶箱跳出來）
 const fxEnd = fx => (fxTm(fx), fx.tEnd || 120), fxDly = fx => fx && fx.hits ? (fxTm(fx), fx.dly || 0) : 0, fxTook = fx => fx && fx.hits ? fxEnd(fx) + 430 : TOOK_AT;
 const fxHitAge = (fx, now) => { if (!fx || !fx.hits) return now - (fx ? fx.t : now); let a = -1; fxTm(fx).forEach(t => { const d = now - fx.t - t; if (d >= 0 && (a < 0 || d < a)) a = d; }); return a; };   // 離最近一下過了多久（毫秒；還沒打是 -1）   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
 const fade = k => k < .35 ? 1 : 1 - (k - .35) / .65;
@@ -474,7 +475,7 @@ function drawHuntFx(now){
     const [mx, my] = S2(fx.tg.x, fx.tg.y); dmgText('皮好厚！', mx, my - 71 * z - ffOut2(a0 / 1600) * 8, '#e6e9f0', 20, a0 > 1200 ? (1600 - a0) / 400 : 1); });
   // 被打的數字、閃避、格擋
   [...ffOld(now), fx].forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 36 : 0) - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
+    const k = a0 / HIT_LIFE, a = fade(k), gd = gateDir(fx), X = gd ? clamp(hx - gd * 24, 38, 322) : hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 7 * z + 38 : 0) /* 從招式牌上面冒 */ - (gd ? (j % 3) * 18 : (j % 2) * 8) - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
     if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
@@ -763,7 +764,7 @@ function mStep(){
   if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) st.eva = 4;
   if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) st.nc = 4;
   if (br === 'ice' && tryUse(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
-  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br);
+  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br, L45);
   let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);
   const first = L.first; L.first = 0;
   if (br === 'lancer' && first) sw += TEMPO;
@@ -801,7 +802,7 @@ function mStep(){
   if (R && L.mhp <= 0) { h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; eliteWin(h, mob, fx, 1); scFx(); return; }   // §C2-5
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
     matKill(h, misMZ(p), cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0, o.rv); misMat2(h, p, cur, { x:mob.x, y:mob.y });   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1, p.z); } else wishKill(h, p.z); if (typeof msnCell === 'function' && msnCell(p) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, p, cur);   /* §F4-錢 */ misDrop(h, p, cur, mob, sc); if (cur.hid) L.hk = 1;   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1, p.z); } else wishKill(h, p.z); if (typeof msnCell === 'function' && msnCell(p) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; mob.kd = fxLd(fx); /* 招式的起手：只有畫面晚一點倒，下一隻照原本的時間上來 */ if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, p, cur);   /* §F4-錢 */ misDrop(h, p, cur, mob, sc); if (cur.hid) L.hk = 1;   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; if (L.w) { wqExp(h, p, cur); wqNext(o); } const nx = L.q[L.fi], clr = lvClr(L) && !(L.w && scnNeedMore(o)); scFx();
