@@ -795,10 +795,11 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   ware:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['shop', 'gear', 'shop', '商店', '金幣'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
   craft:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['shop', 'gear', 'shop', '商店', '金幣']],
   shop:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['craft', 'gear', 'smith', '打造', '鐵匠']],
-  equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['ware', 'gear', 'chest', '寶箱', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
+  equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],   // §K總-12 第 15 項：最多三個，一排放完（拿掉寶箱）
+  book:[['biz', 'quest', 'biz', '業務', '說話'], ['q', 'quest', 'q', '委託', '任務']], ppl:[['care', 'hero', 'care', '照顧', '急救箱'], ['hero', 'hero', 'album', '回憶', '心情']],   // §K總-12 第 16 項：案件簿、人際也有「相關」
   // v22.12（開發者 12/15 草圖「其他幾條相關那排」「可以」）：關係圖 ④照顧他 ⑤接案子 ⑥事務所 ⑦回憶和約定
-  hero:[['care', 'hero', 'care', '照顧', '急救箱'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['sch', 'quest', 'sch', '排程', '排程']],
-  care:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
+  hero:[['care', 'hero', 'care', '照顧', '急救箱'], ['ware', 'gear', 'pot', '藥水', '魔力藥水'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['sch', 'quest', 'sch', '排程', '排程']],
+  care:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['ware', 'gear', 'pot', '藥水', '魔力藥水'], ['shop', 'gear', 'shop', '商店', '金幣']],
   q:[['biz', 'quest', 'biz', '業務', '說話'], ['sch', 'quest', 'sch', '排程', '排程'], ['office', 'office', 'money', '收支', '金幣疊']],
   biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '名牌'], ['sch', 'quest', 'sch', '排程', '排程']],
   sch:[['q', 'quest', 'q', '委託', '任務'], ['biz', 'quest', 'biz', '業務', '說話'], ['hero', 'hero', 'promise', '約定本', '生平']],
@@ -1020,7 +1021,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.classList.toggle('sm', sheetT === 'gear'); fixH();   // v17.72：花錢頁內容縮小
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
   /* 事務所、經紀人的名字放不下只剩「小…」，標題旁不寫 */ const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', mail:'信箱', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name }[sheetT] || '';
-  setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = sheetT === 'life' ? 'hero' : sheetT;
+  setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = (t => t === 'life' ? 'hero' : t)(typeof mbK !== 'undefined' && mbK && sheetT !== 'menu' && MB[mbK] && MB[mbK].tabs[0] ? MB[mbK].tabs[0][0] : sheetT);   /* §K總-12 第 9 項：標題顏色跟著選單那一顆，換分頁不換色（倉庫的寶物庫維持綠色） */
   if (sheetT === 'menu' || mbK) { setH($('shT'), `${mbK ? `<button class="pb ns mbk" id="mbBack">◀&#xFE0E; ${NAVB.length ? esc(MB[NAVB[NAVB.length - 1].k].n) : '選單'}</button>` : ''}<span class="shTag">${esc(mbK ? MB[mbK].n : '選單')}</span>${mbK && nm ? `<span class="shNm">${esc(nm)}</span>` : ''}${sheetT === 'menu' ? ['mail', 'mini', 'set'].filter(featOn).map(k => { const bd = MB_BD[k] && BDG[MB_BD[k]]; return `<button class="pb ns mnic" data-mbi="${k}" aria-label="${MB[k].n}">${IC(MB[k].ic, 2)}${typeof fnwAt === 'function' && fnwAt(k) ? '<i class="bdg on y nwm">新</i>' /* 圖示小，先只標「新」，點過才寫幾封 */ : bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('') : ''}`);   /* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」） */
   $('shT').querySelectorAll('[data-mbi]').forEach(b => b.onclick = e => { e.stopPropagation(); mbOpen(b.dataset.mbi); }); const bk = $('mbBack'); if (bk) bk.onclick = e => { e.stopPropagation(); navBack(); }; }
   $('shHelp').hidden = sheetT !== 'set'; if (sheetT === 'set') setH($('shHelp'), IC('生平', 2));

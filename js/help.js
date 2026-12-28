@@ -121,7 +121,7 @@ const helpSet = () => { const P = typeof pron === 'function' && H() ? pron(H()) 
   ['說明書', '怎麼玩', `你是勇者的經紀人，不能直接操控${P}。設定方針、接委託、花錢、說話來影響${P}。${P}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。${menuSay() ? menuSay() + '，關掉就恢復。' : ''}`],
   ['信任', '信任與提示', `${P}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。信任越高，${P}越會在聊天、一起出去時跟你說心裡的事。`]]; };
 const helpKey = () => sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0] ? SUBS[sheetT][0][0] : ''));
-const helpOf = k => { const L = k.startsWith('set/') ? helpSet() : PG_HELP[k]; return L && L.filter(x => typeof x[2] !== 'function' || x[2]()); };   // 還沒有的東西（空字）不列
+const helpOf = k => { const L = k.startsWith('set/') ? helpSet() : PG_HELP[k]; return L && L.filter(x => typeof x[2] !== 'function' || x[2]()).map(x => /^他的/.test(x[1]) && typeof H === 'function' && S && S.hero && H() ? [x[0], H().name + x[1].slice(1), x[2]] : x);   /* §K總-12 第 17 項：標題寫名字 */ };   // 還沒有的東西（空字）不列
 function helpPop(){ const k = helpKey(), L = helpOf(k); if (!L) return; const nm = (() => { const m = typeof mbFind === 'function' && mbFind(...k.split('/')); const t = m && MB[m] && MB[m].tabs.flatMap(x => x[4] || [x]).find(x => x[0] + '/' + x[1] === k); return t ? t[2] : '這頁'; })();
   openPop(`<div class="hlpw">${L.map(([ic, t, d], i) => (d = typeof d === 'function' ? d() : d, '') + `<div class="hlp" style="animation-delay:${i * 70}ms"><span class="hlpi">${IC(ic, 3) || IC('說明書', 3)}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('')}</div>`, `${nm}・這頁在做什麼`, '問號', true, 1); }
 // 右上那顆：有說明的頁才出現；看過的頁不再跳一下
