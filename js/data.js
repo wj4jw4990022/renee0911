@@ -182,7 +182,7 @@ const CLS = {
   mage:   { n:'法師', hp:0.8,  pw:1.25, A:['大法師','賢者'], B:['冰法師','寒冰君主'], col:'#a08bff' },
   thief:  { n:'盜賊', hp:0.9,  pw:1.0,  A:['刺客','暗影刺客'], B:['毒師','瘟疫使者'], col:'#8f97b8', gold:1.3 },
 };
-// v19.0（B4、D4 12/2～12/3 定）：個性 10 種（12/22 加膽小、樂天），只管打怪和壓力；retreat＝撤退線、喝藥水＝撤退線再多一成；副個性往它的方向拉一半
+// v19.0（B4、D4 12/2～12/3 定）：個性 10 種（12/22 加膽小、樂天），只管打怪和壓力；retreat＝撤退線、喝藥水＝撤退線再多兩成（POT_UP，12/28 從一成改）；副個性往它的方向拉一半
 const TRAITS = {
   brave:   { n:'勇敢', retreat:.15, stress:.8,  obey:.05,  d:'撤退很晚、壓力累積慢；壓力大時不逃，改成硬拚' },
   careful: { n:'謹慎', retreat:.35, stress:1.15, obey:0,   d:'撤退很早、藥水喝得早，很少受傷；壓力累積稍快' },
@@ -205,7 +205,8 @@ function rtLine(h, c = {}){ const k1 = TRAITS[h.trait] ? h.trait : 'calm', r1 = 
   if (h.stress > 70) r += .1; if (c.boss) r -= .05;
   if (c.mine && hasT(h, 'loyal')) r = Math.min(r, .2); if (c.big && hasT(h, 'proud')) r = Math.min(r, .1); if (hasT(h, 'hot') && (h.streak || 0) >= 3) r = Math.min(r, .15);
   return clamp(r, .05, .6); }
-const potLine = (h, c) => rtLine(h, c) + .1;
+const POT_UP = .2;   // §D4-藥（方絢 12/28「可以」）：喝紅藥水＝撤退線再多兩成（原本一成）；撤退線不動。看著打（potLine）、補算（combat.js fightSim）、闖村（raid.js）同一個數字
+const potLine = (h, c) => rtLine(h, c) + POT_UP;
 // v19.0（B5-3、I1）：心情、壓力、信任不顯示數字，改寫一句話
 const moodTxt = h => (typeof famMood === 'function' && famMood(h)) || (h.mood >= 75 ? '看起來很開心' : h.mood >= 50 ? '心情還不錯' : h.mood >= 30 ? '有點悶悶的' : '心情很差');
 const stressTxt = h => h.stress >= 85 ? '快撐不住了' : h.stress >= 65 ? '最近好像有心事' : h.stress >= 40 ? '有點累' : '很放鬆';

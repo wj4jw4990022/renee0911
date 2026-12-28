@@ -308,6 +308,7 @@ function wb(s, pre = '', post = ''){ s = String(s == null ? '' : s); const key =
   const out = cls.map((c, ci) => { const nl = c.endsWith('\n'); if (nl) c = c.slice(0, -1); let h = '', prev = '';
     if (WB_SEG && c.length > 6) { for (const w of WB_SEG.segment(c)) { const g = w.segment;   // 不在標點前面、開頭括號後面換行；數字和後面的單位不拆
         h += !h || /^[\u3000-\u303f\uff00-\uffef」』）\s]/.test(g) || /[「『（(]$/.test(prev) || /[\d０-９]\s*$/.test(prev) || (/^\s+$/.test(prev) && /[\d０-９]\s*$/.test(h.replace(/<wbr>/g, ''))) ? esc(g) : '<wbr>' + esc(g); prev = g; } } else h = esc(c);
+    h = h.replace(/（(?:(?!（|）).){1,40}?）/g, m => m.replace(/<wbr>/g, '').length <= 10 ? m.replace(/<wbr>/g, '') : m);   // 短的括號（裡面 8 個字以內）整組不拆（方絢 12/28）
     return `<span class="wbc">${ci ? '' : esc(pre)}${h}${ci === last ? esc(post) : ''}</span>${nl ? '<br>' : ''}`; }).join('');
   if (WB_C.size > 600) WB_C.clear(); WB_C.set(key, out); return out; }
 // v17.58：限時回答（拿掉「已讀不回」）。三個選項排一排，下面時鐘＋倒數條；時間到勇者自己決定（map.js qTick）

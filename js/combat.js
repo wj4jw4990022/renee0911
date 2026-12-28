@@ -395,7 +395,7 @@ function step2(){
   if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);   // 聖光護體
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
   const big = m.roam ? EL_BIG : undefined;
-  if (h.hp < potLine(h, big) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
+  if (h.hp < potLine(h, big) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多兩成時喝（D4；12/28 POT_UP）
   if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   if (h.hp <= 0 && m.roam) { h.hp = .05; eliteLost(h, m, 'down'); const why = `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : '打傷'}`; eliteDown(h, () => injure('heavy', why)); return; }   // §C2-5：打到沒血照原本算重傷，不跳「差點沒命」
@@ -556,7 +556,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
   const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
   const potV = defOpt(h).pv, bag = pots === potTot(h) ? potBag(h) : null, ub = [0, 0, 0];   // bag＝身上真的那幾瓶，照 drinkHp 那套挑，ub＝喝掉哪幾瓶；隔天接著打、瓶數對不上時用平均一瓶補多少
-  const drink = () => { if (hp < rtl + .1 && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); } };
+  const drink = () => { if (hp < rtl + POT_UP && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); } };
   for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
     const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
     if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MP_POT_V); }   // v21.96：小瓶魔力 +15
@@ -617,7 +617,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (inj) break;
     if (o.live) drink();
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
-    if (!o.live) drink();   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多一成時喝
+    if (!o.live) drink();   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多兩成時喝（POT_UP）
     if (hp < rtl + (o.p0 && rtl > 0 && pots <= 0 ? POT0_RT : 0) && !(st.imm > 0)) { rt = 1;   /* §D4-1b v23.09：委託（含離線）身上沒血量藥水也提早一成撤 */ inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, ub:bag ? ub : null, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };

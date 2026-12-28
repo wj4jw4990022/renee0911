@@ -53,7 +53,7 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
   const front = t => { const L = foes.filter(f => f.hp > 0 && f.arr <= t + 1e-9).slice(0, RD_CAP);
     L.forEach(f => { if (f.eT == null) { const wait = freed > f.arr + 1e-9; f.eT = wait ? freed + RD_STEPIN : f.arr; f.nA = f.eT + (R ? MON_WALK : 0); } }); return L; };
   const potV = defOpt(h).pv, bag = pots === potTot(h) ? potBag(h) : null, ub = [0, 0, 0];   // 跟 fightSim 一樣：照身上真的那幾瓶喝（原本一律當小瓶 50）
-  const after = () => { if (hp < rtl + .1 && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); ev.push({ t:end, k:'p', hp }); }
+  const after = () => { if (hp < rtl + POT_UP && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); ev.push({ t:end, k:'p', hp }); }
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; return true; } }
     if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; return true; } return false; };
   // 怪物出手（照 fightSim 的怪物那段；一隻自己一個時鐘）

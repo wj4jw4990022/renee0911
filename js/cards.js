@@ -12,7 +12,11 @@ const ckTx = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
 const ckIc = (n, gray) => `<span class="ckic">${IC(n, 3, gray)}</span>`;
 const ckImg = el => { const i = el && el.querySelector('img, canvas'); if (!i) return ''; if (i.tagName === 'CANVAS') { try { return `<span class="ckic"><img src="${i.toDataURL()}" alt=""></span>`; } catch (e) { return ''; } } return `<span class="ckic">${i.outerHTML}</span>`; };
 const CK_TC = { mu:0, cb:1, cg:2, cp:3, cr:4 };
-function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : 'div'} class="pb ns bzp ckr" ${attr || ''}>${ic || ''}<span class="bzpn"><b>${n}</b>${s ? `<small>${s}</small>` : ''}</span>${tag ? `<span class="pb ns etag bzt bzf${tc || 0}">${tag}</span>` : ''}${attr && !noArrow ? '<i><i class="arr"></i></i>' : ''}</${attr ? 'button' : 'div'}>`; }
+// §K總-斷行-列（方絢 12/28「排版亂」「勇者列排列可以」）：小卡第二行用「・」隔開的幾件事，一件一塊，換行只斷在「・」，換到下一行開頭的「・」不顯示（css .ckits）；短的括號（8 個字以內）整組不拆
+const ckNb = t => t.replace(/（[^（）<>]{1,8}）/g, m => `<span class="nb">${m}</span>`);
+function ckSub(s){ s = String(s); const i = s.indexOf('</small>'), head = i < 0 ? s : s.slice(0, i), tail = i < 0 ? '' : s.slice(i); if (/<(?!\/?(?:b|i|em)\b)/.test(head)) return s;   /* 裡面有別的標籤（圖示）的照舊 */
+  const L = head.split('・').filter(x => x.trim()); return (L.length < 2 ? ckNb(head) : `<span class="ckits">${L.map(x => `<span>${ckNb(x)}</span>`).join('')}</span>`) + tail; }
+function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : 'div'} class="pb ns bzp ckr" ${attr || ''}>${ic || ''}<span class="bzpn"><b>${n}</b>${s ? `<small>${ckSub(s)}</small>` : ''}</span>${tag ? `<span class="pb ns etag bzt bzf${tc || 0}">${tag}</span>` : ''}${attr && !noArrow ? '<i><i class="arr"></i></i>' : ''}</${attr ? 'button' : 'div'}>`; }
 const ckKids = B => [...B.children];
 const ckCh = (B, sel) => ckKids(B).find(c => c.matches(sel));
 const ckAll = (B, sel) => ckKids(B).filter(c => c.matches(sel));
@@ -57,7 +61,7 @@ const CKP = {
     const f = k => { const r = [...b.children].find(x => ckTx(x.firstElementChild) === k); return r ? ckTx(r).replace(k, '').trim() : ''; };
     const q4 = ckCh(B, '.hf4');   // v22.27（介面整理 ③）：下面四小格（戰力、內在、心裡話、稱號）也排成一樣的一行小卡，點了照舊按原本那顆
     return { keep:[ckCh(B, '.hf1')].filter(Boolean), hide:[q4].filter(Boolean), cards:[
-      { n:'身體和心情', ic:ckIc('心情'), s:`${ckTx(a.firstElementChild).replace(/^體力健康/, '').replace(/^信任(\d+)/, '信任 $1・')}・${moodNow(h)}${whyLine(h)}`, nodes:[a] },   // §I1 v22.84（開發者 12/20）：信任放這張卡
+      { n:'身體和心情', ic:ckIc('心情'), s:(() => { const sc = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n).join('、'), body = h.bedDays > 0 ? `${bedN(h)}中（還要 ${h.bedDays} 週）${sc ? `，有${sc}` : ''}` : h.health < 50 ? `身體不太好${sc ? `，有${sc}` : ''}` : sc ? `有${sc}，目前沒事` : '身體沒事';   /* 跟 pages7.js 那一行同一套判斷；信任、心情一行，身體另一塊 */ return `信任 ${Math.round(h.trust)}・${moodNow(h)}・${body}${whyLine(h)}`; })(), nodes:[a] },   // §I1 v22.84（開發者 12/20）：信任放這張卡
       { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標') && `人生目標：${f('人生目標').replace(/^.+?說：/, '')}`].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] },
       ...ckBtns(q4, { hf_pw:'戰力', hf_hex:'個性', hf_heart:'說話', hf_ttl:'代表作' })] }; },
   'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];

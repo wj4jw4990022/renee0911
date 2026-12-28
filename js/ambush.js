@@ -32,9 +32,12 @@ function ambStep(h){
   const m = { z, s:best.s, ph:best.ph, x:x0, wx:x0, y:monGY(z), amb:{ ph:'run', st:S.t, x0, t:performance.now() } };
   const M = monOf(z, m); m.mhp = m.mmax = M.hp; m.fresh = 0; mons.push(m);
   h.target = m; h.tx = h.x; h.ty = h.y; h.fighting = true;
-  BUB.q = []; BUB.cur = null;   // v23.14（細跑第 27 條，方絢 12/23 選「閒聊馬上收掉，換成『！』」）
+  BUB.q = []; BUB.cur = null; ambPre(h);   // v23.14（細跑第 27 條，方絢 12/23 選「閒聊馬上收掉，換成『！』」）
   return true; }
 
+// §D4-3c（方絢 12/28「可以」）：牠衝出來、他停下來轉頭看的那一刻，血不到七成就先喝一瓶再打（硬撐的個性不到五成才喝）；沒帶藥水就沒得喝，照舊挨那一下
+const AMB_PRE = .7, AMB_PRE_F = .5;
+function ambPre(h){ const th = AMB_FIGHT.some(t => hasT(h, t)) ? AMB_PRE_F : AMB_PRE; if (h.hp >= th || potTot(h) <= 0) return; drinkHp(h); }
 // 衝到了：撞上去、紅框、警示條，接著照個性反應
 const ambRun = () => mons.some(m => m.amb && m.amb.ph === 'run');
 { const b0 = bubble; bubble = function(t){ if (!offline && !AMB_ON && ambRun()) return; return b0.apply(this, arguments); }; }   // 怪衝過來的那 1.5 秒，頭上只留「！」和那句

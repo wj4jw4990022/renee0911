@@ -2961,7 +2961,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ckr .ckic { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
 #app .sb .ckr .ckic img { width:40px; height:40px; max-width:none; object-fit:contain; image-rendering:pixelated; }
 #app .sb .ckr .ckpi img { width:40px; height:40px; max-width:none; max-height:none; }
-#app #shB .ckr small { white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; }   /* 方絢 12/28「字跑版」：小卡列表第二行太長就換到下一行，不再切成「…」（設施、還沒開的功能、人際那幾個列表） */
+#app #shB .ckr small { white-space:normal; overflow:visible; word-break:normal; overflow-wrap:break-word; }   /* 方絢 12/28「字跑版」：小卡列表第二行太長就換到下一行，不再切成「…」（設施、還沒開的功能、人際那幾個列表） */
 #app .sb .ckr.off { opacity:.6; }
 #app .sb .ckl.ckin .ckr { animation:ckUp .3s ease-out both; }
 #app .sb .ckl.ckback .ckr { animation:ckFromL .25s ease-out both; }
@@ -3855,3 +3855,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .gmhd .gmsws { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; min-width:0; } #app .gmhd .gmsws .gmsw { white-space:normal; text-align:left; }   /* §F3-發-廣：兩顆並排放不下就換行 */
 #mBox .ckad { width:100%; margin:0 0 8px !important; } #mBox .ckad small { display:block; font-size:14px; font-weight:normal; }   /* §E2-3-廣 */
 #mBox .s5gp .gpt { font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } #mBox .s5gp .gpt:not(.au)#gpM { background:#f4ead4; }   /* §E3-卡：字跟「回收」一樣大，箭頭用粗的 */
+/* §K總-斷行-列（方絢 12/28）：用「・」隔開的幾件事一件一塊；每塊前面的「・」畫在左邊多出來的那一格，排在行首的那一顆被外框切掉，看不到 */
+#app .ckits { display:flex; flex-wrap:wrap; overflow:hidden; } #app .ckits > span { position:relative; margin-left:-1em; padding-left:1em; max-width:calc(100% + 1em); box-sizing:border-box; } #app .ckits > span::before { content:'・'; position:absolute; left:0; top:0; }
+#app .nb { white-space:nowrap; }

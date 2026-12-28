@@ -89,7 +89,7 @@ function skHit(k, m, y){ if (!k) return; if (k !== '箭雨' && k !== '旋風斬'
 async function quaff(){ const h = H(), m0 = h.mpv || 0; if (!mpDrink(h, run.MX)) return; const m1 = h.mpv; run.mv = m0; /* 藍條等喝完才變長 */ loots(); hero.drink = T; hero.dkM = 1; hero.dkL = 520; SFX('potion', { r:1.15 }); await wait(520); hero.drink = null; hero.dkM = 0; run.mv = null; num(hero.x, hero.y - 27, '+' + Math.round(m1 - m0), '#59a8ff', 13); spark(hero.x, hero.y - 10, 8, FF_BLUE); await wait(160); }
 async function healUp(){ const v = Math.min(hero.max - hero.hp, Math.round(hero.max * .25)); skNm = { L:['治癒'], t0:T }; skSeg('治癒', 'cast'); SFX('trust_up', { v:.6 }); await wait(420); hero.hp += v; sync(); num(hero.x, hero.y - 27, '+' + v, '#8ee08a', 13); await wait(260); }
 // 血少：僧侶先放治癒，還是不夠才喝血量藥水
-async function tend(t){ if (!run.sw && dmHeal(H(), low())) await healUp(); if (low() < .3 && potTot(H())) { if (t) say('血少了，他自己先喝一瓶。'); await drink(); } }
+async function tend(t){ if (!run.sw && dmHeal(H(), low())) await healUp(); if (low() < DUN_POT && potTot(H())) { if (t) say('血少了，他自己先喝一瓶。'); await drink(); } }
 // 怪還手一次（一般攻擊）：不能動、閃、擋，都沒有才挨打
 async function foe(f, dx){ const st = run.st; if (R() < cl(.08 + run.hs.eva / 100 + (st.eva > 0 ? .4 : 0), 0, st.eva > 0 ? .9 : .5)) { num(hero.x, hero.y - 26, '閃', '#a8f4ff'); SFX('miss'); hop(hero, hero.x - dx, 4, 160); return; }
   if (st.blk > 0 && R() < .4) { num(hero.x - 8, hero.y - 32, '擋', '#a8d8ff'); skSeg('鐵壁', 'cast', 260); spark(hero.x + hero.dir * 8, hero.y - 10, 7, FF_BLUE); f *= .2; } hurt(f); }
@@ -113,7 +113,7 @@ function skName(ox, oy, Z){ skBox = null; if (!skNm) return; const a = T - skNm.
   skBox = SKF.tag(c2, skNm.L, a / 1100, ox + hero.x * Z, Y, P, cv.width); c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.globalAlpha = 1; }
 // 他被打：f＝他全部血量的幾成（已經照戰力差算過）
 function hurt(f, big){ const d = Math.max(1, Math.round(hero.max * Math.min(.5, f) * rnd(.85, 1.15))); hero.hp = Math.max(1, hero.hp - d); hero.took = T; num(hero.x, hero.y - 26, '-' + d, '#ff6a5a', big ? 15 : 11); shake = Math.max(shake, big ? 6 : 1.2); spark(hero.x, hero.y - 9, big ? 8 : 4, FF_RED); SFX('hurt', { r:big ? .85 : sfxR() }); }
-const low = () => hero.hp / hero.max, sync = () => { H().hp = cl(hero.hp / hero.max, .02, 1); };
+const DUN_POT = .4;   /* §D4-藥（方絢 12/28）：副本裡血不到四成自己喝一瓶（原本三成） */ const low = () => hero.hp / hero.max, sync = () => { H().hp = cl(hero.hp / hero.max, .02, 1); };
 async function drink(){ const h = H(); if (!potTot(h)) return false; sync(); drinkHp(h); const v = Math.max(1, Math.round(h.hp * hero.max) - hero.hp); loots(); hero.drink = T; SFX('potion'); await wait(900); hero.drink = null; hero.hp = Math.min(hero.max, hero.hp + v); num(hero.x, hero.y - 27, '+' + v, '#8ee08a', 13); spark(hero.x, hero.y - 10, 8, ['#8ee08a', '#dfffd8', '#ff9a8a']); await wait(350); return true; }
 // 掉錢：金幣噴出來、彈一下、飛進他身上（fightfx.js 同一套）；碎片自己畫
 function gain(x, y, g, sh){ if (g > 0) { ffMoney(x, y, g, T, hero.x > x ? -1 : 1); SFX('coin', { d:420 }); }
