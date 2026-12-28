@@ -15,7 +15,7 @@ const GR_NUM = {
   item:[.1, .1, .1, .2, .2, 1],        // 報酬改給東西的機會（A 級是錢加東西）
   right:2, extra:.2, weeks:12, under:1.5, intel:10,   // 挑對機會乘幾倍；幫忙挑對多一件；幾週沒去被搶；地下多幾成；情報站 2 級交情當作多多少
   S:{ guest:3, far:2.6, royal:3, cross:3.4, scout:1.2 },   // 特殊案件的固定倍數
-  val:{ pot:30, scr1:40, scr2:120, scr3:900, key:200, gold:600 },   // 東西的估價（只給東西的案子，事務所補他四成）
+  val:{ pot:30, scr1:200, scr2:1000, scr3:1500, key:200, gold:600, mat:0, rare:0 },   // 卷軸的估價照現在商店的價錢（s0 200、s1 1000；s2 是鑽石商品，先估 1500，待方絢定）   // 東西的估價（只給東西的案子，事務所補他四成）
 };
 // 交情到多少，各級多常出現（F E D C B A）
 const GR_MIX = [[30, [100]], [40, [75, 25]], [50, [55, 30, 15]], [60, [40, 30, 20, 10]], [70, [30, 30, 20, 15, 5]], [999, [20, 25, 25, 15, 10, 5]]];
@@ -32,6 +32,7 @@ const RM_K = {
 const RM_FAV = { guild:['繩子', '幫公會找一捆繩子'], vil:['木頭', '幫村裡找一批木頭'], mer:['箱子', '幫商會找幾個空箱子'], out:['柴火', '幫據點找一批柴火'], noble:['蠟燭', '幫府上找一盒蠟燭'], under:['袋子', '幫忙找幾個袋子'] };
 const grOf = o => !o ? 1 : o.gr != null ? o.gr : o.tier === 2 ? 5 : o.tier === 1 ? 3 : 1;   // 舊存檔的三級：一般→E、內部→C、機密→A
 const grChip = o => { const s = o && o.sp ? o.sp : GR[grOf(o)]; return `<i class="grc gr${s}">${s}</i>`; };
+const rmEar = () => `<svg class="rmei" width="14" height="16" viewBox="0 0 7 8" shape-rendering="crispEdges"><path fill="#3f2631" d="M2 0h4v1h1v4h-1v1h-1v2h-3v-1h-1v-2h1v-1h-1v-3h1z"/><path fill="#f4d8b8" d="M3 1h2v1h1v2h-1v1h-1v2h-1v-2h-1v-1h1v-2h1z"/><path fill="#c98f68" d="M3 2h1v2h-1z"/></svg>`;
 const rmN = k => k === 'out' ? '據點' : BIZ[k].n;
 // ---------- 風聲放在哪：每一家一個；據點每一區分開 ----------
 const rmGet = (k, oz) => { const b = bzS(k); return k === 'out' ? (b.rz || {})[oz || 1] || null : b.r || null; };
@@ -135,10 +136,23 @@ function rmItemOf(k, g){ if (k === 'vil') return g <= 2 ? ['pot', 2] : null; if 
 const rmItemOn = (k, g, kd) => kd !== 'po' && kd !== 'errand' && !!rmItemOf(k, g) && (g === 5 || Math.random() < GR_NUM.item[g]);
 const RM_IT_N = { pot:'小瓶藥水', scr1:'初階卷軸', scr2:'中階卷軸', scr3:'高階卷軸', key:'寶箱鑰匙', mat:'當地素材', rare:'少見的素材', gold:'金寶箱' };
 // 把「給東西」寫到案子上：itm＝[種類, 幾個]；只給東西的（A 級以下）錢歸零、記下估價（itv）給挑案子、補薪用
-function rmItemPut(c, k, g){ const it = rmItemOf(k, g); if (!it) return; c.itm = it; if (g < 5) { const f = c.reward != null ? 'reward' : 'gold', v = GR_NUM.val[it[0]]; c.itv = v != null ? v * it[1] : c[f]; c.itOnly = 1; c.itPay = c[f]; } }
+function rmItemPut(c, k, g){ const it = rmItemOf(k, g); if (!it) return; c.itm = it; if (g < 5) { const f = c.ag ? 'gold' : 'reward'; c.itOld = c[f]; c[f] = Math.max(5, (GR_NUM.val[it[0]] || 0) * it[1]); c.itOnly = 1; } }   // 只給東西：卡上的錢換成估價（素材不估價，記 5 金），做完那一刻事務所把這筆錢退掉（rmGive），月結照樣發他四成＝事務所照估價補他
+// 報酬怎麼寫：只給東西的寫東西；A 級寫「錢＋東西」
+const rmRw = (o, money) => o && o.itOnly ? rmItemTxt(o) : o && o.itm ? `${money}＋${rmItemTxt(o)}` : money;
+// 做成了：東西進倉庫（biz.js bizAfter 叫）。金寶箱放不下先寄放在客戶那邊，有空位那一週送來（rmTick）
+function rmGive(h, o){ const it = o.itm; if (!it) return; const [t, n] = it, z = clamp(o.z >= 0 ? o.z : topZ(), 0, 6); let note = '放進倉庫了';
+  if (t === 'pot') potGot(h, 'pots', n); else if (t === 'key') gainKey(n);
+  else if (t === 'gold') { S.ware = S.ware || []; if (S.ware.length >= WARE_MAX) { S.rmHold = (S.rmHold || 0) + n; note = `倉庫滿了，先放在${rmN(o.bizK || 'noble')}那邊`; } else for (let i = 0; i < n; i++) S.ware.push({ id:Date.now() % 1e9 + ri(0, 9999), t:2, z }); }
+  else { const key = t === 'scr1' ? 's0' : t === 'scr2' ? 's1' : t === 'scr3' ? 's2' : matKey(Math.max(1, z), t === 'rare' ? 3 : ri(0, 2)); S.mat = S.mat || {}; S.mat[key] = (S.mat[key] || 0) + n; o.itKey = key; }
+  const nm = (o.n || '').replace(/^[^：]*：/, ''), tx = `${o.itKey && typeof matName === 'function' && /^\d/.test(o.itKey) ? matName(o.itKey) : RM_IT_N[t]} ×${n}`;
+  if (o.itOnly) { const P = misPay(o); S.gold -= P; finAdd('biz', -P, `「${nm}」的報酬是東西`); }
+  ev('good', '謝禮', `「${nm}」的${o.itOnly ? '報酬' : '謝禮'}：${tx}，${note}`); if (!offline) { S.rmGift = S.rmGift || []; S.rmGift.push({ k:o.bizK || 'guild', tx, note }); } }
+
 const rmItemTxt = c => c && c.itm ? `${RM_IT_N[c.itm[0]]} ×${c.itm[1]}` : '';
 // ---------- 每週看一次：太久沒去，風聲被接走（biz.js bizTick 叫） ----------
-function rmTick(){ const o = S.agOut; rmAll().forEach(([k, oz, R]) => { if (o && o.k === k && (k !== 'out' || o.oz === oz)) return;   // 你正在那一家：算有去
+function rmTick(){ const o = S.agOut; if (S.rmHold > 0 && (S.ware || []).length < WARE_MAX) { S.rmHold--; S.ware.push({ id:Date.now() % 1e9 + ri(0, 9999), t:2, z:clamp(topZ(), 0, 6) }); ev('good', '謝禮', '寄放的金寶箱送來了，放進倉庫了'); }
+  if (S.rmRoy && S.rmRoy.m !== S.day) S.rmRoy = null;   // 貴族派的人：過了那個月就算沒來
+  rmAll().forEach(([k, oz, R]) => { if (o && o.k === k && (k !== 'out' || o.oz === oz)) return;   // 你正在那一家：算有去
     if (bzLock(k)) { R.wk++; return; }   // 那一家暫時不理你：期限先停著
     const left = GR_NUM.weeks - (dk() - R.wk), B = BIZ[k], q = rmEye() ? rmKd(k, R.kd) : null, what = q ? `那件${q[2]}` : '那件事', sta0 = typeof astOk === 'function' && !astOk();
     if (left <= 0) { rmSet(k, oz, null); ev('warn', '跑業務', `太久沒去，${rmN(k)}${what}，${B.rv ? `${B.rv}接走了` : '他們找別人了'}${sta0 ? '（體力不夠，沒去成）' : ''}`); }

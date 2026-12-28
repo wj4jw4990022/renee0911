@@ -39,15 +39,15 @@ const TUT = [
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
-        if (!pg) { const nx = document.querySelector('#mission.on #mBox [data-bz="next"]'); if (nx && document.querySelector('#mBox [data-bz="a_talk"]')) return BZSEL.a !== 'talk' ? [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'] : [nx, '選好按「下一步」。'];   // 試跑 12/17：業務小卡第一頁
+        if (!pg) { const nx = document.querySelector('#mission.on #mBox [data-bz="next"]'); if (nx && document.querySelector('#mBox [data-bz="a_talk"]')) return BZSEL.a !== 'talk' ? [document.querySelector('#mBox [data-bz="a_talk"]'), '選「聊聊」。'] : [nx, '選好按「下一步」。'];   // 試跑 12/17：業務小卡第一頁
           return [document.querySelector('#shB [data-bz="k_guild"]'), typeof bzS === 'function' && famLv(bzS('guild').v) === 0 ? '點「公會」。「生疏」是還不熟，多來幾次就熟了。' /* v22.75（AI 試跑 v22.73「生疏」問了十幾次，開發者 12/19「修」）：第一次看到就講 */ : '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
-        if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
+        if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「聊聊」。'];
         return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，下午就回來。' : '按「出發」，下午就回來。'];   /* v22.77（新手試玩：寫 12 小時、左上寫還要 13 小時、實際 12 個半小時，對不起來） */
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會談案子。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會談個案子吧。']; } },
+      return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會找人聊聊。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會找人聊聊吧。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="take_"]'),
     at:() => { const tk = document.querySelector('#mBox [data-bz^="take_"]');
       if (tk && tk.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];

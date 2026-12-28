@@ -122,7 +122,7 @@ function eyeTxt(e){ const y = agLv('yan'), c = e.c; if (y < 5) return '';
 function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, misD(c))).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${matFree(c.mat)}`, matFree(c.mat) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(poRw(c))} 金`)
-    : (c.D ? f('困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週`)   /* §F1-10 v23.07：照隻數估 */  + f('報酬', c.itOnly ? rmItemTxt(c) : `${fmt(misPay(c, c.reward || c.gold || 0))} 金${c.itm ? `＋${rmItemTxt(c)}` : ''}`);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
+    : (c.D ? f('困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週`)   /* §F1-10 v23.07：照隻數估 */  + f('報酬', rmRw(c, `${fmt(misPay(c, c.reward || c.gold || 0))} 金`));   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
   const eye = eyeTxt(e);
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦<span${TIPA('問號', '怎麼選', '拚交情：交情夠高就是你的。讓一點：報酬少一成，一定拿到。讓給他們：交情不掉。')}>${IC('問號', 2)}</span></b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div></div>` : '';
   const body = c.po ? `<div class="f14 mu bzw">收下後 4 個月內交就好。</div><div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${matFree(c.mat) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`
@@ -187,7 +187,7 @@ const bzShow = k => !bzLock(k) || !(k === 'out' && !zgOn('case') || k === 'mer' 
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = (typeof cbRow === 'function' ? cbRow() : '') /* §A2-5-1：租王都分部、補清房租，放最上面 */ + (back ? `<div class="bzbks">${back}</div>` : '');
   const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild')), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
-  const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small>${!l && rmLine(k) ? `<small class="rmear">${IC('耳朵', 1)}${rmLine(k)}</small>` : ''}</span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i>›</i>' : ''}`;
+  const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small>${!l && rmLine(k) ? `<small class="rmear">${rmEar()}${rmLine(k)}</small>` : ''}</span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">${IC('鎖', 1)} 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
@@ -241,6 +241,7 @@ function cluePop(k){ const C = CLUE.find(x => x[0] === k), l = bzLock(k);
     <div class="bzbt"><button class="pb au" data-bz="goclue_${k}" ${l ? 'disabled' : ''}>去跑業務找${BIZ[k].n}</button></div>`, `？？？・${BIZ[k].n}`, '問號'); }
 // ---------- 每天、每小時：回來、搶客人、熟悉變淡、採購單、地下門路 ----------
 function bizTick(){ if (!S || !H()) return;
+  try { if (typeof rmDoorTick === 'function') rmDoorTick(); } catch (er) { console.error(er); }   /* §業-風-畫：謝禮、貴族遞信、公會送偵察守門，等你在事務所才演 */
   if (S.agOut && bzNow() >= S.agOut.back) bizReturn();
   if (S.rmWk !== dk()) { S.rmWk = dk(); try { rmTick(); } catch (er) { console.error(er); } }   /* §業-風：每週看風聲有沒有被接走 */
   if (S.bzDay === S.day) return; S.bzDay = S.day; const h = H();
@@ -260,6 +261,7 @@ function bizTick(){ if (!S || !H()) return;
 function bizAfter(h, o, win){ if (o.ag && vsBiz(o) && !(o.res && o.res.why === 'quit')) win ? gvPaid(o) : gvFail(o, 'lose');   /* §F3-發-貴、地：晚宴、守夜；要打的在 sim.js 已經算過 */ const b = bzS(o.bizK || 'guild'), nm = (o.n || '').replace(/^[^：]*：/, '');
   if (win && typeof vaultAdd === 'function') { if (grOf(o) >= 5) vaultAdd({ noble:'elf', mer:'mscale', under:'crystal' }[o.bizK] || '', true); if (o.bizK === 'noble') vaultAdd('medal', true); }
   if (o.bizK === 'out' && typeof outAdd === 'function') outAdd(o.z, win ? GR_NUM.up[grOf(o)] : -GR_NUM.dn[grOf(o)]);   // 採集工分地區（12/15）：據點的案子只加減那一區的交情
+  if (win && o.itm) { try { rmGive(h, o); } catch (er) { console.error(er); } }   /* §業-級：報酬給東西 */
   if (win) { b.a = clamp(b.a + GR_NUM.up[grOf(o)], 0, 100); if (o.inf) infamyAdd(vsInf(o) /* §F3-發-地 */, `地下的案子「${nm}」`, true); if (o.gift) ngGift(o, nm); if (o.fameX) { const f = Math.round((o.fameX > 1 ? o.fameX : 10) * GR_NUM.fame[grOf(o)]); addFame(f); ev('good', '名聲', `「${nm}」照談好的，多拿 ${f} 名聲`); } }
   else { b.a = Math.max(0, b.a - GR_NUM.dn[grOf(o)]); if (o.inf) { h.ugExpT = `${h.name}辦的地下案子「${nm}」出包，消息傳了出去`; revealScandal('ug', 0, 0); } }   // v19.21：出包變醜聞
   if (win && o.scout != null && !gateWon(o.scout) && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = powerN(h) / D, eq = r < 1 && pwN(powerN(h)) === pwN(gateD(z));   /* 第二階段試跑，方絢 12/22「可以」：畫面上兩個數字一樣就寫勢均力敵，跟守門卡同一句 */   // v21.99（編-4b）：幫守門探路，看完知道守門多強

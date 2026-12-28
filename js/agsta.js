@@ -40,11 +40,11 @@ async function astBuy(){ if (AST_PAY) return false; if (!astBuyOk() || astBuyWhy
 { const b0 = bizBtn; bizBtn = function(v){ if (v === 'astbuy') return astBuyPop(); if (v === 'astpay') { astBuy(); return; } return b0(v); }; }
 
 // ---------- 畫面 ----------
-const AST_TIP = `出門談一次案子用 1 格，最多存 ${AST_NUM.max} 格。現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。應酬、免費幫忙、上課不用體力。`;
+const AST_TIP = `出門找人，每一趟用 1 格，最多存 ${AST_NUM.max} 格。現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。上課不用體力。`;
 const astTx = () => { const A = ast(); return A.n >= AST_NUM.max ? '全滿' : `再 ${astLeft()} 分鐘補 1 格`; };
 const astIn = () => { const A = ast(); return `<span class="astp${performance.now() - AST_FX < 1500 ? ' fill' : ''}">${Array.from({ length:AST_NUM.max }, (_, i) => IC('閃電', 1.5, i >= A.n)).join('')}</span><span class="astt"><b>你的體力 ${A.n}／${AST_NUM.max}</b><small>${astTx()}</small></span><span class="hq"${TIPA('問號', '你的體力', AST_TIP)}>${IC('問號', 2)}</span>`; };
 const astRow = () => !S.ast ? (bzNb() || fnwAt('biz') ? (AST_IN = 1, '') : '') /* 這次打開會先教「業務還能做更多」：體力等下次打開 */ : `<div class="pb ns ofc astr">${astIn()}</div>${astBuyBtn()}`;   // 業務頁最上面那一行
-const astGoTx = a => { const A = ast(); return A && a === 'talk' && A.n > 0 ? `<div class="f14 mu bznt astg">出發後，你的體力剩 ${A.n - 1} 格</div>` : ''; };   // 出發按鈕上面那一行
+const astGoTx = a => { const A = ast(); return A && A.n > 0 ? `<div class="f14 mu bznt astg">出發後，你的體力剩 ${A.n - 1} 格</div>` : ''; };   // 出發按鈕上面那一行
 
 // ---------- 第一次打開業務頁：兩頁介紹 ----------
 let AST_IN = 0;   // 這次打開業務頁已經看過別的介紹：一次只講一樣，下次再打開才講這張
@@ -53,7 +53,7 @@ const astLate = () => S.day > AST_NUM.day;   // 第 4 個月起還沒介紹到�
 const astDue = () => !S.ast && (S.day >= AST_NUM.day || (S.gen || 1) > 1) && featOn('biz') && !bzNb() && !fnwAt('biz') /* 「業務還能做更多」直接開了、還沒講：先講那張 */ /* 應酬、幫忙開了才介紹：用完時才有別的事能做 */ && (astLate() || (S.featNew ? slotOk() : S.featWk !== dk()) && S.featHd !== dk() && !dsFirst() && !g5ArmWk() && !zgHold() && !(S.tut && S.tut.on && S.tut.m1 && !S.tut.wh && S.day <= 3) /* 第 3 個月初「接下來會碰到的事」先講 */) /* 這週的空位用完了、有別的大事：下次再說（featq.js 同一套） */ && !S.agOut && !S.agPend && !S.needPick;
 function astIntro(then){ if (!astDue()) return false;
   if (AST_IN || S.q || (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) || (typeof DR !== 'undefined' && DR) || !then && popBusy() || document.querySelector('#opCv, #mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
-  popMark(); flipCard(IC('閃電', 5), '你的體力', [`出門談一次案子，會用掉你 1 格體力。最多存 ${AST_NUM.max} 格。`, `現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。`], () => {
+  popMark(); flipCard(IC('閃電', 5), '你的體力', [`出門找人，每一趟用 1 格體力。最多存 ${AST_NUM.max} 格。`, `現實時間每 ${AST_NUM.min} 分鐘補 1 格，關掉遊戲也會補。`], () => {
     if (!S.ast) { S.ast = { n:AST_NUM.max, t:tNow() }; if (!astLate()) slotTake(); save(); } if (astPage()) renderSheet(); if (then) then(); }); return true; }
 { const b0 = bizBtn; bizBtn = function(v){ return v.startsWith('k_') && astIntro(() => b0(v)) ? undefined : b0(v); }; }   // 從經紀人頁、線索直接點進「去找誰」的：先介紹，看完接著開那張小卡
 // 業務頁右上「？」：介紹過才多這一條
