@@ -43,7 +43,7 @@ const CKP = {
     // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
     const r2 = ckCh(B, '.mrow2'), cap = r2 ? ckTx(r2.querySelector('.mbar b')) : '', full = /^(\d+)／(\d+)$/.test(cap) && +cap.split('／')[0] >= +cap.split('／')[1];
     return { keep:[r2].filter(Boolean), hide:[cats, r2].filter(Boolean), cards:[...cats.children].map((b, i) => { const k = (b.dataset.b || '').replace('mt_c_', '');
-      return { n:ckTx(b), ic:ckIc(k === 'gath' ? '森林' /* v22.84（Duet 五局第 4 局：採集用了生病的紅十字） */ : k === 'elite' ? '危險' : '寶物'), s:i === 0 && full ? '格子滿了，點進去擴充' : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
+      return { n:ckTx(b), ic:k === 'scroll' && typeof matImgTag === 'function' ? `<span class="ckic">${matImgTag('s0', 40)}</span>` : ckIc(k === 'gath' ? '森林' /* v22.84（Duet 五局第 4 局：採集用了生病的紅十字） */ : k === 'elite' ? '危險' : k === 'common' || k === 'rare' ? '素材' : '寶物' /* §K總-12 第 18 項：寶箱圖只留「全部」 */), s:i === 0 && full ? '格子滿了，點進去擴充' : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
   'office/vault': B => { const a = ckCh(B, '.vtop'), b = ckCh(B, '.vtw2'), c = ckCh(B, '.vsh'); if (!a) return; const cnt = el => el ? [...el.querySelectorAll('img')].length : 0;
     return { cards:[
       { n:`${esc(H().name)}帶著的`, ic:ckIc('戰力'), s:'最多 3 樣，出門會用到', tag:`${cnt(a)}／3`, tc:cnt(a) ? 1 : 0, nodes:[a] },
@@ -79,11 +79,11 @@ const CKP = {
     const lv = ckCh(B, '.fmlv'), r = rankOf();   // v22.27（介面整理 ③）：上面那張事務所等級大按鈕也變成一行小卡（點了照舊開等級小卡）
     return { hide:[lv].filter(Boolean), cards:[
       lv && { n:esc(RANKS[r][1]), ic:ckIc('名聲'), s:[ckTx(lv.querySelector('em')), ckTx(lv.querySelector('div > small')).replace(/\s*›$/, '')].filter(Boolean).join('・'), tag:`第 ${r + 1} 級`, tc:2, tap:lv },
-      { n:'口碑', ic:ckIc('名聲'), s:[ckTx(c2.querySelector('.fmh b')), ckTx(c2.querySelector('.fmh small'))].filter(Boolean).join('・'), nodes:[c2] },
+      { n:'口碑', ic:ckIc('口碑'), s:[ckTx(c2.querySelector('.fmh b')), ckTx(c2.querySelector('.fmh small'))].filter(Boolean).join('・'), nodes:[c2] },
       ac && { n:'事務所的成就', ic:ckIc('代表作'), s:ckTx(ac).replace('事務所的成就', '').replace('全部 ›', '').trim(), nodes:[ac] }].filter(Boolean) }; },
   'office/comp': B => { const r = ckCh(B, '.rk2'), s2 = ckCh(B, '.sec2'), g = ckCh(B, '.rvg'); if (!r) return;
     return { cards:[
-      { n:'同業排名', ic:ckIc('名聲'), s:[ckTx(r.querySelector('.ofr b')), ckTx(r.querySelector('.ofr .mu'))].filter(Boolean).join('・'), nodes:[r] },
+      { n:'同業排名', ic:ckIc('金牌'), s:[ckTx(r.querySelector('.ofr b')), ckTx(r.querySelector('.ofr .mu'))].filter(Boolean).join('・'), nodes:[r] },
       g && { n:'每個地方的對手', ic:ckIc('對手'), s:[...g.children].map(x => ckTx(x).split('交情')[0]).join('、'), tag:`${g.children.length} 個`, tc:1, nodes:[s2, g].filter(Boolean) }].filter(Boolean) }; },
   'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
     return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
@@ -127,7 +127,8 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
   walk(B);
   const hd = document.createElement('div'); hd.className = 'ckhd';
   hd.innerHTML = `<button class="pb ns ckbk"><b>‹ 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
-  n0.parentNode.insertBefore(hd, n0);
+  B.insertBefore(hd, B.firstChild);   // §K總-12 第 11 項：「回上一步」固定在分頁正下方，不被上面留著的卡片（名字、錢）擠下去
+  cur.nodes.filter(Boolean).forEach(n => { const e0 = !n.children.length ? n : n.firstElementChild, e = e0 && e0.children.length ? e0.firstElementChild : e0 /* 包在第一行裡的也收（口碑、還沒換上的裝備） */; if (e && !e.children.length && !e.matches('button, summary, input') && ckTx(e) === ckTx(hd.querySelector('.ckt b'))) e.style.display = 'none'; });   // §K總-12 第 12 項：藍色標題寫過了，裡面第一行一樣的小標題收起來
   hd.querySelector('.ckbk').onclick = () => { delete CK.step[k]; CK.dir = -1; B.scrollTop = 0; renderSheet(); };
   if (fresh) B.classList.add('ckst');
 }
@@ -135,7 +136,7 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
 // v22.27（介面整理 ①）：「相關」那排放在清單最下面一行（原本在面板上面，分頁上方多佔一條）
 function ckRelFoot(){ const B = $('shB'); if (!B) return; let e = B.querySelector(':scope > .ckrel'); const L = typeof REL_L !== 'undefined' && sheetT !== 'menu' ? REL_L : [];
   if (!L.length) { if (e) e.remove(); return; }
-  const html = `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}`;
+  const html = `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${/^他的/.test(x[3]) && H() ? esc(H().name) + x[3].slice(1) : x[3]} ›</button>`).join('')}`;
   if (!e) { e = document.createElement('div'); e.className = 'ckrel'; } if (e._h !== html) { e._h = html; e.innerHTML = html; e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); relGo(+b.dataset.rel); }); }
   e.style.display = ''; if (B.lastElementChild !== e) B.appendChild(e); }
 { const a0 = ckApply; ckApply = function(){ const d = CK.dir, before = CK.seen; a0(); try { ckRelFoot(); } catch (e) { console.error(e); } const B = $('shB'); if (B && d < 0 && before !== CK.seen && !CK.step[ckKey()]) { const w = B.querySelector('.ckl'); if (w) w.classList.add('ckback'); CK.dir = 1; } }; }

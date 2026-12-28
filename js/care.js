@@ -124,13 +124,13 @@ function careView(h){ const P = pron(h), L = careItems(h), ok = L.filter(x => !x
   const row = x => `<button class="pb ns bzp${x.why ? ' off' : ''}" data-crc="${x.k}">${IC(x.ic, 3, !!x.why)}<span class="bzpn"><b>${esc(x.n)}</b><small>${esc(x.why || x.s)}</small></span>${x.why ? '' : `<span class="pb ns etag bzt ${x.done ? 'bzf2' : x.c ? 'bzpr' : 'bzf0'}">${x.done ? esc(x.done) : x.c ? gIC(x.c) : ''}</span>`}<i>›</i></button>`;
   const w = h.wallet || 0, allow = `<button class="pb ns bzp" data-crc="allow">${IC('金幣', 3)}<span class="bzpn"><b>零用錢</b><small>錢包 ${fmt(w)}\u00a0金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</small></span><span class="pb ns etag bzt bzf${S.allowAuto ? 2 : 0}">每月 ${ALLOW_M}・${S.allowAuto ? '開著' : '關著'}</span><i>›</i></button>`;
   const sec = i => ok.filter(x => x.sec === i).map(row).join('');
-  return `${sec(0) ? `<div class="csec">${esc(P)}的身體</div>${sec(0)}` : '' /* 沒有要處理的就不列標題 */}<div class="csec">送${esc(P)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">${IC('鎖', 1)} 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
+  return `${sec(0) ? `<div class="csec">${esc(h.name)}的身體</div>${sec(0)}` : '' /* 沒有要處理的就不列標題 */}<div class="csec">送${esc(h.name)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">${IC('鎖', 1)} 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
 // 第二張小卡
 function careCard(k){ const h = H(); if (!h) return;
   if (k === 'allow') { const w = h.wallet || 0, done = careHas('callow'), poor = S.gold < 100;
     openPop(`<div class="crw">${IC('金幣', 3)}<span>${esc(pron(h))}的錢包：${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</span></div>
       <button class="sml bzgi${S.allowAuto ? ' on' : ''}" data-cra="mauto"><i>${S.allowAuto ? '✓' : ''}</i><b>每個月月初自動給 ${ALLOW_M}<small>事務所錢不夠那個月就跳過</small></b><span>${S.allowAuto ? '開著' : '關著'}</span></button>
-      <button class="smb" data-cra="m" ${done || poor ? 'disabled' : ''}>${done ? lfeMe() ? '已經排好了' : '等你回村子再拿給他' : poor ? '錢不夠' : `這個月多給 ${gIC('100')}・${lfeMe() ? '你走去拿給他' : '等你回村子再拿給他'}`}</button>`, '零用錢・給他的', '金幣', true, 1);
+      <button class="smb" data-cra="m" ${done || poor ? 'disabled' : ''}>${done ? lfeMe() ? '已經排好了' : '等你回村子再拿給他' : poor ? '錢不夠' : `這個月多給 ${gIC('100')}・${lfeMe() ? '你走去拿給他' : '等你回村子再拿給他'}`}</button>`, `零用錢・給${H().name}的`, '金幣', true, 1);
     careCardBind('allow'); return; }
   const x = careItems(h).find(i => i.k === k); if (!x) { closeMission(); renderAll(); return; }
   let sel = CR.sel[k]; if (!x.opts.some(o => o[0] === sel)) sel = CR.sel[k] = x.opts[0][0];
@@ -138,7 +138,7 @@ function careCard(k){ const h = H(); if (!h) return;
   openPop(`<div class="crw">${IC(x.ic, 3)}<span>${esc(x.d)}</span></div><div class="crfx">${x.fx.map(f => `<span>${esc(f)}</span>`).join('')}</div>
     ${x.opts.length > 1 ? x.opts.map(q => `<button class="sml bzac${q[0] === sel ? ' on' : ''}" data-cro="${q[0]}"><b>${esc(q[1])}<small>${esc(q[2])}</small></b><span>${fmt(x.c)} 金</span></button>`).join('') : ''}
     <button class="smb" data-cra="${sel}" ${no ? 'disabled' : ''}>${no ? esc(no) : `${esc(o[1])} ${gIC(fmt(x.c))}`}</button>${x.opts.length === 1 && !no ? `<div class="crno" style="color:#6b452d">${esc(o[2])}</div>` : ''}`,
-    `${x.n}・${x.tag || (x.sec ? '送他的' : `現在健康 ${Math.round(h.health)}`)}`, x.ic, true, 1);
+    `${x.n}・${x.tag || (x.sec ? `送${H().name}的` : `現在健康 ${Math.round(h.health)}`)}`, x.ic, true, 1);
   careCardBind(k); }
 function careCardBind(k){ const B = $('mBox');
   B.querySelectorAll('[data-cro]').forEach(b => b.onclick = e => { e.stopPropagation(); CR.sel[k] = b.dataset.cro; careCard(k); });
