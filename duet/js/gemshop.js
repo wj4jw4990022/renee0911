@@ -101,6 +101,15 @@ const bstOf = k => (S && S.bst && S.bst[k]) || 0, bstOn = k => !offline && bstOf
 const bstUsed = k => { const u = shRec().u; return (u && u[k]) || 0; };
 const bstWhy = k => bstOf(k) > 0 ? '用著' : bstUsed(k) >= GS_NUM.bst[k].use ? '今天用過了' : gtN(k) < 1 ? '沒有券' : '';
 function bstUse(k){ if (bstWhy(k)) return false; S.gt[k]--; const r = shRec(); r.u = r.u || {}; r.u[k] = (r.u[k] || 0) + 1; S.bst = S.bst || {}; S.bst[k] = GS_NUM.bst[k].min * 6e4; save(); toast(`${GS_NUM.bst[k].n}開始了，${GS_NUM.bst[k].min} 分鐘`); if (typeof SFX === 'function') try { SFX('ui_new'); } catch (e) {} bstChip(); return true; }
+// §K4-券-廣（方絢 12/28）：每天看廣告拿 1 張半小時經驗券。另外算一種（S.gt.bxh），用了跟一小時的同一個效果、同一個倒數（S.bst.bx）
+//   建議（要方絢定）：跟鑽石買的共用「一天只能用 1 張經驗券」（shRec().u.bx），用著的時候不能再疊
+const BXH = { n:'半小時經驗券', min:30 };
+const bxhWhy = () => bstOf('bx') > 0 ? '經驗券用著' : bstUsed('bx') >= GS_NUM.bst.bx.use ? '今天用過經驗券了' : gtN('bxh') < 1 ? '沒有券' : '';
+function bxhUse(){ if (bxhWhy()) return false; S.gt.bxh--; const r = shRec(); r.u = r.u || {}; r.u.bx = (r.u.bx || 0) + 1; S.bst = S.bst || {}; S.bst.bx = BXH.min * 6e4; save(); toast(`${BXH.n}開始了，${BXH.min} 分鐘`); if (typeof SFX === 'function') try { SFX('ui_new'); } catch (e) {} bstChip(); return true; }
+const bxhAdOk = () => bstShop() && typeof adCan === 'function' && adCan() && dsh().rd !== shNow();   // 加成券介紹的那天先不出，隔天才有
+async function bxhAd(){ if (bxhAdOk() && adN('xh') >= 1) { toast('今天領過了，明天早上 6 點再來'); return; } if (!bxhAdOk()) return; const ok = await adRun(); if (!ok || adN('xh') >= 1) return; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx;
+  S.gt = S.gt || {}; S.gt.bxh = (S.gt.bxh || 0) + 1; adRec().xh = 1; save(); if (typeof shFly === 'function') shFly('bxh', 1, 2); toast(`拿到 1 張${BXH.n}，在倉庫的票券頁`); if (sheetT) renderSheet(); }
+const bxhCard = () => { if (!bxhAdOk()) return ''; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const got = adN('xh') >= 1; return `<button class="pb ns shc2 s5r${got ? ' dim' : ''}" data-b="sh_gs_xa">${matImgTag('bxh', 32)}<span class="s5n"><small>${BXH.n}</small><i>${got ? '明天再來' : `${adWord('看廣告拿 1 張', '直接領 1 張')}・今天 1 次`}</i></span><b>${got ? '領過了' : DUN_AD.free() || adTest() ? '領' : '看廣告'}</b></button>`; };
 const bstMin = k => Math.max(1, Math.ceil(bstOf(k) / 6e4));
 // 經驗多幾成（sim.js gainExp）：月卡和經驗券加在一起；離線那段只算月卡
 const gemXp = () => 1 + (GEM.on() && mcLeft() > 0 ? GS_NUM.mc[S.gem.mc.k].xp : 0) + (bstOn('bx') ? GS_NUM.bst.bx.add : 0);
@@ -136,7 +145,7 @@ DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買�
 const gsPaid = () => { const G = S && S.gem; if (!G) return null; return G.p0 != null ? G.p0 : G.st || G.mc ? 0 : null; }, gsPaid1 = () => { const G = gsG(); if (G && G.p0 == null) G.p0 = gsPaid() ?? shDay(); };   // p0＝第一次買鑽石、月卡、新手禮包的那天；舊的測試存檔買過的當作早就買了
 const bstEarly = () => { const p = gsPaid(); return p != null && shNow() > p; };
 { const d0 = dsDue; dsDue = function(){ const x = DS_STEP.find(y => y[0] === 'bst'); return x && !dsh().st.bst && bstEarly() && GEM.open() && zoneOpen(2) /* 儲值過的不用等第 6 個月 */ ? x : d0(); }; }
-const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${full ? '賣完了' : gemIC(o.g)}</b></button>`; }).join('')}</div>`;
+const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${full ? '賣完了' : gemIC(o.g)}</b></button>`; }).join('')}${bxhCard()}</div>`;
 const BST_L = { bx:'經驗多五成', bd:'打怪掉的素材和寶箱多五成' };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);
   s5Card({ k, nm:B.n, rec, g1:o.g, L:[`${BST_L[k]}，用 ${B.min} 分鐘`] }); }
@@ -146,6 +155,7 @@ const spN = () => (S && S.dun && S.dun.sp) || 0, tktOn = () => !!S && (!!S.gt ||
 function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="pb ns shc2 s5r ${cl}">${matImgTag(k, 32)}<span class="s5n"><small>${n}</small><i>${d}</i></span>${bt}</div>`, B = (id, t, off, au) => `<button class="pb gsgo${au ? ' au' : ''}" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`;
   if (spN() > 0) R.push(row('tk', `特殊票券 ×${spN()}`, '副本的券用完，還能多打', typeof dunQk === 'function' && dunQk() ? B('d', '去副本 ›') : ''));
   ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) R.push(row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, '', 'gson')); else if (n) R.push(row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w, 1))); });
+  if (gtN('bxh') > 0) { if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const w = bxhWhy(); R.push(row('bxh', `${BXH.n} ×${gtN('bxh')}`, w || `經驗多五成，用 ${BXH.min} 分鐘`, B('xh', '用 1 張', !!w, 1))); }   // §K4-券-廣
   return R.length ? `<div class="dsl">${R.join('')}</div>` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
 
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------
@@ -156,4 +166,4 @@ function bstRowBind(M, o){ M.querySelectorAll('[data-gtk]').forEach(b => b.oncli
 const bstTake = o => { const L = GS_TK.id === o.id ? GS_TK.L.filter(k => bstPick(o).includes(k)) : []; if (L.length) o.bst = L; else delete o.bst; GS_TK = { id:null, L:[] }; };
 
 // 商店、票券頁的按鈕都從 shopBuy 進來（cards.js shBuy5 之前先問這裡）
-const gsShop = k => k.startsWith('gs_') ? (k === 'gs_d' ? (closeSheet(), dunPop()) : k.startsWith('gs_u') ? (bstUse(k.slice(4)) && renderSheet()) : gsBtn(k.slice(3)), true) : k === 'bx' || k === 'bd' ? (bstBuy(k), true) : false;
+const gsShop = k => k === 'gs_xa' ? (bxhAd(), true) : k === 'gs_xh' ? (bxhUse() && renderSheet(), true) : k.startsWith('gs_') ? (k === 'gs_d' ? (closeSheet(), dunPop()) : k.startsWith('gs_u') ? (bstUse(k.slice(4)) && renderSheet()) : gsBtn(k.slice(3)), true) : k === 'bx' || k === 'bd' ? (bstBuy(k), true) : false;

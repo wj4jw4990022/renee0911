@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12281903') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12281903') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet12282007') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet12282007') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2961,7 +2961,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ckr .ckic { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
 #app .sb .ckr .ckic img { width:40px; height:40px; max-width:none; object-fit:contain; image-rendering:pixelated; }
 #app .sb .ckr .ckpi img { width:40px; height:40px; max-width:none; max-height:none; }
-#app #shB .ckr small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app #shB .ckr small { white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; }   /* 方絢 12/28「字跑版」：小卡列表第二行太長就換到下一行，不再切成「…」（設施、還沒開的功能、人際那幾個列表） */
 #app .sb .ckr.off { opacity:.6; }
 #app .sb .ckl.ckin .ckr { animation:ckUp .3s ease-out both; }
 #app .sb .ckl.ckback .ckr { animation:ckFromL .25s ease-out both; }
@@ -3848,3 +3848,10 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .ptsel { width:100%; text-align:left; background:#fff; } #mBox .ptsel.on { background:#b9d4f5; }
 #mBox .ptq { display:flex; align-items:center; justify-content:center; gap:14px; margin:10px 0 6px; } #mBox .ptq b { min-width:64px; text-align:center; font-size:18px; } #mBox .ptq button { width:48px; min-height:44px; margin:0; font-size:20px; }
 #mBox .ptgo { width:100%; margin-top:8px; }
+
+/* §K4-店-刷（方絢 12/28）：商隊「換一批貨」 */
+#app .dsrf { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:44px; margin-top:8px; padding:6px 12px; background:#fde8cf; } #app .dsrf b { font-size:16px; } #app .dsrf small { display:flex; align-items:center; gap:6px; font-size:14px; color:#6b452d; } #app .dsrf.dim { opacity:1; background:#e8dcc4; color:#6b4e33; }
+#app .dsrfq { margin:6px 4px 10px; line-height:1.5; }
+#app .gmhd .gmsws { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; min-width:0; } #app .gmhd .gmsws .gmsw { white-space:normal; text-align:left; }   /* §F3-發-廣：兩顆並排放不下就換行 */
+#mBox .ckad { width:100%; margin:0 0 8px !important; } #mBox .ckad small { display:block; font-size:14px; font-weight:normal; }   /* §E2-3-廣 */
+#mBox .s5gp .gpt { font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } #mBox .s5gp .gpt:not(.au)#gpM { background:#f4ead4; }   /* §E3-卡：字跟「回收」一樣大，箭頭用粗的 */

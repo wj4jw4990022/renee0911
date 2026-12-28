@@ -62,13 +62,20 @@ const ckOdds = t => ['', keyHilt() ? '八成半' : '七成', keyHilt() ? '六成
 const ckNext = ch => ch.t > 0 && (S.keys || 0) < 1 ? null : S.ware.find(c => c.t === ch.t && c.z === ch.z) || S.ware.find(c => c.t === ch.t) || null;   // v21.80：「再開一個」開同一種、先同一區的
 const ckHead = ch => `<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b><i class="arl"></i> 寶箱</b></button><span class="pb ns ckt"><b>${ZONES[clamp(ch.z, 0, 6)].n}的${CHEST[ch.t].n}</b></span></div>`;
 const ckKeyRow = (ok, tx) => `<div class="ckkey${ok ? ' ok' : ''}">${pxImg(MAT_IMG.key, 24, 24)}<span>${tx}</span><b>還有 ${S.keys || 0} 把</b></div>`;
+// §E2-3-廣（方絢 12/28）：鑰匙斷了，看廣告拿回那 1 把，一天 1 次；只在斷掉的那張小卡上有
+const ckAdBtn = () => typeof adCan === 'function' && adCan() && adN('key') < 1 ? `<button class="sml ckad" id="ckAd"><b>${DUN_AD.free() ? '拿回這把鑰匙' : adTest() ? '拿回這把鑰匙' : '看廣告，拿回這把鑰匙'}<small>${adWord('今天 1 次', '直接拿回來・今天 1 次')}</small></b><span><i class="arr"></i></span></button>` : '';
 // 鑰匙斷了：沒打開、沒有獎勵，箱子還在（方絢 12/27）。鑰匙按下去就扣好、存好，演出只是給人看
 function ckFail(ch, cont){ const z = clamp(ch.z, 0, 6), can = (S.keys || 0) > 0, nm = `${ZONES[z].n}的${CHEST[ch.t].n}`; save();
   if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:0, key:1, broke:1, cont, stay:cont === 2 };
   if (typeof CX_LOG !== 'undefined') CX_LOG = `鑰匙斷了，${nm}沒打開，箱子還在`;
-  const body = `<div class="sml bzac ckrw"><i class="ckcf">${chestSvg(ch.t, 3, false, z)}</i><b>箱子還在<small>${can ? '鑰匙斷了，可以再試一次' : '等拿到鑰匙再來開'}</small></b><span></span></div>${ckKeyRow(0, '斷掉 1 把鑰匙')}<div class="ckbt"><button class="sml" id="ckMore" ${can ? '' : 'disabled'}><b>再試一次<small>${can ? `用 1 把鑰匙・${ckOdds(ch.t)}打得開` : '沒有鑰匙了'}</small></b><span><i class="arr"></i></span></button><button class="smb" id="ckOk">好</button></div>`;
+  const body = `<div class="sml bzac ckrw"><i class="ckcf">${chestSvg(ch.t, 3, false, z)}</i><b>箱子還在<small>${can ? '鑰匙斷了，可以再試一次' : '等拿到鑰匙再來開'}</small></b><span></span></div>${ckKeyRow(0, '斷掉 1 把鑰匙')}${ckAdBtn()}<div class="ckbt"><button class="sml" id="ckMore" ${can ? '' : 'disabled'}><b>再試一次<small>${can ? `用 1 把鑰匙・${ckOdds(ch.t)}打得開` : '沒有鑰匙了'}</small></b><span><i class="arr"></i></span></button><button class="smb" id="ckOk">好</button></div>`;
   openPop(`${ckHead(ch)}${chestStage(ch.t, z, [], '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1); chestPlay();
-  $('ckOk').onclick = $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => openChest2(ch.id, 2); }   // 2＝再試同一個箱子：箱子留在原地
+  $('ckOk').onclick = $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => openChest2(ch.id, 2);
+  const ad = $('ckAd'); if (ad) ad.onclick = async () => { if (adN('key') >= 1) return; ad.disabled = true; const ok = await adRun(); if (!ok) { if (ad.isConnected) ad.disabled = false; return; } if (adN('key') >= 1) return;
+    S.keys = (S.keys || 0) + 1; adRec().key = 1; ev('good', '寶箱', '拿回 1 把斷掉的鑰匙'); save();
+    if (!ad.isConnected) { toast('拿回 1 把鑰匙'); return; }   // 小卡已經關了：東西照給，不重畫
+    if (typeof shFly === 'function') shFly('key', 1, 2); if (typeof SFX === 'function') try { SFX('coin'); } catch (e) {} ad.remove();
+    const kr = document.querySelector('#mission .ckkey'); if (kr) kr.outerHTML = ckKeyRow(1, '拿回 1 把鑰匙'); const m = $('ckMore'); if (m) { m.disabled = false; const sm = m.querySelector('small'); if (sm) sm.textContent = `用 1 把鑰匙・${ckOdds(ch.t)}打得開`; } const tx = document.querySelector('#mission .ckrw small'); if (tx) tx.textContent = '鑰匙拿回來了，可以再試一次'; }; }   // 2＝再試同一個箱子：箱子留在原地
 function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   if (ch.t > 0) { S.keys--; if (chance(keyBreakP(ch.t))) return ckFail(ch, cont); }   // 開一次就用掉 1 把；斷了就沒打開

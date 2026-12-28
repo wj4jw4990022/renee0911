@@ -56,6 +56,30 @@ const DS_L = k => k === 'tk' ? '副本的券用完了，用這張下副本' : ma
 const dsNm = (k, o) => o && o.nm || (k === 'tk' ? '特殊票券' : matName(k));
 const dsWhy = (o, rec) => shWhy({ no:o.no, give:o.give, k:o.k, rec, one:o.one, n:o.one ? o.n0 : 1, [o.g != null ? 'g' : 'p']:o.g ?? o.p }), dsSold = (o, rec) => o.one ? !!rec.b[o.one] : shLeft(o.k, rec) <= 0;
 
+// ---------- 換一批貨　§K4-店-刷（方絢 12/28：每天前三次看廣告；第四次起用鑽石 1、3、5…每次多 2 顆；早上 6 點重算） ----------
+const DS_RF = { ad:3, g0:1, step:2, key:.05 };   // 看廣告幾次、第四次幾顆、之後每次多幾顆、刷新時多一格鑰匙的機會（其他少見品刷新時不出現）
+const dsRfN = rec => adN('cv', rec), dsRfG = rec => DS_RF.g0 + DS_RF.step * (dsRfN(rec) - DS_RF.ad);   // 今天換過幾次、這次要幾顆
+// 這顆現在的樣子：null＝不顯示；{ ad:看廣告那幾次, g:要幾顆, off:不能按, t:第二行 }
+function dsRfState(rec){ const D = dsh(); if (!dshOn() || D.rd === rec.d) return null;   /* 今天才介紹過新東西：隔天才有，一次只介紹一樣 */ const n = dsRfN(rec);
+  if (n < DS_RF.ad) return adCan() ? { ad:1, t:`${adWord('看廣告', '直接換')}・今天還有 ${DS_RF.ad - n} 次` } : null;
+  if (!GEM.open()) return { off:1, t:'今天換完了' }; const g = dsRfG(rec); return { g, off:GEM.have() < g, t:GEM.have() < g ? `還差 ${g - GEM.have()} 顆` : '' }; }
+const dsRfBtn = rec => { const s = dsRfState(rec); return !s ? '' : `<button class="pb ns dsrf${s.off ? ' dim' : ''}" data-b="sh_dayrf"><b>換一批貨</b><small>${s.g != null ? gemIC(s.g) : ''}${esc(s.t)}</small></button>`; };
+// 換：金幣買的那幾樣重抽、記號清掉；鑽石買的（票券、石頭、卷軸）不動，今天買過幾個照算；還沒買的少見品留著，沒有的話 5% 多一格鑰匙
+function dsRfDo(rec){ const g = rec.g = rec.g || {}, keep = g.r && !rec.b.r; if (!keep) { g.r = chance(DS_RF.key) ? rareMk('key') : null; delete rec.b.r; }
+  delete g.m; delete g.u; delete g.x; Object.keys(rec.b).forEach(k => { if (k === 'm' || k === 'u' || /^x\d+$/.test(k)) delete rec.b[k]; });   /* 只清一份一格的記號；xadd、xmove、xlock 是石頭買過幾個，不能清 */
+  adRec(rec).cv = dsRfN(rec) + 1; dsGoods(rec); save(); }
+let DS_RFB = 0;
+async function dayRefresh(){ if (!DS || DS_RFB) return; const D0 = DS, rec = DS.rec, s = dsRfState(rec); if (!s) return; const stale = () => DS !== D0 || !$('dsCv') || shRec() !== rec;
+  if (shRec() !== rec) { toast('換新的貨了'); DS = null; renderSheet(); return; }   // 開著頁面過了早上 6 點：不扣、不記，換成今天的貨
+  if (s.off) { toast(s.t === '今天換完了' ? '今天換完了，明天早上 6 點再來' : `鑽石不夠，${s.t}`); return; }
+  const done = () => { DS.t0 = performance.now(); DS.op = true; DS.say = '換了一批，看看。'; if (typeof SFX === 'function') try { SFX('ui_card', { v:.7 }); } catch (e) {} renderSheet(); };
+  if (s.ad) { const n0 = dsRfN(rec); DS_RFB = 1; let ok = false; try { ok = await adRun(); } finally { DS_RFB = 0; } if (!ok) return; if (dsRfN(rec) !== n0) return; if (shRec() !== rec) { toast('換新的貨了'); if (DS === D0) { DS = null; renderSheet(); } return; } dsRfDo(rec); if (!stale()) done(); else if (sheetT) renderSheet(); return; }
+  openPop(`<div class="f16 dsrfq">用 ${gemIC(s.g)} 換一批貨？</div><div class="f14 mu dsrfq">用金幣買的那幾樣會換新的；用鑽石買的今天買過幾個照算。</div><div class="gmbt"><button class="pb" id="dsRfNo"><b>先不要</b></button><button class="pb au" id="dsRfGo"><b>換</b></button></div>`, '換一批貨', IC('金幣', 2), true, true);
+  $('dsRfNo').onclick = closeMission; $('dsRfGo').onclick = async () => { if (DS_RFB) return; const b = $('dsRfGo'), n0 = dsRfN(rec); DS_RFB = 1; b.disabled = true; b.textContent = '連線中…'; let ok = false; try { ok = await gemChk(); } finally { DS_RFB = 0; }
+    if (!ok) { closeMission(); toast('連上網路才能用鑽石'); return; } if (shRec() !== rec || DS !== D0) { closeMission(); toast('換新的貨了'); if (DS === D0) DS = null; if (sheetT) renderSheet(); return; }
+    const s2 = dsRfState(rec); if (dsRfN(rec) !== n0 || !s2 || s2.g == null || s2.off || !GEM.pay(s2.g)) { closeMission(); toast(s2 && s2.off ? '鑽石不夠' : '剛剛變了，再按一次'); if (sheetT) renderSheet(); return; }
+    dsRfDo(rec); closeMission(); if (DS === D0) done(); }; }
+
 // ---------- 頁面 ----------
 let DS = null;   // 開著的這一頁：{ rec, say, t0, fx, op }。開著時過了早上 6 點，貨不會突然變
 const dsZz = () => { const h = hourOf(); return h >= 22.5 || h < 6; };   // 半夜老闆在打瞌睡（跟地圖上一樣），還是可以買
@@ -63,7 +87,7 @@ function dayView(){ if (!DS) { const rec = shRec(), L = dsGoods(rec), D = dsh();
   const rec = DS.rec, L = dsGoods(rec), gem = L.some(o => o.g != null);
   return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${pimg(carMan())}</span><b class="f14">商隊老闆：「${esc(DS.say)}」</b>${gem ? `<small class="s5h">${gemIC(GEM.have())}<br>測試用</small>` : ''}</div>
     <canvas id="dsCv" class="dsc" width="${DSW}" height="${DSH}" aria-label="商隊的攤位"></canvas>
-    <div class="dsl dsl6">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 dsc6${w ? ' dim' : ''}" data-b="sh_day_${i}"><span>${matImgTag(o.k, 32)}<small>${esc(dsNm(o.k, o))}${o.one && (o.n0 > 1 || !o.nm) ? ` ×${o.n0}` : ''}</small></span><span><i>${w && !s ? `<em>${esc(w.replace('還差 ', '差 ').replace(' 顆鑽石', ' 顆').replace(/，.*/, ''))}</em>` : o.d}</i><b>${s ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></span></button>`; }).join('')}</div>`; }
+    <div class="dsl dsl6">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 dsc6${w ? ' dim' : ''}" data-b="sh_day_${i}"><span>${matImgTag(o.k, 32)}<small>${esc(dsNm(o.k, o))}${o.one && (o.n0 > 1 || !o.nm) ? ` ×${o.n0}` : ''}</small></span><span><i>${w && !s ? `<em>${esc(w.replace('還差 ', '差 ').replace(' 顆鑽石', ' 顆').replace(/，.*/, ''))}</em>` : o.d}</i><b>${s ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></span></button>`; }).join('')}</div>${dsRfBtn(rec)}`; }
 function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null;
   const L = o.one ? o.L && o.L.length ? o.L : [matUse(o.k)] : [DS_L(o.k)];
   s5Card({ ti:'商隊', sub:o.sub, no:o.no, give:o.give, k:o.k, nm:dsNm(o.k, o), one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube' || o.k === 's2', late(){ DS = null; },

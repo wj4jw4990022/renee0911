@@ -158,7 +158,7 @@ const CK_CLSIC = { ren:'人際', yan:'說明書', spd:'地圖' };
 classView = function(){ agS(); const o = S.agOut, K = typeof AG_K4 !== 'undefined' ? AG_K4 : ['ren', 'yan'];
   return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(0, o.back - bzNow()))}，${bzAt(o.back)} 回來</div>` : '')
     + `<div class="ckl ckin">${K.map((k, i) => { const lv = agLv(k), c = classCost(k);
-      return ckRow(ckIc(CK_CLSIC[k] || '說話'), AGN[k], `${AG_CLASS[k]}・${lv >= 7 ? '6 級以上只能實際去做' : `24 小時・${fmt(c)} 金`}`, `${lv} 級`, lv >= 7 ? 3 : 2, `data-bz="cls_${k}" style="animation-delay:${i * 55}ms"`); }).join('')}</div>`
+      return ckRow(ckIc(CK_CLSIC[k] || '說話'), AGN[k], AG_CLASS[k] /* 方絢 12/28「字跑版」：列表只寫誰教什麼；時間、學費在點進去的小卡（classPop） */, `${lv} 級`, lv >= 7 ? 3 : 2, `data-bz="cls_${k}" style="animation-delay:${i * 55}ms"`); }).join('')}</div>`
     + '';   /* v22.33：「上課只算到 6 級」搬進右上「？」 */ };
 classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv, 0], need = agXpNeed(lv), pc = lv >= 10 ? 100 : Math.min(99, Math.floor((A[1] || 0) / need * 100));
   const g = typeof agGoHr === 'function' ? agGoHr('cls:' + k, 'walk') : 0, where = { ren:'酒館', yan:'神殿', spd:'驛站' }[k] || '上課的地方', away = bzAway(), dis = away || S.gold < c || lv >= 7;

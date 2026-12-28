@@ -22,9 +22,9 @@ const astLeft = () => { const A = ast(); return !A || A.n >= AST_NUM.max ? 0 : M
 const astNo = () => `再 ${astLeft()} 分鐘可以出門`;
 function astUse(){ const A = ast(); if (!A || A.n < 1) return; if (A.n >= AST_NUM.max) A.t = Math.max(A.t, tNow()); A.n--; }   // 滿的時候用掉才開始等
 
-// ================= 用鑽石買：5 顆補滿、一天最多 2 次（方絢 12/24「可以」）=================
+// ================= 用鑽石買：5 顆補滿、一天最多 5 次（方絢 12/24「可以」；12/28 從 2 次改 5 次）=================
 // 鑽石怎麼扣、現在是哪一天（早上 6 點換）、有沒有網路，都用商店那一套（scroll5.js GEM、shDay、gemChk）
-const AST_BUY = { gem:5, max:2 };
+const AST_BUY = { gem:5, max:5 };   // 方絢 12/28「限制用鑽石買五次」：一天最多 5 次（原本 2 次）
 const astBuyN = () => { const b = S.ast && S.ast.b; return Math.max(0, AST_BUY.max - (b && b.d >= shDay() ? b.n : 0)); };   // 今天還能買幾次；時間往回調不會多
 const astBuyOk = () => { const A = ast(); return !!A && A.n < 1 && GEM.open() && astBuyN() > 0; };   // 介紹過鑽石、體力用完了才出現
 const astBuyWhy = () => !GEM.net() ? '連上網路才能買' : GEM.have() < AST_BUY.gem ? `還差 ${AST_BUY.gem - GEM.have()} 顆鑽石` : '';

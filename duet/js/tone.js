@@ -76,8 +76,18 @@ function toneTalk(P, i, who){ if (typeof sfxTalk !== 'function' || i < 0 || TN_P
 // ---------- 畫在畫布上的泡泡 ----------
 const tnFont = z => (13 * z).toFixed(1) + 'px GenSen, Cubic11, sans-serif';
 // 排成幾行：照放大後的寬度；標點不放在一行開頭
+// 每個字前面能不能換行：2＝前一個字是標點（小句的結尾）、1＝詞和詞之間、0＝不行（詞的中間、標點前面、開頭括號後面、數字和單位之間）
+const TN_SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity:'word' }) : null;
+function toneBk(ch){ const N = ch.length, bk = new Array(N).fill(TN_SEG ? 0 : 1), at = []; let p = 0; ch.forEach((c, i) => { at[p] = i; p += c.length; });
+  if (TN_SEG) for (const s of TN_SEG.segment(ch.join(''))) { const k = at[s.index]; if (k != null) bk[k] = 1; }
+  for (let i = 1; i < N; i++) { const c = ch[i], q = ch[i - 1]; if (/^[\u3000-\u303f\uff00-\uffef」』）\s…—～]/.test(c) && !/^[「『（]/.test(c)) bk[i] = 0; else if (/[，。！？；：、…—～」』）]$/.test(q)) bk[i] = 2; else if (/[「『（(\d０-９]$/.test(q) || (i > 1 && /^\s+$/.test(q) && /[\d０-９]$/.test(ch[i - 2]))) bk[i] = 0; }
+  bk[0] = 0; return bk; }
 function toneLay(g, P, MW){ if (P.lay && P.layW === MW) return P.lay; g.save(); g.textAlign = 'left'; const w = P.ch.map((c, i) => { g.font = tnFont(P.sz[i]); return g.measureText(c).width; }); g.restore(); const T = w.reduce((a, b) => a + b, 0), M = T <= MW ? 1e9 : Math.max(MW, Math.min(MW * 1.35, T / 2 + 14)), L = []; let l = { i:0, n:0, w:0, z:1 };
-  P.ch.forEach((c, i) => { if (l.n && l.w + w[i] > M && !'，。！？、…）」～'.includes(c)) { L.push(l); l = { i, n:0, w:0, z:1 }; } l.n++; l.w += w[i]; l.z = Math.max(l.z, P.sz[i]); }); L.push(l);
+  // §K總-斷行（方絢 12/28「地圖上的泡泡也要」）：跟 ui.js wb 同一套。塞不下要換行時，先退到這一行裡最後一個標點後面；沒有標點就退到詞和詞之間，不把一個詞拆開（原本塞滿就換，會斷成「再下／去看看」）
+  const bk = toneBk(P.ch); let i = 0; const N = P.ch.length, put = k => { l.n++; l.w += w[k]; l.z = Math.max(l.z, P.sz[k]); };
+  while (i < N) { if (l.n && l.w + w[i] > M && !'，。！？、…）」～』'.includes(P.ch[i])) { let j = i, soft = -1; let ww = l.w; for (let k = i; k > l.i; k--) { if (k < i) ww -= w[k]; if (bk[k] === 2 && ww >= M * .4 /* 標點前面太短（「老闆！」）就不在那裡換，免得多出一行 */) { j = k; soft = -2; break; } if (bk[k] === 1 && soft < 0) soft = k; } if (soft >= 0) j = soft; else if (soft === -1 && !bk[i]) { j = i; }
+      if (j < i) { l = { i:l.i, n:0, w:0, z:1 }; for (let k = l.i; k < j; k++) put(k); i = j; } L.push(l); l = { i, n:0, w:0, z:1 }; }
+    put(i); i++; } L.push(l);
   let y = 0; L.forEach(q => { q.h = Math.round(17 * Math.max(1, q.z * .94)); y += q.h; q.y = y; }); P.lay = { L, w:Math.max(...L.map(q => q.w)), h:y, cw:w }; P.layW = MW; return P.lay; }
 // 把字畫出來：x、y＝第一行左上角
 function tonePaint(g, P, ms, x, y, MW){ const Y = toneLay(g, P, MW), a0 = g.globalAlpha, n = toneAt(P, ms); let li = 0, X = x; for (let i = 0; i < n; i++) { if (li + 1 < Y.L.length && i >= Y.L[li + 1].i) { li++; X = x; } const [dx, dy, o] = toneMove(P, i, ms), yy = y + Y.L[li].y - 4; g.globalAlpha = a0 * o; g.font = tnFont(P.sz[i]); const d = i >= n - 1 || P.gd[i] ? toneDot(P, i, ms) : 1;
