@@ -134,6 +134,7 @@ let MW = { w:-1, v:0 };
 CKB.wake = h => { if (offline || h !== H() || typeof defWeek === 'function' && defWeek()) return 0; if ((CKB.work(h) || h.sweep === dk()) && okH(h)) return 10; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()); if (MW.w !== t) { const d = CKB.due(); MW = { w:t, v:d && OPN[d].m ? 9.5 : 0 }; } return MW.v; };
 CKB.fight = h => !!(h && h.qr && h.qr.s != null);   // 跟伴侶吵架到和好之間：不約會、不送便當、不送行、不問生日禮物
 CKB.am = () => { if (offline || hourOf() >= 12 || S.agOut) return false; const O = OPN[CKB.due()]; return !!O && O.h[1] <= 11 && hourOf() < O.h[1]; };   // 今天早上輪到只有早上能演的一段：「你可以待多久？」先不問（stay.js）
+CKB.night = () => { try { if (offline) return false; const O = OPN[CKB.due()]; return !!O && O.h[1] > 18 && hourOf() < O.h[1]; } catch (e) { return false; } };   // §K4-店-看：今晚輪到一段（不看他人在不在村子；carwant.js 在他還在回村路上時問）
 CKB.eve = () => { if (offline || hourOf() < 12 || S.agOut || heroMap(H()) !== 'vil') return false; const O = OPN[CKB.due()]; return !!O && O.h[1] > 18 && hourOf() < O.h[1]; };   // 今天下午到晚上輪到一段：晚上的「？」先不問（bubq.js）
 // ================= 每週（只算你在的時候） =================
 function ckWeek(h){ if (h.jl) return;   // §惡-8
