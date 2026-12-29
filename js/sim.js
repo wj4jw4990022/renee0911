@@ -443,7 +443,7 @@ function dayStart(){
   if (retWait()) { if (h.campOut) goHome(); else setAct('rest'); return; }   // 在外面紮營的：先收營走回村子
   if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
-  if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
+  if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4) && !qDunWait(1) /* §F3-序-洞：喝了還是不夠下副本、這週要留下來養，就不說「再出門」 */) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
     else { setAct('rest'); if (!offline && chance(.6)) say(pickS(['傷還沒好，今天在家休息', '血還沒回來……今天先躺著'])); return; } }
   if (h.sta < 35 && (h.staPots || 0) > 0) { h.staPots--; adj('sta', STA_POT_V); if (typeof potHurt === 'function') potHurt(h);   /* v22.42：藥水傷身 */ if (!offline && chance(.4)) say('喝瓶體力藥水，精神來了！'); }
   if (MS && !offline && humanEvent()) return;   // v21.28：出走、挖角、談抽成這類事一個月看一次
@@ -1366,10 +1366,34 @@ function qWhy(h, it){ const sk = it.qSkip; delete it.qSkip; if (offline || it.pi
   say(sk === older.n ? pickS([`「${b}」現在還去不了，我先做「${a}」`, `「${b}」今天趕不上，先去「${a}」`]) : it.until && it.until - S.day <= Q_URG ? pickS([`「${a}」比較快到期，我先做這件，「${b}」晚點再去`, `先把快到期的「${a}」做掉，「${b}」不會跑掉`]) : qOld(it) ? `「${a}」排好久了，我先做這件，「${b}」晚點再去` : `我先做「${a}」，「${b}」晚點再去`);
   ev('', '排程', `${h.name}沒照接案的順序，先去做「${it.n}」`); }
 // 你按「排到最前面」：那件他就先做；再按一次「不用先做」就交回給他挑
-function qPin(i, on){ const it = S.queue[i]; if (!it) return; if (on) it.pin = S.qPin = (S.qPin || 0) + 1; else delete it.pin; qSort();
+function qPin(i, on){ const it = S.queue[i]; if (!it) return; ['noRest', 'rs0', 'rsL', 'rsS', 'whyK', 'lateW'].forEach(k => delete it[k]);   /* §F3-序-洞：重按就重新算 */ if (on) it.pin = S.qPin = (S.qPin || 0) + 1; else delete it.pin; qSort();
   if (!offline && on && H().act !== 'dead') say(pickS([`好，「${qShort(it.n)}」先做`, `知道了，「${qShort(it.n)}」排第一個`, '那件先，了解'])); }
 // v21.32（清單 119）：離線時排程上要打的委託先跳過（留在排程裡等你回來），往下做下一件；都沒有就照平常去打怪
 const qHold = x => isFight(x) || x.kind === 'gate' || x.kind === 'dun' /* §F3-洞 */;   // v22.44：守門也等你回來
+// §F3-序-洞（方絢 12/29「我排了他下副本 也按了優先執行 但他一直讓其他任務插隊」→「依建議」）：你排到最前面的副本，只差血、體力時他回村裡休息養好再去，不接別的委託；
+// 只差「今天已經過中午」時也不接下一件，下週早上去。排在它前面做得了的（緊急的、你指定這週的休假、更晚按的那件）、這個月就到期的委託照樣先做。離線不算（副本等你回來）。
+const Q_DUN_REST = 3;   // 為了同一件副本最多連著休幾週（暫定的保險，方絢還沒定）；超過就不再為它休息，照舊先做下一件
+const qDunPin = () => S.queue.find(x => x.kind === 'dun' && x.pin && !x.noRest);
+const qDunWait = fit => { if (offline || typeof dunWhy !== 'function') return false; const it = qDunPin(), w = it ? dunWhy(it) : 'x'; return w === 'fit' || !fit && w === ''; };   // fit＝只問「是不是差血或體力」
+function qDunHold(hr){ const h = H(), it = !offline && typeof dunWhy === 'function' ? qDunPin() : null; if (!it) return 0; const w = dunWhy(it), i = S.queue.indexOf(it);
+  if (w && w !== 'fit' || !w && (hr == null || qFits(it, hr))) return 0;   // 別的原因去不了：照舊做下一件（他會說為什麼）；去得了：照原本的走
+  if (S.queue.some((x, j) => x !== it && !x.riskQ && qCan(x, hr) && (j < i || x.kind !== 'rest' && x.until != null && x.until <= S.day))) return 0;
+  if (!w) { if (it.lateW !== dk()) { it.lateW = dk(); say(`今天先收工，下週一早去${dunW(it.dn || 0)}`); ev('', '排程', `${h.name}今天先收工，下週一早去${dunNm(it.dn || 0)}`); } return -1; }   // 血和體力都夠，只是今天太晚：不接下一件，下週早上去（說一句、記一條，一週一次）
+  if (it.rsL == null || dk() - it.rsL > 1) it.rs0 = dk(); if (dk() - it.rs0 >= Q_DUN_REST) { it.noRest = 1; return 0; }
+  const first = it.rsL !== dk(), W = dunW(it.dn || 0); it.rsL = dk();
+  if (first) { const r = S.queue.findIndex(x => x.kind === 'rest' && x.wk == null && !x.after); if (r >= 0) S.queue.splice(r, 1);   /* 排程上本來就有一格休息：這週算用掉那格，不多休一次 */
+    ev('', '排程', `${h.name}先休息，養好了再去${dunNm(it.dn || 0)}`); }
+  const once = t => { if (it.rsS !== dk()) { it.rsS = dk(); say(t); } };   // 一週只說一次（走回村子說過了，到了不再說）
+  if (!inVil(h)) { goHome(); h.qGo = dk(); once(`先回村子休息，養好了再去${W}`); return 1; }   // 人還在外面：先走回村子（到了 main.js qGoTick 再看一次）
+  if (h.act !== 'rest') setAct('rest');   /* 同一週再被叫到：不重複算連休 */ once(h.hp < DUN_NUM.needHp ? `血還沒養好，這週先休息，好了就去${W}` : `這週先休息，體力回來就去${W}`); return 1; }
+// 你排到最前面的副本去不了、他改做別的委託：出發時說一句為什麼（同一個原因只說一次），紀錄也記一條；說了就不再說原本那句「我先做…」
+const Q_DUN_SAY = { wk0:(W, a) => `${W}下週才能去，我先做「${a}」`, rw2:(W, a) => `${W}要休息完才能去，我先做「${a}」`, rw:(W, a) => `${W}要休息完才能去，我先做「${a}」`, last:(W, a) => `${W}這週去過了，我先做「${a}」`, tix:(W, a) => `沒有券了，${W}先不去，我先做「${a}」`,
+  out:(W, a) => `你不在，${W}先不去，我先做「${a}」`, bag:(W, a) => `上次帶回來的還沒打開，我先做「${a}」`, fit:(W, a) => `${W}等我養好再去，我先做「${a}」` };
+function qDunSay(h, it){ if (offline || H() !== h || qUrg(it) || it.kind === 'rest' || typeof dunWhy !== 'function') return false;
+  const d = S.queue.find(x => x.kind === 'dun' && x.pin); if (!d || it.pin > d.pin) return false; const w = dunWhy(d), due = w === 'fit' && it.until != null && it.until <= S.day;   /* 該留下來養，但這件這個月到期：先做掉 */ if (!w || ['off', 'fam', 'visit'].includes(w) || d.whyK === (due ? 'due' : w)) return false;
+  d.whyK = due ? 'due' : w; delete it.qSkip; const W = dunW(d.dn || 0), a = qShort(it.n);
+  say(due ? `「${a}」這個月到期，我先做掉，${W}養好再去` : (Q_DUN_SAY[w] || ((W, a) => `${W}現在還去不了，我先做「${a}」`))(W, a));
+  ev('', '排程', due ? `${h.name}先去做這個月到期的「${it.n}」，${dunNm(d.dn || 0)}養好了再去` : `${h.name}先去做「${it.n}」：${dunNm(d.dn || 0)}還去不了（${dunWhyTxt(d)}）`); return true; }
 // §F3-序
 function runQueue(hr){ if (typeof dunHold === 'function' && dunHold()) return false;   /* §F3-洞：他留在村裡等著跟你談森林，這天先不出門 */ if (!offline || !S.queue.some(qHold)) return runQueue0(hr);
   const orig = S.queue.slice(), held = orig.filter(qHold); S.queue = orig.filter(x => !qHold(x)); let r = false;
@@ -1391,6 +1415,7 @@ function runQueue0(hr){
   const h = H(); S.queue = S.queue.filter(x => x.kind !== 'gate' || (typeof gateOn === 'function' && gateOn(x.z)));   /* v22.44：守門已經被打倒（他打怪時自己上了），排程上那件拿掉 */ if (typeof scoutDrop === 'function') scoutDrop(); qSort();
   while (S.queue.length) {
     S.queue.forEach(x => { if (x.riskQ && !DR && !(S.bigQ || []).some(b => b.no === 13 && b.ctx && b.ctx.riskId === x.id)) { delete x.riskQ; x.riskOk = 1; } });   // v22.60：等談的大事不見了（過了半年、談到一半重新整理），就照排的去
+    { const hd = qDunHold(hr); if (hd) return hd > 0; }   // §F3-序-洞：你排到最前面的副本只差血、體力或今天太晚：不讓別的委託插隊
     const k = S.queue.findIndex(x => qCan(x, hr) && !x.riskQ); if (k < 0) return false;   // v22.35：第一件做不了（過期、在等你點頭、今天趕不上）就看下一件，不再整排卡住
     if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); if (sk.kind !== 'gate' || sk.wk0 !== dk()) S.queue[0].qSkip = sk.n; }
     const it = S.queue[0];
@@ -1403,7 +1428,7 @@ function runQueue0(hr){
     if (r === 'go' && !it.defW /* §D6-5：守村就在村口，大會前照樣去 */ && S.tour && S.tour.y === curY() && (S.day % 12 <= 9 && it.days > 9 - S.day % 12 || S.tour.delayed && it.days >= (S.day % 12 === 11 ? Math.min(3, WK - wkOf()) : 3)) /* 大會在等你回來：不接要走很多週的 */) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
     if (r === 'go' && riskAsk(h, it)) continue;   // v22.60：危險的案子先擱著等他來找你談，先看下一件
-    if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
+    if (r === 'go') { S.queue.shift(); startTask(it); if (!qDunSay(h, it)) qWhy(h, it); return true; }
     if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}${hr >= 12 ? '說累了' : '睡過頭'}，沒去「${it.n}」`); return true; }
     if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
       setAct('rest'); it.offNego = (it.offNego || 0) + 1;

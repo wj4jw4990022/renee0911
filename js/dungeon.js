@@ -152,7 +152,16 @@ const DUN_TS = { n:'dunsh', when:() => true, at:() => { const q = s => document.
   return p0.apply(this, arguments); }; }
 
 // ================= 排程輪到了：走到洞口 =================
-const dunCan = it => { const h = H(), D = dun(); return !offline && (!isRf(it.dn) || rfCan(h)) && dk() > (it.wk0 ?? -1) && dk() > (D.rw ?? -1) && (D.run ? (D.run.k || 0) === (it.dn || 0) : D.last !== dk() && (dtkN(it.dn || 0) > 0 || !!it.sp && dtkSp(it.dn || 0) > 0)) /* §F3-洞-票：有票才去；上次沒打完的先接著打，不再用票 */ && dunFit(h) && !S.agOut && !dunBags().length && !famGrief(h) && !(h.visit > 0) && !(!it.pin && zg().mw === dk()) /* 第一件森林委託做完的同一週不接著下洞 */; };
+// §F3-序-洞 這件副本現在為什麼去不了（空字串＝去得了）；排程小窗、他說的話、要不要留下來休息都看這一份，先後照這裡
+function dunWhy(it){ const h = H(), D = dun(), k = it.dn || 0, R = D.run;
+  if (offline) return 'off'; if (R && (R.k || 0) !== k) return 'run'; if (!(dk() > (it.wk0 ?? -1))) return 'wk0'; if (!(dk() > (D.rw ?? -1))) return D.rw > dk() ? 'rw2' : 'rw';
+  if (!R && D.last === dk()) return 'last'; if (!R && !(dtkN(k) > 0 || !!it.sp && dtkSp(k) > 0)) return 'tix';   /* §F3-洞-票：有票才去；上次沒打完的先接著打，不再用票 */
+  if (S.agOut) return 'out'; if (dunBags().length) return 'bag'; if (famGrief(h)) return 'fam'; if (h.visit > 0) return 'visit'; if (!it.pin && zg().mw === dk()) return 'zg';   /* 第一件森林委託做完的同一週不接著下洞 */
+  if (isRf(k) && !rfCan(h)) return 'rf'; return dunFit(h) ? '' : 'fit'; }
+const dunCan = it => !dunWhy(it);
+const dunWhyTxt = it => { const h = H(), w = dunWhy(it), k = it.dn || 0; return !w ? (it.lateW === dk() && !dunGoK(k) ? '今天太晚了，下週早上去' : '') : w === 'off' ? '' : w === 'fit' ? (h.bedDays > 0 ? `${pron(h)}還在躺床休養，好了才去` : `${pron(h)}要血量和體力夠了才會去，${it.pin && !it.noRest ? '會先休息養好' : '不夠先做下一件'}`)
+  : { run:() => `先把${dunNm(S.dun.run.k || 0)}打完，才會去這個`, wk0:() => '排進去的這週不去，下週起才去', rw2:() => '上次撤退出來，下週要休息，再下一週才去', rw:() => '上次撤退出來，這週要休息，下週才去', last:() => '這週已經下去過了，下週再去', tix:() => `${DUN_TNM[k]}用完了，${dtkWhen()}`,
+    out:() => `你出門的時候${pron(h)}不去，等你回來`, bag:() => '上次帶回來的東西還沒打開，打開了才去', fam:() => '家裡有事，這陣子不去', visit:() => `${pron(h)}回老家了，回來才去`, zg:() => '剛做完第一件森林委託，這週不接著去', rf:() => '這週去不了裂縫，下次再去' }[w](); };
 function dunGo(h, it){ const D = dun(), g = S.gateCh; D.gk = it && it.dn || 0; D.gsp = it && it.sp ? 1 : 0; D.at = null; if (isRf(D.gk)) { rfGo(h); return; } if (D.gk === 3) { wdGo(h); return; } S.gateCh = null; startHunt(0); S.gateCh = g ?? null; h.cell = 0; h.gathering = false; h.gateGo = null; h.gateDk = dk();   /* 這天不被偷襲 */ D.go = dk(); if (D.m1 == null) S.featWk = dk(); h.tx = DUN_X; h.ty = 148; say(D.run ? '今天去坑洞，接著上次打！' : '今天去坑洞！'); }
 // ---------- 他在村裡走過去看（裂縫、拿東西到事務所門口）：每秒續一次，沒人續就照平常過日子 ----------
 let VGO = null;   // { k:去哪（VD）, h, t }
