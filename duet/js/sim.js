@@ -1232,7 +1232,7 @@ function refreshOffers(){
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, xD:BOSS2.xD, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
   if (typeof postOffers === 'function') postOffers();   // v19.16：據點委託板
-  if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
+  if (typeof matReqRefresh === 'function' && (S.mreqDay == null || S.day - S.mreqDay >= MREQ_GAP)) matReqRefresh();   // v18.48：素材委託（§F3-素 方絢 12/29：改成自己每 3 個月換一次，不跟公會板的 5 個月）
   S.offers.forEach(o => { if (o.sc == null && !o.biz && !o.vg) snMark(o); });
   agSweep();   // v21.99（編-4b）：舊的事務所任務整套拿掉，只留清掉過期的
   tmSweep();   // v18.52：限時的報酬 ×1.3
@@ -1787,7 +1787,7 @@ function dayEnd(){
   // 偶發好壞事
   if (ME && !h.jl && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託
-  if (S.day - S.offerDay >= 5) refreshOffers();   // v19.9：情報站不再多委託
+  if (S.day - S.offerDay >= 5) refreshOffers(); else if (typeof matReqRefresh === 'function' && S.day - (S.mreqDay ?? S.offerDay) >= MREQ_GAP) { matReqRefresh(); try { if ((S.mreq || []).length) { $('dQuest').classList.add('on'); if (!offline) ev('good', '委託', '有人來收素材了，去委託看看'); } } catch (e) {} }   /* §F3-素（方絢 12/29「好 改」「一起改」）：素材委託每 3 個月出一次，上一批到期新的就接上 */   // v19.9：情報站不再多委託
   // 太安逸也會出事：一直很舒服，會開始無聊、想冒險
   if (ME) { if (h.mood > 85 && h.stress < 12) h.comfort = (h.comfort || 0) + 1; else h.comfort = Math.max(0, (h.comfort || 0) - 2); }
   if (ME && h.comfort >= 25 && !offline) { h.comfort = 0; adj('mood', -12);
