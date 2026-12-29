@@ -450,7 +450,7 @@ function dayStart(){
   if (typeof gateAuto === 'function') gateAuto(h);   // v22.66（檢查員 12/18）：放在排程前面，排程有委託時也會自己把守門排第一
   if (typeof dunTalk === 'function' && dunTalk(h)) { setAct('rest'); return; }   // §F3-洞：打贏草原守門的下一週，他留在村裡找你談
   if (typeof dunAm === 'function' && dunAm(h)) { setAct('rest'); return; }   // §F3-洞-裂：天天排委託的人，早上先去看裂縫、打開帶回來的東西再出門
-  if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：森林入口教完了，他自己去草原看怪聲，到了那裡才地震
+  if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：打贏草原守門那天沒演到地震的，早上他自己去草原看怪聲，到了那裡才地震
   if (typeof wdTrip === 'function' && wdTrip(h)) return;   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
   if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
@@ -1263,7 +1263,7 @@ function enqueue(o){
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment();
   // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
-  try { if (S.queue.length === 1 && goNow()) runQueue(); } catch (e) { console.error(e); }   // v21.28（試跑回報 111）：條件放寬（在村裡休息、有小問題在問也算），教學台詞用同一個判斷
+  try { if (S.queue.filter(x => !(x.kind === 'dun' && typeof dunCan === 'function' && !dunCan(x)) /* §F3-洞：前一週排的坑洞這週還去不了，不算佔著（不然第一件森林委託會多等一週） */).length === 1 && goNow()) runQueue(); } catch (e) { console.error(e); }   // v21.28（試跑回報 111）：條件放寬（在村裡休息、有小問題在問也算），教學台詞用同一個判斷
   renderAll();
 }
 function queueComment(){
@@ -1371,7 +1371,7 @@ function qPin(i, on){ const it = S.queue[i]; if (!it) return; if (on) it.pin = S
 // v21.32（清單 119）：離線時排程上要打的委託先跳過（留在排程裡等你回來），往下做下一件；都沒有就照平常去打怪
 const qHold = x => isFight(x) || x.kind === 'gate' || x.kind === 'dun' /* §F3-洞 */;   // v22.44：守門也等你回來
 // §F3-序
-function runQueue(hr){ if (typeof dunHold === 'function' && dunHold()) return false;   /* §F3-洞：等草原地震，這天先不出門 */ if (!offline || !S.queue.some(qHold)) return runQueue0(hr);
+function runQueue(hr){ if (typeof dunHold === 'function' && dunHold()) return false;   /* §F3-洞：他留在村裡等著跟你談森林，這天先不出門 */ if (!offline || !S.queue.some(qHold)) return runQueue0(hr);
   const orig = S.queue.slice(), held = orig.filter(qHold); S.queue = orig.filter(x => !qHold(x)); let r = false;
   try { r = S.queue.length ? runQueue0(hr) : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
   return r; }

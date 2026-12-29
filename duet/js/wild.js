@@ -189,7 +189,8 @@ const gateSign = h => !offline && !!h && h.act === 'hunt' && gateOn(h.zone) && !
 // §D4-3 打贏守門那天：勝利畫面演完就收工，走回村子慶功，當天不再打（第三階段重跑 12/22：贏了一小時後被一般的怪打成重傷）
 const gateHm = h => !offline && !!h && h.gateHome === dk();
 function gateHomeTick(h, hr){ if (!gateHm(h) || h.act !== 'hunt' || GWIN || TA || (typeof hmOn === 'function' && hmOn()) || S.paused) return; if (nightHunting(h)) { nightEnd(h, true, 1); return; }   // 夜裡加班打贏的：直接收工回去睡
-  if (hr >= 17.5) return;   // 傍晚才打贏：照平常收工（住小屋、紮營或回村）
+  if (typeof dunWinWait === 'function' && dunWinWait(h)) return;   // §F3-洞：打贏草原守門那天，他先去看草原塌下去的地方、坑洞的介紹走完才收工
+  if (hr >= 17.5 && !(typeof dunWinDay === 'function' && dunWinDay())) return;   // 傍晚才打贏：照平常收工（住小屋、紮營或回村）
   huntBanner(h); goHome(); if (h.mission) return;   // 晚上還要上工的：先回村，不約喝一杯
   if (!famGrief(h) && !(h.lzWant && h.lzWant.day === dk()) && !(h.date && h.date.day === dk()) && lzCost(h, { k:'drink' }) <= (h.wallet || 0)) h.lzWant = { day:dk(), k:'drink', own:1, party:1 };   // 晚上去酒館慶功
   gladSay(pickS(h.lzWant && h.lzWant.party ? ['今天就到這！回村子慶功！', '先回村子，晚上去酒館慶功！', '收工收工，晚上要好好吃一頓！'] : ['今天就到這！回村子休息！', '收工收工，回去躺一下！'])); }
