@@ -113,6 +113,7 @@ function forgeAnim(h, it, c, z){ FG_LIVE = 1; const sl = it.slot, hits = forgeHi
       if (n >= hits.length) { bt.innerHTML = '完成！'; T.push(setTimeout(finish, c >= 3 ? 900 : 600)); }
       else T.push(setTimeout(() => { busy = false; bt.disabled = false; bt.innerHTML = `敲！<small>第 ${n + 1} 下</small>`; }, v === 2 ? 500 : 300)); }, 180)); }; }
 // v22.53（開發者 12/17 語音、決定卡丙）：強化只花金幣、一定成功；到 +5、+10 跳階要放素材（forgeNeed）；卷軸另外貼，隨機一行詞條加上去（loot.js scrAff）
+const smMv1 = (h, sl, f) => smMv(h, sl, f).replace(/^攻擊、血量 /, '');   // 「攻擊、血量 +2% → +2.5%」：箭頭後面不重複寫一次，免得擠出框（方絢 12/29 改字）
 const smMv = (h, sl, f) => { if (sl !== 'w') return fgEff(sl, f);   /* v22.66：防具、飾品強化加在他全身 */
   const m = fgTry(h, sl, gearOf(h)[sl], () => itemMain(h, gearOf(h)[sl])[0], f); return m ? (m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : statTxt(m[0], m[1])) : ''; };
 const smPw = (h, sl, it, lv) => fgTry(h, sl, it, () => powerN(h), lv);   // v22.66：換成這件（lv＝那一格強化到幾）戰力會是多少
@@ -122,7 +123,7 @@ function smithForge(h, back){ const it = gearOf(h)[SM.fs]; S.mat = S.mat || {}; 
   S.smUp = (S.smUp || 0) + 1; const pw0 = powerN(h); fgSet(h, sl, f0 + 1); adj('mood', jump ? 4 : 2);   // v21.20：強化次數（故事線開頭）
   renderAll(); save();
   if (!offline && typeof g5Shine === 'function' && g5Shine(h, SM.fs, it, pw0)) return;   // §中-3：第一次打亮武器，跟他去鐵匠鋪看老葛敲（grass5.js）
-  if (!offline && typeof upAnim === 'function') upAnim(h, SM.fs, it, { mode:jump ? 'jump' : 'up', f:f0 + 1, m0:smMv(h, sl, f0), m1:smMv(h, sl, f0 + 1), need }, back);   // 強化動畫（craftfx.js）
+  if (!offline && typeof upAnim === 'function') upAnim(h, SM.fs, it, { mode:jump ? 'jump' : 'up', f:f0 + 1, m0:smMv(h, sl, f0), m1:smMv1(h, sl, f0 + 1), need }, back);   // 強化動畫（craftfx.js）
   else { toast(`${jump ? '跳階成功' : '成功'}！${fgSlN(h, sl)} +${f0 + 1}`); back && back(); } }
 // §E1-5a：貼一張。手上沒有的：初階、中階可以直接買（中階跟商店合起來一天 5 張）；貼的那一刻就算好、存檔
 function smithScr(h, back){ const sl = SM.fs, it = gearOf(h)[sl], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || it.wp || scrLeft(it) <= 0 || !scrOpen(h, sl, it).length) return back && back();
@@ -230,7 +231,7 @@ function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) { toast('�
   const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
   if (um === 'up') { const need = forgeNeed(h, SM.fs), p = forgeP(h, SM.fs), jump = fgJump(f), head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${fgSlN(h, SM.fs)} +${f}</b><small>強化的是這一格，換裝備也留著</small></div></div>`;
     const no = f >= FORGE_MAX ? '強化到頂了' : forgeLack(need) ? '素材不夠' : S.gold < p ? '錢不夠' : '';
-    smPop(`${tabs}${head}${f < FORGE_MAX ? `<div class="smup${jump ? ' jp' : ''}"><b>+${f} → +${f + 1}${jump ? '　跳階！' : ''}</b><span>${smMv(h, SM.fs, f)} → <i>${smMv(h, SM.fs, f + 1)}</i></span><span>戰力 ${pwN(powerN(h), 1)} → <i>${pwN(smPw(h, SM.fs, it, f + 1), 1)}</i></span>${jump ? `<small>這一級要放素材，放了一定成功，多一顆星（第 ${(f + 1) / 5} 顆）${it.slot === 'w' ? '，再 ×1.02' : ''}</small>` : '<small>只花金幣，一定成功</small>'}</div>` : ''}
+    smPop(`${tabs}${head}${f < FORGE_MAX ? `<div class="smup${jump ? ' jp' : ''}"><b>+${f} → +${f + 1}${jump ? '　跳階！' : ''}</b><span>${smMv(h, SM.fs, f)} → <i>${smMv1(h, SM.fs, f + 1)}</i></span><span>戰力 ${pwN(powerN(h), 1)} → <i>${pwN(smPw(h, SM.fs, it, f + 1), 1)}</i></span>${jump ? `<small>這一級要放素材，放了一定成功，多一顆星（第 ${(f + 1) / 5} 顆）${it.slot === 'w' ? '，再 ×1.02' : ''}</small>` : '<small>只花金幣，一定成功</small>'}</div>` : ''}
       ${need.length ? `<div class="smm">${need.map(x => smMat(x.k, x.n)).join('')}</div>` : ''}
       <button class="smb" data-sm="up" ${no ? 'disabled' : ''}>${no || `${jump ? '跳階' : '強化'} ${gIC(fmt(p))}`}</button><div class="smno">${f < FORGE_MAX && !jump ? `下一次跳階在 +${(Math.floor(f / 5) + 1) * 5}` : '&nbsp;'}</div>`, `強化・${fgSlN(h, SM.fs)}`); return; }
   // §E1-5a：五種卷軸。初階、中階沒有的可以直接買；高階、特階去商店用鑽石買；傳說只有魔王會掉
