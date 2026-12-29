@@ -72,7 +72,7 @@ const dsSix = rec => { const g = rec.g || {}, D = dsh(); let n = 1 + (g.u ? 1 : 
 let DS_RFB = 0;
 async function dayRefresh(){ if (!DS || DS_RFB || dsLock()) return; const D0 = DS, rec = DS.rec, s = dsRfState(rec); if (!s) return; const stale = () => DS !== D0 || !$('dsCv') || shRec() !== rec;
   if (shRec() !== rec) { toast('換新的貨了'); DS = null; renderSheet(); return; }   // 開著頁面過了早上 6 點：不扣、不記，換成今天的貨
-  if (s.off) { toast(s.first ? '明天早上 6 點開始可以換' : s.t === '今天換完了' ? '今天換完了，明天早上 6 點再來' : `鑽石不夠，${s.t}`); return; }
+  if (s.off) { toast(s.t === '今天換完了' ? '今天換完了，明天早上 6 點再來' : `鑽石不夠，${s.t}`); return; }
   const done = () => { DS.t0 = performance.now(); DS.op = true; DS.say = '換了一批，看看。'; if (typeof SFX === 'function') try { SFX('ui_card', { v:.7 }); } catch (e) {} renderSheet(); };
   if (s.ad) { const n0 = dsRfN(rec); DS_RFB = 1; let ok = false; try { ok = await adRun(); } finally { DS_RFB = 0; } if (!ok) return; if (dsRfN(rec) !== n0) return; if (shRec() !== rec) { toast('換新的貨了'); if (DS === D0) { DS = null; renderSheet(); } return; } dsRfDo(rec); if (!stale()) done(); else if (sheetT) renderSheet(); return; }
   openPop(`<div class="f16 dsrfq">用 ${gemIC(s.g)} 換一批貨？</div><div class="f14 mu dsrfq">用金幣買的那幾樣會換新的；用鑽石買的今天買過幾個照算。</div><div class="gmbt"><button class="pb" id="dsRfNo"><b>先不要</b></button><button class="pb au" id="dsRfGo"><b>換</b></button></div>`, '換一批貨', IC('金幣', 2), true, true);

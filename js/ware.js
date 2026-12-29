@@ -87,7 +87,7 @@ function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S
     else addM('s0', 1); }
   else if (ch.t === 1) { const x = Math.random(); if (x < .1) addM('s1', 1); else addM('e' + z, 1); }   // §E1-5c（方絢 12/25）：銀箱 10% 中階卷軸，其他給精英素材
   else { const before = h.charms.length; trBefore = before; const had = tkHad(), lv0 = k => vault()[k] ? vault()[k].lv : 0, L0 = {}; Object.keys(vault()).forEach(k => { L0[k] = lv0(k); }); if (typeof CX_SAY !== 'undefined') CX_SAY = []; const tk = findTreasure(z); trNew = tk ? { k:tk, isNew:!had.has(tk), carry:h.charms.length > before, max:L0[tk] >= 5, up:had.has(tk) && lv0(tk) > (L0[tk] || 0) } : null; fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); addM('e' + z, 1); if (chance(.3)) addM('s1', 1); }   // §E1-5c：金箱的寶物照給，原本方塊、高階卷軸那份改成精英素材，另外三成多 1 張中階
-  if (fly) flies.push(fly); if (keyGot) flies.push(matImgTag('key', 32)); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
+  if (keyGot) flies.push(matImgTag('key', 32));   /* 鑰匙排第一樣：演出的星星繞著多出來的那一把（chestfx.js 星星畫在第一樣旁邊） */ if (fly) flies.push(fly); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
   // v22.31（開發者 12/16「開寶箱的介面可以換嗎」→ 草圖_開寶箱改成小卡「可以」）：結果改成業務頁那種一行小卡；動畫照舊，落地後小卡一張一張滑進來
   const row = (ic, n, sm, r, on) => `<div class="sml bzac ckrw${on ? ' on' : ''}"><i class="ckcf">${ic}</i><b>${esc(n)}<small>${esc(sm)}</small></b><span>${r}</span></div>`;
   const mDesc = k => /^s\d/.test(k) ? '鐵匠「貼卷軸」用，讓一行詞條變強' : /^e\d/.test(k) ? '精英素材・打造時的好料' : '放進倉庫了';
