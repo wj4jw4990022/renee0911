@@ -7,7 +7,7 @@
 const KID_OUT = 20, KID_BACK = 55;
 const kidPa = h => h.name;   // v22.02（開發者 12/15 不分男女）：孩子直接叫名字
 const kidP = c => ({ id:'kid', seed:sprSeed(c), name:c.name, sex:c.sex, age:Math.floor(kidAge(c)), role:'ret', title:'出外闖蕩的孩子' });
-const kidLv = c => Math.min(14, 4 + Math.floor((S.day - c.out) / 3));   // 在外面學到的本事
+const kidLv = c => Math.min(NEW_LV_MAX, 4 + Math.floor((S.day - c.out) / 3));   // 在外面學到的本事
 const kidAt = h => !!h && !!h.child && h.child.out != null ? h.child : null;
 const KID_L = {
   first:['我到了。路上很順利，只迷路兩次。床有點硬，飯還可以。不用擔心。你偷塞在我包包裡的藥水，我看到了。一共六瓶，好重。'],
@@ -106,7 +106,7 @@ function kidWed(n){ if (!n.kwn) return; const id = 'kw' + S.day, p = mkNpc({ id,
 // 前代還小就留在村子的孩子：滿 20 歲也出去闖（照舊會回來報名接班）
 // 回來報名但沒選上：再出去闖，下次換人照樣會來（連另一半、小孩一起記著）
 function kidLeft(n, old){ const c = old && kidAt(old); if (!c || n.name === c.name && n.kid || (c.ka ?? 40) < (S.day - c.out < 12 ? 40 : KID_BACK)) return; (S.wards = S.wards || []).push({ name:c.name, sex:c.sex, born:c.born, parent:old.name, pa:famKid(old), out:c.out + 1, lv0:kidLv(c), seed:c.seed, kwn:c.wed != null ? c.wn : null, kbb:c.baby }); if (!svIs(old)) /* §J2-6：他已經不在村子了 */ news('', `${c.name}回來看了${old.name}，又出去闖蕩了`, true); }
-function kidWards(){ (S.wards || []).forEach(w => { if (!w.pupil && !w.out && kidAge(w) >= KID_OUT) { w.out = S.day + 1; w.lv0 = 4; news('', `前代${w.parent}的孩子${w.name}長大了，出去闖蕩了`, true); } else if (w.out && !w.pupil) w.lv0 = Math.min(14, 4 + Math.floor((S.day - w.out) / 3)); }); }
+function kidWards(){ (S.wards || []).forEach(w => { if (!w.pupil && !w.out && kidAge(w) >= KID_OUT) { w.out = S.day + 1; w.lv0 = 4; news('', `前代${w.parent}的孩子${w.name}長大了，出去闖蕩了`, true); } else if (w.out && !w.pupil) w.lv0 = Math.min(NEW_LV_MAX, 4 + Math.floor((S.day - w.out) / 3)); }); }
 
 setInterval(() => { try { if (!S || offline || !H()) return; const h = H(), c = h.child, hr = hourOf(); kidWards();
     if (!c || (c.out == null && kidAge(c) < KID_OUT) || hr < 8 || hr >= 20 || !kidFree()) return;

@@ -9,7 +9,7 @@ const C2CLS = {   // 大類基礎：攻擊倍數、血量倍數、防禦（%，�
   mage:   { atk:1.25, hp:0.95, df:0, w:'staff',   sub:'book' },
   thief:  { atk:1.05, hp:1.00, df:2, w:'dagger',  sub:null },
 };
-// 分支（Lv15 二轉時選）：名字（二轉、三轉、四轉）、武器、副手、加成、爆擊傷害、特色說明
+// 分支（Lv10 二轉時選，方絢 12/29 從 15 級提早；等級在 JOB_LV）：名字（二轉、三轉、四轉）、武器、副手、加成、爆擊傷害、特色說明
 const BRANCH = {
   sword:   { c:'warrior', n:['劍士', '狂戰士', '英雄'],        w:'twohand', sub:null,     b:{ cri:10 },               crd:2.3, d:'攻擊、爆擊；爆擊傷害 ×2.3' },
   knight:  { c:'warrior', n:['見習騎士', '騎士', '聖騎士'],    w:'onehand', sub:'shield', b:{ df:4, blk:12, reg:2 },  crd:2,   d:'防禦、格擋、回復；格擋時只受 20% 傷害，還會盾擊' },
@@ -29,7 +29,9 @@ const WTYPE = {   // 武器種類：名字、攻擊倍數、附帶
   staff:{ n:'法杖', m:1.1, a:{} }, rod:{ n:'短杖', m:.95, a:{ reg:4 } },
   darts:{ n:'飛鏢', m:.9, a:{ aspd:10 } }, dagger:{ n:'短刀', m:.95, a:{ eva:8 } },
 };
-const JOB_LV = [1, 15, 30, 45], JOB_ATK = [1, 1.3, 1.65, 2.0], JOB_HP = [1, 1.2, 1.4, 1.6];
+const JOB_LV = [1, 10, 30, 45],   /* §B3（方絢 12/29）：第一次轉職 15 → 10 級，第二、三次不變 */
+  NEW_LV_MAX = JOB_LV[1] - 1,   /* §B3（方絢 12/29 選「上限改 9 級」）：接班的新人、徒弟、孩子最高幾級起跳＝比第一次轉職少 1 級，還是要自己練到才轉 */
+  JOB_ATK = [1, 1.3, 1.65, 2.0], JOB_HP = [1, 1.2, 1.4, 1.6];
 const MAT_ATK = [1, 1.6, 2.6, 4.2];
 // 裝備（衣服、頭盔、手套、鞋子、飾品、副手）每級數值：布／皮／鎖子／板
 const GEAR2 = {
@@ -173,7 +175,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
   const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt * sm, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * sm * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng * sx, exp:r[8] * MON_HPX * BAL_KX * sx, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
 // v22.56（開發者 12/17「技能現在不是改有魔力就使用嗎？」）：→「說明可以改技能的效果或威力」：說明字只寫效果和威力，拿掉舊的「每 N 次交手」（現行是 v18.25／v18.44 起每次交手魔力夠就一半機會放）
-// ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------　§D2 §B1
+// ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv10（方絢 12/29 從 15 級提早）、Lv30、四轉 Lv45 ----------　§D2 §B1
 const SKILL = {
   warrior:[['重擊', '傷害 ×2']], archer:[['三連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
@@ -538,7 +540,7 @@ function dropRare(h, minR, src){
 function statPanel(h){
   const s = hStats(h), row = (k, v, d) => `<span class="pb ns num s"${TIPA('戰力', STAT_N[k], d)} style="justify-content:space-between"><b class="f14">${STAT_N[k]}</b><b class="f16">${v}</b></span>`;
   const D = { atk:'每一下打出的傷害', hp:'被打到這麼多就瀕死', df:'每一下都少扣這麼多', aspd:'出手比較快（兩次出手的間隔變短）', hit:'怪物比較閃不掉（少掉這麼多閃避）', cri:'打出加倍傷害的機率', eva:'完全不被打到的機率', cmb:'打中後再補一下的機率', reg:'打倒一隻怪回的血', blk:'把一下擋掉大半的機率' };
-  const sks = skillsOf(h), nxt = !h.job ? '（Lv15 轉職後解鎖分支技能）' : h.job < 3 ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
+  const sks = skillsOf(h), nxt = !h.job ? `（Lv${JOB_LV[1]} 轉職後解鎖分支技能）` : h.job < 3 ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
   return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${row('mp', `${Math.round(h.mpv ?? maxMp(h))}/${maxMp(h)}`, '放主動技能要花，每次交手回一點，睡覺補滿')}${['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + (k === 'hit' ? '' : '%'), D[k])).join('')}</div>
     ${brOf(h) ? `<div class="f14 mu" style="margin-top:4px">${esc(BRANCH[h.br].d)}</div>` : ''}</div>
     <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
