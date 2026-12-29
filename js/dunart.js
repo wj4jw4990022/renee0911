@@ -165,7 +165,7 @@ const CAVE = { x0: 40, y0: 30, w: 400, h: 470,
   rooms: [{ a: 142, b: 338, top: 58, fl: 128 }, { a: 142, b: 344, top: 168, fl: 238 }, { a: 128, b: 352, top: 276, fl: 366 }],
   shafts: [{ x: 200, a: 4, b: 128, w: 15 }, { x: 322, a: 128, b: 238, w: 13 }, { x: 160, a: 238, b: 366, w: 13 }] };
 const hsh = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-function caveCv(open) {
+function caveCv(open, wood) {   // wood＝森林的樹洞（woodart.js）：牆偏木頭色、沒有木架、多幾條樹根
   const C = CAVE, c = mkCv(C.w, C.h), g = c.getContext('2d'), wob = (v, k) => Math.sin(v / 7 + k) * 2 + Math.sin(v / 17 + k * 2) * 3;
   const step = v => Math.round(v / 2) * 2;
   const room = (x, y) => C.rooms.findIndex((r, i) => { const bot = r.fl + 9, t = r.top + step(wob(step(x), i)), mid = (r.top + bot) / 2, k = Math.max(0, (Math.abs(y - mid) / (bot - mid)) ** 4) * 12, L = r.a + step(wob(step(y), i + 3) + k), R = r.b - step(wob(step(y), i + 5) + k); return y >= t && y < bot && x >= L && x <= R; });
@@ -181,7 +181,7 @@ function caveCv(open) {
       if (n > .95) k = mix(k, '#2a1a22', .3); else if (n < .035) k = mix(k, '#ffd9a8', .16); if (((Y + step(Math.sin(X / 23) * 4)) % 46) < 2) k = mix(k, '#2a1a22', .16);
       px(i, j, edge ? OL : k);
     } else if (r === 9) px(i, j, mix('#4a3230', '#33232f', Math.min(1, Y / 340)));
-    else { const R = C.rooms[r], fl = R.fl; let k = ['#6b4c40', '#5d4344', '#523a4c'][r];
+    else { const R = C.rooms[r], fl = R.fl; let k = (wood ? ['#74523a', '#65483c', '#574042'] : ['#6b4c40', '#5d4344', '#523a4c'])[r];
       if (Y >= fl - 6) { k = ['#b07a52', '#9c6a50', '#8a5f5c'][r]; if (Y < fl - 4) k = mix(k, '#ffe0b0', .28); else if (hsh(X >> 1, Y >> 1) > .93) k = mix(k, '#3f2631', .25); if (Y > fl + 6) k = mix(k, '#3f2631', .3); }
       else { const n = hsh((X + ((Y >> 3) & 1) * 6) >> 3, (Y >> 3) + r * 40); if (n > .8) k = mix(k, '#2a1a22', .16); else if (n < .12) k = mix(k, '#ffd9a8', .08); if (Y > fl - 12) k = mix(k, '#2a1a22', .18); }
       px(i, j, k); }
@@ -190,9 +190,9 @@ function caveCv(open) {
   { const solid = (x, y, a, b) => { x = Math.round(x - C.x0); y = Math.round(y - C.y0); for (let j = -b; j <= b; j += 2) for (let i = -a; i <= a; i += 2) { const R = air[y + j]; if (!R || R[x + i] === undefined || R[x + i] >= 0) return false; } return true; }; SBG.soil(g, C, solid, open, mix); if (open) SBG.walls(g, C, (x, y, n) => { const R = air[Math.round(y - C.y0)]; return !!R && R[Math.round(x - C.x0)] === n; }); }
   if (open) { // 垂下來的樹根、木架
     const P = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(Math.round(x - C.x0), Math.round(y - C.y0), w, h); };
-    const R = C.rooms; [[165, 0, 14], [178, 0, 9], [232, 0, 18], [262, 0, 10], [300, 0, 15], [186, 1, 9], [282, 1, 12], [216, 2, 12], [330, 2, 16]].forEach(([x, r, n]) => { const y0 = R[r].top + 1; for (let i = 0; i < n; i++) { const X = x + Math.round(Math.sin(i / 3 + x) * 2); P(X - 2, y0 + i, 6, 2, OL); } for (let i = 0; i < n - 1; i++) { const X = x + Math.round(Math.sin(i / 3 + x) * 2); P(X, y0 + i, 2, 1, i % 4 ? '#a87850' : '#c99a6a'); } });
-    [[184, 1], [252, 1], [306, 1], [200, 2], [310, 2]].forEach(([x, r]) => { const t = R[r].top + 4, f = R[r].fl - 6; P(x - 5, t, 10, f - t, OL); P(x - 3, t, 6, f - t, '#8b5a34'); P(x - 3, t, 2, f - t, '#b07a48'); for (let y = t + 8; y < f; y += 13) P(x - 1, y, 3, 1, '#5e3c26'); });
-    [[176, 252, 1], [244, 314, 1], [192, 318, 2]].forEach(([a, b, r]) => { const t = R[r].top + 2; P(a - 2, t, b - a + 4, 9, OL); P(a, t + 2, b - a, 5, '#8b5a34'); P(a, t + 2, b - a, 2, '#b07a48'); for (let x = a + 9; x < b; x += 17) P(x, t + 5, 5, 1, '#5e3c26'); });
+    const R = C.rooms; [[165, 0, 14], [178, 0, 9], [232, 0, 18], [262, 0, 10], [300, 0, 15], [186, 1, 9], [282, 1, 12], [216, 2, 12], [330, 2, 16], ...(wood ? [[150, 2, 26], [172, 2, 14], [262, 2, 20], [288, 2, 11], [342, 2, 22]] : [])].forEach(([x, r, n]) => { const y0 = R[r].top + 1; for (let i = 0; i < n; i++) { const X = x + Math.round(Math.sin(i / 3 + x) * 2); P(X - 2, y0 + i, 6, 2, OL); } for (let i = 0; i < n - 1; i++) { const X = x + Math.round(Math.sin(i / 3 + x) * 2); P(X, y0 + i, 2, 1, i % 4 ? '#a87850' : '#c99a6a'); } });
+    if (!wood) { [[184, 1], [252, 1], [306, 1], [200, 2], [310, 2]].forEach(([x, r]) => { const t = R[r].top + 4, f = R[r].fl - 6; P(x - 5, t, 10, f - t, OL); P(x - 3, t, 6, f - t, '#8b5a34'); P(x - 3, t, 2, f - t, '#b07a48'); for (let y = t + 8; y < f; y += 13) P(x - 1, y, 3, 1, '#5e3c26'); });
+    [[176, 252, 1], [244, 314, 1], [192, 318, 2]].forEach(([a, b, r]) => { const t = R[r].top + 2; P(a - 2, t, b - a + 4, 9, OL); P(a, t + 2, b - a, 5, '#8b5a34'); P(a, t + 2, b - a, 2, '#b07a48'); for (let x = a + 9; x < b; x += 17) P(x, t + 5, 5, 1, '#5e3c26'); }); }
   }
   return c;
 }

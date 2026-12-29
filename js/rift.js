@@ -10,7 +10,7 @@ const rfS = () => { const D = dun(); return D.rf || (D.rf = { v:0, c:0, cd:0 });
 const rfSeen = () => !!(S && S.dun && S.dun.rf && S.dun.rf.v);
 const rfSz = () => rfS().v;
 // 他今天要去裂縫（bk＝打完了還沒按「回去」）：村莊那邊他是 'home'、王都那邊留在分部；被別的事叫走就不算
-const rfDay = (h, bk) => { const D = S && S.dun; return !offline && !!D && !!D.at && !!D.gk && h === H() && (D.go === dk() || !!bk) && h.act === (D.at === 'c' ? 'post' : 'home') && !(h.bedDays > 0); };
+const rfDay = (h, bk) => { const D = S && S.dun; return !offline && !!D && !!D.at && isRf(D.gk) && h === H() && (D.go === dk() || !!bk) && h.act === (D.at === 'c' ? 'post' : 'home') && !(h.bedDays > 0); };
 const rfAtC = () => { const D = S && S.dun; return !!D && D.go === dk() && D.at === 'c'; };
 // 排程輪到：從哪個入口。'' 是兩邊都不在，先回村
 const rfWay = h => cbOpen() && cbFar(h) && !cbHomeNow(h) && !h.capB ? 'c' : inVil(h) ? 'v' : '';
@@ -56,9 +56,9 @@ function rfAsk(){ const k = rfPend(), T = S.tut; if (!k || S.agOut || twLock() |
 // 一秒看一次（dungeon.js dunTick）：卡還沒看、舊存檔要搬家、第一次在王都
 function rfTick(h){ const D = S.dun, R = rfS(); if (CBS && CBS.k === 'rift') return true;
   if (R.cd) { if (zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
-  S.queue.forEach(x => { if (x.kind === 'dun' && x.dn) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
+  S.queue.forEach(x => { if (x.kind === 'dun' && isRf(x.dn)) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
   const ok = () => rfOkA() && dunSee() && zgFree();
-  if (rfLate() && D.rn !== rfPend() && heroMap(h) !== 'vil' && dunBell(h) && dunShow() && zgFree()) { D.rn = rfPend(); ev('', '異空裂縫', `${rfPl()}旁邊有怪光。點右上的鈴鐺，可以去看看`); toast(`${rfPl()}旁邊有怪光，點鈴鐺去看`); save(); }   // 他在外面、一直沒空去看：跟你說一次
+  if (rfLate() && D.rn !== rfPend() && heroMap(h) !== 'vil' && (dunBell(h) || [])[2] === 'rfQ' && dunShow() && zgFree()) { D.rn = rfPend(); ev('', '異空裂縫', `${rfPl()}旁邊有怪光。點右上的鈴鐺，可以去看看`); toast(`${rfPl()}旁邊有怪光，點鈴鐺去看`); save(); }   // 他在外面、一直沒空去看：跟你說一次
   if (dunHas(1) && !R.v) return rfCome(3, h);
   if (R.v && dunHas(2) && !D.xk && ok()) { dxMoved(); return true; }
   if (R.v && !R.c && cbOpen() && cbAt(h) && ok()) { rfWalk(h, () => {}); return true; }
@@ -92,7 +92,7 @@ function rfAt(at, X, Y, now){ const A = rfOn(at), on = at === 'c' ? rfS().c : rf
 function rfCap(now){ if (S && S.dun && S.dun.rf) rfAt('c', CAP.x0 + RF_CX, CAPG[1] - 3, now); }
 const rfHitC = (x, y) => !!(S && S.dun && S.dun.rf && S.dun.rf.c) && Math.abs(x - CAP.x0 - RF_CX) < 18 && y > CAPG[1] - 58 && y < CAPG[1] + 6;
 // 點裂縫：只開了金錢就直接進小卡，兩個都開了先選
-function rfPop(){ const L = dunKs().filter(k => k); if (!L.length) return; if (L.length > 1) { dunPick(L, '異空裂縫'); return; } dunPopK(L[0], 0, dunKs().length > 1); }
+function rfPop(){ const L = dunKs().filter(isRf); if (!L.length) return; if (L.length > 1) { dunPick(L, '異空裂縫'); return; } dunPopK(L[0], 0, dunKs().length > 1); }
 // 黃框指裂縫（鏡頭停在村莊那道的時候）
 const rfEl = () => { const r = cv.getBoundingClientRect(), K = r.width / 360, x = r.left + (180 + (RF_VX - cam.x) * cam.z) * K, y = r.top + (SH / 2 + (V_BASE + VOFF[1] - 24 - cam.y) * cam.z) * r.height / SH, a = 19 * cam.z * K, b = 30 * cam.z * K; return x < r.left || x > r.right || y < r.top || y > r.bottom ? null : { getBoundingClientRect:() => ({ left:x - a, top:y - b, right:x + a, bottom:y + b, width:2 * a, height:2 * b }) }; };
 

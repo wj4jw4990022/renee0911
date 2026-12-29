@@ -46,7 +46,7 @@ const dayTxt = d => { const m = Math.max(0, d) * 24 * 60; if (m < 60) return `${
 // v21.98：哪個時間回來（24 小時制）；過了早上 6 點換下一週就寫「下週」
 const bzAt = back => { const n = Math.floor(back) - Math.floor(bzNow()); return (n >= 2 ? `${n} 週後 ` : n === 1 ? '下週 ' : '') + clock24(6 + (back - Math.floor(back)) * 24); };   /* v21.47（開發者 12/12「之前的天，是現在的週」） */
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------
-function bizGo(k, a, g){ const h = H(); if (S.dun && S.dun.go === dk()) { toast(`今天要陪他去${S.dun.gk ? '異空裂縫' : '坑洞'}`); return; } if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }
+function bizGo(k, a, g){ const h = H(); if (S.dun && S.dun.go === dk()) { toast(`今天要陪他去${isRf(S.dun.gk) ? '異空裂縫' : dunW(S.dun.gk)}`); return; } if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }
   if (!astOk()) { toast(`你的體力用完了，${astNo()}`); return; }   /* §F2-體力 */
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); astUse(); /* §F2-體力：真的出門這一刻才扣 */ let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
