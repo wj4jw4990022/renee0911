@@ -452,7 +452,9 @@ function dayStart(){
   if (typeof dunAm === 'function' && dunAm(h)) { setAct('rest'); return; }   // §F3-洞-裂：天天排委託的人，早上先去看裂縫、打開帶回來的東西再出門
   if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：打贏草原守門那天沒演到地震的，早上他自己去草原看怪聲，到了那裡才地震
   if (typeof wdTrip === 'function' && wdTrip(h)) return;   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
-  if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
+  if (S.queue.length && runQueue()) return;   /* v18.46↓ */
+  if (qNoHunt()) { if (h.act !== 'rest') setAct('rest'); return; }   // §F3-序-洞：排進副本的那一週、為副本或守門養著的那週，不出門打怪
+  // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
   if (h.goal === 'slash' && h.sta > 40 && chance(.15)) { setAct('side'); clue('又自己跑去接外快'); if (!offline && chance(.5)) say(pickS(['今天有個外快，我先去一下', '朋友介紹的案子，很快就回來'])); h.st.self++; return; }
   // 健康優先：累了就休息，誰說都沒用
@@ -1372,17 +1374,36 @@ function qPin(i, on){ const it = S.queue[i]; if (!it) return; ['noRest', 'rs0', 
 const qHold = x => isFight(x) || x.kind === 'gate' || x.kind === 'dun' /* §F3-洞 */;   // v22.44：守門也等你回來
 // §F3-序-洞（方絢 12/29「我排了他下副本 也按了優先執行 但他一直讓其他任務插隊」→「依建議」）：你排到最前面的副本，只差血、體力時他回村裡休息養好再去，不接別的委託；
 // 只差「今天已經過中午」時也不接下一件，下週早上去。排在它前面做得了的（緊急的、你指定這週的休假、更晚按的那件）、這個月就到期的委託照樣先做。離線不算（副本等你回來）。
-const Q_DUN_REST = 3;   // 為了同一件副本最多連著休幾週（暫定的保險，方絢還沒定）；超過就不再為它休息，照舊先做下一件
-const qDunPin = () => S.queue.find(x => x.kind === 'dun' && x.pin && !x.noRest);
-const qDunWait = fit => { if (offline || typeof dunWhy !== 'function') return false; const it = qDunPin(), w = it ? dunWhy(it) : 'x'; return w === 'fit' || !fit && w === ''; };   // fit＝只問「是不是差血或體力」
-function qDunHold(hr){ const h = H(), it = !offline && typeof dunWhy === 'function' ? qDunPin() : null; if (!it) return 0; const w = dunWhy(it), i = S.queue.indexOf(it);
+const Q_DUN_REST = 3;   // 為了同一件副本、守門最多連著休幾週（方絢 12/29「照建議」定案）；超過就不再為它休息，照舊先做下一件
+// 守門照樣（方絢 12/29「照建議」）：你排的守門才算；他自己排的（by hero）、草原守門第一次挑戰（grass5.js 自己有一套前夜和「先緩一緩」）照舊
+const qHoldK = x => x.kind === 'dun' || x.kind === 'gate' && x.by !== 'hero' && !(x.z === 0 && typeof g5First === 'function' && g5First());
+const qHoldIt = x => !!x.pin && !x.noRest && qHoldK(x);
+const gateWhy = it => { const h = H(); return offline ? 'off' : typeof g5Wait === 'function' && g5Wait(it) ? 'wk0' : h.hp < .7 || h.sta < 40 || h.bedDays > 0 ? 'fit' : ''; };
+const qHoldWhy = it => it.kind === 'dun' ? dunWhy(it) : gateWhy(it);
+const qHoldW = it => it.kind === 'dun' ? dunW(it.dn || 0) : '打' + GATE_N[it.z], qHoldN = it => it.kind === 'dun' ? dunNm(it.dn || 0) : `打${ZONES[it.z].n}的${GATE_N[it.z]}`;   // 台詞用的短名、紀錄用的全名
+const qWhyTxt = it => { if (it.kind === 'dun') return dunWhyTxt(it); const h = H(), w = gateWhy(it); return w === 'fit' ? (h.bedDays > 0 ? `${pron(h)}還在躺床休養，好了才去` : `${pron(h)}要血量和體力夠了才會去，${qHoldIt(it) ? '會先休息養好' : '不夠先做下一件'}`) : w === 'wk0' ? '排進去的這週不去，下週才去' : !w && it.lateW === dk() ? '今天太晚了，下週早上去' : ''; };   // 排程小窗那行橘字
+const qDunPin = () => S.queue.find(qHoldIt);
+// 排進副本的那一週不出門打怪（方絢 12/29「照建議」：副本下週才能去，這週打怪掉了血，下週又得先休息）；為副本、守門留下來養的那週也一樣（晚上不去加班打怪）。你自己按的（小地圖、守門小卡、點他換地方）不擋
+const qNoHunt = () => !offline && typeof dunWhy === 'function' && S.queue.some(x => x.kind === 'dun' && dunWhy(x) === 'wk0' || qHoldIt(x) && (x.rsL === dk() || x.lateW === dk()));
+// 排進去之後每一步看一次（main.js）：他手上那隻打完、演出演完才收工回村；在村裡閒著就只說一句。一週一次（S.dun.evW）。去副本、去打守門那天不叫；第一次帶你排、地震、看老樹那週照原本的演法
+function qEveTick(h){ const D = S.dun; if (!D || offline || D.evW === dk() || D.go === dk() || !S.queue.some(x => x.kind === 'dun')) return; const it = S.queue.find(x => x.kind === 'dun' && dunWhy(x) === 'wk0'); if (!it) return;
+  if (D.wn === dk() || D.sk === dk() || D.led === dk() || (D.wd || {}).sk === dk() || (D.wd || {}).o === dk()) { D.evW = dk(); return; }   // 地震、看老樹、帶路剛結束那週：照原本的演法（第一次帶你排的在 dunAdd 就記了）
+  if (typeof gateHm === 'function' && gateHm(h) || h.gateDk === dk()) return;   // 打守門那天：讓原本的慶功、回村先演
+  const hunt = h.act === 'hunt'; if (!hunt && !['idle', 'rest', 'home'].includes(h.act)) return;   // 出委託、躺床、在營地帳篷裡：等他閒下來再記
+  if (hunt && (h.fighting || h.gateGo != null || h.target && h.target.gate || typeof GWIN !== 'undefined' && GWIN || typeof EL_DOWN !== 'undefined' && EL_DOWN)) return;   // 正在打的那隻、守門、慶祝還沒演完：等一下
+  D.evW = dk(); const out = hunt && !inVil(h);   // 人還在村裡沒出門：不跳收工牌子、不說話（排進去時他已經回答過了）
+  if (hunt) { if (typeof taCut === 'function') taCut(); if (typeof nightHunting === 'function' && nightHunting(h)) nightEnd(h, true); else { if (out && typeof huntBanner === 'function') huntBanner(h); goHome(); } }
+  if (out) say(`這週先不打了，養好精神，準備去${dunW(it.dn || 0)}`);
+  ev('', '排程', `${h.name}這週不打怪，養好精神準備去${dunNm(it.dn || 0)}`); save(); }
+const qDunWait = fit => { if (offline || typeof dunWhy !== 'function') return false; const it = qDunPin(), w = it ? qHoldWhy(it) : 'x'; return w === 'fit' || !fit && w === ''; };   // fit＝只問「是不是差血或體力」
+function qDunHold(hr){ const h = H(), it = !offline && typeof dunWhy === 'function' ? qDunPin() : null; if (!it) return 0; const w = qHoldWhy(it), i = S.queue.indexOf(it);
   if (w && w !== 'fit' || !w && (hr == null || qFits(it, hr))) return 0;   // 別的原因去不了：照舊做下一件（他會說為什麼）；去得了：照原本的走
   if (S.queue.some((x, j) => x !== it && !x.riskQ && qCan(x, hr) && (j < i || x.kind !== 'rest' && x.until != null && x.until <= S.day))) return 0;
-  if (!w) { if (it.lateW !== dk()) { it.lateW = dk(); say(`今天先收工，下週一早去${dunW(it.dn || 0)}`); ev('', '排程', `${h.name}今天先收工，下週一早去${dunNm(it.dn || 0)}`); } return -1; }   // 血和體力都夠，只是今天太晚：不接下一件，下週早上去（說一句、記一條，一週一次）
+  if (!w) { if (it.lateW !== dk()) { it.lateW = dk(); say(`今天先收工，下週一早去${qHoldW(it)}`); ev('', '排程', `${h.name}今天先收工，下週一早去${qHoldN(it)}`); } return -1; }   // 血和體力都夠，只是今天太晚：不接下一件，下週早上去（說一句、記一條，一週一次）
   if (it.rsL == null || dk() - it.rsL > 1) it.rs0 = dk(); if (dk() - it.rs0 >= Q_DUN_REST) { it.noRest = 1; return 0; }
-  const first = it.rsL !== dk(), W = dunW(it.dn || 0); it.rsL = dk();
+  const first = it.rsL !== dk(), W = qHoldW(it); it.rsL = dk();
   if (first) { const r = S.queue.findIndex(x => x.kind === 'rest' && x.wk == null && !x.after); if (r >= 0) S.queue.splice(r, 1);   /* 排程上本來就有一格休息：這週算用掉那格，不多休一次 */
-    ev('', '排程', `${h.name}先休息，養好了再去${dunNm(it.dn || 0)}`); }
+    ev('', '排程', `${h.name}先休息，養好了再去${qHoldN(it)}`); }
   const once = t => { if (it.rsS !== dk()) { it.rsS = dk(); say(t); } };   // 一週只說一次（走回村子說過了，到了不再說）
   if (!inVil(h)) { goHome(); h.qGo = dk(); once(`先回村子休息，養好了再去${W}`); return 1; }   // 人還在外面：先走回村子（到了 main.js qGoTick 再看一次）
   if (h.act !== 'rest') setAct('rest');   /* 同一週再被叫到：不重複算連休 */ once(h.hp < DUN_NUM.needHp ? `血還沒養好，這週先休息，好了就去${W}` : `這週先休息，體力回來就去${W}`); return 1; }
@@ -1390,10 +1411,10 @@ function qDunHold(hr){ const h = H(), it = !offline && typeof dunWhy === 'functi
 const Q_DUN_SAY = { wk0:(W, a) => `${W}下週才能去，我先做「${a}」`, rw2:(W, a) => `${W}要休息完才能去，我先做「${a}」`, rw:(W, a) => `${W}要休息完才能去，我先做「${a}」`, last:(W, a) => `${W}這週去過了，我先做「${a}」`, tix:(W, a) => `沒有券了，${W}先不去，我先做「${a}」`,
   out:(W, a) => `你不在，${W}先不去，我先做「${a}」`, bag:(W, a) => `上次帶回來的還沒打開，我先做「${a}」`, fit:(W, a) => `${W}等我養好再去，我先做「${a}」` };
 function qDunSay(h, it){ if (offline || H() !== h || qUrg(it) || it.kind === 'rest' || typeof dunWhy !== 'function') return false;
-  const d = S.queue.find(x => x.kind === 'dun' && x.pin); if (!d || it.pin > d.pin) return false; const w = dunWhy(d), due = w === 'fit' && it.until != null && it.until <= S.day;   /* 該留下來養，但這件這個月到期：先做掉 */ if (!w || ['off', 'fam', 'visit'].includes(w) || d.whyK === (due ? 'due' : w)) return false;
-  d.whyK = due ? 'due' : w; delete it.qSkip; const W = dunW(d.dn || 0), a = qShort(it.n);
+  const d = S.queue.find(x => x.pin && qHoldK(x)); if (!d || it.pin > d.pin) return false; const w = qHoldWhy(d), due = w === 'fit' && it.until != null && it.until <= S.day;   /* 該留下來養，但這件這個月到期：先做掉 */ if (!w || ['off', 'fam', 'visit'].includes(w) || d.whyK === (due ? 'due' : w)) return false;
+  d.whyK = due ? 'due' : w; delete it.qSkip; const W = qHoldW(d), a = qShort(it.n);
   say(due ? `「${a}」這個月到期，我先做掉，${W}養好再去` : (Q_DUN_SAY[w] || ((W, a) => `${W}現在還去不了，我先做「${a}」`))(W, a));
-  ev('', '排程', due ? `${h.name}先去做這個月到期的「${it.n}」，${dunNm(d.dn || 0)}養好了再去` : `${h.name}先去做「${it.n}」：${dunNm(d.dn || 0)}還去不了（${dunWhyTxt(d)}）`); return true; }
+  ev('', '排程', due ? `${h.name}先去做這個月到期的「${it.n}」，${qHoldN(d)}養好了再去` : `${h.name}先去做「${it.n}」：${qHoldN(d)}還去不了（${qWhyTxt(d)}）`); return true; }
 // §F3-序
 function runQueue(hr){ if (typeof dunHold === 'function' && dunHold()) return false;   /* §F3-洞：他留在村裡等著跟你談森林，這天先不出門 */ if (!offline || !S.queue.some(qHold)) return runQueue0(hr);
   const orig = S.queue.slice(), held = orig.filter(qHold); S.queue = orig.filter(x => !qHold(x)); let r = false;

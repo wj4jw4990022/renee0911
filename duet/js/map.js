@@ -604,7 +604,7 @@ function dayOutTick(h, hr){
     if (offline || (inVil(h) && !h.leg) || hr >= DAY_OUT_BACK + .3) dayOutBack(h, D);   // 回到村子（或來不及了）→ 回到夜間任務的作息
     return;
   }
-  if (offline || h.act !== 'mission' || !nightJob(h.mission) || mPhase(h) !== 'free' || hr < 6.5 || hr >= 9 || h.dayPick === dk()) return;
+  if (offline || h.act !== 'mission' || !nightJob(h.mission) || mPhase(h) !== 'free' || hr < 6.5 || hr >= 9 || h.dayPick === dk() || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) return;
   h.dayPick = dk();
   const P = dayOutPlan(h); if (!P) return;
   const Z = ZONES[P.z]; h.dayOut = { day:dk(), end:P.end }; h.dayHunt = dk(); startHunt(P.z);

@@ -583,7 +583,7 @@ function campStart(h){ const z = h.zone, c = h.cell || 0, [x, y] = campXY(z, c);
 function campMorning(h){
   if (offline) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; return false; }   // 你不在的時候他收營回家過日子
   const z = h.campZ; if (!(z >= 0) || !zoneOpen(z)) { campEnd(h); goHome(); return true; }
-  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || vbEveIn() /* §村-3 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
+  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || vbEveIn() /* §村-3 */ || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
     campEnd(h); if (S.queue.length && runQueue()) return true;
     goHome(); say(pickS(h.hp < .5 ? ['傷還沒好，先回村子', '撐不住了，收營回去'] : h.sta < 35 ? ['睡不太好……今天回去', '帳篷睡久了腰好痠，回去了'] : ['收營，回村子囉', '好，我回去'])); return true; }
   if ([S.q, ...(S.qq || [])].some(q => q && q.key === 'campFetch')) return true;   // 還在問要不要派人去接，先待在營地
@@ -724,7 +724,7 @@ const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === dk();
 const nightMonOn = z => z >= 0 && z <= NIGHT_ZMAX && (() => { const hr = hourOf(); return hr >= 19.5 && hr < 29.5; })();
 function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h) || gateHm(h) /* 剛打贏守門那天不再打 */) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
   const camp = h.act === 'camp' && h.campOut && h.campZ != null && h.campZ <= NIGHT_ZMAX;   // v21.17（開發者 12/9「可以」）：在野外紮營的晚上也能去打
-  if (!(['idle', 'home'].includes(h.act) && !h.campOut) && !camp || h.mission || h.bedDays > 0 || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7) return;
+  if (!(['idle', 'home'].includes(h.act) && !h.campOut) && !camp || h.mission || h.bedDays > 0 || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7 || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) return;
   if (S.lz && S.lz.day === dk() && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）
   const z = camp ? h.campZ : Math.min(NIGHT_ZMAX, typeof bestSafeZone === 'function' ? bestSafeZone() : 0); if (z < 0 || !zoneOpen(z)) return;
   let p = .08 + ((h.wallet || 0) < 150 ? .3 : 0) + ({ seiko:.15, etf:.2, shop:.12, slash:.08, health:-.25 }[h.goal] || 0) + (hx(h, 'C') - .5) * .3 + (h.sta > 85 ? .08 : 0);

@@ -56,7 +56,7 @@ function cbArrive(quiet){ const h = H(), c = S.cb; if (c.st === 'on') return; co
   V.look = null; cam.snap = 1; scnFade(); if (!mv) { Object.assign(c, { st:'on', on:dk(), om:S.day, due:0, shut:0 }); ev('good', '王都分部', '王都分部開張了'); renderAll(); save(); return; }
   cbFare(h, M); S.t = Math.min(DAY_SEC * .7, S.t + cbHours(h, M) * DAY_SEC / 24);
   Object.assign(c, { st:'on', on:dk(), om:S.day, due:0, shut:0 }); h.leg = null; h.x = cbDoorX(); h.y = CB_Y(); h.postWake = dk(); if (h.horse) h.horse.out = 1; V.exiting = 0; V.lastRaw = 'wild'; h.capN = 0; h.capB = 0;
-  if (h.act === 'mission' && h.mission) h.mission.reGo = null; else if (danger(ratio(h, zD(2))).i < 2 && h.sta >= 35 && h.hp >= .5) startHunt(2); else cbStay(h, 1);
+  if (h.act === 'mission' && h.mission) h.mission.reGo = null; else if (danger(ratio(h, zD(2))).i < 2 && h.sta >= 35 && h.hp >= .5 && !qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) startHunt(2); else cbStay(h, 1);
   ev('good', '王都分部', '王都分部開張了'); logLife('跟經紀人在王都開了分部'); 
   CBCARD = 1; popMark(); if (quiet) popWhenFree(cbCard); else setTimeout(cbCard, 500); renderAll(); save(); }
 // 兩頁卡：沒看完就關掉的，下次開遊戲再跳一次
@@ -124,7 +124,7 @@ function cbTick(h, hr){ if (!S.cb || S.cb.st !== 'on') return;
     if (h.x <= GX + 2 && (h.capN || h.capB) && h.act !== 'post') { h.capN = 0; h.capB = 0; } return; }
   if (!cbOpen()) { if (h.capBed && h.act === 'bed') { h.capBed = 0; delete h.hw; h.x = h.tx = GX; h.y = h.ty = GY; h.capN = h.capB = 0; if (h.horse) h.horse.out = 0; cam.snap = 1; scnFade(); ev('warn', '王都分部', `分部關門了，${h.name}搭車送回村裡的診所躺著`); return; } if (h.act === 'post' && h.postZ === 2) { h.capB = 1; goHome(); } return; }
   if ((h.act === 'post' || mPhase(h) === 'camp') && hr >= 23 && h.capNt !== dk()) { h.capNt = dk(); h.capN = (h.capN || 0) + 1; }
-  if (h.act === 'side' && !h.mission) { if (hr < 10 && h.sta >= 35 && h.hp >= .5 && danger(ratio(h, zD(2))).i < 2) startHunt(2); else cbStay(h, 1); return; }   // 人在王都，村裡的外快不接了
+  if (h.act === 'side' && !h.mission) { if (hr < 10 && h.sta >= 35 && h.hp >= .5 && danger(ratio(h, zD(2))).i < 2 && !qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) startHunt(2); else cbStay(h, 1); return; }   // 人在王都，村裡的外快不接了
   if (['train', 'strike', 'slack', 'visit', 'private', 'gone'].includes(h.act) || (h.act === 'bed' && !h.hw && !h.capBed)) { if (h.act === 'bed' && cbFar(h) && typeof capBedOn === 'function') { h.capBed = 1; h.capDoc = 0; h.capFam = 0; h.tx = cbDoorX(); h.ty = CB_Y(); return; }   /* 生病、累倒：在分部樓上躺 */ if (h.act === 'train' && cbFar(h) && typeof kinHome === 'function') kinHome(h);   /* 早上搭車回村的也有團聚 */ const sick = h.act === 'bed'; h.x = h.tx = GX; h.y = h.ty = GY; h.capN = h.capB = 0; if (h.horse) h.horse.out = 0; cam.snap = 1; scnFade(); if (h.act !== 'gone') ev('', '王都分部', sick ? `${h.name}身體不舒服，搭車送回村裡躺著了` : `${h.name}一早就搭車回村了`); return; }   // 今天的事在村子裡：早上就算回到村了
   if (['idle', 'rest'].includes(h.act) && !h.mission && !h.capB && !h.hw && !(h.bedDays > 0)) { if (h.act === 'rest') h.capR = dk(); if (cbHomeNow(h)) goHome(); else cbStay(h, hr < 16); }
   if (h.act === 'post' && h.postZ === 2 && hr >= 7 && hr < 16 && cbHomeNow(h)) goHome(); }
