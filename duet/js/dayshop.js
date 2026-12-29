@@ -70,7 +70,7 @@ function dsRfDo(rec){ const g = rec.g = rec.g || {}, keep = g.r && !rec.b.r; if 
   adRec(rec).cv = dsRfN(rec) + 1; dsGoods(rec); save(); }
 const dsSix = rec => { const g = rec.g || {}, D = dsh(); let n = 1 + (g.u ? 1 : 0) + (g.bx ? 1 : 0) + (bigNow(rec) && bigNow(rec).it ? 1 : 0); if (GEM.on()) n += (D.st.tk && typeof dtkDay === 'function' ? 1 : 0) + (g.s ? 1 : 0); return n >= DS_N; };
 let DS_RFB = 0;
-async function dayRefresh(){ if (!DS || DS_RFB) return; const D0 = DS, rec = DS.rec, s = dsRfState(rec); if (!s) return; const stale = () => DS !== D0 || !$('dsCv') || shRec() !== rec;
+async function dayRefresh(){ if (!DS || DS_RFB || dsLock()) return; const D0 = DS, rec = DS.rec, s = dsRfState(rec); if (!s) return; const stale = () => DS !== D0 || !$('dsCv') || shRec() !== rec;
   if (shRec() !== rec) { toast('換新的貨了'); DS = null; renderSheet(); return; }   // 開著頁面過了早上 6 點：不扣、不記，換成今天的貨
   if (s.off) { toast(s.first ? '明天早上 6 點開始可以換' : s.t === '今天換完了' ? '今天換完了，明天早上 6 點再來' : `鑽石不夠，${s.t}`); return; }
   const done = () => { DS.t0 = performance.now(); DS.op = true; DS.say = '換了一批，看看。'; if (typeof SFX === 'function') try { SFX('ui_card', { v:.7 }); } catch (e) {} renderSheet(); };
@@ -89,10 +89,10 @@ function dayView(){ if (!DS) { const rec = shRec(), L = dsGoods(rec), D = dsh();
   return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${pimg(carMan())}</span><b class="f14">商隊老闆：「${esc(DS.say)}」</b>${gem ? `<small class="s5h">${gemIC(GEM.have())}<br>測試用</small>` : ''}</div>
     <canvas id="dsCv" class="dsc" width="${DSW}" height="${DSH}" aria-label="商隊的攤位"></canvas>
     <div class="dsl dsl6">${L.map((o, i) => { const s = dsSold(o, rec), w = dsWhy(o, rec); return `<button class="pb ns shc2 dsc6${w ? ' dim' : ''}" data-b="sh_day_${i}"><span>${matImgTag(o.k, 32)}<small>${esc(dsNm(o.k, o))}${o.one && (o.n0 > 1 || !o.nm) ? ` ×${o.n0}` : ''}</small></span><span><i>${w && !s ? `<em>${esc(w.replace('還差 ', '差 ').replace(' 顆鑽石', ' 顆').replace(/，.*/, ''))}</em>` : o.d}</i><b>${s ? '賣完了' : o.g != null ? gemIC(o.g) : gIC(fmt(o.p))}</b></span></button>`; }).join('')}</div>${dsRfBtn(rec)}${typeof btBtn === 'function' ? btBtn(rec) : ''}`; }
-function dayBuy(i){ if (!DS) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null;
+function dayBuy(i){ if (!DS || dsLock()) return; const D0 = DS, rec = DS.rec, o = dsGoods(rec)[i]; if (!o) return; const gem = o.g != null;
   const L = o.one ? o.L && o.L.length ? o.L : [matUse(o.k)] : [DS_L(o.k)];
   s5Card({ ti:'商隊', sub:o.sub, no:o.no, give:o.give, k:o.k, nm:dsNm(o.k, o), one:o.one, n0:o.n0, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, rec, L, odds:o.k === 'cube', law:o.k === 'cube' || o.k === 's2', late(){ DS = null; },
-    ok(){ if (o.one === 'mb') { mbShow(D0, i); return; }   /* §K4-店-箱 */ if (DS === D0 && $('dsCv') && !(typeof pref !== 'undefined' && !pref.fx)) { DS.fx = { i, t0:performance.now(), gem, k:o.k }; if (typeof SFX === 'function') { SFX('coin'); SFX('chest_drop', { v:.5, d:620 }); } } else shFly(o.k, 1, gem); } }); }
+    ok(){ if (o.one === 'mb') { mbShow(D0, i); return; }   /* §K4-店-箱 */ if (o.one === 'big' && gem && bigBought(D0, i)) return;   /* §K4-店-鎮：力量藥劑，他走過來喝 */ if (DS === D0 && $('dsCv') && !(typeof pref !== 'undefined' && !pref.fx)) { DS.fx = { i, t0:performance.now(), gem, k:o.k }; if (typeof SFX === 'function') { SFX('coin'); SFX('chest_drop', { v:.5, d:620 }); } } else shFly(o.k, 1, gem); } }); }
 
 // ---------- 攤位的畫面：商隊老闆站在長桌後面，後面是草原和他的馬車，貨擺在墊子上。那天第一次打開，布一塊一塊掀開 ----------
 const DSW = 172, DSH = 74, DSI = {}, dsImg = k => { const u = matSrcURL(k); if (DSI[k] && DSI[k].u === u) return DSI[k]; const i = new Image(); i.u = u; i.src = u; return DSI[k] = i; };
@@ -108,24 +108,24 @@ function dsDraw(g, t){ const OL = '#3f2631', W = DSW, R = (x, y, w, h, c) => { g
   // 屋簷布
   for (let x = 0, i = 0; x < W; x += 12, i++) { const c = i % 2 ? '#fff3d8' : '#d5463a', d = i % 2 ? '#e3cfa6' : '#a8322c'; R(x, 0, 12, 9, c); R(x + 1, 9, 10, 1, d); R(x + 2, 10, 8, 1, OL); [[0, 9], [11, 9], [1, 10], [10, 10]].forEach(([a, b]) => R(x + a, b, 1, 1, OL)); } R(0, 0, W, 1, OL);
   // 老闆：平常輕輕晃，剛賣掉東西會跳一下；半夜閉著眼睛
-  const hop = f && t - f.t0 > 300 && t - f.t0 < 620 ? 3 : 0; flBm(g, carMan(), W / 2, 48 + (hop ? 0 : Math.floor(t / (zz ? 900 : 520)) % 2), t, { up:hop, shut:zz && !f, expr:zz && !f ? 'normal' : 'happy' }); if (zz && !f) [0, 1].forEach(i => { const p = (t / 2400 + i / 2) % 1, x = W / 2 + 9 + p * 6, y = 33 - p * 14, n = p < .5 ? 3 : 4; R(x - 1, y - 1, n + 2, n + 2, OL); R(x, y, n, 1, '#fff6e0'); R(x, y + n - 1, n, 1, '#fff6e0'); R(x + (n >> 1), y + 1, 1, n - 2, '#fff6e0'); });
+  const hop = f && t - f.t0 > 300 && t - f.t0 < 620 ? 3 : 0; flBm(g, carMan(), W / 2, 48 + (hop ? 0 : Math.floor(t / (zz ? 900 : 520)) % 2), t, { up:hop, shut:zz && !f, expr:zz && !f ? 'normal' : 'happy', arm:f && f.drink && t - f.t0 >= 1350 && t - f.t0 < 2000 ? 'out' : 0 }); if (f && f.drink) bigScene(g, f, t);   /* §K4-店-鎮：他走過來、老闆遞藥劑、他仰頭喝 */ if (zz && !f) [0, 1].forEach(i => { const p = (t / 2400 + i / 2) % 1, x = W / 2 + 9 + p * 6, y = 33 - p * 14, n = p < .5 ? 3 : 4; R(x - 1, y - 1, n + 2, n + 2, OL); R(x, y, n, 1, '#fff6e0'); R(x, y + n - 1, n, 1, '#fff6e0'); R(x + (n >> 1), y + 1, 1, n - 2, '#fff6e0'); });
   // 長桌
   R(0, 48, W, DSH - 48, OL); R(0, 50, W, 5, '#e8b27a'); R(0, 50, W, 1, '#ffd9a0'); R(0, 55, W, 1, '#8f5a3c'); for (let x = 0, i = 0; x < W; x += 12, i++) { R(x, 56, 12, DSH - 58, i % 2 ? '#fff3d8' : '#d5463a'); R(x, DSH - 5, 12, 3, i % 2 ? '#e3cfa6' : '#a8322c'); }   // 鋪著紅白桌布的長桌
   const X = [[W / 2 + 34], [38, 134], [22, 54, 138], [20, 52, 120, 152], [13, 38, 63, 121, 152], [13, 37, 61, 111, 135, 159]][L.length - 1] || [], a = t - DS.t0;
-  L.forEach((o, i) => { const x = X[i], mine = f && f.i === i, q = mine ? t - f.t0 : 9e9, sold = dsSold(o, DS.rec), im = dsImg(o.k), w0 = im.naturalWidth || 16, sc = w0 > 24 ? .5 : 1, w = w0 * sc, h = (im.naturalHeight || 16) * sc;
+  L.forEach((o, i) => { const x = X[i], mine = f && f.i === i, q = mine ? t - f.t0 : 9e9, dr = mine && f.drink, T1 = dr ? 1400 : 850, sold = dsSold(o, DS.rec), im = dsImg(o.k), w0 = im.naturalWidth || 16, sc = w0 > 24 ? .5 : 1, w = w0 * sc, h = (im.naturalHeight || 16) * sc;
     // 賣掉的那個：先跳起來，再掉進前面的木箱
     if (o.one === 'mb') boxDraw(g, R, x, t, sold, mine ? q : -1, f);   /* §K4-店-箱：蓋著布的箱子、開箱、空箱 */
-    else if (o.one === 'big' && bigDraw(g, R, x, t, sold && !(mine && q < 850))) {}   /* §K4-店-鎮：木座（賣掉了空著） */
-    if (o.one === 'mb') {} else if (!sold || mine && q < 850) { let y = 51 - h - (o.one === 'big' ? 4 : 0); if (mine && q > 300) { const p = Math.min(1, (q - 300) / 550); y += -Math.sin(p * Math.PI) * 22 + p * 6; } else if (o.one !== 'big') R(x - 7, 50, 14, 1, '#b9774a'); if (im.complete && im.naturalWidth) g.drawImage(im, Math.round(x - w / 2), Math.round(y), w, h); }
+    else if (o.one === 'big' && bigDraw(g, R, x, t, sold && !(mine && q < T1))) {}   /* §K4-店-鎮：木座（賣掉了空著） */
+    if (dr) f.x = x; if (o.one === 'mb') {} else if (!sold || mine && q < T1) { let y = 51 - h - (o.one === 'big' ? 4 : 0); if (mine && q > 300 && !dr) { const p = Math.min(1, (q - 300) / 550); y += -Math.sin(p * Math.PI) * 22 + p * 6; } else if (o.one !== 'big') R(x - 7, 50, 14, 1, '#b9774a'); if (im.complete && im.naturalWidth) g.drawImage(im, Math.round(x - w / 2), Math.round(y), w, h); }
     else if (o.one !== 'big') { R(x - 7, 48, 14, 4, OL); R(x - 5, 49, 10, 2, '#8f7a86'); R(x - 5, 49, 10, 1, '#b3a0aa'); }
     // 價牌：只畫錢幣或鑽石
     R(x - 7, 58, 14, 12, OL); R(x - 5, 60, 10, 8, sold ? '#cbbca8' : '#fff6e0'); if (sold) R(x - 3, 63, 6, 2, '#8f7a86'); else if (o.g != null) { R(x - 3, 62, 6, 2, '#9be8ff'); R(x - 2, 64, 4, 1, '#4fb8ee'); R(x - 1, 65, 2, 1, '#2a7fc4'); } else { R(x - 2, 61, 4, 6, '#f8c844'); R(x - 3, 62, 6, 4, '#f8c844'); R(x - 1, 62, 2, 4, '#d29628'); }
     // 布
     const k = DS.op ? Math.max(0, Math.min(1, (a - 500 - i * 320) / 300)) : 1; if (k < 1) { const y = -Math.round(k * 16); g.globalAlpha = 1 - k * .7; R(x - 11, 33 + y, 22, 18, OL); R(x - 9, 35 + y, 18, 14, '#5fae8a'); R(x - 9, 35 + y, 18, 2, '#8fd6b0'); for (let j = 0; j < 4; j++) R(x - 8 + j * 5, 46 + y, 2, 3, '#3f8566'); g.globalAlpha = 1; }
     else if (DS.op && a < 1100 + i * 320) [[-9, 34], [8, 30], [2, 26]].forEach(([p, r]) => { R(x + p, r - 2, 1, 5, '#fff6b0'); R(x + p - 2, r, 5, 1, '#fff6b0'); });
-    if (mine && !f.box) { if (q > 200) { const y = 66 - (q > 850 && q < 1000 ? 2 : 0); R(x - 11, y - 9, 22, 14, OL); R(x - 9, y - 7, 18, 10, '#d29a62'); R(x - 9, y - 7, 18, 2, '#f0c48a'); R(x - 9, y - 2, 18, 1, '#a8694a'); }
+    if (mine && !f.box) { if (q > 200 && !dr) { const y = 66 - (q > 850 && q < 1000 ? 2 : 0); R(x - 11, y - 9, 22, 14, OL); R(x - 9, y - 7, 18, 10, '#d29a62'); R(x - 9, y - 7, 18, 2, '#f0c48a'); R(x - 9, y - 2, 18, 1, '#a8694a'); }
       for (let j = 0; j < 3; j++) { const p = (q - j * 90) / 380; if (p <= 0 || p >= 1) continue; const cx = x + (W / 2 - x) * p, cy = 66 - 24 * p - Math.sin(p * Math.PI) * 14; R(cx - 3, cy - 3, 7, 7, OL); R(cx - 1, cy - 2, 3, 5, f.gem ? '#9be8ff' : '#f8c844'); R(cx - 2, cy - 1, 5, 3, f.gem ? '#4fb8ee' : '#f8c844'); }
-      if (q > 850) [[-12, 48], [11, 46], [0, 42]].forEach(([p, r]) => { R(x + p, r - 2, 1, 5, '#fff6b0'); R(x + p - 2, r, 5, 1, '#fff6b0'); }); } }); }
+      if (q > 850 && !dr) [[-12, 48], [11, 46], [0, 42]].forEach(([p, r]) => { R(x + p, r - 2, 1, 5, '#fff6b0'); R(x + p - 2, r, 5, 1, '#fff6b0'); }); } }); }
 
 // ================= 一樣一樣開：一週最多一樣（跟別的新功能一起算），現實一天最多一樣 =================
 // [步驟, 圖, 標題, 頁, 條件]。洗鍊石以後的幾樣不看坑洞，只有特殊票券要下過坑洞
