@@ -313,7 +313,8 @@ function slowMul(){
     if (dfEnding(h)) return .05;   // §D6-4：守村打完，演完結果才往下走
     { const g = typeof taSlow === 'function' ? taSlow() : null; if (g != null) return g; }   // §D4-4：性格動作演的時候時鐘停住
     { const g = typeof gwSlow === 'function' ? gwSlow() : null; if (g != null) return g; }   // v22.48：打倒守門那一下頓格 0.3 秒，演完前放慢
-    { const g = typeof hmSlow === 'function' ? hmSlow() : null; if (g != null) return g; }   // §D4-5：受重傷後的回憶演的時候時鐘停住
+    { const g = typeof hmSlow === 'function' ? hmSlow() : null; if (g != null) return g; }
+    { const g = typeof cwSlow === 'function' ? cwSlow() : null; if (g != null) return g; }   // §K4-店-看：他站在商隊前面等你、夥計遞東西那幾秒（carwant.js）   // §D4-5：受重傷後的回憶演的時候時鐘停住
     if (typeof meetHold === 'function' && meetHold()) return 0;   // v20.85：記者、新人來找他說話時，他停下來
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
     if (h.act === 'train') return (twOn(h) ? twHold(h) ? 0 : 1 /* §K4-1a 照顧頁的特訓：看他好好練一天，不快轉 */ : TRAIN_FAST) * vs;

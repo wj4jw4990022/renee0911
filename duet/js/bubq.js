@@ -13,7 +13,7 @@
 // =====================================================================
 const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub', 'tutHi', 'g5arm' /* §中-1：比腕力要你去加油（grass5.js） */, 'tavgo' /* §I2-10：酒館小遊戲（tavgame.js） */], BQ_MIN = 20000, BQ_FADE = 1600;   // v22.70（開發者 12/19）：教學裡他問「你為什麼選了我」也改冒泡泡
 // v22.01 突發事件重排（開發者 12/15）：撿到錢包（purse）、據點隊長拜託守夜（pguard）也改冒泡泡；這兩件跟休閒無關，跟孩子來信一樣照時間收
-const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21, tutHi:22, g5arm:21, tavgo:21, letter:21 /* v22.79：寫給家裡的信，沒點那週晚上 9 點他自己寄（js/letter_home.js） */ }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
+const BQ_END = { carwant:21 /* §K4-店-看：他在商隊前面看上東西，晚上 9 點收（carwant.js） */, kid:21, purse:21, pguard:21, gateBub:21, tutHi:22, g5arm:21, tavgo:21, letter:21 /* v22.79：寫給家裡的信，沒點那週晚上 9 點他自己寄（js/letter_home.js） */ }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
 let bqLast = Date.now();
 // 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
 function bqGameDone(b){
@@ -186,7 +186,7 @@ function bqDraw(){
   try { let el = $('bqb'); const b = S && S.bq, st = $('mapw');
     if (!b || b.open || bqHide()) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('button'); el.id = 'bqb'; el.type = 'button'; el.className = 'bqb'; el.setAttribute('aria-label', '他有事想問你，點一下回答'); el.onclick = e => { e.stopPropagation(); bqOpen(); }; st.appendChild(el); }
-    const cup = b.q.key === 'lzJoin' && !!S.lz && ['drink', 'arm', 'tchat'].includes(S.lz.k) /* 去酒館的才畫杯子，散步、看星星畫「？」 */, yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : cup ? 'C' : '');   // v21.53：少年是果汁杯
+    const cup = b.q.key === 'lzJoin' && !!S.lz && ['drink', 'arm', 'tchat'].includes(S.lz.k) /* 去酒館的才畫杯子，散步、看星星畫「？」 */, yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : b.q.key === 'carwant' && typeof cwImg === 'function' ? cwImg((b.q.data || {}).k) /* §K4-店-看：他看上的那樣東西（carwant.js） */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : cup ? 'C' : '') + (b.q.key === 'carwant' ? (b.q.data || {}).k : '');   // v21.53：少年是果汁杯
     if (el._k !== bk) { el._k = bk; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
     el.hidden = false; if (!document.hidden) b.q.vis = 1; if (bqAm(b)) bqStOf(b).sh = 1;
     const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 62 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
