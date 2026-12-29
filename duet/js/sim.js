@@ -451,6 +451,7 @@ function dayStart(){
   if (typeof dunTalk === 'function' && dunTalk(h)) { setAct('rest'); return; }   // §F3-洞：打贏草原守門的下一週，他留在村裡找你談
   if (typeof dunAm === 'function' && dunAm(h)) { setAct('rest'); return; }   // §F3-洞-裂：天天排委託的人，早上先去看裂縫、打開帶回來的東西再出門
   if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：森林入口教完了，他自己去草原看怪聲，到了那裡才地震
+  if (typeof wdTrip === 'function' && wdTrip(h)) return;   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
   if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
   if (h.goal === 'slash' && h.sta > 40 && chance(.15)) { setAct('side'); clue('又自己跑去接外快'); if (!offline && chance(.5)) say(pickS(['今天有個外快，我先去一下', '朋友介紹的案子，很快就回來'])); h.st.self++; return; }
@@ -1385,7 +1386,7 @@ function runQueue0(hr){
     if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); if (sk.kind !== 'gate' || sk.wk0 !== dk()) S.queue[0].qSkip = sk.n; }
     const it = S.queue[0];
     if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
-    if (it.kind === 'dun' && (it.dn ? !rfWay(h) : cbOpen() && cbFar(h))) { goHome(); h.qGo = dk(); return true; }   // §A2-5-1：人在王都，坑洞也先回村再去；異空裂縫村莊、王都都有入口，兩邊都不在才先回村（rift.js）
+    if (it.kind === 'dun' && (isRf(it.dn) ? !rfWay(h) : cbOpen() && cbFar(h))) { goHome(); h.qGo = dk(); return true; }   // §A2-5-1：人在王都，坑洞也先回村再去；異空裂縫村莊、王都都有入口，兩邊都不在才先回村（rift.js）
     if (it.kind === 'dun') { S.queue.shift(); h.st.self++; dunGo(h, it); return true; }   // §F3-洞：走到草原的坑洞（dungeon.js）
     if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; const g5s = typeof g5GoSay === 'function' && !offline && g5GoSay(it.z); startHunt(it.z); h.st.self++; if (!offline && !g5s) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
     if (!offline && (qInVil(it) || (it.z >= 0 && it.z < 2 && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都，草原、森林的委託也先回村 */) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）

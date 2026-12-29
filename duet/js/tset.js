@@ -16,7 +16,7 @@ const SET_D = [
   { n:'暗法套', e:'精英暗黑法師王', c:['#e09ae8', '#9b4ca3', '#4e2258'], b2:[['mpp', 10]], b4:[['atkp', 10], ['cri', 5]], fx:'dark' } ];
 const SET_SAY = ['穿起來剛剛好。……是你幫我湊的吧。', '全身都是同一套，走起路來好像比較有架勢', '{set}！我第一次穿得這麼整齊', '這套很合身。謝謝你一直幫我留素材'];
 const isSetSl = sl => SET_SLOTS.includes(sl);
-const SET_DUN = [0];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
+const SET_DUN = [0, 1];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原、1＝森林，方絢 12/29「甲」）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
 const setDun = z => SET_DUN.includes(z);
 const setOf = it => it && it.set != null && SET_D[it.set] ? it.set : null;
 function setCount(h, z, g){ g = g || gearOf(h); return SET_SLOTS.filter(s => g[s] && g[s].set === z).length; }
@@ -35,7 +35,7 @@ function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Mat
 function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
   const cells = SET_SLOTS.map((s, i) => { const on = g ? !!(g[s] && g[s].set === z) : i < n; return `<span class="${on ? 'on' : ''}" style="--d:${i * .18}s">${SLOT_N[s]}</span>`; }).join('');
   const miss = g ? SET_SLOTS.filter(s => !(g[s] && g[s].set === z)).map(s => SLOT_N[s]) : [];
-  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : gateWon(0) ? '草原坑洞的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
+  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : z === 0 && dunHas(0) ? '草原坑洞的頭目會掉。' : z === 1 && dunHas(3) ? '森林樹洞的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
@@ -108,7 +108,7 @@ function setDrawHero(g, G, x, yb, f, flip){ const W = kenWalk(G, f), dy = f % 2 
   W.forEach((r, y) => r.forEach((c, xx) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y, 1, 1); } }));
   [...(G.ex || []), ...(G.back || [])].forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
 function setFullShow(h, z){ if (!h || h !== H()) return;
-  const d = SET_D[z], line = pick(SET_SAY).replace('{set}', d.n);
+  const d = SET_D[z], line = pick(SET_SAY.slice(0, setDun(z) ? 3 : 4) /* 副本掉的，不說「幫我留素材」 */).replace('{set}', d.n);
   openPop(`<div class="tsfs" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><canvas width="150" height="84"></canvas><div class="tscard">${esc(d.n)}・湊齊了！</div><div class="tsbub">${esc(line)}</div></div>
     <div class="tsfsb">${setBarHtml(z, 4, { anim:1, noTip:1 })}</div><div class="f14 mu" style="text-align:center;margin-top:6px">點畫面可以直接看完</div>`, '套裝・湊齊了', IC('寶物', 2), true, 1);
   adj('mood', 6); adj('trust', 3); try { logLife(`穿上了一整套${d.n}`); } catch (e) {} try { ev('good', '套裝', `${h.name}湊齊了${d.n}：${setTxt([...d.b2, ...d.b4])}`); } catch (e) {} save();
