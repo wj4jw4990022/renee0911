@@ -75,7 +75,7 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
   if (Z.f && Z.f.st === 1 && Z.f.ok == null && zgStrong(h)) Z.f.ok = dk();
   if (zgFree(24) && zgHut(h)) return;   // 他常常 21 點後才走到小屋
   if (!zgFree()) return;
-  if (Z.f && Z.f.st === 0) { if (zgTalked()) zgForest(h); return; }
+  if (Z.f && Z.f.st === 0) { const D = S.dun; if (zgTalked() && !(D && D.o != null && (D.st === 0 || D.ld === dk())) /* §F3-洞：坑洞的介紹卡拖到這週才看的，森林這張下一週（一次只講一件事） */) zgForest(h); return; }
   if (Z.w && Z.w.m == null) return;   // 商會的人還沒來：別的先等
   if (Z.f && Z.f.st === 1 && zgWait(h)) return;
   zgMonth(); }

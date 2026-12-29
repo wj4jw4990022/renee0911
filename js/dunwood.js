@@ -18,7 +18,7 @@ function wdBase(){ const D = S.dun, Z = zg(), c = S.cb; if (!D || D.o == null ||
 // 這週可以（不看他在哪）。你在待辦叫他去的：這週開過別的也照樣去
 function wdSoon(){ if (offline || !S || !S.dun || wdOpen()) return false; const W = wdS(), D = S.dun, B = zg().big; if (W.tk == null || dk() < (W.nx ?? 0) || !wdBase() || B && B.d === dk() || D.run || D.go === dk()) return false; if (W.ask || W.sk === dk()) return true;
   return S.featHd !== dk() && S.featWk !== dk() && !dunWk0() && D.sk !== dk() && !(rfPend() && rfLate() < 2) /* 裂縫先；等太久了就不等它 */; }
-// 他先不接別的事去看：最多兩週，沒演成就隔四週再試（跟草原 dunHold 一樣）
+// 他先不接別的事去看：最多兩週，沒演成就隔四週再試（跟草原專程去看 dunTrip 的算法一樣）
 function wdHold(){ const W = wdS(), K = W.hd = W.hd || { w:dk(), n:1 }; if (K.w === dk()) return K.n <= 2; if (K.n >= 2 && dk() - K.w < 4) return false; K.n = K.n >= 2 ? 1 : K.n + 1; K.w = dk(); return true; }
 const wdDay = h => wkOf() > 0 /* 月初留給月結、發薪 */ && !dunUrg() && !S.queue.some(x => x.kind === 'gate' && qCan(x)) && dunDay(h) && h.sta >= 35 && h.hp >= .5 && !cnBusy() /* 當天約了大競技場、大劇院那些 */ && (S.dun.rw ?? -1) < dk() && !S.queue.some(x => x.kind === 'rest' && x.wk === dk()) /* 這週該休息 */;
 const wdFar = h => cbOpen() && cbFar(h);
