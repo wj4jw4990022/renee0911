@@ -11,7 +11,7 @@ const PUPIL_ASK_LEFT = 30;   // v21.49（開發者 12/13 重看選甲）：照�
 const pupilN = () => S.pupil && S.pupil.id ? npc(S.pupil.id) : null;
 const pupilRoom = () => S.build && S.build.k === 'dorm' ? S.build.was : (S.office && S.office.dorm) || 0;   // 施工中照舊住原本那一級
 const PUPIL_RATE = [.5, 2, 2, 3];   // 一年學幾級：沒房間、1、2、3 級（數字暫定）
-const pupilLv = () => S.pupil ? Math.min(14, 1 + Math.floor(S.pupil.xp || 0)) : 1;
+const pupilLv = () => S.pupil ? Math.min(NEW_LV_MAX, 1 + Math.floor(S.pupil.xp || 0)) : 1;
 const pupilSrc = { rookie:'來挑戰輸了的新人', kid:'村民家的孩子', guild:'公會那邊來的' };
 const pupilAge = () => Math.floor((S.pupil && S.pupil.age) || DEBUT_AGE);
 const pupilPerks = h => h.perks.filter(p => !PERKS[p].bad).slice(0, pupilRoom() >= 2 ? 2 : 1);
