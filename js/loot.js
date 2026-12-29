@@ -65,7 +65,7 @@ const fgLv = (h, sl) => { gearOf(h); return (h.slotF || {})[sl] || 0; };
 function fgSet(h, sl, n){ gearOf(h); h.slotF[sl] = clamp(Math.round(n) || 0, 0, FORGE_MAX); if (sl === 'w') h.wf = h.slotF[sl]; if (sl === 'body') h.af = h.slotF[sl]; return h.slotF[sl]; }
 const fgWorn = (h, sl, it) => it && h && h.gear && h.gear[sl] === it ? fgLv(h, sl) : 0;   // 身上那件所在格子的＋幾；沒穿在身上的都是 0
 const fgSlN = (h, sl) => sl === 'acc' && (gearOf(h).acc2 || fgLv(h, 'acc2')) ? '戒指一' : sl === 'acc2' ? '戒指二' : smSlN(h, sl);
-const fgEff = (sl, f) => { const v = (x => x % 1 ? x.toFixed(1) : x)(f * (sl === 'body' || sl === 'head' ? 1.5 : .5)); return sl === 'w' ? `攻擊 ×${((1 + FG_STEP.w * f) * fgTier(f)).toFixed(2)}` : sl === 'body' ? `受到傷害 −${v}%` : sl === 'head' ? `全部血量 +${v}%` : `全身 +${v}%`; };
+const fgEff = (sl, f) => { const v = (x => x % 1 ? x.toFixed(1) : x)(f * (sl === 'body' || sl === 'head' ? 1.5 : .5)); return sl === 'w' ? `攻擊 ×${((1 + FG_STEP.w * f) * fgTier(f)).toFixed(2)}` : sl === 'body' ? `受到傷害 −${v}%` : sl === 'head' ? `全部血量 +${v}%` : `攻擊、血量 +${v}%`; };   /* 方絢 12/29：「全身」看不出加什麼，改寫「攻擊、血量」 */
 // 換成這件、那一格是＋lv 的話會怎樣（算完還原）
 function fgTry(h, sl, it, fn, lv){ const g = gearOf(h), o = g[sl], f0 = h.slotF[sl]; g[sl] = it; h.slotF[sl] = lv ?? Math.max(f0 || 0, it && it.f || 0); try { return fn(); } finally { g[sl] = o; if (f0 == null) delete h.slotF[sl]; else h.slotF[sl] = f0; } }
 function fgBody(h){ const g = gearOf(h), lv = sl => (g[sl] && (sl !== 'sub' || subOf(h)) && fgLv(h, sl)) || 0; return { take:Math.max(.2, 1 - FG_BODY.body * lv('body')), hp:1 + FG_BODY.head * lv('head'), all:1 + FG_BODY.all * ['hand', 'foot', 'acc', 'acc2', 'sub'].reduce((a, s) => a + lv(s), 0) }; }
@@ -261,7 +261,7 @@ function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) retu
   const t0 = performance.now(), tick = () => { if (!pw.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 600); pw.textContent = fmt(Math.round(p0 + d * k)); if (k < 1) requestAnimationFrame(tick); else setTimeout(() => { pw.style.color = ''; }, 600); }; tick(); }
 
 // ---------- 點格子：詳細、強化、回收 ----------　§E3-1 §E3-5
-const FORGE_TXT = { w:'攻擊 +1.5%', body:'他受到的傷害 −1.5%', head:'他全部血量 +1.5%', hand:'他全身 +0.5%', foot:'他全身 +0.5%', acc:'他全身 +0.5%', acc2:'他全身 +0.5%', sub:'他全身 +0.5%' };   // v22.53；v22.66（12/18 討論決定 3、4）
+const FORGE_TXT = { w:'攻擊 +1.5%', body:'他受到的傷害 −1.5%', head:'他全部血量 +1.5%', hand:'他的攻擊、血量 +0.5%', foot:'他的攻擊、血量 +0.5%', acc:'他的攻擊、血量 +0.5%', acc2:'他的攻擊、血量 +0.5%', sub:'他的攻擊、血量 +0.5%' };   // v22.53；v22.66（12/18 討論決定 3、4）
 function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; if (it.wp && typeof washPick === 'function') { washPick(sl); return; }   /* §E1-5b：洗鍊抽完還沒選 */ const col = ICOL[it.c], lv = fgLv(h, sl), top = lv >= FORGE_MAX;
   const ft = FORGE_TXT[sl];
   itShow(() => openPop(`<div class="ith itg"><span class="pb ns cbx" ${gBox(it, 'width:52px;height:52px;max-width:none;flex:none;')}>${gearImg(h, sl, it, 36)}</span><div><b style="color:${col.tx}">${esc(itemName(h, it))}</b><small>${col.n}・${ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</small></div></div>

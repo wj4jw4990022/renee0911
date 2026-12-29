@@ -76,31 +76,33 @@ function ckFail(ch, cont){ const z = clamp(ch.z, 0, 6), can = (S.keys || 0) > 0,
     if (!ad.isConnected) { toast('拿回 1 把鑰匙'); return; }   // 小卡已經關了：東西照給，不重畫
     if (typeof shFly === 'function') shFly('key', 1, 2); if (typeof SFX === 'function') try { SFX('coin'); } catch (e) {} ad.remove();
     const kr = document.querySelector('#mission .ckkey'); if (kr) kr.outerHTML = ckKeyRow(1, '拿回 1 把鑰匙'); const m = $('ckMore'); if (m) { m.disabled = false; const sm = m.querySelector('small'); if (sm) sm.textContent = `用 1 把鑰匙・${ckOdds(ch.t)}打得開`; } const tx = document.querySelector('#mission .ckrw small'); if (tx) tx.textContent = '鑰匙拿回來了，可以再試一次'; }; }   // 2＝再試同一個箱子：箱子留在原地
+const CK_WOOD_KEY = .5;   // §E2-3-鑰（方絢 12/29「開出金錢時，有50%機率額外掉出鑰匙」）：木箱開到金幣時多 1 把鑰匙的機會；素材包、卷軸那兩種不出
 function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   if (ch.t > 0) { S.keys--; if (chance(keyBreakP(ch.t))) return ckFail(ch, cont); }   // 開一次就用掉 1 把；斷了就沒打開
-  S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = [], M = new Map(), flies = []; let fly = '', trNew = null, trBefore = 0, goldGot = 0; const tkHad = () => new Set(Object.keys(vault()));   // v21.38（開發者 12/11 晚，清單 138、139）：開到幾樣就飛出幾樣（同一種合成一個、寫數量）；視窗高度固定   // v21.11（開發者 12/9「寶箱動畫沒看到」）：真正的開箱在這裡，飛出來的是開到的第一樣東西
+  S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = [], M = new Map(), flies = []; let fly = '', trNew = null, trBefore = 0, goldGot = 0, keyGot = 0; const tkHad = () => new Set(Object.keys(vault()));   // v21.38（開發者 12/11 晚，清單 138、139）：開到幾樣就飛出幾樣（同一種合成一個、寫數量）；視窗高度固定   // v21.11（開發者 12/9「寶箱動畫沒看到」）：真正的開箱在這裡，飛出來的是開到的第一樣東西
   const addM = (k, n) => { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; M.set(k, (M.get(k) || 0) + n); };
-  if (ch.t === 0) { const x = Math.random(); if (x < .4) { const g = Math.round(ZONES[z].gold * 25 * rand(.8, 1.2)); S.gold += g; finAdd('mat', g); goldGot = g; got.push(`${fmt(g)} 金`); fly = IC('金幣', 3); }
+  if (ch.t === 0) { const x = Math.random(); if (x < .4) { const g = Math.round(ZONES[z].gold * 25 * rand(.8, 1.2)); S.gold += g; finAdd('mat', g); goldGot = g; got.push(`${fmt(g)} 金`); fly = IC('金幣', 3); if (chance(CK_WOOD_KEY)) { S.keys = (S.keys || 0) + 1; keyGot = 1; } }   /* §E2-3-鑰（方絢 12/29）：開到金幣時 50% 多 1 把鑰匙，金幣照給 */
     else if (x < .8) { for (let t = 0, n = ri(3, 5); t < n; t++) addM(matKey(z, ri(0, 3)), 1); addM('g' + z + '_' + ri(0, 1), ri(1, 2)); if (chance(.2)) addM('r' + matKey(z, ri(0, 3)), 1); got.unshift('素材包：'); }
     else addM('s0', 1); }
   else if (ch.t === 1) { const x = Math.random(); if (x < .1) addM('s1', 1); else addM('e' + z, 1); }   // §E1-5c（方絢 12/25）：銀箱 10% 中階卷軸，其他給精英素材
   else { const before = h.charms.length; trBefore = before; const had = tkHad(), lv0 = k => vault()[k] ? vault()[k].lv : 0, L0 = {}; Object.keys(vault()).forEach(k => { L0[k] = lv0(k); }); if (typeof CX_SAY !== 'undefined') CX_SAY = []; const tk = findTreasure(z); trNew = tk ? { k:tk, isNew:!had.has(tk), carry:h.charms.length > before, max:L0[tk] >= 5, up:had.has(tk) && lv0(tk) > (L0[tk] || 0) } : null; fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); addM('e' + z, 1); if (chance(.3)) addM('s1', 1); }   // §E1-5c：金箱的寶物照給，原本方塊、高階卷軸那份改成精英素材，另外三成多 1 張中階
-  if (fly) flies.push(fly); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
+  if (fly) flies.push(fly); if (keyGot) flies.push(matImgTag('key', 32)); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
   // v22.31（開發者 12/16「開寶箱的介面可以換嗎」→ 草圖_開寶箱改成小卡「可以」）：結果改成業務頁那種一行小卡；動畫照舊，落地後小卡一張一張滑進來
   const row = (ic, n, sm, r, on) => `<div class="sml bzac ckrw${on ? ' on' : ''}"><i class="ckcf">${ic}</i><b>${esc(n)}<small>${esc(sm)}</small></b><span>${r}</span></div>`;
   const mDesc = k => /^s\d/.test(k) ? '鐵匠「貼卷軸」用，讓一行詞條變強' : /^e\d/.test(k) ? '精英素材・打造時的好料' : '放進倉庫了';
   let body = '';
   if (ch.t === 2) { const tk = trNew && trNew.k; body += tk && TREASURES[tk] ? row(treIc(tk, 2), TREASURES[tk].n, trNew.max ? `已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[tk].z) + 1))} 金` : `${TREASURES[tk].d}・${trNew.isNew ? '放進寶物庫' : trNew.up ? `升到 ${vault()[tk].lv} 級` : '重複了，存著升級'}`, trNew.isNew ? '<em class="cknew">新！</em>' : trNew.max ? '滿級' : `${vault()[tk] ? vault()[tk].lv : 1} 級`, 1) : ''; }
   if (ch.t === 0 && goldGot) body += row(IC('金幣', 2), `${fmt(goldGot)} 金`, '放進事務所的錢', '');
+  if (keyGot) body += row(matImgTag('key', 32), '寶箱鑰匙', '箱子裡多了 1 把・開銀箱、金箱用', '×1', 1);
   const pack = ch.t === 0 && M.size > 1;
   if (pack) body += `<div class="ckhh">素材包：放進倉庫了</div><div class="ckmat">${[...M].map(([k, n]) => `<div>${matImgTag(k, 28)}<span>${esc(matName(k))}</span><b>×${n}</b></div>`).join('')}</div>`;
   else M.forEach((n, k) => { body += row(matImgTag(k, 32), matName(k), mDesc(k), `×${n}`); });
   const nx = ckNext(ch), more = nx ? S.ware.filter(c => c.t === ch.t).length : 0;
   body += ckKeyRow(1, ch.t ? '用掉 1 把鑰匙' : '木箱不用鑰匙');
   body += `<div class="ckbt"><button class="sml" id="ckMore" ${nx ? '' : 'disabled'}><b>再開一個<small>${nx ? `${CHEST[ch.t].n}還有 ${more} 個` : S.ware.some(c => c.t === ch.t) ? '沒有鑰匙了' : `${CHEST[ch.t].n}開完了`}</small></b><span><i class="arr"></i></span></button><button class="smb" id="ckOk">好</button></div>`;
-  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:ch.t === 2 ? (trNew && trNew.isNew ? 3 : 2) : [...M.keys()].some(k => /^(s\d|e\d|r)/.test(k)) ? 1 : 0, key:ch.t > 0, broke:0, cont, stay:cont === 2, isNew:!!(trNew && trNew.isNew), coin:goldGot > 0 || !!(trNew && trNew.max) };   // §E2-3-1：光的顏色照開到的東西
-  if (typeof CX_LOG !== 'undefined') CX_LOG = `打開${ZONES[z].n}的${CHEST[ch.t].n}：` + [trNew && TREASURES[trNew.k] ? TREASURES[trNew.k].n + (trNew.max ? `（已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[trNew.k].z) + 1))} 金）` : '') : '', goldGot ? `${fmt(goldGot)} 金` : '', ...[...M].map(([k, n]) => `${matName(k)} ×${n}`)].filter(Boolean).join('、');
+  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:ch.t === 2 ? (trNew && trNew.isNew ? 3 : 2) : keyGot || [...M.keys()].some(k => /^(s\d|e\d|r)/.test(k)) ? 1 : 0, key:ch.t > 0, broke:0, cont, stay:cont === 2, isNew:!!(trNew && trNew.isNew), coin:goldGot > 0 || !!(trNew && trNew.max) };   // §E2-3-1：光的顏色照開到的東西
+  if (typeof CX_LOG !== 'undefined') CX_LOG = `打開${ZONES[z].n}的${CHEST[ch.t].n}：` + [trNew && TREASURES[trNew.k] ? TREASURES[trNew.k].n + (trNew.max ? `（已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[trNew.k].z) + 1))} 金）` : '') : '', goldGot ? `${fmt(goldGot)} 金` : '', keyGot ? '寶箱鑰匙 ×1' : '', ...[...M].map(([k, n]) => `${matName(k)} ×${n}`)].filter(Boolean).join('、');
   openPop(`${ckHead(ch)}${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1);
   $('mBox').querySelectorAll('.ckres3 > *, .ckres3 .ckmat > *').forEach((e, i) => { e.style.animationDelay = (i * 70) + 'ms'; });
   save(); chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const n2 = ckNext(ch); if (n2) openChest2(n2.id, 1); }; }   // 後面那頁等演完才重畫（chestfx.js），不會先看到箱子少一個
