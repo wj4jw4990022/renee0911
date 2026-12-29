@@ -113,7 +113,7 @@ function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(
   const h = H(), room = SLOTS7.some(sl => scrRoom(h, sl));
   s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[matUse(k), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],
     ok:n => { const S1 = scn(); shFly(k, n, gem); if (!S1.b) S1.b = 1; if (!S1.t && !noTut() && (typeof sheetOk !== 'function' || sheetOk('gear', 'smith'))) { S1.t = 1; SH_SAY = 'b'; } save(); } }); }
-const shBuy5 = k => gsShop(k) ? true : k === 'gosm' ? (SH_SAY = '', scrGo(null), true) : /^s\d$/.test(k) ? (scrBuy(k), true) : /^day_\d$/.test(k) ? (dayBuy(+k[4]), true) : k === 'dayrf' ? (dayRefresh(), true) : false;   // cards.js shopBuy 先問這裡
+const shBuy5 = k => gsShop(k) ? true : k === 'gosm' ? (SH_SAY = '', scrGo(null), true) : /^s\d$/.test(k) ? (scrBuy(k), true) : /^day_\d$/.test(k) ? (dayBuy(+k[4]), true) : k === 'dayrf' ? (dayRefresh(), true) : k === 'daybt' ? (dayBarter(), true) /* §K4-店-換 */ : false;   // cards.js shopBuy 先問這裡
 // 帶去鐵匠的「貼卷軸」：t＝先選好哪一種
 function scrGo(t){ if (typeof sheetOk === 'function' && !sheetOk('gear', 'smith')) { toast('鐵匠那邊還沒開放'); return; } if (t != null) SM.scr = t; else { const x = [0, 1, 2, 3, 4].find(i => (S.mat || {})['s' + i] > 0); if (x != null) SM.scr = x; } SM.um = 'scr'; SM.tab = smUpOn() ? 'up' : 'scr'; openSheet('gear', 'smith'); }
 // 強化還沒開，也看得到「貼卷軸」：第 3 個月起手上有卷軸，或買過

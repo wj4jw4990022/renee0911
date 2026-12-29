@@ -506,7 +506,8 @@ function matBuy(c){ S.mat = S.mat || {};
 
 // ---------- v18.48 素材委託：倉庫有就直接交，不用出門（任務頁最下面） ----------　§F1 §E1-3
 const MREQ_WHO = ['藥師', '裁縫', '鐵匠學徒', '雜貨店老闆', '魔法學者', '收藏家'];
-function matReqRefresh(){ S.mreq = (S.mreq || []).filter(q => q.until > S.day); const top = Math.min(topZ(), bestSafeZone() + (chance(.3) ? 1 : 0));
+const MREQ_GAP = 3;   // 素材委託幾個月出一次（方絢 12/29；件數、期限、報酬不變）
+function matReqRefresh(){ S.mreqDay = S.day; S.mreq = (S.mreq || []).filter(q => q.until > S.day); const top = Math.min(topZ(), bestSafeZone() + (chance(.3) ? 1 : 0));
   for (let n = ri(1, 2); n > 0 && S.mreq.length < 3; n--) { const z = ri(0, Math.max(0, top)), t = wpick([.4, .35, .2, .05]), k = matKey(z, t), c = [ri(5, 10), ri(4, 8), ri(3, 5), ri(2, 3)][t];
     if (S.mreq.some(q => q.k === k)) continue;
     S.mreq.push({ id:S.day * 100 + n + Math.floor(Math.random() * 50), k, n:c, who:pick(MREQ_WHO), reward:Math.max(10, Math.round(matPrice(k) * c * 2.5 / 5) * 5), until:S.day + 3 }); } }
