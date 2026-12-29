@@ -49,7 +49,7 @@ const BIG_MS = 5300;
 function bigBought(D0, i){ const hn = BIG_HERE; BIG_HERE = null; if (hn == null) return false; const h = H(), fxOn = !(typeof pref !== 'undefined' && !pref.fx);
   if (!hn) { if (DS === D0) { DS.say = '等他回來我拿給他。'; setTimeout(() => { try { if (DS === D0 && $('dsCv')) renderSheet(); } catch (e) {} }, 0); } return false; }
   if (!h || h.name !== hn) return false;
-  if (DS === D0 && $('dsCv') && fxOn) { DS.fx = { i, t0:performance.now(), gem:1, k:'cvb', drink:1, ms:BIG_MS, hn }; DS.lock = DS.fx.t0 + BIG_MS;   /* 他走過來喝的這幾秒，卡片和按鈕先不能按（不然他走到一半會不見） */ if (typeof SFX === 'function') try { SFX('coin'); } catch (e) {}
+  if (DS === D0 && $('dsCv') && fxOn) { dsSee(); DS.fx = { i, t0:performance.now(), gem:1, k:'cvb', drink:1, ms:BIG_MS, hn }; DS.lock = DS.fx.t0 + BIG_MS;   /* 他走過來喝的這幾秒，卡片和按鈕先不能按（不然他走到一半會不見） */ if (typeof SFX === 'function') try { SFX('coin'); } catch (e) {}
     setTimeout(() => { try { const h2 = H(); if (h2 && h2.name === hn) bigDrink(h2, true); } catch (e) {} }, 3000); return true; }
   bigDrink(h); return true; }   // 關掉特效：不演，直接飄字說話；藥劑他喝掉了，不飛進倉庫
 // 攤位畫面（dayshop.js dsDraw，畫在老闆後面、長桌前面那一層）：q＝買下去之後過了幾毫秒；px＝木座在哪
@@ -96,15 +96,18 @@ function boxRoll(z){ const O = DS_BOX.odds, up = !!dsh().st.up, x = Math.random(
   return chance(.5) ? [matKey(z, 2), DS_BOX.n[1], p, 1] : ['r' + matKey(z, ri(0, 3)), DS_BOX.n[2], p, 1]; }   // 偏強或少見素材。第 4 個數字＝開箱那道光的顏色，跟開寶箱同一套（chestfx.js CX_LT：0 暖黃、1 藍、2 金）
 const boxNm = ([k, n]) => `${k === 'key' ? '寶箱鑰匙' : matName(k)} ×${n}`;
 let BOX_GOT = null;
+// 演出在最上面的攤位畫面，卡片在頁面下面：手機上買的時候攤位常常已經捲出畫面外，看不到演出（方絢 12/29「我剛剛買了 沒顯示東西」）。開演前把頁面捲回攤位；這一格和重畫後的下一格各捲一次
+function dsSee(){ const go = () => { try { const b = $('shB'); if (b && $('dsCv') && b.scrollTop > 0) b.scrollTop = 0; } catch (e) {} }; go(); setTimeout(go, 0); }   // 真正在捲的是 #shB
 function boxO(bx, rec){ const pc = v => Math.round(v * 100) + '%', O = DS_BOX.odds, up = !!dsh().st.up;
-  return { one:'mb', p:bx[2], n0:1, k:'cvbox', nm:'神祕箱', d:'掀開才知道', sub:'一天一個', L:['付了錢才掀開，裡面是什麼不一定。', `<span${TIPA('問號', '神祕箱裡有什麼', `普通素材 ${pc(O[0])}、偏強或少見素材 ${pc(O[1] + (up ? 0 : O[3]))}、寶箱鑰匙 1 把 ${pc(O[2])}${up ? `、遠方的強敵素材 ${pc(O[3])}` : ''}。素材是他現在打得到的那一區的。`)}>${IC('問號', 2)} 看機率</span>`],
+  const got = !!rec.b.mb, seen = got && !dsh().mbLog,   /* 開過、而且箱子已經演完打開（mbLog 寫掉了）：卡片才寫開出什麼，不會比演出早說 */ what = `今天開出 ${boxNm(bx)}，${bx[0] === 'key' ? '已加到你的鑰匙' : '已放進倉庫'}`;
+  return { one:'mb', p:bx[2], n0:1, k:seen ? 'cvbox0' : 'cvbox', nm:'神祕箱', d:seen ? what : got ? '正在掀開……' : '掀開才知道', soldT:'明天再來', sub:seen ? what : '一天一個', L:['付了錢才掀開，裡面是什麼不一定。', `<span${TIPA('問號', '神祕箱裡有什麼', `普通素材 ${pc(O[0])}、偏強或少見素材 ${pc(O[1] + (up ? 0 : O[3]))}、寶箱鑰匙 1 把 ${pc(O[2])}${up ? `、遠方的強敵素材 ${pc(O[3])}` : ''}。素材是他現在打得到的那一區的。`)}>${IC('問號', 2)} 看機率</span>`],
     no:() => matUsed() >= matCap() ? '倉庫滿了' : '',   // 不看裡面是什麼，倉庫沒有空格就一律不能買（不然猜得到內容）
     give:() => { const [k, n] = bx; if (k === 'key') gainKey(n); else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; } BOX_GOT = [k, n, bx[3] || 0]; dsh().mbLog = `神祕箱開出${boxNm(bx)}`; } }; }   // 錢扣了、東西給了；紀錄那一行等箱子打開才寫（mbLog 先存著，演出沒演完就關掉遊戲，下次打開補寫，不補演）
 // 買了以後：攤位上演開箱（布掀開 → 晃兩下 → 蓋子打開有光 → 東西跳出來），演完老闆才說開出什麼
 const mbLog = () => { const D = dsh(); if (D.mbLog) { const t = D.mbLog; delete D.mbLog; ev('good', '商隊', t); save(); } };
 function mbShow(D0, i){ const got = BOX_GOT; BOX_GOT = null; if (!got) return; const fxOn = !(typeof pref !== 'undefined' && !pref.fx), txt = `開出${boxNm(got)}！`;
-  if (DS === D0 && $('dsCv') && fxOn) { let done = 0; const fin = () => { if (done) return; done = 1; try { mbLog(); if (DS === D0 && $('dsCv')) { DS.say = txt; renderSheet(); } else toast(txt); } catch (e) {} };   // 演完或點一下跳過：只會寫一次
-    DS.fx = { i, t0:performance.now(), k:'cvbox', box:1, ms:2300, gk:got[0] === 'key' ? 'cvk' : got[0], lv:got[2] || 0, fin }; if (typeof SFX === 'function') try { SFX('coin'); SFX('chest_drop', { v:.5, d:900 }); } catch (e) {}
+  if (DS === D0 && $('dsCv') && fxOn) { let done = 0; const fin = () => { if (done) return; done = 1; try { mbLog(); if (DS === D0 && $('dsCv')) { DS.say = txt; renderSheet(); } toast(txt); } catch (e) {} };   // 演完或點一下跳過：只會寫一次
+    dsSee(); DS.fx = { i, t0:performance.now(), k:'cvbox', box:1, ms:2300, gk:got[0] === 'key' ? 'cvk' : got[0], lv:got[2] || 0, fin }; if (typeof SFX === 'function') try { SFX('coin'); SFX('chest_drop', { v:.5, d:900 }); } catch (e) {}
     setTimeout(fin, 1900); }
   else { mbLog(); if (DS === D0) DS.say = txt; toast(txt); } }
 // 開箱演到一半，點一下攤位畫面＝跳到「東西已經跳出來」；跳過後 0.4 秒內下面的卡片和按鈕不能按（dsLock），免得連點點到別的
