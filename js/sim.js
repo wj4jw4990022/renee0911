@@ -1139,7 +1139,7 @@ function askJob(){ const h = H(); if (S.q && S.q.key === 'job' || (S.qq || []).s
 // 有沒有空：照離線補問那一套（askback.js abBusy：暫停、切走、別的問題、排著的題、你出門、小卡、演出都算忙），再加上離線補算還沒跑、副本、武鬥大會那幾天、王都演出和月結卡排隊、他住院、他回老家、上一次神殿那段還沒演、新手期
 function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || (typeof OFFP !== 'undefined' && OFFP) || S.needPick || performance.now() < 8000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left', 'bed'].includes(h.act) || h.bedDays > 0) return;
   const j = h.job || 0; if (j >= 3 || h.lv < JOB_LV[j + 1] || (j && !h.br)) return;
-  if ((S.lfeQ || []).some(x => x.k === 'jobup') || (S.bigQ || []).length || (S.ab && (S.ab.def != null || S.ab.tour != null)) || (S.qq || []).length) return;   // 排著的事先讓它們
+  if ((S.lfeQ || []).some(x => x.k === 'jobup') || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算（跟 stay.js 一樣） */) || (S.ab && (S.ab.def != null || S.ab.tour != null)) || (S.qq || []).length) return;   // 排著的事先讓它們
   if (typeof tNew === 'function' && tNew() || typeof DGN !== 'undefined' && DGN.on || typeof mtHold === 'function' && mtHold() || typeof dunShow === 'function' && !dunShow()) return;
   if (typeof abBusy !== 'function' || abBusy(h) || typeof zgFree !== 'function' || !zgFree()) return;
   askJob(); } catch (e) {} }
@@ -3121,7 +3121,7 @@ function makeCands(){
 }
 // §J2
 // 新勇者剛來時信任最高多少（方絢 12/25 選「最高 60」；名單上和簽約那一刻都照這個，村裡已經在帶的勇者不動）
-const NEW_TR = 60, newTr = n => { if (n.trust > NEW_TR) n.trust = NEW_TR; return n; };
+const NEW_TR = 60, newTr = n => { if (n.trust > NEW_TR) n.trust = NEW_TR; if (n.lv0 > NEW_LV_MAX) { if (n.pro) n.pro = n.pro.replace(n.lv0 + ' 級起跳', NEW_LV_MAX + ' 級起跳'); n.lv0 = NEW_LV_MAX; }   /* §B3-1-2 舊存檔停在選人畫面、已經抽好 10～14 級的那批：級數和卡上的字一起壓到上限 */ return n; };
 function nextGen(i){
   if (H() && ((H().bag || []).length || matAny(H()))) try { bagHome(true); } catch (e) { console.error(e); }   // 前一位身上背著的寶箱、素材先收進倉庫，不會跟著不見
   const n = S.cands[i], old = H(), local = !n.kidOut && !!(n.master || n.kid || n.ward || n.fanId || n.exRival != null || n.vbKid /* 聽過前代講故事的村裡孩子 */); /* 本來就住村子裡的（出外闖蕩過才回來的孩子 kidOut 照樣從村口走進來） */ n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
