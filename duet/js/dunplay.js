@@ -30,7 +30,7 @@ function reset(){
   tasks = []; gen++; slow = ff = 1; if (bubs) bubs.forEach(b => b.el.remove()); FGT.P.length = FGT.C.length = 0;
   const h = H(), M = Math.max(1, maxHp(h));
   hero = { x:120, y:0, dir:1, hp:Math.round(h.hp * M), max:M, jy:0, fl:0, ghosts:[], emo:null }; agent = { x:96, y:0, dir:1, jy:0 };
-  mobs = []; boss = null; parts = []; nums = []; chunks = []; drops = []; bubs = []; shots = []; fog = [1, 1, 1]; flash = shake = crack = 0; tongue = null; D.bar.style.display = 'none'; bundleE = ident = beam = xpb = skNm = null; fxs = []; scene = 'field';
+  mobs = []; boss = null; parts = []; nums = []; chunks = []; drops = []; bubs = []; shots = []; fog = [1, 1, 1]; flash = shake = crack = 0; tongue = null; barStop(); D.bar.style.display = 'none'; bundleE = ident = beam = xpb = skNm = null; fxs = []; scene = 'field';
   cam = { x:130, y:0, z:1, fx:130, fy:0, fz:1 }; holeOpen = false; loot = { gold:0, sh:0, xp:0 }; run = null;
   D.boss.style.display = 'none'; D.ban.className = 'dban'; D.card.className = 'dbox dcard'; D.fade.style.opacity = 0; D.tm.style.display = 'none'; btn([]); loots(); }
 
@@ -45,8 +45,8 @@ function btn(L, cols){ const o = D.btns; o.textContent = ''; o.className = 'dbtn
   if (b.s) { const s = document.createElement('small'); s.textContent = b.s; e.append(s); } if (b.sw) { const w = document.createElement('span'); w.className = 'swl'; b.sw.forEach(i => { const k = document.createElement('i'); k.style.background = ICOL[i].c; w.append(k); }); e.append(w); } o.append(e); return e; }); }
 const choose = (t, L, cols) => new Promise(r => { say(t); const g = gen, t0 = T; btn(L, cols).forEach((e, i) => e.onclick = () => { if (g !== gen || T - t0 < 250) return; btn([]); r(i); }); });   // 剛換一排按鈕的 0.25 秒內不收，免得連點按到下一題
 // 限時的喊話鈕：時間內按到回 true
-const shout = (label, sub, cls, ms) => new Promise(r => { let done = 0; const g = gen, e = btn([{ t:label, s:sub, c:cls }])[0], b = D.tm.firstChild; D.tm.style.display = 'block'; const end = v => { if (done || g !== gen) return; done = 1; D.tm.style.display = 'none'; btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); r(v); };
-  e.onpointerdown = () => end(true); e.onclick = () => end(true); tween(ms, k => { if (!done) b.style.width = (1 - k) * 100 + '%'; }).then(() => end(false)); });
+const shout = (label, sub, cls, ms) => new Promise(r => { let done = 0; const g = gen, e = btn([{ t:label, s:sub, c:cls }])[0], b = D.tm.firstChild; b.style.transform = 'scaleX(1)'; D.tm.style.display = 'block'; const end = v => { if (done || g !== gen) return; done = 1; D.tm.style.display = 'none'; btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); r(v); };
+  e.onpointerdown = () => end(true); e.onclick = () => end(true); tween(ms, k => { if (!done) b.style.transform = `scaleX(${(1 - k).toFixed(4)})`; /* §F3-洞-招-滑：倒數條也用縮的，不改寬度 */ }).then(() => end(false)); });
 function bub(who, t, ms = 2200, big, dy = 26){ bubs.filter(b => b.who === who).forEach(b => b.el.remove()); bubs = bubs.filter(b => b.who !== who); const el = document.createElement('div'); el.className = 'dbub' + (big ? ' big' : ''); const P = big ? null : tonePlan(t, who === hero ? H() : null, { cap:ms * .6 }), tn = P && toneDom(el, P); if (!P) el.textContent = t; D.bubs.append(el); el.style.visibility = 'hidden';
   const q = el.getBoundingClientRect(); el.style.width = q.width + 1 + 'px'; el.style.height = q.height + 'px'; bubs.push({ el, who, P, tn, t, t0:T, end:T + ms, big, dy, w:q.width, h:q.height, n:0 }); return wait(ms); }
 function clearBub(){ bubs.forEach(b => b.el.remove()); bubs = []; }
@@ -148,8 +148,8 @@ async function sRun(again){ const d0 = dun(), h = H(); tkK = d0.run ? d0.run.k |
     if (!dtkN(K) && !(d0.gsp && dtkSp(K))) { if (!dtkSp(K)) { await choose(`今天的${DUN_TNM[K]}用完了。`, [{ t:homeN(), c:'au' }]); return sBye(); }   // 平常不會走到這裡（沒票排不進來）
       if (await choose(`${DUN_TNM[K]}用完了。要用 1 張特殊票券嗎？`, [{ t:'用 1 張', s:`還有 ${d0.sp} 張`, c:'au' }, { t:'先不要' }], 2)) return sBye(); d0.gsp = 1; }
     let i = 0, sw = 0; const g0 = d0.seen = d0.seen || {}, tip = (t, u) => { if (!guide() || g0.sw) return u; g0.sw = 1; return t; };
-    if (K) { const q = swOf(K), v = dkV(K); bub(hero, '我準備好了。', 1e9); if (q) { const w = dkW(K), nx = w > q.w && w >= ((d0.tp || {})[K] || 0) /* 打輸退回來的那級不叫下一級 */, zd = q.z !== dgZ(K), T1 = (z, n) => (zd ? ZONES[z].s || ZONES[z].n : '') + dgT(n) /* 掃蕩的是前一區：寫清楚是哪一區的 */;
-      sw = await choose(tip(`打贏過的可以掃蕩，不用你按指針。${v > q.v ? `想拿更多，就打${nx ? '下一級' : dgT(w)}。` : ''}${dkCv(K, 1)}`, `${nx ? '要打下一級，還是掃蕩？' : '要自己打，還是掃蕩？'}${dkCv(K, 1)}`), [{ t:nx ? '下一級' : `打${dgT(w)}`, s:`${nx || zd ? T1(dgZ(K), w) + '，' : ''}${zd ? '拿' : '打贏拿'} ${dkT(K, v)}`, c:v >= q.v ? 'au' : '' }, { t:'掃蕩', s:`${T1(q.z, q.w)}，${zd ? '拿' : '直接拿'} ${dkT(K, q.v)}`, c:v >= q.v ? '' : 'au' }], 2); } else await choose(`${dunGet(K)}。${dkCv(K)}`, [{ t:'下去', s:`用 1 張${DUN_TNM[K]}`, c:'au' }]); }
+    if (K) { const q = swOf(K), v = dkV(K); bub(hero, '我準備好了。', 1e9); if (q) { const w = dkW(K), nx = w > q.w && w >= ((d0.tp || {})[K] || 0) /* 打輸退回來的那級不叫下一級 */;
+      sw = await choose(tip(`打贏過的可以掃蕩，不用你按指針。${v > q.v ? `想拿更多，就打${nx ? '下一級' : dgT(w)}。` : ''}${dkCv(K, 1)}`, `${nx ? '要打下一級，還是掃蕩？' : '要自己打，還是掃蕩？'}${dkCv(K, 1)}`), [{ t:nx ? '下一級' : `打${dgT(w)}`, s:`${nx ? dgT(w) + '，' : ''}打贏拿 ${dkT(K, v)}`, c:v >= q.v ? 'au' : '' }, { t:'掃蕩', s:`${dgT(q.w)}，直接拿 ${dkT(K, q.v)}`, c:v >= q.v ? '' : 'au' }], 2); } else await choose(`${dunGet(K)}。${dkCv(K)}`, [{ t:'下去', s:`用 1 張${DUN_TNM[K]}`, c:'au' }]); }
     else for (;;) { bub(hero, '我準備好了。這次走哪一種？', 1e9); const best = d0.best, sub = ['第一次先來這', '打得比較辛苦', '很容易被打退'];
       i = await choose('要他挑戰哪一種？方塊是頭目會掉的套裝顏色。', DUN_N.map((n, k) => ({ t:n, s:k > best + 1 ? `先打贏${DUN_N[k - 1]}` : sub[k], sw:DUN_COL[k].map((p, c) => [p, c]).filter(q => q[0] > 0).map(q => Math.min(q[1], DUN_CMAX)).filter((c, j, L) => L.indexOf(c) === j), off:k > best + 1, c:k ? '' : 'au' })), 3);
       if (!swOf(0, i)) break; const j = await choose(tip('打贏過的可以掃蕩，不用你再喊。', `${DUN_N[i]}打贏過了。要自己打，還是掃蕩？`), [{ t:'自己打', c:'au' }, { t:'掃蕩' }, { t:'重選' }], 3); if (j < 2) { sw = j; break; } }
@@ -164,7 +164,7 @@ async function sRun(again){ const d0 = dun(), h = H(); tkK = d0.run ? d0.run.k |
     if (r === 0) { say(K === 2 ? '他抓著繩子，爬到下面那座島。' : '他從牆邊的洞再往下爬。'); btn([{ t:'往第 2 關…', off:1 }]); spawn(1); tween(900, k => fog[1] = 1 - k); await climb(hero, SX[1], FL[1]); }
     else { btn([{ t:'往最底下…', off:1 }]); say(KD[K].dn); mkBoss(); tween(900, k => fog[2] = 1 - k); await climb(hero, SX[2], FL[2]); } run.room = r + 1; }
   return sBoss(); }
-function begin(r = dun().run){ run = { k:r.k || 0, d:r.d, w:r.w || 0, z:r.z, room:r.r, sh:r.sh, m:r.m, r:cl(power(H()) / (r.P || dunD(r.d)), r.k ? .1 : .35 /* 金錢、經驗會一直變強，不能太早停住 */, 4), hs:hStats(H()), hx:dmHp(H()), MX:dmMp(H()), st:dmNew() }; loot = { gold:r.g || 0, sh:r.s || 0, xp:Math.round(r.xg || 0) }; }
+function begin(r = dun().run){ run = { k:r.k || 0, d:r.d, w:r.w || 0, room:r.r, sh:r.sh, m:r.m, r:cl(power(H()) / (r.P || dunD(r.d)), r.k ? .1 : .35 /* 金錢、經驗會一直變強，不能太早停住 */, 4), hs:hStats(H()), hx:dmHp(H()), MX:dmMp(H()), st:dmNew() }; loot = { gold:r.g || 0, sh:r.s || 0, xp:Math.round(r.xg || 0) }; }
 function spawn(r){ const y = FL[r]; run.m[r].forEach((k, i) => mob(k, r ? 290 - i * 32 : 236 + i * 28, y)); }
 function mkBoss(){ run.st.nc = 0; /* 上一隻的冰、暈不帶到頭目身上 */ mobs = []; const K = run.k; boss = { x:286, y:FL[2], h:K ? 40 : 36, pose:'idle', jy:0, k:K, tone:K ? 'n' : TONE[run.d] }; mkArt(K); D.bnm.textContent = KD[K].b; boss.hp = boss.max = Math.round(run.hs.atk * 22 / run.r * run.hx); }
 
@@ -185,19 +185,30 @@ async function sFlee(auto){ if (run) run.st = dmNew(); /* 盾、煙收掉 */ slo
 
 // ================= §F3-洞-招 金蟾、蝸牛的大招：時機條（方絢 12/26；草原的地鼠王普通不用，困難、惡夢用） =================
 const GRD = [['Perfect', '#ffd23a'], ['Great', '#8ee08a'], ['Nice', '#8fd0ff'], ['Miss', '#ff6a5a']], NB = DUN_NUM.bar;
-const barShow = v => { D.bar.style.visibility = v ? 'visible' : 'hidden'; }, barAt = k => { D.bar.querySelector('b').style.left = (BR.v ? 1 - k : k) * 100 + '%'; };
+// §F3-洞-招-滑（方絢 12/29「指針不夠移動的平滑」）：指針用「滑」的移（transform），不改位置，下方面板不用每一下重排。
+//   跑的時候（barRun）交給瀏覽器自己滑過去，洞裡的畫面再重，指針也照螢幕每一下走；每一下跟遊戲時間 T 對一次，差超過 8 毫秒就拉回來（卡了一大下、教學放慢都跟得上）。
+//   按下去準不準還是只看 T（beat 的 kAt），跟以前一樣；瀏覽器不會這種滑法時，退回每一下自己擺
+let brW = 0, brA = null;
+const barPx = k => `translateX(${((BR.v ? 1 - k : k) * brW).toFixed(2)}px)`, barSet = k => { D.ptr.style.transform = barPx(k); };
+const barStop = () => { if (brA) { try { brA.cancel(); } catch (e) {} brA = null; } };
+const barShow = v => { D.bar.style.visibility = v ? 'visible' : 'hidden'; }, barAt = k => { barStop(); barSet(k); };
+// ms＝遊戲時間跑一條多久；fake＝跑到三成停 0.6 秒再用 0.3 秒縮回去（跟 beat 的算法同一份）。slow＝教學放慢，真的時間要除回去
+function barRun(ms, fake, STOP){ barStop(); const e = D.ptr, s = slow || 1; if (!e.animate) return; const tot = fake ? STOP * ms + 900 : ms;
+  try { brA = e.animate(fake ? [{ transform:barPx(0), offset:0 }, { transform:barPx(STOP), offset:STOP * ms / tot }, { transform:barPx(STOP), offset:(STOP * ms + 600) / tot }, { transform:barPx(0), offset:1 }] : [{ transform:barPx(0) }, { transform:barPx(1) }], { duration:tot / s, easing:'linear', fill:'forwards' }); brA.t0 = T; brA.s = s; brA.al = 0; } catch (e) { brA = null; } }
+// 每一下對時：剛起跑對一次，之後差太多才拉。回 false＝沒有在滑，要自己擺
+function barSync(){ const a = brA; if (!a) return false; try { const want = (T - a.t0) / a.s, c = a.currentTime; if (a.pending) return true; if (!a.al || c == null || Math.abs(c - want) > 8) { a.currentTime = want; a.al = 1; } } catch (e) { barStop(); return false; } return true; }
 // BR＝這一條：c 指針跑到幾成時最準、v 從右邊跑過來。k 一律是「跑了幾成」，畫出來才看方向
 let BR = { c:.5, v:0 }, brX = .5;
 const gradeOf = k => { const i = NB.w.findIndex(w => Math.abs(k - BR.c) <= w / 2 + 1e-6); return i < 0 ? 3 : i; };
 // 指針開跑以前先把條擺出來，看得到亮格在哪（方絢 12/26「沒有隨機的地方出現？」）。f＝這一招第一次教：固定在正中間、左到右；rev＝這個難度會不會反過來跑。一次只教一件：先教換位置，再教反過來跑。回傳要多寫的那一句
 function aim(seen, f, rev, solo){ const g = guide(), p = g && !seen.pos; let v = 0, c = .5; if (!f) { v = rev && !p && !solo && R() < NB.rev ? 1 : 0; do c = rnd(...NB.pos); while (Math.abs((v ? 1 - c : c) - brX) < .1); } brX = v ? 1 - c : c; BR = { c, v };
-  [...D.bar.querySelectorAll('i')].forEach((e, i) => { const w = NB.w[2 - i]; e.style.left = (brX - w / 2) * 100 + '%'; e.style.width = w * 100 + '%'; }); D.bar.classList.toggle('rv', !!v); /* 起跑那頭的小箭頭 */ barShow(1); barAt(0); const tp = !f && !solo && p, tv = v && g && !seen.rev; BR.learn = () => { if (tp) seen.pos = 1; if (tv) seen.rev = 1; }; return tp ? '亮的那格會換位置，看準再按！' : tv ? '這次從右邊跑過來！' : ''; }
+  [...D.bar.querySelectorAll('i')].forEach((e, i) => { const w = NB.w[2 - i]; e.style.left = (brX - w / 2) * 100 + '%'; e.style.width = w * 100 + '%'; }); D.bar.classList.toggle('rv', !!v); /* 起跑那頭的小箭頭 */ barShow(1); brW = D.bar.clientWidth || brW; /* 條有多寬：一招量一次 */ barAt(0); const tp = !f && !solo && p, tv = v && g && !seen.rev; BR.learn = () => { if (tp) seen.pos = 1; if (tv) seen.rev = 1; }; return tp ? '亮的那格會換位置，看準再按！' : tv ? '這次從右邊跑過來！' : ''; }
 // 跑一條（先叫 aim 擺好），回傳 0 Perfect、1 Great、2 Nice、3 Miss。L＝按鈕、need＝要按第幾顆；fake＝指針跑到三成停住再縮回去，沒按回 -1；step(k)＝跑的時候頭目跟著動
-const beat = (L, need, ms, fake, step) => new Promise(res => { const g0 = gen, t0 = T, STOP = .3; let done = 0; barShow(1); barAt(0);
+const beat = (L, need, ms, fake, step) => new Promise(res => { const g0 = gen, t0 = T, STOP = .3; let done = 0; barShow(1); barAt(0); barRun(ms, fake, STOP);
   const kAt = () => (T - t0) / ms, end = (g, k) => { if (done || g0 !== gen) return; done = 1; barAt(cl(k, 0, 1)); btn([{ t:'看牠的臉色……', c:'wait', off:1 }]); if (g >= 0) { num(hero.x + 12, hero.y - 42, GRD[g][0], GRD[g][1], 16); } BR.learn && BR.learn(); res(g); };
   btn(L, L.length > 1 ? 2 : 0).forEach((e, i) => { const f = () => { const t = T - t0; if (t < NB.grace || fake && t >= STOP * ms && t < STOP * ms + 250 /* 剛停住：手已經按下去的不算 */) return; end(fake || i !== need ? 3 : gradeOf(kAt()), fake ? STOP : kAt()); }; e.onpointerdown = f; e.onclick = v => { if (!v.detail) f(); } /* 用手按的只看按下去那一刻；放開不再算一次。鍵盤照收 */; });
-  if (fake) tween(STOP * ms + 900, () => { if (done) return; const t = T - t0 - STOP * ms; barAt(t < 0 ? kAt() : t < 600 ? STOP : STOP * (1 - (t - 600) / 300)); }).then(() => end(-1, 0));
-  else tween(ms, k => { if (done) return; barAt(k); if (step) step(k); }).then(() => end(3, 1)); });
+  if (fake) tween(STOP * ms + 900, () => { if (done) return; if (barSync()) return; const t = T - t0 - STOP * ms; barSet(t < 0 ? kAt() : t < 600 ? STOP : STOP * (1 - (t - 600) / 300)); }).then(() => end(-1, 0));
+  else tween(ms, k => { if (done) return; if (!barSync()) barSet(k); if (step) step(k); }).then(() => end(3, 1)); });
 // 判定完他怎麼反應：Perfect 沒事；Great、Nice 擦到，站得住；Miss 被撞倒
 async function took(g){ if (!g) { num(hero.x, hero.y - 20, '閃開！', '#a8f4ff', 13); return; } hurt(NB.dmg / run.r * NB.hit[g], g === 3); if (g === 3) { hero.down = 1; await hop(hero, Math.max(150, hero.x - 14), 12, 340); await wait(450); hero.down = 0; bub(hero, '好痛！', 800); } else { await hop(hero, hero.x - 6, 5, 200); bub(hero, any(['擦到了！', '慢了一點！']), 900); } }
 // 每一招之間：血少先喝藥水，血太少又沒藥水就撤退（回 false）
@@ -205,8 +216,8 @@ async function hold(){ slow = 1; hero.crouch = 0; await wait(350); await tend(1)
 function angry(B, F, cx, t){ B.glow = T; B.emo = ['生氣', T + 1e9]; mood('生氣了！', 'r'); shake = 2; SFX('ui_ask', { r:.7, v:1.2 }); look(238 + cx, F - 14, 1.02); say(t); }
 async function back(B, F){ if (B.x !== 292) { await hop(B, 292, 26, 340); dust(B.x, F + 2, 6); } if (Math.abs(hero.x - 196) > 4) await walk(hero, 196, 150); hero.dir = 1; }
 async function moves(B, F, cx, seen){ return !run.k ? moleMv(B, F, cx, seen) : run.k === 1 ? toadMv(B, F, cx, seen) : snailMv(B, F, cx, seen); }
-// 金蟾：連跳幾下照地區；看過真的以後，三成機會先鼓肚子騙一次（一輪最多一次，後面一定接真的）
-async function toadMv(B, F, cx, seen){ const ms = NB.gold[run.z] || NB.gold[1], n = NB.leap[run.z] || 1, L = [{ t:'快躲！', c:'dodge' }], rev = (run.z || 1) >= NB.revFrom[1];
+// 金蟾：連跳幾下照級數（duntix.js dkLeap）；看過真的以後，三成機會先鼓肚子騙一次（一輪最多一次，後面一定接真的）
+async function toadMv(B, F, cx, seen){ const ms = dkMs(run.w), n = dkLeap(run.w), L = [{ t:'快躲！', c:'dodge' }], rev = dkRev(run.w);
   if ((seen.bar && seen.pos || !guide()) && R() < NB.fake) { const f = guide() && !seen.fake; await back(B, F); B.pose = 'puff'; mood('鼓起肚子……', 'r'); SFX('ui_ask', { r:.9 }); const tip = aim(seen, 0, rev, f || guide() && !seen.rev /* 反過來跑只在真的那招教 */); say(f ? '牠臉頰鼓鼓的，身體沒有變紅。指針停住就是騙人的，別按！' : tip || '牠鼓起肚子……'); await wait(450); if (f || tip) slow = .55; const g = await beat(L, 0, ms, 1); slow = 1; seen.fake = 1;
     if (g < 0) { barShow(0); B.pose = 'idle'; bub(B, '嗝～', 900, 0, 44); SFX('poof', { r:.6 }); parts.push(...[0, 1, 2].map(i => ({ x:B.x - 18 - i * 5, y:F - 26 - i * 3, g:-14, s:3, c:'#dff0b0', t0:T, l:700, fl:1e4 }))); await wait(500); bub(hero, any(['牠騙人！', '嚇我一跳……']), 1100); await wait(700); }
     else { hop(hero, hero.x, 14, 380); await wait(300); B.pose = 'slam'; tongue = { t0:T, x:hero.x, y:F - 10 }; SFX('hit_crit', { r:1.3 }); await wait(130); say('那是騙人的！被舌頭打到了。'); await took(3); tongue = null; barShow(0); }
@@ -219,9 +230,9 @@ async function leap(B, F, cx, seen, o){ await back(B, F); B.pose = 'wind'; const
   if (!g) { hero.trail = 1; SFX('miss'); hop(hero, Math.max(150, hero.x - 30), 17, 340).then(() => { hero.trail = 0; hero.dir = 1; }); } const x1 = B.x, y1 = B.jy; await tween(170, k => { B.x = lerp(x1, tx, k); B.jy = y1 * (1 - k); }, 'in'); B.jy = 0; B.glow = B.mark = null; B.pose = 'slam'; shake = 9; flash = .3; SFX('gate_hit', { v:1.2 }); dust(B.x - 12, F + 2, 26, 1.8); rocks(); await took(g); await wait(250); barShow(0); return hold(); }
 // 地鼠王困難、惡夢：一輪跳一下，沒有連跳和假動作（方絢 12/26「可以」）；普通還是 1.5 秒的「快躲！」（sBoss）
 const moleMv = (B, F, cx, seen) => leap(B, F, cx, seen, { ms:NB.set[run.d], rev:run.d >= NB.revFrom[0], L:[{ t:'快躲！', c:'dodge' }], f:guide() && !seen.mbar, key:'mbar', say:'牠生氣了！', w:450 });
-// 蝸牛：滾過來要跳、甩石頭要蹲。第一次先只教滾、下一輪只教甩，兩種都看過才混著出；秒數、一輪幾招、會不會反過來跑，都跟金蟾一樣照地區（方絢 12/26「不分等級」）
-async function snailMv(B, F, cx, seen){ const ms = NB.gold[run.z] || NB.gold[1], L = [{ t:'跳起來！', c:'dodge' }, { t:'蹲下！', c:'go' }], tch = guide() && !seen.roll ? 0 : guide() && !seen.toss ? 1 : -1, n = tch < 0 ? NB.leap[run.z] || 1 : 1;
-  for (let i = 0; i < n; i++) { const m = tch < 0 ? (R() < .5 ? 0 : 1) : tch, f = tch >= 0; await back(B, F); B.pose = m ? 'wind' : 'roll'; B.fast = 0; const tip = aim(seen, f, (run.z || 1) >= NB.revFrom[1]); angry(B, F, cx, (m ? f ? '殼上的晶石在抖，牠要甩過來了！指針跑到亮的地方時按「蹲下！」。' : '牠要甩晶石！' : f ? '牠縮進殼裡，要滾過來了！指針跑到亮的地方時按「跳起來！」。' : '牠要滾過來了！') + tip); if (!m) B.emo = null;
+// 蝸牛：滾過來要跳、甩石頭要蹲。第一次先只教滾、下一輪只教甩，兩種都看過才混著出；秒數、一輪幾招、會不會反過來跑，都跟金蟾一樣照級數（方絢 12/29）
+async function snailMv(B, F, cx, seen){ const ms = dkMs(run.w), L = [{ t:'跳起來！', c:'dodge' }, { t:'蹲下！', c:'go' }], tch = guide() && !seen.roll ? 0 : guide() && !seen.toss ? 1 : -1, n = tch < 0 ? dkLeap(run.w) : 1;
+  for (let i = 0; i < n; i++) { const m = tch < 0 ? (R() < .5 ? 0 : 1) : tch, f = tch >= 0; await back(B, F); B.pose = m ? 'wind' : 'roll'; B.fast = 0; const tip = aim(seen, f, dkRev(run.w)); angry(B, F, cx, (m ? f ? '殼上的晶石在抖，牠要甩過來了！指針跑到亮的地方時按「蹲下！」。' : '牠要甩晶石！' : f ? '牠縮進殼裡，要滾過來了！指針跑到亮的地方時按「跳起來！」。' : '牠要滾過來了！') + tip); if (!m) B.emo = null;
     const shk = setMv(B, F, m); await wait(i ? 350 : 550); if (f || tip) slow = .55; const g = await beat(L, m, ms, 0, shk); slow = 1; if (m) seen.toss = 1; else seen.roll = 1; B.emo = null; B.glow = null;
     if (m) await toss(B, F, g); else await roll(B, F, g); await wait(250); barShow(0); if (!await hold()) return false; }
   return true; }
@@ -430,7 +441,7 @@ function frame(dt){
 // 頭目的圖：用到哪一隻才畫哪一隻
 function mkArt(K){ if (MK[K]) return; const M = { glow:{} }; for (const t of K ? ['n'] : TONE) { M[t] = {}; for (const p of ['idle', 'wind', 'slam', 'tired']) M[t][p] = [0, 1].map(f => KD[K].art(p, t, f)); for (const p in KD[K].more || {}) M[t][p] = Array.from({ length:KD[K].more[p] }, (_, f) => KD[K].art(p, t, f)); M.glow[t] = M[t].wind.map((c, i) => tint('glow' + K + t + i, '#ffc23a', c)); } MK[K] = M; }
 // §K-順-5（方絢 12/28「副本裡面很卡」）：畫布跟大地圖一樣最多兩倍細（原本照手機的三倍，要塗的點多一倍）；一格圖在手機上還是一樣大，看到的範圍不變
-function size(){ if (!box) return; const r = box.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1), P3 = Math.max(1, Math.round(r.width * d / 158)); W = r.width; H0 = r.height; P = d > 2 ? Math.max(1, Math.round(P3 * 2 / d)) : P3; const q = d * P / P3, w = Math.round(r.width * q), h = Math.round(r.height * q); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } UZ1 = typeof UIZ === 'number' ? UIZ : 1; const pn = D.panel.getBoundingClientRect().height + 12; fcy = (44 + (H0 - pn - 44) * .64) / H0; }
+function size(){ if (!box) return; const r = box.getBoundingClientRect(), w0 = W, d = Math.min(3, devicePixelRatio || 1), P3 = Math.max(1, Math.round(r.width * d / 158)); W = r.width; H0 = r.height; P = d > 2 ? Math.max(1, Math.round(P3 * 2 / d)) : P3; const q = d * P / P3, w = Math.round(r.width * q), h = Math.round(r.height * q); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } UZ1 = typeof UIZ === 'number' ? UIZ : 1; if (w0 !== r.width && D.bar.style.display === 'block') brW = D.bar.clientWidth || brW; /* 畫面大小變了：指針的條重量一次 */ const pn = D.panel.getBoundingClientRect().height + 12; fcy = (44 + (H0 - pn - 44) * .64) / H0; }
 //   畫面跟大地圖一樣一秒畫 30 次（原本跟著螢幕 60 或 120 次）；時間、指針、限時的條照螢幕每一下都走，按下去準不準跟以前一樣
 let drawn = -1e9, fdt = 0;
 function loop(t){ if (!box) return; const dt = cl(t - last, 0, 50); last = t; try { tick(dt * slow * ff); fdt += dt; if (box && t - drawn >= (ff > 1 ? 12 : FPS_MS - 4) /* 掃蕩快轉時照螢幕畫，不然短的動作會整個跳過 */) { drawn = t; const q = Math.min(100, fdt); fdt = 0; size(); frame(q); } } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
@@ -441,9 +452,9 @@ function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = {
   try { agApply(); } catch (e) {}
   box = document.createElement('div'); box.id = 'thea'; box.className = 'dgn';   // 用劇場同一個代號：會跳出來的東西（新功能卡、問題、演出）全部認得，會先等
   box.innerHTML = `<canvas class="dcv"></canvas><div class="dfade"></div><div class="dbox dtk" hidden></div><div class="dbox dboss"><div><span class="dbnm"></span><span class="dbst"></span></div><i><b></b></i></div><div class="dban"></div><div class="dbox dcard"></div><div class="dbubs"></div><div class="dbox dpanel"><div class="drow"></div><p class="dsay" aria-live="polite"></p><div class="dtm"><b></b></div><div class="dbar"><i></i><i></i><i></i><b></b></div><div class="dbtns"></div></div>`;
-  const q = s => box.querySelector(s); cv = q('.dcv'); c2 = cv.getContext('2d', { alpha:false }); D = { fade:q('.dfade'), boss:q('.dboss'), tk:q('.dtk'), bnm:q('.dbnm'), bst:q('.dbst'), bhp:q('.dboss i b'), ban:q('.dban'), card:q('.dcard'), bubs:q('.dbubs'), panel:q('.dpanel'), row:q('.drow'), say:q('.dsay'), tm:q('.dtm'), bar:q('.dbar'), btns:q('.dbtns') };
+  const q = s => box.querySelector(s); cv = q('.dcv'); c2 = cv.getContext('2d', { alpha:false }); D = { fade:q('.dfade'), boss:q('.dboss'), tk:q('.dtk'), bnm:q('.dbnm'), bst:q('.dbst'), bhp:q('.dboss i b'), ban:q('.dban'), card:q('.dcard'), bubs:q('.dbubs'), panel:q('.dpanel'), row:q('.drow'), say:q('.dsay'), tm:q('.dtm'), bar:q('.dbar'), ptr:q('.dbar b'), btns:q('.dbtns') };
   if (typeof sheetT !== 'undefined' && sheetT) closeSheet(); $('app').appendChild(box); BR = { c:.5, v:0 }; brX = .5; kind = k; T = 0; last = performance.now(); drawn = -1e9; fdt = 0; size();
   (k === 'quake' ? sQuake(arg) : k === 'run' ? sRun() : sIdent(k === 'make' ? arg : null)).catch(e => { console.error(e); close(); }); size(); raf = requestAnimationFrame(loop); return true; }
-function close(){ if (!box) return; tasks = []; gen++; cancelAnimationFrame(raf); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
+function close(){ if (!box) return; barStop(); tasks = []; gen++; cancelAnimationFrame(raf); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
 return { open, close, get on(){ return box ? kind : ''; }, get sk(){ return skNm ? skNm.L.join('・') : ''; }, get dbg(){ return { T, hero, boss, mobs, run, tick:ms => { for (let i = 0; i < ms / 16; i++) tick(16 * slow); } }; } };
 })();

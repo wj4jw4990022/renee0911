@@ -25,10 +25,23 @@ function fixHero(h){
   if (h.horse && !h.horse.name && typeof HORSE_NAMES !== 'undefined') h.horse = Object.assign({ bond:0, by:'self', born:h.horse.since || 0 }, h.horse, { name:pick(HORSE_NAMES), col:pick(HORSE_COLS) });   // v18.19：自己買的馬沒有名字（舊存檔）
   h.st = Object.assign({ self:0, forced:0, dgr:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 }, h.st || {});
 }
+// §F3-洞-級 舊存檔（12/29 以前金錢、經驗副本照區域算）換成只看級數：頭目維持原本那麼強，級數照原本算在哪一區往上加（方絢 12/29「依建議」）。讀檔時做一次，記 D.lv1
+//   放在這裡不放 duntix.js：讀檔（boot）比 duntix.js 早跑。只換贏過的：現在的級數、最高紀錄、掃蕩紀錄、打到一半那趟記的級數；要追的前輩紀錄有就加。
+//   區用存檔裡記的（hz、掃蕩紀錄、gz），不看戰力；掃蕩紀錄和人生紀錄只認這一代的（上一代的不算這一位贏過）
+const DK_ADD = [0, 0, 17, 30, 42, 46, 58];   // 原本算在哪一區（1 森林…6 魔王城）加幾級：ln(那區第一層 ÷ 森林第一層) ÷ ln(1.05)
+function dkMig(D, gen = 1){ if (!D || D.lv1) return; D.lv1 = 1; const n = v => typeof v === 'number' && v > 0 ? v : 0, zc = v => Math.max(1, Math.min(6, Math.floor(v))), lg = D.lg || {};
+  for (const k of [1, 2]) { const W = k === 1 ? 'gw' : 'xw', q = (D.sw || {})[k], tp = D.tp || {}, pt = D.pt || {}, z = zc(n(D.hz && D.hz[k]) || n(q && q.z) || (k === 1 ? n(D.gz) : 0) || 1), a = DK_ADD[z],
+      won = n(D[W]) || n(tp[k]) || q && q.g === gen || lg[`${gen}-${k}-0`];
+    if (q) { q.w = n(q.w) + DK_ADD[zc(n(q.z) || z)]; delete q.z; }
+    if (n(pt[k])) pt[k] += a;
+    if (!won || !a) continue; D[W] = n(D[W]) + a; if (n(tp[k])) tp[k] += a;
+    const R = D.run; if (R && R.k === k && typeof R.w === 'number') R.w += a; }
+  delete D.gz; delete D.hz; }
 function migrate(o){
   if (o.tourBet) { o.gold = (o.gold || 0) + o.tourBet; o.betBack = o.tourBet; } delete o.tourBet;   // §名-2（方絢 12/24）：大會不押注了，押過的錢退回（紀錄在 events10.js 補一行）
   { const rb = q => q && (q.key === 'raceBet' || q.key === 'raceAmt'), q = rb(o.q) ? o.q : o.bq && rb(o.bq.q) ? o.bq.q : (o.qq || []).find(rb); if (q) { o.raceGo = { mode:q.data && q.data.mode }; if (rb(o.q)) o.q = null; if (o.bq && rb(o.bq.q)) o.bq = null; if (o.qq) o.qq = o.qq.filter(x => !rb(x)); } }   // §I5-3：停在「要下注嗎？」的，收起來直接開始跑
   { const dc = q => q && q.key === 'daily' && q.data && q.data.id === 'dice'; if (dc(o.q)) o.q = null; if (o.bq && dc(o.bq.q)) o.bq = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !dc(q)); }   // §I2-10i：擲骰子那題拿掉了，剛好停在那題就收掉
+  try { if (o.dun) dkMig(o.dun, o.gen || 1); } catch (e) { console.error(e); }   // §F3-洞-級（方絢 12/29）：金錢、經驗副本只看級數，舊存檔照原本算在哪一區換一次（上面 dkMig）
   try { crookMig(o); } catch (e) { console.error(e); }   // §惡-7-4 舊存檔的惡行、入獄、改過接到新故事（ui.js）
   if (o.q && o.q.key === 'lzOT') o.q = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !q || q.key !== 'lzOT');   // §I2-3g：加班那題拿掉了，舊存檔剛好停在那題就安靜收掉
   [o.hero, ...(o.wall || [])].forEach(x => x && Array.isArray(x.log) && x.log.forEach(e => { if (e && typeof e.t === 'string') e.t = e.t.replace('舊傷突然復發，舊傷復發', '舊傷突然復發'); }));   // v23.14：舊存檔裡講兩次的那句
