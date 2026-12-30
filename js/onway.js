@@ -46,7 +46,7 @@ const RB_ASK = 2500;   // 「錢留下！」喊到這裡停住，等你選
   D.where = h => heroMap(h) === 'vil' ? null : 'wild';
   D.mk = function(T, h){ m0(T, h); T.side = -1; T.bx = T.pre.x != null ? T.pre.x : T.x - RW_NEAR; T.runD = Math.round(clamp(T.x - ENTX() - 12, 30, 70));   // 跑掉時往村子衝幾格（不衝過草原入口）
     // 停住等你：題目還掛著就等；題目不見了又還沒選（被別的地方收掉），當場照個性決定，不會一直停著
-    T.hold = p => { const P = T.pre; if (!P || P.mode || p < RB_ASK) { T.stop = 0; return false; } if (!P.asked) { rbAsk(P, H()); if (!P.mode) { T.stop = 1; return true; } }
+    T.hold = p => { const P = T.pre; if (!P || P.mode || p < RB_ASK) { T.stop = 0; return false; } if (!P.asked) { if (!S.agOut && (S.q || $('mission').classList.contains('on') || uiBusy() || popHold0())) { T.stop = 1; return true; }   /* 你正在看小卡、選單、月結：停著等你關掉（關掉後隔幾秒）才問，不壓在卡片底下（檢查員 12/30） */ rbAsk(P, H()); if (!P.mode) { T.stop = 1; return true; } }
       if (rbQ(S.q)) { T.stop = 1; return true; } rbDecide(P, H(), -1); T.stop = 0; return false; }; };
   D.draw = function(T, p, now){ const P = T.pre || {}, m = P.mode, W = m === 'win', Lz = m === 'lose' || m === 'caught', s = T.side, y = T.y, j = dlyK(p, 0, 700), hop = Math.sin(j * Math.PI) * 14, y0 = rwBy() + 1;
     if (!m && rbQ(S.q)) T.stop = 1;   // 問題框開著：鏡頭移開時鐘也停

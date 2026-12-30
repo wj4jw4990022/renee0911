@@ -188,7 +188,7 @@ const DLYD = {
     draw(T, p, now){ },   // 畫面在 onway.js（從草叢跳出來的那一版）
     pose(T, p, now){ const P = T.pre || {}, s = T.side, m = P.mode, W = m === 'win', Lz = m === 'lose' || m === 'caught', hit = W && dlyIn(p, 2600, 4600), D = T.runD || 50;
       if (m === 'ran') { const k = dlyK(p, 2700, 4200), e = 1 - (1 - k) * (1 - k), back = dlyIn(p, 4400, 6200);
-        return { dx:s * D * e, dy:k > 0 && k < 1 ? -(Math.floor(p / 110) % 2) : 0, opt:{ left:back ? s > 0 : s < 0, moving:k > 0 && k < 1, expr:k < 1 ? 'nervous' : 'tired' }, prop:(x, y, l, n) => { if (p < 2700) emoAt('緊張', x, y - 24, n); else if (k >= 1 && p < 7200) { dlySweat(x + 7, y - 20, n); if (dlyIn(p, 5400, 7400)) dlySay(x, y - 40, dlyHS('呼……甩掉了')); } } }; }
+        return { dx:s * D * e, dy:k > 0 && k < 1 ? -(Math.floor(p / 110) % 2) : 0, opt:{ left:back ? s > 0 : s < 0, moving:k > 0 && k < 1, expr:k < 1 ? 'nervous' : 'tired' }, prop:(x, y, l, n) => { if (p < 2700) emoAt('緊張', x, y - 24, n); else if (k >= 1 && p < 7200) { dlySweat(x + 7, y - 20, n); if (dlyIn(p, 6150, 7400)) dlySay(x, y - 40, dlyHS('呼……甩掉了'))   /* 等強盜那句說完才說，兩個泡泡不疊 */; } } }; }
       const lunge = m === 'caught' && dlyIn(p, 2600, 2760) ? s * 9 * dlyK(p, 2600, 2760) : 0;
       return { dx:lunge, opt:{ left:s < 0, moving:false, atkT:hit ? now - ((p - 2600) % 650) : undefined, crouch:Lz && dlyIn(p, 2800, 3800), expr:W ? (p > 5200 ? 'happy' : 'serious') : !m ? 'nervous' : p > 3400 ? 'sad' : 'nervous' },
         prop:(x, y, l, n) => { if (!m) emoAt(p < 2400 ? '驚訝' : '疑惑', x, y - 24, n); else if (W) { emoAt(p > 5200 ? '開心' : '認真', x, y - 24, n); if (hit && Math.floor(p / 160) % 3 === 0) dlyBlade(x + s * 9, y - 8); }

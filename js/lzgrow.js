@@ -15,7 +15,7 @@ const lgX = () => { const h = H(), g = h && h.lg; return lgLeft(h) && dk() > g.r
 const lgOn = (h, a) => { const g = h && h.lg; return !!g && g[a + '1'] != null && dk() > g[a + '0'] && dk() <= g[a + '1']; };
 const lgSoon = (h, a) => { const g = h && h.lg; return !!g && g[a + '1'] != null && dk() <= g[a + '1']; };   // 這週或下週有（檔案那一行用）
 const lgWalk = h => h && S && h === H() && lgOn(h, 'w') ? 1 + LG_NUM.wk : 1;   // 走路速度乘這個（村子、野外、算路程時間都用；騎馬坐車不算）
-const lgChest = h => h && S && h === H() && lgOn(h, 'p') ? 1 + LG_NUM.pr : 1;   // 打怪掉寶箱的機會乘這個（loot.js chestMul）
+const lgChest = h => h && S && !offline && h === H() && lgOn(h, 'p') ? 1 + LG_NUM.pr : 1;   // 野外打怪掉寶箱的機會乘這個（combat.js monKilled）；委託裡的怪、離線、地圖上本來就有的寶箱不算
 const lgTr = h => !!h.lg && h.lg.wk === dk() && h.lg.k === 'tr';   // 這週已經拿過練習那筆：原本那 2～3 點就不加
 function lgCan(h, z){ const k = LG_K[z.k]; if (!k || offline || z.vs || z.party) return ''; const g = lgOf(h); if (g.wk === dk()) return '';
   if (k === 'pl' && lsLow(h)) return '';   // 心情很差（低於 35）的那晚他不說話，跟誰都一樣，不給名聲
@@ -24,9 +24,9 @@ function lgCan(h, z){ const k = LG_K[z.k]; if (!k || offline || z.vs || z.party)
 function lgGive(h, z, pop){ const k = lgCan(h, z); if (!k) return; const g = lgOf(h);
   if (k === 'fs') { z.lgFs = 1; if (!chance(LG_NUM.fsP)) return; }   // 釣魚一晚只抽一次；沒抽到不算這週給過，也不算次數
   g.wk = dk(); g.k = k; g.n[k] = (g.n[k] || 0) + 1; let t;
-  if (k === 'fs') { const mk = 'g' + Math.max(0, Math.min(6, h.zone >= 0 ? h.zone : 0)) + '_1'; h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; if (pop) lgPop(`${matName(mk)} ×${LG_NUM.fsN}！`, '#b8f08a'); lgMsg(`${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`); return; }
-  if (k === 'wk') { g.w0 = dk(); g.w1 = dk() + 1; if (pop) lgPop('腳步變輕了！', '#b8f08a'); lgMsg(`${h.name}散步走得很舒服，下週走路快 ${Math.round(LG_NUM.wk * 100)}%`); return; }
-  if (k === 'pr') { g.p0 = dk(); g.p1 = dk() + 1; if (pop) lgPop('女神的祝福！'); lgMsg(`${h.name}誠心祈禱，下週打怪比較容易撿到寶箱`); return; }
+  if (k === 'fs') { const mk = 'g0_1';   /* 草藥＝止血草（做藥水的那一種），不管他在哪一區打 */ h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; if (pop) lgPop(`${matName(mk)} ×${LG_NUM.fsN}！`, '#b8f08a'); lgMsg(`${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`); return; }
+  if (k === 'wk') { if (!lgSoon(h, 'w')) g.w0 = dk(); g.w1 = dk() + 1;   /* 這週已經在快了又去散步：這週照樣快，只往後多一週（檢查員 12/30） */ if (pop) lgPop('腳步變輕了！', '#b8f08a'); lgMsg(`${h.name}散步走得很舒服，下週走路快 ${Math.round(LG_NUM.wk * 100)}%`); return; }
+  if (k === 'pr') { if (!lgSoon(h, 'p')) g.p0 = dk(); g.p1 = dk() + 1; if (pop) lgPop('女神的祝福！'); lgMsg(`${h.name}誠心祈禱，下週打怪比較容易撿到寶箱`); return; }
   if (k === 'tr') { const v = Math.max(1, Math.round(expNeed(h.lv) * LG_NUM.tr)); t = `${h.name}練得很認真，經驗 +${fmt(v)}`; if (pop) lgPop(`經驗 +${fmt(v)}`); lgMsg(t); gainExp(v / expMul(h)); return; }   // 先跳經驗，升級的演出接在後面；剛好是寫的數字，不再乘加成
   if (k === 'rd') { if (!lgLeft(h)) g.r0 = dk(); g.r1 = dk() + LG_NUM.rdWk; if (pop) lgPop('讀書心得！'); lgMsg(`${h.name}讀完一本書，${lgWk()}打怪經驗 +${Math.round(LG_NUM.rd * 100)}%`); return; }
   const f0 = Math.round(S.fame); addFame(LG_NUM.fm); const v = Math.max(1, Math.round(S.fame) - f0); if (pop && V.inside) lgPop(`名聲 +${v}`, '#9fd0ff'); lgMsg(`${LG_WHO[z.k]}聽${h.name}講打怪的故事，事務所名聲 +${v}`); }   // 在外面時頭上的「+○ ★」遊戲本來就會跳（ui.js fxMoney）；在屋裡那個會被房子蓋住，這裡另外畫
