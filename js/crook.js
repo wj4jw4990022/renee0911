@@ -35,7 +35,7 @@ const omaAff = v => { const n = CKB.oma(); if (n) n.aff = clamp(n.aff + v, 0, 10
 // 今晚已經有別的事（跟你約好、陪他去、上夜班、要出遠門）：不留他在屋裡，那件事優先
 const ckBusy = h => !!(h.date && h.date.day === dk()) || lzTwo() || typeof g5Nite === 'function' && g5Nite(h) || typeof TRIP !== 'undefined' && !!TRIP;
 const stayIn = (h, w, hr) => { if (offline || !S || h !== H() || heroMap(h) !== 'vil' || ckBusy(h)) return; if (hr) { const t = (hr - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; } if (hourOf() < 16) return; if (typeof cnTourBq === 'function') cnTourBq(); h.lzWant = { day:dk(), k:'sleep' }; if (typeof bqLzSwap === 'function') bqLzSwap({ key:'daily' }); h.ckIn = [dk(), w]; V.inside = w; V.x = VD[w]; V.t = VT[w] || 0; V.st = null; };
-const inNow = h => h && h === H() && h.ckIn && h.ckIn[0] === dk() && hourOf() >= 16 && !offline && !ckBusy(h) && !heroHidden(h) ? h.ckIn[1] : ''; CKB.inNow = inNow;
+const inNow = h => h && h === H() && h.ckIn && h.ckIn[0] === dk() && hourOf() >= 16 && !offline && !ckBusy(h) && !heroHidden(h) ? h.ckIn[1] : ''; CKB.inNow = inNow; CKB.stayIn = stayIn;   /* 人生故事（lifeway.js）也用 */
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments), w = inNow(h); return w && !vCarry() && !(tourRound() >= 0) && h.act !== 'bed' && !(h.act === 'mission' && ['slot', 'work', 'nout'].includes(mPhase(h))) ? [w, 1] : g; }; }
 const PG = {
   b1:h => ({ n:'徽章歪了', at:'傍晚・事務所', seq:[nar('b1', { m:'in' }, '他看著窗外，桌上的飯沒有動。', { min:900 }), me('b1', { m:'on' }, '1開場'), nar('b1k', {}, '他胸口的徽章歪了，還蒙上一層灰。')],

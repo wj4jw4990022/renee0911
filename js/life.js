@@ -19,6 +19,7 @@ function revealOne(h, why){
 }
 function revealGoal(h, why){
   if (h.revealed) return revealOne(h, why);
+  if (typeof LW !== 'undefined' && LW.is('湯', h)) return revealOne(h, why);   // §B8-1：他想開店這件事在故事裡說，不另外演「真心話」
   h.revealed = true; remember('reveal'); if (typeof bigQueue === 'function') bigQueue(17, { force:1 }); ev('good', '真心話', `${why}，${h.name}說出了真正的人生目標：「${GOALS[h.goal].n}」`); logLife(`跟你說了真正想過的人生：${GOALS[h.goal].n}`); return true;
 }
 
