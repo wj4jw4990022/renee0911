@@ -256,7 +256,7 @@ function monKilled(h, m, M, r, fx, side){
 function step2(){
   const h = H();
   if (h.act !== 'hunt') return;
-  if (gateHm(h)) { h.target = null; h.fighting = false; if (typeof dunWinGo === 'function' && dunWinGo(h) && dunStep(h)) return;   /* §F3-洞：打贏草原守門那天，慶祝演完先走去看塌下去的那塊地 */ h.tx = h.x; h.ty = h.y; return; }   // §D4-3 剛打贏守門：站著等勝利畫面演完就回村（wild.js gateHomeTick）
+  if (gateHm(h)) { h.target = null; h.fighting = false; if (typeof dunWinGo === 'function' && (dunWinGo(h) || tbWinGo(h)) && dunStep(h)) return;   /* §F3-洞、§F3-洞-墓：打贏草原（荒地）守門那天，慶祝演完先走去看塌下去的那塊地（那堆沙） */ h.tx = h.x; h.ty = h.y; return; }   // §D4-3 剛打贏守門：站著等勝利畫面演完就回村（wild.js gateHomeTick）
   if (gateSign(h)) { h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §F3-守：看板收掉再去打守門（wild.js）
   if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
   if (EL_DOWN && (elDownOn(performance.now()) || h.act !== 'hunt')) return;   // §C2-5 被精英怪打倒在地，站起來才算

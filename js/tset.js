@@ -16,7 +16,7 @@ const SET_D = [
   { n:'暗法套', e:'精英暗黑法師王', c:['#e09ae8', '#9b4ca3', '#4e2258'], b2:[['mpp', 10]], b4:[['atkp', 10], ['cri', 5]], fx:'dark' } ];
 const SET_SAY = ['穿起來剛剛好。……是你幫我湊的吧。', '全身都是同一套，走起路來好像比較有架勢', '{set}！我第一次穿得這麼整齊', '這套很合身。謝謝你一直幫我留素材'];
 const isSetSl = sl => SET_SLOTS.includes(sl);
-const SET_DUN = [0, 1];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原、1＝森林，方絢 12/29「甲」）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
+const SET_DUN = [0, 1, 2];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原、1＝森林，方絢 12/29「甲」；2＝荒地，方絢 12/30「依建議」）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
 const setDun = z => SET_DUN.includes(z);
 const setOf = it => it && it.set != null && SET_D[it.set] ? it.set : null;
 function setCount(h, z, g){ g = g || gearOf(h); return SET_SLOTS.filter(s => g[s] && g[s].set === z).length; }
@@ -35,7 +35,7 @@ function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Mat
 function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
   const cells = SET_SLOTS.map((s, i) => { const on = g ? !!(g[s] && g[s].set === z) : i < n; return `<span class="${on ? 'on' : ''}" style="--d:${i * .18}s">${SLOT_N[s]}</span>`; }).join('');
   const miss = g ? SET_SLOTS.filter(s => !(g[s] && g[s].set === z)).map(s => SLOT_N[s]) : [];
-  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : z === 0 && dunHas(0) ? '草原坑洞的頭目會掉。' : z === 1 && dunHas(3) ? '森林樹洞的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
+  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : z === 0 && dunHas(0) ? '草原坑洞的頭目會掉。' : z === 1 && dunHas(3) ? '森林樹洞的頭目會掉。' : z === 2 && dunHas(4) ? '荒地古墓的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
@@ -55,7 +55,7 @@ function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.
 // 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
 function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }
 let SET_WAIT = 0;
-const setFree = h => h && h === H() && !busyAway(h) && !['dead', 'dying', 'retired', 'left', 'hunt'].includes(h.act) && (typeof inVil !== 'function' || inVil(h));
+const setFree = h => h && h === H() && !busyAway(h) && !['dead', 'dying', 'retired', 'left', 'hunt'].includes(h.act) && (typeof inVil !== 'function' || inVil(h) || typeof tbAtCap === 'function' && tbAtCap(h) /* §F3-洞-墓：住王都分部的，在分部門口也演 */);
 if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || SET_WAIT) return; const h = H(); if (!h || h.setQ == null) return;
   if ((h.setShow || {})[h.setQ] || setCount(h, h.setQ) < 4) { delete h.setQ; return; } if (!setFree(h)) return;
   SET_WAIT = 1; popWhenFree(() => { SET_WAIT = 0; const z = h.setQ; if (z == null || !setFree(h) || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; h.setShow[z] = S.day; delete h.setQ; setFullShow(h, z); }); } catch (e) { SET_WAIT = 0; } }, 2500);
@@ -108,17 +108,17 @@ function setDrawHero(g, G, x, yb, f, flip){ const W = kenWalk(G, f), dy = f % 2 
   W.forEach((r, y) => r.forEach((c, xx) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y, 1, 1); } }));
   [...(G.ex || []), ...(G.back || [])].forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
 function setFullShow(h, z){ if (!h || h !== H()) return;
-  const d = SET_D[z], line = pick(SET_SAY.slice(0, setDun(z) ? 3 : 4) /* 副本掉的，不說「幫我留素材」 */).replace('{set}', d.n);
+  const d = SET_D[z], line = z === 2 && typeof tbLine === 'function' && tbLine(9) || pick(SET_SAY.slice(0, setDun(z) ? 3 : 4) /* 副本掉的，不說「幫我留素材」 */).replace('{set}', d.n);   // §F3-洞-墓：古繃帶套湊齊，照他的個性說（API 寫的，Claude 逐句看過）
   openPop(`<div class="tsfs" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><canvas width="150" height="84"></canvas><div class="tscard">${esc(d.n)}・湊齊了！</div><div class="tsbub">${esc(line)}</div></div>
     <div class="tsfsb">${setBarHtml(z, 4, { anim:1, noTip:1 })}</div><div class="f14 mu" style="text-align:center;margin-top:6px">點畫面可以直接看完</div>`, '套裝・湊齊了', IC('寶物', 2), true, 1);
   adj('mood', 6); adj('trust', 3); try { logLife(`穿上了一整套${d.n}`); } catch (e) {} try { ev('good', '套裝', `${h.name}湊齊了${d.n}：${setTxt([...d.b2, ...d.b4])}`); } catch (e) {} save();
   const box = $('mBox').querySelector('.tsfs'), cv = box.querySelector('canvas'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-  const st = Math.max(1, Math.min(4, typeof ofStage === 'function' ? ofStage() : 1)), fk = 'office_' + st, F = typeof BFRONT !== 'undefined' && BFRONT[fk], im = typeof BFIMG !== 'undefined' && BFIMG[fk];
+  const st = Math.max(1, Math.min(4, typeof ofStage === 'function' ? ofStage() : 1)), fk = 'office_' + st, cap = typeof tbAtCap === 'function' && tbAtCap(h) ? CA.branch(0) : null /* 人在王都分部：後面畫分部 */, F = cap ? [cap.width, cap.height] : typeof BFRONT !== 'undefined' && BFRONT[fk], im = cap || typeof BFIMG !== 'undefined' && BFIMG[fk];
   const PT = Array.from({ length:14 }, (_, i) => ({ x:58 + (i * 37) % 36, y:72 - (i * 13) % 10, v:.012 + (i % 4) * .004, p:i * 70 })), t0 = performance.now(), Tw = 1500, Tl = 2000, Tp = 520, Ts = Tl + Tp * 4, Te = Ts + 1300;
   let skip = 0, raf = 0, said = 0; const G0 = setGrid(h);
   const frame = now => { if (!cv.isConnected) { cancelAnimationFrame(raf); return; } const t = skip ? Te + 2000 : now - t0;
     g.clearRect(0, 0, 150, 84); g.fillStyle = '#bfe3f2'; g.fillRect(0, 0, 150, 60); g.fillStyle = '#7bc061'; g.fillRect(0, 60, 150, 24); g.fillStyle = '#5c9a4a'; g.fillRect(0, 60, 150, 2); g.fillStyle = '#c9a26c'; g.fillRect(0, 66, 150, 8);
-    if (F && im && im.complete && im.naturalWidth) { const hh = 56, w = F[0] * hh / F[1]; g.drawImage(im, Math.round(100 - w / 2), 66 - hh, Math.round(w), hh); }
+    if (F && im && (cap || im.complete && im.naturalWidth)) { const hh = 56, w = F[0] * hh / F[1]; g.drawImage(im, Math.round(100 - w / 2), 66 - hh, Math.round(w), hh); }
     const hx = t < Tw ? -16 + (66 + 16) * (t / Tw) : 66, walking = t < Tw, f = walking ? Math.floor(t / 130) % 4 : 0;
     const upto = t < Tl ? 0 : Math.min(4, Math.floor((t - Tl) / Tp) + 1), spin = t >= Ts && t < Te, flip = spin ? Math.floor((t - Ts) / 160) % 2 === 1 : false;
     if (t >= Ts) { const k = Math.min(1, (t - Ts) / 400); g.strokeStyle = d.c[1]; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + 8, 74, 4 + 10 * k, 1.5 + 2.5 * k, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = d.c[0]; g.beginPath(); g.ellipse(hx + 8, 74, 2 + 7 * k, 1 + 1.5 * k, 0, 0, Math.PI * 2); g.stroke();

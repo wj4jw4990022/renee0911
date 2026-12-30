@@ -451,7 +451,8 @@ function dayStart(){
   if (typeof dunTalk === 'function' && dunTalk(h)) { setAct('rest'); return; }   // §F3-洞：打贏草原守門的下一週，他留在村裡找你談
   if (typeof dunAm === 'function' && dunAm(h)) { setAct('rest'); return; }   // §F3-洞-裂：天天排委託的人，早上先去看裂縫、打開帶回來的東西再出門
   if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：打贏草原守門那天沒演到地震的，早上他自己去草原看怪聲，到了那裡才地震
-  if (typeof wdTrip === 'function' && wdTrip(h)) return;   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
+  if (typeof wdTrip === 'function' && wdTrip(h)) return;
+  if (typeof tbTrip === 'function' && tbTrip(h)) return;   // §F3-洞-墓：打贏荒地守門那天沒演到的，他自己去看入口那堆沙   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
   if (S.queue.length && runQueue()) return;   /* v18.46↓ */
   if (qNoHunt()) { if (h.act !== 'rest') setAct('rest'); return; }   // §F3-序-洞：排進副本的那一週、為副本或守門養著的那週，不出門打怪
   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
@@ -1387,7 +1388,7 @@ const qDunPin = () => S.queue.find(qHoldIt);
 const qNoHunt = () => !offline && typeof dunWhy === 'function' && S.queue.some(x => x.kind === 'dun' && dunWhy(x) === 'wk0' || qHoldIt(x) && (x.rsL === dk() || x.lateW === dk()));
 // 排進去之後每一步看一次（main.js）：他手上那隻打完、演出演完才收工回村；在村裡閒著就只說一句。一週一次（S.dun.evW）。去副本、去打守門那天不叫；第一次帶你排、地震、看老樹那週照原本的演法
 function qEveTick(h){ const D = S.dun; if (!D || offline || D.evW === dk() || D.go === dk() || !S.queue.some(x => x.kind === 'dun')) return; const it = S.queue.find(x => x.kind === 'dun' && dunWhy(x) === 'wk0'); if (!it) return;
-  if (D.wn === dk() || D.sk === dk() || D.led === dk() || (D.wd || {}).sk === dk() || (D.wd || {}).o === dk()) { D.evW = dk(); return; }   // 地震、看老樹、帶路剛結束那週：照原本的演法（第一次帶你排的在 dunAdd 就記了）
+  if (D.wn === dk() || D.sk === dk() || D.led === dk() || (D.wd || {}).sk === dk() || (D.wd || {}).o === dk() || (D.tb || {}).sk === dk() || (D.tb || {}).o === dk()) { D.evW = dk(); return; }   // 地震、看老樹、帶路剛結束那週：照原本的演法（第一次帶你排的在 dunAdd 就記了）
   if (typeof gateHm === 'function' && gateHm(h) || h.gateDk === dk()) return;   // 打守門那天：讓原本的慶功、回村先演
   const hunt = h.act === 'hunt'; if (!hunt && !['idle', 'rest', 'home'].includes(h.act)) return;   // 出委託、躺床、在營地帳篷裡：等他閒下來再記
   if (hunt && (h.fighting || h.gateGo != null || h.target && h.target.gate || typeof GWIN !== 'undefined' && GWIN || typeof EL_DOWN !== 'undefined' && EL_DOWN)) return;   // 正在打的那隻、守門、慶祝還沒演完：等一下
