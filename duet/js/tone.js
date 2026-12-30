@@ -92,7 +92,7 @@ function toneLay(g, P, MW){ if (P.lay && P.layW === MW) return P.lay; g.save(); 
   let y = 0; L.forEach(q => { q.h = Math.round(17 * Math.max(1, q.z * .94)); y += q.h; q.y = y; }); P.lay = { L, w:Math.max(...L.map(q => q.w)), h:y, cw:w }; P.layW = MW; return P.lay; }
 // 把字畫出來：x、y＝第一行左上角
 function tonePaint(g, P, ms, x, y, MW){ const Y = toneLay(g, P, MW), a0 = g.globalAlpha, n = toneAt(P, ms); let li = 0, X = x; for (let i = 0; i < n; i++) { if (li + 1 < Y.L.length && i >= Y.L[li + 1].i) { li++; X = x; } const [dx, dy, o] = toneMove(P, i, ms), yy = y + Y.L[li].y - 4; g.globalAlpha = a0 * o; g.font = tnFont(P.sz[i]); const d = i >= n - 1 || P.gd[i] ? toneDot(P, i, ms) : 1;
-    if (d < 1) { g.save(); g.beginPath(); g.rect(X, yy - 14, Y.cw[i] * d, 20); g.clip(); g.fillText(P.ch[i], X + dx, yy + dy); g.restore(); } else g.fillText(P.ch[i], X + dx, yy + dy); X += Y.cw[i]; } g.globalAlpha = a0; return n; }
+    if (d < 1) { g.save(); g.beginPath(); g.rect(X, yy - 14, Y.cw[i] * d, 20); g.clip(); g.pxClip = [X, yy - 14, Y.cw[i] * d, 20]; /* 字另外疊一層時（map.js pxText）裁切帶不過去，告訴它只露這一塊 */ try { g.fillText(P.ch[i], X + dx, yy + dy); } finally { g.pxClip = null; } g.restore(); } else g.fillText(P.ch[i], X + dx, yy + dy); X += Y.cw[i]; } g.globalAlpha = a0; return n; }
 
 // ---------- 寫在頁面上的字（大事、隱藏事件、故事整頁、小遊戲） ----------
 // 整句先排好位置（看不見），再一個一個亮；upd(毫秒) 每一格叫，回傳露出幾個字；all()＝整句馬上出來
