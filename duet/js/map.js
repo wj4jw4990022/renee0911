@@ -3,7 +3,32 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 地圖 =================
-const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
+// §K-順-7 畫面畫小一級再放大（方絢 12/30「放進試玩版，先修好兩個小差別」）：大地圖和副本的畫布畫小張（大地圖寬 480 點；副本一格圖 2 點），讓瀏覽器放大，手機每一格要送上螢幕的點：大地圖約剩四成、副本約六分之一；像素圖放大後看起來一樣
+//   pxText：字不能跟著變粗，所以在畫布上面再疊一張透明畫布（照原本的細度），原本寫在畫布上的字（fillText、strokeText）改寫到那一張
+//   先後照舊：字寫完以後才畫的東西（圖、色塊：例如晚上的暗色、走到字前面的人）如果蓋到字，也在那一張上把字照樣擦掉那麼多，所以晚上字會跟著暗、被擋住的字不會露出來
+//   色塊（fillRect）蓋到字：在字上照樣塗同一個顏色（source-atop），晚上的暗色、夕陽色塗出來跟原本一樣；圖（drawImage）蓋到字：照圖的形狀把字擦掉
+//   裁切（clip）裡面畫的不管：原本就有用裁切讓燈光、雨不蓋到名字和對話的（scene.js sceKeep），字層不知道裁切的形狀，寧可不動
+//   PXS＝大地圖一格畫幾點（4/3＝畫布寬 480：平常鏡頭 2.25 倍剛好是整 3 倍，人和房子跟原本一樣大；設 1 會被四捨五入成 2 倍，人會小一圈）、PXD＝副本最多畫幾點；設 0 就回到原本的畫法
+const PXS = 4 / 3, PXD = 2;
+function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'); o.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; o.setAttribute('aria-hidden', 'true'); c.insertAdjacentElement('afterend', o); c._px = o; o.tx = [];
+  const PR = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'textAlign', 'textBaseline', 'globalAlpha'], FT = g.fillText, ST = g.strokeText, DI = g.drawImage, FR = g.fillRect, MT = g.measureText, SV = g.save, RS = g.restore, CL = g.clip; let cd = 0; const cs = []; o.rs = () => { cd = 0; cs.length = 0; };
+  g.save = function(){ SV.call(g); cs.push(cd); }; g.restore = function(){ RS.call(g); if (cs.length) cd = cs.pop(); }; g.clip = function(...a){ CL.apply(g, a); cd = 1; };
+  const at = m => { const k = o.width / c.width; og.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); };
+  // 一個長方形照現在的位移、放大算出在畫布上佔哪一塊
+  const box = (m, x, y, w, h) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } return [x0, y0, x1, y1]; };
+  const rep = fn => function(t, x, y, ...a){ const m = g.getTransform(); at(m); for (const p of PR) og[p] = g[p]; og[fn](t, x, y, ...a);
+    try { const w = MT.call(g, t).width + 4, fz = parseFloat((/([\d.]+)px/.exec(g.font) || [0, 12])[1]) * 1.5, al = g.textAlign, lx = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x; const b = box(m, lx - 2, y - fz, w, fz * 2), L = o.tx[o.tx.length - 1]; if (L && b[0] <= L[2] + 2 && b[2] >= L[0] - 2 && b[1] <= L[3] && b[3] >= L[1]) { L[0] = Math.min(L[0], b[0]); L[1] = Math.min(L[1], b[1]); L[2] = Math.max(L[2], b[2]); L[3] = Math.max(L[3], b[3]); } /* 一個字一個字寫的同一行、描邊寫好幾次的：併成一塊 */ else o.tx.push(b); } catch (e) {} };
+  // 字寫完以後才畫、又蓋到字的：在字那一張上照樣擦掉（只擦有蓋到的那幾塊）
+  const wipe = (m, r, draw, op) => { const H = o.tx.filter(b => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1]); if (!H.length) return; const k = o.width / c.width; og.save(); og.setTransform(1, 0, 0, 1, 0, 0); og.beginPath(); for (const b of H) og.rect(b[0] * k, b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k); og.clip(); at(m); og.globalAlpha = g.globalAlpha; og.globalCompositeOperation = op; og.imageSmoothingEnabled = false; try { draw(); } catch (e) {} og.restore(); };
+  const over = () => o.tx.length && !cd && (g.globalCompositeOperation === 'source-over' || g.globalCompositeOperation === 'multiply');
+  g.fillText = rep('fillText'); g.strokeText = rep('strokeText');
+  g.drawImage = function(im, ...a){ DI.call(g, im, ...a); if (!over() || !im) return; const n = a.length, m = g.getTransform(), r = n === 2 ? box(m, a[0], a[1], im.width, im.height) : n === 4 ? box(m, a[0], a[1], a[2], a[3]) : box(m, a[4], a[5], a[6], a[7]); wipe(m, r, () => og.drawImage(im, ...a), 'destination-out'); };
+  g.fillRect = function(x, y, w, h){ FR.call(g, x, y, w, h); if (!over()) return; const m = g.getTransform(); wipe(m, box(m, x, y, w, h), () => { og.fillStyle = g.fillStyle; og.fillRect(x, y, w, h); }, 'source-atop'); };
+  return o; }
+function pxSize(c, w, h){ const o = c._px; if (o && (o.width !== w || o.height !== h)) { o.width = w; o.height = h; } }
+function pxRs(c){ if (c._px) c._px.rs(); }   // 畫布改大小、重設時：瀏覽器會把 save 和裁切清掉，我們記的那份也歸零
+function pxClr(c){ const o = c._px; if (o) { const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, o.width, o.height); o.tx.length = 0; } }   // 裁切記到哪不在這裡歸零（副本那張是畫到一半才清）；畫壞重設畫布時 main.js 會叫 o.rs
+const cv = $('cv'), ctx = cv.getContext('2d'); if (PXS) pxText(cv, ctx); let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 let VG = ctx;   // v22.35（開發者 12/16「為什麼玩遊戲手機這麼燙」）：背景先畫好存起來時，畫背景的程式改畫到存起來的那張（平常就是畫面本身）
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;
@@ -1106,7 +1131,7 @@ function drawWeather0(now){
 // v10.1：跟拍鏡頭
 const cam = { x:180, y:135, z:1, t:0 }, ZOOM = 2.5;   // v17.1：鏡頭拉近一點
 let SH = 270;
-function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cw * d), Hc = Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; } SH = 360 * ch / cw; }
+function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), PX = PXS, W = PX ? Math.round(360 * PX) : Math.round(cw * d), Hc = PX ? Math.round(360 * PX * ch / cw) : Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; pxRs(cv); } if (PX) pxSize(cv, Math.round(cw * d), Math.round(ch * d)); SH = 360 * ch / cw; }
 function scnFade(){ if (offline) return; let d = $('scnFade'); if (!d) { d = document.createElement('div'); d.id = 'scnFade'; d.style.cssText = 'position:absolute;inset:0;background:#12161f;pointer-events:none;z-index:4;opacity:0'; cv.parentElement.appendChild(d); }
   d.style.transition = 'none'; d.style.opacity = '1'; void d.offsetWidth; d.style.transition = 'opacity .45s ease-out'; d.style.opacity = '0'; }   // v19.29：換場景暗一下
 function camTarget(h, view, hm){
@@ -1126,7 +1151,7 @@ function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [vbLeft() /* §村-3�
   for (let z = 1; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (x < r[2] + 14) return [r[0], r[2] + 14, 'z' + z]; }
   return [0, WW, 'w']; }
 let WILD_ONLY = 0;
-function drawMap(now){
+function drawMap(now){ pxClr(cv);
   fitCanvas(); BLD_LIT.length = 0; ffTick(now);
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); eliteTick2(now, dt); bubbleTick(now);

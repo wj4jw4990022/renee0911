@@ -225,7 +225,7 @@ const rdRand = i => ((i * 9301 + 49297) % 233280) / 233280;
 let RD_CASTLE = null;
 function rdCastle(){ if (RD_CASTLE) return RD_CASTLE; const im = CA.castle(0); if (!im.complete) return null; const w = im.width, q = im.height, t = document.createElement('canvas'); t.width = w; t.height = q; const u = t.getContext('2d');
   u.imageSmoothingEnabled = false; u.drawImage(im, 0, 0, w, q); u.globalCompositeOperation = 'source-atop'; u.fillStyle = 'rgba(180,203,224,.42)'; u.fillRect(0, 0, w, q); return RD_CASTLE = t; }
-function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 180, HT = Math.ceil(SH / 2) + 1, GY = Math.round(HT * .66), hz = GY - 26, q = clamp(A.c / A.dur, 0, 1), p = A.d === 'cap' ? q : 1 - q, left = A.d !== 'cap', D = 620, sx = p * D;
+function roadDraw(A, now){ fitCanvas(); pxClr(cv); const g = ctx, sc = cv.width / 180, W = 180, HT = Math.ceil(SH / 2) + 1, GY = Math.round(HT * .66), hz = GY - 26, q = clamp(A.c / A.dur, 0, 1), p = A.d === 'cap' ? q : 1 - q, left = A.d !== 'cap', D = 620, sx = p * D;
   g.setTransform(sc, 0, 0, sc, 0, 0); g.imageSmoothingEnabled = false; const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   // §I5-2 v23.14（細跑第 31 條，方絢 12/23）：天氣跟村子同一個——下雨、颱風天空變灰、下雨、馬蹄濺水花；下雪天路和草蓋一層白、飄雪、踢起雪花
   const wx = clearSky() ? '' : S.weather, wet = wx === 'rain' || wx === 'storm', snow = wx === 'snow', gk = wx === 'storm' ? .75 : wx ? .55 : 0, GR = c => gk ? monMix(c, wx === 'storm' ? '#6f7d8e' : '#93a3b4', gk) : c, SN = (c, k) => snow ? monMix(c, '#ffffff', k) : c;
