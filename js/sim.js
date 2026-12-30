@@ -631,7 +631,7 @@ let dyingTimer = null, dyingLeft = 0;
 function lifeShift(h, k, who){ if (!h) return;
   if (k === 'careful' && !['timid', 'cheery'].includes(h.trait) /* §B4-1：膽小、樂天不跟謹慎同時出現 */ && h.trait !== 'careful' && h.trait2 !== 'careful' && (h.t2n || 0) < 2 && chance(.3)) { h.trait2 = 'careful'; h.t2n = (h.t2n || 0) + 1; ev('warn', '改變', `經過那次差點回不來，${h.name}變得謹慎多了`); logLife('差點回不來之後，變得謹慎多了'); if (typeof bigQueue === 'function') bigQueue(19, { flags:['變謹慎的（受過重傷）'], cd:24 }); }
   if (k === 'proud' && h.trait !== 'proud' && h.trait2 !== 'proud' && (h.t2n || 0) < 2 && chance(.3)) { h.trait2 = 'proud'; h.t2n = (h.t2n || 0) + 1; ev('warn', '改變', `朋友出事之後，${h.name}變得很好勝`); logLife('朋友出事之後，變得好勝'); }
-  if (k === 'health' && h.goal !== 'health' && chance(.2)) { h.goal = 'health'; ev('warn', '改變', `受了那次重傷，${h.name}開始想著平安回鄉種田`); logLife('受了重傷之後，開始想平安回鄉'); }
+  if (k === 'health' && h.goal !== 'health' && !(typeof LW !== 'undefined' && LW.is('湯', h)) /* §B8-1：走「奶奶的湯」的目標固定是開店 */ && chance(.2)) { h.goal = 'health'; ev('warn', '改變', `受了那次重傷，${h.name}開始想著平安回鄉種田`); logLife('受了重傷之後，開始想平安回鄉'); }
   if (k === 'wed' && h.goal === 'seiko' && chance(.5)) { h.goal = 'etf'; ev('good', '改變', `結婚之後，${h.name}開始存錢想買房子了`); logLife('結婚之後開始存錢買房'); }
   // v19.34（B4-4）：在乎的事，有小孩、失去親友後可能換掉一種（三成，一輩子最多一次；換掉第二種，換完就知道）
   if ((k === 'kid' || k === 'loss') && h.des && !h.desSw && chance(.3)) {
@@ -848,7 +848,7 @@ function socialTick(){
   if (lover && !S.cf) opts.push('love', 'love', 'love');
   const pa = h.partner && npc(h.partner);
   if (pa && pa.alive && !h.married && !h.wedGo && !h.wedOn && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
-  if (pa && pa.alive && h.married && h.kidWish === 'no' && !h.child && h.kidTalk !== h.partner /* 跟這一位談過一次就不再問 */ && S.day - h.married > 15) opts.push('kid');
+  if (pa && pa.alive && !(typeof LW !== 'undefined' && LW.is('人', h)) /* §B8-2：他已經有小米了 */ && h.married && h.kidWish === 'no' && !h.child && h.kidTalk !== h.partner /* 跟這一位談過一次就不再問 */ && S.day - h.married > 15) opts.push('kid');
   if (!famFar(h) || famGone(famOf(h).dad) || famHold(h) || famQuiet(h)) ;   /* §B7 爸媽住村子裡，不會寫信來；§I2-5b 家裡來信出事那段時間也不會又叫他回去 */ else if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents');
   if (!h.partner && !famNoLove(h) && h.age >= 22 && (dw(h, 'romance') || dw(h, 'family') || h.kidWish === 'want' || h.age >= 27)) opts.push('meetcute', 'meetcute');
   if (!chance(.25)) return;
@@ -999,7 +999,7 @@ const QH = {
       else { const g = 300 + rkx() * 200; S.gold -= g; finEv(-g, '官司賠償'); addFame(-Math.round(d.hit * .5)); adj('trust', 3); ev('bad', '告誹謗', `官司輸了，事務所賠了 ${fmt(g)} 金，報紙又寫了一次`); say('……謝謝你替我出頭，雖然輸了'); }
       return; }
     if (d.fake && h.act !== 'left') h.scTruth = { d:S.day + ri(3, 6), hit:d.hit, i, ag:S.rivals[d.ai || 0].n, ai:d.ai || 0 };
-    if (!d.fake && att === 'unfair' && i === 3 && chance(.3)) { h.scLie = { d:S.day + ri(3, 8), hit:d.hit, k:d.k }; if ((S.office.intel || 0) >= 5) { h.scLie.d = S.day + 1; h.scLie.hit = Math.round(d.hit * .5); ev('warn', '情報站', `檔案櫃裡的紀錄跟${h.name}說的對不上：這次${pron(h)}可能沒說實話`); } } },   // v22.16：情報站 5 級，說謊馬上看得出來、早點爆傷得少   // v17.78：真的有做卻喊冤，你又力挺 → 三成機率之後證據曝光
+    if (!d.fake && att === 'unfair' && i === 3 && !(typeof LW !== 'undefined' && LW.is('龍', h)) /* §B8-8：走「他沒打過龍」的不演說謊被拆穿 */ && chance(.3)) { h.scLie = { d:S.day + ri(3, 8), hit:d.hit, k:d.k }; if ((S.office.intel || 0) >= 5) { h.scLie.d = S.day + 1; h.scLie.hit = Math.round(d.hit * .5); ev('warn', '情報站', `檔案櫃裡的紀錄跟${h.name}說的對不上：這次${pron(h)}可能沒說實話`); } } },   // v22.16：情報站 5 級，說謊馬上看得出來、早點爆傷得少   // v17.78：真的有做卻喊冤，你又力挺 → 三成機率之後證據曝光
   hop(i){ const h = H();
     if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '抽成降了' : '抽成本來就沒那麼高，維持不變'}：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
@@ -1113,7 +1113,7 @@ function visitReturn(){
 }
 // 口是心非：他說的原型和行為對不上時，你會慢慢發現
 function clue(action){
-  const h = H(); if (h.revealed || h.said === h.goal || offline || !chance(.5)) return;
+  const h = H(); if (h.revealed || h.said === h.goal || offline || typeof LW !== 'undefined' && LW.is('湯', h) /* §B8-1：他想開店這件事在故事裡說 */ || !chance(.5)) return;
   h.clues = (h.clues || 0) + 1;
   if (h.clues <= 3) ev('warn', '觀察', `${h.name}說自己是「${GOALS[h.said].n}」，卻${action}`);
   if (h.clues >= 4 && !S.q) {
@@ -2549,7 +2549,7 @@ const VOICE = {   // v19.0：想要的人生改奇幻版，不用現代用語
 function chatter(){
   const h = H();
   if (typeof HABITS !== 'undefined' && HABITS.length && chance(.15)) { if (h.habit == null || !HABITS[h.habit]) h.habit = Math.floor(Math.random() * HABITS.length); say(pickS(HABITS[h.habit].L)); return; }   // v22.78 小習慣（habit.js）
-  if (VOICE[h.goal] && chance(.22)) { say(pickS(VOICE[h.goal])); return; }
+  if (VOICE[h.goal] && !(typeof LW !== 'undefined' && LW.is('湯', h) && h.lw.s < 2) /* §B8-1：還沒跟你說想開店 */ && chance(.22)) { say(pickS(VOICE[h.goal])); return; }
   if (h.mem.length && chance(.3)) { for (let k = 0; k < 4; k++) { const l = memLine(); if (l && !(S.recentL || []).includes(l)) { say(l); return; } } }
   const pa = h.partner && npc(h.partner);
   if (pa && !(typeof CKB !== 'undefined' && CKB.fight(h)) && chance(.3)) { say(pickS([`${pa.name}今天做了便當給我`, `${pa.name}叫我別太拚`, `等存夠錢，想帶${pa.name}去王都玩`, `${pa.name}說我打呼很大聲`, `昨天跟${pa.name}吵架了，為了誰洗碗`, `${pa.name}幫我把披風補好了`, `出門前${pa.name}一直叮嚀我要小心`, `${pa.name}說想養一隻狗`,
@@ -2814,7 +2814,7 @@ const evZone = h => h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone] ? h.zone : 
 function randomEvent(fe){
   const h = H(); const lucky = (hasP(h, 'lucky') ? .15 : 0) + ch(h, 'luck'); if (fe === 'coin') fe = 'purse';   // 舊存檔記著的路邊撿錢，換成撿錢包
   if (fe ? ['purse', 'friend', 'master', 'merchant', 'fame'].includes(fe) : chance(.55 + lucky)) {
-    const e = fe || pick(['purse', 'friend', 'master', 'merchant', 'fame']); if (!fe && evDefer(h, e)) return; if (!offline && typeof tfShow === 'function' && tfShow(e)) return;
+    const e0 = fe || pick(['purse', 'friend', 'master', 'merchant', 'fame']), e = e0 === 'master' && typeof LW !== 'undefined' && LW.own && LW.own(h) ? 'friend' : e0; /* §B8-3：師父還在的時候，不會有別的老勇者來指點 */ if (!fe && evDefer(h, e)) return; if (!offline && typeof tfShow === 'function' && tfShow(e)) return;
     if (e === 'purse' && offline) QH.purse(-1, { g:ri(80, 200) });   // 你不在：不開問題框，照他自己的個性決定
     else if (e === 'purse') { const g = ri(80, 200); ask('purse', `我在路邊撿到一個錢包，裡面有 ${g} 金……`, ['拿去還人家', '你自己留著吧', '分我一半'], { g }); }   // 頭上泡泡（js/bubq.js），不理他自己決定
     if (e === 'friend') { const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) { const n = typeof TF_NPC !== 'undefined' && TF_NPC && al.includes(TF_NPC) ? TF_NPC : pick(al);   /* v22.01：演出時走過來的那個人 */ affAdd(n.id, ri(10, 20)); adj('mood', 6); ev('good', '相處', reTxt('friend', `${h.name}和${n.title}${n.name}聊得很開心`)); } }
@@ -2855,7 +2855,7 @@ const TALK = [
   { k:'heart', n:'聊心事', more:1, f(){ const h = H();
       if (h.trust < 30) { adj('trust', 1); say(pickS(['……沒什麼好說的', '我們沒那麼熟吧', '……改天吧'])); return; }
       adj('trust', 4); adj('mood', 3); h.st.heard = (h.st.heard || 0) + 1;
-      if (!h.revealed && h.said !== h.goal && chance(.5)) { h.clues = (h.clues || 0) + 1; say(pickS(VOICE[h.goal] || ['其實……我也不知道自己想要什麼'])); ev('warn', '觀察', `聊著聊著，${h.name}說的話跟${pron(h)}平常說的不太一樣`); return; }
+      if (!h.revealed && h.said !== h.goal && !(typeof LW !== 'undefined' && LW.is('湯', h)) && chance(.5)) { h.clues = (h.clues || 0) + 1; say(pickS(VOICE[h.goal] || ['其實……我也不知道自己想要什麼'])); ev('warn', '觀察', `聊著聊著，${h.name}說的話跟${pron(h)}平常說的不太一樣`); return; }
       if (h.stress > 60) { say(pickS(['其實我最近壓力很大……謝謝你願意聽', '有時候半夜會突然醒來，想到任務就睡不著', '說出來好像輕鬆一點了'])); adj('stress', -8); return; }
       const ml = memLine(); say(ml || pickS(['你為什麼會想當經紀人啊？', '小時候我以為勇者都很帥，現在才知道很累', '能遇到你，算是我運氣好吧'])); } },
   // v21.02（I2-互 ②）：陪他練功拿掉（要練去照顧頁的特訓）；道歉從交情搬來；新增問他在幹嘛、叫他早點休息（日常＝傳訊息）
@@ -3082,7 +3082,7 @@ function openEnd(){
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
-  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, act:h.act, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
   const c0 = S.cands, cands = c0 ? c0.map(newTr) : makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
@@ -3158,7 +3158,7 @@ function makeCands(){
   { const ri2 = chance(.5) ? 0 : 1, rv = (S.rivals || [])[ri2]; if (rv) pool.push({ tag:`${rv.n}不得志的勇者`, trust:40 + 5 * G, lv0:lvUp(5), exRival:ri2, pro:`經驗：在${rv.n}待過，${lvUp(5)} 級起跳`, con:`簽了他，${rv.n}會更針對你` }); }
   if (S.rep < 35) pool.push({ tag:'被公會停權過的人', trust:40 + 5 * G, lv0:lvUp(4), excon:1, pro:`身手：${lvUp(4)} 級起跳`, con:'村裡會有人說話，口碑掉一點' });
   if (stageOf() >= 3) pool.push({ tag:'遠方國度來的勇者', trust:35 + 5 * G, perks:good.slice().sort(() => Math.random() - .5).slice(0, 2), pro:'一來就帶著兩個特點', con:'人生地不熟，一開始對誰都有戒心' });
-  { const want = S.rep < 30 ? 1 : S.rep < 60 ? 2 : 3, own = out.length, rest = pool.slice(1).sort(() => Math.random() - .5), pickO = [];
+  { const want = S.rep < 30 ? 1 : S.rep < 60 ? 2 : 3, own = out.length, rest = pool.slice(1).map(o => [o, Math.random() + (typeof LW !== 'undefined' && LW.fresh(o) ? 1 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]) /* §B8：能走到還沒看過的人生故事的來歷排前面 */, pickO = [];
     while (pickO.length < want && rest.length) pickO.push(rest.shift()); if (pickO.length < want || !pickO.length) pickO.push(pool[0]);
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
