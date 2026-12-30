@@ -25,7 +25,7 @@ function wishVars(h, w){ const v = {}, k = wishKind(h, w), rv = typeof npc === '
   if (k === 'duel') v.對手 = rv ? rv.name : (String(w.n).match(/打贏(.+)$/) || [])[1] || '他';
   return v; }
 // 勇者檔案「心願」旁邊的問號：一句話寫怎麼做到、做到哪了、還剩多久
-function wishHow(h, w){ if (!w) return ''; const k = wishKind(h, w), v = wishVars(h, w), p = Math.min(w.p || 0, w.t || 1), left = k === 'duel' ? (S.day >= w.until ? '期限到了，等排好的這一場打完才算。' : `還剩 ${w.until - S.day} 個月。`) : `每個月底看一次有沒有做到。還剩 ${Math.max(0, w.until - S.day)} 個月。`;
+function wishHow(h, w){ if (!w) return ''; const k = wishKind(h, w), v = wishVars(h, w), p = Math.min(w.p || 0, w.t || 1), left = k === 'duel' ? (S.day >= w.until ? (mwLate(h, w) ? '期限到了，等排好的這一場打完才算。' : '這個月底到期。') : `還剩 ${w.until - S.day} 個月。`) : `每個月底看一次有沒有做到。還剩 ${Math.max(0, w.until - S.day)} 個月。`;
   const T = {
     gear:() => `幫他把武器換成${v.武器}（鐵匠鋪）就實現。`,
     rest:() => `連續讓他放 3 週假、一直放到月底，就實現，中間不能排工作。`,
@@ -50,7 +50,7 @@ function wishHow(h, w){ if (!w) return ''; const k = wishKind(h, w), v = wishVar
 function mwHowDuel(h, w, v){ const st = mwState(h);
   if (st === 'won') return `已經打贏${v.對手}了。`;
   if (st === 'go') { const o = mwItem(h); return `戰帖排好了，輪到那一週他就去鬥技場打${v.對手}，贏一次就實現。${o && o.D ? `對手戰力 ${pwN(o.D)}，他現在 ${pwN(powerN(h))}。` : ''}`; }
-  if (st === 'cool') { const n = mwCoolLeft(h); return (w.until - S.day) * WK < n ? `上次輸了，要再 ${n} 週才能再下戰帖，這次來不及再打了。` : `上次輸了，再 ${n} 週可以再下戰帖。`; }
+  if (st === 'cool') { const n = mwCoolLeft(h); return (w.until - S.day + 1) * WK <= n /* 到期那個月的月底才收 */ ? `上次輸了，要再 ${n} 週才能再下戰帖，這次來不及再打了。` : `上次輸了，再 ${n} 週可以再下戰帖。`; }
   if (st === 'soon') return `下一週起，委託頁會多一張「向${v.對手}下戰帖」，排進排程他就去鬥技場打，贏一次就實現。`;
   return `到委託頁排「向${v.對手}下戰帖」，他去鬥技場打，贏一次就實現。對手多強，排進去那一刻才定。輸了要隔 ${MWD.cool} 週才能再下。`; }
 
@@ -81,8 +81,10 @@ const mwL = (h, T) => pickS(T[typeof toneOf === 'function' ? toneOf(h) : 'warm']
 // 輪不輪得到這一週去（sim.js qCan0）：早上 8 點以後才輪到就等下一週一早（不然來不及演下戰帖、鬥技場那段也看不到）；家裡剛出事的那兩週不去
 function mwCanGo(it){ if (!it || !it.myDuel || offline) return true; const h = H(); if (!h) return true;
   if (hourOf() >= 8) return false; if ((typeof famWidQ === 'function' && famWidQ(h)) || (typeof famQuiet === 'function' && famQuiet(h))) return false; return true; }
-// 你離開時他已經出發、還沒打：這一場收回排程最前面，等你回來那一週再打（方絢 12/30「離線時戰帖不打、留到回來」）；鬥技場那段已經演完的照算
-function mwOffHold(h){ const o = h && h.mission; if (!o || !o.myDuel || h.act !== 'mission') return false; if (o.d0 === dk() && hourOf() >= 11) return false;
+// 戰帖排著、今天已經過了早上 8 點：這一週不再開始別的委託，下一週一早先打這一場（sim.js runQueue0；不然長委託一件接一件，戰帖永遠輪不到）
+const mwWaitAm = () => !offline && hourOf() >= 8 && !(S.queue || []).some(x => !x.myDuel && qUrg(x)) /* 守村、徵召這類急事照樣馬上去 */ && (S.queue || []).some(x => x.myDuel && !(x.until && S.day > x.until)) && (() => { const h = H(); return !!h && !((typeof famWidQ === 'function' && famWidQ(h)) || (typeof famQuiet === 'function' && famQuiet(h))); })();
+// 你離開時他已經出發、還沒打：這一場收回排程最前面，等你回來後的下一個週初再打（方絢 12/30「離線時戰帖不打、留到回來」）；鬥技場那段已經演完的照算
+function mwOffHold(h){ const o = h && h.mission; if (!o || !o.myDuel || h.act !== 'mission') return false; if (o.d0 === dk() && hourOf() >= 9) return false;   /* 鬥技場已經開打的照算，不重打 */
   offMisHold(h); if (h.offMis && h.offMis.o === o) h.offMis = null; S.queue = (S.queue || []).filter(x => x !== o && !x.myDuel);
   S.queue.unshift({ id:o.id, urg:1, ag:'arena', kind:'ag', n:o.n, days:1, D:o.D, z:-1, fame:0, gold:0, share:0, duel:o.duel, myDuel:1, until:o.until, by:null, dgrC:0, pin:0, qs:null }); S.qKey = S.queue.map(x => x.id).join(','); return true; }
 // 打完（events10.js ev10After 呼叫）：輸了記下是哪一週；對手自己來的那場輸了也算（方絢 12/30）
@@ -96,19 +98,19 @@ const mwLate = (h, w) => mwIs(h) && S.day < w.until + MWD.late && ((S.queue || [
 Q_AUTO.push('myDuel');
 { const p0 = meetPick; meetPick = function(q){ if (q && q.key === 'myDuel') return 0; return p0(q); }; }
 { const w0 = meetWho; meetWho = function(q){ if (q && q.key === 'myDuel') { const n = npc('rival'); if (n) return { p:n, n:n.name, id:'rival' }; } return w0(q); }; }
-QH.myDuel = function(){ const h = H(); if (offline || !h) return; say(MW_CALL(h)); if (MEET.q && MEET.q.key === 'myDuel' && meetCan()) { MEET.mwBack = pick(MW_BACK); MEET.mwB2 = 0; } };
+QH.myDuel = function(){ const h = H(); if (offline || !h) return; say(MW_CALL(h)); if (MEET.q && MEET.q.key === 'myDuel' && meetCan()) { MEET.mwBack = pick(MW_BACK); MEET.mwB2 = 0; MEET.mwW = MEET.w; } };
 const MW_HI = ['……找我？', '幹嘛，一大早就盯著我看', '怎麼，有話要說？'];
 const MW_CALL = h => { const rv = mwRv(), n = rv ? rv.name : ''; return mwL(h, { cheer:[`${n}！跟我去鬥技場打一場！`, `${n}！今天換我下戰帖！`], warm:[`${n}，我想跟你在鬥技場打一場`, `${n}，戰帖我帶來了`], shy:[`……${n}。我、我要向你下戰帖`, `${n}……跟我去鬥技場`], blunt:[`${n}！我向你下戰帖！`, `${n}，去鬥技場，我們打一場`] }); };
 const MW_BACK = ['哼，終於敢來了？走啊', '你下戰帖？好啊，別哭著回去', '等你這句話很久了。走'];
-// 對手回的那一句：他說完才冒（meet.js meetT、meetHold 替這一場多留 2.5 秒，兩個人都站著）
+// 對手回的那一句：他說完才冒（meet.js meetT、meetHold 替這一場多留 5 秒，兩個人都站著）
 { const b0 = meetTopBub; meetTopBub = function(){ b0(); const M = MEET; if (!M.q || M.q.key !== 'myDuel' || !M.mwBack || M.bx == null) return; const dt = performance.now() - M.t0, T0 = meetT(M);
-    if (dt < T0.ask + 2600 || dt > T0.stay + 300) return; if (!M.mwB2) { M.mwB2 = 1; npcMsg(M.w, M.mwBack); }
+    if (dt < T0.ask + 5000 || dt > T0.stay) return; if (!M.mwB2) { M.mwB2 = 1; npcMsg(M.w, M.mwBack); } if (BUB.cur && !BUB.cur.pin) BUB.cur = null;   /* 他那句收掉，兩個泡泡不疊 */
     drawBubble(M.mwBack, 180 + (M.bx - cam.x) * cam.z, SH / 2 + (M.by - cam.y) * cam.z - 18 * cam.z - 2); }; }
 function mwScene(){ const h = S && H(), o = h && h.mission; if (!o || !o.myDuel || o.mwSaid) return;
   if (offline || h.act !== 'mission' || o.d0 !== dk()) { o.mwSaid = 1; return; }
   const hr = hourOf(); if (hr >= 8.5) { o.mwSaid = 1; return; }   // 9 點要到鬥技場：來不及就直接去打
   const rv = mwRv(); if (!rv) { o.mwSaid = 1; return; }
-  if (hr < 6.5 || !meetCan() || V.pk || V.st || h.fighting || h.leg || h.dlv || (typeof tfBusy === 'function' && tfBusy()) || (typeof tfOther === 'function' && tfOther()) || (typeof LFE !== 'undefined' && LFE) || (typeof isAsleep === 'function' && isAsleep()) || (typeof sleeping === 'function' && sleeping())) return;   // 他在問你話、大事、別的演出、你開著選單、暫停、他還在睡：先等
+  if (hr < 6.5 || !meetCan() || V.pk || V.st || h.fighting || h.leg || h.dlv || (typeof tfBusy === 'function' && tfBusy()) || (typeof tfOther === 'function' && tfOther()) || (typeof TS !== 'undefined' && TS) /* 村民走過來的那種演出正在演 */ || (typeof LFE !== 'undefined' && LFE) || (typeof isAsleep === 'function' && isAsleep()) || (typeof sleeping === 'function' && sleeping())) return;   // 他在問你話、大事、別的演出、你開著選單、暫停、他還在睡：先等
   o.mwSaid = 1; ask('myDuel', `（${rv.name}走過來：「${pick(MW_HI)}」）`, ['下戰帖'], { meet:1 }); }
 
 // ---------- 每秒看一次：舊存檔轉過來、對手不在了就收、清掉跑錯地方的戰帖 ----------
@@ -129,5 +131,6 @@ function mwTick(){ if (typeof S === 'undefined' || !S || !S.hero) return; const 
       (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === old) p.st = 3; });
       if (!offline) ev('', '心願', `對手已經不在鬥技場了，${h.name}把「${old}」這個心願收了起來`); save(); return; } }
   else if ((S.queue || []).some(x => x.myDuel)) mwDrop();   // 心願已經不在了：戰帖不留
+  if (MEET.mwBack && !MEET.mwB2 && (!MEET.q || MEET.q.key !== 'myDuel' || performance.now() - MEET.t0 > meetT(MEET).stay)) { MEET.mwB2 = 1; if (!offline && MEET.mwW) npcMsg(MEET.mwW, MEET.mwBack); MEET.mwBack = null; }   // 對手回的那句沒畫到（切走、被蓋住）：訊息列補上
   try { mwScene(); } catch (e) { console.error(e); } }
 setInterval(() => { try { mwTick(); } catch (e) { console.error(e); } }, 1000);

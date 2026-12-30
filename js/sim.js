@@ -1436,6 +1436,7 @@ function riskDone(ctx){ const it = S.queue.find(x => x.id === ctx.riskId), h = H
   it.riskOk = 1; try { if (S.queue[0] === it && goNow()) runQueue(); } catch (e) { console.error(e); } renderAll(); }
 function runQueue0(hr){
   const h = H(); S.queue = S.queue.filter(x => x.kind !== 'gate' || (typeof gateOn === 'function' && gateOn(x.z)));   /* v22.44：守門已經被打倒（他打怪時自己上了），排程上那件拿掉 */ if (typeof scoutDrop === 'function') scoutDrop(); qSort();
+  if (typeof mwWaitAm === 'function' && mwWaitAm()) return false;   // §B4-3-戰：戰帖排著，下一週一早先打
   while (S.queue.length) {
     S.queue.forEach(x => { if (x.riskQ && !DR && !(S.bigQ || []).some(b => b.no === 13 && b.ctx && b.ctx.riskId === x.id)) { delete x.riskQ; x.riskOk = 1; } });   // v22.60：等談的大事不見了（過了半年、談到一半重新整理），就照排的去
     { const hd = qDunHold(hr); if (hd) return hd > 0; }   // §F3-序-洞：你排到最前面的副本只差血、體力或今天太晚：不讓別的委託插隊
