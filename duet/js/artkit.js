@@ -112,8 +112,8 @@ function akSay(x, y, t){ if (t == null || t === '') return; const m = ctx.getTra
   ctx.setTransform(r0, 0, 0, r0, 0, 0); ctx.textAlign = 'left'; ctx.font = '13px GenSen, Cubic11, sans-serif'; const w0 = 360, L = akWrap(String(t), 230), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 20, hh = 9 + L.length * 17, bx = Math.round(clamp(sx - w / 2, 5, Math.max(5, w0 - 5 - w))), by = Math.round(sy - 5 - hh), tx = clamp(sx, bx + 12, bx + w - 12);
   if (sx < -40 || sx > w0 + 40) { ctx.restore(); return; }
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
-  ctx.fillStyle = AK_OL; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 5 - O, by + hh - 1); ctx.lineTo(tx + 5 + O, by + hh - 1); ctx.lineTo(tx, sy + 2); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); ctx.beginPath(); ctx.moveTo(tx - 5, by + hh - O - .5); ctx.lineTo(tx + 5, by + hh - O - .5); ctx.lineTo(tx, sy - 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = AK_OL; ctx.fillRect(bx, by, w, hh); pxTri(ctx, tx - 5 - O, by + hh - 1, tx + 5 + O, by + hh - 1, tx, sy + 2);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); pxTri(ctx, tx - 5, by + hh - O - .5, tx + 5, by + hh - O - .5, tx, sy - 2);
   ctx.fillStyle = AK_OL; L.forEach((s, i) => ctx.fillText(s, bx + 10, by + 18 + i * 17)); ctx.restore(); }
 function akWrap(t, mx){ const L = []; let s = ''; for (const c of t) { if (s && ctx.measureText(s + c).width > mx && !/[，。！？、；：）」…]/.test(c)) { L.push(s); s = ''; } s += c; } if (s) L.push(s); return L.length ? L : ['']; }
 const akThink = kind => akArt('think_' + kind, 14, 14, r => { r(1, 0, 12, 10, '#ffffff'); r(0, 1, 14, 8, '#ffffff'); r(2, 9, 10, 1, '#c0cbdc'); r(1, 12, 2, 2, '#ffffff');
