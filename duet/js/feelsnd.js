@@ -1,7 +1,7 @@
 // §K總-10-細　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // feelsnd.js：第二、三、五批新動畫的聲音（方絢 12/23 決定卡「都加，先給我聽」）
 // 每段演出一張時間表 [第幾毫秒, 聲音, 音量, 音高]：演到那裡就響一次。演出停住（開選單、暫停）聲音也停，跳過就不再響。
-Object.assign(SFX_VOL, { rumble:.6, horde:.55, growl:.45, evil_laugh:.5, stomp:.6, smash:.65, cough:.4, nail:.45, chop:.4, tree_fall:.5, clink:.45, boing:.3, toss_up:.35, clap:.35, baby:.35, holy:.4, sword_out:.4, lock:.45, rattle:.4, chomp:.4, cart_bell:.35, party:.35, bday:.4, blow:.4, wish:.45, fw_up:.22, fw_pop:.5, splash:.28, sweep:.25, snow_hit:.4, bark:.3 });
+Object.assign(SFX_VOL, { rumble:.6, horde:.55, growl:.45, evil_laugh:.5, stomp:.6, smash:.65, cough:.4, nail:.45, chop:.4, tree_fall:.5, clink:.45, boing:.3, toss_up:.35, clap:.35, baby:.35, holy:.4, sword_out:.4, lock:.45, rattle:.4, chomp:.4, cart_bell:.35, party:.35, bday:.4, blow:.4, wish:.45, fw_up:.22, fw_pop:.5, splash:.28, sweep:.25, snow_hit:.4, bark:.3, whistle:.42, pluck:.55 });
 const FS_Q = {
   rank:[[3700, 'poof', .7], [8500, 'nail', 1], [9000, 'nail', 1, 1.05], [9500, 'nail', 1, 1.1], [9900, 'office_up', 1], [10200, 'clap', .8]],
   built:[[4700, 'poof', .6], [5400, 'built', 1], [5700, 'clap', .8]],
