@@ -16,6 +16,8 @@ function pxText(c, g){ const o = document.createElement('canvas'), og = o.getCon
   const at = m => { const k = o.width / c.width; og.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); };
   // 給別的檔用（方絢 12/30「先修」）：g.pxClip＝[x, y, 寬, 高]，下一個字只露出這一塊（一顆一顆冒出來的「……」，tone.js tonePaint）；g.pxAtop(畫法)＝用不是長方形的形狀蓋住字（圓形黑幕，feel2.js flIris），畫法拿到的是字那一層，照主畫布現在的位移和顏色塗在有字的地方
   g.pxClip = null; g.pxAtop = draw => { if (!o.tx.length) return; og.save(); at(g.getTransform()); og.globalAlpha = g.globalAlpha; og.globalCompositeOperation = 'source-atop'; og.fillStyle = g.fillStyle; try { draw(og); } catch (e) {} og.restore(); };
+  // g.pxImg(圖, …跟 drawImage 一樣的參數)＝把一張小圖畫在字那一層（頭上的表情符號：畫在小一級的畫布上會比原本小兩成、也比較糊，方絢 12/30「修」）。之後才畫又蓋到它的東西照樣擦得掉；正在裁切裡面就不管，回 false 讓原本的畫法畫
+  g.pxImg = (im, ...a) => { if (cd || !im || g.globalCompositeOperation !== 'source-over') return false; const m = g.getTransform(), n = a.length, b = n === 2 ? box(m, a[0], a[1], im.width, im.height) : n === 4 ? box(m, a[0], a[1], a[2], a[3]) : box(m, a[4], a[5], a[6], a[7]); og.save(); at(m); og.globalAlpha = g.globalAlpha; og.imageSmoothingEnabled = false; try { og.drawImage(im, ...a); } catch (e) {} og.restore(); o.tx.push(b); return true; };
   // 一個長方形照現在的位移、放大算出在畫布上佔哪一塊
   const box = (m, x, y, w, h) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } return [x0, y0, x1, y1]; };
   const rep = fn => function(t, x, y, ...a){ const m = g.getTransform(); at(m); for (const p of PR) og[p] = g[p]; const q = g.pxClip; if (q) { og.save(); og.beginPath(); og.rect(q[0], q[1], q[2], q[3]); og.clip(); try { og[fn](t, x, y, ...a); } finally { og.restore(); } } else og[fn](t, x, y, ...a);
@@ -1448,7 +1450,7 @@ function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = 
   if (open) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 7, y - 11, 14, 3); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 6 + i * 4, y - 11, 2, 2); ctx.fillStyle = '#d8402e'; ctx.fillRect(x - 2, y - 9, 4, 2); } }
 const ELS = { e:null, t:0 };
 // 世界座標畫一個表情泡泡（泡泡底部在 yb）
-function emoAt(nm, x, yb, now){ const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; drawEmo(ctx, nm, Math.round(t.a * x + t.e), Math.round(t.d * yb + t.f), now, Math.max(1, Math.round(.8 * t.a))); ctx.restore(); }
+function emoAt(nm, x, yb, now){ const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; drawEmo(ctx, nm, Math.round(t.a * x + t.e), Math.round(t.d * yb + t.f), now, emoPe(.8 * t.a)); ctx.restore(); }
 
 // ================= v17：角色造型（粗描邊平塗 Q 版，24×32；大頭貼＝上半身特寫） =================
 const SPR_OUT = '#262230', SPR_INK = '#262230', SPR_SCALE = .75;   // 地圖上每個造型像素＝0.75 個世界單位（C 中、像素對齊）
@@ -1839,8 +1841,11 @@ function emoKey(h, expr, lying, now){
 function drawEmo(c, nm, x, yBottom, now, pe){
   const F = emoFrame(nm, now); if (!F) return; const { s, i } = F, w = s.e.w * pe, hh = s.e.h * pe;
   const sx = Math.round(x - w / 2), sy = Math.max(1, Math.round(yBottom - hh));
+  if (c === ctx && c.pxImg && c.pxImg(s.cv, i * s.e.w, 0, s.e.w, s.e.h, sx, sy, w, hh)) return;   // §K-順-7：畫在字那一層，跟原本一樣大、一樣清楚
   c.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, sx, sy, w, hh);
 }
+// §K-順-7：表情符號一格要畫幾點。畫布小一級以後直接四捨五入會變成 2 點（原本 4 點，等於小兩成）；照字那一層的細度取整數，畫出來跟原本一樣大
+const emoPe = v => { const o = cv._px, k = o && o.width && cv.width ? o.width / cv.width : 1; return Math.max(1, Math.round(v * k)) / k; };
 // 快取：同一個人同一格只畫一次
 // §K-順-3（方絢 12/28「遊戲玩越久越卡」）：只留最近用到的 SPR_KEEP 張（畫面上同時用到的約一百多張），舊的一張一張放掉；
 //   原本堆到 900 張才一次全丟，丟的那一下全部的人要一起重畫
@@ -1905,7 +1910,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
     c.drawImage(CR, sx + dr * (6 + st) * p - 3 * p, sy - dip * p - 14 * p, CR.width * p, CR.height * p); }
   if (!(opt && opt.noEmo) && !(lying && SCN && SCN.down && S && h === S.hero) /* §D6-4：倒在地上不冒開心的泡泡 */ && !(c === ctx && S && h === S.hero && BQ_R && performance.now() - BQ_R.at < 250) && !(typeof BUB !== 'undefined' && BUB.h === h && BUB.cur && BUB.cur.until > now)) { const ph = sprHash(sprSeed(h)) % 997,   // v20.36：他在說話（白色對話泡泡）時，頭上不冒表情泡泡，免得兩個疊在一起
     ek = emoKey(h, expr, lying, now + ph), nm = ek && EMO_OF[ek];
-    if (nm) { const dr = () => drawEmo(c, nm, sx + (lying ? -4 * p : 0), sy - (lying ? 16 : KEN_TAG + 8) * t.a, now + ph, Math.max(1, Math.round(sc * .8 * t.a))); if (c === ctx && typeof rmLater === 'function' && rmLater(now, dr)) {} else dr(); } }   // 晚上在屋裡：泡泡等燈光畫完再畫，才不會變灰
+    if (nm) { const dr = () => drawEmo(c, nm, sx + (lying ? -4 * p : 0), sy - (lying ? 16 : KEN_TAG + 8) * t.a, now + ph, c === ctx ? emoPe(sc * .8 * t.a) : Math.max(1, Math.round(sc * .8 * t.a))); if (c === ctx && typeof rmLater === 'function' && rmLater(now, dr)) {} else dr(); } }   // 晚上在屋裡：泡泡等燈光畫完再畫，才不會變灰
   c.restore();
 }
 
@@ -4166,14 +4171,16 @@ Object.assign(BLD_ART, {
 });
 // v17.110：泡泡貼在頭頂正上方（y＝尖角的底），長句換行（tone.js toneLay），不再截斷
 const vOff = (x, y) => x < -6 || x > 366 || y < 0 || y > SH + 20;
+// §K-順-7（方絢 12/30「修」）：泡泡下面的尖角。尖角不是長方形，字那一層原本不知道它蓋到哪，壓到名牌時名牌的字會穿出來 → 在字那一層照樣塗一次
+function pxTri(c, x1, y1, x2, y2, x3, y3){ const f = g => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath(); g.fill(); }; f(c); if (c.pxAtop) c.pxAtop(f); }
 function drawBubble(t, x, y, who){ if (V.look && vOff(x, y)) return;   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
   const TP = bubPlan(t, who), tMs = bubType(t, who, TP), TL = toneLay(ctx, TP, 150);   // 字一個一個跑出來（方絢 12/20「講話時噠噠噠」）：框先照整句（含放大的字）的大小畫好，字照語氣露出來（§K總-10-11，tone.js）
   ctx.font = '13px GenSen, Cubic11, sans-serif';
   const O = 2.6, w = TL.w + 22, hh = 12 + TL.h, bx = Math.round(clamp(x - w / 2, 3, 357 - w)), by = Math.round(y - 7 - hh), tx = clamp(x, bx + 12, bx + w - 12);
   if (BUB_R.length > 8) BUB_R.length = 0; BUB_R.push({ y:by, h:hh, x:bx, w });   // v20.84：記下這一格泡泡在哪，「今天收工」字卡避開
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
-  ctx.fillStyle = '#3f2631'; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 6 - O, by + hh - 1); ctx.lineTo(tx + 6 + O, by + hh - 1); ctx.lineTo(tx, y + O * .6); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); ctx.beginPath(); ctx.moveTo(tx - 6, by + hh - O - .5); ctx.lineTo(tx + 6, by + hh - O - .5); ctx.lineTo(tx, y - O * .8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3f2631'; ctx.fillRect(bx, by, w, hh); pxTri(ctx, tx - 6 - O, by + hh - 1, tx + 6 + O, by + hh - 1, tx, y + O * .6);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); pxTri(ctx, tx - 6, by + hh - O - .5, tx + 6, by + hh - O - .5, tx, y - O * .8);
   ctx.fillStyle = '#3f2631'; tonePaint(ctx, TP, tMs, bx + 11, by + 6, 150);
 }
 // 打字：每句記下開始的時間；每個字多快、多大照語氣（tone.js tonePlan）；每露出一個字（標點、「……」不算）響一聲講話聲（sfx.js sfxTalk）；兩秒沒畫到的句子忘掉，下次出來重打
