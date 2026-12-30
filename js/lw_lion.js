@@ -57,7 +57,7 @@ sc('v6h', (g, q, bx, w, h, F, t, c) => shelfB(g, q, w, h, t, [[ME, 21], [TA(.01)
 sc('v6v', (g, q, bx, w, h, F, t, c) => { off(g, q, bx, w, h, F, 'day', [[ME, 7], [TA(), 19], [LI(), 31]]); clip(g, q, bx, 38, F - 59); clip(g, q, bx, 62, F - 59, 1); const [x, k] = go(c.rt, 0, 1100, 108, c.all ? 78 : 66); man(g, LI(.6, COM), x, 112, { t, left:1, walk:k }); if (c.all) { put(g, chair(), 46, 113); man(g, TA(.6), 48, 109, { t, noSh:1 }); put(g, catS(), 27, 114); zz(q, 24, 104, t); man(g, VD1, 13, 104, { t }); man(g, ME, 60, 126, { t, ph:300 }); } else { man(g, TA(.6), 38, 112, { t }); man(g, ME, 16, 122, { t, ph:300 }); } if (c.e && !k) emo(g, c.e, x - 2, 110, t); });
 LW.scenes(S0);
 
-LW.add('號', { n:'十七號', can:h => h.exRival === 0,
+LW.add('號', { n:'十七號', ats:{ v5s:'廣場・晚上', v5t:'廣場・晚上', v5b:'廣場・晚上', v5d:'廣場・晚上', v5e:'廣場・晚上', v5f:'廣場・晚上', v5g:'廣場・晚上', v5h:'廣場・晚上', v5j:'廣場・晚上', v5k:'廣場・晚上', v5w:'事務所' }, can:h => h.exRival === 0,
   seg:[
     { op:{ h:[8.5, 12], t:'老闆，不用拿椅子。我站著就好。', e:'無言' }, pg:h => ({ n:'他都站著', at:'事務所・早上', seq:[nar('u1a', {}, '他來了以後，從來沒有坐過。吃飯站著，打瞌睡也站著。椅子上，睡著一隻貓。'), np('u1a', {}, '公會的人', '1N1'), said('u1a', {}, '', '十七號，到！'), nar('u1a', {}, '大家都轉頭看他。'), said('u1b', {}, '', '在金獅，椅子是給有名字的人坐的。'), nar('u1b', {}, '他說得很平常，好像在說天氣。')],
       ask:{ sc:'u1a', c:{}, t:'你想給他一樣東西。', o:[opt('hand', '給他一張椅子'), opt('hand', '給他一個杯子'), opt('hand', '給他一把鑰匙')] },

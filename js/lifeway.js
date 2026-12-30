@@ -7,7 +7,7 @@
 'use strict';
 const LW = {};
 (() => {
-// 數字都是暫定，等方絢談
+// 數字：方絢 12/30 定案（第 1 位勇者第一段第 5 個月、信任每條前五段 +2 最後 +4，其他照 12/25 的）
 const N = LW.N = { gap:4 /* 跟別的故事至少隔幾週 */, late:8 /* 比預定的月份晚了：兩段之間至少隔幾週 */, first:2 /* 遊戲前幾個月不演 */, grief:4 /* 他家裡有事、村裡辦喪事：再等幾週 */, retire:17 /* 第 6 段最晚在退休前幾個月：年終剩 15 個月以內他就會第一次提退休，要排在那之前 */, wait:3 /* 還沒演完，退休最多晚幾個月提 */, fx:{ trust:2, mood:6 } };
 const MON = [3, 20, 36, 52, 67, 79];   // 來了第幾個月演哪一段
 const KEYS = ['湯', '人', '師', '單', '襪', '號', '爸', '龍'];
@@ -23,7 +23,7 @@ const used = r => (S.lwU || []).includes(r), kin = h => String(h.rel || '');
 const kidOf = h => !!(h.child || h.kidWait || (h.kids && h.kids.length));
 const outside = h => /從別村來|慕名而來|遠方國度|停權過/.test(kin(h));
 const want = LW.want = h => { const t = kin(h) || String(h.tag || '');
-  if (/徒弟/.test(t)) return ['師']; if (/孩子/.test(t)) return ['爸']; if (h.exRival === 0) return ['號']; if (/遠方國度/.test(t)) return ['龍', '人', '單']; if (h.excon || /停權過/.test(t)) return ['單'];
+  if (/小時候聽過/.test(kin(h) + ' ' + (typeof h.tag === 'string' ? h.tag : ''))) return [];   /* §村-2 在村子裡長大的：八條的身世都對不上（外地來的、帶著孩子、老家很遠），先不分配 */ if (/徒弟/.test(t)) return ['師']; if (/孩子/.test(t)) return ['爸']; if (h.exRival === 0) return ['號']; if (/遠方國度/.test(t)) return ['龍', '人', '單']; if (h.excon || /停權過/.test(t)) return ['單'];
   if (/從別村來/.test(t)) return ['襪', '單', '湯', '人']; if (/慕名而來/.test(t)) return ['襪', '湯', '人']; if (h.exRival != null) return ['單', '湯']; return ['湯', '人', '單']; };
 const fits = (r, h) => R[r] && (r !== '人' || !kidOf(h)) && (!['湯', '襪'].includes(r) || homeFar(h)) && (!R[r].can || R[r].can(h));
 const homeFar = h => { try { const F = famOf(h); return F.home !== 'village' && !(famGone(F.mom) && famGone(F.dad)); } catch (e) { return true; } };
@@ -49,6 +49,7 @@ function due(h){ const w = of(h); if (!w || w.end || gone(h) || h.jl || offline)
   if (!ask && months(h) < tgt(h, i)) return null; if (G.ok && !G.ok(h, w)) return null;
   if (mourn() || typeof famGrief === 'function' && famGrief(h)) { w.at = dk() + N.grief; return null; }
   if (G.out && wet() || G.snow && S.weather !== 'snow') return null;
+  if (typeof g5ArmWk === 'function' && (g5ArmWk() || g5().arm === dk())) return null;   // §中-1 第 1 位勇者第 5 個月起：留給比腕力的那一週、問過比腕力的那一週不演（grass5.js 那邊也讓：這週演過故事就改天）
   if (w.r === '單' && S.day === (S.lwNo || -1)) return null;   // 鐵匠的名單、半夜魔物闖村：不在同一個月
   return pid(w.r, i); }
 LW.due = due;
@@ -56,7 +57,9 @@ LW.due = due;
 { const o0 = CKB.other; CKB.other = h => { const w = of(h); return o0(h) || !!w && !w.end && (['單', '龍'].includes(w.r) || w.lm === S.day); }; }   // 走「還不完的名單」「他沒打過龍」的不遇到徽章故事；那個月演過人生故事的，徽章、吵架、受傷硬撐先不開始
 
 // 演的那天他晚一點出門：早上到下午的段落，等到那段開始以後再一個多小時（map.js huntWake 會問）；不然天天打怪的勇者白天都不在，永遠輪不到
-{ const k0 = CKB.wake; let C = { t:'', v:0 }; CKB.wake = h => { const v = k0(h); if (v >= 10 || offline || !h || h !== H() || !of(h) || typeof defWeek === 'function' && defWeek()) return v; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()) + S.weather; if (C.t !== t) { const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; C = { t, v:O && O.h[0] < 17 ? Math.max(9.5, Math.min(O.h[0] + 1.6, O.h[1])) : 0 }; } return Math.max(v, C.v); }; }
+{ const k0 = CKB.wake; let C = { t:'', v:0 }; CKB.wake = h => { const v = k0(h); if (v >= 10 || offline || !h || h !== H() || !of(h) || typeof defWeek === 'function' && defWeek() || S.agOut /* 你出門跑業務：「！」不會開，不用留他 */ || typeof stkOn === 'function' && stkOn(h) || typeof twLock === 'function' && twLock()) return v; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()) + S.weather + (S.agOut ? 1 : 0); if (C.t !== t) { const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; C = { t, v:O && O.h[0] < 17 ? Math.max(9.5, Math.min(O.h[0] + 1.6, O.h[1])) : 0 }; } return Math.max(v, C.v); }; }
+// 今天輪到一段人生故事、時段還沒過：「你這次可以待多久？」先不問（stay.js cpyTav；CKB.am／CKB.eve 只管早上 11 點前、晚上 6 點後結束的，人生故事很多段落在中間）
+CKB.mid = () => { try { const h = H(); if (offline || S.agOut || !h || heroMap(h) !== 'vil') return false; const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; return !!O && hourOf() < O.h[1]; } catch (e) { return false; } };
 // 上一位是怎麼走的：離開事務所、被挖角的，徒弟和孩子不演「師父／爸爸過世了」那兩條
 LW.leftBy = n => { const w = (S.wall || []).filter(x => x.name === n).pop(), e = (S.npcs || []).find(x => x.role === 'elder' && x.name === n); return !!w && !e && (w.act ? w.act === 'left' : w.end === '離開'); };
 
@@ -71,9 +74,9 @@ const opt = (ic, t, sm) => [ic, t, sm];
 LW.T = { nar, me, np, said, opt, fill };
 // 一段演完：n＝第幾段（1 起）、c＝選了第幾個、line＝他的一生寫什麼
 LW.done = (h, n, c, line, fx) => { const w = h.lw; w.s = n; w.ch[n] = c; w.lm = S.day; w.lk = dk(); delete w.go; delete w.w0; delete w.at; delete w.soon; Object.entries(Object.assign({}, N.fx, fx)).forEach(([k, v]) => adj(k, v)); if (line) logLife(fill(line)); if (n >= R[w.r].seg.length) w.end = 1; };
-LW.free = h => !offline && !busyAway(h) && !heroHidden(h) && heroMap(h) === 'vil' && !(typeof ckPageOn === 'function' && ckPageOn()) && !(S.debtDays >= 2) && !(h.bedDays > 0) && !famGrief(h);   // 他人在村子、手上沒事：自己冒出來的小訊息才寫
+LW.free = h => !offline && !S.agOut && !busyAway(h) && !heroHidden(h) && heroMap(h) === 'vil' && !(typeof ckPageOn === 'function' && ckPageOn()) && !(S.debtDays >= 2) && !(h.bedDays > 0) && !famGrief(h);   // 他人在村子、手上沒事：自己冒出來的小訊息才寫
 LW.later = (h, wk) => { const w = h.lw; w.w0 = 1; w.soon = wk; w.at = dk() + wk; w.lm = S.day; };   // 你說晚一點：過幾週他再來問一次
-LW.add = (key, D) => { R[key] = D; D.seg.forEach((G, i) => { const id = pid(key, i); CKB.PG[id] = h => { const P = G.pg(h, h.lw); if (P.ask && P.ask.sc) P.ask = Object.assign({}, P.ask, { sc:'L' + P.ask.sc }); P.lw = 1; return P; }; const O = G.op, E = { h:O.h, e:O.e, m:O.m, w:O.w, no:O.no }; Object.defineProperty(E, 'l', { get:() => typeof O.l === 'function' ? fill(O.l(H())) : O.t ? fill(O.t) : L(O.l) }); CKB.OPN[id] = E; }); };
+LW.add = (key, D) => { R[key] = D; D.seg.forEach((G, i) => { const id = pid(key, i); CKB.PG[id] = h => { const P = G.pg(h, h.lw); if (P.ask && P.ask.sc) P.ask = Object.assign({}, P.ask, { sc:'L' + P.ask.sc }); P.lw = 1; if (D.ats) { P.ats = P.ats || {}; for (const k in D.ats) P.ats['L' + k] = D.ats[k]; } /* 左上角的地點跟著場景換（crookplay.js atNow） */ if (G.stay) { const e0 = P.end; P.end = () => { if (e0) e0(); try { if (CKB.stayIn) CKB.stayIn(h, G.stay[0], G.stay[1]); } catch (e) {} }; } /* 旁白寫他回家、睡了的：演完地圖上他留在屋裡 */ return P; }; const O = G.op, E = { h:O.h, e:O.e, m:O.m, w:O.w, no:O.no }; Object.defineProperty(E, 'l', { get:() => typeof O.l === 'function' ? fill(O.l(H())) : O.t ? fill(O.t) : L(O.l) }); CKB.OPN[id] = E; }); };
 // 選完再問一題（ckPlay 的 pick 回傳的陣列上掛 ask、pick）
 LW.next = (beats, ask, pickF) => { beats.ask = Object.assign({}, ask, { sc:'L' + ask.sc }); beats.pick = pickF; return beats; };
 
