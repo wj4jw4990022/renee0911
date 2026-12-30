@@ -2414,7 +2414,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'free') return hr < 9 ? '在家睡懶覺（晚上要上工）' : `晚上 ${clock24(20 - tGoOf(o))} 出門去「${o.n.replace(/^[^：]*：/, '')}」`;   // v21.99（編-4b）：夜裡的委託
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
-  return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
+  return { prep:'準備出門（07:00 出發）', go:o.myDuel ? `去鬥技場，${o.n}` /* §B4-3-戰 */ : `出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，${goV(h)}${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
 let RES = null;   // 地圖中間的結果橫幅

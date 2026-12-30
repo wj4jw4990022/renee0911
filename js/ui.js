@@ -138,7 +138,7 @@ function renderAlerts(){
   if (typeof cbShutOk === 'function' && cbShutOk()) a.push(['', '王都分部可以重新開門', 'quest', 'biz']);   // §A2-5-1：關著、金庫扣掉薪酬還夠補房租
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有遊蕩的精英怪`, 'map', S.mt.elite.z]);
   if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) a.push(['', `${ZONES[gz].n}的守門在等${h.name}`, 'gate', gz]); }   // v21.26：守門自己一條，點了打開守門的說明
-  if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（剩 ${Math.max(0, h.wish.until - S.day)} 個月）`, 'hero', 'state']);
+  if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（${S.day >= h.wish.until && typeof mwLate === 'function' && mwLate(h, h.wish) ? '等這場打完' /* §B4-3-戰 */ : `剩 ${Math.max(0, h.wish.until - S.day)} 個月`}）`, 'hero', 'state']);
   { const mo = S.day % 12, E = [[(h.born + 11) % 12, `${h.name}的生日`, '心願']];   // v22.10（開發者 12/15「依建議」）：提醒行程（原本助理做的）改由鈴鐺：前一個月、當月各一條，點了看排程
     if (typeof g5Todo === 'function') { const t = g5Todo(); if (t) a.push(t); }   // §中-2：他想吃的那道菜（grass5.js）
     if (typeof horseOk === 'function' && horseOk(h)) E.push([4, '賽馬大會', '馬']); if (stageOf() >= 3) E.push([10, '拍賣會', '金幣']);
