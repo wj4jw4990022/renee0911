@@ -1,20 +1,32 @@
 // §I2-3i §I2-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · lzgrow.js：休閒也能讓勇者成長（方絢 12/26「練習的話加經驗值……不要只加單一數字，經驗值或是比較大項的數字」）
-//   練習＝當晚一筆經驗（照等級）；看書＝下一週野外打怪的經驗變多；喝酒、聊天、公會、陪小孩＝事務所名聲。其他休閒照舊。
+//   練習＝當晚一筆經驗（照等級）；看書＝下一週野外打怪的經驗變多；喝酒、聊天、公會、陪小孩＝事務所名聲。
+//   方絢 12/30 加三種：釣魚＝三成機會帶回 2 個草藥（一個月最多兩次）；散步＝下一週走路快一成；祈禱＝下一週打怪掉寶箱的機會變 1.3 倍。看星星、約會等其他休閒照舊。
 //   做到最後一段、人還在那裡就給，頭上跳字＋訊息欄一行；那一刻被別的畫面擋住，就在休閒結束時補。順序表：專案資料夾 休閒也能成長_1226/事件順序表.md
 'use strict';
-const LG_NUM = { tr:.03, rd:.20, rdWk:1, fm:1, trMax:1, fmMax:2 };   // 方絢 12/26「再更少」「看書，接下來一週」「一週 +20%」：練習給升級的幾成、看書多幾成、幾週、名聲；練習和名聲一個月最多幾次
-const LG_K = { train:'tr', ytrain:'tr', read:'rd', drink:'pl', tchat:'pl', guild:'pl', chat:'pl', lchat:'pl', kids:'pl' };
+const LG_NUM = { tr:.03, rd:.20, rdWk:1, fm:1, trMax:1, fmMax:2, fsP:.3, fsN:2, fsMax:2, wk:.10, pr:.30 };   /* 方絢 12/30：釣魚幾成機會、幾個草藥、一個月最多幾次；散步走路快幾成；祈禱寶箱機會多幾成（散步、祈禱都是下一週、一週） */   // 方絢 12/26「再更少」「看書，接下來一週」「一週 +20%」：練習給升級的幾成、看書多幾成、幾週、名聲；練習和名聲一個月最多幾次
+const LG_K = { train:'tr', ytrain:'tr', read:'rd', fish:'fs', walk:'wk', pray:'pr', drink:'pl', tchat:'pl', guild:'pl', chat:'pl', lchat:'pl', kids:'pl' };
 const LG_WHO = { drink:'酒館的人', tchat:'酒館的人', guild:'公會的人', chat:'朋友', lchat:'朋友', kids:'廣場的小孩' };
 // 記在勇者身上：wk 哪一週給過、k 給了哪一種、n 這個月給過幾次、r0～r1 讀書心得（r0 那週的下一週起，到 r1 那週）
 const lgOf = h => { const g = h.lg = h.lg || { wk:-1, k:'', m:S.day, n:{} }; if (g.m !== S.day) { g.m = S.day; g.n = {}; } return g; };
 const lgLeft = h => { const g = h && h.lg; return g && g.r1 != null && dk() <= g.r1 ? g.r1 - Math.max(dk(), g.r0 + 1) + 1 : 0; };   // 還有幾週（含這週）
 const lgX = () => { const h = H(), g = h && h.lg; return lgLeft(h) && dk() > g.r0 ? 1 + LG_NUM.rd : 1; };   // 野外打怪的經驗乘這個（委託、副本、練習不乘）
+// 散步、祈禱：跟讀書心得同一種算法，各記各的（w0～w1、p0～p1：拿到那週的下一週起算）
+const lgOn = (h, a) => { const g = h && h.lg; return !!g && g[a + '1'] != null && dk() > g[a + '0'] && dk() <= g[a + '1']; };
+const lgSoon = (h, a) => { const g = h && h.lg; return !!g && g[a + '1'] != null && dk() <= g[a + '1']; };   // 這週或下週有（檔案那一行用）
+const lgWalk = h => h && S && h === H() && lgOn(h, 'w') ? 1 + LG_NUM.wk : 1;   // 走路速度乘這個（村子、野外、算路程時間都用；騎馬坐車不算）
+const lgChest = h => h && S && h === H() && lgOn(h, 'p') ? 1 + LG_NUM.pr : 1;   // 打怪掉寶箱的機會乘這個（loot.js chestMul）
 const lgTr = h => !!h.lg && h.lg.wk === dk() && h.lg.k === 'tr';   // 這週已經拿過練習那筆：原本那 2～3 點就不加
 function lgCan(h, z){ const k = LG_K[z.k]; if (!k || offline || z.vs || z.party) return ''; const g = lgOf(h); if (g.wk === dk()) return '';
   if (k === 'pl' && lsLow(h)) return '';   // 心情很差（低於 35）的那晚他不說話，跟誰都一樣，不給名聲
+  if (k === 'fs' && (z.lgFs || (g.n.fs || 0) >= LG_NUM.fsMax)) return '';   // 釣魚：這一晚抽過了、這個月帶回兩次了
   return k === 'tr' && (g.n.tr || 0) >= LG_NUM.trMax || k === 'pl' && (g.n.pl || 0) >= LG_NUM.fmMax ? '' : k; }
-function lgGive(h, z, pop){ const k = lgCan(h, z); if (!k) return; const g = lgOf(h); g.wk = dk(); g.k = k; g.n[k] = (g.n[k] || 0) + 1; let t;
+function lgGive(h, z, pop){ const k = lgCan(h, z); if (!k) return; const g = lgOf(h);
+  if (k === 'fs') { z.lgFs = 1; if (!chance(LG_NUM.fsP)) return; }   // 釣魚一晚只抽一次；沒抽到不算這週給過，也不算次數
+  g.wk = dk(); g.k = k; g.n[k] = (g.n[k] || 0) + 1; let t;
+  if (k === 'fs') { const mk = 'g' + Math.max(0, Math.min(6, h.zone >= 0 ? h.zone : 0)) + '_1'; h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; if (pop) lgPop(`${matName(mk)} ×${LG_NUM.fsN}！`, '#b8f08a'); lgMsg(`${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`); return; }
+  if (k === 'wk') { g.w0 = dk(); g.w1 = dk() + 1; if (pop) lgPop('腳步變輕了！', '#b8f08a'); lgMsg(`${h.name}散步走得很舒服，下週走路快 ${Math.round(LG_NUM.wk * 100)}%`); return; }
+  if (k === 'pr') { g.p0 = dk(); g.p1 = dk() + 1; if (pop) lgPop('女神的祝福！'); lgMsg(`${h.name}誠心祈禱，下週打怪比較容易撿到寶箱`); return; }
   if (k === 'tr') { const v = Math.max(1, Math.round(expNeed(h.lv) * LG_NUM.tr)); t = `${h.name}練得很認真，經驗 +${fmt(v)}`; if (pop) lgPop(`經驗 +${fmt(v)}`); lgMsg(t); gainExp(v / expMul(h)); return; }   // 先跳經驗，升級的演出接在後面；剛好是寫的數字，不再乘加成
   if (k === 'rd') { if (!lgLeft(h)) g.r0 = dk(); g.r1 = dk() + LG_NUM.rdWk; if (pop) lgPop('讀書心得！'); lgMsg(`${h.name}讀完一本書，${lgWk()}打怪經驗 +${Math.round(LG_NUM.rd * 100)}%`); return; }
   const f0 = Math.round(S.fame); addFame(LG_NUM.fm); const v = Math.max(1, Math.round(S.fame) - f0); if (pop && V.inside) lgPop(`名聲 +${v}`, '#9fd0ff'); lgMsg(`${LG_WHO[z.k]}聽${h.name}講打怪的故事，事務所名聲 +${v}`); }   // 在外面時頭上的「+○ ★」遊戲本來就會跳（ui.js fxMoney）；在屋裡那個會被房子蓋住，這裡另外畫
@@ -30,7 +42,9 @@ const lgAt = (h, z) => { const g = LZ[z.k] && LZ[z.k].g; return !!g && !lzByed(z
     if (!LL && a.s >= LG_MIN && (last || hr >= end - .3)) lgGive(h, z, 1); return r; }; }
 { const s0 = lzSettle; lzSettle = function(h, z){ const a = z.lgA; if (!offline && a && a.k === z.k && a.s >= LG_MIN && a.hr >= a.end - .5) lgGive(h, z, 0); return s0(h, z); }; }   // 做到最後、只是剛才沒輪到的，補在這裡；提早走的不補
 // 勇者檔案：升級進度下面一行（pages7.js heroFileView），時間到就不見；較長的說明收在問號
-function lgRow(h){ const n = Math.min(lgLeft(h), LG_NUM.rdWk); if (!n) return ''; const p = Math.round(LG_NUM.rd * 100), on = dk() > h.lg.r0;
+function lgRow(h){ return lgRowRd(h) + lgRow2(h, 'w', '散步', `走路快 ${Math.round(LG_NUM.wk * 100)}%`, '散步的好心情', `散步散得舒服，下週走路（村子裡、野外）快 ${Math.round(LG_NUM.wk * 100)}%，騎馬、坐車不算。`) + lgRow2(h, 'p', '祈禱', '比較容易撿到寶箱', '女神的祝福', `誠心祈禱之後，下週打怪掉寶箱的機會是平常的 ${1 + LG_NUM.pr} 倍。`); }
+const lgRow2 = (h, a, nm, tx, tt, tip) => lgSoon(h, a) ? `<button class="hfxl lgrow"${TIPA('問號', tt, tip)}><span>${nm}：${lgOn(h, a) ? '這週' : '下週'}${tx}</span>${IC('問號', 2)}</button>` : '';
+function lgRowRd(h){ const n = Math.min(lgLeft(h), LG_NUM.rdWk); if (!n) return ''; const p = Math.round(LG_NUM.rd * 100), on = dk() > h.lg.r0;
   return `<button class="hfxl lgrow"${TIPA('問號', '讀書心得', `看完一本書，${lgWk()}在野外打怪拿到的經驗多 ${p}%。練習會直接拿到經驗，跟大家聊天會增加事務所名聲。`)}><span>讀書：${on ? '這週' : '下週'}打怪經驗 +${p}%${on && n > 1 ? `，剩 ${n} 週` : ''}</span>${IC('問號', 2)}</button>`; }
 
 // 拿到的那一下：字先彈一下再往上飄、旁邊兩三顆亮點。畫在最上面，屋裡屋外都看得到（原本的飄字在屋裡會被房子蓋住）；不存檔

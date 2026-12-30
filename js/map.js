@@ -216,7 +216,7 @@ const vPathLen = k => { const d = vDoor(k); return d ? Math.max(4, Math.hypot(d.
 let G_MUL = 1;
 // v21.64（開發者 12/13「勇者在村莊走路的速度太快了，移動速度跟野外一樣」）：村子裡走路＝野外的 34（跛腳一樣打折）；走得慢的份用時鐘放慢補回來（V.slow，main.js slowMul），幾點到照舊
 // 12/21：村子裡走路、走階梯、走門前小路都是 50（VIL_K＝WILD_K＝50÷34）；時鐘放慢的份照原本 34 算（V.slow 除回 VIL_K），所以時間流速跟原本一樣，只是比較早走到
-const VIL_K = WILD_K, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
+const VIL_K = WILD_K, V_SPD = 34 * VIL_K, vLame = h => (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
 function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick(S.hero, heroMapRaw(S.hero));   /* §I5：馬拴著、跟著他（horse.js） */
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
@@ -257,7 +257,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.pk || V.st || Math.abs(V.y - V_WALK) < .5) V.gr = 0; else if (V.y < V_DOOR - 1 || V.y > V_WALK + 6 /* §惡-7-1 橋邊在路的下面 */) V.gr = 1;
   const down = V.gr && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = down ? 0 : sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
-  V.mv = far > (goal && goal[2] && onT ? .01 : 1.5) /* 要走上草地、進後院的：左右要走到剛好，才往上走 */; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
+  V.mv = far > (goal && goal[2] && onT ? .01 : 1.5) /* 要走上草地、進後院的：左右要走到剛好，才往上走 */; if (V.mv && (goal || V.exiting)) V.slow = sp0 / (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步多出來的那一成不讓時鐘跟著變快，才真的比較早到 */ / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && onT && far < 3 && (!goal[2] || far < .5 || Math.abs(V.y - V_WALK) > 1), ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * VIL_K * dt, 40 * VIL_K * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
@@ -2913,7 +2913,7 @@ function legHours(h, mode, fromX, toX){
   if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
     return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
-  return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
+  return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
 }
 // 任務的單程時間（接任務時算好，存在任務上）
 function missionTGo(h, o){ if (!o || o.z == null || o.z < 0 || !ZONES[o.z]) return 0; const R = ZONES[o.z].rect, cx = (R[0] + R[2]) / 2, m = pickMode(h, GX, cx); return legHours(h, m, GX, cx); }
@@ -2976,7 +2976,7 @@ function wPathLen(x, y, tx, ty){ const inV = X => X <= GX + 1.5;
   const [a, x1] = wClimb(zh, Lh, 0, x); if (zt < 0 || !Lt) return a + Math.abs(x1 - tx);   // 要去別的路線：先爬回地面那層，橫著走過去
   const xe = x1 < tx ? ZONES[zt].rect0[0] + 4 : ZONES[zt].rect0[2] - 14, [b, x2] = wClimb(zt, 0, Lt, xe);   // 到那條路線的入口，再往下爬
   return a + Math.abs(x1 - xe) + b + Math.abs(x2 - tx); }
-const walkSpd = h => HERO_WALK * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? (HW_SPD[h.hw.k] || .6) / 1.2 : 1);   // 每一秒（遊戲裡的秒）走幾格；一跛一跛走時，大約六分之一的時間停下來喘氣（試跑量）
+const walkSpd = h => HERO_WALK * (typeof lgWalk === 'function' ? lgWalk(h) : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? (HW_SPD[h.hw.k] || .6) / 1.2 : 1);   // 每一秒（遊戲裡的秒）走幾格；一跛一跛走時，大約六分之一的時間停下來喘氣（試跑量）
 const ENC_H = .4;   // 試跑量：路上停下來跟旅人、商人講兩句或打一回合，大約多花 25 分鐘
 const wNear = X => X <= GX + 1.5 || [0, 1].includes(routeOf(X));   // 檢查員 8：村子、草原、森林才照路算；王都以後中間有一下子換過去的出入口，照舊的算法
 function walkLeft(h){ const L = h.leg, now = performance.now(); if (!wNear(h.x) || !wNear(h.tx)) return null; let t = wPathLen(h.x, h.y, h.tx, h.ty) / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
