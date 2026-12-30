@@ -3,7 +3,15 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 地圖 =================
-const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
+// 測試用（方絢 12/30「可以」：另外做一個測試網址，畫面畫小一級再放大，字保持清楚）：只有測試網址的 index.html 會設 window.PX_TEST，正式版和試玩版沒有設，下面整段不會動到
+//   pxText：在畫布上面再疊一張一樣大的透明畫布，原本寫在畫布上的字（fillText、strokeText）改寫到那一張，照原本的細度寫，字就不會跟著變粗
+function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'); o.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; c.insertAdjacentElement('afterend', o); c._px = o;
+  const PR = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'textAlign', 'textBaseline', 'globalAlpha'];
+  const rep = fn => function(...a){ const m = g.getTransform(), k = o.width / c.width; og.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); for (const p of PR) og[p] = g[p]; og[fn](...a); };
+  g.fillText = rep('fillText'); g.strokeText = rep('strokeText'); return o; }
+function pxSize(c, w, h){ const o = c._px; if (o && (o.width !== w || o.height !== h)) { o.width = w; o.height = h; } }
+function pxClr(c){ const o = c._px; if (o) { const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, o.width, o.height); } }
+const cv = $('cv'), ctx = cv.getContext('2d'); if (window.PX_TEST) pxText(cv, ctx); let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 let VG = ctx;   // v22.35（開發者 12/16「為什麼玩遊戲手機這麼燙」）：背景先畫好存起來時，畫背景的程式改畫到存起來的那張（平常就是畫面本身）
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;
@@ -1106,7 +1114,7 @@ function drawWeather0(now){
 // v10.1：跟拍鏡頭
 const cam = { x:180, y:135, z:1, t:0 }, ZOOM = 2.5;   // v17.1：鏡頭拉近一點
 let SH = 270;
-function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cw * d), Hc = Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; } SH = 360 * ch / cw; }
+function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), PX = window.PX_TEST, W = PX ? Math.round(360 * PX) : Math.round(cw * d), Hc = PX ? Math.round(360 * PX * ch / cw) : Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; } if (PX) pxSize(cv, Math.round(cw * d), Math.round(ch * d)); SH = 360 * ch / cw; }
 function scnFade(){ if (offline) return; let d = $('scnFade'); if (!d) { d = document.createElement('div'); d.id = 'scnFade'; d.style.cssText = 'position:absolute;inset:0;background:#12161f;pointer-events:none;z-index:4;opacity:0'; cv.parentElement.appendChild(d); }
   d.style.transition = 'none'; d.style.opacity = '1'; void d.offsetWidth; d.style.transition = 'opacity .45s ease-out'; d.style.opacity = '0'; }   // v19.29：換場景暗一下
 function camTarget(h, view, hm){
@@ -1126,7 +1134,7 @@ function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [vbLeft() /* §村-3�
   for (let z = 1; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (x < r[2] + 14) return [r[0], r[2] + 14, 'z' + z]; }
   return [0, WW, 'w']; }
 let WILD_ONLY = 0;
-function drawMap(now){
+function drawMap(now){ if (window.PX_TEST) pxClr(cv);
   fitCanvas(); BLD_LIT.length = 0; ffTick(now);
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); eliteTick2(now, dt); bubbleTick(now);
