@@ -2419,7 +2419,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'free') return hr < 9 ? '在家睡懶覺（晚上要上工）' : `晚上 ${clock24(20 - tGoOf(o))} 出門去「${o.n.replace(/^[^：]*：/, '')}」`;   // v21.99（編-4b）：夜裡的委託
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
-  return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
+  return { prep:'準備出門（07:00 出發）', go:o.myDuel ? `去鬥技場，${o.n}` /* §B4-3-戰 */ : `出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，${goV(h)}${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
 let RES = null;   // 地圖中間的結果橫幅
@@ -2444,7 +2444,7 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
+  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel ? 1 : 0 /* §B4-3-戰：戰帖沒有報酬，橫幅不寫 +0 金 */, gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const mt = welMate(h); if (mt) S.welcome = { id:mt.id, day:dk() }; }   // §F4-序（方絢 12/30）：只有結婚後的伴侶會來村口等
@@ -2462,7 +2462,7 @@ function drawResBanner(now){
     ctx.globalAlpha = a; akSign(x, Math.round(y) - 4, w, 62);   // §美-1 v23.09（第 13 條）：黑色長條換成米色底、粗框的牌子；成功金色標題、失敗紅色標題
     ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; akTitle(t1, 180, Math.round(y) + 17, 16, RES.ok || RES.mini ? '#f7c94a' : '#e8695a');
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, Math.round(y) + 34);
-    const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `${RES.it ? `拿到 ${RES.it}` : `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金`} · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? (bedIll(H()) ? ' · 生病了' : ' · 受傷了') : ''}`;
+    const t3 = RES.md ? (RES.ok ? '打贏了！' : `輸了${RES.hurt ? ' · 受傷了' : ''}`) : RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `${RES.it ? `拿到 ${RES.it}` : `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金`} · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? (bedIll(H()) ? ' · 生病了' : ' · 受傷了') : ''}`;
     ctx.fillStyle = '#7a5a48'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, Math.round(y) + 48); ctx.globalAlpha = 1;
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
@@ -2598,7 +2598,7 @@ function arenaShow(now, kind){
       else if (fight && !mm) arOthers(ctx, cx - 12, cx + 12, y, now);   // 別人的比賽
       arenaCrowd(now, cx, [[F, [-90, -76, -62, -48, -34, -20, 20, 34, 48, 62, 76, 90]]]); return; }
     if (!am) return;
-    if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); arenaFoe(now, 'foe_viking', y); arenaCrowd(now, cx, [[F, VT.arena ? [-60, -46, -34, 6, 20, 34, 48, 62] /* 不擋到他的名字 */ : [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
+    if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); { const dv = arDuelP(h); if (dv) arenaGuest(now, dv, y); else arenaFoe(now, 'foe_viking', y); }   /* §B4-3-戰：決鬥時對面畫對手本人 */ arenaCrowd(now, cx, [[F, VT.arena ? [-60, -46, -34, 6, 20, 34, 48, 62] /* 不擋到他的名字 */ : [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
     if (kind === 'train' && S.lz && S.lz.vs && lzAt(h, 'train')) { arenaGuest(now, vcP(S.lz.vs), y); return; }   // v21.55：跟旅館的客人過招，不打稻草人
     if (kind === 'train' || kind === 'coach') { const A = arVil(h, now, am), good = arDummy(hx + A.foe, y, am.fight ? A.L : { hit:[], took:[] }, A.c);   // 稻草人（arenafx.js）
       if (kind === 'coach') { [44, 58, 72].forEach((dx, i) => { const x = hx + dx, sw = Math.floor(now / 500 + i) % 2;   // v17.90：新人在稻草人另一邊拿木劍跟著揮
@@ -2704,7 +2704,7 @@ function tourApply(pl){
   if (hurt) { if (h.mission) misPark(h); /* §名-2：手上的委託先放著，好了再接著做 */ injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); parkSay(); }
   let g2 = 0; const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
-  if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
+  if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`);   /* §B4-3-做（方絢 12/30）：武鬥大會冠軍不算「保護村子裡的人」 */
     ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline && !solo) say(L('tChamp')); }
   else { if (place === 2) { const g = 200 + rkx() * 120; g2 = g; S.gold += g; finEv(g, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;

@@ -32,9 +32,9 @@ function qLog(q){ const w = qWho(q); if (!w) { sysSee(q.text); return; } if (w.h
 const MEET = { q:null };
 const MEET_V = .04;   // 走路速度（村子座標／毫秒，跟村民差不多）
 // 時間軸：從畫面外走進來 → 開口 3 秒 → 他回答 → 再站 3.5 秒 → 走出畫面（檢查表 #3：人要先站在畫面外，走進來）
-const meetT = M => { const w = M.d / MEET_V; return { walk:w, ask:w + 3000, stay:w + 6500, end:w + 6500 + (M.d + 40) / MEET_V }; };
+const meetT = M => { const w = M.d / MEET_V, x = M.q && M.q.key === 'myDuel' ? 5000 : 0 /* §B4-3-戰：下戰帖多一句對手的回話 */; return { walk:w, ask:w + 3000, stay:w + 6500 + x, end:w + 6500 + x + (M.d + 40) / MEET_V }; };
 // 他被問話時停下手邊的事（檢查表 #23），回答完再走
-const meetHold = () => !!(MEET.q && !offline && performance.now() - MEET.t0 < meetT(MEET).ask + 1800);
+const meetHold = () => !!(MEET.q && !offline && performance.now() - MEET.t0 < meetT(MEET).ask + (MEET.q.key === 'myDuel' ? 8900 /* §B4-3-戰：等對手回完話才走 */ : 1800));
 function meetPick(q){ const h = H(), d = q.data || {};
   if (q.key === 'interview') { if (d.sc && q.opts.includes('哭著道歉') && hx(h, 'E') > .6) return 3; if (h.trait === 'hot' || dw(h, 'status')) return 1; return 0; }   // v22.46：不老實的人五成機會「爆料對手」拿掉；道歉照舊傳 3
   if (q.key === 'rookie') return h.trait === 'brave' || h.trait === 'hot' || dw(h, 'status') ? 0 : 1;
