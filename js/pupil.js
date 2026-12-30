@@ -33,6 +33,7 @@ function pupilTick(h){ const P = S.pupil;
   if (P) { if (P.id) { const n = pupilN(); if (!n || !n.alive) { if (n && n.gone !== 'hero') ev('bad', '徒弟', `${h.name}的徒弟${P.name}不在了`); S.pupil = null; return; } n.title = `${h.name}的徒弟`; P.age = n.age; }
     else P.age = (P.age || DEBUT_AGE) + LIFE_K / 12;
     P.xp = (P.xp || 0) + PUPIL_RATE[Math.min(3, pupilRoom())] / 12; if (pupilRoom() && !P.id) pupilIn(h); return; }
+  if (typeof LW !== 'undefined' && LW.is('師', h)) return;   // §B8-3 走「差三下」的，第 5 段才問你能不能收徒弟
   if (offline || S.q || S.agOut || !['idle', 'home', 'train', 'rest'].includes(h.act) || [S.q, ...(S.qq || [])].some(q => q && q.key === 'pupil')) return;
   if (h.retHint || servedMo(h) < 12 || tenureMo(h) - servedMo(h) > PUPIL_ASK_LEFT || dk() < (S.pupilNext || 0) || !chance(.2)) return;
   const c = pupilPick(h); if (!c) return;
