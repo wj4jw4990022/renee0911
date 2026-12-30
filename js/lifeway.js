@@ -49,7 +49,7 @@ function due(h){ const w = of(h); if (!w || w.end || gone(h) || h.jl || offline)
   if (!ask && months(h) < tgt(h, i)) return null; if (G.ok && !G.ok(h, w)) return null;
   if (mourn() || typeof famGrief === 'function' && famGrief(h)) { w.at = dk() + N.grief; return null; }
   if (G.out && wet() || G.snow && S.weather !== 'snow') return null;
-  if (typeof g5ArmWk === 'function' && (g5ArmWk() || g5().arm === dk())) return null;   // §中-1 第 1 位勇者第 5 個月起：留給比腕力的那一週、問過比腕力的那一週不演（grass5.js 那邊也讓：這週演過故事就改天）
+  if (typeof g5ArmWk === 'function' && (g5ArmWk() || (S.g5 || {}).arm === dk())) return null;   // §中-1 第 1 位勇者第 5 個月起：留給比腕力的那一週、問過比腕力的那一週不演（grass5.js 那邊也讓：這週演過故事就改天）
   if (w.r === '單' && S.day === (S.lwNo || -1)) return null;   // 鐵匠的名單、半夜魔物闖村：不在同一個月
   return pid(w.r, i); }
 LW.due = due;
@@ -59,7 +59,7 @@ LW.due = due;
 // 演的那天他晚一點出門：早上到下午的段落，等到那段開始以後再一個多小時（map.js huntWake 會問）；不然天天打怪的勇者白天都不在，永遠輪不到
 { const k0 = CKB.wake; let C = { t:'', v:0 }; CKB.wake = h => { const v = k0(h); if (v >= 10 || offline || !h || h !== H() || !of(h) || typeof defWeek === 'function' && defWeek() || S.agOut /* 你出門跑業務：「！」不會開，不用留他 */ || typeof stkOn === 'function' && stkOn(h) || typeof twLock === 'function' && twLock()) return v; const t = dk() + '|' + (S.ckEw === dk()) + (S.ckNo === dk()) + S.weather + (S.agOut ? 1 : 0); if (C.t !== t) { const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; C = { t, v:O && O.h[0] < 17 ? Math.max(9.5, Math.min(O.h[0] + 1.6, O.h[1])) : 0 }; } return Math.max(v, C.v); }; }
 // 今天輪到一段人生故事、時段還沒過：「你這次可以待多久？」先不問（stay.js cpyTav；CKB.am／CKB.eve 只管早上 11 點前、晚上 6 點後結束的，人生故事很多段落在中間）
-CKB.mid = () => { try { const h = H(); if (offline || S.agOut || !h || heroMap(h) !== 'vil') return false; const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; return !!O && hourOf() < O.h[1]; } catch (e) { return false; } };
+CKB.mid = () => { try { const h = H(); if (offline || S.agOut || !h || heroMap(h) !== 'vil') return false; const d = CKB.due(), O = d && d === due(h) ? CKB.OPN[d] : null; return !!O && O.h[1] <= 18 /* 晚上的交給 CKB.eve（中午才開始擋） */ && hourOf() < O.h[1]; } catch (e) { return false; } };
 // 上一位是怎麼走的：離開事務所、被挖角的，徒弟和孩子不演「師父／爸爸過世了」那兩條
 LW.leftBy = n => { const w = (S.wall || []).filter(x => x.name === n).pop(), e = (S.npcs || []).find(x => x.role === 'elder' && x.name === n); return !!w && !e && (w.act ? w.act === 'left' : w.end === '離開'); };
 

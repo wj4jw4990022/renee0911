@@ -8,7 +8,7 @@
 const { D, art, disc, hs, mix, put, man, emo, OL, W, BF, steam, stoneRoad, night, office, tableL, back, duskTint, warm, cat, bowl, chair, P } = SOUPKIT, { lantern, stool } = HIDEKIT, { plate } = THREEKIT, { loaf } = LISTKIT, { zz, spk, lawnBk, VA } = LIONKIT, { EX, cakeS, RU, DAD, DADH, CAM, BAK, bkR, ph, bigPh, ruF, rock, cakeTop, box, slip, slipBig, DO, chest, capeC, cam:camB, horse, ball, cart, pageR, album, fam, wall:photos, door, road, dinner, memo, FD, FN, LK, OTH, PHS, rockBig, hand, wood, RX, RY, mini, HRF } = RUIKIT, { K1, E1, go } = CKKIT, S0 = SOUPS, { nar, opt, fill } = LW.T, ME = P.me;
 const sc = (k, f) => { S0[k] = { d:f }; };
 const FT = t => t.replace(/\{p\}/g, FD().px === 'f' ? '媽媽' : '爸爸').replace(/\{h\}/g, FD().px === 'f' ? '她' : '他'), mum = b => { if (FD().px === 'f') b.t = b.t.replace(/爸爸/g, '媽媽').replace(/(^|[^其])他/g, '$1她'); return b; };
-const pCls = h => { const d = h.lw.d, e = (S.npcs || []).find(x => x.role === 'elder' && x.id === 'elder' + d.fg); const w = (S.wall || []).find(x => x.gen === d.fg); return d.fc || w && w.c || ''; /* 牆上紀錄記了他的職業；舊存檔沒記的照原本說劍 */ };
+const pCls = h => { const d = h.lw.d, w = (S.wall || []).find(x => x.gen === d.fg); return d.fc || w && w.c || ''; /* 牆上紀錄記了他的職業；舊存檔沒記的照原本說劍 */ };
 const me = (...a) => mum(LW.T.me(...a)), np = (...a) => mum(LW.T.np(...a)), said = LW.T.said, big = () => FT(LW.T.fill('{p}'));
 const off = (g, q, bx, w, h, F, m) => { office(g, q, bx, w, h, F, { m, peg:0 }); photos(q); };
 const pen = (q, x, y) => { q(x + 6, y - 14, 4, 18, OL); q(x + 7, y - 13, 2, 14, '#e8b84a'); q(x + 7, y + 1, 2, 2, '#5a3a2e'); };
