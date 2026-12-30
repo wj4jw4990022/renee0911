@@ -39,8 +39,7 @@ const TEV = [
     fire:h => { adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');
       if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
   { k:'robbed', at:[16, 16.2], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
-    fire:h => { if (power(h) > zD(0) * 3 && chance(.6)) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, '被搶'); adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）
+    fire:h => { DLYD.robbed.apply({ k:'robbed', D:DLYD.robbed, pre:{} }, h); } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）；這一行只有排程出錯時才會走到：照他的個性自己決定、只寫訊息（規則在 daily.js RB）
   { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${typeof dlyDry !== 'function' || dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); } },
   { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩

@@ -80,7 +80,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden || !S
 // ---------- 照片 ----------
 // 在畫他之後、畫泡泡和數字之前拍（map.js drawMap），照片裡只有他和野外
 function hmSnap(){ const A = HM; if (!A || A.k !== 'win' || A.img || A.t < HM_T2.snap) return; const R = hmBox(), k = cv.width / 360, W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv, R.x * k, R.y * k, R.w * k, R.h * k, 0, 0, W, Hh); A.img = c; }
+  const g = c.getContext('2d'), sw = R.w * k; if (sw < W) { const z = Math.max(2, Math.ceil(W / sw)); c.width = Math.round(sw * z); c.height = Math.round(R.h * k * z); g.imageSmoothingEnabled = false; }   /* §K-順-7（方絢 12/30「修」）：畫布小一級以後這一塊不到 360 點寬，放大會糊 → 照整數倍放大、不抹平，一格一格清楚 */ else { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
+  g.drawImage(cv, R.x * k, R.y * k, sw, R.h * k, 0, 0, c.width, c.height); A.img = c; }
 // 相框框住的地方（畫面座標）：他在中間，寬 80 格、高 45 格
 function hmBox(){ const h = HM.h, w = 80 * cam.z, hh = w * 204 / 360, x = 180 + (h.x + (FGT.h ? 0 : FGT.off) - cam.x) * cam.z, y = SH / 2 + (h.y - cam.y) * cam.z; return { x:clamp(x - w / 2, 0, Math.max(0, 360 - w)), y:clamp(y - hh * .82, 0, Math.max(0, SH - hh)), w, h:hh }; }
 const hmCap = A => `這次換他贏${A.nm}了！`;
