@@ -27,12 +27,12 @@ QH.dare = function(i, d){ const h = H(); if (!h || !d) return; delete h.dareQ; c
 let DARE_W = 0, DARE_T = 0;   // 等空檔等了多久（只在這次開著的頁面，不存檔）
 const dareStay = () => { const h = H(), Q = h && h.dareQ; return !!Q && !!V.exiting && V.x != null && Math.abs(V.x - VD.office) < 4; };   // 在門口等著問：時鐘放慢（main.js）、不算走不到（map.js）
 // 不是從村子出門的（營地、據點醒來）：不回頭問，照他自己的意思，說一句
-function dareOut(h){ const Q = h.dareQ; if (!Q || Q.asked || V.exiting || heroMap(h) === 'vil' || h.act !== 'hunt') return; delete h.dareQ; if (!say3('goLack', { 層:CELL_N[Q.z][Q.c], 差:dareLack(h, Q.z, Q.c) })) say(`${CELL_N[Q.z][Q.c]}太危險了，我先在別層打`); }
+function dareOut(h){ const Q = h.dareQ; if (!Q || Q.asked || V.exiting || heroMap(h) === 'vil' || h.act !== 'hunt') return; delete h.dareQ; if (h.gateGo != null || h.gateDk === dk()) return; if (!say3('goLack', { 層:CELL_N[Q.z][Q.c], 差:dareLack(h, Q.z, Q.c) })) say(`${CELL_N[Q.z][Q.c]}太危險了，我先在別層打`); }
 // 早上出門前：走到事務所門口問，等你回答才出門（map.js vilTick，排在拿藥水、買藥水後面）。回傳 true＝還在等
-function dareMorn(h, now){ const Q = h.dareQ; if (!Q) return false; if (h.act !== 'hunt' || Q.d !== dk() || S.agOut || h.gateGo != null || h.gateDk === dk()) { delete h.dareQ; return false; }
+function dareMorn(h, now){ const Q = h.dareQ; if (!Q) { DARE_W = 0; return false; } if (h.act !== 'hunt' || Q.d !== dk() || S.agOut || h.gateGo != null || h.gateDk === dk()) { delete h.dareQ; DARE_W = 0; return false; }
   if (Q.asked) { if (S.q && S.q.key === 'dare' || S.bq && S.bq.q && S.bq.q.key === 'dare' || (S.qq || []).some(q => q.key === 'dare')) return true; delete h.dareQ; return false; }
   if (V.pk || V.st || (V.t || 0) !== (VT.office || 0) || Math.abs(V.x - VD.office) >= 4) return true;
-  if (!gpFree()) { if (!S.paused && !S.q) DARE_W += clamp(now - DARE_T, 0, 200); DARE_T = now; if (DARE_W > 20000) { delete h.dareQ; return false; } return true; }
+  if (!gpFree()) { if (!S.paused && !S.q && !uiBusy() && !document.querySelector('#pop.on')) DARE_W += clamp(now - DARE_T, 0, 200); DARE_T = now; if (DARE_W > 20000) { delete h.dareQ; DARE_W = 0; return false; } return true; }
   DARE_W = 0; dareAsk(h); return true; }
 // 探路：戰力不夠的層先去看一眼。同一層看過一次，戰力多一成才再去看
 function darePeek(h, z, c){ if (offline || h.trait !== 'curious' || h.pkRun === dk() || dareNo(h, z, c) || (S.gen || 1) === 1 && S.day < 2 /* 新手前兩個月先不演 */ || hourOf() >= 12 || !zoneOpen(z) || c > cellOpen(z)) return false; const P = powerN(h), L = h.pkSeen || {}; if (L[z + '_' + c] && P < L[z + '_' + c] * 1.1) return false; h.pkPeek = { z, c, d:dk(), t:0 }; return true; }
