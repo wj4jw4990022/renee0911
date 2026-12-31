@@ -1,8 +1,8 @@
 // §B4-3-做 §B4-3-戰　心願「怎麼做到」和「向對手下戰帖」（方絢 12/30「想打敗ＸＸ，可是不知道怎麼打敗怎麼打贏」→ 選甲「鬥技場多一張下戰帖」）
 // 順序表、方絢定的 11 題：專案資料夾 改動日誌/1230_心願看得懂_討論中.md
 'use strict';
-// 方絢 12/30 定的數字：對手是他戰力的 100%～130%（排進排程那一刻才定）、輸了隔 8 週才能再下、5 級以上才會許、到期那個月已經排了的最多再等 1 個月（4 週）
-const MWD = { lo:1, hi:1.3, cool:8, lv:5, late:1 };
+// 方絢 12/30 定的數字：對手是他戰力的 130%～160%（12/31 從 100%～130% 調強，照 winP 公式平均約 48% 會贏，沒有實際量；輸贏在 map.js preRoll 照這個戰力擲）（排進排程那一刻才定）、輸了隔 8 週才能再下、5 級以上才會許、到期那個月已經排了的最多再等 1 個月（4 週）
+const MWD = { lo:1.3, hi:1.6, cool:8, lv:5, late:1 };
 const mwName = rv => `向${rv.name}下戰帖`;
 const mwRv = () => { const n = typeof npc === 'function' ? npc('rival') : null; return n && n.alive && !n.gone ? n : null; };
 
@@ -42,7 +42,7 @@ function wishHow(h, w){ if (!w) return ''; const k = wishKind(h, w), v = wishVar
     friends:() => `村子裡跟他要好的人到 ${v.數} 個就實現（現在 ${typeof friendsN === 'function' ? friendsN() : 0} 個）。`,
     duel:() => mwHowDuel(h, w, v),
     lvup:() => `再升 ${w.t} 級就實現（已經升 ${p} 級）。`, honor:() => `再升 ${w.t} 級就實現（已經升 ${p} 級）。`,
-    protect:() => `魔物闖進村子時他打贏一次，或他親手救回一個村民，就實現。`,
+    protect:() => `村口防衛戰打贏、魔物闖進村子時他打贏，或他親手救回一個村民，做到一樣就實現。`,
     steady:() => `方針連續 10 個月不換就實現（已經 ${clamp(S.day - Math.max(w.from || 0, S.planSet || -99), 0, 10)} 個月）。`,
     praise:() => `稱讚他 ${w.t} 次就實現（已經 ${p} 次）。`,
   }[k];

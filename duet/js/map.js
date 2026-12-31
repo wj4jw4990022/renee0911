@@ -3758,6 +3758,7 @@ function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk() || (
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
 function preRoll(h){ const o0 = h.mission; if (typeof lvOk === 'function' && lvOk(o0)) { if (o0.tGo == null) o0.tGo = missionTGo(h, o0); lvInit(h, o0); return; }   // v18.11：要打的任務當場打，不先擲結果、不照戰力縮短天數
   mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
+  if (o.myDuel) { o.win = chance(winP(ratio(h, misD(o)))) ? 1 : 0; return; }   // §B4-3-戰（檢查員 12/31）：你排的戰帖照排程上寫的對手戰力算輸贏，不走下面「打 4 隻荒地怪」的試打
   const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0, why:res.why, kills:res.kills, total:res.total, foe:res.foe }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
   if (!o.win && typeof entrustP === 'function' && chance(entrustP(h))) o.win = 1; }
 const winOf = (o, p) => o && o.win != null ? !!o.win : chance(p);
