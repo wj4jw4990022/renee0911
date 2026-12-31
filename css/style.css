@@ -3897,3 +3897,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .cinb { width:220px; margin:6px auto 0; font-size:20px; }
 #mBox .cinb:disabled { opacity:.6; }
 @keyframes cinIn { 0% { opacity:0; transform:scale(.8); } 100% { opacity:1; transform:scale(1); } }
+.cinfly { position:fixed; z-index:9999; width:32px; height:32px; margin:-16px 0 0 -16px; image-rendering:pixelated; pointer-events:none; transition:left .5s ease-in, top .5s cubic-bezier(.3,-0.6,.7,1); filter:drop-shadow(0 0 5px #fff3a0); }
+#mBox .cinc.wait::after { display:none; } #mBox .cinc.wait img { opacity:1; } #mBox .cinc.wait { background:#fff3b8; }
+#mBox .cinc.stamp { animation:cinHop .3s steps(3) 1; } #mBox .cinrd .nd.hop .o { animation:cinHop .45s steps(4) 2; }
+@keyframes cinHop { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }

@@ -21,9 +21,9 @@ let TRU = null, TRU_BUSY = null, TRU_TRY = -1e9;
 const realNow = () => TRU ? TRU.s + (performance.now() - TRU.p) : null;
 function truSync(){ if (TRU_BUSY) return TRU_BUSY; TRU_TRY = performance.now();
   TRU_BUSY = (async () => { let ok = false; try { ok = await gemChk(); } catch (e) {} if (ok) TRU = { s:tNow(), p:performance.now() }; TRU_BUSY = null; return ok; })(); return TRU_BUSY; }
-// 定時看：沒對過、對了超過 10 分鐘、或手上的時間看起來已經換日但對到的還沒 → 再對一次（最快 30 秒一次，沒網路不試）
+// 定時看：沒對過、對了超過 30 分鐘、或手上的時間看起來已經換日但對到的還沒 → 再對一次（最快 30 秒一次，沒網路不試）
 function truKeep(){ const p = performance.now(); if (TRU_BUSY || p - TRU_TRY < 30000 || navigator.onLine === false) return;
-  const r = realNow(); if (r == null || p - TRU.p > 6e5 || shDay(tNow()) !== shDay(r)) truSync(); }
+  const r = realNow(); if (r == null || p - TRU.p > 18e5 || shDay(tNow()) !== shDay(r)) truSync(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { TRU_TRY = -1e9; try { truKeep(); } catch (e) {} } });   // 切回來馬上重對一次
 window.addEventListener('online', () => { TRU_TRY = -1e9; });
 const cinMk = t => { const d = new Date(shMs(t)); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };   // 哪個月：跟「哪一天」同一個算法（先減 6 小時），1 號早上 6 點才換月
@@ -33,8 +33,8 @@ const cin = () => { const C = S.cin = S.cin || {}; if (C.w == null) C.w = 0; if 
 const cinHero = () => { const h = S && S.hero; return !!h && !S.needPick && !S.pick && !['dead', 'retired', 'left', 'dying'].includes(h.act); };   // 有勇者在
 const cinOpenOk = () => !!S && (S.day || 0) >= CIN_FROM;   // 第 3 個月起（自己看遊戲裡的月份）
 const cinOn = () => cinOpenOk() && !!(S.cin && S.cin.tu);   // 選單的小圖示：看過第一次那一頁才有
-// 他不能來的那幾天（方絢 12/31 選甲）：躺床、住院、回老家、出遠門、失聯、露營過夜、罷工 → 卡照開、東西照給，田邊只放籃子和字條
-const cinAway = h => !h || h.act === 'bed' || (h.bedDays || 0) > 0 || h.act === 'strike' || h.act === 'camp' || heroHidden(h);
+// 他不能來的那幾天（方絢 12/31 選甲）：躺床、住院、坐牢、回老家、失聯、露營過夜、罷工 → 卡照開、東西照給，田邊只放籃子和字條
+const cinAway = h => !h || !!h.jl /* 坐牢 */ || h.act === 'bed' || (h.bedDays || 0) > 0 || h.act === 'strike' || h.act === 'camp' || heroHidden(h);
 const cinBed = h => !!h && (h.act === 'bed' || (h.bedDays || 0) > 0);
 // 今天打過了沒：t＝對到的時間（沒對到就用手上的，只拿來顯示，不拿來給東西）
 const cinDone = (t = realNow() ?? tNow()) => { const C = cin(); return C.d != null && shDay(t) <= C.d; };
@@ -61,13 +61,13 @@ function cinDo(r){ const C = cin(), h = H(), td = shDay(r), mk = cinMk(r), away 
   C.d = td; delete C.x; if (C.w >= 7) C.w = 0; const slot = C.w++;
   if (C.m == null || mk > C.m) { C.m = mk; C.mn = 0; }   // 只認比記的更後面的月才歸零（時區往回調不會歸零）
   C.mn++; C.n = (C.n || 0) + 1; C.k0 = C.k != null ? C.k : dk(); C.k = dk(); if (C.n % CIN_BT === 0) C.bt = 1;
-  const wr = CIN_WK[slot], mo = CIN_MO.find(x => x.d === C.mn); let held = cinGive(wr); if (mo) held += cinGive(mo.r);
+  const wr = CIN_WK[slot], mo = CIN_MO.find(x => x.d === C.mn), give = r => { try { return cinGive(r); } catch (e) { console.error(e); return 0; } }, hw = give(wr), hm = mo ? give(mo.r) : 0, held = hw + hm;
   const who = away ? (bed ? '他託人去田裡採的' : '他出門前先採好放在田邊') : '他採給你';
   ev('good', '打卡', `打卡第 ${slot + 1} 天：${who}${away ? '：' : ''}${cinTxt(wr)}${held ? '（倉庫的寶箱滿了，箱子先放田邊）' : ''}`);
   if (mo) ev('good', '打卡', `${cinMoN(mk)} 月打卡來了 ${C.mn} 天：${cinTxt(mo.r)}`);
   const bx = (wr.k === 'bxh' || (mo && mo.r.k === 'bxh')) && !C.bxh; if (bx) C.bxh = 1;
   save(); cinBadge(); if (typeof updBadges === 'function') try { updBadges(h); } catch (e) {} if (typeof renderTop === 'function') try { renderTop(); } catch (e) {}
-  return { slot, wr, mo, held, away, bed, bx, mk }; }
+  return { slot, wr, mo, held, hw, hm, away, bed, bx, mk }; }
 const cinMoN = mk => (mk % 12) + 1;
 
 // ================= 選單最上面的小圖示、紅點 =================
@@ -89,7 +89,7 @@ const cinLine = (h, k) => v6(CIN_L[k], h) || CIN_L[k].just;
 let CIO = null;   // 開著的打卡卡：{ au 自己跳的, st 0 還沒按／1 連線中／2 演出／3 等收下／4 講趣事, R 這次打卡的結果, t0, tale }
 const CIN_W = 172, CIN_H = 64, CIN_GY = 30, CIN_PW = 22, CIN_PG = 2, CIN_X0 = 3;
 const cinPX = i => CIN_X0 + i * (CIN_PW + CIN_PG) + CIN_PW / 2;
-const cinHelp = () => '每天按一次，每週和每月都算。漏了一天不會重來，下次接著打下一格；七格打完重新種。每月照手機的月份，1 號早上 6 點重新走，25 天走到金箱。一天從手機早上 6 點算。要連上網路。';
+const cinHelp = () => '每天按一次，每週和每月都算。漏了一天不會重來，下次接著打下一格；七格打完重新種。每月照現實的月份算，1 號早上 6 點重新走，25 天走到金箱。一天從現實的早上 6 點算。要連上網路。';
 const cinCell = (r, i, cls) => `<div class="cinc${cls ? ' ' + cls : ''}"><small>第${i + 1}天</small><img src="${cinImg(r)}" alt="" draggable="false">${r.k === 'chest' ? `<img class="k" src="${MAT_IMG.key}" alt="" draggable="false">` : ''}<b>×${r.n}</b></div>`;
 // 卡上要畫成什麼樣：dn＝這一週打勾到第幾格、td＝今天亮哪一格（-1 沒有）、mn＝這個月來了幾天、mk＝哪個月
 function cinLook(){ const C = cin(), t = realNow() ?? tNow(), done = cinDone(t), mk = cinMk(t), mn = C.m != null && mk > C.m ? 0 : C.mn, fresh = !done && C.w >= 7;
@@ -105,13 +105,15 @@ function cinPaint(){ const M = CIO; if (!M || !$('cinW')) return; const L = M.lo
   $('cinW').innerHTML = CIN_WK.map((r, i) => cinCell(r, i, i < L.dn ? 'dn' : i === L.td ? 'now' : '')).join('');
   $('cinWs').textContent = L.done ? (L.last ? '七天都打完了' : `打到第 ${L.dn} 天`) : `第 ${L.td + 1} 天`;
   $('cinMt').textContent = `${cinMoN(L.mk)} 月打卡`; const nx = CIN_MO.find(m => m.d > L.mn);
-  $('cinMs').textContent = `來了 ${L.mn} 天${nx ? `・再 ${nx.d - L.mn} 天拿下一個` : ''}`; $('cinRd').innerHTML = cinRoad(L.mn);
+  $('cinMs').textContent = `來了 ${L.mn} 天${nx ? `・再 ${nx.d - L.mn} 天拿下一個` : ''}`;
+  { const rd = $('cinRd'), me = rd.querySelector('.me'); if (!me) rd.innerHTML = cinRoad(L.mn); else { const f = Math.min(1, L.mn / 25); me.style.left = `calc(${f} * (100% - 30px))`; rd.querySelector('.ln i').style.width = f * 100 + '%'; rd.querySelectorAll('.nd').forEach((e, i) => { const ok = L.mn >= CIN_MO[i].d; if (ok && !e.classList.contains('ok')) { e.classList.add('ok'); if (M.st >= 2) e.classList.add('hop'); } else if (!ok) e.classList.remove('ok', 'hop'); }); } }   // 只改位置，小人才會走過去（整塊重寫就不會動）
   if (C.hold.length && !$('cinGot').innerHTML) $('cinGot').innerHTML = `<div class="pb ns cing h"><span>田邊還放著 ${C.hold.length} 個箱子，倉庫的寶箱有空位就送來</span></div>`;
   cinBtn(); }
 function cinBtn(){ const M = CIO, b = $('cinB'); if (!M || !b || M.st) return; const L = M.look;
   if (!cinHero()) { b.disabled = true; b.textContent = '等新勇者來'; }
   else if (L.done) { b.disabled = true; b.textContent = L.last ? '明天田重新種' : '明天早上 6 點再來'; }
-  else if (navigator.onLine === false || M.off) { b.disabled = true; b.textContent = '連上網路才能打卡'; }
+  else if (navigator.onLine === false) { b.disabled = true; b.textContent = '連上網路才能打卡'; }
+  else if (M.off) { b.disabled = false; b.textContent = '連不上網路，再按一次'; }
   else { b.disabled = false; b.textContent = '打卡'; } }
 function cinOpen(au){ if (!S || !S.hero || !cinOpenOk()) return; if (!cin().tu) return cinFirst(au);
   CIO = { au, st:0, t0:performance.now() }; const M = CIO;
@@ -127,11 +129,11 @@ function cinOpen(au){ if (!S || !S.hero || !cinOpenOk()) return; if (!cin().tu) 
 // 關掉：還沒打就按 ✕ → 今天不再自己跳（選單的小圖示可以再打開）；演到一半按 ✕ 跟「收下」一樣（東西早就進帳了）
 function cinShut(x){ const M = CIO; if (!M) return; CIO = null; if (M.st === 1) { /* 連線中按 ✕：當作沒按 */ }
   if (x && M.st < 2 && !cinDone()) { const r = realNow(); if (r != null) { cin().x = shDay(r); save(); } }
-  if ($('cinCv') || $('cinBt')) closeMission(); popMark(); cinBadge(); if (sheetT) renderSheet(); }
+  if ($('cinCv') || $('cinBt')) closeMission(); document.querySelectorAll('.cinfly').forEach(e => e.remove()); popMark(); cinBadge(); if (sheetT) renderSheet(); if (M.R && M.st >= 2 && !M.flew) { M.flew = 1; cinWareFly(M.R); } }
 // 按「打卡」：先再對一次時間 → 重讀手機裡存的上次打卡日 → 記下、給東西、存檔 → 演
 async function cinPress(M){ const b = $('cinB'); if (CIO !== M || M.st || !b || b.disabled) return; M.st = 1; b.disabled = true; b.textContent = '連線中……'; const S0 = S; let ok = false; TRU_BUSY = null; try { ok = await truSync(); } catch (e) {}
   if (S !== S0 || CIO !== M || !b.isConnected || document.hidden) { if (CIO === M) { M.st = 0; cinPaint(); } return; }   // 等的時候按 ✕、切走：當作沒按
-  M.st = 0; if (!ok) { M.off = 1; cinPaint(); toast('連不上網路，等一下再試'); const on = () => { window.removeEventListener('online', on); if (CIO === M) { M.off = 0; cinPaint(); } }; window.addEventListener('online', on); return; }
+  M.st = 0; if (!ok) { M.off = 1; cinPaint(); toast('連不上網路，等一下再試'); return; }   // 不鎖住：鈕留著可以再按（手機顯示有網路、只是那一下沒連到時，等不到「連上線」的通知）
   M.off = 0; try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'), c = o && o.cin; if (c && c.d != null && (cin().d == null || c.d > cin().d) && (o.gen || 1) === (S.gen || 1)) S.cin = Object.assign(cin(), c); } catch (e) {}   // 另一個分頁先打過了：照那邊記的
   const r = realNow(); if (r == null || !cinHero() || cinDone(r)) { cinPaint(); return; }
   M.R = cinDo(r); M.st = 2; M.t0 = performance.now(); M.fx = 0; b.style.visibility = 'hidden'; if (typeof SFX === 'function') try { SFX('stamp'); } catch (e) {} }
@@ -139,14 +141,21 @@ async function cinPress(M){ const b = $('cinB'); if (CIO !== M || M.st || !b || 
 function cinShow(M){ const R = M.R, h = H(), b = $('cinB'); if (!R || !b) return; cinPaint();
   if (!R.away) { const s = $('cinSay'); s.hidden = false; s.textContent = `${h.name}：「${cinLine(h, R.slot === 6 ? 'end' : 'day')}」`; }
   const row = (r, sub) => `<div class="pb ns cing"><span class="ci"><img src="${cinImg(r)}" alt="" draggable="false">${r.k === 'chest' ? `<img class="k" src="${MAT_IMG.key}" alt="" draggable="false">` : ''}</span><span><b>${esc(cinTxt(r))}</b><small>${sub}</small></span></div>`;
-  const where = r => r.k === 'chest' && R.held ? '倉庫的寶箱滿了，先放田邊，有空位就送來' : r.k === 'pot' ? '放進藥水櫃了' : r.k === 'bxh' ? (R.bx ? `放在倉庫的票券頁，用了 ${BXH.min} 分鐘經驗多五成` : '放在倉庫的票券頁') : featOn('ware') ? '放進倉庫了' : '收好了';
+  const ware = featOn('ware'), where = (r, hd) => r.k === 'chest' && hd ? '倉庫的寶箱滿了，先放田邊，有空位就送來' : !ware ? '收好了' : r.k === 'pot' ? '放進藥水櫃了' : r.k === 'bxh' ? (R.bx ? `放在倉庫的票券頁，用了 ${BXH.min} 分鐘經驗多五成` : '放在倉庫的票券頁') : '放進倉庫了';
   const pre = R.away ? (R.bed ? '他託人去田裡採的・' : '他出門前先採好放在田邊・') : '';
-  $('cinGot').innerHTML = row(R.wr, pre + (R.slot === 6 ? '明天田重新種・' : '') + where(R.wr)) + (R.mo ? row(R.mo.r, `${cinMoN(R.mk)} 月打卡來了 ${R.mo.d} 天・${where(R.mo.r)}`) : '');
-  if (featOn('ware') && typeof shFly === 'function' && R.wr.k !== 'chest' && R.wr.k !== 'pot') try { shFly(R.wr.k === 'mat' ? farmKey() : R.wr.k === 'scr' ? 's' + R.wr.i : 'bxh', R.wr.n, 2); } catch (e) {}
-  if (typeof SFX === 'function') try { SFX('pick_mat'); } catch (e) {}
+  $('cinGot').innerHTML = row(R.wr, pre + (R.slot === 6 ? '明天田重新種・' : '') + where(R.wr, R.hw)) + (R.mo ? row(R.mo.r, `${cinMoN(R.mk)} 月打卡來了 ${R.mo.d} 天・${where(R.mo.r, R.hm)}`) : '');
+  cinFly(M); if (typeof SFX === 'function') try { SFX('pick_mat'); } catch (e) {}
   M.st = 3; M.at = performance.now(); b.style.visibility = ''; b.disabled = false; b.textContent = '收下';
   b.onclick = () => { if (CIO !== M || performance.now() - M.at < 400) return; const it = cinTalePick(H()); if (it) cinTale(M, it); else cinShut(0); };
   $('popX').onclick = () => { if (CIO === M) cinShut(0); }; }
+// 今天的禮物從他手上（他不在就從籃子）飛到今天那一格，那一格才打勾
+function cinFly(M){ const R = M.R, cv = $('cinCv'), box = $('mBox'), cell = $('cinW') && $('cinW').children[R.slot]; if (!cv || !box || !cell || (typeof pref !== 'undefined' && !pref.fx)) return;
+  const cr = cv.getBoundingClientRect(), tr = cell.getBoundingClientRect(), k = cr.width / CIN_W, right = R.slot < 5, hx = cinPX(R.slot) + (right ? 26 : -26), x0 = cr.left + hx * k, y0 = cr.top + (CIN_GY - 8) * k, e = document.createElement('img');
+  e.src = cinImg(R.wr); e.className = 'cinfly'; e.alt = ''; e.style.left = x0 + 'px'; e.style.top = y0 + 'px'; document.body.appendChild(e); cell.classList.add('wait');
+  requestAnimationFrame(() => requestAnimationFrame(() => { e.style.left = tr.left + tr.width / 2 + 'px'; e.style.top = tr.top + tr.height / 2 + 'px'; }));
+  setTimeout(() => { e.remove(); if (cell.isConnected) { cell.classList.remove('wait'); cell.classList.add('stamp'); } }, 520); }
+// 收下以後：東西飛進倉庫（商店買東西的那個飛法，scroll5.js shFly）；倉庫那顆還沒開、寶箱先放田邊的不飛
+function cinWareFly(R){ if (!R || !featOn('ware') || typeof shFly !== 'function') return; const k = r => r.k === 'mat' ? farmKey() : r.k === 'scr' ? 's' + r.i : r.k === 'pot' ? potKey(r.p, r.i) : r.k === 'bxh' ? 'bxh' : null, a = k(R.wr); try { if (a) shFly(a, R.wr.n, 2); } catch (e) {} }
 
 // ---------- 田的畫面（172×64，放大兩倍）：用趣事那套畫法（hidart.js haSpr 外框兩格、backtale.js btHero） ----------
 const CIN_P = {
@@ -172,7 +181,7 @@ function cinDraw(g, M, now){ const W = CIN_W, gy = CIN_GY, py = gy + 16, L = M.l
   const right = slot >= 0 && slot < 5, hx = slot < 0 ? 0 : cinPX(slot) + (right ? 26 : -26), hy = py + 2, picked = el >= 1700;
   const crops = () => grown.forEach(([st, cx]) => { if (st === 'bud') cin2(g, cinS('bud'), cx + (el >= 0 ? (Math.floor(el / 70) % 2 ? 1 : -1) : 0), base + 2 - (el < 0 && Math.floor(now / 600) % 2 ? 1 : 0));
     else { const c = cinS('crop'), u = Math.min(1, (el - 350) / 800), hh = Math.max(4, Math.round(c.height * (1 - (1 - u) * (1 - u)))), a = el > 1500 ? 1 - (el - 1500) / 200 : 1; g.globalAlpha = Math.max(0, a); g.drawImage(c, 0, 0, c.width, hh, Math.round(cx - c.width), base + 2 - hh * 2, c.width * 2, hh * 2); g.globalAlpha = 1; if (u >= 1 && el < 1500) haSpark(g, cx + 10, base - 24, now, 4); } });
-  if (slot < 0 || slot > 6) return;
+  if (slot < 0 || slot > 6 || !cinHero()) return;   // 等新勇者來的那幾天：田邊不畫人
   if (away) {   // 他不在：田邊只放籃子和字條，作物長好自己落進籃子
     const bx = hx, by = py + 3; cin2(g, cinS('note'), bx + (right ? 10 : -10), by - 4); if (typeof btS === 'function') cin2(g, btS('basket'), bx, by); crops();
     if (R && el >= 1500) { const u = Math.min(1, (el - 1500) / 400), sx = cinPX(slot), x = sx + (bx - sx) * u, y = base - 12 - Math.sin(Math.PI * u) * 14 + u * 4; cin2(g, cinS('herb'), x, y); if (u >= 1) haSpark(g, bx, by - 22, now, 4); }
@@ -208,22 +217,22 @@ function cinFirst(au){ const C = cin(); C.tu = 1; popMark(); S.featDay = S.featW
   flipCard(IC('打卡', 5), '每日打卡', ['他在村子邊種了一小塊田。\n每天來按一下打卡，\n他採給你。'], () => { POP_AT = 0; /* 按「知道了」或 ✕ 都算看過，馬上接打卡卡 */ cinBadge(); if (S && S.hero) cinOpen(au); }); }
 
 // ================= 什麼時候自己跳出來 =================
-let CIN_AT = 0, CIN_WAIT = 0, CIN_PASS = 0, CIN_P0 = 0;
+let CIN_AT = 0, CIN_WAIT = 0, CIN_PASS = 0, CIN_P0 = 0;   // CIN_P0：今天第一次碰到要讓的東西是什麼時候（只讓一次 8 秒，不會每次被打斷就重算）
 // 打卡卡正等著跳：別的會自己跳的卡（新功能、森林荒地、商隊、可以待多久）先讓它（ui.js popBusy、stay.js cpyBusy）。CIN_PASS＝公告那邊正在看自己能不能跳，不擋它
 const cinWaitPop = () => !!CIN_WAIT && !CIN_PASS;
 // 排在打卡前面的（現在真的跳得出來才算）：過世的信、要寄回家的信、早上拿藥水和要藥水錢、公告
-function cinPri(h){ try { const hr = hourOf(); return !!((typeof gpMornAsk === 'function' && gpMornAsk(h)) || (S.byeL || []).length || (h.ltrDue && hr <= 20.5) || (S.bqBed || []).length || S.tourRep || (typeof mlPopDue === 'function' && mlPopDue())); } catch (e) { return false; } }
+function cinPri(h){ try { const hr = hourOf(); return !!((typeof gpMornAsk === 'function' && gpMornAsk(h)) || ((S.byeL || []).length && heroMapRaw(h) === 'vil') || (h.ltrDue && hr <= 20.5 && hr >= 6.2) || (S.bqBed || []).length && h.act !== 'bed' || S.tourRep || (typeof mlPopDue === 'function' && mlPopDue())); } catch (e) { return false; } }
 function cinTick(){ const now = performance.now(); if (!S || !S.hero || offline || OFFP) { CIN_WAIT = 0; return; } try { truKeep(); cinHoldTick(); cinBadge(); } catch (e) { console.error(e); }
-  if (CIO) { if (!$('cinCv') && !$('cinBt')) CIO = null; CIN_WAIT = 0; CIN_AT = now; return; }
-  const C = cin(), r = realNow(), h = H(); if (!cinDue() || C.x === shDay(r) || !h) { CIN_WAIT = 0; CIN_AT = now; return; }
-  const T = S.tut;
-  if (document.hidden || S.paused || S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof popHold === 'function' && popHold()) || (typeof uiOpen === 'function' && uiOpen()) || performance.now() - UI_SHUT < 6000
+  if (CIO) { if (!$('cinCv') && !$('cinBt')) CIO = null; else if (!CIO.st) cinBtn(); CIN_WAIT = 0; CIN_AT = now; return; }
+  const C = cin(), r = realNow(), h = H(); if (!cinDue() || C.x === shDay(r) || !h) { CIN_WAIT = 0; CIN_AT = now; CIN_P0 = 0; return; }
+  const T = S.tut; let pb = false; CIN_PASS = 1; try { pb = typeof popBusy === 'function' && popBusy(); } catch (e) {} CIN_PASS = 0;   // 共用的「現在先別跳卡」（守門、結果剛跳出來、趕路、公會長在說話…）；自己舉的牌不算
+  if (pb || (typeof defLive === 'function' && defLive()) /* 守村現場 */ || (V.look && V.look.car) || (typeof AB_ON !== 'undefined' && AB_ON) || document.hidden || S.paused || S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof popHold === 'function' && popHold()) || (typeof uiOpen === 'function' && uiOpen()) || performance.now() - UI_SHUT < 6000
     || (T && T.on && (T.line || T.fk)) /* 他正在講教學那一句、正在帶路；掛著沒做的黃框不等 */ || (T && T.on && T.m1 && !T.wh && S.day >= 2 && S.day <= 3) /* 「接下來會碰到的事」還沒看 */
     || S.mcW === S.day || (typeof MC_W !== 'undefined' && MC_W) || (typeof mcOpen === 'function' && mcOpen()) /* 月結卡還沒看完 */ || BUB.cur || BUB.q.length
     || (typeof GWIN !== 'undefined' && GWIN) || (typeof turnBusy === 'function' && turnBusy()) || (typeof gateFight === 'function' && gateFight()) || (typeof hsHold === 'function' && hsHold()) || (typeof CW_A !== 'undefined' && CW_A)
     || (typeof CBS !== 'undefined' && CBS) || (typeof TS !== 'undefined' && TS) || (typeof RAID !== 'undefined' && RAID) || (typeof VRAID !== 'undefined' && VRAID) || S.tourShow || (typeof mtHold === 'function' && mtHold()) || (typeof dunOn === 'function' && dunOn())
-    || (S.agOut && S.agOut.go) /* 你出門跑業務 */ || document.getElementById('opCv') || document.querySelector('#mission.on, #pop.on, #thea, #end.on, #dying.on, #evp.on') || $('app').classList.contains('drama')) { CIN_WAIT = 0; CIN_AT = CIN_P0 = now; return; }
-  if (cinPri(h) && now - CIN_P0 < CIN_PRI) { CIN_WAIT = 0; CIN_AT = now; return; }   // 前面那幾樣跳得出來：最多讓 8 秒
+    || (S.agOut && S.agOut.go) /* 你出門跑業務 */ || document.getElementById('opCv') || document.querySelector('#mission.on, #pop.on, #thea, #end.on, #dying.on, #evp.on') || $('app').classList.contains('drama')) { CIN_WAIT = 0; CIN_AT = now; return; }
+  if (cinPri(h)) { if (!CIN_P0) CIN_P0 = now; if (now - CIN_P0 < CIN_PRI) { CIN_WAIT = 0; return; } }   // 前面那幾樣排著：今天只讓一次、最多 8 秒（這 8 秒不擋別人，也照算在空 6 秒裡）
   if (!C.tu && (S.featWk === dk() || S.featHd === dk() || hourOf() < 7 || hourOf() >= 21 || (wkOf() === 0 && hourOf() < 10) || (S.featNew && !S.featQ) /* 舊存檔先補開那一批 */)) { CIN_WAIT = 0; CIN_AT = now; return; }   // 第一次那一頁照新功能卡的規矩排隊：這週已經跳過別張就下週，半夜、月初早上不跳；排隊的時候不擋別的卡
   CIN_WAIT = 1; if (now < 6000 || now - CIN_AT < 6000 || now - POP_AT < 6000) return;
   CIN_WAIT = 0; popMark(); cinOpen(1); }
