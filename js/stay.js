@@ -11,7 +11,7 @@ const CPY_V = ['just', 'vain', 'big', 'lazy', 'timid', 'sunny'];
 const CPY_OPT = ['一下子，15 分鐘左右', '半小時左右', '一兩個小時', '還不知道'];
 // ---------- 時間 ----------
 const cpyD = t => new Date(t), cpyDay = t => { const d = cpyD(t); return Math.floor((t - d.getTimezoneOffset() * 60000 - 6 * 3600000) / 864e5); };   // 現實早上 6 點換一天，跟副本票、每日商店一樣（方絢 12/31「全部改成早上 6 點」）
-const cpyHr = t => cpyD(t).getHours(), cpyLateH = t => cpyHr(t) >= 23 || cpyHr(t) < 6, cpyEveH = t => cpyHr(t) >= 18 || cpyHr(t) < 6;
+const cpyHr = t => cpyD(t).getHours(), cpyLateH = t => cpyHr(t) >= 23 || cpyHr(t) < 5, cpyEveH = t => cpyHr(t) >= 18 || cpyHr(t) < 5;   // 「很晚了」「晚上來」照舊算到早上 5 點，這次只改換日
 let cpyTouch = performance.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => document.addEventListener(k, () => { cpyTouch = performance.now(); }, { capture:true, passive:true }));
 // 現在這一次：隔 30 分鐘以上才回來就算新的一次。換新勇者從頭認識你
 function cpyRoll(){ const h = H(), now = tNow(); let C = S.cpy;
@@ -145,7 +145,7 @@ function cpyTick(){ const now = performance.now(), dt = Math.min(2000, now - cpy
   if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;
   // §A1-4 時間停住：隔天的招呼原本寫在「你不在的這段時間」那張卡裡；那張卡拿掉了，改成當天第一次打開、畫面空下來 6 秒時他頭上說一句，說完才輪到「可以待多久？」
   if (cpyHiTry !== C.day && C.sit.first && C.hiD !== C.day && t - s.t0 <= CPY_WAIT && now - cpyScr >= 6000 && cpyFree(h) && !popHold()) { cpyHiTry = C.day; const hi = cpyHi(h, false, 1); if (hi) { cpyTell(hi); cpyScr = now; return; } }
-  if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !cpyTav(h) && !(typeof defWeek === 'function' && defWeek()) /* §D6-5：怪物潮那週先守村，不問 */ && h.act !== 'strike' /* 在舉牌子，不問 */ && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
+  if (C.askOn) { const hr = hourOf(), ok = !(cpyHiTry !== C.day && C.sit.first && C.hiD !== C.day) /* 招呼還沒輪到說：問題先不冒 */ && !cpyBusy(h) && !cpyTav(h) && !(typeof defWeek === 'function' && defWeek()) /* §D6-5：怪物潮那週先守村，不問 */ && h.act !== 'strike' /* 在舉牌子，不問 */ && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
       && !(V.exiting && GPM && !GPM.done) && !gpMornAsk(h) /* 早上要拿藥水、要跟你要藥水錢：那個先 */ && !(S.byeL || []).length && !(h.ltrDue && hr <= 20.5) /* 有信在等：今天還送得出去就信先 */ && !popHold() && !(S.bqBed || []).length && !S.tourRep;
     if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;   // 空下來 6 秒（剛關掉選單、剛答完題的 6 秒 abBusy 本來就會等）
     if (t - s.t0 > CPY_WAIT) C.askOn = 0; else if (!ok) cpyIdle = now; else if (now - cpyScr >= 6000 && now - cpyIdle >= 1000) { cpyAsk(h, C); return; } }
@@ -163,7 +163,7 @@ function cpyByeTick(){ if (!CPB || CPB.card || performance.now() - CPB.t0 < (CPB
  
   $('cpyGo').onclick = e => { e.stopPropagation(); const n = CPB && CPB.n; cpyByeEnd(); if (!n) cpyTell('好啊'); }; }
 function cpyByeEnd(){ CPB = null; const d = document.getElementById('cpyb'); if (d) d.remove(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (CPB) save(); } else if (CPB) cpyByeEnd(); });   // 切走再回來：時間照常接著走（離開夠久照離線規則補）
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (CPB) save(); } else if (CPB) cpyByeEnd(); });   // 切走再回來：時間照常接著走（§A1-4 時間停住，不補算；舊註解：離開夠久照離線規則補）
 // 按鈕：互動 › 日常最上面一整條；在外面打怪、做委託、紮營、躺床時選單沒有「互動」，直接放在點他的選單裡
 { const t0 = openTalkMenu; openTalkMenu = function(){ const r = t0.apply(this, arguments), g = document.querySelector('#tmenu .tg3'); if (!g || talkPg !== 0 || !cpySt() || talkNb()) return r;
     const b = document.createElement('button'); b.className = 'pb cpyt'; b.innerHTML = `${IC('月亮', 2)}<b>存檔離開</b>`; b.onclick = cpyBye; g.before(b); return r; }; }
@@ -177,9 +177,9 @@ const cpyFine = () => { const h = S && S.hero; return !!h && lifeOk(h) && h.act 
 // 照新功能卡的規矩排隊：那週已經跳過別張就下週；選單、問題、演出、月結卡、教學帶路中先等，畫面空 6 秒才跳。存檔 S.stopT：0 還沒看、1 看過或不用看（main.js stopMig）
 let STOP_AT = 0;
 function stopCardTick(){ if (!S || S.stopT !== 0 || offline || OFFP || S.needPick || document.hidden) return; const h = H(), now = performance.now(); if (!h || !lifeOk(h)) return;
-  if (S.q || S.bq && S.bq.open || DR || (typeof LFE !== 'undefined' && LFE) || popHold() || popBusy() || (typeof uiBusy === 'function' && uiBusy()) || (typeof uiOpen === 'function' && uiOpen()) || S.featNew || S.featWk === dk() || S.featHd === dk() || (S.tut && (S.tut.line || S.tut.fk)) || h.fighting || (typeof dunOn === 'function' && dunOn())
+  if (S.q || S.bq && S.bq.open || DR || (typeof LFE !== 'undefined' && LFE) || popHold() || popBusy() || (typeof uiBusy === 'function' && uiBusy()) || (typeof uiOpen === 'function' && uiOpen()) || S.featWk === dk() || S.featHd === dk() /* S.featNew 是整代都開著的開關，不能拿來等（檢查員 12/31） */ || (S.tut && S.tut.on && (S.tut.line || S.tut.fk)) || h.fighting || (typeof dunOn === 'function' && dunOn()) || S.paused || BUB.cur || BUB.q.length || !zgFree(23) /* 共用的「現在可以跳卡嗎」：受傷走回來、東西還在跳、月初留給月結卡、半夜都先等 */ || (typeof CBS !== 'undefined' && CBS) || (typeof TS !== 'undefined' && TS) || (typeof RAID !== 'undefined' && RAID) || (typeof VRAID !== 'undefined' && VRAID) || S.tourShow
     || document.getElementById('opCv') || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') || now < 6000) { STOP_AT = now; return; }
   if (now - STOP_AT < 6000) return;
   S.stopT = 1; popMark(); S.featDay = S.featWk = dk(); save();   // 先記再跳：跳到一半重開不會再跳一次
-  flipCard(IC('時間', 4), '時間會停住', ['關掉遊戲，時間會停住，\n不會錯過事情。\n受傷、蓋房子這些要等的事，\n要開著遊戲才會過。'], () => { renderAll(); save(); }); }
+  flipCard(IC('時間', 5), '時間會停住', ['關掉遊戲，時間會停住，\n不會錯過事情。\n受傷、蓋房子這些要等的事，\n要開著遊戲才會過。'], () => { renderAll(); save(); }); }
 setInterval(() => { try { stopCardTick(); } catch (e) { console.error(e); } }, 500);

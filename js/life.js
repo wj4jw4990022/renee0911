@@ -690,7 +690,7 @@ function albMonth(h){   // 月初：把上個月的照片收進相簿
 }
 function albumView(h){
   const xs = albLoad().filter(p => p.g === (h.gen || S.gen)).slice().reverse();
-  if (!xs.length) return '<div class="pb ofc f14 mu">還沒有照片。每個月會留下一張最有代表性的畫面（離線的月份沒有）。</div>';
+  if (!xs.length) return '<div class="pb ofc f14 mu">還沒有照片。每個月會留下一張最有代表性的畫面。</div>';
   return `<div class="albg">${xs.map(p => `<div class="pb ns albc"><img src="${p.img}" alt=""><b class="f14">${ym(p.d)}</b><small class="f14">${esc(p.t)}</small></div>`).join('')}</div>`;
 }
 function albumStrip(h){
