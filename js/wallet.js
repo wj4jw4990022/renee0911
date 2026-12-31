@@ -205,7 +205,7 @@ function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
   if (J.loan) { J.loan = J.you || J.loan; h.payback = (h.payback || 0) + J.loan; }   // 你借他的：真的付了才記欠款
   J.pp = 0; return true; }
 // 做不成：寫一行紀錄（離線也寫），他說一句；照原因說（檢查員 12/20）
-const GJ_NO = { his:'他自己的錢不夠了', you:'事務所的錢不夠了', mat:'倉庫的素材不夠了', done:'那一格已經弄過了', none:'那一格現在空著', set:'那一格換成事務所的套裝了' };
+const GJ_NO = { his:'他自己的錢不夠了', you:'事務所的錢不夠了', mat:'倉庫的素材不夠了', done:'那一格已經弄過了', none:'那一格現在空著' };
 function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craft' ? `做新的${n}` : `強化${n}`; ev('warn', '鐵匠鋪', `${h.name}本來要去${what}，${GJ_NO[r] || '沒辦法做'}，這次沒做`);
   if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : r === 'none' ? `${n}先不強化好了，現在沒有東西穿` : `${what}先不弄了`); }
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
@@ -232,7 +232,7 @@ function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
     J.at = 0; J.atD = dk(); J.lh = hr; J.ln = now; }
   if (hr !== J.lh) J.at += Math.min(120, now - (J.ln || now)); J.lh = hr; J.ln = now; const p = J.at;   // 時鐘有在走才算（問問題、看選單時停住）
   if (!J.ok && p >= GJ_DONE) { J.ok = 1; const it = gjApply(h, J); J.c = it ? it.c : 0; J.f = fgLv(h, J.sl);
-    if (it) { const k = 'gj|' + icKey(h, J.sl) + '|' + topAb(it) + '|' + clamp(it.z, 0, 6); if (ART.ui && !ART.ui[k]) ART.ui[k] = [16, 16, gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6))];
+    if (it) { const k = 'gj|' + icKey(h, J.sl) + '|' + topAb(it) + '|' + clamp(it.z, 0, 6) + (it.set != null ? '|s' + it.set : ''); if (ART.ui && !ART.ui[k]) ART.ui[k] = [16, 16, itURL(h, J.sl, it)];
       const FX = [{ ic:k, t:J.t === 'craft' ? ICOL[it.c].n : `+${J.f}` }]; if (J.his) FX.push({ ic:'金幣', t:`-${fmt(J.his)}`, bad:1 }); buyFx(FX); }
     renderAll(); }
   if (J.ok && p >= GJ_END) h.gjob = null; }

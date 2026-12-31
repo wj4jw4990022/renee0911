@@ -391,7 +391,7 @@ async function sIdent(mk, nth){ kind = mk ? 'make' : 'ident'; run = null; reset(
   close(); renderAll(); }
 function card(h, it, I){ const c = D.card, col = ICOL[it.c]; c.style.setProperty('--rc', col.c);
   const own = SET_SLOTS.map(s => I.have.includes(s) || s === it.slot);
-  c.innerHTML = `<div class="hd"><span class="ic">${gearImg(h, it.slot, it, 48)}</span><div>${esc(SET_D[it.set].n)}・${SLOT_N[it.slot]}<br><span class="rr">${col.n}</span></div></div>
+  c.innerHTML = `<div class="hd"><span class="ic">${gearImg(h, it.slot, it, 48)}</span><div>${esc(setName(it))}<br><span class="rr">${col.n}</span></div></div>
     <ul>${itemTxt(h, it).split('・').map((s, i) => { const k = s.lastIndexOf(' '); return `<li style="animation-delay:${(.35 + i * .26).toFixed(2)}s"><span>${k > 0 ? s.slice(0, k) : s}</span><b>${k > 0 ? s.slice(k + 1) : ''}</b></li>`; }).join('')}</ul>
     <div class="set">${SET_SLOTS.map((s, i) => `<span class="${own[i] ? 'on' : ''}${s === it.slot ? ' nw' : ''}">${SLOT_N[s]}</span>`).join('')}</div>
     <p>${I.own ? '換成這件' : '穿上'}的話，戰力 ${I.dp > 0 ? '▲' : I.dp < 0 ? '▼' : '不變'}${I.dp ? pwN(Math.abs(I.dp), 1) : ''}</p>`; c.className = 'dbox dcard in'; }

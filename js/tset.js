@@ -88,13 +88,13 @@ function setReturn(old){ if (!old || !old.gear) return 0; let n = 0, took = null
     (S.setGone = S.setGone || []).push({ it, who:old.name, gen:old.gen || S.gen, day:S.day, why:old.endWhy || '' }); }
   worn.forEach(([s, it]) => { if (it === took) return; it.f = fgLv(old, s); if (!it.f) delete it.f; /* §E3-1：他離開時，那一格的＋幾寫在套裝件上，下一位穿上就接著用 */ setBoxAdd(it); old.gear[s] = null; n++; });
   if (n && !offline) try { ev('', '套裝', old.act === 'dead' ? `${old.name}身上的 ${n} 件套裝收回事務所，下一位可以接著穿` : `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {}
-  if (took && !offline) { try { ev('bad', '套裝', `清點套裝櫃時發現少了${SET_D[took.set].n}的${SLOT_N[took.slot]}……${old.name}走的時候帶走了`); logLife(`${old.name}離開時帶走了事務所的${SET_D[took.set].n}${SLOT_N[took.slot]}`); } catch (e) {}
+  if (took && !offline) { try { ev('bad', '套裝', `清點套裝櫃時發現少了${setName(took)}……${old.name}走的時候帶走了`); logLife(`${old.name}離開時帶走了事務所的${setName(took)}`); } catch (e) {}
     const who = old.name; popWhenFree(() => setGoneShow(who, took)); }
   return n; }
 // 少了一件的演出：套裝櫃打開，那一格的東西一閃一閃淡掉，只剩虛線框和問號
 function setGoneShow(who, it){ const h = H(), d = SET_D[it.set], B = setBox();
   const cells = [...B.slice(0, 5).map(x => `<span class="tsgc">${gearImg(h, x.slot, x, 40)}</span>`), `<span class="tsgc tsgx">${gearImg(h, it.slot, it, 40)}<b>？</b></span>`].join('');
-  openPop(`<div class="tsgone"><div class="tsgbox">${cells}</div><div class="f16" style="margin-top:10px;text-align:center">清點套裝櫃的時候……<br><b>${esc(d.n)}的${SLOT_N[it.slot]}</b>不見了。</div>
+  openPop(`<div class="tsgone"><div class="tsgbox">${cells}</div><div class="f16" style="margin-top:10px;text-align:center">清點套裝櫃的時候……<br><b>${esc(setName(it))}</b>不見了。</div>
     <div class="f14 mu" style="text-align:center;margin-top:6px">最後穿著它的是${esc(who)}。他走的時候，沒有把它還回來。</div></div>`, '套裝・少了一件', IC('寶物', 2), true, 1); }
 (() => { if (typeof document === 'undefined' || document.getElementById('tsGoneCss')) return; const st = document.createElement('style'); st.id = 'tsGoneCss';
   st.textContent = `#app .tsgone .tsgbox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;background:#7a5236;border:2px solid #3f2631;border-radius:6px;box-shadow:inset 0 0 0 2px #a8754e}
@@ -153,4 +153,4 @@ function setFullShow(h, z){ if (!h || h !== H()) return;
 // ---------- 拍賣會偶爾一件套裝件（套-2） ----------
 const setLotZ = () => [...Array(7).keys()].filter(z => z <= topZ() && !setDun(z)).pop();   // 拍賣會賣哪一區的：開到最遠、還沒有副本的那區；沒有就不賣
 function setLot(h){ const z = setLotZ(), sl = pick(SET_SLOTS), it = mkItem(h, sl, z, chance(.3) ? 4 : 3); it.set = z;
-  return { k:'set', it, n:`${SET_D[z].n}・${SLOT_N[sl]}`, d:`${ICOL[it.c].n}的套裝件（${ZONES[z].n}），標到放進事務所的套裝櫃`, base:ri(25, 45) * 100 }; }
+  return { k:'set', it, n:setName(it), d:`${ICOL[it.c].n}的套裝件（${ZONES[z].n}），標到放進事務所的套裝櫃`, base:ri(25, 45) * 100 }; }
