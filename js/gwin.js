@@ -15,7 +15,7 @@ const gwPk = z => Object.keys(KZ).find(k => KZ[k] === z), gwGo = z => { const pk
 const gwP = now => GWIN ? (now - GWIN.tk) / 1000 : -9;
 function gwStart(h, T, fx){ if (offline) return; V.look = null; V.pan = null; V.drag = null;   /* 你正在看村子別棟、手指正在拖畫面：鏡頭先收回來，不然會被夾在別的地方 */ BUB.q = []; BUB.cur = null;   /* 勝利畫面出來前，頭上還沒講完的別件事先收掉（第一二階段細跑 12/22） */ const z = T.z, pk = gwPk(z);
   GWIN = { z, x:T.x, y:T.y, tk:(fx ? fx.t + fxDly(fx) * 1000 + fxLd(fx) : performance.now()) + 220, left:h.x < T.x, pk, sx:gwGo(z) ? signX(pk) : null, sy:WROAD(), said:0 }; }
-// 第 4、5 階段細跑第 4 條（方絢 12/23 看過順序表）：打贏剛好升到 10、30、45 級，轉職那題（和別的問題）先排著，等慶祝演完、他說完「過去了！」、收工看板收掉才問；點一下跳過慶祝也一樣（sim.js ask、qNext）
+// 第 4、5 階段細跑第 4 條（方絢 12/23 看過順序表）：打贏剛好升到 10、20、30、40 級，轉職那題（和別的問題）先排著，等慶祝演完、他說完「過去了！」、收工看板收掉才問；點一下跳過慶祝也一樣（sim.js ask、qNext）
 let GW_ASK = 0;
 const gwHold = () => !offline && (!!GWIN || performance.now() < GW_ASK || !!RES && !!RES.mini && gateHm(H()));
 // 時鐘：頓格的 0.3 秒停住，之後到演完都放慢（main.js slowMul）

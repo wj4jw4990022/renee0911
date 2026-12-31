@@ -9,18 +9,16 @@ const C2CLS = {   // 大類基礎：攻擊倍數、血量倍數、防禦（%，�
   mage:   { atk:1.25, hp:0.95, df:0, w:'staff',   sub:'book' },
   thief:  { atk:1.05, hp:1.00, df:2, w:'dagger',  sub:null },
 };
-// 分支（Lv10 二轉時選，方絢 12/29 從 15 級提早；等級在 JOB_LV）：名字（二轉、三轉、四轉）、武器、副手、加成、爆擊傷害、特色說明
+// 八條路（10 級第一次轉職時選；等級在 JOB_LV）：四次轉職的名字、武器、副手、加成、爆擊傷害、特色說明（方絢 12/31 第三批；招式在 skillbook.js）
 const BRANCH = {
-  sword:   { c:'warrior', n:['劍士', '狂戰士', '英雄'],        w:'twohand', sub:null,     b:{ cri:10 },               crd:2.3, d:'攻擊、爆擊；爆擊傷害 ×2.3' },
-  knight:  { c:'warrior', n:['見習騎士', '騎士', '聖騎士'],    w:'onehand', sub:'shield', b:{ df:4, blk:12, reg:2 },  crd:2,   d:'防禦、格擋、回復；格擋時只受 20% 傷害，還會盾擊' },
-  lancer:  { c:'warrior', n:['槍兵', '龍騎士', '黑騎士'],      w:'lance',   sub:null,     b:{},                       crd:2,   d:'先出手、擊退；三轉後破甲；雙手拿槍沒有盾' },
-  hunter:  { c:'archer',  n:['獵人', '遊俠', '神射手'],        w:'bow',     sub:'quiver', b:{ aspd:10, cmb:12 },      crd:2,   d:'攻速、連擊；連擊可以一直接' },
-  xbow:    { c:'archer',  n:['弩手', '狙擊手', '箭神'],        w:'xbow',    sub:'quiver', b:{ cri:12 },               crd:2.5, d:'爆擊；爆擊傷害 ×2.5' },
-  fire:    { c:'mage',    n:['火毒法師', '魔導士', '大魔導士'], w:'staff',   sub:'book',   b:{},                       crd:2,   d:'攻擊；打中附帶持續傷害' },
-  ice:     { c:'mage',    n:['冰雷法師', '魔導士', '大魔導士'], w:'staff',   sub:'book',   b:{},                       crd:2,   d:'控制：機率讓怪停住不能回擊' },
-  priest:  { c:'mage',    n:['僧侶', '祭司', '主教'],          w:'rod',     sub:'book',   b:{ reg:10, hp:.2 },        crd:2,   d:'回復；交手中回血；剋不死系 ×2' },
-  assassin:{ c:'thief',   n:['刺客', '暗殺者', '夜使者'],      w:'darts',   sub:null,     b:{ aspd:10, cri:14 },      crd:2.3, d:'攻速、爆擊；爆擊傷害 ×2.3' },
-  rogue:   { c:'thief',   n:['俠盜', '神偷', '暗影神偷'],      w:'dagger',  sub:null,     b:{ eva:12, hp:.1 },        crd:2,   d:'閃避；打怪多拿錢' },
+  sword:   { c:'warrior', n:['劍士', '狂劍士', '血戰士', '無雙劍豪'],      w:'twohand', sub:null,     b:{ cri:10 },               crd:2.3, d:'怒氣、爆擊；被打也會變強，爆擊傷害 ×2.3' },
+  knight:  { c:'warrior', n:['見習騎士', '鐵衛騎士', '逆刃騎士', '聖騎士'], w:'onehand', sub:'shield', b:{ df:4, blk:12, reg:2 },  crd:2,   d:'防禦、格擋；擋住時只受 20% 傷害，還會把怪撞回去' },
+  hunter:  { c:'archer',  n:['獵人', '遊俠', '鷹獵者', '神射手'],          w:'bow',     sub:'quiver', b:{ aspd:10, cmb:12 },      crd:2,   d:'攻速、連擊；沒被打就越射越快，連擊可以一直接' },
+  xbow:    { c:'archer',  n:['弩手', '狙擊手', '破甲射手', '箭神'],        w:'xbow',    sub:'quiver', b:{ cri:12 },               crd:2.5, d:'爆擊；慢慢瞄準，一箭很痛，爆擊傷害 ×2.5' },
+  fire:    { c:'mage',    n:['元素法師', '爆炎法師', '冰炎導師', '大魔導士'], w:'staff', sub:'book',   b:{},                       crd:2,   d:'冰和火；兩成機率讓怪那一下打不出來' },
+  priest:  { c:'mage',    n:['僧侶', '祭司', '大祭司', '主教'],            w:'rod',     sub:'book',   b:{ reg:10, hp:.2 },        crd:2,   d:'補血；邊打邊回血，剋不死系 ×2' },
+  assassin:{ c:'thief',   n:['忍者', '影行者', '夜襲者', '夜叉'],          w:'darts',   sub:null,     b:{ aspd:10, cri:14 },      crd:2.3, d:'攻速、爆擊；用影子騙怪，爆擊傷害 ×2.3' },
+  rogue:   { c:'thief',   n:['舞者', '刃舞者', '影舞者', '千刃舞神'],      w:'dagger',  sub:null,     b:{ eva:12 },               crd:2,   d:'閃避；在怪堆裡跳舞，閃開就回砍' },
 };
 const BRANCHES_OF = c => Object.keys(BRANCH).filter(k => BRANCH[k].c === c);
 const WTYPE = {   // 武器種類：名字、攻擊倍數、附帶
@@ -29,9 +27,9 @@ const WTYPE = {   // 武器種類：名字、攻擊倍數、附帶
   staff:{ n:'法杖', m:1.1, a:{} }, rod:{ n:'短杖', m:.95, a:{ reg:4 } },
   darts:{ n:'飛鏢', m:.9, a:{ aspd:10 } }, dagger:{ n:'短刀', m:.95, a:{ eva:8 } },
 };
-const JOB_LV = [1, 10, 30, 45],   /* §B3（方絢 12/29）：第一次轉職 15 → 10 級，第二、三次不變 */
+const JOB_LV = [1, 10, 20, 30, 40],   /* §B1 §B3（方絢 12/31）：10、20、30、40 級轉職，共四次 */ JOB_MAX = 4,
   NEW_LV_MAX = JOB_LV[1] - 1,   /* §B3（方絢 12/29 選「上限改 9 級」）：接班的新人、徒弟、孩子最高幾級起跳＝比第一次轉職少 1 級，還是要自己練到才轉 */
-  JOB_ATK = [1, 1.3, 1.65, 2.0], JOB_HP = [1, 1.2, 1.4, 1.6];
+  JOB_ATK = [1, 1.25, 1.5, 1.75, 2], JOB_HP = [1, 1.15, 1.3, 1.45, 1.6];
 const MAT_ATK = [1, 1.6, 2.6, 4.2];
 // 裝備（衣服、頭盔、手套、鞋子、飾品、副手）每級數值：布／皮／鎖子／板
 const GEAR2 = {
@@ -56,7 +54,7 @@ const eqOf = h => { if (!h.eq) h.eq = { body:{ m:h.arm || 0, r:0, x:[] }, head:{
 const brOf = h => h.job && h.br && BRANCH[h.br] ? BRANCH[h.br] : null;
 const wTypeOf = h => { const b = brOf(h); return b ? b.w : C2CLS[h.cls].w; };
 const subOf = h => { const b = brOf(h); return b ? b.sub : C2CLS[h.cls].sub; };
-const jobName2 = h => { const b = brOf(h); return b ? b.n[Math.min(2, h.job - 1)] : CLS[h.cls].n; };
+const jobName2 = h => { const b = brOf(h); return b ? b.n[Math.min(3, h.job - 1)] : CLS[h.cls].n; };
 
 // 九種能力
 // §B-戰力：夜貓子晚上打得好、早上第一個小時慢，畫面上的戰力和「比建議戰力」一律用平常的數字，不會一個晚上跳來跳去。真的打、他自己做決定照舊用當下的
@@ -101,17 +99,16 @@ const PW_REF = 4.0634;
 function power2(h, sx){   // v18.55：sx＝另外給的能力（夥伴加成試算用）
   const s = sx || hStats(h), swings = 2 * (1 + s.aspd / 100), cmb = s.cmb / 100;   // v18.14：攻速＝同樣時間出手比較多次
   let out = s.atk * swings * (1 + s.cri / 100 * (s.crd - 1)) * (s.br === 'hunter' ? 1 / (1 - cmb) : 1 + cmb);
-  if (s.br === 'fire') out *= 1.15;
+  const W = typeof sbPower === 'function' ? sbPower(h, s, maxMp(h)) : { out:1, take:1, reg:0 }; out *= W.out;   // §D2-本：招式平均多打多少、少挨多少（skillbook.js，跟真的打同一張表）
   // v18.44（開發者「魔力、命中也算進戰力」）：命中＝打中率（怪物平均閃避一成；命中 0 照舊、10 以上最多 +11%）；魔力＝一天能放幾次技能（只算裝備多的魔力，同等級沒裝備的人照舊）
   // v18.55（12/2 開發者「勇者戰力細算，需包含所有附加能力值」）：每一點附加能力都要算進去——
   // 命中：照 28 種怪真的閃避率算平均打空（原本超過 10 就不算）；魔力：多的魔力一直有用（原本封頂 5 成就不算）；逆守之刃也算
   out *= (1 - missAvg(s.hit)) / (1 - missAvg(0));
   if (typeof maxMp === 'function' && typeof skMinCost === 'function') { const mc = skMinCost(h);
     if (mc) { const N = 10.5 / (STEP / DAY_SEC * 24) * (1 + s.aspd / 100), r = m => .5 * (1 - Math.exp(-2.2 * m / (mc * N))), M = maxMp(h); out *= (1 + r(M)) / (1 + r(Math.max(0, M - (s.mpx || 0)))); } }
-  if (s.br === 'knight') out *= 1 + .5 * s.df / 200;   // 逆守之刃：大約一半的出手有加成
   let take = (1 - s.df / 100) * (1 - s.eva / 100) * (1 - s.blk / 100 * (s.br === 'knight' ? .8 : .7)) * (s.tk || 1);
-  if (s.br === 'ice' || s.br === 'lancer') take *= .85;
-  const tough = s.hp / take * (1 + s.reg / 100 * 2);
+  if (s.br === 'fire') take *= .85; take *= W.take;   // 元素法師：兩成機率怪那一下打不出來
+  const tough = s.hp / take * (1 + s.reg / 100 * 2 + W.reg);
   return Math.sqrt(out * tough) / PW_REF;
 }
 
@@ -174,24 +171,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
   const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), nt = nf && zi <= NIGHT_ZMAX ? 1.15 : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1, sm = sgM(), sx = sgX();   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍；sm、sx：魔物大潮（§I4-4-潮）
   const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt * sm, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * sm * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng * sx, exp:r[8] * MON_HPX * BAL_KX * sx, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
-// v22.56（開發者 12/17「技能現在不是改有魔力就使用嗎？」）：→「說明可以改技能的效果或威力」：說明字只寫效果和威力，拿掉舊的「每 N 次交手」（現行是 v18.25／v18.44 起每次交手魔力夠就一半機會放）
-// ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv10（方絢 12/29 從 15 級提早）、Lv30、四轉 Lv45 ----------　§D2 §B1
-const SKILL = {
-  warrior:[['重擊', '傷害 ×2']], archer:[['三連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
-  sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
-  knight:[['鐵壁', '之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一個月一次，致命傷剩 1 血，接下來 3 次傷害不扣血，毒也算，撤退只算輕傷']],
-  lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '之後 4 次怪不能回擊'], ['犧牲', '扣 10% 血，傷害 ×2.5']],
-  hunter:[['箭雨', '多射 2 下'], ['鷹眼', '連擊 +20%'], ['暴風箭雨', '箭雨變成 4 下']],
-  xbow:[['瞄準', '必定爆擊'], ['穿甲箭', '無視怪物防禦，爆擊 +10%'], ['致命一箭', '瞄準的那一下 ×4']],
-  fire:[['毒霧', '打中後怪物中毒，每次交手扣 1.25% 血'], ['爆炎', '每 2 次交手先放一發小爆炎 ×0.8'], ['隕石', '小爆炎變成 ×1.6']],
-  ice:[['冰凍', '之後 2 次怪不能回擊'], ['連鎖閃電', '打倒後多的傷害傳給下一隻'], ['暴風雪', '冰凍變成 4 次']],
-  priest:[['治癒', '血少於一半時回 25%，每週 2 次'], ['淨化', '之後 2 次必中＋解毒'], ['復活', '一個月一次，瀕死時自己站起來（剩 30%）']],
-  assassin:[['影分身', '之後 4 次攻速 +50%'], ['背刺', '必定爆擊'], ['三連飛鏢', '傷害 ×1.25']],
-  rogue:[['煙霧彈', '之後 4 次閃避 +40%'], ['神偷', '打倒怪三成機率再多拿半份金幣'], ['金錢鏢', '花 20 金丟一發 ×3']],
-};
-// v18.55（12/2 開發者「防禦力高的職業，轉職後給予依照防禦力來計算攻擊的技能」）：騎士這條（防禦最高）二轉起多一招
-const SKILL_X = { knight:[['逆守之刃', '主動：防禦的一半變成攻擊加成（防禦 40% → 攻擊 +20%），持續 3 次出手；防禦不會變少']] };
-const skillsOf = h => [...SKILL[h.cls], ...(h.job && h.br ? SKILL[h.br].slice(0, h.job) : []), ...(h.job && h.br && SKILL_X[h.br] ? SKILL_X[h.br] : [])];
+// 招式的數字、說明、「這一下放什麼」都在 skillbook.js（§D2-本）
 
 // 附近圍上來的怪（不含正在打的那隻）：勇者打怪時，同一區、AGGRO_R 以內的怪都會主動上來打（離線時沒有畫面，順便把稍遠的拉近一點）
 // §任-1a-2（方絢 12/22「三個都改」）：打森林以後的守門一對一，旁邊的怪讓開、不出手（畫面 map.js drawMons）
@@ -201,13 +181,12 @@ function mobOf(h, tg){ const now = performance.now(); if (!MOB_ON(h.zone) || gat
   if (offline) mons.forEach(o => { if (o !== tg && o.z === h.zone && !L.includes(o)) { const d = Math.hypot(o.x - h.x, o.y + 4 - h.y); if (d < AGGRO_R * 2) o.x += Math.sign(h.x - o.x) * Math.min(Math.abs(h.x - o.x), 10); } });
   return L; }
 
+const SB_NEAR = 50;   // §D2-本 掃一群的招：正在打的那隻旁邊多近的都掃得到
 const HUNT_HURT = 5;   // v21.23（開發者 12/10「沒有差點死掉的刺激感」）：平常在地圖上打的怪打人痛五倍（一隻約掉一成血）；委託、守門、魔王不動
 // ---------- 每天打怪：一次交手（取代舊的 step；每 STEP 遊戲秒一次） ----------　§D1 §D1-1 §D1-2
 // 勇者揮 2 下＋速度機率多 1 下；打倒一隻後剩下的揮擊接著打旁邊下一隻（模擬第二輪 B 版，19:19 開發者「依模擬」）；怪物回擊照牠的攻擊扣勇者血（比例＝傷害 ÷ 血量點數）；
 // 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
 let C2_ROUNDS = 0;   // 測試用：交手次數
-// v18.25（11/30 22:10 開發者選 A）：技能改成「有魔力就放」：每次交手有魔力就照機率放（原本固定幾次交手輪一次），一般技能約 18%、四轉大招（20 點）10%；魔力回復每次交手 2.5%→1.2%
-const SK_P = { 2:.5, 3:.5, 4:.5, 5:.5, u:.5 }   /* v18.44 開發者「有魔力就盡量用技能」：每個技能每次出手 50%（魔力夠才放） */, skP = (N, t) => (SKCOST[t] || 0) >= 20 ? SK_P.u : SK_P[N]; let MP_REG = .012;   // 模擬對照：整體強度約 +6%（原本輪替約每 8 次交手一次＝12.5%）
 const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英怪、委託的經驗 ×2.6（約回到設計：草原一個月 65～75；模擬約 5～15 個月進森林）
 // v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), RANGE_FAR = 36;
@@ -221,7 +200,6 @@ function pickTarget(h){
 function killGold(h, z, M, rm){ const mst = ((S.dex || {})[z + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
   let g = M.gold * rand(.85, 1.15) * rm * mst * WK_Y;   // v21.28：一個月打四輪，每隻的錢照 WK_Y 算
   if (h.cls === 'thief' && chance(.3)) g *= 1.5;   // 偷竊
-  if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
   return g; }
 // 委託裡打倒的小怪：報酬照舊，另外多掉一份跟野外一樣多的錢（方絢 12/22）；危險加倍不算進來，報酬已經照難度給；魔王、升格考核的精英怪不給。回傳畫面要掉多少
 function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; const i = o.defW ? 0 : clamp(m.i || 0, 0, 3) /* §D6-1：怪物潮的錢照舊算草原最弱的 */, g = killGold(h, o.z, monOf(o.z, { s:i }), 1) * lvSg(o) / sgX(), v = earnG(g); earn(g, 'hunt'); return v; }
@@ -283,107 +261,48 @@ function step2(){
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
   // ---- 技能狀態 ----
-  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
-  // v18.12（00:18 開發者選 2）：一次交手只揮 1 下、交手次數加倍（STEP 減半）；「每 N 次交手」的技能、持續幾次的效果、每次交手的百分比都換算成原本的頻率，怪物隔一次交手才出手
-  const st = h.sk, br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, n = h.rnd, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), asp = 1 + Math.min(90, s.aspd + (st && st.spd > 0 ? 50 : 0)) / 100;
+  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; }
+  const K = sbOf(h), br = s.br, j = s.job, asp = sbAsp(h, s, K); K.ex = 0;   // §D2-本：這場架的冷卻、怒氣、持續（skillbook.js）
   // v18.14：攻速＝出手間隔變短（main.js 照 h.aspdC 縮短 STEP）；怪物照時間出手，不跟著勇者變快（v22.39：秒數照這一層，見 monTurns）
   h.aspdC = asp; const mMet0 = m.mMet; m.mMet = 1; const nT = monTurns(h, 'mAcc', monGap(h.zone, h.cell), asp, !mMet0, RANGED(h) && m.fresh && Math.abs(h.x - m.x) > monHalf(zoneMon(h.zone)) + 13 + 12 ? MON_WALK : 0), atkTurn = nT > 0; const aN = h.mAtkN || 0; if (atkTurn) h.mAtkN = aN + 1;
-  const sk = t => { if (!fx.skill) fx.skill = t; SKW.mark(fx, t); };   // SKW：skillshow.js 照這個演招式畫面
-  // v18.6：主動技能要花魔力（不夠就不放）；被動的（鷹眼、神偷…）不花
+  // v18.6：主動技能要花魔力（不夠就不放）；被動的（鷹眼…）不花
   const MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; if (mpDrink(h, MX)) fx.mpPot = 1; if (staDrink(h)) fx.staPot = 1;   // v18.44：魔力照時間回（hpMpTick），不夠就喝藥水
-  const FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
-  if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) { st.blk = 4; }
-  if (br === 'knight' && !(st.rv > 0) && tryUse(5, '逆守之刃')) { st.rv = 3; }   // v18.55：逆守之刃：接下來 3 次出手，防禦的一半加到攻擊
-  if (br === 'assassin' && !(st.spd > 0) && tryUse(5, '影分身')) { st.spd = 4; }
-  if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) { st.eva = 4; }
-  if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) { st.nc = 4; }
-  if (br === 'ice' && tryUse(4, L45 ? '暴風雪' : '冰凍')) { st.nc = Math.max(st.nc, L45 ? 4 : 2); }
-  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br, L45);
-  // ---- 勇者出手 ----
-  let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);   // v18.14：一次出手 1 下（多打的只有連擊、技能）
-  const first = m.fresh; m.fresh = 0;
-  let qN = 0;   // v18.12：這一下是不是多打的（速度、連擊、技能）→ 緊接著連跳
-  if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
-  if (br === 'lancer' && first) sw += TEMPO;   // 長槍搆得遠：先出手（v18.40：傷害減半，先打兩下）
-  const rf = 0;   // v22.39：遠程先手＝他的第一下（怪物還在路上，見 monTurns），不再多打一下、傷害照平常（原本 v18.43：多一下、傷害不減半）
-  if (h.cls === 'archer' && tryUse(4, '三連射')) { sw += 2; }
-  if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) { sw += L45 ? 4 : 2; }
-  if (br === 'sword' && L30 && tryUse(3, '旋風斬')) { sw += 2; }
-  if (M.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
-  let mult = 1;
-  if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; }   // v18.55：逆守之刃
-  if (br === 'lancer' && L45 && tryUse(5, '犧牲')) { h.hp -= .1 / TEMPO; mult = 2.5; }
-  if (br === 'assassin' && L45) mult *= 1.25;
-  const hit = (mul, crit0, noMiss) => {   // 打一下；回傳傷害
-    if (!noMiss && !pure && chance(Math.max(0, M.ev - s.hit / 100))) { fx.hits.push({ miss:1, p:[m.x, m.y], q:qN }); return 0; }
-    let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1);
-    const crit = crit0 != null ? crit0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (crit) d *= s.crd;
-    if (br === 'fire') d *= 1.15;
-    if (br === 'priest' && M.ud) d *= 2;
-    d *= 1 - M.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1);
-    if (M.fx === 'shell' && chance(.2)) d *= .3;
-    m.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit, p:[m.x, m.y], q:qN });
-    if (M.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 * (s.tk || 1) / s.hp; }   /* v21.49：有刺的反彈也算一次傷害，免傷擋得住 */
-    if (br === 'fire') m.poi = 1;
-    return d; };
-  // v18.2（21:34 開發者：普通攻擊一次一隻，技能才會打到旁邊的怪）：範圍技能打到目標旁邊（40 以內）最多 2 隻
-  const nearby = () => mons.filter(o => o !== m && o.z === h.zone && !(o.born && performance.now() - o.born < 1500) && Math.hypot(o.x - m.x, o.y - m.y) < 40).slice(0, 2);
-  const splash = (dmg, list) => (list || nearby()).forEach(o => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
-    const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1, m:o });
-    if (o.mhp <= 0) monKilled(h, o, MO, r, fx, true); });
-  if (h.cls === 'mage' && tryUse(4, '火球')) { hit(1.5, false); }
-  const quick = h.quick; h.quick = 0;   // 上一隻剛倒、提早開始的交手：小爆炎還沒好
-  if (br === 'fire' && L30 && !quick && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); splash(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5, nearby().slice(0, 1)); }   // 爆炎、隕石：炸到旁邊一隻（一半傷害）
-  if (br === 'hunter' && (FIRED['箭雨'] || FIRED['暴風箭雨'])) splash(s.atk * .8 * (L45 ? 4 : 2) * .5);   // 箭雨：旁邊的也被射到
-  if (br === 'rogue' && L45 && S.gold >= 20 / TEMPO && tryUse(3, '金錢鏢')) { S.gold -= 20 / TEMPO; finEv(-20 / TEMPO, '丟出去的金錢鏢'); hit(3); }
-  if (m.poi && br === 'fire' && m.mhp > 0) m.mhp -= m.mmax * .025 / asp / TEMPO;   // 毒霧
-  let k = 0, combo = 0, dead = false;
+  // ---- 勇者出手 ----　放哪一招、打幾下照招式書（skillbook.js sbTurn），這裡只扣血、記畫面
+  const first = m.fresh; m.fresh = 0; const near = gateSolo(h) ? [] : mons.filter(o => o !== m && o.z === h.zone && !(o.born && performance.now() - o.born < 1500) && Math.hypot(o.x - m.x, o.y - m.y) < SB_NEAR), gone = new Set();
+  const T = sbTurn(h, s, K, { cur:m, near, mp:h.mpv, mx:MX, low:h.hp, strong:!!(m.gate || m.roam), hard:m.mhp / Math.max(1, s.atk * 1.2), rush:first && near.length > 0, frozen:h.frozen > 0, ink:M.fx === 'ink' }), sw = T.hits.length;
+  h.frozen = Math.max(0, (h.frozen || 0) - 1); h.mpv -= T.mp; SKW.turn(fx, T, K, m); if (K.on['淨化光圈'] > 0) h.poison = null;
+  if (T.self) { h.hp = Math.max(.01, h.hp - T.self); sbHurt(h, s, K); fx.took.push({ d:Math.max(1, Math.round(T.self * s.hp)), self:1 }); }
+  if (T.heal) { const v = Math.min(1 - h.hp, T.heal); h.hp += v; fx.heal = Math.round(v * s.hp); }
+  const sideHit = (o, d, x, at) => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; } o.mhp -= d; let ex = 0; if (x && sbKill(x, o.mhp, o.mmax)) { o.mhp = 0; ex = 1; } fx.hits.push(Object.assign({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1, m:o, k:x ? x.k : '', ex }, at));
+    if (o.mhp <= 0) { gone.add(o); monKilled(h, o, MO, r, fx, true); } };
+  let k = 0, dead = false;
   // v18.2（21:30 開發者：打到旁邊的怪很不自然）：打倒就停，沒揮完的換成時間——下一次交手提早開始（h.credit），收入照模擬
-  const killChain = () => { if (m.mhp > 0 || dead) return; dead = true; fx.seg[0].dead = 1;
-    if (br === 'ice' && L30) { const over = Math.min(-m.mhp, m.mmax), nb = nearby()[0]; if (nb) splash(over, [nb]); else h.overflow = over; }   // 連鎖閃電：多的傷害電到旁邊那隻（旁邊沒有就留給下一隻）
-    h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; if (m.gate) gateWin(h, m, fx); else if (m.roam) eliteWin(h, m, fx); else monKilled(h, m, M, r, fx); };
-  killChain();   // 火球、爆炎、毒霧就打倒了
-  while (!dead && k < sw) {
-    k++; qN = k >= 2 && !(rf && k === 2) ? 1 : 0;
-    let mul = mult * (rf && k === 1 ? TEMPO : 1), cr = null;
-    if (k === 1) {
-      if (h.cls === 'warrior' && tryUse(4, '重擊')) { mul *= 2; }
-      if (h.cls === 'thief' && tryUse(4, '偷襲')) { cr = true; }   // v18.26：盜賊 Lv1
-      if (br === 'xbow' && tryUse(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
-      if (br === 'lancer' && first && use('突刺')) { mul *= 1.5; }
-      if (br === 'assassin' && L30 && tryUse(2, '背刺')) { cr = true; }
-    }
-    if (br === 'sword' && L45 && cd3) cr = true;   // 無雙
-    hit(mul, cr);
-    const cmb = s.cmb + (br === 'hunter' && L30 ? 20 : 0);
-    if (chance(cmb / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; }
-    killChain();
-  }
+  const killChain = () => { if (m.mhp > 0 || dead) return; dead = true; fx.seg[0].dead = 1; h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; if (m.gate) gateWin(h, m, fx); else if (m.roam) eliteWin(h, m, fx); else monKilled(h, m, M, r, fx); };
+  while (!dead && k < sw) { const x = T.hits[k++], v = sbVal(h, s, K, x, M, m), pos = [m.x, m.y];
+    if (v.miss) fx.hits.push({ miss:1, p:pos, q:k > 1 ? 1 : 0, k:x.k }); else { let ex = 0; m.mhp -= v.d; if (sbKill(x, m.mhp, m.mmax)) { m.mhp = 0; ex = 1; } fx.hits.push({ d:Math.max(1, Math.round(v.d)), crit:v.crit, p:pos, q:k > 1 ? 1 : 0, cmb:x.cmb, k:x.k, ex });
+      if (M.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= v.d * .03 * (s.tk || 1) / s.hp; } }   /* v21.49：有刺的反彈也算一次傷害，免傷擋得住 */
+    if (x.ao) near.forEach(o => { if (!gone.has(o)) sideHit(o, sbSide(h, s, K, x, monOf(h.zone, o)), x); });   // 掃到旁邊整群，受一半
+    killChain(); }
   if (gateHm(h) || (dead && m.roam)) return;   // 這一下打倒守門（精英怪也一樣）：跟下面另一條路一樣，這次交手到此為止（不再被旁邊的怪打、不撤退）
-  if (br === 'sword' && L30 && FIRED['旋風斬']) splash(s.atk * sw * .25);   // 旋風斬：轉一圈掃到旁邊
   if (fx.kill && huntThings(h)) return;
   // ---- 怪物回擊：正在打的那隻＋附近圍上來的（v18.3：附近的都一起打） ----　§D1-2
   const mob = mobOf(h, dead ? null : m);
   const all = [...(!dead && h.target === m ? [[m, M]] : []), ...mob.map(o => [o, monOf(h.zone, o)])];
   // v22.46（開發者 12/16「野外不是也是圍攻的方式嗎？」）：圍上來的每一隻各自照那一層的秒數出手（原本 v18.5 輪流、一次交手只有一隻打）；正在打的那隻照舊用勇者身上的計時
   const gapS = monGap(h.zone, h.cell), atkers = all.map(([o, MO]) => { if (o === m && !dead) return atkTurn ? [o, MO, nT, aN] : null; const f = !o.mMet; o.mMet = 1; const k = monTurns(o, 'mAcc', gapS, asp, f, 0); if (!k) return null; const a = o.mAtkN || 0; o.mAtkN = a + 1; return [o, MO, k, a]; }).filter(Boolean);
-  const skipAll = st.nc > 0 || (s.br === 'ice' && chance(.2)) || (s.br === 'lancer' && chance(.15));
   for (const [o, MO, nk, an] of atkers) {
     if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
     if (MO.fx === 'regen') o.mhp = Math.min(o.mmax, o.mhp + o.mmax * .05 / TEMPO);
-    if ((o === m && skipAll) || (o !== m && st.nc > 0) || (MO.fx === 'slow' && an % 3 === 2)) continue;   // 冰凍、咆哮（nc）讓旁邊的也停手
+    if (gone.has(o) || sbHold(h, K, o) || (MO.fx === 'slow' && an % 3 === 2)) continue;   // 結冰、被老鷹纏住、被震開的這次不能打他
     o.atkT = fx.t;   // 畫面：這隻這回合出手
     for (let i = 0; i < MO.sp * nk; i++) {   // v22.39：怪物比勇者快時一次交手出手兩輪
-      if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
-      if (h.grdN > 0) { h.grdN--; fx.took.push({ imm:1 }); continue; }   /* v21.49：神聖守護的 3 次免傷 */
-      let d = MO.atk / TEMPO * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1) * HUNT_HURT; const mcr = monCrit(MO); if (mcr) d *= MON_CRD;
-      if (MO.fx === 'rage' && o.mhp < o.mmax / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (MO.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
-      if (h.carefulNext) d *= .8;
-      const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100);
-      if (blk) { d *= s.br === 'knight' ? .2 : .3; if (s.br === 'knight' && o === m) m.mhp -= s.atk * .5 * (1 - MO.df); }   // 騎士盾擊（打正在打的那隻）
-      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
-      if (!(br === 'priest' && L30) && ((MO.fx === 'spore' && chance(.2)) || (MO.fx === 'venom' && chance(.3)))) h.poison = PZ(MO.fx === 'spore' ? 4 : 6, MO.fx === 'spore' ? .015 : .02);
+      let d0 = MO.atk / TEMPO * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1) * HUNT_HURT; const mcr = monCrit(MO); if (mcr) d0 *= MON_CRD;
+      if (MO.fx === 'rage' && o.mhp < o.mmax / 2) d0 *= 1.3; if (h.carefulNext) d0 *= .8;
+      const q = sbIn(h, s, K, MO, d0, () => h.grdN > 0 && h.grdN--), bk = q.back * (1 - MO.df);   // §D2-本：閃、影子、擋、怒吼、防禦一次算；back＝盾撞、閃身反擊
+      if (bk) { if (o === m) { m.mhp -= bk; fx.hits.push({ d:Math.max(1, Math.round(bk)), p:[m.x, m.y], q:1, bk:1 }); } else sideHit(o, bk, null, { bk:1 }); if (q.eva) SKW.mark(fx, '閃身反擊'); }
+      if (q.eva) { fx.took.push({ eva:1, sha:q.sha }); if (gone.has(o)) break; continue; } if (q.imm) { fx.took.push({ imm:1 }); continue; }
+      const d = q.d, blk = q.blk, fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
+      if (!(K.on['淨化光圈'] > 0) && ((MO.fx === 'spore' && chance(.2)) || (MO.fx === 'venom' && chance(.3)))) h.poison = PZ(MO.fx === 'spore' ? 4 : 6, MO.fx === 'spore' ? .015 : .02);
       if (MO.fx === 'freeze' && chance(.2)) h.frozen = 2;
       if (MO.fx === 'steal' && chance(.1 / TEMPO)) { const g = Math.min(ri(1, 3), Math.max(0, S.gold)); S.gold -= g; finEv(-g, '被怪偷走'); }
     }
@@ -391,15 +310,12 @@ function step2(){
   }
   if (!dead && m.mhp <= 0 && h.target === m) { if (m.gate) { gateWin(h, m, fx); return; } if (m.roam) { eliteWin(h, m, fx); return; } monKilled(h, m, M, r, fx); if (huntThings(h)) return; }
   // ---- 交手之後 ----
-  ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
   if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (h.grdN > 0) h.grdN--; else h.hp -= pz; }   /* v21.49（開發者 12/12）：免傷＝不管什麼傷害擋 3 次，毒扣血也算一次 */
-  if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO);
-  if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);   // 聖光護體
-  if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
+  h.hp = Math.min(1, h.hp + sbEnd(h, K, STEP / asp));   // 僧侶邊打邊回、騎士的聖光護體、淨化光圈
   const big = m.roam ? EL_BIG : undefined;
   if (h.hp < potLine(h, big) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多兩成時喝（D4；12/28 POT_UP）
-  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
-  if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
+  if (h.hp <= 0 && br === 'knight' && j >= 4 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sbPush([m, ...near]); SKW.mark(fx, '神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
+  if (h.hp <= 0 && br === 'priest' && j >= 4 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sbPush([m, ...near]); SKW.mark(fx, '復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   if (h.hp <= 0 && m.roam) { h.hp = .05; eliteLost(h, m, 'down'); const why = `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : '打傷'}`; eliteDown(h, () => injure('heavy', why)); return; }   // §C2-5：打到沒血照原本算重傷，不跳「差點沒命」
   if (h.hp <= 0) { h.hp = 0; if (m.gate) gateLost(h, m, 'down'); const z0 = h.zone, end = () => nearDeath(`在${Z.n}被${M.nm}${m.gate ? '打倒' : '圍攻'}`, z0); if (typeof t1Safe === 'function' && t1Safe() && taGo(taKind('light'), h, m, fx, { inj:'light', nd:1 }, end)) return; /* §D4-4：新手前兩個月打到沒血也只是輕傷（第 1 個月不受傷），一樣先演動作 */ end(); return; }
   if (!m.gate && !m.roam /* §任-1a-2（方絢 12/24）：打守門時不會踩空，打贏或被打倒才分輸贏 */ && chance(.001 / TEMPO)) { const why = pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`]), end = () => injure('light', why); if (!taGo(taKind('light'), h, m, fx, { inj:'light' }, end)) end(); return; }
@@ -437,7 +353,7 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
 const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30, BEAT = 600;
 // v18.12（11/30 00:12 開發者：「一開始就連擊」→ 選 1、一樣 4～5 下）：一次交手的基本兩下拉開（隔 BEAT），看起來一下一下打；
 // 速度、連擊、技能多打的（q）才緊接著連跳，玩家看得出是連擊。只改畫面，傷害、收入不變。
-function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld);   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld; fx.ld = ld; return fx.tm; }
+function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.aoe && !x.bk ? (x.k === '旋舞' || x.k === '千刃亂舞' ? 110 : 45) /* 掃到旁邊的幾乎同時 */ : x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld);   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld; fx.ld = ld; return fx.tm; }
 const fxLd = fx => fx && fx.hits ? (fxTm(fx), fx.ld || 0) : 0;   // 放招式的起手讓打中晚了幾毫秒：照「沒晚」的時間（fxDly）演的，畫面要加上這個（守門倒下、魔王倒下、寶箱跳出來）
 const fxEnd = fx => (fxTm(fx), fx.tEnd || 120), fxDly = fx => fx && fx.hits ? (fxTm(fx), fx.dly || 0) : 0, fxTook = fx => fx && fx.hits ? fxEnd(fx) + 430 : TOOK_AT;
 const fxHitAge = (fx, now) => { if (!fx || !fx.hits) return now - (fx ? fx.t : now); let a = -1; fxTm(fx).forEach(t => { const d = now - fx.t - t; if (d >= 0 && (a < 0 || d < a)) a = d; }); return a; };   // 離最近一下過了多久（毫秒；還沒打是 -1）   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
@@ -540,7 +456,7 @@ function dropRare(h, minR, src){
 function statPanel(h){
   const s = hStats(h), row = (k, v, d) => `<span class="pb ns num s"${TIPA('戰力', STAT_N[k], d)} style="justify-content:space-between"><b class="f14">${STAT_N[k]}</b><b class="f16">${v}</b></span>`;
   const D = { atk:'每一下打出的傷害', hp:'被打到這麼多就瀕死', df:'每一下都少扣這麼多', aspd:'出手比較快（兩次出手的間隔變短）', hit:'怪物比較閃不掉（少掉這麼多閃避）', cri:'打出加倍傷害的機率', eva:'完全不被打到的機率', cmb:'打中後再補一下的機率', reg:'打倒一隻怪回的血', blk:'把一下擋掉大半的機率' };
-  const sks = skillsOf(h), nxt = !h.job ? `（Lv${JOB_LV[1]} 轉職後解鎖分支技能）` : h.job < 3 ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
+  const sks = skillsOf(h), nxt = !h.job ? `（Lv${JOB_LV[1]} 轉職後解鎖分支技能）` : h.job < JOB_MAX ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
   return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${row('mp', `${Math.round(h.mpv ?? maxMp(h))}/${maxMp(h)}`, '放主動技能要花，每次交手回一點，睡覺補滿')}${['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + (k === 'hit' ? '' : '%'), D[k])).join('')}</div>
     ${brOf(h) ? `<div class="f14 mu" style="margin-top:4px">${esc(BRANCH[h.br].d)}</div>` : ''}</div>
     <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
@@ -549,76 +465,53 @@ function statPanel(h){
 // ---------- 任務、精英怪、魔王：真的打一遍（不畫畫面，算結果；畫面照結果演） ----------　§F4 §C2 §C3
 // foes：怪物陣列 { hp, atk, df, ev, sp, ud, fx, boss }；回傳 { cleared, hp, light, heavy, nd, rt, pots }
 function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
-  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:h.grdMo !== S.day && !(FS_DRY && FS_DRY.g) ? 1 : 0, rev:h.revMo !== S.day && !(FS_DRY && FS_DRY.r) ? 1 : 0, imm:0 };   // v21.49：神聖守護、復活一個月一次（跟畫面上打的共用）；估成功率時（FS_DRY）不會真的用掉
+  const br = s.br, j = s.job, st = { guard:h.grdMo !== S.day && !(FS_DRY && FS_DRY.g) ? 1 : 0, rev:h.revMo !== S.day && !(FS_DRY && FS_DRY.r) ? 1 : 0, imm:0 }, K = sbDry(h);   // §D2-本：招式照同一本招式書（skillbook.js），這裡只算輸贏。v21.49：神聖守護、復活一個月一次（跟畫面上打的共用）；估成功率時（FS_DRY）不會真的用掉
   rounds *= 2 * TEMPO; s = tempoS(s);   // v18.12：一次交手揮 1 下、交手次數加倍（呼叫的地方照舊寫一天 13）；v18.40 再 ×TEMPO、傷害 ÷TEMPO
-  let sdRef = null, sdN = 0, sdCar = 0; const sdAcc = {}; let hp = hp0, cur = null, mhp = 0, first = true, frozen = 0, poison = [], poi = false, carry = 0, inj = null, nd = 0, rt = 0, fi = 0, kills = 0, gold = 0;
-  const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; poi = false; if (o.siege && cur === sdRef && typeof sdAcc.a === 'number') { fsAcc.a = sdAcc.a; sdCar = 1; } } };   // v22.46：圍攻時，原本在旁邊打的那隻接著用牠自己的計時
+  let sdRef = null, sdN = 0, sdCar = 0; const sdAcc = {}; let hp = hp0, cur = null, mhp = 0, first = true, frozen = 0, poison = [], inj = null, nd = 0, rt = 0, fi = 0, kills = 0, gold = 0;
+  const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; if (o.siege && cur === sdRef && typeof sdAcc.a === 'number') { fsAcc.a = sdAcc.a; sdCar = 1; } } };   // v22.46：圍攻時，原本在旁邊打的那隻接著用牠自己的計時
   next();
-  let T = 0, used = 1, over = 0, aspNow = 1, an = 0; const fsAcc = {};   // sdAcc（上面）：v22.46 委託圍攻時排在後面那隻自己的出手計時   // v22.39：魔王照舊第 2 下才出手
-  let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
-  const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
+  let T = 0, used = 1, aspNow = 1, an = 0; const fsAcc = {};   // sdAcc（上面）：v22.46 委託圍攻時排在後面那隻自己的出手計時   // v22.39：魔王照舊第 2 下才出手
+  let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
   const potV = defOpt(h).pv, bag = pots === potTot(h) ? potBag(h) : null, ub = [0, 0, 0];   // bag＝身上真的那幾瓶，照 drinkHp 那套挑，ub＝喝掉哪幾瓶；隔天接著打、瓶數對不上時用平均一瓶補多少
   const drink = () => { if (hp < rtl + POT_UP && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); } };
-  for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
-    const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
+  let useP = 1;   // 上一次出手用掉幾成時間
+  for (let n = 0; T < rounds && cur; n++, T += used / aspNow, useP = used) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
+    mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
     if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MP_POT_V); }   // v21.96：小瓶魔力 +15
-    aspNow = 1 + Math.min(90, s.aspd + (st.spd ? 50 : 0)) / 100; const MA = fsAcc, nT = monTurns(MA, 'a', monGap(cur.z != null ? cur.z : o.z, cur.cell != null ? cur.cell : o.cell != null ? o.cell : cellOf(cur.z != null ? cur.z : o.z), cur.boss), aspNow, first && !cur.boss && !sdCar, RANGED(h) && first ? MON_WALK : 0), atkTurn = nT > 0; sdCar = 0; const aN = an; if (atkTurn) an++;   // 怪物照時間出手（v22.39：秒數照那一層）
-    if (br === 'knight' && !(st.blk > 0) && tu(5, '鐵壁')) st.blk = 4; if (br === 'knight' && !(st.rv > 0) && tu(5, '逆守之刃')) st.rv = 3; if (br === 'assassin' && !(st.spd > 0) && tu(5, '影分身')) st.spd = 4; if (br === 'rogue' && !(st.eva > 0) && tu(5, '煙霧彈')) st.eva = 4;
-    if (br === 'lancer' && L30 && !(st.nc > 0) && tu(5, '龍之咆哮')) st.nc = 4; if (br === 'ice' && tu(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
-    if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
-    let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
-    const rf = 0; if (br === 'lancer' && first) sw += TEMPO;   // v22.39：遠程先手＝第一下（怪物還在路上，見 monTurns），不再多打一下
-    if (h.cls === 'archer' && tu(4, '三連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
-    if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
-    const thk = thkNew(cur); let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
-    const hit = (mul, cr0) => { if (!pure && Math.random() < Math.max(0, cur.ev - s.hit / 100)) return; let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
-      const cr = cr0 != null ? cr0 : Math.random() < (s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100; if (cr) d *= s.crd;
-      if (br === 'fire') { d *= 1.15; poi = true; } if (br === 'priest' && cur.ud) d *= 2;
-      d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3; mhp -= thk(d); if (o.live && cur.fx === 'thorn') { if (st.imm > 0) st.imm--; else hp -= d * .03 * (s.tk || 1) / s.hp; } };   // o.live：仙人掌的刺、快倒下時先喝藥水，都跟畫面上打的一樣（只有怪物潮這樣算）
-    const spl = d => { const nx = foes[fi]; if (nx && !(o.live && nx.hd)) nx.hp -= d * (1 - nx.df); };   // 範圍技能：打到下一隻（排在後面的那隻）
-    if (h.cls === 'mage' && tu(4, '火球')) hit(1.5, false); if (br === 'fire' && L30 && n % 2 === 1 && pay(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
-    if (br === 'hunter' && (F['箭雨'] || F['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5); if (br === 'sword' && L30 && F['旋風斬']) spl(s.atk * sw * .25);
-    const psn = poi && br === 'fire' ? cur.hp * .025 / aspNow / TEMPO : 0; if (!cur.thk) mhp -= psn;   // 皮厚的：毒排在最後算（同 mStep）
-    let k = 0, combo = 0;
-    while (cur && mhp > 0 && k < sw) { k++; let mul = mult * (rf && k === 1 ? TEMPO : 1), cr = null;
-      if (k === 1) { if (h.cls === 'warrior' && tu(4, '重擊')) mul *= 2; if (h.cls === 'thief' && tu(4, '偷襲')) cr = true; if (br === 'xbow' && tu(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && tu(2, '背刺')) cr = true; }
-      if (br === 'sword' && L45 && cd3) cr = true;
-      hit(mul, cr);
-      if (Math.random() < (s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100 && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; }
-      if (mhp <= 0) break; }
-    if (psn && cur.thk && mhp > 0) mhp -= thk(psn);
+    aspNow = sbAsp(h, s, K); const sec = STEP / aspNow; if (n) { sbTick(K, sec * useP, h); sbFoeTick([cur, foes[fi]], sec * useP); } const MA = fsAcc, nT = monTurns(MA, 'a', monGap(cur.z != null ? cur.z : o.z, cur.cell != null ? cur.cell : o.cell != null ? o.cell : cellOf(cur.z != null ? cur.z : o.z), cur.boss), aspNow, first && !cur.boss && !sdCar, RANGED(h) && first ? MON_WALK : 0), atkTurn = nT > 0; sdCar = 0; const aN = an; if (atkTurn) an++;   // 怪物照時間出手（v22.39：秒數照那一層）
+    if (mhp <= 0) { kills++; gold += cur.g || 0; used = .33; next(); continue; }   // 輪到牠之前就被掃倒了
+    const thk = thkNew(cur), nx0 = foes[fi], sideOn = nx0 && nx0.hp > 0 && !cur.boss && !o.noMob && !(o.live && nx0.hd) ? nx0 : null, aoe = nx0 && nx0.hp > 0 && !(o.live && nx0.hd) ? nx0 : null, sec1 = aoe && !sideOn ? aoe : null;
+    const R = sbTurn(h, s, K, { cur, near:sideOn || sec1 ? [sideOn || sec1] : [], mp, mx:MPX, low:hp, strong:!!(cur.boss || cur.el || cur.hd || o.strong), hard:mhp / Math.max(1, s.atk * 1.2), rush:0, frozen:frozen > 0, ink:cur.fx === 'ink' }), sw = R.hits.length;
+    frozen = Math.max(0, frozen - 1); mp -= R.mp; if (K.on['淨化光圈'] > 0) poison = []; if (R.self) { hp = Math.max(.01, hp - R.self); sbHurt(h, s, K); } if (R.heal) hp = Math.min(1, hp + R.heal);
+    if (aoe && aoe.mx == null) aoe.mx = aoe.hp; if (cur.mx == null) cur.mx = cur.hp;   // mx＝滿血多少（影殺看剩幾成）；掃到旁邊＝打到排在後面那隻
+    let k = 0;
+    while (mhp > 0 && k < sw) { const x = R.hits[k++], v = sbVal(h, s, K, x, cur, cur); if (!v.miss) { mhp -= thk(v.d); if (sbKill(x, mhp, cur.mx)) mhp = 0; if (o.live && cur.fx === 'thorn') { if (st.imm > 0) st.imm--; else hp -= v.d * .03 * (s.tk || 1) / s.hp; } }   // o.live：仙人掌的刺、快倒下時先喝藥水，都跟畫面上打的一樣（只有怪物潮這樣算）
+      if (x.ao && aoe) { aoe.hp -= sbSide(h, s, K, x, aoe); if (sbKill(x, aoe.hp, aoe.mx)) aoe.hp = 0; } }
     first = false;
-    if (mhp <= 0) { over = br === 'ice' && L30 ? Math.min(-mhp, cur.hp) : 0; kills++; gold += cur.g || 0; hp = Math.min(1, hp + s.reg / 100); used = sw > 0 ? Math.max(.33, k / sw) : 1; next(); if (cur) mhp -= over; continue; }   // v18.2：打倒就停，沒揮完的換成時間
+    if (mhp <= 0) { kills++; gold += cur.g || 0; hp = Math.min(1, hp + s.reg / 100 + sbEnd(h, K, sec)); used = sw > 0 ? Math.max(.33, k / sw) : 1; next(); continue; }   // v18.2：打倒就停，沒揮完的換成時間
     if (cur.fx === 'regen') mhp = Math.min(cur.hp, mhp + cur.hp * .025 / TEMPO);
     const charge = cur.boss && atkTurn && aN % cur.every === cur.every - 1;
-    const skip = !atkTurn || st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && aN % 3 === 2);
+    const skip = !atkTurn || sbHold(h, K, cur) || (cur.fx === 'slow' && aN % 3 === 2);
     let sideTurn = atkTurn && !cur.boss && !o.noMob && foes[fi] && foes[fi].hp > 0 && aN % 2 === 1, sideK = nT;
     if (o.siege) { sideTurn = false; sideK = 0; const sd = !cur.boss && !o.noMob && foes[fi] && foes[fi].hp > 0 ? foes[fi] : null;   // v22.46（開發者 12/16「委託變圍攻 好」）：排在後面那隻也照自己的秒數出手，不再跟正在打的那隻輪流
-      if (sd) { const fr = sd !== sdRef; if (fr) { sdRef = sd; sdN = 0; } sideK = monTurns(sdAcc, 'a', monGap(sd.z != null ? sd.z : o.z, sd.cell != null ? sd.cell : o.cell != null ? o.cell : cellOf(sd.z != null ? sd.z : o.z), false), aspNow, fr, 0); if (sideK && (st.nc > 0 || (sd.fx === 'slow' && sdN % 3 === 2))) sideK = 0; if (sideK) sdN++; } }   // 輪流：怪物出手的回合裡，隔一次換排在後面那隻打（怪物隔一次交手才出手）
+      if (sd) { const fr = sd !== sdRef; if (fr) { sdRef = sd; sdN = 0; } sideK = monTurns(sdAcc, 'a', monGap(sd.z != null ? sd.z : o.z, sd.cell != null ? sd.cell : o.cell != null ? o.cell : cellOf(sd.z != null ? sd.z : o.z), false), aspNow, fr, 0); if (sideK && (sbHold(h, K, sd) || (sd.fx === 'slow' && sdN % 3 === 2))) sideK = 0; if (sideK) sdN++; } }   // 輪流：怪物出手的回合裡，隔一次換排在後面那隻打（怪物隔一次交手才出手）
     for (let i = 0, nn = skip || sideTurn ? 0 : cur.sp * nT; i < nn; i++) {
-      if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
-      if (st.imm > 0) { st.imm--; continue; }
-      let d = cur.atk / TEMPO * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
-      if (monCrit(cur)) d *= MON_CRD; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (cur.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
-      if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) { d *= br === 'knight' ? .2 : .3; if (br === 'knight') mhp -= s.atk * .5 * (1 - cur.df); }
-      const fr = d / s.hp; hp -= fr;
-      if (!(br === 'priest' && L30) && ((cur.fx === 'spore' && chance(.2)) || (cur.fx === 'venom' && chance(.3)))) poison = PZ(cur.fx === 'spore' ? 4 : 6, cur.fx === 'spore' ? .015 : .02);
+      let d0 = cur.atk / TEMPO * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
+      if (monCrit(cur)) d0 *= MON_CRD; if (cur.fx === 'rage' && mhp < cur.hp / 2) d0 *= 1.3;
+      const q = sbIn(h, s, K, cur, d0, () => st.imm > 0 && st.imm--); if (q.back) mhp -= thk(q.back * (1 - cur.df)); if (q.eva || q.imm) continue;
+      hp -= q.d / s.hp;
+      if (!(K.on['淨化光圈'] > 0) && ((cur.fx === 'spore' && chance(.2)) || (cur.fx === 'venom' && chance(.3)))) poison = PZ(cur.fx === 'spore' ? 4 : 6, cur.fx === 'spore' ? .015 : .02);
       if (cur.fx === 'freeze' && chance(.2)) frozen = 2;
     }
     const side = !cur.boss && !o.noMob ? foes[fi] : null;   // v18.3：排在後面那隻也一起上來打
-    if ((sideTurn || (o.siege && sideK > 0)) && side && !inj && side.hp > 0) for (let i = 0; i < side.sp * sideK; i++) { if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
-      if (st.imm > 0) { st.imm--; continue; }
-      let d = side.atk / TEMPO * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (monCrit(side) ? MON_CRD : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1)) * (s.tk || 1);   /* v22.66 衣服強化 */
-      if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) d *= br === 'knight' ? .2 : .3;
-      hp -= d / s.hp; }
-    ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
+    if ((sideTurn || (o.siege && sideK > 0)) && side && !inj && side.hp > 0) for (let i = 0; i < side.sp * sideK; i++) {
+      const q = sbIn(h, s, K, side, side.atk / TEMPO * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (monCrit(side) ? MON_CRD : 1), () => st.imm > 0 && st.imm--); if (q.back) side.hp -= q.back * (1 - side.df); if (q.eva || q.imm) { if (side.hp <= 0) break; continue; }
+      hp -= q.d / s.hp; }
     if (poison.length) { const pz = poison.shift(); if (st.imm > 0) st.imm--; else hp -= pz; }
-    if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow / TEMPO); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow / TEMPO);
-    if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
+    hp = Math.min(1, hp + sbEnd(h, K, sec));
     if (inj) break;
     if (o.live) drink();
-    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
+    if (hp <= 0) { if (br === 'knight' && j >= 4 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; sbPush([cur, foes[fi]]); if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && j >= 4 && st.rev) { st.rev = 0; hp = .3; sbPush([cur, foes[fi]]); if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
     if (!o.live) drink();   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多兩成時喝（POT_UP）
     if (hp < rtl + (o.p0 && rtl > 0 && pots <= 0 ? POT0_RT : 0) && !(st.imm > 0)) { rt = 1;   /* §D4-1b v23.09：委託（含離線）身上沒血量藥水也提早一成撤 */ inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
@@ -762,94 +655,67 @@ function mStep(){
     else if (dd < g - 8 || dd > g + RANGE_FAR + 8) return; }
   if ( Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
   lvCp(o); const s = tempoS(missionStats(h, o, true)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // v18.55：戰鬥夥伴自己出手（下面），不算進勇者攻擊   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
-  const br = s.br, j = s.job, L30 = j >= 2, L45 = j >= 3, n = L.n++, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), now = performance.now();   // v18.12：一次交手 1 下
-  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
-  const st = h.sk, MX = maxMp(h), asp = 1 + Math.min(90, s.aspd + (st.spd > 0 ? 50 : 0)) / 100; h.aspdC = asp;   // v18.14：攻速
+  const br = s.br, j = s.job, now = performance.now();   // v18.12：一次交手 1 下
+  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; }
+  const K = sbOf(h), MX = maxMp(h), asp = sbAsp(h, s, K); h.aspdC = asp; K.ex = 0;   // v18.14：攻速
   const met0 = !!L.first && !cur.boss && mob.met && typeof mob.macc === 'number'; if (met0) L.macc = mob.macc;   /* v22.46：已經圍在旁邊打的那隻變成正在打的，接著用牠自己的計時 */
   const nT = monTurns(L, 'macc', monGap(misMZ(p), p.cell, cur.boss), asp, !!L.first && !cur.boss && !met0, farShot || (R && L.first && RANGED(h)) /* §C2-5：牠衝過來時遠程先射到第一下，跟野外一樣 */ ? MON_WALK : 0), atkTurn = nT > 0; const an = L.an || 0; if (atkTurn) L.an = an + 1;   // v22.39：怪物照那一層的秒數出手
   h.mpMax = MX; if (h.mpv == null) h.mpv = MX; mpDrink(h, MX); staDrink(h);   // v18.44
   const fx = { t:now, tg:mob, mis:1, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:mob.x, y:mob.y, m:mob, mhp0:clamp(L.mhp / cur.hp, 0, 1), mmax:cur.hp, from:0 }], skill:null }; HFX = fx;
-  const sk = t => { if (!fx.skill) fx.skill = t; SKW.mark(fx, t); }, FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
-  if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) st.blk = 4;
-  if (br === 'knight' && !(st.rv > 0) && tryUse(5, '逆守之刃')) st.rv = 3;   // v18.55
-  if (br === 'assassin' && !(st.spd > 0) && tryUse(5, '影分身')) st.spd = 4;
-  if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) st.eva = 4;
-  if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) st.nc = 4;
-  if (br === 'ice' && tryUse(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
-  if (br === 'priest' && L30 && !(st.pure > 0) && tryUse(4, '淨化')) { st.pure = 2; h.poison = null; } const pure = (st.pure || 0) > 0; SKW.on(fx, st, br, L45);
-  let sw = h.frozen > 0 ? 0 : 1; h.frozen = Math.max(0, (h.frozen || 0) - 1);
-  const first = L.first; L.first = 0;
-  if (br === 'lancer' && first) sw += TEMPO;
-  if (h.cls === 'archer' && tryUse(4, '三連射')) sw += 2;
-  if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2;
-  if (br === 'sword' && L30 && tryUse(3, '旋風斬')) sw += 2;
-  if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
-  let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tryUse(5, '犧牲')) { h.hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
-  const P = [mob.x, mob.y], thk = thkNew(cur); let qN = 0;
-  const hit = (mul, cr0) => { if (!pure && chance(Math.max(0, cur.ev - s.hit / 100))) { fx.hits.push({ miss:1, p:P, q:qN }); return; }
-    let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1); const cr = cr0 != null ? cr0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (cr) d *= s.crd;
-    if (br === 'fire') { d *= 1.15; L.poi = 1; } if (br === 'priest' && cur.ud) d *= 2;
-    d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3;
-    const v = thk(d); L.mhp -= v; fx.hits.push({ d:Math.max(1, Math.round(v)), crit:cr, p:P, q:qN, thk:v < d * .6 ? 1 : 0 }); if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 * (s.tk || 1) / s.hp; } };
-  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx || nx.hd /* §D6-2：帶頭的還沒上來 */) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1, m:nm }); };   // 範圍技能：打到排在後面那隻
-  if (h.cls === 'mage' && tryUse(4, '火球')) hit(1.5, false);
-  if (br === 'fire' && L30 && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
-  if (br === 'hunter' && (FIRED['箭雨'] || FIRED['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5);
-  if (br === 'rogue' && L45 && S.gold >= 20 / TEMPO && tryUse(3, '金錢鏢')) { S.gold -= 20 / TEMPO; finEv(-20 / TEMPO, '丟出去的金錢鏢'); hit(3); }
-  const psn = L.poi && br === 'fire' ? cur.hp * .025 / asp / TEMPO : 0; if (!cur.thk) L.mhp -= psn;   // 毒霧；皮厚的排在最後算（毒不跳數字，先算的話他每一刀都會變灰字，看起來像一直打不動）
-  let k = 0, combo = 0;
-  while (L.mhp > 0 && k < sw) { k++; qN = k >= 2 ? 1 : 0; let mul = mult, cr = null;
-    if (k === 1) { if (h.cls === 'warrior' && tryUse(4, '重擊')) mul *= 2; if (h.cls === 'thief' && tryUse(4, '偷襲')) cr = true; if (br === 'xbow' && tryUse(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
-      if (br === 'lancer' && first && use('突刺')) mul *= 1.5; if (br === 'assassin' && L30 && tryUse(2, '背刺')) cr = true; }
-    if (br === 'sword' && L45 && cd3) cr = true;
-    hit(mul, cr);
-    if (chance((s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; } }
-  if (br === 'sword' && L30 && FIRED['旋風斬']) spl(s.atk * sw * .25);
+  const first = L.first, SOLO = R || cur.boss; L.first = 0;
+  // 旁邊打得到的：同一層、70 以內、排在後面的（帶頭的還沒上來不算）；掃到的傷害記在牠自己的 pre，輪到牠時先扣
+  const nearM = SOLO ? [] : sc.mobs.filter(m2 => m2 !== mob && !m2.kt && !m2.fl && m2.fi != null && m2.fi > L.fi && Math.abs(m2.x - h.x) < 70 && Math.abs(h.y - (m2.y + 4)) <= 14 && L.q[m2.fi] && !L.q[m2.fi].boss && !L.q[m2.fi].hd && L.q[m2.fi].hp > (L.q[m2.fi].pre || 0));
+  const T = L.mhp <= 0 ? { fx:[], hits:[], mp:0 } /* 輪到牠之前就被掃倒了 */ : sbTurn(h, s, K, { cur:mob, near:nearM, mp:h.mpv, mx:MX, low:h.hp, strong:!!(R || cur.boss || cur.el || cur.hd), hard:L.mhp / Math.max(1, s.atk * 1.2), rush:first && nearM.length > 0, frozen:h.frozen > 0, ink:cur.fx === 'ink' }), sw = T.hits.length;
+  h.frozen = Math.max(0, (h.frozen || 0) - 1); h.mpv -= T.mp; SKW.turn(fx, T, K, mob); if (K.on['淨化光圈'] > 0) h.poison = null;
+  if (T.self) { h.hp = Math.max(.01, h.hp - T.self); sbHurt(h, s, K); fx.took.push({ d:Math.max(1, Math.round(T.self * s.hp)), self:1 }); }
+  if (T.heal) { const v = Math.min(1 - h.hp, T.heal); h.hp += v; fx.heal = Math.round(v * s.hp); }
+  const P = [mob.x, mob.y], thk = thkNew(cur); let k = 0;
+  const sideHit = (m2, d, x, at) => { const q2 = L.q[m2.fi]; q2.pre = Math.min(q2.hp, (q2.pre || 0) + d); let ex = 0; if (x && sbKill(x, q2.hp - q2.pre, q2.hp)) { q2.pre = q2.hp; ex = 1; } fx.hits.push(Object.assign({ d:Math.max(1, Math.round(d)), p:[m2.x, m2.y], aoe:1, q:1, m:m2, k:x ? x.k : '', ex }, at)); };
+  while (L.mhp > 0 && k < sw) { const x = T.hits[k++], v = sbVal(h, s, K, x, cur, mob);
+    if (v.miss) fx.hits.push({ miss:1, p:P, q:k > 1 ? 1 : 0, k:x.k }); else { let ex = 0; const w = thk(v.d); L.mhp -= w; if (sbKill(x, L.mhp, cur.hp)) { L.mhp = 0; ex = 1; } fx.hits.push({ d:Math.max(1, Math.round(w)), crit:v.crit, p:P, q:k > 1 ? 1 : 0, cmb:x.cmb, k:x.k, ex, thk:w < v.d * .6 ? 1 : 0 });
+      if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= v.d * .03 * (s.tk || 1) / s.hp; } }
+    if (x.ao) nearM.forEach(m2 => { if (L.q[m2.fi].hp > (L.q[m2.fi].pre || 0)) sideHit(m2, sbSide(h, s, K, x, L.q[m2.fi]), x); }); }
   { const cpn = o.comp && npc(o.comp);   // v18.55：戰鬥夥伴每次交手一起打一下（勇者攻擊 × 他的強度，一成爆擊）
     if (cpn && cpn.alive && compFights(cpn) && L.mhp > 0 && !chance(cur.ev)) { const cr = chance(.1); let d = s.atk * (cpn.pw || 0) * rand(.8, 1.2) * (cr ? 2 : 1) * (1 - cur.df);
       const v = thk(d); L.mhp -= v; fx.hits.push({ d:Math.max(1, Math.round(v)), crit:cr, p:P, q:1, cp:1, thk:v < d * .6 ? 1 : 0 }); } }
-  if (psn && cur.thk && L.mhp > 0) L.mhp -= thk(psn);
   if (cur.thk && !L.thkT && fx.hits.some(x => x.thk)) { L.thkT = 1; fx.thkT = 1; }   // 這一場第一次被厚皮擋住：魔王頭上寫「皮好厚」
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (R && L.mhp <= 0) { h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; eliteWin(h, mob, fx, 1); scFx(); return; }   // §C2-5
-  if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
+  if (L.mhp <= 0) {   // 打倒：下一隻上來
     matKill(h, misMZ(p), cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0, o.rv); misMat2(h, p, cur, { x:mob.x, y:mob.y });   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1, p.z); } else wishKill(h, p.z); if (typeof msnCell === 'function' && msnCell(p) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; mob.kd = fxLd(fx); /* 招式的起手：只有畫面晚一點倒，下一隻照原本的時間上來 */ if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, p, cur);   /* §F4-錢 */ misDrop(h, p, cur, mob, sc); if (cur.hid) L.hk = 1;   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
+    if (!cur.ext) { L.kills++; misK(1, p.z); } else wishKill(h, p.z); if (typeof msnCell === 'function' && msnCell(p) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; mob.kd = fxLd(fx); /* 招式的起手：只有畫面晚一點倒，下一隻照原本的時間上來 */ if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, p, cur);   /* §F4-錢 */ misDrop(h, p, cur, mob, sc); if (cur.hid) L.hk = 1;   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
-    L.fi++; L.poi = 0; if (L.w) { wqExp(h, p, cur); wqNext(o); } const nx = L.q[L.fi], clr = lvClr(L) && !(L.w && scnNeedMore(o)); scFx();
+    L.fi++; if (L.w) { wqExp(h, p, cur); wqNext(o); } const nx = L.q[L.fi], clr = lvClr(L) && !(L.w && scnNeedMore(o)); scFx();
     { const e = S.mt && S.mt.elite; if (nx && !clr && !wqLead(o) && e && !e.on && e.z === o.z && (o.cell || 0) === 3 && sc.t !== 'boss' && Math.abs(e.x - h.x) < 260 && typeof eliteMeet === 'function' && chance(.25)) eliteMeet(h, o.z, 1); }   // v22.46（開發者 12/16「委託中也可以碰到」）：任務在最深處、遊蕩精英就在附近 → 跟打獵一樣 25% 撞上，牠衝過來先打牠（打完再接著做任務）
     if (L.w) { if (clr) { lvEnd(o, true); return; } }   // §演-7：該打的打完、該做的做完才算；剩下的怪留在原地
     else if (!nx || lvClr(L)) { if (typeof scnNeedMore === 'function' && scnNeedMore(o)) { L.clr = 1; return; } lvEnd(o, true); return; }   /* v22.46：剩下的都是路上別種的怪（不算數）＝目標打完了 */   // v21.05：搜尋還沒找到、調查還沒查完、被救的人還沒走到出口 → 先不算完成
-    L.mhp = nx.hp - (nx.pre || 0) - over; L.first = 1; return; }
+    L.mhp = nx.hp - (nx.pre || 0); L.first = 1; return; }
   // ---- 怪物回擊：正在打的那隻＋排在後面那隻輪流（奇數回合換後面那隻）；魔王每幾回合蓄力一次 ×2.5 ----　§F4 §C3
   if (cur.fx === 'regen') L.mhp = Math.min(cur.hp, L.mhp + cur.hp * .025 / TEMPO);
   const charge = cur.boss && atkTurn && an % cur.every === cur.every - 1;
-  const skip = !atkTurn || st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && an % 3 === 2);   // 怪物隔一次交手才出手
+  const skip = !atkTurn || sbHold(h, K, mob) || (cur.fx === 'slow' && an % 3 === 2);   // 怪物隔一次交手才出手
   // v22.46（開發者 12/16「委託變圍攻 好」）：跟野外一樣，貼在他旁邊（70 以內、同一層）的每一隻各自照那一層的秒數出手（原本正在打的那隻＋後面那隻輪流）；魔王照舊單挑
   const gapS = monGap(p.z, p.cell, false), AT = skip ? [] : [[cur, mob, nT]];
   if (!R && !cur.boss && MOB_ON(p.z)) sc.mobs.forEach(m2 => { if (m2 === mob || m2.kt || m2.fl || m2.fi == null || m2.fi === L.fi || Math.abs(m2.x - h.x) >= 70 || Math.abs(h.y - (m2.y + 4)) > 14) return; const q2 = L.q[m2.fi]; if (!q2 || q2.boss) return;
-    const fr = !m2.met; m2.met = 1; const k2 = monTurns(m2, 'macc', gapS, asp, fr, 0); if (!k2) return; const a2 = m2.an || 0; m2.an = a2 + 1; if (st.nc > 0 || (q2.fx === 'slow' && a2 % 3 === 2)) return; AT.push([q2, m2, k2]); });
+    const fr = !m2.met; m2.met = 1; const k2 = monTurns(m2, 'macc', gapS, asp, fr, 0); if (!k2) return; const a2 = m2.an || 0; m2.an = a2 + 1; if (q2.hp <= (q2.pre || 0) /* 已經被掃倒，輪到牠時就倒 */ || sbHold(h, K, m2) || (q2.fx === 'slow' && a2 % 3 === 2)) return; AT.push([q2, m2, k2]); });
   for (const [A, am, nk] of AT) { if (am) am.atkT = now;
     for (let i = 0; i < A.sp * nk; i++) {
-      if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
-      if (h.grdN > 0) { h.grdN--; fx.took.push({ imm:1 }); continue; }   /* v21.49：神聖守護的 3 次免傷 */
-      let d = A.atk / TEMPO * rand(.8, 1.2) * (A.sp === 2 ? .6 : 1) * (A === cur && charge ? 2.5 : 1) * (A.rage && L.mhp < A.hp * .3 ? 1.5 : 1);
-      const mcr = monCrit(A); if (mcr) d *= MON_CRD; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (A.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
-      const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100); if (blk) { d *= br === 'knight' ? .2 : .3; if (br === 'knight' && A === cur) L.mhp -= s.atk * .5 * (1 - cur.df); }
-      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
-      if (!(br === 'priest' && L30) && ((A.fx === 'spore' && chance(.2)) || (A.fx === 'venom' && chance(.3)))) h.poison = PZ(A.fx === 'spore' ? 4 : 6, A.fx === 'spore' ? .015 : .02);
+      let d0 = A.atk / TEMPO * rand(.8, 1.2) * (A.sp === 2 ? .6 : 1) * (A === cur && charge ? 2.5 : 1) * (A.rage && L.mhp < A.hp * .3 ? 1.5 : 1);
+      const mcr = monCrit(A); if (mcr) d0 *= MON_CRD; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d0 *= 1.3;
+      const q = sbIn(h, s, K, A, d0, () => h.grdN > 0 && h.grdN--); let bk = q.back * (1 - A.df);
+      if (bk) { if (A === cur) { bk = thk(bk); L.mhp -= bk; fx.hits.push({ d:Math.max(1, Math.round(bk)), p:P, q:1, bk:1 }); } else sideHit(am, bk, null, { bk:1 }); if (q.eva) SKW.mark(fx, '閃身反擊'); }
+      if (q.eva) { fx.took.push({ eva:1, sha:q.sha }); continue; } if (q.imm) { fx.took.push({ imm:1 }); continue; }
+      const blk = q.blk; h.hp -= q.d / s.hp; fx.took.push({ d:Math.max(1, Math.round(q.d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
+      if (!(K.on['淨化光圈'] > 0) && ((A.fx === 'spore' && chance(.2)) || (A.fx === 'venom' && chance(.3)))) h.poison = PZ(A.fx === 'spore' ? 4 : 6, A.fx === 'spore' ? .015 : .02);
       if (A.fx === 'freeze' && chance(.2)) h.frozen = 2;
     } }
-  if (charge && !skip) { sk('魔王蓄力一擊'); fx.bigHit = 1; }   /* bigHit：給畫面看的，舉拳舉到砸下去為止 */
-  ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
+  if (charge && !skip) { SKW.mark(fx, '魔王蓄力一擊'); fx.bigHit = 1; }   /* bigHit：給畫面看的，舉拳舉到砸下去為止 */
   if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (h.grdN > 0) h.grdN--; else h.hp -= pz; }   /* v21.49（開發者 12/12）：免傷＝不管什麼傷害擋 3 次，毒扣血也算一次 */
-  if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO); if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);
-  if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
+  h.hp = Math.min(1, h.hp + sbEnd(h, K, STEP / asp));
   if (h.hp < potLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el }) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }
-  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
-  if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
+  if (h.hp <= 0 && br === 'knight' && j >= 4 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sbPush([mob, ...nearM]); SKW.mark(fx, '神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
+  if (h.hp <= 0 && br === 'priest' && j >= 4 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sbPush([mob, ...nearM]); SKW.mark(fx, '復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (R) { if (h.hp <= 0 || (!(h.grdN > 0) && h.hp < rtLine(h, EL_BIG))) { h.grdSv = 0; eliteLost(h, mob, 'run', 1); } return; }   // §C2-5 委託中打不過：只掉血不受傷

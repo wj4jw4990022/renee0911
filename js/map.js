@@ -1156,6 +1156,9 @@ function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [vbLeft() /* §村-3�
   for (let z = 1; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (x < r[2] + 14) return [r[0], r[2] + 14, 'z' + z]; }
   return [0, WW, 'w']; }
 let WILD_ONLY = 0;
+// §D2-本（方絢 12/31 22:10 草圖「可以」）：血條下面那條，藍＝魔力；劍士是怒氣（橘，滿了一閃一閃）。招式的冷卻在下面狀態列（potrun.js skChip）
+function mpBar(h, x, y){ const rg = isRage(h), v = rg ? (h.sb && h.sb.rage || 0) / 100 : h.mpMax ? (h.mpv ?? h.mpMax) / h.mpMax : null; if (v == null) return;
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x - 12, y + 7.5, 24, 2); ctx.fillStyle = rg ? v >= .98 && Math.floor(performance.now() / 200) % 2 ? '#fff0a0' : '#ff9a2a' : '#59a8ff'; ctx.fillRect(x - 12, y + 7.5, 24 * clamp(v, 0, 1), 2); if (rg && v >= .5) { ctx.fillStyle = '#fff0a0'; ctx.fillRect(x - 12 + 24 * clamp(v, 0, 1) - 1, y + 7, 1.5, 3); } }   // 過一半：前端一個亮點
 function drawMap(now){ pxClr(cv);
   fitCanvas(); BLD_LIT.length = 0; ffTick(now);
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
@@ -1177,7 +1180,7 @@ function drawMap(now){ pxClr(cv);
   try { if (WILD_ONLY < 2) drawSky(now); drawVillage(now); drawWild(now); } finally { WILD_ONLY = 0; }   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !gwFree() && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
   { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !/^z/.test(SCN_[2]) /* 野外最下面由 wild.js underDeep 畫土層 */ && !(typeof DEV !== 'undefined' && DEV)) { if (!sVil) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } if (sVil && typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
-  if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
+  if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); if (view === 'wild' && hm === view) SKW.back(now); /* §D2-畫：冰霜地面、淨化光圈鋪在腳底下 */ drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   skScene(now, 'wild'); dfDraw(now, 'wild'); /* §D6-4 */ drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
   if (typeof hmDraw === 'function') hmDraw();   // §D4-5：受重傷後的回憶，地上的影子
@@ -1214,12 +1217,12 @@ function drawMap(now){ pxClr(cv);
         if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { if (SKW.own(fx, i)) return; /* 這一下招式自己畫了 */ const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); if (RANGED(h)) { p = -1; fx.hits.forEach((x, i) => { if (SKW.own(fx, i)) return; const q = (now - (fx.t + fxTm(fx)[i] - 110)) / 1000; if (q >= 0 && q < .11) p = .221 + q / .11 * .198; }); } }   /* §D1-5：箭、法術飛到的那一刻才跳數字 */   // v18.6：每打一下一道刀光
           if (p > .22 && p < .42 && RANGED(h)) { const k = (p - .22) / .2, x0 = hx0 + d * 10, y0 = hy0 - 9, x1 = foe.x, y1 = foe.y - 6, X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y0 + (y1 - y0) * k);   // v18.17 遠程：箭、法術飛過去
             if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - d * 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(d > 0 ? X : X - 1, Y - 1, 1, 3); }
-            else { const c = h.br === 'ice' ? '#bfe8ff' : h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.fillStyle = c; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } }
+            else { const c = h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.fillStyle = c; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } }
           else if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
           if (d > 0) ctx.arc(cx, cy, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); else ctx.arc(cx, cy, 9, Math.PI + 1.3 - 2.4 * Math.min(1, k * 1.6), Math.PI + 1.3); ctx.stroke(); } } }
       if (h.act === 'hunt' && !(typeof hmPose === 'function' && hmPose())) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // 血條等怪物打到才掉
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
-          if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } }   // v18.6：魔力條
+          mpBar(h, hx0, hy0); }   // v18.6：魔力條
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0); if (view === 'wild') { ctx.translate(-subX, -subY); dfSay(now); ctx.translate(subX, subY); } /* §D6-4 */
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag] && view !== 'vil' && ride !== 'hide' && !lying) drawComp(h, npc(h.mission.comp), hx0, hy0, now);   // v18.57：夥伴改成他自己的 Kenney 小人（原本紫色方塊）
       ctx.globalAlpha = 1;
@@ -4140,7 +4143,7 @@ function drawScnHero(now, hx, hy){
     const s = SCN, h = H(); if (!s || s.off) return;
     if (h.mission.lv) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // v18.11：當場打的任務：真的血條＋魔力條（和野外一樣）
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
-      if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx - 12, hy + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } return; }
+      mpBar(h, hx, hy); return; }
     const lose = h.mission.win === 0, di = danger(ratio(h, misD(h.mission) || 1) * compMul(h.mission.comp)).i, fx = scnFxOn(h, now);
     let hp = lose ? 1 - .9 * Math.min(s.f / .86, 1) : 1 - .35 * s.f * di / 2;
     const hT = fx && fx.charge ? 1450 : 720;

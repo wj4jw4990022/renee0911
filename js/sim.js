@@ -309,7 +309,7 @@ function gainExp(n){
     adj('mood', 6);
     wishHook('lvup'); h.goodDay = S.day; h.goodWk = dk();
     if (h.lv % 5 === 0) { logLife(`升到 Lv${h.lv}`); addFame(5); }
-    if ((h.job || 0) < 3 && h.lv >= JOB_LV[(h.job || 0) + 1]) askJob();   // §B3（方絢 12/29）：等級到了、還沒轉就問（第一次 10 級）；一次升好幾級跳過那一級也不會漏，同一題 askJob 自己會擋
+    if ((h.job || 0) < JOB_MAX && h.lv >= JOB_LV[(h.job || 0) + 1]) askJob();   // §B3（方絢 12/29）：等級到了、還沒轉就問（10、20、30、40 級）；一次升好幾級跳過那一級也不會漏，同一題 askJob 自己會擋
   }
   if (h.lv > lv0) { h.lvUpAt = dk(); whyAdd('lvup', 6 * (h.lv - lv0)); if (!dg) fxPop('Lv UP!', 'lv'); if (!dg && !offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
 }
@@ -679,7 +679,7 @@ function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.pn
     <div class="dbd">
       <div class="dbeat"><svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 H100 l8 -5 l8 5 h14 l10 -20 l11 38 l11 -26 l8 8 H260" fill="none" stroke="#e84537" stroke-width="3" stroke-linejoin="round"/></svg><span class="num"${TIPA('時間', '還能撐多久', '倒數完他會撐著等你回來選')}>${IC('時間', 2)}<b class="cr beat" id="dLeft">0:15</b></span></div>
       <div class="pb ns dsay"><span class="dnm">${esc(h.name)}</span><div>${esc(line)}</div></div>
-      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.care ? `跟${BIZ[HP.care].n}談好的，這次的錢他們付。一定活下來，但會重傷臥床` : HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${HP.care ? '客戶付' : fmt(cost)}</b></span></button>
+      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${fmt(cost)}</b></span></button>
       <button class="pb au dopt" id="dO2">${IC('說話', 3)}<span class="dtx"><b>大喊求救</b><small>看運氣：朋友越多，越可能有人來</small></span><span class="num"${TIPA('人際', '朋友', `交情到「朋友」以上的人有 ${fN} 個`)}>${IC('人際', 2)}<b>×${fN}</b></span></button>
       <button class="dopt dlast" id="dO3">${IC('空心', 2)}<b>陪${pron(h)}走完最後一段</b></button>
     </div>`;
@@ -698,7 +698,7 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
 const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（事務所的錢全拿去，不留欠款）
 const healCost = () => Math.round((200 + H().lv * 120) * CLINIC.fee[clinicLv()] * (isFr('priest') ? .85 : 1));   // §H3-2 捐診所打折
 // §D4-4 重傷先救、慢慢還（方絢 12/22，順序表 專案資料夾 重傷先救_慢慢還/）：救治費一律事務所出。錢不夠：先付事務所手上的一半，其餘記在 S.healOwe，月結最後還；第 1 年照舊全拿、不留欠款
-function healPlan(){ const c = healCost(); if (H().careP) return { c, pay:0, owe:0, care:H().careP };   /* §業-4-1 談好的：客戶付 */ const g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
+function healPlan(){ const c = healCost(); const g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
   const pay = Math.floor(g / 2); return { c, pay, owe:Math.max(0, Math.min(c - pay, HEAL_MAX - Math.round(S.healOwe || 0))), short:1 }; }
 const HEAL_IT = () => `${Math.round(HEAL_INT * 1000) / 10}%`;
 function healTick(){ let o = Math.round(S.healOwe || 0); if (o <= 0) return; const it = Math.max(0, Math.min(Math.round(o * HEAL_INT), HEAL_MAX - o)); o += it;
@@ -714,7 +714,7 @@ function healCard(add, then){ const o = Math.round(S.healOwe), p = npc('priest')
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
-  if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife(HP.care ? `${BIZ[HP.care].n}付錢請神官救回一命` : '經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
+  if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
   else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + clinicHelp())) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
@@ -1081,9 +1081,9 @@ const QH = {
     else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); h.wash = { wk:dk() }; }   /* 去酒館洗兩晚的碗（tavgame.js washTick） */
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
-  job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：第一次轉職選分支（2～3 條，Lv10，JOB_LV），Lv30／45 再往上轉
+  job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：第一次轉職選哪條路（每個職業兩條，Lv10），Lv20、30、40 再往上轉（JOB_LV）
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
-    h.job++; adj('mood', 20); if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
+    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ { const n = rageStash(h, potBox()); if (n) ev('', '藥水', `${h.name}改用怒氣，不用魔力了，身上的 ${n} 瓶魔力藥水放回櫃子`); } adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
     const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l, jW ? jT : null); else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
@@ -1135,19 +1135,21 @@ function compareRival(){
   else { h.scolded = 2; adj('mood', 2); say(L('rivalPush', { n:rv.name }));  }
 }
 function askJob(){ const h = H(); if (S.q && S.q.key === 'job' || (S.qq || []).some(q => q.key === 'job')) return;   /* 一次升很多級：同一題不排兩次，答完再看要不要問下一次（ANS.job） */ const bs = BRANCHES_OF(h.cls);
-  if (!h.job) ask('job', h.lv === JOB_LV[1] ? `我到 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？` : `我 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？`   /* 補問的（舊存檔 11～14 級）不說「我到」 */, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
-  else if (h.job < 3 && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
+  if (!h.job && h.jobRe) ask('job', '神殿說，長槍那條路沒有人教了，可以免費重選一次。你覺得我該走哪條路？', [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);   // §B1-舊
+  else if (!h.job) ask('job', h.lv === JOB_LV[1] ? `我到 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？` : `我 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？`   /* 補問的（舊存檔 11～14 級）不說「我到」 */, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
+  else if (h.job < JOB_MAX && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
 }
 // §B3 補問轉職（方絢 12/29：第一次轉職 15 → 10 級）：舊存檔裡等級已經到了還沒轉的（10～14 級），打開遊戲後等他有空補問一次；升級那一下題目被清掉的也靠這裡補回來
 // 有沒有空：照離線補問那一套（askback.js abBusy：暫停、切走、別的問題、排著的題、你出門、小卡、演出都算忙），再加上離線補算還沒跑、副本、武鬥大會那幾天、王都演出和月結卡排隊、他住院、他回老家、上一次神殿那段還沒演、新手期
 function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || (typeof OFFP !== 'undefined' && OFFP) || S.needPick || performance.now() < 8000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left', 'bed'].includes(h.act) || h.bedDays > 0) return;
-  const j = h.job || 0; if (j >= 3 || h.lv < JOB_LV[j + 1] || (j && !h.br)) return;
+  const j = h.job || 0, up = h.jobUp && j > 0; if (!up && (j >= JOB_MAX || h.lv < JOB_LV[j + 1] || (j && !h.br))) return;
   if ((S.lfeQ || []).some(x => x.k === 'jobup') || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算（跟 stay.js 一樣） */) || (S.ab && (S.ab.def != null || S.ab.tour != null)) || (S.qq || []).length) return;   // 排著的事先讓它們
   if (typeof tNew === 'function' && tNew() || typeof DGN !== 'undefined' && DGN.on || typeof mtHold === 'function' && mtHold() || typeof dunShow === 'function' && !dunShow()) return;
   if (typeof abBusy !== 'function' || abBusy(h) || typeof zgFree !== 'function' || !zgFree()) return;
+  if (up) { delete h.jobUp; const t = `${h.name}成為「${jobName(h)}」`; logLife(`轉職成為${jobName(h)}`); if (typeof jobShow === 'function' && jobShow(h)) flSayLater('jobup', '從今天開始，我是' + jobName(h) + '了！', t); else ev('good', '轉職', t); return; }   // §B1-舊：舊存檔補到新的次數，神殿那段只補演最高的這一次
   askJob(); } catch (e) {} }
 if (typeof setInterval === 'function') setInterval(jobLate, 5000);
-// 他自己選：看個性（謹慎、冷靜、忠誠走穩的；勇敢、熱血、貪財走攻擊的）
+// 他自己選：看個性（謹慎、冷靜、忠誠、膽小走穩的：騎士、弩手、僧侶、舞者；勇敢、熱血、好勝、急躁走攻擊的：劍士、獵人、元素法師、忍者）
 function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
   const safe = { warrior:'knight', archer:'xbow', mage:'priest', thief:'rogue' }[h.cls], bold = { warrior:'sword', archer:'hunter', mage:'fire', thief:'assassin' }[h.cls];
   if (tr.some(t => ['careful', 'calm', 'loyal', 'timid'].includes(t))) return safe;

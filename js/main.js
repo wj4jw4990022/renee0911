@@ -72,6 +72,7 @@ function migrate(o){
     if (o.build && ['clinic', 'kitchen', 'cellar', 'rest'].includes(o.build.k)) { f[o.build.k] = o.build.to; o.build = null; }   // 施工到一半的直接算蓋好
     o.clinicLv = Math.max(o.clinicLv || 0, f.clinic || 0); f.lounge = Math.max(f.lounge || 0, f.kitchen || 0, f.cellar || 0, f.rest || 0);
     ['clinic', 'kitchen', 'cellar', 'rest'].forEach(k => delete f[k]); }
+  if (o.hero) delete o.hero.careP;   /* 以前談條件「重傷客戶付」：拿掉了 */ try { jobMig(o.hero); [...(o.wall || []), ...(o.npcs || [])].forEach(jobMigN); if (o.hero && isRage(o.hero)) rageStash(o.hero, o.potBox = o.potBox || {}); if (!o.jbq) { o.jbq = 1; const jq = q => q && q.key === 'job'; if (jq(o.q)) o.q = null; if (o.bq && jq(o.bq.q)) o.bq = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !jq(q)); } /* 停在舊的三選一那題：收掉，等他有空照新的兩條路重問 */ } catch (e) { console.error(e); }   // §B1-舊（方絢 12/31）：轉職四次、八條路（skillbook.js jobMig）
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs(); nmMigrate(o);
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
   o.npcs.forEach(x => { if (x.age == null) x.age = AGE0[x.id] ?? (x.role === 'villager' ? ri(19, 28) : 30); if (x.pw == null) x.pw = PW0[x.id] ?? ((NPC_POOL.find(p => p[1] === x.name) || [])[3] || .1); });
@@ -292,6 +293,7 @@ function simulate(dt){
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
+  { const K = sbOf(h), F = h.act === 'mission' ? typeof SCN !== 'undefined' && SCN && SCN.mobs || [] : mons; K.ex = (K.ex || 0) + dt; sbTick(K, dt, h, K.ex > 1.6); sbFoeTick(F, dt); if (h.target && !F.includes(h.target)) sbFoeTick([h.target], dt); }   // §D2-本：招式的冷卻、持續、怒氣和怪身上的冰，跟遊戲時間一起走；ex＝離上次交手幾秒，超過 1.6 秒算沒在打，怒氣慢慢退
   if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
   gjTick(h, hr); lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
   if (typeof bizTick === 'function') bizTick();
