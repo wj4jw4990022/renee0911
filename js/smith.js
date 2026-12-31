@@ -45,10 +45,11 @@ function mkItem(h, slot, z, c){ const it = rollItem(h, z, c); it.slot = slot; it
   for (let i = 0; i < COL_EXTRA[c]; i++) { const k = pick(XPOOL.filter(k => k !== own && !(k === 'hpp' && slot === 'body' && COL_HP[c]) && !it.x.some(e => e[0] === k))), [a, b] = COL_RANGE[c]; it.x.push([k, ri(a, b) * (k === 'hpp' || k === 'mp' ? 2 : 1)]); } return it; }
 let SM = { tab:'make', sl:'w', z:null, fs:'w', scr:0, on:0, ab:0, abq:0 };   // on＝加好料、ab＝改放別的（1 深淵結晶、2 做套裝件的精英素材）、abq＝老葛正在問要不要用掉（gear8.js smPick、smReset）
 function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = smPick(h), bg = bodyFee(R);
+  if (gqFull()) return;   /* §E3-倉：倉庫的裝備滿了，先整理才能打造 */
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || bodyShort(R) || S.gold < R.gold + bg) return;
   if (!bodyMake(R)) return;   /* 缺的本體：原料夠，順手加工（先確認過零件、原料、錢都夠才動） */
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
-  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c), sz = c < 6 ? setMakeZ(SM.sl, z, add) : null; if (sz != null) it.set = sz;   /* §套-2：套裝件最高到神話，做出遠古就是一般的遠古裝備；不換的話 showLoot 會收進套裝櫃 */ ancCount(z, add, c); smReset(); fgKeep(it);   /* §E3-9：還沒選換上或不換之前先記在存檔 */
+  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c), sz = c < 6 ? setMakeZ(SM.sl, z, add) : null; if (sz != null) it.set = sz;   /* §套-2：套裝件最高到神話，做出遠古就是一般的遠古裝備 */ ancCount(z, add, c); smReset(); gqAdd(it, { nw:1, hd:1 });   /* §E3-倉：做好就先進倉庫（hd＝敲完、卡給你看了才算數字），敲到一半關掉也不會不見 */
   (h.made = h.made || {})[SM.sl + '_' + z] = 1;   /* 檢查員 7：記在這位勇者身上，換代不算 */   /* v23.07（Duet v23.06 第 1 局：剛做好換上，清單還寫「還差 3 個零件」）：記下這區這格做過 */
   forgeAnim(h, it, c, z); renderAll(); save(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下、遠古 3 下；深淵也是 3 下大成功，再多第四下（§E3-9 方絢 12/22） ----------
@@ -214,14 +215,14 @@ function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()
   else { if (!nb) { const use = best && SM.on ? `<div class="s3u${SM.ab ? ' off' : ''}">${matImgTag(best, 32)}<span>${matName(best)} 1 個<small>自動挑最好的，用完剩 ${haveOf(best) - 1} 個</small></span></div>` : '';
       const cry = SM.on && abyOk(sl, z, h) ? `<button class="s3u aby${ab ? ' on' : ''}" data-sm="ab:1">${matImgTag('b1', 32)}<span>深淵結晶 1 個<small>${ab ? '一定做出深淵裝備' : '很稀有，不會自動放'}</small></span><u>${ab ? '拿掉' : '改放這個'}</u></button>` : '';
       const own = SM.on && sk && best !== sk ? `<button class="s3u set${SM.ab === 2 ? ' on' : ''}" data-sm="ab:2">${matImgTag(sk, 32)}<span>${matName(sk)} 1 個<small>${SM.ab === 2 ? `用完剩 ${haveOf(sk) - 1} 個` : `會做成${SET_D[z].n}的套裝件`}</small></span><u>${SM.ab === 2 ? '拿掉' : '改放這個'}</u></button>` : '';   // 自動挑到的不是做套裝的料：讓你自己換
-      const mark = mkS ? `<div class="tsmk">${setMark(z, 28)}<span>會做成<b>${SET_D[z].n}</b>的套裝件，事務所的，借他穿${rr[6] > 0 ? '。做出遠古就不算套裝件' : ''}</span></div>` : '';
+      const mark = mkS ? `<div class="tsmk">${setMark(z, 28)}<span>會做成<b>${SET_D[z].n}</b>的套裝件，穿上就綁定他${rr[6] > 0 ? '。做出遠古就不算套裝件' : ''}</span></div>` : '';
       const can = best || abyOk(sl, z, h), hi0 = rowHi(r0), hi1 = rowHi(rr), F = ab ? null : fgCmp(h);
       o += smStep(3, '要不要加好料') + `<div class="s3b${SM.fgFl && Date.now() - SM.fgFl < 1500 ? ' fgfl' : ''}"><button class="s3t${SM.on ? ' on' : ''}" data-sm="on" role="switch" aria-checked="${!!SM.on}" ${can ? '' : 'disabled'}><b>加好料</b><em></em></button>${can ? '' : '<small>倉庫沒有好料。精英怪、魔王會掉，其他怪也偶爾會掉</small>'}${use}${own}${cry}${mark}</div>`;
       o += (ab ? `<div class="s3o"><span>一定做出</span><b style="color:${ICOL[7].tx}">深淵</b></div>` : `<div class="s3o"><span>英雄以上</span>${add ? `<s>${smPc(hi0)} →</s><b class="cg">${smPc(hi1)}</b>` : `<b>${smPc(hi0)}</b>`}<span class="s3q" data-tipup="1"${TIPA('問號', '會做出什麼', `現在：${tip(rr)}。${add ? `沒加好料：${tip(r0)}。` : ''}${smithLv() ? `鐵匠鋪 Lv ${smithLv()} 已經算進去了。` : ''}${rr[6] > 0 ? `遠古每次沒做出來，下次多 ${ANC.up * 100}%，做出來再從頭算。` : ''}${canS && !mkS ? `加好料放${matName('e' + z)}，會做成${SET_D[z].n}的套裝件。` : ''}`)}>${IC('問號', 2)}</span></div>`)
         + `<div class="s3bar">${rr.map((v, i) => `<i style="width:${v * 100}%;background:${icBg(i)}"></i>`).join('')}</div>${!ab && rr[6] > 0 ? `<div class="smno">遠古 ${Math.round(rr[6] * 1000) / 10}%</div>` : ''}${F ? `<div class="smno" style="color:#c8372b">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''}`; }
     const sm = g8Smith();
-    o += lv + (SM.abq ? `<div class="fgak"><span class="prf">${sm ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(sm ? sm.name : '鐵匠')}</b>${G8_SAY.q}</div></div><div class="fgbt"><button class="smb fgg" data-sm="abno">先不要</button><button class="smb g8pu" data-sm="fgyes" ${poor ? 'disabled' : ''}>用掉它</button></div>`
-      : `<button class="smb${ab ? ' g8pu' : ''}" data-sm="go" ${poor ? 'disabled' : ''}>${poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>`) + (smOff() ? `<div class="smno">跟${esc(smName())}是朋友，工錢已經便宜 ${gIC(fmt(rcpOf(sl, z, 1).gold - R.gold))}</div>` : '') + buy; }
+    o += lv + (SM.abq ? `<div class="fgak"><span class="prf">${sm ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(sm ? sm.name : '鐵匠')}</b>${G8_SAY.q}</div></div><div class="fgbt"><button class="smb fgg" data-sm="abno">先不要</button><button class="smb g8pu" data-sm="fgyes" ${poor || gqFull() ? 'disabled' : ''}>用掉它</button></div>`
+      : gqFull() ? `<button class="smb" disabled>倉庫的裝備滿了，先整理</button><div class="smno">到倉庫「裝備」頁回收或擴充</div>` : `<button class="smb${ab ? ' g8pu' : ''}" data-sm="go" ${poor ? 'disabled' : ''}>${poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>`) + (smOff() ? `<div class="smno">跟${esc(smName())}是朋友，工錢已經便宜 ${gIC(fmt(rcpOf(sl, z, 1).gold - R.gold))}</div>` : '') + buy; }
   smPop(o, '打造'); const mb = $('mBox'); if (SM.abq && mb) { const q = mb.querySelector('.fgbt'); if (q && q.scrollIntoView) q.scrollIntoView({ block:'nearest' }); } }
 // v22.53：強化小卡分兩頁——「強化」只花金幣（跳階多放素材）、「貼卷軸」隨機一行詞條加上去
 // §E1-5a：這件的哪幾行已經到上限（全身加起來）；給 add＝再貼一張會超過上限的那幾行
@@ -237,7 +238,7 @@ function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) { toast('�
   // §E1-5a：五種卷軸。初階、中階沒有的可以直接買；高階、特階去商店用鑽石買；傳說只有魔王會掉
   const t = SM.scr, sl = SM.fs, k = 's' + t, M = S.mat || {}, left = scrLeft(it), top = X.length > 0 && !scrOpen(h, sl, it).length, has = (M[k] || 0) > 0, o5 = SH5[k], tot = has ? 0 : o5 && o5.p || 0, full = !has && !!tot && shLeft(k) < 1;
   const no = !X.length ? '普通裝備沒有詞條' : top ? '這件已經加到頂了' : left <= 0 ? '貼滿了' : has ? '' : t === 4 ? '打魔王才會掉' : t >= 2 ? (GEM.on() ? '' : '打魔王才會掉') : full ? s5T : S.gold < tot ? `還差 ${fmt(tot - S.gold)} 金` : '', go = !no && !has && t >= 2;
-  const nx = M.xadd || 0, xk = X.length && !top && left <= 0 && (nx > 0 || sdHas('xadd')), xf = (it.sx || 0) >= SX_MAX, askT = SM.ask === 'sn' && !no && !go ? [`以後換掉這件，卷軸加的不會自己跟過去${sdHas('xmove') || M.xmove > 0 ? '，要用轉移石搬' : '，之後會有辦法搬'}。${it.set != null ? '' : '他離開的時候也會帶走。'}`, 'scok', '貼上去'] : SM.ask === 'xa' && xk && nx && !xf ? ['用 1 顆加格石，這件可以再多貼 1 次。以後換掉這件，多的次數要用轉移石才會一起搬走。', 'xaok', '用 1 顆'] : null; if (!askT) SM.ask = '';
+  const nx = M.xadd || 0, xk = X.length && !top && left <= 0 && (nx > 0 || sdHas('xadd')), xf = (it.sx || 0) >= SX_MAX, askT = SM.ask === 'sn' && !no && !go ? [`以後換掉這件，卷軸加的不會自己跟過去${sdHas('xmove') || M.xmove > 0 ? '，要用轉移石搬' : '，之後會有辦法搬'}。他離開的時候也會帶走。`, 'scok', '貼上去'] : SM.ask === 'xa' && xk && nx && !xf ? ['用 1 顆加格石，這件可以再多貼 1 次。以後換掉這件，多的次數要用轉移石才會一起搬走。', 'xaok', '用 1 顆'] : null; if (!askT) SM.ask = '';
   smPop(`${tabs}${head}${X.length ? `<div class="smm smsc sm5">${SCR_N.map((nm, i) => { const n = M['s' + i] || 0, o = SH5['s' + i]; return `<button class="${i === t ? 'on' : ''}" data-sm="scr:${i}">${matImgTag('s' + i, 32)}<b>${nm.slice(0, 2)}</b><small>${scrOdds(i)}</small><small>${n ? `有 ${n} 張` : o && o.p ? `${fmt(o.p)} 金` : '沒有'}</small></button>`; }).join('')}</div>
     <div class="smno">成功加 ${Math.round(SCR_V[t] * 100)}%，用掉 1 次・還能貼 ${left}／${scrSlots(it)} 次${scrTip(t)}</div>${(L => L.length ? `<div class="smno cr">${esc(h.name)}的${L.join('、')}已經到上限，貼了也不會加到那一行</div>` : '')(capList(h, sl, it))}${(L => L.length ? `<div class="smno">${L.join('、')}是上限，快到了，超過的不算</div>` : '')(capList(h, sl, it, scrPt(t)))}` : '<div class="smno">優良以上的裝備才有詞條，才能貼卷軸</div>'}
     ${askT ? `${smBub(askT[0])}<div class="fgbt"><button class="smb fgg" data-sm="scno">先不要</button><button class="smb" data-sm="${askT[1]}">${askT[2]}</button></div>`
@@ -273,26 +274,11 @@ function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
 function procBtn(c){ const [a, t] = c.split('_'); if (['p', 'l', 'shelf'].includes(t)) procCard(t); }   // v22.33：舊按鈕代號都改成打開小卡
 // ---------- 精英怪、魔王直接掉一件那區、顏色比較好的（鐵匠討論 4） ----------
 function dropGear(h, z, boss, src, slot){ const c = wpick(boss === 2 ? [0, 0, 0, .65, .35] : boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]),   /* v20.60：boss＝2 保底紫色（流星之夜） */ sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, slot || pick(sls), clamp(z, 0, 6), c);   // v20.59：slot＝指定哪一格（隱藏事件的禮物用）
-  if (!setDun(clamp(z, 0, 6)) /* §F3-洞：有副本的區，精英怪不再掉套裝 */ && !boss && !slot && !src && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) { it.set = clamp(z, 0, 6); setBoxAdd(it); }   // v22.04（套-2）：精英怪（沒寫來源的那種）掉的防具三成是套裝件；先放進套裝櫃，關掉小窗、離線都不會不見
-  if (it.set != null && offline) return;
-  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; }
-  if (it.set == null) { it.okG = S.gen;   /* 等級還不夠也讓他穿：剛掉的那張卡本來就能直接換上，晚點打開也一樣（換了勇者不算） */ S.gearBox = (S.gearBox || []).concat([it]); if (gearPg()) S.gearBoxT = (S.gearBoxT || 0) + 1; }   // 第三版試玩：一掉下來就先收好，卡片按 ✕、按到旁邊、跳卡以前關掉遊戲，東西都還在
-  elLate(() => ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${itemName(h, it)}`)); setTimeout(() => { const o = { title:`${ICOL[c].n}・${itemName(h, it)}`, head:'掉了一件裝備', fresh:1, [it.set != null ? 'box' : 'gbx']:1 }, has = () => H() === h && ((it.set != null ? S.setBox : S.gearBox) || []).includes(it); if (!has()) return; if (!(S.q || DR || LFE || gateFight() || document.querySelector('#mission.on, #evp.on, #thea') || BUB.cur)) return showLoot(h, it, o);
-    popCalm(() => afterTalk(() => { if (has()) showLoot(h, it, o); })); }, 600); }   // 正在演隱藏事件、正在問你：先收著，看完再問要不要換上（中途關掉遊戲，待辦「你不在時掉的裝備」還找得到）
-// §E3-6 v23.09：離線時掉的裝備先放 S.gearBox（12/11 以前離線會打怪，那時存進去就沒有地方拿）。放在「勇者 › 裝備」最下面，點一件看新舊比較，換上或回收；不自己跳卡
-function gearBoxPanel(h){ const B = S.gearBox || []; if (!B.length) return '';
-  return `<div class="pb ofc gbxp"><div class="ofr"><b class="f16">還沒換上的裝備</b><span class="rsp"></span><span class="f14 mu">${B.length} 件</span></div>
-    <div class="tsbx">${B.map((it, i) => { const no = gearBoxNo(h, it); return `<button class="pb ns" data-b="gbx_${i}" ${gBox(it)}>${gearImg(h, it.slot, it, 40)}<span><b class="f14">${esc(itemName(h, it))}</b><small class="${no ? 'cr' : 'mu'}">${ICOL[it.c].n}${no ? '・' + no : ''}</small></span></button>`; }).join('')}</div></div>`; }
-const gearBoxNo = (h, it) => it.slot === 'sub' && !subOf(h) ? '他用不到' : it.okG !== S.gen && h.lv < ZLV[it.z] ? `要 ${ZLV[it.z]} 級` : '';   // 現在不能穿的：只給回收，或關掉先放著
-function gearBoxOpen(i){ const h = H(), it = (S.gearBox || [])[i]; if (!it) return;
-  const no = gearBoxNo(h, it); showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}${no ? '・' + no : ''}`, head:'還沒換上的', gbx:1 });
-  if (no) ['lootEq', 'lootEqGo'].forEach(k => { const b = $(k); if (b) b.remove(); }), $('lootRc').innerHTML = `回收<div class="f14">+${gIC(fmt(recycleP(it)))}・先不賣就按叉叉</div>`; }
-// 有東西沒拿時，訊息列說一次放在哪（不跳卡）；又多掉了再說一次
-setInterval(() => { try { if (!S || offline || !H() || S.paused || !S.gearBox) return; const n = S.gearBox.length; if ((S.gearBoxT || 0) > n) S.gearBoxT = n; if (!n || S.gearBoxT >= n) return; const k = typeof mbFind === 'function' && mbFind('hero', 'gear'); if (k && typeof featOn === 'function' && !featOn(k)) return;
-  S.gearBoxT = n; sysSee(`有 ${n} 件裝備還沒換上，放在「勇者 › 裝備」`); } catch (e) { console.error(e); } }, 3000);
-// ---------- 勇者月底自己做（製-5）：自己的錢、倉庫和材料架的東西；不放加成；挑身上最差那格；動態寫一句 ----------
-function heroCraft(h){ if (offline && !S) return; const sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return; const g = gearOf(h);
-  let best = null; for (let z = Math.min(6, topZ()); z >= 0 && !best; z--) { if (h.lv < ZLV[z]) continue; CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).forEach(sl => { const cur = g[sl]; if (best || (cur && cur.z >= z) || (cur && cur.set != null) || gearKeep(h, sl, z)) return;   /* v22.04：套裝件是事務所借的，他自己不會換掉 */ const R = rcpOf(sl, z); if (R.list.every(x => haveOf(x.k) >= x.n) && h.wallet >= R.gold * 1.5) best = [sl, z, R]; }); }
-  if (!best) return; const [sl, z, R] = best; R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); h.wallet -= R.gold;
-  const c = wpick(smLvRow(RAR.none)), it = mkItem(h, sl, z, c), es = sl === 'acc' ? slotFor(h, it) : sl; equipItem(h, it, es);   /* v22.53：鐵匠鋪等級也算 */
-  ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[c].n}）的${itemName(h, it)}`); }
+  if (!setDun(clamp(z, 0, 6)) /* §F3-洞：有副本的區，精英怪不再掉套裝 */ && !boss && !slot && !src && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) it.set = clamp(z, 0, 6);   // v22.04（套-2）：精英怪（沒寫來源的那種）掉的防具三成是套裝件
+  gqAdd(it, offline ? { nw:1 } : { nw:1, hd:1 });   // §E3-倉：一掉下來就先進倉庫（hd＝卡還沒給你看，不算數字、他不先開口），卡片按 ✕、按到旁邊、跳卡以前關掉遊戲，東西都還在
+  if (offline) return;
+  elLate(() => ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${itemName(h, it)}`)); setTimeout(() => { const o = { title:`${ICOL[c].n}・${itemName(h, it)}`, head:'拿到一件裝備' }, has = () => H() === h && gqBox().includes(it), late = () => { if (has() && it.hd) { delete it.hd; renderAll(); } }; if (!has()) return; if (!(S.q || DR || LFE || gateFight() || document.querySelector('#mission.on, #evp.on, #thea') || BUB.cur)) return showLoot(h, it, o);
+    setTimeout(late, 60000); popCalm(() => afterTalk(() => { if (has() && it.hd) showLoot(h, it, o); })); }, 600); }   // 正在演隱藏事件、正在問你：先收著，看完再給你看
+// §E3-倉：原本「勇者 › 裝備」的「還沒換上的裝備」小卡搬到倉庫「裝備」頁（gearware.js gqView）；舊名字留著給別處叫
+function gearBoxPanel(){ return ''; }
+function gearBoxOpen(i){ gqOpen(i); }

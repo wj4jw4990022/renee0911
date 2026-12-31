@@ -376,16 +376,16 @@ async function sIdent(mk, nth){ kind = mk ? 'make' : 'ident'; run = null; reset(
     b.a = 0; pop(); const c = { x:94, y:-22, k:wd ? 'wisp' : 'cloth', a:1, r:0 }; drops.push(c); tween(1400, k => { c.x = 94 + 46 * k + Math.sin(k * 9) * 6; c.y = -22 - 62 * EZ.out(k) + 26 * k * k; c.r = Math.sin(k * 7) * .5; c.a = k > .8 ? (1 - k) * 5 : 1; }).then(() => drops = drops.filter(d => d !== c)); }
   await wait(1350); const h = H(), I = dunInfo(h, it); card(h, it, I); await wait(700 + (it.x || []).length * 260); const L = 3 - I.n;
   const t = I.own ? (I.tut ? `${SLOT_N[it.slot]}已經有一件了。用不到的拆成${dunShN(it.set)}，存滿 ${DUN_SH} 個可以換缺的。` : `${SLOT_N[it.slot]}已經有一件了。`) : L > 0 ? `是${SLOT_N[it.slot]}！還缺 ${L} 件就湊齊了。` : `${SET_D[it.set].n}四件都湊齊了！`;
-  const lo = h.lv < ZLV[it.z] && !(I.own && I.box) /* 森林的套裝要 10 級：還沒到就先放套裝櫃 */, o = I.own ? [{ t:'拆成碎片', s:'得到 1 個', c:I.dp > 0 && !lo ? '' : 'au' }, { t:'換成這件', s:lo ? `要 ${ZLV[it.z]} 級` : `舊的（${ICOL[I.own.c].n}）拆掉`, c:I.dp > 0 ? 'au' : '', off:lo }] : [{ t:'給他穿上', s:lo ? `要 ${ZLV[it.z]} 級` : I.back ? `身上那件回收 +${fmt(I.back)} 金` : '', c:I.dp >= 0 && !lo ? 'au' : '', off:lo }, { t:'放套裝櫃', s:'以後再穿', c:I.dp >= 0 && !lo ? '' : 'au' }];
-  let i = await choose(t, o, 2); const w = gearOf(h)[it.slot]; if (!I.own && i === 0 && w && w.set == null && w.c >= 6) i = await choose(`身上那件是${ICOL[w.c].n}，很難再做出來。真的要回收？`, [{ t:'回收，穿這件' }, { t:'放套裝櫃', s:'以後再穿', c:'au' }], 2);   // §E3-9：最上面兩級再問一次
-  { const c0 = I.own ? i === 1 ? I.own : null : i === 0 ? w : null;   // §E1-5b：要換掉的那件貼過卷軸，先問要不要搬過去
+  const lo = h.lv < ZLV[it.z] && !(I.own && I.box) /* 森林的套裝要 10 級：還沒到就先放倉庫 */, o = I.own ? [{ t:'拆成碎片', s:'得到 1 個', c:I.dp > 0 && !lo ? '' : 'au' }, { t:'換成這件', s:lo ? `要 ${ZLV[it.z]} 級` : `舊的（${ICOL[I.own.c].n}）拆掉`, c:I.dp > 0 ? 'au' : '', off:lo }] : [{ t:'給他穿', s:lo ? `要 ${ZLV[it.z]} 級` : '回村就換上・穿上就綁定他', c:I.dp >= 0 && !lo ? 'au' : '', off:lo }, { t:'放倉庫', s:'以後再穿', c:I.dp >= 0 && !lo ? '' : 'au' }];
+  let i = await choose(t, o, 2); const w = gearOf(h)[it.slot];   // §E3-倉：換下來的會放回倉庫，不再回收，所以不用再問一次
+  { const c0 = I.own ? i === 1 ? I.own : null : null;   // §E3-倉：不是同一件拆掉的話，舊的完整放回倉庫，不用問   // §E1-5b：要換掉的那件貼過卷軸，先問要不要搬過去
     while (c0 && scrN(c0)) { const P = (it.x || []).length && (h.mvN || 0) < MV_MAX ? mvPlan(h, it.slot, c0, it) : null, ok = P && P.any, has = stN('xmove') > 0, q = { k:'xmove', rec:shRec(), n:1, g:SH5.xmove.g, now:1 }, why = has ? '' : shWhy(q), no = P && P.no ? `，${P.no} 次放不下` : '';
-      const L2 = [...(ok && (has || sdHas('xmove')) ? [{ k:'mv', t:'搬過去再換', s:has ? `用 1 顆轉移石${no}` : why ? `還沒有轉移石，${why}` : `還沒有轉移石，買 1 顆 ${q.g} 鑽${no}`, c:'au', off:!!why }] : []), { k:'go', t:'直接換', s:!I.own && c0.set != null ? '舊的收回套裝櫃' : '卷軸加的會不見' }, { k:'no', t:I.own ? '不換，拆成碎片' : '先不換', s:I.own ? '得到 1 個' : '放套裝櫃' }];
+      const L2 = [...(ok && (has || sdHas('xmove')) ? [{ k:'mv', t:'搬過去再換', s:has ? `用 1 顆轉移石${no}` : why ? `還沒有轉移石，${why}` : `還沒有轉移石，買 1 顆 ${q.g} 鑽${no}`, c:'au', off:!!why }] : []), { k:'go', t:'直接換', s:'卷軸加的會不見' }, { k:'no', t:I.own ? '不換，拆成碎片' : '先不換', s:I.own ? '得到 1 個' : '放倉庫' }];
       const r = L2[await choose('換掉的那件貼過卷軸，直接換的話，加的不會跟過去。', L2)].k; if (r === 'no') { i = I.own ? 0 : 1; break; } if (r === 'go') break;
       if (!has) { say('連線中……'); btn([]); const e = await shPay(q); if (e) { toast(e); continue; } } mvDo(h, it.slot, c0, it); break; } }
   D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
   if (I.own) { if (i === 0) ident.brk = 1; const d = { x:94, y:-36, k:wd ? 'shardW' : 'shard', a:1 }; drops.push(d); spark(94, -36, 16); SFX('snip'); await tween(420, q => { d.x = lerp(94, 104, q); d.y = lerp(-36, -4, q) - Math.sin(q * Math.PI) * 14; }); await wait(250); d.a = 0; if (i === 0) ident = null; say(`拿到 1 個${dunShN(it.set)}，現在有 ${dF(it.set === 1 ? 3 : 0).sh} 個。`); }
-  else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, '穿起來剛剛好！', 1800); }
+  else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, '回去就換上！', 1800); }
   await wait(900); ident = null; look(88, -22); if (mk) { close(); renderAll(); return; }
   if (dunBags().length) { D.fade.style.opacity = 1; await wait(400); return sIdent(null, 1); }   // 今天打了幾次，就一包一包打開
   close(); renderAll(); }

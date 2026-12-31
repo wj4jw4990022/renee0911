@@ -16,9 +16,9 @@ const CK_TC = { mu:0, cb:1, cg:2, cp:3, cr:4 };
 const ckNb = t => t.replace(/（[^（）<>]{1,8}）/g, m => `<span class="nb">${m}</span>`);
 function ckSub(s){ s = String(s); const i = s.indexOf('</small>'), head = i < 0 ? s : s.slice(0, i), tail = i < 0 ? '' : s.slice(i); if (/<(?!\/?(?:b|i|em)\b)/.test(head)) return s;   /* 裡面有別的標籤（圖示）的照舊 */
   const L = head.split('・').filter(x => x.trim()); return (L.length < 2 ? ckNb(head) : `<span class="ckits"><span class="ckiw">${L.map(x => `${x[0] === '\n' ? '<span class="ckbr"></span>' : ''}<span>${ckNb(x.trim())}</span>`).join('')}</span></span>`) + tail; }   // 某一件前面寫 \n＝一定從新的一行開始
-// 「套裝」小卡第二行（方絢 12/31「文字亂」）：一套一行「守田人套 1／4・碎片 1／3」，沒有碎片就不寫碎片；最後一行「套裝櫃裡有 4 件」。每行自己不換行（.ckl）
+// 「套裝」小卡第二行（方絢 12/31「文字亂」）：一套一行「守田人套 1／4・碎片 1／3」，沒有碎片就不寫碎片；最後一行「倉庫裡有 4 件套裝件」（§E3-倉：套裝櫃併進倉庫「裝備」頁）。每行自己不換行（.ckl）
 /* §F3-洞　套裝那一列的字：一套一行（方絢 12/31「文字亂」）。碎片只有前兩套有（草原坑洞、森林副本）；以後多一個副本，sh 這個清單要加 */
-function ckSetSub(h){ const D = S.dun, sh = [D && D.sh || 0, D && D.wd && D.wd.sh || 0], L = SET_D.map((d, z) => { const n = setCount(h, z), f = sh[z] || 0; return n || f ? `${d.n} ${n}／4${f ? `・碎片 ${f}／${DUN_SH}` : ''}` : ''; }).filter(Boolean), b = setBox().length; if (b) L.push(`套裝櫃裡有 ${b} 件`);
+function ckSetSub(h){ const D = S.dun, sh = [D && D.sh || 0, D && D.wd && D.wd.sh || 0], L = SET_D.map((d, z) => { const n = setCount(h, z), f = sh[z] || 0; return n || f ? `${d.n} ${n}／4${f ? `・碎片 ${f}／${DUN_SH}` : ''}` : ''; }).filter(Boolean), b = setBox().filter(x => x.set != null).length; if (b) L.push(`倉庫裡有 ${b} 件套裝件`);
   return L.length ? L.map(t => `<span class="cksl">${t}</span>`).join('') : '湊齊同一套，會變得更強'; }
 function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : 'div'} class="pb ns bzp ckr" ${attr || ''}>${ic || ''}<span class="bzpn"><b>${n}</b>${s ? `<small>${ckSub(s)}</small>` : ''}</span>${tag ? `<span class="pb ns etag bzt bzf${tc || 0}">${tag}</span>` : ''}${attr && !noArrow ? '<i><i class="arr"></i></i>' : ''}</${attr ? 'button' : 'div'}>`; }
 const ckKids = B => [...B.children];
@@ -42,7 +42,6 @@ const CKP = {
     const tr = t ? t.querySelectorAll('img').length : 0, sl = typeof gearOf === 'function' ? (g => SLOTS7.filter(s => g[s] && (s !== 'sub' || (typeof subOf === 'function' && subOf(h)))).length)(gearOf(h) || {}) : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
     return { cards:[
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
-      gx && { n:'還沒換上的裝備', ic:ckIc('寶物'), s:'看看要不要換上', tag:`${S.gearBox.length} 件`, tc:1, nodes:[gx] },   // §E3-6 v23.09：有東西才出現
       t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },
       (w => w && { n:'套裝', ic:ckIc('防具'), s:ckSetSub(h), nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、套裝櫃、碎片（原本只在舊的裝備頁，現在的裝備頁點不到） */
       a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a].filter(Boolean) }; },
