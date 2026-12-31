@@ -14,6 +14,27 @@ const SET_D = [
   { n:'蟹殼套', e:'精英螃蟹王', c:['#ff9a80', '#e0624a', '#9a3424'], b2:[['hit', 3]], b4:[['cmb', 5], ['hit', 3]], fx:'bubble' },
   { n:'冰晶套', e:'精英冰晶王', c:['#d6f6ff', '#8fe0f8', '#3a9ac8'], b2:[['hpp', 8]], b4:[['aspd', 6], ['hpp', 8]], fx:'snow' },
   { n:'暗法套', e:'精英暗黑法師王', c:['#e09ae8', '#9b4ca3', '#4e2258'], b2:[['mpp', 10]], b4:[['atkp', 10], ['cri', 5]], fx:'dark' } ];
+// §套-9 套裝件自己的圖示和名字（方絢 12/31「套裝不能長得比較不同嗎」，草圖「可以」）：每一套用自己的三個顏色（SET_D.c，格子裡的 1、2、3）加一個只有它有的記號，四件都畫；
+// 16×16、外框兩格粗（a），形狀跟一般裝備差不多（不浮誇）。還沒畫的套（2～6）先用一般裝備的圖加左上角小盾牌。名字一律「套裝名＋部位」（蛛絲手套）。穿在他身上不變（套-8）。
+const SET_XP = { a:'#3f2631', y:'#fff3c0', g:'#8fd06a', G:'#4f9a44', s:'#ffffff', t:'#ddd2f6' };
+const SET_IC = [
+  {   // 守田人套：稻草、麻繩、綠補丁
+    body:['....aaa..aaa....', '...aaaaaaaaaa...', '..aayyyaayyyaa..', '.aa222yaay222aa.', 'aay2222112222yaa', 'aay2a22aa22a2yaa', 'aaaaa22112Ggaaaa', '.aaaa22aa2gGaaa.', '...aa221122aa...', '...aa3y33y3aa...', '...aa222222aa...', '..aay2y2y2y2aa..', '..aay2y2y2y2aa..', '..aaaaaaaaaaaa..', '...aaaaaaaaaa...', '................'],
+    head:['................', '.......aa.......', '......aaaa......', '.....aayyaa.....', '.aaaaaayyaaaaaa.', 'aaaaay1yy1yaaaaa', 'a1y1ay1yy1ya1y1a', 'a1y1a333333a1y2a', 'a2y2ay1yy1ya2y3a', 'a3333a1yy1aaa3aa', 'aaaaaaaaaaaaa3ya', '.aaaaaaaaaaaya3a', '.........aayaaa3', '........aa3aa.aa', '........aaaa...a', '.........aa.....'],
+    hand:['.....aa.aa.aa...', '....aaaaaaaaaa..', '...aa12a12a12aa.', '...aa12a12a12aa.', '...aa12a12a12aa.', '..aaa12a12a12aa.', '.aaaa111111112aa', 'aa12a11gG11112aa', 'aa11111Gg11112aa', '.aa11111111112aa', '..aa333y33y33aa.', '...aay2y2y2y2aa.', '...aay2y2y2y2aa.', '...aay2y2y2y2aa.', '....aaaaaaaaaa..', '.....aaaaaaaa...'],
+    foot:['................', '................', '...aaaaaaaa.....', '..aaaaaaaaaa....', '..aay2y2y2aa....', '..aay2y2y2aa....', '..aa3y33y3aa....', '..aa111122aaaa..', '..aa1111122aaaa.', '..aa11gG11112aaa', '..aa11Gg111122aa', '..aa1111111122aa', '..aa3333333333aa', '..aaaaaaaaaaaaaa', '...aaaaaaaaaaaa.', '................'] },
+  {   // 蛛絲套：白色絲線纏邊、叉叉網紋
+    body:['....aaa..aaa....', '...aaaaaaaaaa...', '..aasssaasssaa..', '.aa222saas222aa.', 'aas2222112222saa', 'aas2a22aa22a2saa', 'aaaaa2s22s2aaaaa', '.aaaa22ss22aaaa.', '...aa2s22s2aa...', '...aa33ss33aa...', '...aa222222aa...', '..aa22222222aa..', '..aasstssstsaa..', '..aaaaaaaaaaaa..', '...aaaaaaaaaa...', '................'],
+    head:['................', '................', '................', '.....aaaaaa.....', '.aaaaaaaaaaaaaa.', 'aaaaas1111saaaaa', 'a111a1s11s1a111a', 'a111a11ss11a112a', 'a222a1s11s1a223a', 'a3333as11saaasaa', 'aaaaaaaaaaaaasta', '.aaaaaaaaaaasata', '.........aasaaat', '........aataa.aa', '........aaaa...a', '.........aa.....'],
+    hand:['.....aa.aa.aa...', '....aaaaaaaaaa..', '...aa12a12a12aa.', '...aa12a12a12aa.', '...aa12a12a12aa.', '..aaa12a12a12aa.', '.aaaa111111112aa', 'aa12a11s1s1112aa', 'aa111111s11112aa', '.aa1111s1s1112aa', '..aa111111112aa.', '...aassssssstaa.', '...aa33333333aa.', '...aassssssstaa.', '....aaaaaaaaaa..', '.....aaaaaaaa...'],
+    foot:['................', '................', '...aaaaaaaa.....', '..aaaaaaaaaa....', '..aassssstaa....', '..aa333333aa....', '..aassssstaa....', '..aa111122aaaa..', '..aa1s1s122aaaa.', '..aa11s111112aaa', '..aa1s1s111122aa', '..aa1111111122aa', '..aa3333333333aa', '..aaaaaaaaaaaaaa', '...aaaaaaaaaaaa.', '................'] } ];
+const setIcHas = it => !!(it && it.set != null && SET_IC[it.set] && SET_IC[it.set][it.slot]);
+function setIcGrid(sl, z){ const ic = SET_IC[z] && SET_IC[z][sl]; if (!ic) return null; const c = SET_D[z].c; return ic.map(r => [...r].map(ch => ch === '.' ? null : '123'.includes(ch) ? c[+ch - 1] : SET_XP[ch])); }
+const SET_URL = {};
+function setIcURL(sl, z, dk7){ const k = sl + '|' + z + (dk7 ? '|7' : ''); if (SET_URL[k]) return SET_URL[k]; const G = setIcGrid(sl, z); if (!G) return '';
+  const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const x = cv.getContext('2d');
+  G.forEach((r, y) => r.forEach((c, xx) => { if (c) { x.fillStyle = dk7 && typeof g8Dark === 'function' ? g8Dark(c) : c; x.fillRect(xx, y, 1, 1); } })); return SET_URL[k] = cv.toDataURL(); }
+const setName = it => SET_D[it.set].n.replace(/套$/, '') + SLOT_N[it.slot];
 const SET_SAY = ['穿起來剛剛好。……是你幫我湊的吧。', '全身都是同一套，走起路來好像比較有架勢', '{set}！我第一次穿得這麼整齊', '這套很合身。謝謝你一直幫我留素材'];
 const isSetSl = sl => SET_SLOTS.includes(sl);
 const SET_DUN = [0, 1];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原、1＝森林，方絢 12/29「甲」）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
@@ -27,15 +48,14 @@ const setStatTxt = ([k, v]) => k === 'atkp' ? `攻擊 +${v}%` : k === 'hpp' ? `�
 const setTxt = L => L.map(setStatTxt).join('、');
 // 打造：防具＋加好料放同一區的精英素材 → 套裝件；那區的副本做好了就不再做得出來（方絢 12/22）
 const setMakeZ = (sl, z, add) => isSetSl(sl) && !setDun(z) && add === 'e' + z ? z : null;
-// 小記號：左上角盾牌（那套的顏色）、右下角「所」（事務所的）
+// 小盾牌（那套的顏色）：套裝條、鐵匠蓋章、裝備小卡那一行用；圖示上只有還沒畫自己圖的套才放（§套-9）。右下角的「所」拿掉了（方絢 12/31「明明是森林裝備 還是『所』」）
 function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Math.round(w * .34));
-  return `<svg width="${s}" height="${s}" viewBox="0 0 10 10" style="position:absolute;left:-3px;top:-3px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M0 0h10v6h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z" fill="#3f2631"/><path d="M2 2h6v4h-1v1h-1v1h-2v-1h-1v-1h-1z" fill="${c[1]}"/><path d="M2 2h6v1h-6z" fill="${c[0]}"/><path d="M4 3h2v4h-2z" fill="${c[2]}"/></svg>`
-    + `<b class="tsown" style="font-size:${Math.max(9, Math.round(w * .24))}px">所</b>`; }
+  return `<svg width="${s}" height="${s}" viewBox="0 0 10 10" style="position:absolute;left:-3px;top:-3px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M0 0h10v6h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z" fill="#3f2631"/><path d="M2 2h6v4h-1v1h-1v1h-2v-1h-1v-1h-1z" fill="${c[1]}"/><path d="M2 2h6v1h-6z" fill="${c[0]}"/><path d="M4 3h2v4h-2z" fill="${c[2]}"/></svg>`; }
 // 套裝條（裝備頁、鐵匠、演出共用）：n＝幾件、lit＝亮到第幾格（演出時一格一格亮）
 function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
   const cells = SET_SLOTS.map((s, i) => { const on = g ? !!(g[s] && g[s].set === z) : i < n; return `<span class="${on ? 'on' : ''}" style="--d:${i * .18}s">${SLOT_N[s]}</span>`; }).join('');
   const miss = g ? SET_SLOTS.filter(s => !(g[s] && g[s].set === z)).map(s => SLOT_N[s]) : [];
-  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : z === 0 && dunHas(0) ? '草原坑洞的頭目會掉。' : z === 1 && dunHas(3) ? '森林樹洞的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
+  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28)}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : z === 0 && dunHas(0) ? '草原坑洞的頭目會掉。' : z === 1 && dunHas(3) ? '森林樹洞的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
@@ -50,7 +70,7 @@ function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z 
     <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}<br>${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${(it.f || 0) > fgLv(h, sl) ? `・穿上 +${it.f}` : ''}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div></div>`;
   return o; }
 function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
-  showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
+  showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
 // 換上之後：4 件第一次湊齊就演一次
 // 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
 function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }
@@ -90,7 +110,7 @@ function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const e
   const B = $('mBox'); if (z == null || !st || !st.isConnected) { cb(); return; }
   const d = SET_D[z], g = gearOf(h), n = SET_SLOTS.filter(s => s === it.slot || (g[s] && g[s].set === z)).length;
   st.style.setProperty('--fg', d.c[1]); st.style.setProperty('--ts0', d.c[0]); st.style.setProperty('--ts2', d.c[2]); st.classList.remove('fgon', 'fgbig'); void st.offsetWidth; st.classList.add('tsfg');
-  const fi = st.querySelector('.fgi'); if (fi) fi.insertAdjacentHTML('beforeend', `<span class="tsstamp">${setMark(z, 48).replace(/<b class="tsown".*<\/b>/, '')}</span><b class="tsding">叮</b>`);
+  const fi = st.querySelector('.fgi'); if (fi) fi.insertAdjacentHTML('beforeend', `<span class="tsstamp">${setMark(z, 48)}</span><b class="tsding">叮</b>`);
   const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1, g:Object.assign({}, g, { [it.slot]:it }) })}<div class="f14 mu" style="text-align:center">套裝件是事務所的，借他穿（穿上就 ${n} / 4）</div></div>`);
   const sk = e => { e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
   const t1 = setTimeout(end, 2300); }

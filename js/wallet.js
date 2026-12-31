@@ -176,7 +176,7 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
       if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) && !bodyShort(R) && gearHope(h, sl, z)) return { t:'craft', sl, z, p:R.gold + bodyFee(R), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
   if (typeof featOn === 'function' && !featOn('up')) return null;   // §E3-2（方絢 12/22）：強化還沒開，他自己也不去強化
-  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && fgLv(h, sl) < 10)   /* v22.04：套裝件他不出錢強化 */
+  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && fgLv(h, sl) < 10)   /* §E3-1：穿著套裝件的那格也算（方絢 12/31 甲） */
     .sort((a, b) => fgLv(h, a) + (a === 'w' ? -.5 : 0) - (fgLv(h, b) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { if (fgJump(fgLv(h, sl)) || forgeLack(forgeNeed(h, sl))) continue;   /* v22.53：跳階留給你 */ return { t:'forge', sl, p:forgeP(h, sl), n:`把${fgSlN(h, sl)}再強化一級` }; }
   return null; }
@@ -190,12 +190,12 @@ function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H
   if (live) { h.gjob = J; return 'job'; }   // 'job'＝排好了，等他走到鐵匠鋪才付
   const r = gjPay(h, J); if (r !== true) { gjNo(h, J, r); return false; } gjApply(h, J); return true; }
 // 真的付錢、拿素材（J.pp＝還沒付；舊存檔的 gjob 已經付過）。付不出來回傳 false，這件就不做了
-// 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那一格已經強化過或做過新的了、'none' 那格空著、'set' 換成套裝件了（他不出錢強化套裝件那格）
+// 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那一格已經強化過或做過新的了、'none' 那格空著
 // 檢查員 12/20：等待期間你可能先動了同一件 → 照當下重算價錢和條件
 function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
   if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z) || gearKeep(h, J.sl, J.z, 1)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n) || bodyShort(R)) return 'mat';
     const p = R.gold + bodyFee(R);   /* 12/28：缺的本體不能買，原料夠才順手加工，價錢含加工費 */ if (J.his) J.his = p; else J.you = p; }
-  else { const it = g[J.sl]; if (!it) return 'none'; if (it.set != null) return 'set'; if (fgLv(h, J.sl) >= FORGE_MAX || (J.f0 != null && fgLv(h, J.sl) !== J.f0) || fgJump(fgLv(h, J.sl))) return 'done'; if (forgeLack(forgeNeed(h, J.sl))) return 'mat'; const p = forgeP(h, J.sl); if (J.his) J.his = p; else J.you = p; }
+  else { const it = g[J.sl]; if (!it) return 'none'; if (fgLv(h, J.sl) >= FORGE_MAX || (J.f0 != null && fgLv(h, J.sl) !== J.f0) || fgJump(fgLv(h, J.sl))) return 'done'; if (forgeLack(forgeNeed(h, J.sl))) return 'mat'; const p = forgeP(h, J.sl); if (J.his) J.his = p; else J.you = p; }
   if ((J.his || 0) > (h.wallet || 0)) return 'his'; if ((J.you || 0) > S.gold) return 'you';
   if (J.t === 'craft') { const R = rcpOf(J.sl, J.z);
     bodyMake(R, 'his' /* 加工費已經算在上面那筆裡，這裡只動原料 */); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
@@ -207,7 +207,7 @@ function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
 // 做不成：寫一行紀錄（離線也寫），他說一句；照原因說（檢查員 12/20）
 const GJ_NO = { his:'他自己的錢不夠了', you:'事務所的錢不夠了', mat:'倉庫的素材不夠了', done:'那一格已經弄過了', none:'那一格現在空著', set:'那一格換成事務所的套裝了' };
 function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craft' ? `做新的${n}` : `強化${n}`; ev('warn', '鐵匠鋪', `${h.name}本來要去${what}，${GJ_NO[r] || '沒辦法做'}，這次沒做`);
-  if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : r === 'none' ? `${n}先不強化好了，現在沒有東西穿` : r === 'set' ? `${n}換成事務所的套裝了，我就先不強化` : `${what}先不弄了`); }
+  if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : r === 'none' ? `${n}先不強化好了，現在沒有東西穿` : `${what}先不弄了`); }
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft' && !gearUp(h, J.it)) { const it = J.it; J.no = 1; (h.gjBad = h.gjBad || {})[J.sl + J.z] = S.day; S.gearBox = (S.gearBox || []).concat([it]); if (gearPg()) S.gearBoxT = (S.gearBoxT || 0) + 1;   /* 裝備頁還沒開的，開了再提醒 */

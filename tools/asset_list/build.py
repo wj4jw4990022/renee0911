@@ -32,7 +32,7 @@ G = {
           '`map.js` `RM`、`rPerson`；`meet.js`、`biz.js`、`hidart.js`', '背景圖整張不透明，量不出外框，照規格樹 K2-6 是剖面小屋、外框兩格'),
  'ui':   ('圖示', '介面小圖示', '上方資訊、選單、說明框、跳字', '`js/art.js` 的 `ART.ui`', '`ui.js` `IC(名字)`；`map.js` 買東西跳字', ''),
  'ui+':  ('圖示', '後來補的介面圖示', '天氣（左上）、體力魔力藥水、小地圖', '`ui.js` 10～14 行、`life.js` 983 行', '`ui.js` `IC`', ''),
- 'gear': ('裝備', '裝備圖示（現行）', '裝備頁、打造、倉庫、別的勇者手上的武器', '`js/loot.js` 的 `GEARIC`', '`loot.js` `gearGrid`、`gearURL`；`map.js` `eqGrid`',
+ 'gear': ('裝備', '裝備圖示（現行）', '裝備頁、打造、倉庫、別的勇者手上的武器', '`js/loot.js` 的 `GEARIC`；套裝件自己的圖在 `js/tset.js` 的 `SET_IC`', '`loot.js` `gearGrid`、`gearURL`、`itURL`；`map.js` `eqGrid`；`tset.js` `setIcURL`',
           '顏色照地區和材質換；這裡用預設色'),
  'eq':   ('裝備', '舊的裝備圖（武器、防具）', '現在畫面上都沒在用（只有打不開的舊裝備頁會用防具圖）', '`js/art.js` 的 `ART.eq`、`ART.equrl`', '`map.js` `eqGrid`、`eqImg`（找不到新圖才用）',
           'v22.43 起武器改用新圖；防具圖只剩舊裝備頁'),

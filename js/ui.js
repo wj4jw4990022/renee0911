@@ -975,8 +975,8 @@ function fzRatio(){ const t = document.createElement('i'); t.style.cssText = 'fo
 function fzShrink(roots){ if (sheetT === 'menu' || !roots.length) return; const r = fzRatio(), els = [];
   roots.forEach(n => { if (!n.isConnected) return; [n, ...n.querySelectorAll('*')].forEach(e => { if (!e.dataset.fz && !els.includes(e) && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) els.push(e); }); });
   const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize) / r);   // 先全部量完再改，裡外層才不會縮兩次
-  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tsown, .tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
-// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字、「所」小記號照舊 12
+  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
+// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字照舊 12
 const fzSnap = s => s < 15 ? 14 : 16;
 new MutationObserver(ms => { const rs = []; ms.forEach(m => m.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; if (e && !rs.includes(e)) rs.push(e); })); fzShrink(rs); }).observe($('shB'), { childList:true, subtree:true });
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (b && !b.disabled) mbOpen(b.dataset.mb); });
