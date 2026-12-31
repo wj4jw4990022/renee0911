@@ -1,7 +1,7 @@
 // §I2-11　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · stay.js：他在乎你陪他多久（方絢 12/24「可以，舊的 9 句也換掉」「可以，開始做進遊戲」）
 //   規劃、事件順序表、草圖：專案資料夾 陪他多久_1224/、改動日誌/。台詞：stay_lines.js
-//   時間都用現實時間：離開不到 30 分鐘算同一次；一天從早上 5 點開始；30 分鐘沒碰畫面就不算時間、也不說話
+//   時間都用現實時間：離開不到 30 分鐘算同一次；一天從早上 6 點開始；30 分鐘沒碰畫面就不算時間、也不說話
 //   ①隔天才問一次「你這次可以待多久？」②說好的時間到了 ③待滿 1 小時 ④滿 2、4、6、8 小時勸休息 ⑤很晚了 ⑥「存檔離開」⑦隔天的招呼
 //   不加不扣任何數值；他不說幾天沒來、不說你答應了沒做到、不留人
 //   S.cpy = { g, hn, last, day, opens, sit:{ t0, ms, late }, ytd:{ d, ms, late }, hist:[{ e 晚上來, s 只來一下 }], … }；時間記 tNow()，不存 performance.now
@@ -10,8 +10,8 @@ const CPY_GAP = 30 * 60000, CPY_MIN = 60000, CPY_SEP = 20 * CPY_MIN, CPY_WAIT = 
 const CPY_V = ['just', 'vain', 'big', 'lazy', 'timid', 'sunny'];
 const CPY_OPT = ['一下子，15 分鐘左右', '半小時左右', '一兩個小時', '還不知道'];
 // ---------- 時間 ----------
-const cpyD = t => new Date(t), cpyDay = t => { const d = cpyD(t); return Math.floor((t - d.getTimezoneOffset() * 60000 - 5 * 3600000) / 864e5); };
-const cpyHr = t => cpyD(t).getHours(), cpyLateH = t => cpyHr(t) >= 23 || cpyHr(t) < 5, cpyEveH = t => cpyHr(t) >= 18 || cpyHr(t) < 5;
+const cpyD = t => new Date(t), cpyDay = t => { const d = cpyD(t); return Math.floor((t - d.getTimezoneOffset() * 60000 - 6 * 3600000) / 864e5); };   // 現實早上 6 點換一天，跟副本票、每日商店一樣（方絢 12/31「全部改成早上 6 點」）
+const cpyHr = t => cpyD(t).getHours(), cpyLateH = t => cpyHr(t) >= 23 || cpyHr(t) < 6, cpyEveH = t => cpyHr(t) >= 18 || cpyHr(t) < 6;
 let cpyTouch = performance.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => document.addEventListener(k, () => { cpyTouch = performance.now(); }, { capture:true, passive:true }));
 // 現在這一次：隔 30 分鐘以上才回來就算新的一次。換新勇者從頭認識你
 function cpyRoll(){ const h = H(), now = tNow(); let C = S.cpy;
@@ -37,7 +37,7 @@ function cpyLine(k){ const h = H(), L = CPY_L[k][CPY_V[lmV(h)]] || CPY_L[k].just
   else A = h.trust >= 70 && L.close && chance(.6) ? L.close : L.normal;
   return lmPick(A, 'st' + k); }
 // ---------- ⑦ 隔天的招呼（sim.js showSummary）：只換掉那一句。回傳空的＝照原本的說 ----------
-function cpyHi(h, hurt){ try { const C = cpyRoll(), day = C.day; if (!cpyOn() || !C.sit.first || C.askOn || C.hiD === day) return ''; const k0 = lmHiK(h, hurt); if (!['happy', 'normal'].includes(k0) || h.mood < 40) return '';
+function cpyHi(h, hurt, now){ try { const C = cpyRoll(), day = C.day; if (!cpyOn() || !C.sit.first || (C.askOn && !now) || C.hiD === day) return ''; const k0 = lmHiK(h, hurt); if (!['happy', 'normal'].includes(k0) || h.mood < 40) return '';
   const y = C.ytd && C.ytd.d === day - 1 ? C.ytd : null, n = C.hist.length, G = C.gk = C.gk || {}, few = k => G[k] == null || day - G[k] >= 5;   // 習慣那兩句五天內不重複
   const k = y && y.late ? 15 : y && y.ms > CPY_MIN && y.ms < CPY_SHORT ? 16 : n >= 6 && C.hist.filter(x => x.e).length >= n * .6 && few(17) ? 17 : n >= 6 && C.hist.filter(x => x.s).length >= n * .6 && few(18) ? 18 : 0;
   if (!k) return ''; G[k] = day; C.hiD = day; return cpyLine(k); } catch (e) { console.error(e); return ''; } }
@@ -95,7 +95,7 @@ const cpyNoOut = f => { const o = S.agOut; S.agOut = null; try { return f(); } f
 const cpyFree = (h, walk) => !cpyNoOut(() => cpyBusy(h)) && cpyShow() && !(heroMapRaw(h) === 'vil' && (V.inside || V.pk || V.st)) /* 屋裡看不到頭上的泡泡，等他出來 */ && !h.fighting && (walk || !h.leg) && !h.hw && !heroFx(h, performance.now()) && !(h.act === 'hunt' && h.target && Math.hypot(h.target.x - h.x, h.target.y - h.y) < 30);
 // ---------- ①「你這次可以待多久？」：頭上冒「？」（bubq.js），點了才問 ----------
 BQ_KEYS.push('stay'); BQ_END.stay = 22;
-let cpyIdle = 0, cpyScr = 0, cpyAskT = 0;   // cpyScr：畫面上最後一次有卡片、選單、演出、說話是什麼時候
+let cpyIdle = 0, cpyScr = 0, cpyAskT = 0, cpyHiTry = null;   // cpyScr：畫面上最後一次有卡片、選單、演出、說話是什麼時候
 const cpyAskStay = () => { const b = S && S.bq; return !!b && b.q.key === 'stay' && !b.open && b.slot === 'pm' && !V.exiting && cpyAskT > 0 && performance.now() - cpyAskT < 8000; };   // 冒出來的頭 8 秒他站著等你（早上出門前的等法照 bubq.js）
 // 跟酒館小遊戲（tavgame.js）排開：昨晚請客今早要來問欠錢、自己去酒館的結果還沒講、今晚已經有安排（請客、洗碗、套圈圈、說好去酒館）、今天傍晚要邀你去 → 那件先，「？」不冒；已經掛著沒理的，到傍晚 5 點半安靜收掉
 const cpyTav = h => typeof CKB !== 'undefined' && (CKB.eve() || CKB.am() || !!(CKB.mid && CKB.mid()) /* §B8 */ || !!CKB.fight(h)) /* §惡-7：今天他有事要說、正在吵架 */ || typeof tvNight === 'function' && (tvNight(h) || !!(h.treat && h.treat.st) || !!(S.tav && S.tav.self && dk() > S.tav.self.wk) || hourOf() >= 12 && hourOf() < TVN.to && g5Kid() && !(typeof tutCur !== 'undefined' && tutCur) /* 教學框還掛著：酒館不會來邀 */ && tvDue(h));
@@ -137,11 +137,14 @@ function cpyLines(h, C){ const s = C.sit, L = cpyList(h, C); if (!L.length) { C.
 let cpyAt = performance.now();
 function cpyTick(){ const now = performance.now(), dt = Math.min(2000, now - cpyAt); cpyAt = now; if (!S || offline || OFFP || S.needPick || document.hidden) return; const h = H(); if (!h) return;
   cpyActTick(); cpyByeTick(); if (now - cpyTouch > CPY_GAP) return; if (document.getElementById('opCv')) { cpyScr = cpyIdle = now; return; }
-  const C = cpyRoll(), s = C.sit, t = tNow(); C.last = t; C.nd = cpyDay(t); if (!CPB) s.ms += dt; if (C.nk !== C.nd) { C.nk = C.nd; C.n = 0; }   // 過了早上 5 點：一天幾句重新數；C.day（這次是哪天打開的）不動，晚上再打開才算當天第一次
+  const C = cpyRoll(), s = C.sit, t = tNow(); C.last = t; C.nd = cpyDay(t); if (!CPB) s.ms += dt; if (C.nk !== C.nd) { C.nk = C.nd; C.n = 0; }   // 過了早上 6 點：一天幾句重新數；C.day（這次是哪天打開的）不動，晚上再打開才算當天第一次
   if (cpyLateH(t) && s.ms >= CPY_WAIT) s.late = 1;
   if (S.bq && S.bq.q.key === 'stay') { S.bq.q.sn = S.bq.seen; if (!S.bq.open && hourOf() >= 17.4 && cpyTav(h)) { S.bq = null; bqDraw(); } }
   if (!cpyOn()) return;
   if (cpyAskStay() || CPA) return;
+  if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;
+  // §A1-4 時間停住：隔天的招呼原本寫在「你不在的這段時間」那張卡裡；那張卡拿掉了，改成當天第一次打開、畫面空下來 6 秒時他頭上說一句，說完才輪到「可以待多久？」
+  if (cpyHiTry !== C.day && C.sit.first && C.hiD !== C.day && t - s.t0 <= CPY_WAIT && now - cpyScr >= 6000 && cpyFree(h) && !popHold()) { cpyHiTry = C.day; const hi = cpyHi(h, false, 1); if (hi) { cpyTell(hi); cpyScr = now; return; } }
   if (C.askOn) { const hr = hourOf(), ok = !cpyBusy(h) && !cpyTav(h) && !(typeof defWeek === 'function' && defWeek()) /* §D6-5：怪物潮那週先守村，不問 */ && h.act !== 'strike' /* 在舉牌子，不問 */ && !(S.ab && S.ab.tour) /* 補問的武鬥大會先談 */ && cpyShow() && heroMap(h) === 'vil' /* 早上走去村口的路上也算在村裡 */ && !V.inside && !V.pk && !V.st && V.x != null && !busyAway(h) && !(h.bedDays > 0) && !h.hw && !h.leg && h.trust >= 35 && qUsed() < 1 && hr >= 6.2 && hr < 21 && !cnTourDay() && !bqHide()
       && !(V.exiting && GPM && !GPM.done) && !gpMornAsk(h) /* 早上要拿藥水、要跟你要藥水錢：那個先 */ && !(S.byeL || []).length && !(h.ltrDue && hr <= 20.5) /* 有信在等：今天還送得出去就信先 */ && !popHold() && !(S.bqBed || []).length && !S.tourRep;
     if (uiOpen() || S.q || DR || BUB.cur || BUB.q.length || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) cpyScr = now;   // 空下來 6 秒（剛關掉選單、剛答完題的 6 秒 abBusy 本來就會等）
@@ -169,3 +172,14 @@ const cpyOut = h => cpySt() && !cmdOptions(h).some(x => x[0] === 'talk');
     const b = document.createElement('button'); b.className = 'pb hmb cpyo'; b.style.left = m.dataset.sx + 'px'; b.style.top = m.dataset.sy + 'px'; b.innerHTML = `${IC('月亮', 2)}<b>存檔離開</b>`; b.onclick = e => { e.stopPropagation(); cpyBye(); }; m.appendChild(b); return r; }; }
 // 手機通知報平安：真的沒事才說（main.js pushSync 帶給通知）
 const cpyFine = () => { const h = S && S.hero; return !!h && lifeOk(h) && h.act !== 'bed' && !(h.bedDays > 0) && !h.hw && h.mood >= 40 && h.stress < 70 && !famGrief(h) && !['private', 'gone'].includes(h.act); };
+
+// ---------- §A1-4 時間停住：舊存檔更新後跳一次的一頁小卡（方絢 12/31「甲」）----------
+// 照新功能卡的規矩排隊：那週已經跳過別張就下週；選單、問題、演出、月結卡、教學帶路中先等，畫面空 6 秒才跳。存檔 S.stopT：0 還沒看、1 看過或不用看（main.js stopMig）
+let STOP_AT = 0;
+function stopCardTick(){ if (!S || S.stopT !== 0 || offline || OFFP || S.needPick || document.hidden) return; const h = H(), now = performance.now(); if (!h || !lifeOk(h)) return;
+  if (S.q || S.bq && S.bq.open || DR || (typeof LFE !== 'undefined' && LFE) || popHold() || popBusy() || (typeof uiBusy === 'function' && uiBusy()) || (typeof uiOpen === 'function' && uiOpen()) || S.featNew || S.featWk === dk() || S.featHd === dk() || (S.tut && (S.tut.line || S.tut.fk)) || h.fighting || (typeof dunOn === 'function' && dunOn())
+    || document.getElementById('opCv') || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') || now < 6000) { STOP_AT = now; return; }
+  if (now - STOP_AT < 6000) return;
+  S.stopT = 1; popMark(); S.featDay = S.featWk = dk(); save();   // 先記再跳：跳到一半重開不會再跳一次
+  flipCard(IC('時間', 4), '時間會停住', ['關掉遊戲，時間會停住，\n不會錯過事情。\n受傷、蓋房子這些要等的事，\n要開著遊戲才會過。'], () => { renderAll(); save(); }); }
+setInterval(() => { try { stopCardTick(); } catch (e) { console.error(e); } }, 500);

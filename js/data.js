@@ -86,7 +86,9 @@ const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小
 const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
 // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第一代、第 1～2 個月，有教學和選「不用教」的都算，跟 tut1.js t1Safe 同一段）離開不補算時間。寫在這裡（最早載入），catchUp 和「補算前先收掉」的段落都用它
-const offNewbie = () => typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
+// §A1-4 時間停住（方絢 12/31「甲」：關掉遊戲，時間就停住，回來接著同一天、同一刻）：OFF_STOP 開著時，每一次回來都走新手期那條「不補算、不收掉演到一半的事」的路。離線補算的舊程式先留著不叫它
+const OFF_STOP = 1;
+const offNewbie = () => OFF_STOP ? true : typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
 const OFF_MAX_DAYS = 1;        // §A1-4（方絢 12/22「離線現在上限是3個月 改成一個月」）：15 分鐘補滿，離開 1 天、1 週都一樣補 1 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';

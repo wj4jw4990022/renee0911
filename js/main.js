@@ -137,7 +137,7 @@ async function pushSync(away){
   if (!pref.push || !pushOK()) return; const sub = await pushSub(); if (!sub) return;
   const h = S && S.hero, alive = h && !['dead', 'retired', 'left'].includes(h.act);
   const body = JSON.stringify({ sub:sub.toJSON(), name:h ? h.name : '勇者', ok:typeof cpyFine === 'function' && cpyFine() ? 1 : 0 /* §I2-11 他真的沒事，才報平安 */, tz:-new Date().getTimezoneOffset(), daily:pref.daily ?? '20:00',
-    capAt:away && alive && !S.paused ? Date.now() + OFF_MAX_DAYS * OFF_MIN_PER_DAY * 60000 : null });
+    capAt:!OFF_STOP /* §A1-4 時間停住：不會再有「他自己過了 1 個月」 */ && away && alive && !S.paused ? Date.now() + OFF_MAX_DAYS * OFF_MIN_PER_DAY * 60000 : null });
   try { await fetch(PUSH_URL + '/sub', { method:'POST', body, keepalive:true, headers:{ 'Content-Type':'text/plain' } }); } catch (e) {} }
 async function pushEnable(){
   if (!pushOK()) return '這台裝置不支援通知';
@@ -447,6 +447,11 @@ function archRestore(){ let a = null; try { a = JSON.parse(localStorage.getItem(
   try { localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js:JSON.stringify(S) })); } catch (e) {}   // 現在這一局先放進備份
   noSave = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(parseSave(a.js))); localStorage.setItem('guyongzhe_reset', '1'); } catch (e) {}
   toast('已找回清除前的進度'); setTimeout(() => location.reload(), 600); }
+// §A1-4 時間停住：舊存檔第一次打開。上一版離線卡還開著就關掉的，卡上「他想接的委託」放回委託板（考核那種不放），不然永遠拿不回來又佔著名字；
+//   S.stopT：0／沒有＝還沒看過說明小卡（第 3 個月以後的舊存檔，stopCardTick 排隊跳一次）、1＝不用跳（新開的局、還在新手前兩個月的）或看過了
+function stopMig(){ if (!S) return; if ((S.wantQ || []).length) { S.wantQ.forEach(x => { if (x && x.o && !x.o.exam) (x.ag ? (S.agTasks = S.agTasks || []) : (S.offers = S.offers || [])).push(x.o); }); } S.wantQ = [];
+  const h = S.hero; if (h && h.offRest) h.offRest = 0; S.featOff = 0;
+  if (S.stopT == null) S.stopT = (S.gen || 1) === 1 && (S.day || 0) < 2 ? 1 : 0; }
 function boot(){
   wipeOnce();
   const s = load();
@@ -454,9 +459,10 @@ function boot(){
   let reDie = false;
   if (s) { S = s; S.paused = false; if (typeof s5Goods === 'function') try { s5Goods(); } catch (e) { console.error(e); }   /* §E1-5c：已經擺出來的高階卷軸、方塊換成別的貨 */ famOf(S.hero); famTidy(S);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
-    else { offWait(S.lastSave, 1); } }
+    else { offWait(S.lastSave, 1); }
+    try { stopMig(); } catch (e) { console.error(e); } }
   else {
-    newGame(); S.hero = newHero(); S.needPick = 1; if (typeof gateMig === 'function') gateMig(); refreshOffers();
+    newGame(); S.stopT = 1; S.hero = newHero(); S.needPick = 1; if (typeof gateMig === 'function') gateMig(); refreshOffers();
     S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
   }
   const h = H(); if (['dead', 'retired', 'left'].includes(h.act)) { openEnd(); }
