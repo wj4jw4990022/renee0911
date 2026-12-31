@@ -1,8 +1,8 @@
 // §B4-3-做 §B4-3-戰　心願「怎麼做到」和「向對手下戰帖」（方絢 12/30「想打敗ＸＸ，可是不知道怎麼打敗怎麼打贏」→ 選甲「鬥技場多一張下戰帖」）
 // 順序表、方絢定的 11 題：專案資料夾 改動日誌/1230_心願看得懂_討論中.md
 'use strict';
-// 方絢 12/30 定的數字：對手是他戰力的 130%～160%（12/31 從 100%～130% 調強，照 winP 公式平均約 48% 會贏，沒有實際量；輸贏在 map.js preRoll 照這個戰力擲）（排進排程那一刻才定）、輸了隔 8 週才能再下、5 級以上才會許、到期那個月已經排了的最多再等 1 個月（4 週）
-const MWD = { lo:1.3, hi:1.6, cool:8, lv:5, late:1 };
+// 方絢定的數字：對手是他「不含暫時加成」戰力的 95%～105%（1/1 改；存的是倍數 dm，真的打的算法在 duel.js）、輸了隔 8 週才能再下、5 級以上才會許、到期那個月已經排了的最多再等 1 個月（4 週）
+const MWD = { lo:.95, hi:1.05, cool:8, lv:5, late:1 };
 const mwName = rv => `向${rv.name}下戰帖`;
 const mwRv = () => { const n = typeof npc === 'function' ? npc('rival') : null; return n && n.alive && !n.gone ? n : null; };
 
@@ -52,7 +52,7 @@ function mwHowDuel(h, w, v){ const st = mwState(h);
   if (st === 'go') { const o = mwItem(h); return `戰帖排好了，輪到那一週他就去鬥技場打${v.對手}，贏一次就實現。${o && o.D ? `對手戰力 ${pwN(o.D)}，他現在 ${pwN(powerN(h))}。` : ''}`; }
   if (st === 'cool') { const n = mwCoolLeft(h); return (w.until - S.day + 1) * WK <= n /* 到期那個月的月底才收 */ ? `上次輸了，要再 ${n} 週才能再下戰帖，這次來不及再打了。` : `上次輸了，再 ${n} 週可以再下戰帖。`; }
   if (st === 'soon') return `下一週起，委託頁會多一張「向${v.對手}下戰帖」，排進排程他就去鬥技場打，贏一次就實現。`;
-  return `到委託頁排「向${v.對手}下戰帖」，他去鬥技場打，贏一次就實現。對手多強，排進去那一刻才定。輸了要隔 ${MWD.cool} 週才能再下。`; }
+  return `到委託頁排「向${v.對手}下戰帖」，他去鬥技場打，贏一次就實現。對手大約跟他一樣強，兩邊真的打到一邊倒下，不能喝藥水。輸了要隔 ${MWD.cool} 週才能再下。`; }
 
 // ---------- 下戰帖 ----------
 const mwItem = h => (S.queue || []).find(x => x.myDuel) || (h.mission && h.mission.myDuel ? h.mission : null);
@@ -71,8 +71,8 @@ function mwCard(h){ if (!mwCardOn(h)) return ''; const rv = mwRv();
 // 你按了那一張：排進排程。對手多強在這一刻才定，排程上看到的就是真的打的
 function mwQueue(){ const h = H(), rv = mwRv(); if (!mwCardOn(h) || !rv) return;
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ id:S.day * 100 + 78, urg:1, ag:'arena', kind:'ag', n:mwName(rv), days:1, D:Math.round(powerS(h) * rand(MWD.lo, MWD.hi)), z:-1, fame:0, gold:0, share:0, duel:rv.id, myDuel:1, until:h.wish.until + MWD.late + 1 /* 過期由 wishTick 收，不走「委託方很不滿」那條 */, by:null, dgrC:0, pin:0, qs:null });
-  S.qKey = S.queue.map(x => x.id).join(','); toast('排好了，輪到那一週他就去'); if (mwCanSay(h)) say(mwL(h, { cheer:[`終於可以跟${rv.name}打一場了！`, '排好了？太好了，我會準備好！'], warm:['排好了？好，我會準備好', `${rv.name}……這次我想贏`], shy:[`……${rv.name}嗎。我、我會準備好`, '……排好了？嗯'], blunt:[`${rv.name}……這次我不會輸`, '排好了？哼，等這天很久了'] }));
+  S.queue.push({ id:S.day * 100 + 78, urg:1, ag:'arena', kind:'ag', n:mwName(rv), days:1, D:0, dm:Math.round(rand(MWD.lo, MWD.hi) * 1000) / 1000 /* §D1-5-3：存倍數，寫出來的對手戰力跟著他現在的能力走（duel.js dlFixQ） */, z:-1, fame:0, gold:0, share:0, duel:rv.id, myDuel:1, until:h.wish.until + MWD.late + 1 /* 過期由 wishTick 收，不走「委託方很不滿」那條 */, by:null, dgrC:0, pin:0, qs:null });
+  if (typeof dlFixQ === 'function') dlFixQ(); S.qKey = S.queue.map(x => x.id).join(','); toast('排好了，輪到那一週他就去'); if (mwCanSay(h)) say(mwL(h, { cheer:[`終於可以跟${rv.name}打一場了！`, '排好了？太好了，我會準備好！'], warm:['排好了？好，我會準備好', `${rv.name}……這次我想贏`], shy:[`……${rv.name}嗎。我、我會準備好`, '……排好了？嗯'], blunt:[`${rv.name}……這次我不會輸`, '排好了？哼，等這天很久了'] }));
   try { if (S.queue.length === 1 && typeof goNow === 'function' && goNow()) runQueue(); } catch (e) { console.error(e); }
   save(); renderAll(); }
 // 排進去那一刻他應一句：人在村子、醒著、沒躺床才說；照他的口氣分四種
@@ -86,7 +86,7 @@ const mwWaitAm = () => !offline && hourOf() >= 8 && !(S.queue || []).some(x => !
 // 你離開時他已經出發、還沒打：這一場收回排程最前面，等你回來後的下一個週初再打（方絢 12/30「離線時戰帖不打、留到回來」）；鬥技場那段已經演完的照算
 function mwOffHold(h){ const o = h && h.mission; if (!o || !o.myDuel || h.act !== 'mission') return false; if (o.d0 === dk() && hourOf() >= 9) return false;   /* 鬥技場已經開打的照算，不重打 */
   offMisHold(h); if (h.offMis && h.offMis.o === o) h.offMis = null; S.queue = (S.queue || []).filter(x => x !== o && !x.myDuel);
-  S.queue.unshift({ id:o.id, urg:1, ag:'arena', kind:'ag', n:o.n, days:1, D:o.D, z:-1, fame:0, gold:0, share:0, duel:o.duel, myDuel:1, until:o.until, by:null, dgrC:0, pin:0, qs:null }); S.qKey = S.queue.map(x => x.id).join(','); return true; }
+  S.queue.unshift({ id:o.id, urg:1, ag:'arena', kind:'ag', n:o.n, days:1, D:o.D, dm:o.dm, z:-1, fame:0, gold:0, share:0, duel:o.duel, myDuel:1, until:o.until, by:null, dgrC:0, pin:0, qs:null }); S.qKey = S.queue.map(x => x.id).join(','); return true; }
 // 打完（events10.js ev10After 呼叫）：輸了記下是哪一週；對手自己來的那場輸了也算（方絢 12/30）
 function mwAfter(h, o, win){ if (win) { try { wishTick(1); } catch (e) { console.error(e); } } else h.mwLose = dk(); }
 // 心願落空、收掉時：還排著的戰帖一起收，不寫「委託方很不滿」、不扣名聲

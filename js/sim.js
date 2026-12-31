@@ -1514,6 +1514,9 @@ function resolveAg(){
   } else if (o.myDuel) {   // §B4-3-戰（方絢 12/30）：你排的戰帖只照決鬥那一套算（events10.js ev10After：贏了心情、輸了輕傷＋心情 −15＋壓力 +10），不扣信任、名聲，不會重傷
     if (o.win == null) o.win = chance(winP(ratio(h, misD(o)))) ? 1 : 0;
     if (!o.win) { h.act = 'idle'; return; }
+  } else if (o.dl && (o.duel || o.rookie)) {   // §D1-5-3（方絢 1/1）：對手走過來的決鬥、新秀挑戰真的打完了（duel.js 出發時算好）；贏了照原本，輸了不判重傷、不扣信任名聲，各自的代價在 events10.js ev10After
+    if (!o.win) { h.act = 'idle'; return; }
+    compAfter(o, true, 0); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); say(L('agWin'));
   } else {   // 表演賽、駐守邊境、限期討伐：要打
     const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }

@@ -2458,7 +2458,7 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel ? 1 : 0 /* §B4-3-戰：戰帖沒有報酬，橫幅不寫 +0 金 */, gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
+  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl ? 1 : 0 /* §B4-3-戰 §D1-5-3：決鬥的橫幅寫打贏了／輸了，沒有報酬就不寫 +0 金 */, gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const mt = welMate(h); if (mt) S.welcome = { id:mt.id, day:dk() }; }   // §F4-序（方絢 12/30）：只有結婚後的伴侶會來村口等
@@ -3772,6 +3772,7 @@ function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk() || (
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
 function preRoll(h){ const o0 = h.mission; if (typeof lvOk === 'function' && lvOk(o0)) { if (o0.tGo == null) o0.tGo = missionTGo(h, o0); lvInit(h, o0); return; }   // v18.11：要打的任務當場打，不先擲結果、不照戰力縮短天數
   mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
+  if (typeof dlMake === 'function' && dlMake(h, o)) return;   // §D1-5-3（方絢 12/31）：決鬥、下戰帖、新秀挑戰照野外同一套規則整場算好（duel.js）；輸贏只有這一個出口
   if (o.myDuel) { o.win = chance(winP(ratio(h, misD(o)))) ? 1 : 0; return; }   // §B4-3-戰（檢查員 12/31）：你排的戰帖照排程上寫的對手戰力算輸贏，不走下面「打 4 隻荒地怪」的試打
   const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0, why:res.why, kills:res.kills, total:res.total, foe:res.foe }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
   if (!o.win && typeof entrustP === 'function' && chance(entrustP(h))) o.win = 1; }
