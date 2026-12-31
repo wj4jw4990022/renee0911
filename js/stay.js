@@ -181,5 +181,5 @@ function stopCardTick(){ if (!S || S.stopT !== 0 || offline || OFFP || S.needPic
     || document.getElementById('opCv') || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') || now < 6000) { STOP_AT = now; return; }
   if (now - STOP_AT < 6000) return;
   S.stopT = 1; popMark(); S.featDay = S.featWk = dk(); save();   // 先記再跳：跳到一半重開不會再跳一次
-  flipCard(IC('時間', 5), '時間會停住', ['關掉遊戲，時間會停住，\n不會錯過事情。\n受傷、蓋房子這些要等的事，\n要開著遊戲才會過。'], () => { renderAll(); save(); }); }
+  flipCard(IC('時間', 5), '時間會停住', ['關掉遊戲，時間會停住，\n不會錯過事情。\n受傷、蓋房子這些要等的事，\n要開著遊戲才會過。', '你的體力和副本票\n照現實的時間算，\n關掉遊戲也照樣會補。'], () => { renderAll(); save(); }); }
 setInterval(() => { try { stopCardTick(); } catch (e) { console.error(e); } }, 500);
