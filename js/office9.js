@@ -57,7 +57,7 @@ const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', dun:'金錢副本' /* �
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:'' });
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
-// ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
+// ================= 寶物庫（H8）：放著就全部有效的寶物、鎮店之寶 =================　§E2-1 §E2-守
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'路痴也不會在岔路走錯' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每個月心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上攻擊 +5%', night:.05 } });   // §H8 寶-1（方絢 1/1）：字照實際寫；月光項鍊補上作用（晚上 8 點到早上 6 點，combat.js）
 const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的 A 級案子偶爾謝禮'], mscale:['商會的金秤', '素材委託、採購單多一成', '商會的 A 級案子做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
   crystal:['預言水晶', '情報站的情報多一點', '地下的 A 級案子'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你，最高到 60', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
