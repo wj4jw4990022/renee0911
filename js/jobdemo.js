@@ -8,7 +8,7 @@ const JCD = (() => { let I = null;
   const init = () => { const Z = 2, W = 150, HH = 82, Y0 = 80, GY = 142 - Y0, OL = '#3f2631', st = zoneStrip(1), X0 = Math.round(st.width / 2 - W / 2);
   const mk = (cls, br, job) => { const h = JSON.parse(JSON.stringify(H())); h.cls = cls; h.br = br; h.job = job; delete h.sb; return h; };
   let sw, hu, xb, el, da, kn, pr, ni, me; const P = { warrior:['sword', 'knight'], archer:['hunter', 'xbow'], mage:['fire', 'priest'], thief:['assassin', 'rogue'] };
-  let hk = ''; const setH = (cls, br, job) => { const k = [cls, br, job, H().gen, H().name].join('|'); if (k === hk) return; hk = k; sw = mk('warrior', 'sword', job); hu = mk('archer', 'hunter', job); xb = mk('archer', 'xbow', job); el = mk('mage', 'fire', job); da = mk('thief', 'rogue', job); kn = mk('warrior', 'knight', job); pr = mk('mage', 'priest', job); ni = mk('thief', 'assassin', job); me = mk(cls, br, br ? job : 0); };
+  let hk = ''; const setH = (cls, br, job) => { const k = [cls, br, job, H().gen, H().name].join('|'); if (k === hk) return; hk = k; me = mk(cls, br, br ? job : 0); sw = hu = xb = el = da = kn = pr = ni = me;   /* 一場只會用到這條路的那一位，其他名字指到同一個就好（整位勇者複製一次就夠） */ };
   let g, sx = 0; const FX = (n, s, t, x, y = GY, d = 1) => { const m = SKF.D[n][s][0], k = t / m; if (k >= 0 && k < 1) SKF.draw(g, n, s, k, Math.round(x), Math.round(y), d); };
   const loop = (n, s, t, x, y = GY, d = 1) => { const m = SKF.D[n][s][0]; SKF.draw(g, n, s, (t % m) / m, Math.round(x), Math.round(y), d); };
   const hero = (h, x, pose, o = {}) => { g.save(); g.globalAlpha = o.a ?? 1; if (o.f) g.filter = o.f; drawSprite(g, h, Math.round(x), GY + (o.dy || 0), false, 0, { noEmo:true, moving:false, left:!!o.left, armed:o.na ? false : 2, pose, expr:o.expr }); g.restore(); };

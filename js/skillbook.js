@@ -182,7 +182,7 @@ const SB_LV_JOB = lv => JOB_LV.filter((v, i) => i && lv >= v).length;
 function jobMig(h){ if (!h || h.jb4) return; h.jb4 = 1; if (!h.br) return;
   if (h.br === 'ice') h.br = 'fire';
   if (h.br === 'lancer') { h.br = null; h.job = 0; h.jobRe = 1; }   // 重選那一問：sim.js jobLate 等他有空再問，選完直接補到該有的次數
-  else { const n = SB_LV_JOB(h.lv || 1); if (n > (h.job || 0)) { h.job = n; h.jobUp = 1; h.skNew = { j:n }; /* §B1-卡-新：神殿補演完跳最高那一招 */ } }
+  else { const n = SB_LV_JOB(h.lv || 1); if (n > (h.job || 0)) { h.skNew = { j:n, p:h.job || 0 }; h.job = n; h.jobUp = 1; /* §B1-卡-新：神殿補演完跳最高那一招 */ } }
   delete h.jobN; delete h.sk; delete h.skDay; }
 // 別人（前幾代、同期）：只把拿掉的那兩條換成還在的，轉職次數照舊
 const jobMigN = x => { if (!x || !x.br) return; if (x.br === 'ice') x.br = 'fire'; if (x.br === 'lancer') x.br = 'sword'; };

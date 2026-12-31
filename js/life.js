@@ -939,7 +939,7 @@ function pickView(dir){ const cs = S.pick; if (!cs) return; const N = cs.length,
       <div class="pb agbx pkbx${an}">
         <div class="f16"><b class="cg">強項</b> ${f[0]}</div><div class="f16"><b class="cr">弱項</b> ${f[1]}</div>
         ${k ? `<div class="f16 pkq"${TIPA('問號', '招式：' + k[0], k[1])}><b class="co">招式</b> ${k[0]}${IC('問號', 2)}</div>` : ''}
-        <div class="f16 pkq"${TIPA('問號', '轉職分支', '練到 ' + JOB_LV[1] + ' 級，可以從兩條路挑一條：' + BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0] + (typeof JC_PATH !== 'undefined' ? '（' + JC_PATH[k][0].replace(/。$/, '') + '）' : '')).join('；') + '。到時候可以先看每條路會學到的招再選。' /* §B1-卡（方絢 1/1）：兩條路各一句 */)}><b class="mu">轉職分支</b>${IC('問號', 2)}</div></div>
+        <div class="f16 pkq"${TIPA('問號', '轉職分支', '練到 ' + JOB_LV[1] + ' 級，可以從兩條路挑一條：' + BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0] + (typeof JC_PATH !== 'undefined' ? '，' + JC_PATH[k][0].replace(/。$/, '') : '')).join('；') + '。到時候可以先看每條路會學到的招再選。' /* §B1-卡（方絢 1/1）：兩條路各一句 */)}><b class="mu">轉職分支</b>${IC('問號', 2)}</div></div>
       <div class="f14 mu epq">左右滑看四位新人。都是 Lv1，選了就不能換。<span class="eqm"${TIPA('問號', '怎麼選', '大家都是 Lv1、木製武器、布衣，差在職業擅長的不一樣。點有問號、有圖示的字可以看說明。不知道選誰的話，戰士血多、最不容易倒，適合第一次玩。')}>${IC('問號', 2)}</span></div>
       <button class="pb tgo" data-pk="${i}">就是他，簽下${esc(c.name)}</button>
     </div>`;

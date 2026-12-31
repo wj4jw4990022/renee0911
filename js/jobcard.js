@@ -29,7 +29,7 @@ const JC_PATH = {
 const jcMoves = br => Object.keys(SB).filter(n => SB[n].of === br).sort((a, b) => SB[a].at - SB[b].at);   // 那條路的四招，照學到的順序
 const jcBase = cls => Object.keys(SB).find(n => SB[n].of === cls && !SB[n].at);   // 轉職前那一招
 // 問號裡的數字：效果照招式書那句，加上花多少、隔多久
-function jcNum(n){ const q = SB[n]; if (!q) return ''; const c = q.no ? '不用放，學會就一直有' : [q.mp ? `魔力 ${q.mp}` : '', q.rg ? `怒氣 ${q.rg}` : '', q.cd ? `冷卻 ${q.cd} 秒` : '沒有冷卻'].filter(Boolean).join('、'); return `${q.d}。（${c}）`; }
+function jcNum(n){ const q = SB[n]; if (!q) return ''; const c = q.no ? '不用放，學會就一直有' : [q.mp ? `魔力 ${q.mp}` : '', q.rg ? `怒氣 ${q.rg}` : '', q.cd ? `冷卻 ${q.cd} 秒` : '沒有冷卻'].filter(Boolean).join('、'); return `${q.d}。${c}。`; }
 
 // ---------- 開卡 ----------
 // o：mode、pg 先開哪一頁、sel 亮哪一格（-1＝轉職前那招）、onPick(k) 選好了
@@ -45,7 +45,7 @@ function jcOpen(o){ const h = H(); if (!h) return; const brs = BRANCHES_OF(h.cls
   jcDraw(); jcLoop(); }
 // 關卡：從對話頁開的，關掉後時間繼續停著（closeMission 會把時間打開，對話頁還開著就再停回去）
 function jcShut(){ const dr = typeof DR !== 'undefined' && !!DR; JC = null; $('mission').classList.remove('jcz'); closeMission(); if (dr) S.paused = true; }
-const jcOn = () => !!JC && !!document.getElementById('jcBox');
+const jcOn = () => !!JC && !!document.getElementById('jcBox') && $('mission').classList.contains('on');   // 別的程式直接關小卡只是藏起來、內容還在，所以也要看小卡開著沒
 function jcDraw(){ const bx = document.getElementById('jcBox'), h = H(); if (!bx || !JC) return; const m = JC.mode, two = m === 'pick' || m === 'look', br = JC.brs[JC.pg], B = br && BRANCH[br];
   const mv = br ? jcMoves(br) : [], base = jcBase(h.cls), cur = JC.sel < 0 || !br ? base : mv[JC.sel], have = two ? 0 : (h.job || 0), lvOf = i => JOB_LV[i + 1];
   const st = i => i < 0 ? ['一開始就會', ''] : two ? (m === 'pick' && h.jobRe && h.lv >= lvOf(i) || !i ? ['轉職就會', ''] : [`${lvOf(i)} 級學到`, ' b']) : m === 'new' && i === have - 1 ? ['新招', ' n'] : i < have ? ['已經學會', ''] : [`${lvOf(i)} 級學到`, ' gy'];
@@ -70,7 +70,8 @@ function jcTapIn(k){ if (!JC) return; const n = JC.brs.length;
   else if (k === 'go') { if (!JC.arm) { JC.arm = performance.now(); } else { const br = JC.brs[JC.pg], f = JC.onPick; jcShut(); if (f) f(br); return; } }
   jcDraw(); }
 // 上面那格一直重播；「再按一次」3 秒沒按就變回來（開著問號說明時不算秒）。都用真實時間，不存檔
-function jcLoop(){ const step = () => { if (!jcOn()) { if (JC) { JC = null; $('mission').classList.remove('jcz'); } return; } const cv = document.getElementById('jcCv'), h = H();
+let JC_LP = 0;
+function jcLoop(){ if (JC_LP) return; JC_LP = 1; const step = () => { if (!jcOn()) { JC_LP = 0; if (JC) { JC = null; $('mission').classList.remove('jcz'); if (typeof DR !== 'undefined' && DR) S.paused = true;   /* 被別的程式關掉：對話頁還開著，時間繼續停 */ } return; } const cv = document.getElementById('jcCv'), h = H();
     if (JC.arm) { if (document.querySelector('.tipbox.on')) JC.arm = performance.now(); else if (performance.now() - JC.arm > 3000) { JC.arm = 0; jcDraw(); } }
     if (cv && h) { const br = JC.brs[JC.pg], n = JC.sel < 0 || !br ? jcBase(h.cls) : jcMoves(br)[JC.sel], L = JCD.len(n); JCD.draw(cv, n, (performance.now() - JC.t0) % L, JC.sel < 0 ? 0 : JC.sel + 1); }
     requestAnimationFrame(step); }; requestAnimationFrame(step); }
@@ -90,6 +91,7 @@ function jcNewTick(){ try { if (typeof S === 'undefined' || !S || offline || S.n
     if (h.skNew.w == null) h.skNew.w = dk();
     if (!h.br || !h.job || dk() - h.skNew.w > 12 || ['dead', 'dying', 'retired', 'left'].includes(h.act)) { delete h.skNew; return; }
     const busy = () => { JC_RDY = 0; };
+    if (h.jobN) return busy();   // 一次跨兩次轉職：等下一題問完，只跳最高那一招
     if (h.jobUp || (S.lfeQ || []).some(x => x.k === 'jobup') || (S.flSay || []).some(x => x.k === 'jobup') || (typeof LFE !== 'undefined' && LFE)) return busy();   // 神殿那段、他那句話還沒完
     if (S.q || (S.qq || []).length || (typeof DGN !== 'undefined' && DGN.on) || typeof abBusy !== 'function' || abBusy(h) || (typeof popHold === 'function' && popHold()) || (typeof gwHold === 'function' && gwHold())) return busy();
     if (!JC_RDY) { JC_RDY = 1; return; }   // 連著兩次（隔 3 秒）都空才跳：他剛講完那句，隔一下
@@ -98,7 +100,7 @@ let JC_RDY = 0;   // 上一次檢查是不是空的（不存檔）
 if (typeof setInterval === 'function') setInterval(jcNewTick, 3000);
 
 // ---------- 打怪時點招式小方塊 ----------　§D2-看-點
-function jcChip(n){ const h = H(), q = SB[n]; if (!h || !q) return; const K = h.sb || {}, cd = K.cd && K.cd[n] || 0, mo = n === '神聖守護' ? h.grdMo === S.day : n === '復活' ? h.revMo === S.day : false;
+function jcChip(n){ const h = H(), q = SB[n]; if (!h || !q || S.q) return;   /* 他正在問你話：不開，免得蓋住問題框 */ const K = h.sb || {}, cd = K.cd && K.cd[n] || 0, mo = n === '神聖守護' ? h.grdMo === S.day : n === '復活' ? h.revMo === S.day : false;
   const w = mo ? '這個月用過了' : q.no ? '一直都有，不用放' : cd > 0 ? `還要等 ${Math.ceil(cd)} 秒` : q.rg && (K.rage || 0) < q.rg ? `怒氣還差 ${Math.ceil(q.rg - (K.rage || 0))} 才能放` : q.mp && !isRage(h) && (h.mpv ?? maxMp(h)) < q.mp ? `魔力不夠（要 ${q.mp}）` : '現在可以放';
   openPop(`<div class="jc"><div class="pb ns jcdt"><div class="jcdh"><img src="${skIconUrl(n)}" alt=""><b>${n}</b><span class="rsp"></span><b class="jcq"${TIPA('問號', n, jcNum(n))}>${IC('問號', 2)}</b></div><p>${JC_ONE[n] || esc(q.d)}</p><p class="jcw">${w}</p></div><button class="pb jcgo2" id="jcAll"><b>看全部招式 ›</b></button></div>`, `招式・${h.name}`, '戰力', 0, 1);
   $('mBox').dataset.pt = 'purple'; $('jcAll').onclick = () => { const i = h.br ? jcMoves(h.br).indexOf(n) : -1; jcOpen({ mode:'mine', sel:i }); }; }
