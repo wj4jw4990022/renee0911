@@ -269,6 +269,7 @@ function ask(key, text, opts, data, days = 2){
 }
 function answer(i, silent){ if (!offline) MT_AT = performance.now();
   const q = S.q; if (!q) return; if (i >= 0 && typeof optPoor === 'function' && optPoor(q.opts[i], q, i)) { toast('錢不夠'); return; }
+  if (typeof jcTap === 'function' && jcTap(q, i, k => answer(k))) return;   // §B1-卡-問：「看看兩條路」不算回答，開轉職卡；在卡上選好了才帶著那條路回來
   S.q = null; S.qEnd = S.t; if (typeof popMark === 'function') popMark();   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
   if (!q.told) qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
@@ -1080,10 +1081,10 @@ const QH = {
     else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); h.wash = { wk:dk() }; }   /* 去酒館洗兩晚的碗（tavgame.js washTick） */
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
-  job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：第一次轉職選哪條路（每個職業兩條，Lv10），Lv20、30、40 再往上轉（JOB_LV）
-    if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
-    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ rageMark(h);   /* §D3：身上的魔力藥水，下班回到村子走到櫃子前才放回去（wallet.js errTick） */ adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
-    const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l, jW ? jT : null); else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
+  job(i, d){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls), first = !h.job; d = d || {}; let own = false;   // v18：第一次轉職選哪條路（每個職業兩條，Lv10），Lv20、30、40 再往上轉（JOB_LV）
+    if (!h.job) { own = d.v2 ? bs.includes(d.pick) : i >= 0 && i < bs.length;   /* §B1-卡-問：新題把選的路帶在 d.pick（不靠第幾顆按鈕）；更新前留在存檔裡的舊題（按鈕是兩條路的名字）照舊照第幾顆算 */ h.br = own ? (d.v2 ? d.pick : bs[i]) : autoBranch(h); if (own) adj('trust', 4); delete h.brWant; }
+    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ if (first && own && d.v2 && h.job === 1) delete h.skNew; else h.skNew = { j:h.job, w:dk() };   /* §B1-卡-新：神殿演完跳「學會新招」（jobcard.js jcNewTick）；自己在卡上選的第一次轉職剛看過，不跳 */ rageMark(h);   /* §D3：身上的魔力藥水，下班回到村子走到櫃子前才放回去（wallet.js errTick） */ adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
+    const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) { flSayLater('jobup', l, jW ? jT : null); if (!offline) say(first ? (own ? `好，那我走${BRANCH[h.br].n[0]}這條路。我去神殿了！` : `那我自己選……我想走${BRANCH[h.br].n[0]}這條路。`) : '好，我去神殿了，等我回來！'); /* §B1-卡-問：神殿那段晚點才演，當下先回一句（你才知道他選了哪條；對話頁收尾也不會把問題再唸一遍） */ } else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
       if (chance(clamp(h.trust / 100 + .1, .15, .9))) { const ext = ri(6, 12); h.retStay = ext; h.stayD = S.day; h.stayMood = h.mood; h.retireAsk = S.day + ext; adj('trust', 2); ev('good', '退休', `你開口留${h.name}，${pron(h)}答應再做一陣子`); logLife('本來要退休，被經紀人留了下來'); say(pickS(['……好。再陪你一陣子。但說好了，就這一次', '你都開口了……好吧，再一陣子。真的是最後了喔'])); return; }
@@ -1134,9 +1135,10 @@ function compareRival(){
   else { h.scolded = 2; adj('mood', 2); say(L('rivalPush', { n:rv.name }));  }
 }
 function askJob(){ const h = H(); if (S.q && S.q.key === 'job' || (S.qq || []).some(q => q.key === 'job')) return;   /* 一次升很多級：同一題不排兩次，答完再看要不要問下一次（ANS.job） */ const bs = BRANCHES_OF(h.cls);
-  if (!h.job && h.jobRe) ask('job', '神殿說，長槍那條路沒有人教了，可以免費重選一次。你覺得我該走哪條路？', [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);   // §B1-舊
-  else if (!h.job) ask('job', h.lv === JOB_LV[1] ? `我到 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？` : `我 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？`   /* 補問的（舊存檔 11～14 級）不說「我到」 */, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
-  else if (h.job < JOB_MAX && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
+  const J1 = ['看看兩條路', '你自己決定'], D1 = { v2:1, first:1 }; if (!h.job) jcWant(h);   // §B1-卡-問（方絢 1/1）：先看再選。「看看兩條路」開轉職卡、不算回答（jobcard.js jcTap）；他自己想走哪條先算好存著，卡上標的和「你自己決定」用同一個
+  if (!h.job && h.jobRe) ask('job', '神殿說，長槍那條路沒有人教了，可以免費重選一次。你覺得我該走哪條路？', J1, D1, 3);   // §B1-舊
+  else if (!h.job) ask('job', h.lv === JOB_LV[1] ? `我到 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？` : `我 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？`   /* 補問的（舊存檔 11～14 級）不說「我到」 */, J1, D1, 3);
+  else if (h.job < JOB_MAX && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], { v2:1, nw:(typeof jcMoves === 'function' ? jcMoves(h.br)[h.job] : null) }, 3);   // nw＝這次會學到的招（選項上面多一行，jobcard.js jcRow）
 }
 // §B3 補問轉職（方絢 12/29：第一次轉職 15 → 10 級）：舊存檔裡等級已經到了還沒轉的（10～14 級），打開遊戲後等他有空補問一次；升級那一下題目被清掉的也靠這裡補回來
 // 有沒有空：照離線補問那一套（askback.js abBusy：暫停、切走、別的問題、排著的題、你出門、小卡、演出都算忙），再加上離線補算還沒跑、副本、武鬥大會那幾天、王都演出和月結卡排隊、他住院、他回老家、上一次神殿那段還沒演、新手期
@@ -1149,11 +1151,13 @@ function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || pkBus
   askJob(); } catch (e) {} }
 if (typeof setInterval === 'function') setInterval(jobLate, 5000);
 // 他自己選：看個性（謹慎、冷靜、忠誠、膽小走穩的：騎士、弩手、僧侶、舞者；勇敢、熱血、好勝、急躁走攻擊的：劍士、獵人、元素法師、忍者）
-function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
+function autoBranch(h){ return jcWant(h).k; }
+// §B1-卡-問（方絢 1/1）：他自己想走哪條，算一次就存在他身上（h.brWant＝{ k 哪條, t 因為哪個個性, r 隨機抽的 }），轉職完清掉。
+//   兩個個性不同邊時以穩的為準；卡上標的原因就是真正讓他這樣選的那個個性；隨機的卡上寫「兩條都可以」
+function jcWant(h){ const bs = BRANCHES_OF(h.cls), w0 = h.brWant; if (w0 && bs.includes(w0.k)) return w0; const tr = [h.trait, h.trait2];
   const safe = { warrior:'knight', archer:'xbow', mage:'priest', thief:'rogue' }[h.cls], bold = { warrior:'sword', archer:'hunter', mage:'fire', thief:'assassin' }[h.cls];
-  if (tr.some(t => ['careful', 'calm', 'loyal', 'timid'].includes(t))) return safe;
-  if (tr.some(t => ['brave', 'hot', 'proud', 'rash'].includes(t))) return bold;
-  return pick(bs); }
+  const ts = tr.find(t => ['careful', 'calm', 'loyal', 'timid'].includes(t)), tb = tr.find(t => ['brave', 'hot', 'proud', 'rash'].includes(t));
+  return h.brWant = ts ? { k:safe, t:ts } : tb ? { k:bold, t:tb } : { k:pick(bs), r:1 }; }
 
 // ================= 委託 =================　§F1 §F3 §F4
 // v18.20（11/30 20:36 開發者「增加各區域的委託」）：每區 10 種（討伐、護送、救援、調查、搜尋、守衛都有）
