@@ -84,14 +84,14 @@ function bpCardTick(h){ const on = $('mission').classList.contains('on');
   const B = BP[k], e = bpE(h, k), tail = B.mo ? '維持 1 年。' : B.cnt ? (e && e.re ? `重新算，再送 ${B.cnt} 次。` : `一共送 ${B.cnt} 次。`) : B.end || '會一直跟著他到退休。';
   openPop(`<div style="text-align:center;padding:6px 4px"><div class="f16" style="margin:6px 0"><b>${esc(B.n)}</b></div><div class="f14">${esc(B.d)}</div><div class="f14 mu" style="margin-top:8px">${esc(B.s)}。${esc(tail)}</div></div>`, '得到特點', '名聲', false, true);
   $('mBox').dataset.bp = k; BP_CARD = { k }; BP_CARD_H = h;
-  if (performance.now() - BP_LAST < 3000) { const M = $('mission'); M.style.pointerEvents = 'none'; setTimeout(() => { M.style.pointerEvents = ''; }, 400); } }   // 接著跳的下一張：前 0.4 秒按不到，才不會連點把它一起關掉
+  if (performance.now() - BP_LAST < 12000) { const M = $('mission'); M.style.pointerEvents = 'none'; setTimeout(() => { M.style.pointerEvents = ''; }, 400); } }   // 接著跳的下一張：前 0.4 秒按不到，才不會連點把它一起關掉
 let BP_CARD_H = null;
 { const o0 = openPop; openPop = function(){ try { delete $('mBox').dataset.bp; } catch (e) {} return o0.apply(this, arguments); }; }
 // 喜酒等「結婚」那張小卡關掉才演
 { const l0 = lfePend; lfePend = function(){ const h = S && H(); if (h && !LFE && S.lfeQ && bpWait(h, 'wed')) { const F = S.lfeQ.filter(x => x.k === 'feast'); if (F.length) { S.lfeQ = S.lfeQ.filter(x => x.k !== 'feast'); try { return l0.apply(this, arguments); } finally { S.lfeQ = (S.lfeQ || []).concat(F); } } } return l0.apply(this, arguments); }; }
 // 勇者檔案：多一排「大事特點」，小卡關了才出現；效果收在問號裡
 function bpRows(h){ const L = Object.keys(BP).filter(k => bpHas(h, k) && !bpWait(h, k)); if (!L.length) return [];
-  const nm = k => { const e = bpE(h, k); return BP[k].n + (BP[k].mo ? `（還剩 ${Math.max(1, e.u - S.day)} 個月）` : BP[k].cnt ? `（還剩 ${e.n} 次）` : ''); };
+  const nm = k => { const e = bpE(h, k); return BP[k].n + (BP[k].mo ? `（還剩 ${Math.max(1, e.u - S.day + (e.m ? 1 : 0))} 個月）` : BP[k].cnt ? `（還剩 ${e.n} 次）` : ''); };
   return [['大事特點', L.map(nm).join('・'), `<span class="hfq"${TIPA('名聲', '大事特點', L.map(k => `${BP[k].n}：${BP[k].d}`).join('；'))}>${IC('問號', 2)}</span>`]]; }
 
 // ---------- 分開、到期、保險、§B4-大-5 舊存檔 ----------
@@ -155,7 +155,7 @@ function bpGiftTick(h, hr){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0) || B
 
 // ---------- 每半秒看一次 ----------
 function bpTick(){ if (!S || offline) return; const h = H(); if (!h || !h.log) return; const hr = hourOf();
-  if (h.bpD && BP_END.includes(h.act)) { const D = h.bpD, d = bpDream(D.k); h.bpD = null; h.bpL = null; if (d) { ev('good', '人生大事', `${h.name}用自己存的 ${fmt(D.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); } bpSave(); }   // 錢付了、還沒演完人就退下來：年表照樣記一筆
+  if (h.bpD && ['dead', 'retired', 'left'].includes(h.act) /* 倒下（dying）救得回來：先停著，救回來接著演 */) { const D = h.bpD, d = bpDream(D.k); h.bpD = null; h.bpL = null; if (d && D.k === 'travel') ev('', '人生大事', `${h.name}存夠了環遊大陸的錢，來不及出發`); else if (d) { S.bpV = S.bpV || {}; if (D.k === 'tavern') S.bpV.sign = 1; if (D.k === 'dojo') { S.bpV.dojo = 1; S.dojo = 1; } ev('good', '人生大事', `${h.name}用自己存的 ${fmt(D.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); } bpSave(); }   // 錢付了、還沒演完人就退下來：年表照樣記一筆
   bpFix(h); if (!h.bpOld) return;
   if (!BP_END.includes(h.act)) { bpDreamTick(h, hr); if (!LFE) bpLetterTick(h, hr); if (!LFE) bpGiftTick(h, hr); }
   bpCardTick(h); }
