@@ -149,7 +149,7 @@ function bpGiftGive(h, box){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0)) re
   ev('good', '村民的謝禮', box ? `村民把謝禮放在事務所門口：血量藥水 ${BP_NUM.potH} 瓶、魔力藥水 ${BP_NUM.potM} 瓶，收進櫃子了${left}` : `村民送謝禮給${h.name}：血量藥水 ${BP_NUM.potH} 瓶、魔力藥水 ${BP_NUM.potM} 瓶${bh || bm ? '，身上放不下的放進櫃子' : ''}${left}`);
   bpSave(); return { gh, gm, bh, bm }; }
 function bpGiftTick(h, hr){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0) || BP_END.includes(h.act) || dk() < e.w || e.lm === S.day) return;
-  if (defWeek() || S.defWk === dk() || (S.defEnd && S.defEnd.wk === dk()) || S.potRun) return;   // 怪物潮那一週不送；公會小弟正送藥水來也先不來
+  if (defWeek() || S.defEnd === dk() || (S.defEnd && S.defEnd.wk === dk()) || S.potRun) return;   // 怪物潮那一週不送；公會小弟正送藥水來也先不來
   const late = wkOf() === WK - 1;   // 前三週都沒遇到：第四週晚上也送
   if (hr >= 7 && hr < (late ? 22 : 18) && ydCan(h) && !BUB.cur && (late || !V.inside) && !sleeping() && !(h.bpQ || []).length && !BP_CARD && !bigAny() && !(S.lfeQ || []).length && S.f4Wk !== dk() && !h.bpD) { const g = bpGiver(); flOut(); lfeStart({ k:'bpgift', at:dk(), hid:h.gen, id:g ? g.id : null }, 0); } }
 
