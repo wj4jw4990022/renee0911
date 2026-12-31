@@ -88,7 +88,7 @@ function cpyAct(k, txt, more){ CPA = { k, t0:performance.now(), hn:H().name, txt
 function cpyActTick(){ if (!CPA) return; const h = H(), t = performance.now() - CPA.t0, A = CPA; if (!h || h.name !== A.hn || !lifeOk(h) || S.q && S.q.key !== 'stay' || DR) { CPA = null; return; }
   if (t < CPY_LEN[A.k] && !h.fighting) return; CPA = null; if (A.txt) cpyTell(A.txt); if (A.more) cpyTell(A.more); }   // 怪衝過來：動作收掉，話照說
 // ---------- 他現在有空嗎 ----------
-const cpyBusy = h => abBusy(h) || !!S.bq || (tNew() && !!tutCur) /* 過了新手期，一直沒做的教學框不擋（跟 askback.js 一樣） */ || !!(S.tut && S.tut.line) || BUB.cur || BUB.q.length > 0 || h.act === 'bed' || bqSleep(h) || heroHidden(h) || !!CPB || !!CPA || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算 */) || !!(S.ab && S.ab.def != null);   // 排著等談的大事、離線補問的怪物潮：讓它們先
+const cpyBusy = h => (typeof cinWaitPop === 'function' && (cinWaitPop() || !!CIO)) /* §K2-13：打卡卡等著跳、開著的時候，「可以待多久？」先不冒 */ || abBusy(h) || !!S.bq || (tNew() && !!tutCur) /* 過了新手期，一直沒做的教學框不擋（跟 askback.js 一樣） */ || !!(S.tut && S.tut.line) || BUB.cur || BUB.q.length > 0 || h.act === 'bed' || bqSleep(h) || heroHidden(h) || !!CPB || !!CPA || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算 */) || !!(S.ab && S.ab.def != null);   // 排著等談的大事、離線補問的怪物潮：讓它們先
 const cpyShow = () => performance.now() - cpySeen < 300 && !!HERO_SCR && performance.now() - HERO_SCR.at < 300 && HERO_SCR.x > 0 && HERO_SCR.x < cv.width && HERO_SCR.y > 0 && HERO_SCR.y < cv.height;
 // 他說一句話：你的角色出門了也照說（在螢幕前面的是你，別的話那時候也照說）；「？」不行，要等你的角色回村子
 const cpyNoOut = f => { const o = S.agOut; S.agOut = null; try { return f(); } finally { S.agOut = o; } };

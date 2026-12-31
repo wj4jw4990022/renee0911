@@ -3860,3 +3860,44 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .ckits { display:block; overflow:hidden; } #app .ckits > .ckiw { display:flex; flex-wrap:wrap; margin-left:-1em; } #app .ckiw > span { position:relative; padding-left:1em; max-width:100%; box-sizing:border-box; } #app .ckiw > span::before { content:'・'; position:absolute; left:0; top:0; } #app .ckiw > .ckbr { flex-basis:100%; height:0; padding:0; } #app .ckiw > .ckbr::before { content:none; }   /* 負的那一格放在整排上：每一行最左邊那顆「・」落在外框外面被切掉，同一行中間的照常顯示 */
 #app .nb { white-space:nowrap; }
 .hf3 .hfq { margin-left:4px; vertical-align:-3px; cursor:pointer; }   /* §B4-3-做：心願後面的問號 */
+/* §K2-13 每日打卡（checkin.js；草圖 專案資料夾 討論/打卡禮物_1231/）：上面這一週的田和 7 格、下面每月的路 */
+#mBox .cinq { display:inline-flex; margin-left:6px; vertical-align:middle; cursor:pointer; }
+#mBox .cin { display:flex; flex-direction:column; gap:6px; }
+#mBox .cin [hidden] { display:none !important; }
+#mBox .cinr { display:flex; align-items:center; justify-content:space-between; margin-top:2px; }
+#mBox .cinr i { font-style:normal; font-size:14px; font-weight:700; color:#5e4128; }
+#mBox .cintg { background:#4f9a4f; color:#fff; border:3px solid #3f2631; border-radius:8px; padding:1px 9px; font-size:15px; font-weight:800; }
+#mBox .cintg.g { background:#d8a02e; }
+#mBox .cincv { width:100%; height:auto; display:block; image-rendering:pixelated; border:4px solid #3f2631; border-radius:8px; box-sizing:border-box; background:#8fd0f0; }
+#mBox .cinbt { width:276px; max-width:100%; height:auto; display:block; margin:0 auto; image-rendering:pixelated; border:4px solid #3f2631; border-radius:8px; box-sizing:border-box; }
+#mBox .cinsay { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:10px; padding:7px 10px; font-weight:700; text-align:left; box-shadow:none; animation:cinIn .25s ease-out; }
+#mBox .cinw { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+#mBox .cinc { position:relative; text-align:center; background:#fff; border:3px solid #3f2631; border-radius:7px; padding:3px 0 2px; line-height:1.15; min-height:60px; display:flex; flex-direction:column; align-items:center; }
+#mBox .cinc small { font-size:11px; font-weight:800; color:#8a5a36; }
+#mBox .cinc b { font-size:12px; }
+#mBox .cinc img { width:28px; height:28px; image-rendering:pixelated; display:block; }
+#mBox .cinc img.k, #mBox .cinrd .o img.k, #mBox .cing .ci img.k { position:absolute; right:-2px; top:17px; width:17px; height:17px; }
+#mBox .cinc.dn { background:#e8dcc0; } #mBox .cinc.dn img { opacity:.4; }
+#mBox .cinc.dn::after, #mBox .cinrd .nd.ok .o::after { content:'✓'; position:absolute; left:0; right:0; top:12px; font-size:24px; line-height:1; font-weight:900; color:#3b7f3c; -webkit-text-stroke:1px #fff; animation:cinIn .25s ease-out; }
+#mBox .cinc.now { background:#fff3b8; box-shadow:0 0 0 3px #f8c844; z-index:1; }
+#mBox .cing { display:flex; align-items:center; gap:8px; background:#fff3b8; border:3px solid #3f2631; border-image:none; border-radius:8px; padding:5px 8px; text-align:left; box-shadow:none; margin-top:4px; animation:cinIn .3s ease-out; }
+#mBox .cing.h { background:#fff; font-size:13.5px; font-weight:700; color:#5e4128; }
+#mBox .cing .ci { position:relative; flex:none; width:36px; height:36px; } #mBox .cing .ci img { width:36px; height:36px; image-rendering:pixelated; } #mBox .cing .ci img.k { width:20px; height:20px; top:18px; right:-8px; }
+#mBox .cing b { display:block; font-size:16px; } #mBox .cing small { display:block; font-size:12.5px; font-weight:700; color:#5e4128; }
+#mBox .cinrd { position:relative; height:92px; margin:18px 4px 0 6px; }
+#mBox .cinrd .ln { position:absolute; left:0; right:14px; top:11px; height:12px; background:#e8cf96; border:3px solid #3f2631; border-radius:8px; overflow:hidden; box-sizing:border-box; }
+#mBox .cinrd .ln i { display:block; height:100%; background:#5bb05a; transition:width .5s ease-out; }
+#mBox .cinrd .nd { position:absolute; top:0; width:52px; margin-left:-11px; text-align:center; line-height:1.15; display:flex; flex-direction:column; align-items:center; }
+#mBox .cinrd .nd .o { position:relative; width:34px; height:34px; background:#fff; border:3px solid #3f2631; border-radius:9px; display:grid; place-items:center; box-sizing:border-box; }
+#mBox .cinrd .nd .o img { width:24px; height:24px; image-rendering:pixelated; } #mBox .cinrd .nd .o img.k { width:14px; height:14px; top:16px; right:-4px; }
+#mBox .cinrd .nd.ok .o { background:#bfe6a8; } #mBox .cinrd .nd.ok .o img { opacity:.4; } #mBox .cinrd .nd.ok .o::after { top:3px; font-size:22px; }
+#mBox .cinrd .nd.end .o { background:#fff3b8; box-shadow:0 0 0 3px #f8c844; }
+#mBox .cinrd .nd small { font-size:12px; font-weight:800; color:#8a5a36; margin-top:2px; } #mBox .cinrd .nd b { font-size:12px; }
+#mBox .cinrd .me { position:absolute; top:-22px; margin-left:-1px; image-rendering:pixelated; transition:left .5s ease-out; pointer-events:none; }
+#mBox .cinb { width:220px; margin:6px auto 0; font-size:20px; }
+#mBox .cinb:disabled { opacity:.6; }
+@keyframes cinIn { 0% { opacity:0; transform:scale(.8); } 100% { opacity:1; transform:scale(1); } }
+.cinfly { position:fixed; z-index:9999; width:32px; height:32px; margin:-16px 0 0 -16px; image-rendering:pixelated; pointer-events:none; transition:left .5s ease-in, top .5s cubic-bezier(.3,-0.6,.7,1); filter:drop-shadow(0 0 5px #fff3a0); }
+#mBox .cinc.wait::after { display:none; } #mBox .cinc.wait img { opacity:1; } #mBox .cinc.wait { background:#fff3b8; }
+#mBox .cinc.stamp { animation:cinHop .3s steps(3) 1; } #mBox .cinrd .nd.hop .o { animation:cinHop .45s steps(4) 2; }
+@keyframes cinHop { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }

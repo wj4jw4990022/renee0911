@@ -576,7 +576,7 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
 const BURN_PUSH = 6;
 function pushMark(h, why){ try { if (!h || h.wkPushK === dk()) return; h.wkPushK = dk(); h.wkPush = 1; ev('warn', '硬撐', `${h.name}${why}`); } catch (e) {} }
 // v21.37 離線種田（數字暫定）：每週工錢 30 金進他的錢包、收 1 份農作物。農作物＝目前開到最遠那一區的藥水素材（草原止血草、森林月光菇……，開發者 12/11 晚），放進倉庫，可以拿去做藥水
-const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';
+const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';   // §K2-13：farmKey（現在開到最遠那區做藥水的素材）打卡禮物也用（checkin.js）；離線種田的工錢和收成時間停住後不會再發
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 // v22.71（AI 試跑 v22.70 第 5 條，開發者 12/19「修」）：「休息到下週結束」隔一週再看會以為是看的那週的下一週 → 寫幾月第幾週
 const bedEnd = n => { const k = dk() + n; return ` ${dkMo(k) % 12 + 1} 月第 ${k % WK + 1} 週`; };
