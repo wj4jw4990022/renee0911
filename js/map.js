@@ -436,7 +436,7 @@ function lzMeHere(h){ const z = lzOn(h); if (!z || !z.with || S.agOut || (typeof
 const lzLie = h => lzAt(h, 'stars') && lzMeHere(h);   // 看星星：天黑、走到池塘邊才躺
 const lzCrouch = h => (lzAt(h, 'fish') || lzAt(h, 'pray') || lzAt(h, 'ytea')) && lzMeHere(h);   // 釣魚蹲在岸邊、祈禱跪著
 const lzHomeward = h => { const z = lzOn(h); return !!z && !!z.with && routineNow(h) === 'bath'; };   // 21:54 他先回家洗澡（22:00 才結算）：從這時起就算陪完，你從站的地方走回事務所，不會先不見、22:00 又冒出來
-const lzHeroPose = (h, now) => Object.assign({ lie:lzLie(h), moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') || lzAt(h, 'fish') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:lzCrouch(h) }, typeof llOn === 'function' && !V.mv ? llPose(h) || lsPose(h) /* §I2-3h */ : null, typeof ydPose === 'function' ? ydPose(h, now) : null, typeof CKB !== 'undefined' && CKB.brPose ? CKB.brPose(h, now) : null);   // §I2-3f 小事、聊天的動作（lzlife.js）：ox 左右、up 往上幾格
+const lzHeroPose = (h, now) => Object.assign({ lie:lzLie(h), moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') || lzAt(h, 'fish') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:lzCrouch(h) }, typeof llOn === 'function' && !V.mv ? llPose(h) || lsPose(h) /* §I2-3h */ : null, typeof ydPose === 'function' ? ydPose(h, now) : null, typeof CKB !== 'undefined' && CKB.brPose ? CKB.brPose(h, now) : null, typeof lgHerbPose === 'function' ? lgHerbPose(h, now) : null /* §I2-3i-釣 採止血草 */);   // §I2-3f 小事、聊天的動作（lzlife.js）：ox 左右、up 往上幾格
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
 const BOSS_P0 = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
@@ -739,6 +739,7 @@ function pondBack(g, cx, gy, now){ const cy = gy - 6, sw = Math.round(Math.sin(n
   g.fillStyle = '#549cdc'; g.beginPath(); g.ellipse(cx + 2, cy + 1, 13, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#bee6fa'; g.fillRect(cx - 10 + gl * 2, cy - 1, 4, 1); g.fillRect(cx + 6 - gl, cy + 1, 3, 1);
   [[cx - 21, 0], [cx + 12, 1]].forEach(([x, k]) => { for (let i = 0; i < 3; i++) { const hh = 8 + (i + k) % 2 * 3; g.fillStyle = '#2a5a2a'; g.fillRect(x + i * 2 + (i === 1 ? sw : 0), cy - hh, 2, hh); g.fillStyle = '#6aa84a'; g.fillRect(x + i * 2 + (i === 1 ? sw : 0), cy - hh, 1, hh - 1); } g.fillStyle = '#8a5a34'; g.fillRect(x + 2 + sw, cy - 12 - k * 2, 2, 3); }); }
 function pondDraw(now, g = ctx){ const h = H(); if (!lzAt(h, 'fish')) return; const cx = VD.pond + 14, cy = V_BASE + VOFF[VT.pond || 0] - 4, hw = 180 / cam.z; if (g === ctx && Math.abs(cx - cam.x) > hw + 40) return;   // 釣竿和浮標（畫在人前面）；池水本身在 vilProp 跟房子一起畫；左上小格子也用這個畫（g）
+  if (typeof lgHerbDraw === 'function' && lgHerbDraw(now, g, h)) return;   // §I2-3i-釣 岸邊的草叢；他去採的那幾秒釣竿放在地上（lzgrow.js）
   if (typeof llOn === 'function' && llRod(now, g)) return;   // §I2-3f 釣到東西那段（lzlife.js）
   const [x, y] = villagePos(h), hx = x + 6, hy = y - 8, bx = cx + 2, by = cy - 1 + Math.round(Math.sin(now / 420)), P = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), w, q); };
   g.strokeStyle = '#8a5a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + 13, hy - 12); g.stroke(); g.strokeStyle = 'rgba(240,240,240,.85)'; g.beginPath(); g.moveTo(hx + 13, hy - 12); g.lineTo(bx, by - 1); g.stroke();

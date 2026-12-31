@@ -24,7 +24,7 @@ function lgCan(h, z){ const k = LG_K[z.k]; if (!k || offline || z.vs || z.party)
 function lgGive(h, z, pop){ const k = lgCan(h, z); if (!k) return; const g = lgOf(h);
   if (k === 'fs') { z.lgFs = 1; if (!chance(LG_NUM.fsP)) return; }   // 釣魚一晚只抽一次；沒抽到不算這週給過，也不算次數
   g.wk = dk(); g.k = k; g.n[k] = (g.n[k] || 0) + 1; let t;
-  if (k === 'fs') { const mk = 'g0_1';   /* 草藥＝止血草（做藥水的那一種），不管他在哪一區打 */ h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; if (pop) lgPop(`${matName(mk)} ×${LG_NUM.fsN}！`, '#b8f08a'); lgMsg(`${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`); return; }
+  if (k === 'fs') { const mk = 'g0_1';   /* 草藥＝止血草（做藥水的那一種），不管他在哪一區打 */ h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; z.lgHb = 1; const pt = `${matName(mk)} ×${LG_NUM.fsN}！`, mt = `${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`; if (pop && lzAt(h, 'fish') && !V.mv && !V.inside) LGH = { t0:performance.now(), hn:h.name, pt, mt }; /* 先演採草，站起來那一下才跳字、寫訊息 */ else { if (pop) lgPop(pt, '#b8f08a'); lgMsg(mt); } return; }
   if (k === 'wk') { if (!lgSoon(h, 'w')) g.w0 = dk(); g.w1 = dk() + 1;   /* 這週已經在快了又去散步：這週照樣快，只往後多一週（檢查員 12/30） */ if (pop) lgPop('腳步變輕了！', '#b8f08a'); lgMsg(`${h.name}散步走得很舒服，下週走路快 ${Math.round(LG_NUM.wk * 100)}%`); return; }
   if (k === 'pr') { if (!lgSoon(h, 'p')) g.p0 = dk(); g.p1 = dk() + 1; if (pop) lgPop('女神的祝福！'); lgMsg(`${h.name}誠心祈禱，下週打怪比較容易撿到寶箱`); return; }
   if (k === 'tr') { const v = Math.max(1, Math.round(expNeed(h.lv) * LG_NUM.tr)); t = `${h.name}練得很認真，經驗 +${fmt(v)}`; if (pop) lgPop(`經驗 +${fmt(v)}`); lgMsg(t); gainExp(v / expMul(h)); return; }   // 先跳經驗，升級的演出接在後面；剛好是寫的數字，不再乘加成
@@ -47,6 +47,27 @@ const lgRow2 = (h, a, nm, tx, tt, tip) => lgSoon(h, a) ? `<button class="hfxl lg
 function lgRowRd(h){ const n = Math.min(lgLeft(h), LG_NUM.rdWk); if (!n) return ''; const p = Math.round(LG_NUM.rd * 100), on = dk() > h.lg.r0;
   return `<button class="hfxl lgrow"${TIPA('問號', '讀書心得', `看完一本書，${lgWk()}在野外打怪拿到的經驗多 ${p}%。練習會直接拿到經驗，跟大家聊天會增加事務所名聲。`)}><span>讀書：${on ? '這週' : '下週'}打怪經驗 +${p}%${on && n > 1 ? `，剩 ${n} 週` : ''}</span>${IC('問號', 2)}</button>`; }
 
+// §I2-3i-釣 釣魚採到止血草的那一段（方絢 12/31 看草圖「定案」）：看到岸邊的草「！」→ 走過去 → 蹲下採（草晃、亮點）→ 站起來舉著、跳字 → 走回去接著釣。不存檔；演到一半他離開，字和訊息當場補上
+let LGH = null; const LGH_T = [500, 1100, 2100, 3500, 4100], LGH_DX = -12; let LGH_IC = null;
+const lgHerbOk = h => !!LGH && !!h && h.name === LGH.hn && lzAt(h, 'fish') && !V.mv && !V.inside;
+function lgHerbSay(){ const P = LGH; if (!P || P.said) return; P.said = 1; lgPop(P.pt, '#b8f08a'); lgMsg(P.mt); }
+function lgHerbTick(now){ const P = LGH; if (!P) return; const p = now - P.t0, h = H(); if (!lgHerbOk(h) || p >= LGH_T[4]) { lgHerbSay(); LGH = null; return; } if (p >= LGH_T[2]) lgHerbSay(); }
+function lgHerbPose(h, now){ if (!lgHerbOk(h)) return null; const p = now - LGH.t0, T = LGH_T, k = (a, b) => clamp((p - a) / (b - a), 0, 1);
+  if (p < T[0]) return { crouch:false, left:true, moving:false };
+  if (p < T[1]) return { crouch:false, left:true, moving:true, ox:LGH_DX * k(T[0], T[1]) };
+  if (p < T[2]) return { crouch:true, left:true, moving:false, ox:LGH_DX };
+  if (p < T[3]) return { crouch:false, left:false, moving:false, ox:LGH_DX, expr:'happy' };
+  return { crouch:false, left:false, moving:true, ox:LGH_DX * (1 - k(T[3], T[4])) }; }
+// 岸邊的草叢：他在釣魚的時候都在（不會採的時候才冒出來）；採過那晚紅花不見。回傳 true＝正在採，釣竿放在地上、不畫甩出去的那一支
+function lgHerbDraw(now, g, h){ const [x, y] = villagePos(h), z = lzOn(h), bx = Math.round(x - 24), by = Math.round(y), on = lgHerbOk(h), p = on ? now - LGH.t0 : -1, T = LGH_T, pick = p >= T[1] && p < T[2], j = pick ? Math.round(Math.sin(now / 45)) : 0, R = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(X, Y, w, q); };
+  R(bx - 5 + j, by - 7, 10, 7, '#3f2631'); R(bx - 3 + j, by - 9, 6, 2, '#3f2631'); R(bx - 3 + j, by - 5, 6, 5, '#3f8a3a'); R(bx - 1 + j, by - 7, 2, 2, '#6cbf4a');   // 外框兩格
+  if (!(z && z.lgHb) || (on && p < T[2] - 300)) { R(bx - 2 + j, by - 5, 2, 2, '#e05a5a'); R(bx + 1 + j, by - 3, 2, 2, '#e05a5a'); }
+  if (!on) return false;
+  if (p < T[0]) { if (g === ctx) emoAt('驚訝', x, y - 24, now); }
+  if (pick) for (let i = 0; i < 3; i++) { const q = ((now + i * 210) % 600) / 600; g.globalAlpha = 1 - q; R(bx - 4 + i * 4, Math.round(by - 9 - q * 8), 2, 2, '#fff6a8'); g.globalAlpha = 1; }
+  if (p >= T[2] && p < T[3]) { LGH_IC = LGH_IC || Object.assign(new Image(), { src:MAT_IMG['g0_1'] }); const up = Math.min(1, (p - T[2]) / 200); if (LGH_IC.complete && LGH_IC.naturalWidth) g.drawImage(LGH_IC, Math.round(x + LGH_DX - 8), Math.round(y - 20 - 14 * up), 16, 16); }
+  g.strokeStyle = '#8a5a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 2, y - 1); g.lineTo(x + 17, y - 2); g.stroke();   // 釣竿先放在地上
+  return true; }
 // 拿到的那一下：字先彈一下再往上飄、旁邊兩三顆亮點。畫在最上面，屋裡屋外都看得到（原本的飄字在屋裡會被房子蓋住）；不存檔
 let LGP = null; const LGP_MS = 2600;
 function lgPop(t, c, bk){ if (offline || typeof pref !== 'undefined' && !pref.fx) return; LGP = { t, bk /* 深色底：疊在淺色的牆上也看得清楚 */, c:c || '#ffe14d', at:performance.now(), hn:H().name, lv:H().lv }; }
@@ -54,4 +75,4 @@ function lgDraw(){ const P = LGP; if (!P) return; const h = H(), u = (performanc
   let x = 180, y; if (V.inside) { if (!PIP.shown) return; const { top, bot } = houseBox(); y = top + (bot - top) * .4; } else { const [a, b] = arPos(h); x = clamp(180 + (a - cam.x) * cam.z, 60, 300); y = clamp(SH / 2 + (b - cam.y) * cam.z - (h.lv > P.lv ? 160 : 82), 70, SH - 20); }   // 升級的布條在下面，不疊
   const sz = u < .05 ? 19 : u < .1 ? 13 : 15; y -= Math.min(u, .6) * 24; ctx.save(); const d = cv.width / 360; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalAlpha = u > .8 ? (1 - u) / .2 : 1; if (P.bk) { const W = [...P.t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 1 : .6), 0) * sz / 2 + 9, X = Math.round(x - W), Y = Math.round(y - sz * .5 - 6), hh = Math.round(sz + 12); ctx.fillStyle = '#3f2631'; ctx.fillRect(X + 2, Y, Math.round(W * 2) - 4, hh); ctx.fillRect(X, Y + 2, Math.round(W * 2), hh - 4); } fxText(P.t, x, y, P.c, sz);
   ctx.fillStyle = '#fff6a8'; const w = P.t.length * 5 + 14; [[-w, -6], [w, 3], [w - 8, -12]].forEach(([a, b], i) => { if ((Math.floor(u * 14) + i) % 3 === 0) return; const X = Math.round(x + a), Y = Math.round(y + b); ctx.fillRect(X - 1, Y - 3, 2, 6); ctx.fillRect(X - 3, Y - 1, 6, 2); }); ctx.restore(); }
-{ const p0 = drawPip; drawPip = function(now){ const r = p0(now); try { lgDraw(); } catch (e) { LGP = null; if (!scnErr++) console.error(e); } return r; }; }
+{ const p0 = drawPip; drawPip = function(now){ const r = p0(now); try { lgHerbTick(now == null ? performance.now() : now); lgDraw(); } catch (e) { LGP = null; if (!scnErr++) console.error(e); } return r; }; }
