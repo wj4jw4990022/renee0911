@@ -364,7 +364,7 @@ function slowMul(){
     if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-11：傍晚他站著等你點「？」，晚餐不會被站掉
     if (RN.wait) return .05;   // §I4-10-雨-1：下雨天走出村口前停下來收傘、戴帽兜
     if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
-    if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
+    if (gpMornStay() || dareStay() /* §D2-敢：在門口問你要不要去 */) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
     if (lzNow(h) && S.lz.k === 'boss' && !S.lz.done && heroMap(h) === 'vil') return SLOW_MUL;   // §I2-7 v23.04（方絢 12/21 選「只有你約的那頓放慢」，Duet v23.03 第 1、4 局：約吃飯一下就過了）：跟你約的那晚，進了酒館也放慢，看得到一起吃

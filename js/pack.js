@@ -19,8 +19,8 @@ const PK_PLAN = {};
 // 每一層站哪裡：入口層從安全區外 110 格排到右邊；下面幾層避開藤蔓上下 60 多格，剛爬下來不會落在怪堆裡
 function pkPlan(z, c){ const key = z + '_' + c; if (PK_PLAN[key]) return PK_PLAN[key]; const T = pkTeam(z, c), lo = pkLo(z, c), hi = pkHi(z), wd = (T.length - 1) * 16, C = [];
   const put = (a, b, mx) => { const w = b - a - wd; if (w < -8) return; const n = clamp(Math.floor((w + 70) / 74), 1, mx); for (let i = 0; i < n; i++) C.push(a + wd / 2 + Math.max(0, w) * (n === 1 ? .5 : i / (n - 1))); };
-  if (!c) put(lo, hi, 3); else { const V = [VINEX(z, c - 1), ...(c < 3 ? [VINEX(z, c)] : [])], a = Math.min(...V) - 70, b = Math.max(...V) + 64; put(lo, a, 3); if (c < 3 && C.length < 3) put(b, hi, 1); }
-  if (!C.length) C.push((lo + hi) / 2);
+  if (!c) { const vx = VINEX(z, 0), n0 = pkHost(z, 0) ? PK_SEE + 6 : 1e9; put(lo, vx - n0, 3); put(vx + n0, hi, 3); if (!C.length) put(lo, hi, 1); }   /* 藤蔓腳下 60 格內不站怪，才不會一落地就被圍；荒地太窄放不下，只站一群在最右邊 */ else { const V = [VINEX(z, c - 1), ...(c < 3 ? [VINEX(z, c)] : [])], a = Math.min(...V) - 70, b = Math.max(...V) + 64; put(lo, a, 3); if (c < 3 && C.length < 3) put(b, hi, 1); }
+  if (!C.length) C.push((lo + hi) / 2); if (z === 2 && !c) C[0] = hi - wd / 2;
   const L = []; C.forEach((x, g) => T.forEach((t, k) => { const i = wqTier(z, t), type = lvType(z, i); L.push({ gp:g, gk:k, hx:Math.round(x + (k - (T.length - 1) / 2) * 16), i, type, ph:wqPh(z, type, (g + k) % 2 === 1), spd:MON_SPD[MON2[z][i][0]] || 0 }); }));
   return PK_PLAN[key] = L; }
 const pkNew = (z, c, p, o) => Object.assign({ z, c, s:0, gp:p.gp, gk:p.gk, hx:p.hx, x:p.hx, y:pkY(c), ph:p.ph, spd:p.spd, ps:0, pt:0 }, o);
@@ -42,7 +42,7 @@ const pkGround = (h, c) => h.y >= WY0 + c * DH - 2 && h.y <= WY1 + c * DH + 2;  
 const pkQuiet = h => !!((h.fighting && gateSolo(h)) || GWIN || gateHm(h) || mons.some(m => m.amb) || (typeof hidClear === 'function' && hidClear()) || h.dlv || h.dlv2 || (h.leg && h.leg.mode !== 'walk') || (typeof FORKFX !== 'undefined' && FORKFX) || (typeof RAID !== 'undefined' && RAID) || h.gateDk === dk() && h.gateHome === dk() || !clinicOn() && (S.gen || 1) === 1);
 const pkCh = () => PKP ? mons.filter(m => m.gp != null && (m.ps === 1 || m.ps === 2)) : [];
 const pkBusy = () => { if (!S || !S.hero || !PKP) return false; const h = H(); return !!(h.fl || h.pkf || mons.some(m => m.gp != null && (m.ps === 1 || m.ps === 2))); };   // 正在打一群、正在逃：問題、卡片、升級光柱都先等
-const pkOwn = h => !!PKP && h.act === 'hunt' && h.zone === PKP.z && (h.cell || 0) === PKP.c && h.gateGo == null;   // 就是來這層打怪的（不是路過）
+const pkOwn = h => !!PKP && h.act === 'hunt' && !h.pkPeek && h.zone === PKP.z && (h.cell || 0) === PKP.c && h.gateGo == null;   // 就是來這層打怪的（不是路過）
 const pkHold = h => !!(PKP && (h.pkf || (h.fl && h.fl.dr > 0)));   // 路上站定打、停下來喝藥：先不往前走
 const pkMul = h => PKP && !h.fl && !h.hw && !h.pkf && !(h.fighting && h.target) && pkCh().length ? PK_DASH : 1;   // 加快衝過去
 const pkGap = m => monHalf(zoneMon(m.z)) + 13;
@@ -89,7 +89,7 @@ function pkTick(dt){ if (!S || offline) return; pkBoot(); const h = H(); if (!h)
     const P = pkPlan(q.z, q.c); for (const g in q.R) { const G = q.L.filter(m => m.gp === +g); if (G.some(m => m.ps === 1 || m.ps === 2)) continue; if (q.R[g] > 0) { q.R[g] -= dt; continue; }
       const miss = P.filter(p => p.gp === +g && !G.some(m => m.gk === p.gk)); let left = 0; miss.forEach(p => { const n = pkSpawn(q, p, on, h); if (n) { q.L.push(n); if (on) mons.push(n); } else left++; }); if (!left) delete q.R[g]; }
     if (!on && !Object.keys(q.R).length && q.L.every(m => m.ps === 0)) delete st[key]; }
-  pkHero(h, dt, now); darePeekTick(h, dt); if (h.act === 'hunt' && PKP) h.trD = dk(); }   // trD：今天出過門（第二趟出門前先看藥水夠不夠，gldpot.js）
+  pkHero(h, dt, now); darePeekTick(h, dt); dareOut(h); if (h.act === 'hunt' && PKP) h.trD = dk(); }   // trD：今天出過門（第二趟出門前先看藥水夠不夠，gldpot.js）
 // 站定打的時候，怪在他左右一隻一隻排開（每隻隔 13 格）；一邊太多就分一隻去另一邊。正在打的那隻排最前面
 function pkSlots(h, L, stand){ if (!stand) { L.forEach(m => m.sd = 0); return; } L.forEach(m => { if (!m.sd) m.sd = m.x >= h.x ? 1 : -1; }); const by = s => L.filter(m => m.sd === s).sort((a, b) => (b === h.target) - (a === h.target) || Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
   const A = by(1), B = by(-1); if (L.length > 2 && Math.abs(A.length - B.length) > 1) { const F = A.length > B.length ? A : B, m = F[F.length - 1]; if (m !== h.target) m.sd = -m.sd; }
@@ -102,7 +102,7 @@ function pkTake(h, m){ if (h.target === m) return; const M = monOf(m.z, m); if (
 const pkFar = m => RANGED(H()) ? pkGap(m) + rgFar(H()) : pkGap(m), pkReach = (h, m) => Math.abs(h.x - m.x) <= pkFar(m) + 8 && pkGround(h, m.c);
 
 // ---------- 交手（sim.js step 最先叫；回傳 true＝這一下歸這裡管） ----------
-function pkStep(h){ if (h && h.pkPeek && !offline && !pkCh().length) return true;   /* 探路的先去看一眼，還不打 */ if (!PKP || offline || PK_Q0) return false; const L = pkCh(); if (h.fl || h.hw || (h.pkRun === dk() && L.length)) return true;
+function pkStep(h){ if (h && h.pkPeek && !offline && !pkCh().length) return true;   /* 探路的先去看一眼，還不打 */ if (!PKP || offline || PK_Q0) return false; const L = pkCh(); if (h.fl || h.hw) return true; if (h.pkRun === dk() && L.length) { if (L.some(m => m.tch)) pkFlee(h, L.find(m => m.tch), 1); return true; }
   if (!L.length) { if (h.pkf) { h.pkf = 0; h.target = null; h.fighting = false; } return false; }
   const own = pkOwn(h); if (!own && !h.pkf) return true;   // 正在衝過去
   let t = h.target && L.includes(h.target) ? h.target : null; if (!t || !pkReach(h, t)) t = L.slice().sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; pkTake(h, t); if (own) h.fighting = true;
@@ -165,17 +165,18 @@ function pkShook(h){ const fl = h.fl; if (!fl) return; delete h.fl; h.pkNo = { d
   const src = { z:fl.z, c:fl.c, x:fl.x }, fk = hmKey(fl.nm); if (fk) src.foe = fk; h.pkSrc = inj === 'heavy' ? src : null;
   if (o && o.lv && !o.lv.done) { const end = () => { if (h.mission === o && !o.lv.done) { lvEnd(o, false, { why:'road', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); if (o.res) o.res.foe = fl.nm; } }; if (inj === 'light' && taGo(taKind('light'), h, null, null, { inj }, end)) return; end(); return; }
   if (!inj) { if (!say3('fledOk') && !offline && chance(.5)) say(pickS(['呼……甩掉了', '沒追上來，先回去'])); return; }
-  if (o) offMisHold(h);   // 沒有當場打的委託：先放著，養好再接
+  if (o) pkHoldMis(h);   // 沒有當場打的委託：先放著，養好再接
   const end = () => injure(inj, pkWhy(h, fl.z, fl.nm, inj)); if (inj === 'light' && taGo(taKind('light'), h, null, null, { inj }, end)) return; end(); }
+const pkHoldMis = h => { const { x, y } = h; offMisHold(h); h.x = h.tx = x; h.y = h.ty = y; };   // 委託先放著，人留在原地（offMisHold 會直接擺回村口）
 // 倒下：那一群走回原位；在去做委託的路上＝委託失敗
 function pkDown(h, nm){ const z = PKP ? PKP.z : Math.max(0, routeOf(h.x)); pkCh().forEach(m => pkCalm(m, 1)); delete h.fl; h.pkf = 0; h.pkSw = 0; h.target = null; h.fighting = false; h.pkSrc = null; const o = h.act === 'mission' ? h.mission : null;
-  if (o && o.lv && !o.lv.done) { lvEnd(o, false, { why:'road', nd:1 }); if (o.res) o.res.foe = nm; return; } if (o) offMisHold(h); nearDeath(pkWhy(h, z, nm), z); }
+  if (o && o.lv && !o.lv.done) { lvEnd(o, false, { why:'road', nd:1 }); if (o.res) o.res.foe = nm; return; } if (o) pkHoldMis(h); nearDeath(pkWhy(h, z, nm), z); }
 // 你叫他撤退、叫他回村、換地方：身邊有怪在追，一樣從撤退動作開始
 function pkCmd(h){ if (h.fl) return true; if (!pkCh().length || h.hw || !PKP) return false; const m = h.target && h.target.gp != null ? h.target : pkCh()[0]; pkGo(h, m, null, 1); return true; }
 // 謹慎、膽小的：旁邊有會追人的怪就不去採東西、開箱子
 const pkShy = (h, x) => ['careful', 'timid'].includes(h.trait) && !!PKP && pkHost(PKP.z, PKP.c) && mons.some(m => m.gp != null && Math.abs(m.x - x) < PK_SEE + 6);
 // 這層暫時沒有怪：往另一頭走走，讓新的一群有地方走進來
-function pkRoam(h){ if (!PKP || !pkOwn(h)) return; const q = pkLay(PKP.z, PKP.c); h.fighting = false; if (!q || Math.abs(h.tx - h.x) > 8) return; const g = Object.keys(q.R)[0], p = g != null && pkPlan(q.z, q.c).find(a => a.gp === +g); if (!p) return; const R = ZONES[q.z].rect0, a = q.c ? R[0] + 30 : safeEnd(q.z) + 20, b = pkHi(q.z); if (Math.abs(p.hx - h.x) > 130) return; h.tx = Math.abs(a - p.hx) > Math.abs(b - p.hx) ? a : b; h.ty = pkY(q.c) + 4; }
+function pkRoam(h){ if (!PKP || !pkOwn(h)) return; const q = pkLay(PKP.z, PKP.c); h.fighting = false; if (!q || Math.abs(h.tx - h.x) > 8) return; const p = pkPlan(q.z, q.c).find(a => q.R[a.gp] != null && Math.abs(a.hx - h.x) <= 130); if (!p) return; const R = ZONES[q.z].rect0, a = q.c ? R[0] + 30 : safeEnd(q.z) + 20, b = pkHi(q.z); h.tx = Math.abs(a - p.hx) > Math.abs(b - p.hx) ? a : b; h.ty = pkY(q.c) + 4; }
 
 // ---------- 跟委託現場接起來（wildmis.js、map.js） ----------
 // 委託開始：這層原本站著的怪全部交給委託
