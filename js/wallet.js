@@ -129,14 +129,20 @@ let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
     const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg && tg.k !== 'yard' ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
-    if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; mlRent(h, P, tg); return false; }
-    h.err = { day:dk(), hb, box:P.bn > 0 ? 1 : 0 }; return true; }
+    if (!errNeed(h, P) && !hb && !(h.rgPut && mpAll(h) > 0)) { h.err = { day:dk(), done:1, no:1 }; mlRent(h, P, tg); return false; }
+    h.err = { day:dk(), hb, box:P.bn > 0 || h.rgPut && mpAll(h) > 0 ? 1 : 0 }; return true; }
   if (E.done) return false;
   if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; E.end = hr; return false; }   // 臨時有別的事：這趟不去了
   if (E.got) { if (errAt(h) && hr - E.got < .25) return true; E.done = 1; E.end = hr; return false; }   // 買完提著紙袋站一下再走；中途被叫走就不再走回來
   if (E.box && !E.bx) {   // §錢-2 ② 87-17：先到事務所門口，打開藥水櫃拿（boxShow 畫）
     if (!errAtK(h, 'office')) { ERR_H = null; if (!E.bt) BOX_FX = null; return true; }
-    const now = performance.now(); if (ERR_H == null) ERR_H = hr; if (!BOX_FX) BOX_FX = { a:now, t0:0, L:[] };   // 檢查員 12/20：開門、飛藥水照畫面的毫秒算，快轉也演得完
+    const now = performance.now(); if (ERR_H == null) ERR_H = hr;
+    if (h.rgPut) {   // §D3：剛轉成劍士，用不到的魔力藥水一瓶一瓶放回架上（boxShow 反過來演），放完才拿別的
+      if (!mpAll(h) && !(BOX_FX && BOX_FX.put)) { delete h.rgPut; return true; }
+      if (!BOX_FX) { BOX_FX = { a:now, t0:0, put:1, L:[{ t:'m', n:Math.min(3, mpAll(h)) }] }; return true; } if (!BOX_FX.t0) { if (now - BOX_FX.a < 900 || S.q) return true; const n = rageStash(h, potBox()), fN = Math.min(3, n), cl = now + fN * BOX_G + BOX_D + 450; BOX_FX = { a:BOX_FX.a, t0:now, put:1, L:[{ t:'m', n:fN }], cl, end:cl + 850 };
+        buyFx([{ ic:'魔力藥水', t:`-${n}` }]); ev('', '藥水', `${h.name}改用怒氣，不用魔力了，身上的 ${n} 瓶魔力藥水放回櫃子`); renderAll(); return true; }
+      if (now < BOX_FX.end) return true; delete h.rgPut; BOX_FX = null; say3('toRage'); if (!(potWant(h).bn > 0)) { E.bx = hr; ERR_H = null; if (!errNeed(h, potWant(h)) && !E.hb) { E.done = 1; E.no = 1; E.end = hr; return false; } } return true; }
+    if (!BOX_FX) BOX_FX = { a:now, t0:0, L:[] };   // 檢查員 12/20：開門、飛藥水照畫面的毫秒算，快轉也演得完
     if (!E.bt) { if (now - BOX_FX.a < 900 || S.q) return true; const P = potWant(h); E.bt = hr; boxTake(h, P); const L = P.B.filter(x => x.n), fN = Math.min(6, L.reduce((a, x) => a + Math.min(x.n, 3), 0)), cl = now + fN * BOX_G + BOX_D + 450;
       BOX_FX = { a:BOX_FX.a, t0:now, L, cl, end:cl + 350 + 500 }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
     if (BOX_FX.end ? now < BOX_FX.end : hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子（重新整理過、沒有動畫時照鐘點）

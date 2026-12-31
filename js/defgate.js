@@ -43,7 +43,7 @@ function dfPlace(s, h, o, now){ const L = o.lv, X = dfX();
 function dfMove(s, h, o, now, sdt, run){ const L = o.lv, X = dfX(), gap = scnGap(s), mv = run && !elHold() ? sdt : 0, far = scnRanged(h, o) && scnRgWait(L), near = Math.abs(h.x - X) < 6;
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const k = Math.max(0, m.fi - L.fi); let w = X + gap + DF_GAP * k, sp = scnRanged(h, o) ? 14 : 30;   /* 走路的快慢調過：一天打得到 65～69 下，跟 §D6-2 量勝率時一樣 */ m.bite = 0;
     if (!near && !k) w += 30;   // 他還沒走到，怪先不貼上來
-    else if (!k && far) w = X + gap + RANGE_FAR; else if (!k && scnRanged(h, o)) sp = 36; else if (k && scnRanged(h, o)) w += far ? RANGE_FAR : 0;
+    else if (!k && far) w = X + gap + rgFar(h); else if (!k && scnRanged(h, o)) sp = RG_RUN; else if (k && scnRanged(h, o)) w += far ? rgFar(h) : 0;
     if (typeof otMealPh === 'function' && otMealPh(h)) w = m.x;
     const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); m.home = m.x; }); }
 const dfGoal = (s, h) => h.mission.lv.done ? [h.x, h.y, 0] : [dfX(), s.tg ? s.tg.y + 4 : s.sy + 4, 1];

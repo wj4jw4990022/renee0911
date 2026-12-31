@@ -33,7 +33,7 @@ const TA_L = {
     cheery:['哈哈，被打中了！', '哎呀，小傷小傷！', '好痛！哈哈哈！'] },
 };
 // 演多久（毫秒）
-const TA_MS = { ret:{ careful:950, rash:1500 }, hurt:{} }, taMs = (m, k) => TA_MS[m][k] || 1500;
+const TA_MS = { ret:{ brave:900, careful:200, hot:760, calm:760, curious:260, loyal:480, proud:860, rash:640, timid:620, cheery:640 }, hurt:{} }, taMs = (m, k) => TA_MS[m][k] || 1500;
 const taM1 = () => !clinicOn() && (S.gen || 1) === 1;   // 第 1 個月不受傷（§D4-2c）
 const taInj = inj => inj === 'heavy' && typeof t1Safe === 'function' && t1Safe() ? 'light' : inj;   // 新手前兩個月重傷會改成輕傷（tut1.js），先換算好再決定演什麼
 const taKind = inj => !inj || taM1() ? 'ret' : taInj(inj) === 'light' ? 'hurt' : null;   // 重傷照原本的，不演
@@ -81,18 +81,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden || !T
 function taPose(A, a){ const s = { kind:'idle', f:0, dx:0, dy:0, face:1, armed:true, puff:[] }, k = A.k;
   const walk = (x0, t0, v, ms, face) => { s.kind = 'walk'; s.f = Math.floor((a - t0) / ms) % 4; s.dx = x0 - (a - t0) / 1000 * v; s.face = face == null ? -1 : face; };
   const swing = t0 => { const q = a - t0; if (q >= 0 && q < 420) { s.kind = 'attack'; s.f = Math.min(5, Math.floor(q / 70)); } };
-  const dash = (x0, t0, v) => { walk(x0, t0, v, 65); s.run = 1; for (let i = 0; i < 6; i++) { const q = a - t0 - 40 - i * 150; if (q > 0 && q < 380) s.puff.push([x0 - (i * 150 + 40) / 1000 * v + 8, q]); } };
   if (A.m === 'ret') {
-    if (k === 'brave') walk(0, 0, 17, 190, 1);
-    else if (k === 'careful') { if (a > 120) dash(0, 120, 100); }
-    else if (k === 'hot') { if (a < 450) walk(0, 0, 60, 110); else { s.dx = -27; swing(620); } }
-    else if (k === 'calm') { s.armed = a < 450; if (a > 700) walk(0, 700, 30, 190); s.armed = a < 450; }
-    else if (k === 'curious') { if (a < 450) walk(0, 0, 42, 140); else s.dx = -19; }
-    else if (k === 'loyal') { s.face = -1; s.armed = false; if (a > 250) s.mail = a - 250; }
-    else if (k === 'proud') { s.expr = 'angry'; const h = a % 450; if (a < 900) { s.dy = h < 220 ? -2 : 0; if (h >= 220) s.puff.push([-9, h - 220], [9, h - 220]); } else if (a > 1200) walk(0, 1200, 50, 140); }
-    else if (k === 'timid') { if (a < 220) s.dy = -3; else { walk(0, 220, 9, 240, 1); s.dx += Math.floor(a / 70) % 2 ? 1 : -1; } }
-    else if (k === 'cheery') { walk(0, 0, 38, 170); s.dy = -Math.round(Math.sin(Math.PI * (a % 420) / 420) * 4); }
-    else if (k === 'rash') { const t0 = A.swing ? 420 : 0; if (A.swing) swing(0); if (a >= t0) { if (a < t0 + 200) { s.dx = -4; s.dy = -2; } else dash(-4, t0 + 200, 90); } }
+    // 方絢 12/31 看動圖「可以」：各演各的一小下，演完馬上轉身跑（跑的樣子在下面 pkRunPose）
+    if (k === 'brave') { if (a < 420) { walk(0, 0, 19, 125, 1); } else { s.dx = -8; s.kind = 'attack'; s.f = a < 600 ? 0 : 1; } }   // 往後退幾步，還舉著武器
+    else if (k === 'hot') { s.expr = 'angry'; if (a >= 200) { s.kind = 'attack'; s.f = Math.min(5, Math.floor((a - 200) / 80)); } }   // 不甘心，再揮一下
+    else if (k === 'calm') { s.armed = a < 380; s.face = a < 420 ? 1 : -1; }   // 收起武器、轉身
+    else if (k === 'loyal') { if (a < 240) s.dy = 2; }   // 先鞠個躬（信等甩掉怪才寄）
+    else if (k === 'proud') { s.expr = 'angry'; s.dy = a % 430 < 210 ? -3 : 0; if (a % 430 >= 210) s.puff.push([-9, a % 430 - 210], [9, a % 430 - 210]); }   // 跺腳
+    else if (k === 'rash') { if (A.swing && a < 420) swing(0); else { s.dx = -4; s.dy = -3; } }
+    else if (k === 'timid') { s.expr = 'sick'; if (a < 200) s.dy = -4; else s.kind = 'crouch'; s.dx = Math.floor(a / 60) % 2 ? 1 : -1; }
+    else if (k === 'cheery') { s.armed = false; s.dy = -Math.round(Math.abs(Math.sin(a / 320 * Math.PI)) * 5); }
   } else {
     if (k === 'brave') { if (a > 150) { s.kind = 'attack'; s.f = 0; } }
     else if (k === 'careful') { if (a > 150) { s.kind = 'crouch'; s.face = -1; } }
@@ -118,3 +116,7 @@ function taBlit(c, cv, x, y, al){ const t = c.getTransform(), p = Math.max(1, Ma
   d0(c, h, x, y + s.dy, false, now, { moving:s.kind === 'walk', left, armed:s.armed, pose:[s.kind, s.f], expr:s.expr, noEmo:true });
   if (s.mail != null && s.mail < 1000) { const u = s.mail / 1000; taBlit(c, taMail(), x - A.d * (12 + u * u * 36), y - 8 - Math.round(Math.sin(u * 2.2) * 6), u > .8 ? (1 - u) / .2 : 1); }
 }; }
+// §D4-逃 逃跑的樣子（pack.js h.fl）：冷靜的收起武器跑、樂天的邊跑邊跳、探路的一直回頭看、急躁和膽小的一臉慌張
+{ const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (opt || lying || c !== ctx || !S || h !== H() || !h.fl || TA || !PKP || h.fl.dr > 0) return d0(c, h, x, y, lying, now, opt);
+  const k = h.trait, gx = h._wayX != null && Math.abs(h._wayX - h.x) > .6 ? h._wayX : h.tx, up = h._wayX == null || Math.abs(gx - h.x) > .6, back = k === 'curious' && Math.floor(now / 420) % 2;
+  return d0(c, h, x, y - (k === 'cheery' ? Math.round(Math.abs(Math.sin(now / 150)) * 3) : 0), false, now, { moving:true, left:up ? gx < h.x !== !!back : false, armed:k !== 'calm' && k !== 'cheery', expr:k === 'timid' || k === 'rash' ? 'sick' : undefined, noEmo:true }); }; }

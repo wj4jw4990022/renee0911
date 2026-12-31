@@ -267,7 +267,7 @@ function bizAfter(h, o, win){ if (o.ag && vsBiz(o) && !(o.res && o.res.why === '
   if (win && o.scout != null && !gateWon(o.scout) && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = powerN(h) / D, eq = r < 1 && pwN(powerN(h)) === pwN(gateD(z));   /* 第二階段試跑，方絢 12/22「可以」：畫面上兩個數字一樣就寫勢均力敵，跟守門卡同一句 */   // v21.99（編-4b）：幫守門探路，看完知道守門多強
     ev('good', '探路', `${h.name}看到${ZONES[z].n}的守門「${GATE_N[z]}」了：建議戰力約 ${pwN(gateD(z))}，${h.name}現在 ${pwN(powerN(h))}（${gateHint(z, r, eq)[2] ? gateHint(z, r, eq)[1] : '還打不過'}）`);
     if (!offline) say(gateHint(z, r, eq)[2] > 2 ? '那隻守門，我應該打得過！' : gateHint(z, r, eq)[2] ? '那隻守門很大隻……拚一下應該有機會' : '那隻守門……現在去會被打扁'); }
-  if (o.safe && (h.bedDays > 0 || !win)) { const m = GR_NUM.med[grOf(o)]; S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }
+ }
 // ---------- 右下小窗（K2-4）：你出門時大畫面照樣看勇者，右下角是你；點了互換 ----------
 function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   if (S) S.agSwap = 0;   // v21.00（開發者 12/8「右下角的經紀人動畫框，直接坐在左上角的經紀人小窗裡面」）：右下小窗不再出來，同一段動畫改畫在左上經紀人列（meet.js meCard）

@@ -142,12 +142,12 @@ function bpLetterTick(h, hr){ const P = h.bpL; if (!P || (LFE && LFE.k === 'bplt
 // ---------- §B4-大-4 村民的謝禮 ----------
 const bpGiver = () => { const L = S.npcs.filter(n => n.alive && !n.gone && !n.dark && !['rival', 'rival2', 'elder', 'pupil'].includes(n.role) && !((n.sick || 0) > dk()) && n.id !== H().partner).sort((a, b) => b.aff - a.aff); return L[0] || S.npcs.find(n => n.alive && n.role === 'mayor') || null; };
 // box＝放事務所門口、直接進櫃子（整個月都沒遇到他）
-function bpGiftGive(h, box){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0)) return null; e.n--; e.lm = S.day; e.c = (e.c || 0) + 1;
-  const gh = box ? 0 : Math.max(0, Math.min(BP_NUM.potH, POT_MAX - potAll(h, 'h'))), gm = box ? 0 : Math.max(0, Math.min(BP_NUM.potM, POT_MAX - potAll(h, 'm'))), bh = BP_NUM.potH - gh, bm = BP_NUM.potM - gm;
+function bpGiftGive(h, box){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0)) return null; const RG = isRage(h), nH = BP_NUM.potH + (RG ? BP_NUM.potM : 0), nM = RG ? 0 : BP_NUM.potM, tx = `血量藥水 ${nH} 瓶${nM ? `、魔力藥水 ${nM} 瓶` : ''}`;   /* 劍士不用魔力：全部換成血量藥水（第三批 12/31） */ e.n--; e.lm = S.day; e.c = (e.c || 0) + 1;
+  const gh = box ? 0 : Math.max(0, Math.min(nH, POT_MAX - potAll(h, 'h'))), gm = box ? 0 : Math.max(0, Math.min(nM, POT_MAX - potAll(h, 'm'))), bh = nH - gh, bm = nM - gm;
   h.pots = (h.pots || 0) + gh; h.mpPots = (h.mpPots || 0) + gm; if (bh) potBox().pot_h0 = (potBox().pot_h0 || 0) + bh; if (bm) potBox().pot_m0 = (potBox().pot_m0 || 0) + bm;
   const left = e.n > 0 ? `（還會再送 ${e.n} 次）` : '（這是最後一次）';
-  ev('good', '村民的謝禮', box ? `村民把謝禮放在事務所門口：血量藥水 ${BP_NUM.potH} 瓶、魔力藥水 ${BP_NUM.potM} 瓶，收進櫃子了${left}` : `村民送謝禮給${h.name}：血量藥水 ${BP_NUM.potH} 瓶、魔力藥水 ${BP_NUM.potM} 瓶${bh || bm ? '，身上放不下的放進櫃子' : ''}${left}`);
-  bpSave(); return { gh, gm, bh, bm }; }
+  ev('good', '村民的謝禮', box ? `村民把謝禮放在事務所門口：${tx}，收進櫃子了${left}` : `村民送謝禮給${h.name}：${tx}${bh || bm ? '，身上放不下的放進櫃子' : ''}${left}`);
+  bpSave(); return { gh, gm, bh, bm, RG }; }
 function bpGiftTick(h, hr){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0) || BP_END.includes(h.act) || dk() < e.w || e.lm === S.day) return;
   if (defWeek() || S.defEnd === dk() || (S.defEnd && S.defEnd.wk === dk()) || S.potRun) return;   // 怪物潮那一週不送；公會小弟正送藥水來也先不來
   const late = wkOf() === WK - 1;   // 前三週都沒遇到：第四週晚上也送
@@ -294,7 +294,7 @@ LFED.bpgift = { x:() => { homeSync(H()); return VD.home; }, t:1, dur:() => 9600,
     flMan(G, gx, Y, now, { left:el >= 7600, moving:g.mv || out.mv, armF:el < 6000 ? 2 : lfeIn(el, 6800, 7600) ? 4 : 0, expr:'happy' });
     flMan(h, w.x, Y, now, { left:true, moving:w.mv, armF:el >= 5600 && el < 9000 ? 2 : 0, crouch:lfeIn(el, 6200, 6700), expr:'happy' });
     if (el < 9000) bpPutAt(bpBasket(), gx + 8 + (w.x - 8 - (gx + 8)) * gv, Y - 7 - Math.sin(gv * Math.PI) * 5);
-    if (el >= 6000 && !L.gave) { L.gave = 1; const r = bpGiftGive(h, 0); if (r) { L.r = r; buyFx([{ ic:'照顧', t:r.gh ? `+${r.gh}` : '放進櫃子' }, { ic:'魔力藥水', t:r.gm ? `+${r.gm}` : '放進櫃子' }]); } }
+    if (el >= 6000 && !L.gave) { L.gave = 1; const r = bpGiftGive(h, 0); if (r) { L.r = r; buyFx([{ ic:'照顧', t:r.gh ? `+${r.gh}` : '放進櫃子' }, ...(r.RG ? [] : [{ ic:'魔力藥水', t:r.gm ? `+${r.gm}` : '放進櫃子' }])]); } }
     if (el >= 6000) flHearts(w.x, Y - 30, el, 6000, 2, 2400);
     if (L.ln == null) L.ln = ((bpE(h, 'guard') || {}).c || 0) % 3;   // 三次三句不一樣
     if (lfeIn(el, 2600, 5100)) lfeSay(g.x, Y - 42, ['上次多虧有你守著村子。這是大家的一點心意。', '大家又湊了一籃。你出門要小心。', '這是這一次的份。村子有你，大家睡得著。'][L.ln]);

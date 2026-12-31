@@ -28,7 +28,7 @@ function revealGoal(h, why){
 // =====================================================================
 const DQ = [
   // ---- 早上 ----　§I2-3 §I7
-  { id:'zone', am:1, c:h => h.act === 'hunt' && h.zone >= 0 && h.zone + 1 <= topZ() && zoneOpen(h.zone + 1) && ratio(h, zD(h.zone + 1)) >= .85 && (hx(h, 'O') > .5 || h.trait === 'brave' || dw(h, 'curiosity')),
+  { id:'zone', am:1, c:h => h.act === 'hunt' && h.zone >= 0 && h.zone + 1 <= topZ() && zoneOpen(h.zone + 1) && dareOK(h, h.zone + 1, 0) && (hx(h, 'O') > .5 || h.trait === 'brave' || dw(h, 'curiosity')),
     t:h => `今天想去${ZONES[h.zone + 1].n}試試，可以嗎？`, o:['去吧', '照原本的', '你自己決定'], def:2,
     r:[h => { startHunt(h.zone + 1); adj('trust', 1); adj('mood', 3); }, h => { adj('mood', dw(h, 'independence') ? -4 : -1); if (dw(h, 'independence')) adj('trust', -1); }, h => { if (chance(.5)) startHunt(h.zone + 1); adj('trust', 1); }] },
   { id:'tired', am:1, c:h => h.act === 'hunt' && h.sta < 45, t:() => '今天好累……可以休息一天嗎？', o:['休息吧', '撐一下', '只打半天'], def:h => hx(h, 'C') < .3 ? 0 : 2,
@@ -203,6 +203,7 @@ function hCard(title, rows, on){ const m = $('hmenu') || (() => { const d = docu
   const c = document.createElement('div'); c.className = 'pb hcard'; c.innerHTML = `<div class="hct">${title}</div>` + rows.map(([v, n, d, g]) => `<button class="pb${g ? ' g' : ''}" data-hv="${v}"><b>${n}</b>${d ? `<small>${d}</small>` : ''}</button>`).join('');
   m.appendChild(c); c.querySelectorAll('[data-hv]').forEach(b => b.onclick = e => { e.stopPropagation(); closeHMenu(); on(b.dataset.hv); }); }
 function doCmd(k){
+  if (k === 'retreat' && !S.agOut && pkCmd(H())) { say('好，我先回去'); renderAll(); return; }   // §D4-逃：有怪在追，從撤退動作開始
   if (S.agOut && k !== 'file' && k !== 'talk') { toast(typeof bigWant === 'function' && bigWant(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
   if (!['file', 'talk', 'heart', 'quit', 'cheer'].includes(k) && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半叫他換地方、回村
   if (['file', 'talk', 'heart', 'quit', 'zone'].includes(k)) { const h = H();
@@ -212,7 +213,7 @@ function doCmd(k){
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
   if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
   if (k === 'quit' && wqLead(h.mission)) { closeHMenu(); say(pickS(['快到大門了，牽到就好', '牠還跟著我，先送到大門'])); return; }   // §演-7
-  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬${gvQuitTx(h.mission)}`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && wqLead(h.mission)) { toast('他正牽著回大門，走到就完成'); return; } /* 卡片開著的時候才牽到 */ if (v === 'y' && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; } /* §D4-4：演到一半先照算 */ if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done && !h.mission.lv.endWait /* v22.39：最後一隻在倒下就不撤 */) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } else if (v === 'y' && !(h.mission && h.mission.lv && h.mission.lv.endWait)) toast('他已經要回去了'); }); return; }
+  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬${gvQuitTx(h.mission)}`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && wqLead(h.mission)) { toast('他正牽著回大門，走到就完成'); return; } /* 卡片開著的時候才牽到 */ if (v === 'y' && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; } /* §D4-4：演到一半先照算 */ if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done && !h.mission.lv.endWait /* v22.39：最後一隻在倒下就不撤 */) { if (pkCmd(h)) { say('……好，我先撤'); return; } /* §D4-逃：路上被怪追著，先逃 */ tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } else if (v === 'y' && !(h.mission && h.mission.lv && h.mission.lv.endWait)) toast('他已經要回去了'); }); return; }
   }
   const h = H(); if (h.cmdDay !== dk()) { h.cmdDay = dk(); h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);

@@ -72,6 +72,7 @@ function migrate(o){
     if (o.build && ['clinic', 'kitchen', 'cellar', 'rest'].includes(o.build.k)) { f[o.build.k] = o.build.to; o.build = null; }   // 施工到一半的直接算蓋好
     o.clinicLv = Math.max(o.clinicLv || 0, f.clinic || 0); f.lounge = Math.max(f.lounge || 0, f.kitchen || 0, f.cellar || 0, f.rest || 0);
     ['clinic', 'kitchen', 'cellar', 'rest'].forEach(k => delete f[k]); }
+  if (o.hero) delete o.hero.careP;   /* 以前談條件「重傷客戶付」：拿掉了 */ try { jobMig(o.hero); [...(o.wall || []), ...(o.npcs || [])].forEach(jobMigN); if (o.hero) rageMark(o.hero); if (!o.jbq) { o.jbq = 1; const jq = q => q && q.key === 'job'; if (jq(o.q)) o.q = null; if (o.bq && jq(o.bq.q)) o.bq = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !jq(q)); } /* 停在舊的三選一那題：收掉，等他有空照新的兩條路重問 */ } catch (e) { console.error(e); }   // §B1-舊（方絢 12/31）：轉職四次、八條路（skillbook.js jobMig）
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs(); nmMigrate(o);
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
   o.npcs.forEach(x => { if (x.age == null) x.age = AGE0[x.id] ?? (x.role === 'villager' ? ri(19, 28) : 30); if (x.pw == null) x.pw = PW0[x.id] ?? ((NPC_POOL.find(p => p[1] === x.name) || [])[3] || .1); });
@@ -237,14 +238,16 @@ function simulate(dt){
     if (h.act === 'bed') bedGo(h);   // §D4-2e：躺床的人一定往床走
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
-    const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
+    const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * pkMul(h) /* §C1-群 衝過去 */ * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
+    pkTick(dt); if (H() !== h || S.paused || TA) return;   // §C1-群、§D4-逃：怪的動作、逃跑（pack.js）
     capStand(h);   // §A2-5：人在王都就站在石板路上（wild.js）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { if (typeof capBedOn === 'function' && capBedOn(h)) { h.tx = cbDoorX(); h.ty = CB_Y(); } else { h.tx = GX; h.ty = GY; } }
     else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §A2-5-1：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
-    if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
+    if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
+    else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
@@ -253,7 +256,7 @@ function simulate(dt){
       else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
     else if ((h.act === 'idle' || h.act === 'rest' || h.act === 'train') && !sleeping()) { if (Math.random() < dt * .4) { h.tx = clamp(h.x + rand(-30, 30), GX - 300, GX); h.ty = GY; } }
     if (h.act === 'hunt' && h.target && (h.target.amb && h.target.amb.ph === 'run' || mimOpen())) { h.tx = h.x; h.ty = h.y; }   // v21.23：偷襲的怪衝過來時，他停下來看；§E2 箱子露出牙齒那 1.4 秒也是，弓手法師看清楚了才退開
-    else if (h.act === 'hunt' && h.target) { const sd = h.x > h.target.x ? 1 : -1, g0 = monHalf(zoneMon(h.target.z)) * (h.target.amb ? 2 : h.target.gate ? GATE_K : 1) + 13,   /* v22.46：守門畫大 2 倍 */ far = g0 + RANGE_FAR;   /* v21.23：偷襲的怪畫大兩倍，站遠一點 */
+    else if (h.act === 'hunt' && h.target && !h.pkf) { const sd = h.x > h.target.x ? 1 : -1, g0 = monHalf(zoneMon(h.target.z)) * (h.target.amb ? 2 : h.target.gate ? GATE_K : 1) + 13,   /* v22.46：守門畫大 2 倍 */ far = g0 + rgFar(h);   /* v21.23：偷襲的怪畫大兩倍，站遠一點 */
       if (!RANGED(h)) h.tx = h.target.x + sd * g0;
       else if (h.target.fresh) h.tx = h.target.x + sd * far;   // v18.17 遠程：新的一隻 → 先退（或走）到遠一點的地方再射
       else h.tx = Math.abs(h.x - h.target.x) <= far + 4 && Math.abs(h.x - h.target.x) >= g0 - 2 ? h.x : h.target.x + sd * (Math.abs(h.x - h.target.x) < g0 - 2 ? g0 : far);   // 射出第一下之後站著不動，等怪衝過來
@@ -271,6 +274,7 @@ function simulate(dt){
         if (g) { h.tx = g[0]; h.ty = g[1]; }   // v17.37：出手照演出的回合，不再亂閃
         else { const RZ = ZONES[m.z].rect; if (Math.hypot(h.tx - h.x, h.ty - h.y) < 3 && Math.random() < dt * .6) { h.tx = rand(RZ[0] + 20, RZ[2] - 20); h.ty = rand(RZ[1] + 20, RZ[3] - 20); } if (Math.random() < dt * .8) h.flash = .6; } }
     }
+    pkAim(h);   // §D4-逃
     if (heroHidden(h)) h.alpha = Math.max(0, h.alpha - dt);
     else if (h.alpha < 1) h.alpha = Math.min(1, h.alpha + dt);
     if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
@@ -292,6 +296,7 @@ function simulate(dt){
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
+  { const K = sbOf(h), F = h.act === 'mission' && !PKP ? typeof SCN !== 'undefined' && SCN && SCN.mobs || [] : mons; K.ex = (K.ex || 0) + dt; sbTick(K, dt, h, K.ex > 1.6); sbFoeTick(F, dt); if (h.target && !F.includes(h.target)) sbFoeTick([h.target], dt); }   // §D2-本：招式的冷卻、持續、怒氣和怪身上的冰，跟遊戲時間一起走；ex＝離上次交手幾秒，超過 1.6 秒算沒在打，怒氣慢慢退
   if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
   gjTick(h, hr); lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
   if (typeof bizTick === 'function') bizTick();
@@ -309,9 +314,9 @@ function simulate(dt){
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk() && (offline || campAt(h)) /* 還沒走到帳篷就先等 */) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (typeof bagVil === 'function') bagVil(h);   // §E1-2-1：走進村口，身上的素材和寶箱就放進倉庫（loot.js）
   gateHomeTick(h, hr);
-  if (h.act === 'hunt' && hr >= 17.5 && !GWIN /* 勝利畫面演完再收工 */ && !(typeof dunWinWait === 'function' && dunWinWait(h)) /* §F3-洞：打贏草原守門那天，坑洞開完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk'); if (!offline && EL_DOWN) eliteUp(); if (H() !== h || h.act !== 'hunt') return; if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
+  if (h.act === 'hunt' && hr >= 17.5 && !pkBusy() /* §C1-群：手上這一群先打完 */ && !GWIN /* 勝利畫面演完再收工 */ && !(typeof dunWinWait === 'function' && dunWinWait(h)) /* §F3-洞：打贏草原守門那天，坑洞開完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk'); if (!offline && EL_DOWN) eliteUp(); if (H() !== h || h.act !== 'hunt') return; if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
-  while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
+  while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || pkBusy() /* 天黑在路上被追也打得還手 */ || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; MTURN = !offline && monEnd() ? mtCard() ? 2 : 1 : 0; try { try { dayEnd(); } catch (e) { if (offline) throw e; frameErr(e); }   /* §Z8-1：換週算到一半跳錯：照樣往下一週走，不把同一週（薪酬、房租）再算一次 */ if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
@@ -359,7 +364,7 @@ function slowMul(){
     if (typeof cpyAskStay === 'function' && cpyAskStay()) return .05;   // §I2-11：傍晚他站著等你點「？」，晚餐不會被站掉
     if (RN.wait) return .05;   // §I4-10-雨-1：下雨天走出村口前停下來收傘、戴帽兜
     if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
-    if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
+    if (gpMornStay() || dareStay() /* §D2-敢：在門口問你要不要去 */) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
     if (lzNow(h) && S.lz.k === 'boss' && !S.lz.done && heroMap(h) === 'vil') return SLOW_MUL;   // §I2-7 v23.04（方絢 12/21 選「只有你約的那頓放慢」，Duet v23.03 第 1、4 局：約吃飯一下就過了）：跟你約的那晚，進了酒館也放慢，看得到一起吃
