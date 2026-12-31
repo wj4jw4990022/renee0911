@@ -3907,3 +3907,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #potChip .skrg { width:16px; height:16px; image-rendering:pixelated; } #app #potChip b.rg { color:#c8501e; }
 /* §D2-本-方 用招四選一 */
 #mBox .skwl { display:flex; flex-direction:column; gap:8px; } #mBox .skwl .qbtn { justify-content:flex-start; text-align:left; } #mBox .skwl .qbtn span { display:flex; flex-direction:column; } #mBox .skwl .qbtn.off { opacity:.6; } #mBox .skwl small { font-size:12px; }
+
+#app #shB .ckr small .cksl { display:block; white-space:nowrap; }   /* 「套裝」小卡：一套一行，行內不換行（cards.js ckSetSub） */
