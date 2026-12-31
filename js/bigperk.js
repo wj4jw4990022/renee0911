@@ -64,7 +64,7 @@ function bpMonth(h){ if (!h || BP_END.includes(h.act)) return;
 // ---------- §B4-大-2 小卡 ----------
 let BP_CARD = null, BP_OK = 0, BP_LAST = 0;
 const BP_Q = { house:['house'], kid:['born'], wed:['wed', 'propose'] };   // 這幾段演出還排著：小卡等它演完或過期（喜酒不等，喜酒等小卡）
-const bpCalm = h => !offline && !S.q && !(S.bq && S.bq.open) && !LFE && lfeRun() && !lfeBusy() && !popHold() && !awBusy() && !BUB.cur && !BUB.q.length && !bagFxOn() && !retWait() && !S.tourShow && !S.tourRep && !S.tourMs && !S.raceGo && !MTURN && !S.needPick
+const bpCalm = h => !offline && !S.q && !(S.bq && S.bq.open) && !LFE && lfeRun() && !lfeBusy() && !popHold() && !awBusy() && !popBusy() /* 別的卡在等、守門、結果橫幅：共用那份清單 */ && !uiBusy() && !$('tmenu') && !$('hmenu') && !(S.tut && S.tut.on && (S.tut.fk || S.tut.line)) /* 教學正在帶 */ && !h.hw && !carryOn() && !BUB.cur && !BUB.q.length && !bagFxOn() && !retWait() && !S.tourShow && !S.tourRep && !S.tourMs && !S.raceGo && !MTURN && !S.needPick
   && !(typeof gateFight === 'function' && gateFight()) && !(typeof GWIN !== 'undefined' && GWIN) && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV) && !(typeof TRIP !== 'undefined' && TRIP) && !h.fighting && !heroHidden(h) && !BP_END.includes(h.act)
   && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on') && !document.getElementById('opCv');
 function bpCardOk(h, k){ const e = bpE(h, k); if (!e) return true; const Q = BP_Q[k];
