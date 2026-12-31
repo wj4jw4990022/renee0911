@@ -114,7 +114,7 @@ function hpMpTick(h, hr, dt){
   if (h.hp >= 1) return;
   const ph = h.act === 'mission' && typeof mPhase === 'function' ? mPhase(h) : null, fight = (h.act === 'hunt' && hr >= 7 && hr < 17.5) || ['work', 'nwork', 'slot'].includes(ph);
   if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
-  const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || postIn(h) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
+  const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || postIn(h) || (!offline && typeof V !== 'undefined' && V.inside === 'home' && !(h.act === 'home' && hr >= 7 && hr < 17.5 && !(typeof gateHm === 'function' && gateHm(h))) /* §A3-12（方絢 12/31）：提早回村進屋休息的，血量不多回；打贏守門那天、晚上在家照舊 */);
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
 
 // ---------- 掉落 ----------　§E1 §E2

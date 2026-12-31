@@ -160,6 +160,10 @@ const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15
 const bigWant = h => { try { const hr = hourOf(); return !(typeof rfDay === 'function' && rfDay(h)) /* §F3-洞-裂 去裂縫那天傍晚再談 */ && typeof DR !== 'undefined' && !DR && bigNext(h) >= 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && h.act !== 'hunt' /* 宿醉賴床那天要出門打怪，大事開不了（drama.js bigTick），不去門口白等 */ && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };   // 他有大事想當面談（不管你在不在）
 const bigWait = h => !(S && S.agOut) && bigWant(h);   // §H9-1a（方絢 12/22 選「三件都改」）：你出門時他不去門口站著等，照常過日子，你回來他再來（原本從早上 8 點站到晚上 9 點半，像卡住）
 const offDoor = () => V.x != null && !V.inside && !V.st && !V.exiting && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 8, bigAt = h => bigWait(h) && offDoor();   // 真的走到門口了，上面才寫「在事務所門口」；還在路上寫「走去事務所」
+// §A3-12 還沒到傍晚就回村：7:00～17:00 到家的進屋休息（打贏守門那天照舊到 17:30）；已經在屋裡的待到晚餐開始（18:00），直接接晚餐，不先走出來站半小時又進去（檢查員第二輪）；17:00 後才到家的不進去，免得進去又馬上出來。17:30 挑到休閒的照休閒走（lzNow 排在前面）
+const earlyIn = (h, hr) => hr >= 7 && (hr < 17 || hr < 17.5 && gateHm(h) || hr < MEAL_T.dn[0] && (V.inside === 'home' || V.pk === 'home'));
+// §A3-12 人已經站在家門口不動（右下不寫「回家中」，ui.js）
+const homeDoor = () => V.x != null && !V.inside && !V.pk && !V.st && !V.exiting && !V.mv && (V.t || 0) === (VT.home || 0) && Math.abs(V.x - VD.home) < 4;
 function vilGoal(h){
   const hr = hourOf();
   if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
@@ -175,7 +179,7 @@ function vilGoal(h){
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (typeof CKB !== 'undefined' && CKB.brOn && CKB.brOn(h)) return ['ckbr', 0, CK_BRY];   // §惡-7-1 停權時早上去村口修橋
   if (h.act === 'slack') return ['home', 1];
-  if (h.act === 'home') return ['home', hr >= 20 || gateHm(h) && hr < 17.5 ? 1 : 0];   // 打贏守門提早回來：進屋休息，傍晚再去慶功
+  if (h.act === 'home') return ['home', hr >= 20 || earlyIn(h, hr) ? 1 : 0];   // §A3-12（方絢 12/31 選「進屋休息，傍晚再出來」）：還沒到傍晚就回村的（撤退、逃回來、半天、躲雨、打贏守門）：進屋休息，17:30 再出來吃晚餐、休閒。原本只有打贏守門那天進屋，其他的站在門口等、字還寫「回家中」。體力照舊不多回（staRate 只認打贏守門）
   if (h.act === 'drink') return ['tavern', hr >= 19 ? 1 : 0];
   if (h.act === 'strike') return ['office', 0];
   if (h.act === 'side') return ['stage', 0];
@@ -268,7 +272,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
 }
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
-function vWalkTxt(h){ if (typeof VS !== 'undefined' && (GMT || VS) && gmStay()) return `在跟${(GMT || VS).n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
+function vWalkTxt(h){ if (typeof VS !== 'undefined' && (GMT || VS) && gmStay()) return `在跟${(GMT || VS).n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && earlyIn(h, hourOf())) return '在家休息'; /* §A3-12 */ if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
   return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫', rift2:'去看旁邊的怪聲' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
