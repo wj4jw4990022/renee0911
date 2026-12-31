@@ -6,12 +6,13 @@
 <meta name="robots" content="noindex">
 <title>勇者經紀人・後台數據</title>
 <style>
-:root{--page:#f9f9f9;--surf:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e4;--s1:#257de0;--bad:#dc3c3d;--warn:#b97a00;--hl:#f3f7fd}
-@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surf:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--s1:#338ced;--bad:#eb6263;--warn:#fbb315;--hl:#1c2430}}
+:root{--page:#f9f9f9;--surf:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e4;--s1:#257de0;--bad:#dc3c3d;--warn:#b97a00;--hl:#f3f7fd;--s2:#f47230;--s3:#00b894}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surf:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--s1:#338ced;--bad:#eb6263;--warn:#fbb315;--hl:#1c2430;--s2:#e76624;--s3:#00a888}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif}
 main{max-width:1100px;margin:0 auto;padding:16px}
-.top{display:flex;align-items:center;gap:8px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media (max-width:480px){h1{font-size:18px!important;white-space:nowrap}}
 h1{font-size:20px;margin:0;flex:1}h2{font-size:16px;margin:24px 0 8px}
 html.inapp a.back{display:none}
 a.back{font-size:14px;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--surf);border-radius:6px;padding:6px 10px;white-space:nowrap}
@@ -53,6 +54,17 @@ table.dt tr.open td{background:var(--hl)}
 table.dt tr.more td{white-space:normal;text-align:left;background:var(--hl);color:var(--ink2);font-size:12.5px;line-height:1.7}
 table.dt tr.more b{color:var(--ink);font-weight:600}
 @media (min-width:720px){table.dt th.x,table.dt td.x{display:table-cell}table.dt tr.more{display:none}table.dt tr.r{cursor:default}table.dt tr.open td{background:none}}
+.glance h2{margin-top:14px}
+.tiles.g3{grid-template-columns:repeat(3,1fr);margin-bottom:10px}.tile small{display:block;font-size:11.5px}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.card.fig{padding:10px 12px 8px}.card.fig h3{font-size:15px;line-height:1.4}.card.fig svg{height:auto}
+svg text.v{fill:var(--ink);font-weight:700;font-size:12px}svg text.n{fill:var(--ink);font-size:12.5px}svg text.bad{fill:var(--bad);font-weight:700}
+button.b.p{background:var(--s1);border-color:var(--s1);color:#fff;font-weight:700;white-space:nowrap}
+.sheet{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.sheet .opt{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}.sheet .opt select{margin-left:auto;padding:3px 6px}
+.sheet .opt input{width:18px;height:18px;flex:none}.sheet .pg{display:flex;flex-wrap:wrap;gap:4px 12px;width:100%;padding-left:26px;font-size:13.5px}.sheet .pg label{display:flex;gap:4px;align-items:center}
+.sheet .act{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sheet pre{font:11.5px/1.55 ui-monospace,Menlo,monospace;background:var(--page);border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;max-height:260px;overflow:auto}
 .chip{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 6px;color:var(--ink2);margin-left:4px}
 .empty{padding:40px;text-align:center;color:var(--ink2);background:var(--surf);border:1px dashed var(--line);border-radius:8px}
 .empty.s{padding:14px}
@@ -60,8 +72,9 @@ table.dt tr.more b{color:var(--ink);font-weight:600}
 </head>
 <body>
 <main>
-<div class="top"><h1>勇者經紀人・後台數據</h1><a class="back" href="./">← 回遊戲</a></div>
+<div class="top"><h1>勇者經紀人・後台數據</h1><button class="b p" id="cpOpen">複製給 Claude</button><a class="back" href="./">← 回遊戲</a></div>
 <div class="mu" id="sub">只能看，不會改到遊戲和存檔。</div>
+<div id="cpBox"></div>
 <div class="tabs" id="tabs"></div>
 <div id="page"></div>
 </main>
@@ -121,6 +134,65 @@ const tiles = (box, list) => { const d = el('div', 'tiles'); list.forEach(([n, v
 const finder = (box, hint) => { const i = el('input', 'find'); i.placeholder = hint || '找名字'; i.setAttribute('aria-label', '找名字'); i.oninput = () => { const q = i.value.trim().toLowerCase(); box.querySelectorAll('tr.more').forEach(m => { m.previousSibling.classList.remove('open'); m.remove(); }); box.querySelectorAll('tr.r').forEach(r => { r.style.display = !q || r.dataset.s.includes(q) ? '' : 'none'; }); }; box.appendChild(i); };
 const sect = (box, t, name, fn, note) => { H2(box, t, note); try { const v = name ? G(name) : true; if (v === undefined) return miss(box, t); const r = fn(v); if (r) box.appendChild(r); } catch (e) { miss(box, t); } };
 
+// ---------- 圖（§K4-後台-9，方絢 12/31「後台數據要有圖表 要一眼清晰」）：一張圖一個量，標題直接寫結論；手指按在圖上看那一格的數字 ----------
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (n, at, txt) => { const e = document.createElementNS(NS, n); Object.entries(at || {}).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; return e; };
+/* 一張圖的卡：標題＝結論，小字＝這張圖量的是什麼 */
+function figCard(title, sub, svg, tipOf){ const c = el('div', 'card fig'); c.append(el('h3', '', title), el('div', 'sub', sub || ' '), svg); const tip = el('div', 'tip'); c.appendChild(tip);
+  c._tip = (x, y, t) => { if (t == null) { tip.style.display = 'none'; return; } tip.textContent = t; tip.style.display = 'block'; const r = svg.getBoundingClientRect(), cr = c.getBoundingClientRect(), vb = svg.viewBox.baseVal; tip.style.left = Math.min(cr.width - 70, Math.max(70, r.left - cr.left + x / vb.width * r.width)) + 'px'; tip.style.top = (r.top - cr.top + y / vb.height * r.height - 8) + 'px'; };
+  if (svg._bind) svg._bind(c); return c; }
+/* 線圖。P：[{ x, y, t:按到時寫的字, mark:紅點旁邊的字 }]；最後一點旁邊直接寫數字 */
+function lineFig(P, o = {}){ const W = 340, Hh = o.h || 120, ml = 8, mr = 60, mt = 18, mb = 20, col = o.col || 'var(--s1)', svg = sv('svg', { viewBox:`0 0 ${W} ${Hh}`, role:'img', 'aria-label':o.label || '走勢圖' });
+  if (P.length < 2) { svg.appendChild(sv('text', { x:W / 2, y:Hh / 2, 'text-anchor':'middle' }, '要有兩筆以上才畫得出來')); return svg; }
+  const x0 = P[0].x, x1 = P[P.length - 1].x, top = Math.max(...P.map(p => p.y), o.min || 1) * 1.08, X = x => ml + (x - x0) / Math.max(1e-9, x1 - x0) * (W - ml - mr), Y = v => mt + (1 - v / top) * (Hh - mt - mb), L = P[P.length - 1];
+  svg.appendChild(sv('line', { x1:ml, x2:W - mr, y1:Y(0), y2:Y(0), stroke:'var(--line)' }));
+  svg.appendChild(sv('path', { d:P.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(''), fill:'none', stroke:col, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }));
+  let lastLab = -99; P.forEach(p => { if (p.mark == null) return; svg.appendChild(sv('line', { x1:X(p.x), x2:X(p.x), y1:mt, y2:Y(0), stroke:'var(--bad)', 'stroke-dasharray':'3 3' })); svg.appendChild(sv('circle', { cx:X(p.x), cy:Y(p.y), r:4.5, fill:'var(--bad)', stroke:'var(--surf)', 'stroke-width':2 }));
+    if (p.mark && X(p.x) - lastLab > 34) { svg.appendChild(sv('text', { x:Math.min(W - mr, Math.max(ml + 12, X(p.x))), y:mt - 5, 'text-anchor':'middle', class:'bad' }, p.mark)); lastLab = X(p.x); } });
+  svg.appendChild(sv('circle', { cx:X(L.x), cy:Y(L.y), r:4, fill:col, stroke:'var(--surf)', 'stroke-width':2 })); svg.appendChild(sv('text', { x:X(L.x) + 7, y:Y(L.y) + 4, class:'v' }, num(L.raw != null ? L.raw : L.y) + (o.unit || '')));
+  (o.xl || []).forEach(([x, t, a]) => svg.appendChild(sv('text', { x:X(x), y:Hh - 5, 'text-anchor':a || 'middle' }, t)));
+  const hair = sv('line', { y1:mt, y2:Y(0), stroke:'var(--ink2)', visibility:'hidden' }), dot = sv('circle', { r:4, fill:col, stroke:'var(--surf)', 'stroke-width':2, visibility:'hidden' }); svg.append(hair, dot); svg.style.touchAction = 'pan-y';
+  svg._bind = c => { const mv = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; let b = P[0]; P.forEach(p => { if (Math.abs(X(p.x) - px) < Math.abs(X(b.x) - px)) b = p; }); hair.setAttribute('x1', X(b.x)); hair.setAttribute('x2', X(b.x)); hair.setAttribute('visibility', 'visible'); dot.setAttribute('cx', X(b.x)); dot.setAttribute('cy', Y(b.y)); dot.setAttribute('visibility', 'visible'); c._tip(X(b.x), Y(b.y), b.t || num(b.y) + (o.unit || '')); };
+    svg.addEventListener('pointermove', mv); svg.addEventListener('pointerdown', mv); svg.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); c._tip(); }); };
+  return svg; }
+/* 直條：一格一個月之類的；最高那一格換顏色 */
+function barFig(A, o = {}){ const W = 340, Hh = o.h || 120, ml = 6, mr = 6, mt = 18, mb = 20, svg = sv('svg', { viewBox:`0 0 ${W} ${Hh}`, role:'img', 'aria-label':o.label || '長條圖' }), top = Math.max(...A.map(a => a.v), 1), bw = (W - ml - mr) / A.length, hi = A.reduce((m, a, i) => a.v > A[m].v ? i : m, 0), hot = [];
+  svg.appendChild(sv('line', { x1:ml, x2:W - mr, y1:Hh - mb, y2:Hh - mb, stroke:'var(--line)' }));
+  A.forEach((a, i) => { const w = Math.min(34, bw * .62), x = ml + i * bw + (bw - w) / 2, bh = a.v / top * (Hh - mt - mb), y = Hh - mb - bh, r = Math.min(4, bh);
+    if (bh > 0) svg.appendChild(sv('path', { d:`M${x} ${Hh - mb}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${Hh - mb}z`, fill:i === hi && a.v > 0 ? 'var(--s2)' : 'var(--s1)' }));
+    if (A.length <= 12) svg.appendChild(sv('text', { x:x + w / 2, y:y - 4, 'text-anchor':'middle', class:'v' }, num(a.v))); svg.appendChild(sv('text', { x:x + w / 2, y:Hh - 5, 'text-anchor':'middle' }, a.n));
+    hot.push([sv('rect', { x:ml + i * bw, y:0, width:bw, height:Hh, fill:'transparent' }), x + w / 2, y, a.t || `${a.n}：${num(a.v)}${o.unit || ''}`]); });
+  hot.forEach(h => svg.appendChild(h[0])); svg._bind = c => { hot.forEach(([r, x, y, t]) => { const on = () => c._tip(x, y, t); r.addEventListener('pointerenter', on); r.addEventListener('pointerdown', on); }); svg.addEventListener('pointerleave', () => c._tip()); }; return svg; }
+/* 橫條：一列一個名字，數字寫在條的右邊 */
+function hbarFig(A, o = {}){ const W = 340, rh = 24, ml = o.ml || 58, mr = 70, svg = sv('svg', { viewBox:`0 0 ${W} ${A.length * rh + 2}`, role:'img', 'aria-label':o.label || '比較圖' }), top = Math.max(...A.map(a => a.v), 1e-9), hot = [];
+  A.forEach((a, i) => { const w = Math.max(3, a.v / top * (W - ml - mr)), y = i * rh + 5; svg.appendChild(sv('text', { x:0, y:y + 11, class:'n' }, a.n)); svg.appendChild(sv('path', { d:`M${ml} ${y}h${w - 3}q3 0 3 3v8q0 3 -3 3h${-(w - 3)}z`, fill:o.col || 'var(--s1)' })); svg.appendChild(sv('text', { x:ml + w + 6, y:y + 11, class:'v' }, (o.pre || '') + num(a.v) + (o.unit || '')));
+    hot.push([sv('rect', { x:0, y:i * rh, width:W, height:rh, fill:'transparent' }), ml + w / 2, y, a.t || `${a.n}：${(o.pre || '') + num(a.v)}${o.unit || ''}`]); });
+  hot.forEach(h => svg.appendChild(h[0])); svg._bind = c => { hot.forEach(([r, x, y, t]) => { const on = () => c._tip(x, y, t); r.addEventListener('pointerenter', on); r.addEventListener('pointerdown', on); }); svg.addEventListener('pointerleave', () => c._tip()); }; return svg; }
+/* 每頁最上面那一塊「一眼看懂」：大數字一排，下面幾張圖 */
+function glance(box, big, figs, who){ const g = el('div', 'glance'), h2 = el('h2', '', '一眼看懂'); if (who) h2.appendChild(el('span', 'chip', who)); g.appendChild(h2); if (big && big.length) { const d = el('div', 'tiles g3'); big.forEach(([n, v, s]) => { const t = el('div', 'tile'); t.append(el('span', 'mu', n), el('b', String(v).length > 7 ? 's' : '', String(v))); if (s) t.appendChild(el('small', 'mu', s)); d.appendChild(t); }); g.appendChild(d); }
+  const fg = el('div', 'figs'); (figs || []).forEach(f => { try { const c = f(); if (c) fg.appendChild(c); } catch (e) {} }); if (fg.childNodes.length) g.appendChild(fg); box.appendChild(g); return g; }
+const times = (a, b) => b > 0 ? (a / b >= 10 ? Math.round(a / b) : Math.round(a / b * 10) / 10) : 0;
+const maxBy = (A, f) => A.reduce((m, a) => f(a) > f(m) ? a : m, A[0]);
+
+/* 這一局的四張圖。R：這位勇者的每週紀錄（舊到新） */
+function runGlance(box, R){ if (R.length < 2) return; const L = R[R.length - 1], wkOf = r => `第 ${Math.floor(r.k / 48) + 1} 年 ${Math.floor(r.k / 4) % 12 + 1} 月第 ${r.k % 4 + 1} 週`, M = new Map(); R.forEach(r => { const m = Math.floor(r.k / 4); if (!M.has(m)) M.set(m, []); M.get(m).push(r); });
+  const MS = [...M].slice(-12), fall = r => (r.light || 0) + (r.heavy || 0) + (r.faint || 0), mn = m => (m % 12 + 1) + '月'; let prev = 0;
+  { const i = [...M].findIndex(x => x[0] === MS[0][0]); prev = i > 0 ? fall([...M][i - 1][1].slice(-1)[0]) : (R[0].k ? fall(R[0]) : 0); }
+  const hurt = MS.map(([m, A]) => { const e = fall(A[A.length - 1]), v = Math.max(0, e - prev); prev = e; return { n:mn(m), v }; }), pots = MS.map(([m, A]) => ({ n:mn(m), v:A.reduce((s, r) => s + (r.puH || 0), 0) }));
+  const hSum = hurt.reduce((s, a) => s + a.v, 0), pSum = pots.reduce((s, a) => s + a.v, 0), gMax = Math.max(...R.map(r => r.gold || 0)); let same = 0; for (let i = R.length - 2; i >= 0 && R[i].lv === L.lv; i--) same++;
+  const xl = [[R[0].k, wkOf(R[0]).replace(/第 \d+ 週$/, '').replace(/第 (\d+) 年 /, '$1 年 '), 'start'], [L.k, `${Math.floor(L.k / 4) % 12 + 1} 月`, 'end']], hh = maxBy(hurt, a => a.v), ph = maxBy(pots, a => a.v);
+  glance(box, [['等級', L.lv, '戰力 ' + num(pw(L.pow))], ['事務所的錢', num(Math.round(L.gold)), '最多到過 ' + num(Math.round(gMax))], ['受傷、累倒', hSum + ' 次', '喝藥水 ' + pSum + ' 瓶' + (M.size > 12 ? '（最近 12 個月）' : '')]], [
+    () => figCard(`等級：${R.length} 週升到 ${L.lv} 級，${same ? `最近 ${same} 週沒升` : '這週剛升'}`, '每週的等級', lineFig(R.map(r => ({ x:r.k, y:r.lv, t:`${wkOf(r)}：${r.lv} 級` })), { unit:' 級', xl, label:'每週的等級' })),
+    () => figCard(`錢：現在 ${num(Math.round(L.gold))} 金，最多到過 ${num(Math.round(gMax))} 金`, '事務所每週週末的錢（欠錢的週畫在 0）', lineFig(R.map(r => ({ x:r.k, y:Math.max(0, r.gold || 0), raw:Math.round(r.gold || 0), t:`${wkOf(r)}：${num(Math.round(r.gold || 0))} 金` })), { unit:' 金', xl, label:'事務所每週的錢' })),
+    () => figCard(hSum ? `受傷、累倒：${hh.n}最多，${hh.v} 次` : '受傷、累倒：這段時間都沒有', '每個月輕傷、重傷、累倒加起來幾次' + (M.size > 12 ? '（最近 12 個月）' : ''), barFig(hurt, { unit:' 次', label:'每個月受傷和累倒幾次' })),
+    () => figCard(pSum ? `藥水：${ph.n}喝最多，${ph.v} 瓶` : '藥水：這段時間沒喝血量藥水', '每個月喝掉幾瓶血量藥水' + (M.size > 12 ? '（最近 12 個月）' : ''), barFig(pots, { unit:' 瓶', label:'每個月喝幾瓶血量藥水' }))], `${L.name}・第 ${L.gen} 代・這台裝置玩的`); }
+/* 卡頓的兩張圖。X：一次開遊戲的紀錄（js/lag.js），R[i]＝[開了幾分鐘, 一秒幾格, …, 存著的圖(5), …, 天氣(10), …, 變慢(14)] */
+function lagGlance(box, X){ const R = X.rows; if (R.length < 2) return; const F = R[0], L = R[R.length - 1], slow = R.filter(r => r[14]), xl = [[F[0], '開始', 'start'], [L[0], `${num(L[0])} 分鐘`, 'end']], WN = { clear:'晴', rain:'下雨', snow:'下雪', storm:'颱風' };
+  const N = R.filter(r => !r[14]), NN = N.length >= 2 ? N : R, avg = A => Math.round(A.reduce((s, r) => s + (r[1] || 0), 0) / A.length), f0 = Math.max(...NN.slice(0, 3).map(r => r[1] || 0)), l0 = avg(NN.slice(-3)), drop = NN.length >= 4 && l0 < f0 * .8, more   /* 比的是「平常每分鐘那一行」的開頭和最後三行；變慢那一刻的單行不拿來比 */ = F[5] > 0 ? times(L[5], F[5]) : 0;
+  glance(box, [], [
+    () => figCard(drop ? `越玩越慢：${num(L[0])} 分鐘從一秒 ${num(f0)} 格掉到 ${num(l0)} 格${slow.length ? `，中間卡 ${slow.length} 次` : ''}` : slow.length ? `平常一秒 ${num(l0)} 格左右，中間卡了 ${slow.length} 次` : `一直都順：一秒 ${num(l0)} 格左右`, '一秒畫幾格（60 最順）。紅點是變慢的那一刻，上面寫當時的天氣', lineFig(R.map(r => ({ x:r[0], y:r[1] || 0, t:`第 ${num(r[0])} 分鐘：一秒 ${num(r[1])} 格・${WN[r[10]] || r[10] || ''}`, mark:r[14] ? (WN[r[10]] || '變慢') : null })), { unit:' 格', xl, min:60, label:'一秒畫幾格' })),
+    () => figCard(more >= 1.5 ? `存著的圖一直變多：${num(F[5])} → ${num(L[5])} 張（${more} 倍）` : `存著的圖沒有明顯變多：${num(F[5])} → ${num(L[5])} 張`, '遊戲存著的小圖有幾張（時間跟上面那張對齊）', lineFig(R.map(r => ({ x:r[0], y:r[5] || 0, t:`第 ${num(r[0])} 分鐘：${num(r[5])} 張` })), { unit:' 張', col:'var(--s2)', xl, label:'存著的圖有幾張' }))]); }
+
 // ---------- 這一局 ----------
 const LABEL = { lv:'等級', pow:'戰力', sta:'週末體力', staLow:'這週體力最低', burn:'倦怠', fat:'累積疲勞', mood:'心情', stress:'壓力', health:'健康', trust:'信任', gold:'事務所的錢', wallet:'勇者錢包', fame:'名聲', rep:'口碑', kills:'累計打倒', mis:'累計完成委託', left:'離退休還有幾個月', pot:'週末身上血量藥水', puH:'這週喝的血量藥水' };
 const CHARTS = [['staLow', '0～100。75 以上倦怠會降，55 以下倦怠會漲', 0, 100], ['burn', '0～100。70 以上他開始提不起勁', 0, 100], ['fat', '0～12。有工作的週 +1、休假或養傷的週 −4；越高晚上補回的體力越少', 0, 12], ['mood', '0～100', 0, 100], ['stress', '0～100', 0, 100], ['trust', '0～100', 0, 100], ['gold', '金'], ['wallet', '金'], ['lv', ''], ['pow', ''], ['fame', ''], ['rep', '0～100', 0, 100], ['health', '0～100', 0, 100], ['pot', '瓶。大中小加起來，最多 10', 0, 10], ['puH', '瓶。打怪、任務、守村喝掉的']];
@@ -134,7 +206,7 @@ async function loadSim(f){ try { const r = await fetch('simdata/' + f + '?t=' + 
 /* 現在這一局的狀況：直接讀存檔（只讀） */
 function nowBox(){ const box = el('div'), S = SRC.save; if (!S) { H2(box, '現在這一局'); box.appendChild(el('div', 'empty s', '這台裝置沒有存檔。先在這台裝置打開遊戲玩一下，或在下面讀入數據檔。')); return box; }
   const h = S.hero, CLS = G('CLS') || {}, BR = G('BRANCH') || {}, TR = G('TRAITS') || {}, PK = G('PERKS') || {}, GO = G('GOALS') || {}, DE = G('DESIRES') || {};
-  const job = h.br && BR[h.br] ? BR[h.br].n[Math.max(0, (h.job || 1) - 1)] : (CLS[h.cls] || {}).n || h.cls, last = toObjs(SRC.stats).filter(x => x.run === S.statRun).pop();
+  const job = h.br && BR[h.br] ? BR[h.br].n[Math.max(0, (h.job || 1) - 1)] : (CLS[h.cls] || {}).n || h.cls, last = toObjs(SRC.stats).filter(x => x.run === S.statRun && x.gen === (S.gen || 1)).pop();
   const zOpen = z => !z || !!(S.gateWon || {})[z - 1]; let topz = 0; while (topz + 1 < ZFALL.length && zOpen(topz + 1)) topz++;   // 區有沒有開看上一區的守門（data.js zoneOpen、topZ）；cellOpen 是開到第 2 層以後才有值
   H2(box, `現在這一局：第 ${Math.floor((S.day || 0) / 12) + 1} 年 ${(S.day || 0) % 12 + 1} 月・第 ${(S.wk || 0) + 1} 週`, SRC.at ? '存檔時間 ' + new Date(SRC.at).toLocaleString('zh-TW', { hour12:false }) : '');
   tiles(box, [['勇者', `${h.name}・${job}`], ['等級', h.lv], ['戰力', last ? pw(last.pow) : '—'], ['事務所的錢', S.gold], ['勇者錢包', h.wallet], ['打到', `${zn(topz)} 第 ${((S.cellOpen || {})[topz] || 0) + 1} 層`]]);
@@ -156,17 +228,19 @@ function nowBox(){ const box = el('div'), S = SRC.save; if (!S) { H2(box, '現�
     kv(box, [...Object.entries(S.office || {}).map(([k, v]) => [(OF[k] || {}).n || k, '第 ' + v + ' 級']), ['診所', '第 ' + (S.clinicLv || 0) + ' 級'], ['鐵匠鋪', '第 ' + (S.smithLv || 0) + ' 級'], ['你（經紀人）', [S.agName, S.agRace, S.agWas && '以前是' + S.agWas].filter(Boolean).join('・')], ['你的能力', Object.entries(S.ag || {}).map(([k, v]) => `${AN[k] || k} ${Array.isArray(v) ? v[0] : v}`).join('、')]]); }
   return box; }
 
+/* 這台裝置這一局的每週紀錄（照存檔的代號挑；沒有存檔就拿最後記的那一位） */
+function myRows(){ const A = toObjs(SRC.stats); if (!A.length) return []; const S = SRC.save, id = S && S.statRun ? S.statRun + '|' + (S.gen || 1) : A[A.length - 1].run + '|' + A[A.length - 1].gen, R = A.filter(x => x.run + '|' + x.gen === id); return (R.length ? R : A.filter(x => x.run === A[A.length - 1].run && x.gen === A[A.length - 1].gen)).sort((a, b) => a.k - b.k); }
 function drawRun(box){ runBox = box; box.textContent = '';
   const bar = el('div', 'bar'), mk = (t, id) => { const l = el('label', '', t + ' '), s = el('select'); s.id = id; l.appendChild(s); return l; };
   const exp = el('button', 'b', '下載這份數據'), imp = el('label', 'btn', '讀入數據檔'), inp = el('input'); inp.type = 'file'; inp.accept = '.json'; inp.hidden = true; imp.appendChild(inp); const sp = el('span'); sp.style.flex = '1';
   bar.append(mk('看哪一份', 'src'), mk('哪一位勇者', 'run'), sp, exp, imp);
-  const now = el('div'); now.id = 'now'; const hist = el('div'); hist.id = 'hist'; box.append(now, el('h2', '', '每週紀錄'), bar, hist);
+  const gl = el('div'); gl.id = 'glance'; box.appendChild(gl); const now = el('div'); now.id = 'now'; const hist = el('div'); hist.id = 'hist'; box.append(now, el('h2', '', '每週紀錄'), bar, hist);
   $('src').onchange = () => fillRuns(); $('run').onchange = draw;
   exp.onclick = () => { const rows = SOURCES[$('src').value] || []; if (!rows.length) return; const cols = Object.keys(rows[0]), b = new Blob([JSON.stringify({ v:1, cols, rows:rows.map(r => cols.map(c => r[c])) })], { type:'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '勇者經紀人_數據.json'; a.click(); };
   inp.onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const rows = toObjs(JSON.parse(await f.text())); if (rows.length) { SOURCES['讀入的檔案'] = rows; await refresh(true); $('src').value = '讀入的檔案'; fillRuns(); } } catch (err) { hist.textContent = ''; hist.appendChild(el('div', 'empty', '這個檔案讀不了')); } };
   refresh(); }
 async function refresh(keep){ if (!runBox || !runBox.isConnected) return; SRC = window.statSrc(); const now = $('now'); if (now) { now.textContent = ''; try { now.appendChild(nowBox()); } catch (e) { now.appendChild(el('div', 'empty s', '存檔讀到了，但有一段看不懂（可能是很舊的存檔）')); } }
-  SOURCES['這台裝置玩的'] = toObjs(SRC.stats);
+  SOURCES['這台裝置玩的'] = toObjs(SRC.stats); { const g = $('glance'); if (g) { g.textContent = ''; try { runGlance(g, myRows()); } catch (e) {} } }
   const sim = await loadSim('latest.json'); if (sim.length) SOURCES['電腦快跑的'] = sim;
   const hard = await loadSim('hard.json'); if (hard.length) SOURCES['電腦快跑的（硬排委託）'] = hard;
   const s = $('src'); if (!s) return; const was = keep ? s.value : '', wasRun = keep ? $('run').value : '';
@@ -244,6 +318,7 @@ function drawLag(){ const box = $('lag'); if (!box) return; let A = []; try { co
   bar.append(lb, cp, msg); box.appendChild(bar); sel.onchange = () => { box.dataset.pick = sel.value; drawLag(); };
   const X = A.find(x => String(x.at) === sel.value) || A[A.length - 1], R = X.rows, L = R[R.length - 1], F = R[0], best = Math.max(...R.map(r => r[1] || 0)), slowN = R.filter(r => r[14]).length;
   const info = document.createElement('div'); info.className = 'mu'; info.textContent = `版本 ${X.ver}｜${X.ua || '—'}｜畫面 ${X.scr}｜${X.app ? '從主畫面開' : '瀏覽器開'}`; box.appendChild(info);
+  try { lagGlance(box, X); } catch (e) {}   /* 兩張圖放在格子上面（§K4-後台-9） */
   const tiles = document.createElement('div'); tiles.className = 'tiles';
   [['開了多久', lagFmt(L[0]) + ' 分鐘'], ['一秒幾格（最新）', lagFmt(L[1])], ['一秒幾格（最順的時候）', lagFmt(best)], ['最久卡過', Math.max(...R.map(r => r[2] || 0)).toLocaleString('en-US') + ' 毫秒'], ['變慢幾次', slowN], ['存著的圖', `${lagFmt(F[5])} → ${lagFmt(L[5])} 張`], ['圖佔的空間', `${lagFmt(F[6])} → ${lagFmt(L[6])} MB`], ['聲音', lagFmt(L[7]) + ' MB'], ['畫面元件', `${lagFmt(F[8])} → ${lagFmt(L[8])}`]].forEach(([n, v]) => { const t = document.createElement('div'); t.className = 'tile'; const s = document.createElement('span'); s.className = 'mu'; s.textContent = n; const b = document.createElement('b'); b.textContent = v; t.append(s, b); tiles.appendChild(t); });
   box.appendChild(tiles);
@@ -253,10 +328,19 @@ function drawLag(){ const box = $('lag'); if (!box) return; let A = []; try { co
 const lagSafe = () => { try { drawLag(); } catch (e) { console.error(e); } };   /* 這一區出錯不能讓別的頁跟著不見 */
 
 // ---------- 怪物 ----------
-function drawMon(box){ finder(box, '找名字（例：哥布林）');
+/* MON2 是底數，遊戲裡還要乘每區倍數（combat.js monOf；白天、沒有魔物潮的時候）。乘不出來就回底數 */
+function monReal(z, r){ const HX = G('MON_HPX'), AX = G('MON_ATKX'), ZM = (G('BAL_ZM') || [])[z], BH = G('BAL_HP'), BL = G('BAL_LONG'), DA = (G('DNG_A') || [])[z] || 1, BG = G('BAL_GOLD'), KX = G('BAL_KX'); if ([HX, AX, ZM, BH, BL, BG, KX].some(v => typeof v !== 'number')) return { hp:r[2], atk:r[3], gold:r[7], exp:r[8], raw:1 };
+  return { hp:r[2] * HX * ZM * BH, atk:r[3] * AX * ZM / BL * DA, gold:r[7] * HX * BG * KX, exp:r[8] * HX * KX }; }
+const r1 = v => Math.round(v * 10) / 10;
+function drawMon(box){ try { const M = G('MON2'), Z = G('ZONES') || []; if (M) { const hp = M.map((L, z) => { const m = maxBy(L, x => x[2]), v = Math.round(monReal(z, m).hp); return { n:zn(z), v, t:`${zn(z)}・${m[0]}：血 ${num(v)}` }; }), at = M.map((L, z) => { const m = maxBy(L, x => x[3]), v = r1(monReal(z, m).atk); return { n:zn(z), v, t:`${zn(z)}・${m[0]}：攻擊 ${num(v)}` }; }), d = Z.map((z, i) => ({ n:z.n, v:pw(z.D) })), F = hp[0], E = hp[hp.length - 1], am = maxBy(at, a => a.v); let j = 1; for (let i = 2; i < d.length; i++) if (d[i].v / d[i - 1].v > d[j].v / d[j - 1].v) j = i;
+    glance(box, [['野外的怪', M.reduce((n, L) => n + L.length, 0) + ' 種', `${M.length} 區`], ['血最多', num(maxBy(hp, a => a.v).v), maxBy(hp, a => a.v).t.split('：')[0]], ['打最痛', num(am.v), am.t.split('：')[0]]], [
+      () => figCard(`血：${E.n}最硬的怪，是${F.n}的 ${times(E.v, F.v)} 倍`, '每一區最硬那隻怪的血', hbarFig(hp, { label:'每一區最硬的怪的血' })),
+      () => figCard(`攻擊：${am.n}打最痛，是${at[0].n}的 ${times(am.v, at[0].v)} 倍`, '每一區打最痛那隻怪的攻擊', hbarFig(at, { col:'var(--s2)', label:'每一區打最痛的怪的攻擊' })),
+      () => d.length > 1 ? figCard(`建議戰力：${d[j - 1].n}到${d[j].n}跳最多，要 ${times(d[j].v, d[j - 1].v)} 倍`, '每一區第 2 層的建議戰力；淺一層低一點、深一層更高', hbarFig(d, { col:'var(--s3)', label:'每一區的建議戰力' })) : null]); } } catch (e) {}
+  finder(box, '找名字（例：哥布林）');
   sect(box, '野外的怪', 'MON2', M => { const Z = G('ZONES') || [], SP = G('MON_SPEC') || {}, MN = G('MAT_N') || [], MR = G('MATR_N') || [], TP = G('MAT_TP') || [], TIER = G('MAT_TIER') || ['弱', '普通', '偏強', '強敵'], DR = G('MAT_DROP') || [], RARE = G('MAT_RARE'), rows = [];
-    M.forEach((L, z) => { rows.push({ h:zn(z), s:Z[z] ? `建議戰力 ${num(pw(Z[z].D))}` : '' }); L.forEach((m, i) => { const t = TIER.indexOf(m[1]); rows.push([m[0], m[2], m[3], m[8], m[7], m[1], pct(m[4]), pct(m[5]), m[6], m[9] ? '是' : '', m[10] ? SP[m[10]] || m[10] : '', (MN[z] || [])[i] ? `${MN[z][i]}（${pct(DR[t])}）` : '', (TP[z] || [])[t], (MR[z] || [])[i] ? `${MR[z][i]}${RARE ? `（${pct(RARE)}）` : ''}` : '']); }); });
-    return dataTable(['名字', '血', '攻擊', '經驗', '金', '強弱', '防禦', '閃避', '一次出手幾下', '不死系', '特色', '掉的素材', '素材賣價', '稀有素材'], rows, { keep:5, wrap:[10], left:[5, 11, 13] }); }, '點一列看其他數字');
+    M.forEach((L, z) => { rows.push({ h:zn(z), s:Z[z] ? `建議戰力 ${num(pw(Z[z].D))}` : '' }); L.forEach((m, i) => { const t = TIER.indexOf(m[1]); const q = monReal(z, m); rows.push([m[0], Math.round(q.hp), r1(q.atk), r1(q.exp), r1(q.gold), m[1], pct(m[4]), pct(m[5]), m[6], m[9] ? '是' : '', m[10] ? SP[m[10]] || m[10] : '', (MN[z] || [])[i] ? `${MN[z][i]}（${pct(DR[t])}）` : '', (TP[z] || [])[t], (MR[z] || [])[i] ? `${MR[z][i]}${RARE ? `（${pct(RARE)}）` : ''}` : '']); }); });
+    return dataTable(['名字', '血', '攻擊', '經驗', '金', '強弱', '防禦', '閃避', '一次出手幾下', '不死系', '特色', '掉的素材', '素材賣價', '稀有素材'], rows, { keep:5, wrap:[10], left:[5, 11, 13] }); }, '白天、沒有魔物潮時真的打起來的數字');
   sect(box, '各區的精英和守門', 'ELITE_N', E => { const GN = G('GATE_N') || [], EN = G('MAT_EN') || [], EP = G('MAT_EP') || [], SD = G('SET_D') || [], ME = G('MAT_ELITE');
     return dataTable(['區', '精英', '守門', '精英素材', '素材賣價', '套裝'], E.map((n, z) => [zn(z), n, GN[z], EN[z] ? EN[z] + (ME ? `（強敵 ${pct(ME)}）` : '') : '', EP[z], (SD[z] || {}).n]), { keep:3, left:[1, 2, 3, 5] }); });
   sect(box, '魔王', 'BOSS', B => { const ST = G('BOSS_ST') || {}, BN = G('MAT_BN') || [], BP = G('MAT_BP') || [], d = el('div'); kv(d, [['名字', B.n], ['建議戰力', pw(B.D)], ['打倒的獎金', B.reward], ['掉的素材', BN.map((n, i) => `${n}（賣 ${num(BP[i])}）`).join('、')]]);
@@ -265,7 +349,11 @@ function drawMon(box){ finder(box, '找名字（例：哥布林）');
   sect(box, '撿素材的機率', 'MAT_DROP', D => { const d = el('div'), T = G('MAT_TIER') || []; kv(d, [...D.map((p, i) => [`${T[i] || i} 掉自己的素材`, pct(p)]), ['強敵多掉精英素材', pct(G('MAT_ELITE'))], ['稀有素材', pct(G('MAT_RARE'))], ['所有怪掉血量藥水', pct(G('POT_DROP'))]]); return d; }); }
 
 // ---------- 職業招式 ----------
-function drawJob(box){ finder(box, '找名字（例：騎士、旋風斬）'); const WT = () => G('WTYPE') || {}, SB = () => G('SUB2') || {};
+function drawJob(box){ try { const C = G('C2CLS'), CL = G('CLS') || {}, B = G('BRANCH') || {}, S = G('SKILL') || {}; if (C) { const A = k => Object.entries(C).map(([c, o]) => ({ n:(CL[c] || {}).n || c, v:o[k] })), a = A('atk'), h = A('hp'), top = X => maxBy(X, x => x.v), low = X => maxBy(X, x => -x.v);
+    glance(box, [['大類', Object.keys(C).length + ' 種'], ['轉職路線', Object.keys(B).length + ' 條'], ['招式', Object.values(S).reduce((n, L) => n + L.length, 0) + ' 招']], [
+      () => figCard(`攻擊：${top(a).n}最高 ×${top(a).v}，${low(a).n}最低 ×${low(a).v}`, '四大類的攻擊倍數', hbarFig(a, { pre:'×', col:'var(--s2)', label:'四大類的攻擊倍數' })),
+      () => figCard(`血量：${top(h).n}最多 ×${top(h).v}，${low(h).n}最少 ×${low(h).v}`, '四大類的血量倍數', hbarFig(h, { pre:'×', label:'四大類的血量倍數' }))]); } } catch (e) {}
+  finder(box, '找名字（例：騎士、旋風斬）'); const WT = () => G('WTYPE') || {}, SB = () => G('SUB2') || {};
   sect(box, '四大類', 'C2CLS', C => { const CL = G('CLS') || {}; return dataTable(['職業', '攻擊倍數', '血量倍數', '防禦', '武器', '副手', '其他'], Object.entries(C).map(([k, o]) => [(CL[k] || {}).n || k, o.atk, o.hp, o.df + '%', (WT()[o.w] || {}).n || o.w, o.sub ? (SB()[o.sub] || {}).n || o.sub : '沒有', CL[k] && CL[k].gold ? `打怪的錢 ×${CL[k].gold}` : '']), { keep:4, left:[4, 5, 6] }); });
   sect(box, '幾級可以轉職', 'JOB_LV', J => { const d = el('div'); kv(d, J.map((lv, i) => [i ? `第 ${i} 次轉職` : '一開始', lv + ' 級'])); return d; });
   sect(box, '十條轉職路線', 'BRANCH', B => { const CL = G('CLS') || {}; return dataTable(['一轉', '二轉', '三轉', '大類', '武器', '副手', '加成', '爆擊傷害', '說明'], Object.entries(B).map(([k, o]) => [o.n[0], o.n[1], o.n[2], (CL[o.c] || {}).n || o.c, (WT()[o.w] || {}).n || o.w, o.sub ? (SB()[o.sub] || {}).n || o.sub : '沒有', bonus(o.b), '×' + o.crd, o.d]), { keep:4, wrap:[8], left:[1, 2, 3, 4, 5, 6] }); });
@@ -275,8 +363,12 @@ function drawJob(box){ finder(box, '找名字（例：騎士、旋風斬）'); c
   sect(box, '武器種類', 'WTYPE', W => dataTable(['武器', '攻擊倍數', '附帶'], Object.values(W).map(o => [o.n, o.m, bonus(o.a) || '沒有']), { left:[2] })); }
 
 // ---------- 裝備 ----------
-function drawGear(box){ finder(box, '找名字（例：皮甲、幸運草）');
-  sect(box, '材質（一區一種）', 'ZMAT7', M => { const LV = G('ZLV') || [], BS = G('ZBASE') || [], AT = G('MAT_ATK') || []; return dataTable(['區', '材質', '要幾級', '基本價'], M.map((n, z) => [zn(z), n, LV[z], BS[z]]), { left:[1] }); });
+function drawGear(box){ try { const M = G('ZMAT7'), BS = G('ZBASE'), LV = G('ZLV') || []; if (M && BS) { const A = M.map((n, z) => ({ n, v:BS[z], t:`${n}（${zn(z)}，要 ${LV[z]} 級）：打造底價 ${num(BS[z])} 金` })), F = A[0], E = A[A.length - 1];
+    glance(box, [['套裝', (G('SET_D') || []).length + ' 套'], ['寶物', Object.keys(G('TREASURES') || {}).length + ' 個'], ['最高強化', '+' + (G('FORGE_MAX') || '—')]], [
+      () => figCard(`打造：${E.n}的底價是${F.n}的 ${times(E.v, F.v)} 倍`, '鐵匠鋪打造每種材質的底價（金）；工錢再照部位算', hbarFig(A, { col:'var(--s3)', label:'各材質的基本價' })),
+      () => { const L = LV.map((v, z) => ({ n:M[z], v, t:`${M[z]}：要 ${v} 級` })); return figCard(`等級：${E.n}要 ${LV[LV.length - 1]} 級才能穿`, '每種材質要幾級才能穿', hbarFig(L, { unit:' 級', label:'各材質要幾級' })); }]); } } catch (e) {}
+  finder(box, '找名字（例：皮甲、幸運草）');
+  sect(box, '材質（一區一種）', 'ZMAT7', M => { const LV = G('ZLV') || [], BS = G('ZBASE') || [], AT = G('MAT_ATK') || []; return dataTable(['區', '材質', '要幾級', '打造底價'], M.map((n, z) => [zn(z), n, LV[z], BS[z]]), { left:[1] }); });
   sect(box, '防具五個部位', 'GEAR2', Gg => { const rows = []; Object.values(Gg).forEach(o => { rows.push({ h:o.n, s:'加' + (SN()[o.k] || o.k) }); (o.ln || []).forEach((n, i) => rows.push([n, o.v[i], (o.price || [])[i], o.eva ? '閃避 +' + o.eva[i] : ''])); }); return dataTable(['名字', '加多少', '價錢', '另外'], rows, {}); });
   sect(box, '副手', 'SUB2', Sb => { const P = G('SUB_PRICE') || [], rows = []; Object.values(Sb).forEach(o => { rows.push({ h:o.n, s:'加' + (SN()[o.k] || o.k) }); o.ln.forEach((n, i) => rows.push([n, o.v[i], P[i]])); }); return dataTable(['名字', '加多少', '價錢'], rows, {}); });
   sect(box, '稀有度和顏色', 'ICOL', I => { const R = G('RARE') || []; const d = el('div'); d.appendChild(dataTable(['顏色等級', '名字'], I.map((o, i) => ['第 ' + (i + 1) + ' 級', o.n]), { left:[1] })); if (R.length) kv(d, R.map(o => [o.n, '價錢 ×' + o.p])); return d; });
@@ -285,7 +377,14 @@ function drawGear(box){ finder(box, '找名字（例：皮甲、幸運草）');
   sect(box, '強化', 'FORGE_MAX', m => { const d = el('div'); kv(d, [['最高強化到', '+' + m], ['會不會失敗', '不會，只花金幣；到 +5、+10 要另外放素材']]); return d; }); }
 
 // ---------- 價錢 ----------
-function drawPrice(box){ finder(box, '找名字');
+function drawPrice(box){ try { const S = SRC.save || window.statSrc().save, FN = window.STAT_FINN || {}, T = G('MAT_TP'), figs = [], big = [];
+    if (S && (S.finH || []).length) { const Hh = S.finH.filter(x => x.c && Object.keys(x.c).length).pop(); if (Hh) { const E = Object.entries(Hh.c).map(([k, v]) => ({ n:typeof FN[k] === 'string' ? FN[k] : k, v })), inn = E.filter(x => x.v > 0).sort((a, b) => b.v - a.v), out = E.filter(x => x.v < 0).map(x => ({ n:x.n, v:-x.v })).sort((a, b) => b.v - a.v), si = inn.reduce((n, x) => n + x.v, 0), so = out.reduce((n, x) => n + x.v, 0), mo = `第 ${Math.floor(Hh.d / 12) + 1} 年 ${Hh.d % 12 + 1} 月`;
+      big.push(['那個月賺', num(Math.round(si)) + ' 金', mo], ['那個月花', num(Math.round(so)) + ' 金', mo], ['月底剩', num(Math.round(Hh.g)) + ' 金', mo]);
+      if (inn.length) figs.push(() => figCard(`收入：${mo}賺 ${num(Math.round(si))} 金，最多來自「${inn[0].n}」`, '這一局最近一個有記帳的月，錢從哪裡來（金）', hbarFig(inn.slice(0, 8), { col:'var(--s3)', ml:110, label:'收入來源' })));
+      if (out.length) figs.push(() => figCard(`花費：${mo}花 ${num(Math.round(so))} 金，最多花在「${out[0].n}」`, '同一個月，錢花到哪裡去（金）', hbarFig(out.slice(0, 8), { col:'var(--s2)', ml:110, label:'花費去向' }))); } }
+    if (T) { const A = T.map((r, z) => ({ n:zn(z), v:r[r.length - 1] })); figs.push(() => figCard(`素材：${A[A.length - 1].n}強敵的素材賣 ${num(A[A.length - 1].v)} 金，是${A[0].n}的 ${times(A[A.length - 1].v, A[0].v)} 倍`, '每一區強敵掉的素材，一個賣多少（金）', hbarFig(A, { label:'各區強敵素材賣價' }))); }
+    if (figs.length) glance(box, big, figs); } catch (e) {}
+  finder(box, '找名字');
   sect(box, '商店', 'SHOP', S => { const MI = G('MISC_N') || {}, PN = { pot_h0:'小瓶血量藥水', pot_s0:'小瓶體力藥水', pot_m0:'小瓶魔力藥水', s0:'強化卷軸（第 1 級）', s1:'強化卷軸（第 2 級）', s2:'強化卷軸（第 3 級）', s3:'強化卷軸（第 4 級）' }, rows = [];
     S.forEach(([cat, L]) => { if (L.every(([k]) => k.startsWith('pot_'))) return; rows.push({ h:cat }); L.forEach(([k, p]) => { if (k.startsWith('pot_')) return; rows.push([PN[k] || MI[k] || k, p || '不賣']); }); }); const MP = G('MISC_P'); if (MP) { rows.push({ h:'禮物' }); Object.entries(MP).forEach(([k, p]) => rows.push([MI[k] || k, p])); } return dataTable(['東西', '價錢'], rows, {}); });
   sect(box, '商店的藥水', 'PSHOP', P => { const PT = G('PT') || [], SZ = G('PSZ') || ['小', '中', '大'], PV = G('PV') || {}; return dataTable(['藥水', '商店賣（小瓶）', ...SZ.map(z => z + '瓶補多少')], PT.map(([k, n]) => [n + '藥水', P[k], ...SZ.map((z, i) => (PV[k] || [])[i])]), { keep:3 }); }, '採藥草有折扣時另外算');
@@ -298,9 +397,13 @@ function drawPrice(box){ finder(box, '找名字');
   sect(box, '治療和借錢', 'HEAL_PAY', p => { const d = el('div'); kv(d, [['治療費每次還', p], ['治療費利息', pct(G('HEAL_INT'))], ['治療費最多欠', G('HEAL_MAX')], ['至少留給他', G('HEAL_KEEP')]]); return d; }); }
 
 // ---------- 委託副本 ----------
-function drawQuest(box){ finder(box, '找名字（例：史萊姆、護送）');
+function drawQuest(box){ try { const A = G('AGT'), QZ = G('QPAY_Z'); const f = A ? Object.values(A).filter(o => o.fame > 0).map(o => ({ n:o.n.length > 8 ? o.n.slice(0, 8) + '…' : o.n, v:o.fame, full:o.n, t:`${o.n}：名聲 ${o.fame}（底數）` })).sort((a, b) => b.v - a.v).slice(0, 8) : [];
+    glance(box, [['委託', Object.keys(G('MIS_TXT') || {}).length + ' 種'], ['客戶', Object.keys(G('BIZ') || {}).length + ' 種'], ['副本', (G('DUN_KN') || []).length + ' 個']], [
+      () => QZ ? figCard(`報酬：越後面的區打折越多，${zn(QZ.indexOf(Math.min(...QZ)))}只剩 ×${Math.min(...QZ)}`, '委託報酬照區打幾折（草原當 1）', hbarFig(QZ.map((v, z) => ({ n:zn(z), v })), { pre:'×', col:'var(--s3)', label:'委託報酬照區打折' })) : null,
+      () => f.length ? figCard(`名聲：「${f[0].full}」給最多，底數 ${f[0].v} 點`, '通告和特別的案子給的名聲底數（還會照客戶等級加減）', hbarFig(f, { ml:120, label:'通告給的名聲底數' })) : null]); } catch (e) {}
+  finder(box, '找名字（例：史萊姆、護送）');
   sect(box, '六種客戶', 'BIZ', B => dataTable(['客戶', '在哪', '給什麼案子', '請客花費', '車錢', '對手'], Object.values(B).map(o => [o.n, o.at, o.gives, (o.cost || []).join('～'), o.fare, o.rv]), { keep:2, wrap:[2], left:[1, 5] }));
-  sect(box, '通告和特別的案子', 'AGT', A => dataTable(['案子', '報酬', '名聲', '幾週', '說明'], Object.values(A).map(o => [o.n, o.gold, o.fame, o.days, o.d]), { keep:4, wrap:[4] }));
+  sect(box, '通告和特別的案子', 'AGT', A => { const K = G('AG_K') || {}; return dataTable(['案子', '名聲底數', '報酬', '說明'], Object.entries(A).map(([k, o]) => [o.n, o.fame, K[k] ? `那一區打怪的錢 ×${K[k]}，再照客戶等級` : '另外算', o.d]), { keep:2, wrap:[2, 3] }); }, '報酬不是固定的數字');
   sect(box, '委託報酬怎麼算', 'QPAY', q => { const d = el('div'), QZ = G('QPAY_Z') || [], QC = G('QPAY_C') || []; kv(d, [['基本倍數', '×' + q], ['照區打折', QZ.map((v, z) => `${zn(z)} ×${v}`).join('、')], ['照第幾層打折', QC.map((v, c) => `第 ${c + 1} 層 ×${v}`).join('、')], ['排程最多排', G('Q_MAX') != null ? G('Q_MAX') + ' 件' : '']]); return d; });
   sect(box, '副本', 'DUN_KN', K => { const d = el('div'), BN = G('DUN_BN') || [], N = G('DUN_NUM') || {}, DN = G('DUN_N') || [], COL = G('DUN_COL') || [], IC = G('ICOL') || [], SHP = G('DUN_SHP') || [];
     d.appendChild(dataTable(['副本', '頭目'], K.map((n, i) => [n, BN[i]]), { left:[1] }));
@@ -310,7 +413,8 @@ function drawQuest(box){ finder(box, '找名字（例：史萊姆、護送）');
   sect(box, '委託的內容', 'MIS_TXT', M => dataTable(['委託', '誰發的', '他怎麼說'], Object.entries(M).map(([n, o]) => [n, o.c, o.b]), { keep:2, wrap:[2], left:[1] }), '全部 ' + Object.keys(G('MIS_TXT') || {}).length + ' 種'); }
 
 // ---------- 大事件 ----------
-function drawEvent(box){ finder(box, '找名字');
+function drawEvent(box){ try { glance(box, [['大事', Object.keys(G('BIGT') || {}).length + ' 種'], ['隱藏事件', (G('HID') || []).length + ' 個'], ['每天的小事', (G('TEV') || []).length + ' 種']], []); } catch (e) {}
+  finder(box, '找名字');
   sect(box, '大事', 'BIGT', B => dataTable(['編號', '大事', '談幾輪'], Object.entries(B).map(([k, o]) => [k, o.n, (o.rounds || []).length]), { left:[1] }), '走進事務所跟你談的');
   sect(box, '隱藏事件', 'HID', Hd => { const NP = (() => { try { return G('CAST')(); } catch (e) { return []; } })(), NM = G('HID_NM') || [], who = k => { const m = NM.find(x => x[1] === k), n = NP.find(x => x.id === k || x.role === k); return m ? `${m[0]}（${m[2]}）` : n ? n.name : k; };
     return dataTable(['事件', '誰會透露', '什麼時候遇到', '你可以選'], Hd.map(o => [o.n, who(o.who), o.hint, (o.opts || []).join('／')]), { keep:2, wrap:[2, 3], left:[1] }); });
@@ -318,7 +422,8 @@ function drawEvent(box){ finder(box, '找名字');
   sect(box, '醜聞', 'SCANDALS', S => dataTable(['醜聞'], S.map(o => [o.n || o.k || '']), {})); }
 
 // ---------- 人物 ----------
-function drawPeople(box){ finder(box, '找名字');
+function drawPeople(box){ try { let n = 0; try { n = G('CAST')().length; } catch (e) {} glance(box, [['個性', Object.keys(G('TRAITS') || {}).length + ' 種'], ['特點', Object.keys(G('PERKS') || {}).length + ' 種'], ['村子裡的人', n + ' 位']], []); } catch (e) {}
+  finder(box, '找名字');
   sect(box, '個性', 'TRAITS', T => dataTable(['個性', '血剩多少撤退', '壓力累積', '聽不聽話', '說明'], Object.values(T).map(o => [o.n, pct(o.retreat), '×' + o.stress, o.obey ? (o.obey > 0 ? '+' : '') + Math.round(o.obey * 100) + '%' : '—', o.d]), { keep:3, wrap:[4] }));
   sect(box, '特點', 'PERKS', P => dataTable(['特點', '效果'], Object.values(P).map(o => [o.n, o.d]), { wrap:[1] }));
   sect(box, '想過的人生', 'GOALS', P => dataTable(['人生', '說明'], Object.values(P).map(o => [o.n, o.d]), { wrap:[1] }));
@@ -330,18 +435,62 @@ function drawPeople(box){ finder(box, '找名字');
 
 // ---------- 分頁 ----------
 const need = (fn) => (box) => { if (!LOADED.done) { box.appendChild(el('div', 'empty', '正在讀遊戲的資料…')); LOADED.wait.push(() => { if (box.isConnected) { box.textContent = ''; fn(box); } }); return; } fn(box); };
-const LOADED = { done:0, wait:[] };
+const LOADED = { done:0, wait:[] }; let VER = '';
 const TABS = [{ n:'這一局', draw:drawRun }, { n:'卡頓', draw:box => { box.id = 'lag'; lagSafe(); } }, { n:'怪物', draw:need(drawMon) }, { n:'職業招式', draw:need(drawJob) }, { n:'裝備', draw:need(drawGear) }, { n:'價錢', draw:need(drawPrice) }, { n:'委託副本', draw:need(drawQuest) }, { n:'大事件', draw:need(drawEvent) }, { n:'人物', draw:need(drawPeople) }];
+const DRAWS = { 怪物:drawMon, 職業招式:drawJob, 裝備:drawGear, 價錢:drawPrice, 委託副本:drawQuest, 大事件:drawEvent, 人物:drawPeople };   // 複製給 Claude 用：不等「正在讀」那一層，直接畫
 let tabI = 0;
 function show(i){ const all = allTabs(); tabI = Math.max(0, Math.min(all.length - 1, i)); const bar = $('tabs'); bar.textContent = ''; all.forEach((t, j) => { const b = el('button', 'tab' + (j === tabI ? ' on' : ''), t.n); b.onclick = () => { show(j); try { history.replaceState(null, '', '#' + encodeURIComponent(t.n)); } catch (e) {} }; bar.appendChild(b); if (j === tabI) setTimeout(() => b.scrollIntoView({ block:'nearest', inline:'center' }), 0); });
   const pg = $('page'), box = el('div'); pg.textContent = ''; pg.appendChild(box); try { all[tabI].draw(box, window.statSrc()); } catch (e) { box.appendChild(el('div', 'empty', '這一頁畫不出來')); } }
 /* 別的檔加進來的頁（STAT_TABS）：同名的換掉原本那頁（例如卡頓），不同名的排在最後 */
 const allTabs = () => { const out = TABS.slice(); (window.STAT_TABS || []).forEach(t => { const i = out.findIndex(x => x.n === t.n); if (i >= 0) out[i] = t; else out.push(t); }); return out; };
 
+// ---------- 複製給 Claude（§K4-後台-10，方絢 12/31「也要你自己再查看的時候能看的懂」）：每段有標題、欄位名字、單位、時間；格式固定叫「格式1」，下載的檔和以後資料庫讀到的也用這一種 ----------
+const pad2 = n => String(n).padStart(2, '0'), stamp = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const r0 = v => typeof v === 'number' ? Math.round(v) : v == null ? '—' : v;
+function txHead(src){ return ['【勇者經紀人 後台數據 格式1】', `版本 ${VER || '—'}｜${window.STAT_TRIAL ? '試玩版' : '正式版'}｜來源 ${src.from === 'cloud' ? '資料庫' : '這台裝置'}`, `存檔時間 ${src.at ? stamp(src.at) : '沒有存檔'}｜複製時間 ${stamp(Date.now())}（這台裝置的時間）`].join('\n'); }
+function txNow(src){ const S = src.save; if (!S) return '## 這一局現在\n這台裝置沒有存檔';
+  const h = S.hero, CLS = G('CLS') || {}, BR = G('BRANCH') || {}, TR = G('TRAITS') || {}, PK = G('PERKS') || {}, GO = G('GOALS') || {}, DE = G('DESIRES') || {}, OF = G('OFFICE') || {}, last = toObjs(src.stats).filter(x => x.run === S.statRun && x.gen === (S.gen || 1)).pop();
+  const job = h.br && BR[h.br] ? BR[h.br].n[Math.max(0, (h.job || 1) - 1)] : (CLS[h.cls] || {}).n || h.cls, zOpen = z => !z || !!(S.gateWon || {})[z - 1]; let tz = 0; while (tz + 1 < ZFALL.length && zOpen(tz + 1)) tz++;
+  const pot = a => a.reduce((n, k) => n + (h[k] || 0), 0), nm = G('itemName'), SL = G('SLOT_N') || {}, gear = Object.entries(h.gear || {}).filter(([, it]) => it).map(([k, it]) => { let n = ''; try { n = typeof nm === 'function' ? nm(h, it) : ''; } catch (e) {} return `${SL[k] || k} ${n || zn(it.z) + '的裝備'} +${(h.slotF || {})[k] || it.f || 0}`; });
+  return ['## 這一局現在', `時間：第 ${Math.floor((S.day || 0) / 12) + 1} 年 ${(S.day || 0) % 12 + 1} 月 第 ${(S.wk || 0) + 1} 週（開局後第 ${(S.day || 0) * 4 + (S.wk || 0) + 1} 週）｜第 ${S.gen || 1} 代`,
+    `勇者：${h.name}｜${job}｜等級 ${h.lv}｜戰力 ${last ? num(pw(last.pow)) + '（上週記的）' : '—'}｜${h.age != null ? Math.floor(h.age) + ' 歲' : ''}`,
+    `個性：${[h.trait, h.trait2].filter(Boolean).map(k => (TR[k] || {}).n || k).join('／')}｜特點：${(h.perks || []).map(k => (PK[k] || {}).n || k).join('、') || '沒有'}｜想過的人生：${(GO[h.goal] || {}).n || h.goal || '—'}｜心裡想要的：${(h.des || []).map(k => (DE[k] || {}).n || k).join('、') || '—'}`,
+    `錢（金）：事務所 ${r0(S.gold)}｜錢包 ${r0(h.wallet)}｜抽成 ${S.cut != null ? S.cut + '%' : '—'}｜欠診所 ${S.healOwe || 0}｜勇者自己欠 ${h.debt || 0}`,
+    `狀態（0～100）：體力 ${r0(h.sta)}｜心情 ${r0(h.mood)}｜壓力 ${r0(h.stress)}｜信任 ${r0(h.trust)}｜健康 ${r0(h.health)}｜倦怠 ${r0(h.burn || 0)}｜血量 ${h.hp != null && h.hp <= 1 ? Math.round(h.hp * 100) + '%' : r0(h.hp)}`,
+    `進度：打到 ${zn(tz)} 第 ${((S.cellOpen || {})[tz] || 0) + 1} 層｜守門打倒 ${ZFALL.map((_, z) => (S.gateWon || {})[z] ? zn(z) : '').filter(Boolean).join('、') || '還沒有'}｜魔王 ${h.bossKill ? '打倒 ' + h.bossKill + ' 次' : '還沒打倒'}｜累計打倒 ${h.kills || 0} 隻`,
+    `名聲 ${r0(S.fame)}｜口碑 ${r0(S.rep)}（0～100）`, `藥水（瓶，大中小加起來）：血 ${pot(['pots', 'potM', 'potL'])}｜體 ${pot(['staPots', 'staM', 'staL'])}｜魔 ${pot(['mpPots', 'mpM', 'mpL'])}`,
+    `裝備：${gear.join('、') || '沒有'}`, `排程（${(S.queue || []).length} 件）：${(S.queue || []).map(q => `${q.n}〔建議戰力 ${num(pw(q.D))}、${q.days} 週〕`).join('、') || '空的'}`,
+    `事務所：${[...Object.entries(S.office || {}).map(([k, v]) => `${(OF[k] || {}).n || k} ${v} 級`), `診所 ${S.clinicLv || 0} 級`, `鐵匠鋪 ${S.smithLv || 0} 級`].join('、')}`].join('\n'); }
+function txWeeks(src, n){ const A = toObjs(src.stats), S = src.save; if (!A.length) return '## 每週紀錄\n還沒有紀錄'; const id = S && S.statRun ? S.statRun + '|' + (S.gen || 1) : null; let R = id ? A.filter(x => x.run + '|' + x.gen === id) : []; if (!R.length) { const L = A[A.length - 1]; R = A.filter(x => x.run === L.run && x.gen === L.gen); } R.sort((a, b) => a.k - b.k); const all = R.length; if (n) R = R.slice(-n);
+  const head = '時間（年-月-週）｜在做什麼｜等級｜戰力｜事務所的錢（金）｜錢包（金）｜週末體力｜這週體力最低｜倦怠｜心情｜壓力｜健康｜信任｜累計打倒（隻）｜累計完成委託（件，整份存檔）｜累計輕傷（次，整份存檔）｜累計重傷（次，整份存檔）｜累計累倒（次，整份存檔）｜這週喝藥水 血／體／魔（瓶）｜硬撐｜離線｜這週的事（✕壞事 △要注意）';
+  return [`## 每週紀錄（${R[0].name}，第 ${R[0].gen} 代；${n && all > n ? `最近 ${R.length} 週，全部有 ${all} 週` : `全部 ${R.length} 週`}；舊到新；狀態都是 0～100）`, head, ...R.map(x => [`${Math.floor(x.k / 48) + 1}-${Math.floor(x.k / 4) % 12 + 1}-${x.k % 4 + 1}`, ACT[x.act] || x.act, x.lv, num(pw(x.pow)), r0(x.gold), r0(x.wallet), r0(x.sta), r0(x.staLow), r0(x.burn), r0(x.mood), r0(x.stress), r0(x.health), r0(x.trust), x.kills, x.mis, x.light, x.heavy, x.faint, typeof x.puH === 'number' ? `${x.puH}／${x.puS || 0}／${x.puM || 0}` : '—', x.push ? '是' : '否', x.off ? '是' : '否', x.ev || '沒有'].join('｜'))].join('\n'); }
+function txLag(n){ let A = []; try { const o = window.statLag(); if (o && Array.isArray(o.ses)) A = o.ses.filter(x => x && Array.isArray(x.rows) && x.rows.length); } catch (e) {} if (!A.length) return '## 卡頓\n還沒有紀錄';
+  return `## 卡頓（最近 ${Math.min(n, A.length)} 次開遊戲；每分鐘一行，變慢的那一刻另外一行；欄位用 Tab 隔開）\n` + lagText(A.slice(-n)); }
+/* 把一頁的表轉成文字：那一頁怎麼畫，這裡就怎麼寫（手機收起來的欄也寫） */
+function txTab(t){ const box = el('div'); try { t.draw(box, window.statSrc()); } catch (e) { return `## 遊戲的數值：${t.n}\n讀不到`; } const out = [`## 遊戲的數值：${t.n}`], cell = td => td.textContent.replace(/\s+/g, ' ').trim();
+  const walk = n => { [...n.children].forEach(c => { if (c.classList.contains('glance') || c.tagName === 'INPUT') return; if (c.tagName === 'H2') { const chip = c.querySelector('.chip'), t0 = chip ? c.textContent.replace(chip.textContent, '') + '（' + chip.textContent + '）' : c.textContent; out.push('', '### ' + t0); return; }
+    if (c.classList.contains('kv')) { const sp = [...c.children]; for (let i = 0; i < sp.length; i += 2) out.push(`${sp[i].textContent}：${sp[i + 1] ? sp[i + 1].textContent : ''}`); return; }
+    if (c.classList.contains('tw')) { c.querySelectorAll('tr').forEach(tr => { if (tr.classList.contains('more')) return; out.push(tr.classList.contains('gh') ? '〔' + [...tr.firstChild.childNodes].map(n => n.textContent.trim()).filter(Boolean).join('｜') + '〕' : [...tr.children].map(cell).join('｜')); }); return; }
+    if (c.classList.contains('empty')) { out.push(c.textContent); return; } walk(c); }); }; walk(box); return out.join('\n'); }
+const CP = { now:1, wk:1, wkN:12, lag:0, lagN:1, tabs:{} };
+function cpText(){ const src = window.statSrc(), P = [txHead(src)]; if (CP.now) P.push(txNow(src)); if (CP.wk) P.push(txWeeks(src, CP.wkN)); if (CP.lag) P.push(txLag(CP.lagN)); TABS.slice(2).forEach(t => { if (CP.tabs[t.n]) P.push(LOADED.done ? txTab({ n:t.n, draw:DRAWS[t.n] }) : `## 遊戲的數值：${t.n}\n還在讀，等一下再按一次`); }); return P.join('\n\n') + '\n'; }
+function cpSheet(){ const box = $('cpBox'); if (box.firstChild) { box.textContent = ''; return; } const sh = el('div', 'sheet'); sh.append(el('b', '', '複製給 Claude'), el('div', 'mu', '勾要的部分，按複製，貼到聊天就可以'));
+  const pre = el('pre'), cnt = el('span', 'mu'), msg = el('span', 'mu'), upd = () => { let t = ''; try { t = cpText(); } catch (e) { t = '整理不出來'; } pre.textContent = t.length > 1500 ? t.slice(0, 1500) + '\n…（下面還有，複製時是完整的）' : t; cnt.textContent = `大約 ${t.length.toLocaleString('en-US')} 個字`; msg.textContent = ''; return t; };
+  const opt = (label, key, sel) => { const o = el('label', 'opt'), c = el('input'); c.type = 'checkbox'; c.checked = !!CP[key]; c.onchange = () => { CP[key] = c.checked ? 1 : 0; upd(); }; o.append(c, document.createTextNode(label)); if (sel) { const s = el('select'); s.setAttribute('aria-label', label + '要多少'); sel[1].forEach(([v, t]) => { const e = el('option', '', t); e.value = v; s.appendChild(e); }); s.value = CP[sel[0]]; s.onchange = () => { CP[sel[0]] = +s.value; upd(); }; o.appendChild(s); } sh.appendChild(o); };
+  opt('這一局現在的狀況', 'now'); opt('每週紀錄', 'wk', ['wkN', [[4, '最近 4 週'], [12, '最近 12 週'], [48, '最近一年'], [0, '全部']]]); opt('卡頓', 'lag', ['lagN', [[1, '最近一次'], [3, '最近三次']]]);
+  { const o = el('div', 'opt'); o.style.border = '0'; o.appendChild(document.createTextNode('遊戲的數值（要哪幾頁）')); const pg = el('div', 'pg'); TABS.slice(2).forEach(t => { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = !!CP.tabs[t.n]; c.onchange = () => { CP.tabs[t.n] = c.checked; upd(); }; l.append(c, document.createTextNode(t.n)); pg.appendChild(l); }); o.appendChild(pg); sh.appendChild(o); }
+  const act = el('div', 'act'), sp = el('span'), dl = el('button', 'b', '下載成檔案'), cp = el('button', 'b p', '複製'), cl = el('button', 'b', '收起來'); sp.style.flex = '1';
+  cp.onclick = async () => { const t = upd(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (er) {} } msg.textContent = ok ? '複製好了，貼給 Claude 就可以' : '複製不了，請按「下載成檔案」'; };
+  dl.onclick = () => { const t = upd(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type:'text/plain;charset=utf-8' })); a.download = `勇者經紀人_後台數據_${stamp(Date.now()).replace(/[: ]/g, '-')}.txt`; a.click(); };
+  cl.onclick = () => { box.textContent = ''; }; act.append(cnt, msg, sp, cl, dl, cp); sh.append(act, pre); box.appendChild(sh); upd(); }
+$('cpOpen').onclick = cpSheet;
+
 /* 載遊戲的資料檔：檔名和版本號照 index.html 寫的那一份，順序也照它；只載下面這幾個（都是只放資料和算式的檔，不會把遊戲跑起來） */
 const WANT = ['data.js', 'combat.js', 'loot.js', 'ware.js', 'wallet.js', 'tset.js', 'agent0.js', 'biz.js', 'duntix.js', 'dungeon.js', 'hidden.js', 'talk.js', 'event_more.js'];
 async function loadGame(){ let list = WANT.map(f => 'js/' + f), ver = '';
-  try { const r = await fetch('index.html?t=' + Date.now(), { cache:'no-store' }); if (r.ok) { const t = await r.text(), all = [...t.matchAll(/src="(js\/([^"?]+))(\?v=[^"]*)?"/g)]; const got = all.filter(m => WANT.includes(m[2])).map(m => m[1] + (m[3] || '')); if (got.length) list = got; const v = t.match(/<title>([^<]*)<\/title>/); if (v) ver = v[1].replace(/^勇者經紀人\s*/, ''); } } catch (e) {}
+  try { const r = await fetch('index.html', { cache:'no-store' }); if (r.ok) { const t = await r.text(), all = [...t.matchAll(/src="(js\/([^"?]+))(\?v=[^"]*)?"/g)]; const got = all.filter(m => WANT.includes(m[2])).map(m => m[1] + (m[3] || '')); if (got.length) list = got; const v = t.match(/<title>([^<]*)<\/title>/); if (v) ver = v[1].replace(/^勇者經紀人\s*/, ''); } } catch (e) {}
+  try { const u = (await (await fetch('js/office9.js', { cache:'no-store' })).text()).match(/^const FIN_N = (\{.*?\})[;,]/m); if (u) window.STAT_FINN = (0, eval)('(' + u[1] + ')'); } catch (e) {}   // 記帳分類的名字（office9.js 的 FIN_N，遊戲錢頁和月結卡用的那張）：只讀那一行，不載整個檔
+  VER = ver;
   for (const src of list) await new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = ok; document.head.appendChild(s); });
   $('sub').textContent = '只能看，不會改到遊戲和存檔。' + (ver ? `遊戲版本 ${ver}` : '') + (window.STAT_TRIAL ? '（試玩版的存檔）' : '');
   LOADED.done = 1; LOADED.wait.splice(0).forEach(f => { try { f(); } catch (e) {} }); if (allTabs()[tabI].n === '這一局') refresh(true); }
