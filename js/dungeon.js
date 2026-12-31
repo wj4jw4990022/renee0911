@@ -247,8 +247,8 @@ function dunInfo(h, it){ const g = gearOf(h), D = dun(), sl = it.slot, w = g[sl]
   const d = pw(it) - pw(cmp); return { own:old, box, have, n:have.filter(s => s !== sl).length, dp:Math.abs(d) < .005 ? 0 : d, tut:!!old && !D.seen.dup, back:0 }; }
 function dunTake(h, it, I, i){ const D = dun(), W = it.set === 1 ? wdS() : D, mk = W.mk === it;   // §E3-倉（方絢 12/31）：鑑定、拼出來的一律先進倉庫；「給他穿」＝標著等他回村換（gearware.js），舊的那時才放回倉庫
   if (mk) W.mk = null; else D.bags = dunBags().filter(x => x !== it);
-  if (I.own) { D.seen.dup = 1; if (i === 1) { if ((I.own.f || 0) > (it.f || 0)) it.f = I.own.f; /* 舊的拆掉，它帶著的＋幾留給這件 */ if (I.box) { gqDel(I.own); gqAdd(it, { nw:1 }); } else { equipItem(h, it, it.slot); it.bd = [h.gen || S.gen || 1, h.name]; setAfterEquip(h, it); } /* 身上那件同一格同一套的直接換掉（舊的拆成碎片） */ } dunShard(1, it.set === 1 ? 3 : 0); }
-  else { gqAdd(it, { nw:1 }); if (i === 0 && !gqNo(h, it)) { gqBox().forEach(x => { if (x !== it && x.eq && x.slot === it.slot) delete x.eq; }); it.eq = 1; delete it.nw; } }
+  if (I.own) { D.seen.dup = 1; if (i === 1) { if ((I.own.f || 0) > (it.f || 0)) it.f = I.own.f; /* 舊的拆掉，它帶著的＋幾留給這件 */ if (I.box) { const e = I.own.eq; gqDel(I.own); gqAdd(it, { nw:1 }); if (e && !gqNo(h, it)) { it.eq = 1; delete it.nw; } /* 舊的那件正等他換：換這件等 */ } else { equipItem(h, it, it.slot); it.bd = [h.gen || S.gen || 1, h.name]; setAfterEquip(h, it); } /* 身上那件同一格同一套的直接換掉（舊的拆成碎片） */ } dunShard(1, it.set === 1 ? 3 : 0); }
+  else { gqAdd(it, { nw:1 }); if (i === 0 && !gqNo(h, it) && !(gearOf(h)[it.slot] && scrN(gearOf(h)[it.slot]) > 0) /* 身上那件貼過卷軸：先放倉庫，到倉庫按「給他穿」才會問搬不搬 */) { S.gwBindSeen = 1;   /* 這張卡上寫了「穿上就綁定他」，等於問過 */ gqBox().forEach(x => { if (x !== it && x.eq && x.slot === it.slot) delete x.eq; }); it.eq = 1; delete it.nw; } }
   ev('good', '套裝', `${mk ? '拼出' : '鑑定出'}一件${ICOL[it.c].n}的${setName(it)}${I.own ? '（重複的拆成 1 個碎片）' : ''}`); save(); }
 // 裝備頁：碎片那一格（撿過碎片才出現）
 const dunShN = z => z === 1 ? '蛛絲碎片' : '守田人碎片';

@@ -45,7 +45,7 @@ function mkItem(h, slot, z, c){ const it = rollItem(h, z, c); it.slot = slot; it
   for (let i = 0; i < COL_EXTRA[c]; i++) { const k = pick(XPOOL.filter(k => k !== own && !(k === 'hpp' && slot === 'body' && COL_HP[c]) && !it.x.some(e => e[0] === k))), [a, b] = COL_RANGE[c]; it.x.push([k, ri(a, b) * (k === 'hpp' || k === 'mp' ? 2 : 1)]); } return it; }
 let SM = { tab:'make', sl:'w', z:null, fs:'w', scr:0, on:0, ab:0, abq:0 };   // on＝加好料、ab＝改放別的（1 深淵結晶、2 做套裝件的精英素材）、abq＝老葛正在問要不要用掉（gear8.js smPick、smReset）
 function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = smPick(h), bg = bodyFee(R);
-  if (gqFull()) return;   /* §E3-倉：倉庫的裝備滿了，先整理才能打造 */
+  if (gqFull()) { toast('倉庫的裝備滿了，先整理才能打造'); return; }   /* §E3-倉：倉庫的裝備滿了，先整理才能打造 */
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || bodyShort(R) || S.gold < R.gold + bg) return;
   if (!bodyMake(R)) return;   /* 缺的本體：原料夠，順手加工（先確認過零件、原料、錢都夠才動） */
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
@@ -276,7 +276,7 @@ function procBtn(c){ const [a, t] = c.split('_'); if (['p', 'l', 'shelf'].includ
 function dropGear(h, z, boss, src, slot){ const c = wpick(boss === 2 ? [0, 0, 0, .65, .35] : boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]),   /* v20.60：boss＝2 保底紫色（流星之夜） */ sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, slot || pick(sls), clamp(z, 0, 6), c);   // v20.59：slot＝指定哪一格（隱藏事件的禮物用）
   if (!setDun(clamp(z, 0, 6)) /* §F3-洞：有副本的區，精英怪不再掉套裝 */ && !boss && !slot && !src && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) it.set = clamp(z, 0, 6);   // v22.04（套-2）：精英怪（沒寫來源的那種）掉的防具三成是套裝件
   gqAdd(it, offline ? { nw:1 } : { nw:1, hd:1 });   // §E3-倉：一掉下來就先進倉庫（hd＝卡還沒給你看，不算數字、他不先開口），卡片按 ✕、按到旁邊、跳卡以前關掉遊戲，東西都還在
-  if (offline) return;
+  if (offline) { ev('good', '掉寶', `${slot ? src + '：拿到' : '打倒' + (src || (boss ? '魔王' : '精英怪')) + '，掉了'}一件${ICOL[c].n}的${itemName(h, it)}，放進倉庫了`); return; }
   elLate(() => ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${itemName(h, it)}`)); setTimeout(() => { const o = { title:`${ICOL[c].n}・${itemName(h, it)}`, head:'拿到一件裝備' }, has = () => H() === h && gqBox().includes(it), late = () => { if (has() && it.hd) { delete it.hd; renderAll(); } }; if (!has()) return; if (!(S.q || DR || LFE || gateFight() || document.querySelector('#mission.on, #evp.on, #thea') || BUB.cur)) return showLoot(h, it, o);
     setTimeout(late, 60000); popCalm(() => afterTalk(() => { if (has() && it.hd) showLoot(h, it, o); })); }, 600); }   // 正在演隱藏事件、正在問你：先收著，看完再給你看
 // §E3-倉：原本「勇者 › 裝備」的「還沒換上的裝備」小卡搬到倉庫「裝備」頁（gearware.js gqView）；舊名字留著給別處叫

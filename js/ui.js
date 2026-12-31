@@ -964,7 +964,7 @@ function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：�
   const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';
   openPop(nw.length ? `<div class="nwl pop" style="max-height:55vh;overflow:auto">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="f14 mu">最近很平靜</div>', '村子近況', '近況'); }
 const qTop = () => { QPZ = 0; PG.qlist = 0; };   // 從選單、鈴鐺打開委託頁：回公會板第一頁，不停在上次看的據點板或第 2 頁
-function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); if (k === 'q') qTop(); if (k === 'ware' && chestOpenN()) { openSheet('gear', 'chest'); return; }   /* v22.83：有能開的寶箱，倉庫直接打開寶箱那頁（紅點指的就是它） */ if (k === 'shop' && cvNew()) { openSheet('gear', 'day'); return; }   /* 商店的「新」指的是商隊 */ const [t, s] = tabGo(MB[k].tabs.find(tabOn) || MB[k].tabs[0]); openSheet(t, s); }   // 打開看得到的第一頁
+function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); if (k === 'q') qTop(); if (k === 'ware' && chestOpenN()) { openSheet('gear', 'chest'); return; } if (k === 'ware' && typeof gqBetterN === 'function' && gqBetterN(H()) > 0) { openSheet('gear', 'gw'); return; }   /* §E3-倉：數字指的是他穿得上又比較好的裝備，直接開那一頁 */   /* v22.83：有能開的寶箱，倉庫直接打開寶箱那頁（紅點指的就是它） */ if (k === 'shop' && cvNew()) { openSheet('gear', 'day'); return; }   /* 商店的「新」指的是商隊 */ const [t, s] = tabGo(MB[k].tabs.find(tabOn) || MB[k].tabs[0]); openSheet(t, s); }   // 打開看得到的第一頁
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
 const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['鐵匠'], proc:['布衣'], shop:['金幣'], gear:['戰力'], care:['照顧'] } };
 const sub = {};
@@ -1401,7 +1401,7 @@ function describe(h){
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
 function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/.test(k) && pageBtn(k)) return; if (k === 'recallno') { RC_ARM = 0; renderAll(); return; } if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
-  if (/^(ck\d?_|kfix|gs_|fg_|mt_|po_|sm_|pr_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
+  if (/^(ck\d?_|kfix|gs_|fg_|mt_|po_|sm_|pr_|gw_|gbx_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
   if (typeof careBuy === 'function' && careBuy(k)) { renderAll(); return; }   // v22.10：照顧頁的事改成排演出（js/care.js）

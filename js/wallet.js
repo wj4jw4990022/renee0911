@@ -211,9 +211,9 @@ function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craf
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft' && !gearUp(h, J.it)) { const it = J.it; J.no = 1; (h.gjBad = h.gjBad || {})[J.sl + J.z] = S.day; gqAdd(it, offline ? { nw:1 } : { nw:1, cy:dk() });   /* §E3-倉：做得比身上差就不穿，新的放倉庫（他正拿回來那段不能按） */
-    ev('', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}，沒有身上的好，放進倉庫了${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); if (!offline) say(pickS(GQ_SAY.back)); return it; }
+    ev('', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}，沒有身上的好，放進倉庫了${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); if (!offline) say(pickS(GQ_SAY.back())); return it; }
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl, old = equipItem(h, it, sl); if (gqBinds(it)) it.bd = [h.gen || S.gen || 1, h.name];   /* §E3-倉：他自己做的當場穿上；金色以上當下綁定；換下來的完整放進倉庫（以前是憑空不見） */ if (old) gqAdd(old, offline ? { old:1 } : { old:1, cy:dk() });
-    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${old ? '，換下來的放進倉庫' : ''}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }   // v22.90（Duet v22.89 第 3 局：借的寫成「事務所出」）
+    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}，當場穿上了${it.bd ? '（這件綁定他）' : ''}${old ? '，換下來的放進倉庫' : ''}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }   // v22.90（Duet v22.89 第 3 局：借的寫成「事務所出」）
   const it = g[J.sl] || { slot:J.sl === 'acc2' ? 'acc' : J.sl, z:0, c:0, x:[] }; if (fgLv(h, J.sl) >= FORGE_MAX) return null;   // §E3-1：強化的是那一格，付了錢以後裝備被換掉、脫下來都照加；已經滿了才不加
   const nm0 = fgSlN(h, J.sl), f1 = fgSet(h, J.sl, fgLv(h, J.sl) + 1); if (J.sl === 'w') { if (S.g5) S.g5.upg = 0; /* 他自己強化過武器了：不再帶你按（grass5.js） */ } affAdd('chen', 1);
   ev('good', '強化', `${h.name}把${nm0} 強化到 +${f1}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : '（自己出的錢）'}`); return it; }
