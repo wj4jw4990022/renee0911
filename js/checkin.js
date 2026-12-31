@@ -34,7 +34,7 @@ const cinHero = () => { const h = S && S.hero; return !!h && !S.needPick && !S.p
 const cinOpenOk = () => !!S && (S.day || 0) >= CIN_FROM;   // 第 3 個月起（自己看遊戲裡的月份）
 const cinOn = () => cinOpenOk() && !!(S.cin && S.cin.tu);   // 選單的小圖示：看過第一次那一頁才有
 // 他不能來的那幾天（方絢 12/31 選甲）：躺床、住院、坐牢、回老家、失聯、露營過夜、罷工 → 卡照開、東西照給，田邊只放籃子和字條
-const cinAway = h => !h || !!h.jl /* 坐牢 */ || h.act === 'bed' || (h.bedDays || 0) > 0 || h.act === 'strike' || h.act === 'camp' || heroHidden(h);
+const cinAway = h => !h || !!h.jl /* 坐牢 */ || h.act === 'bed' || (h.bedDays || 0) > 0 || h.act === 'strike' || h.act === 'camp' || (typeof cbFar === 'function' && cbFar(h)) /* 人在王都或更遠（方絢 12/31「1，好」） */ || heroHidden(h);
 const cinBed = h => !!h && (h.act === 'bed' || (h.bedDays || 0) > 0);
 // 今天打過了沒：t＝對到的時間（沒對到就用手上的，只拿來顯示，不拿來給東西）
 const cinDone = (t = realNow() ?? tNow()) => { const C = cin(); return C.d != null && shDay(t) <= C.d; };
