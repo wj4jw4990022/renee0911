@@ -356,7 +356,7 @@ const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1)
 const MIS_CAP = [0, 0, 0, 0, 2700, 3500, 4300];
 const misCap = o => o && o.sc ? Math.min(MIS_CAP[o.z] || 1e9, MIS_CAP[5]) : o && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.share !== 0 && MIS_CAP[o.z] || 0;
 function misPay(o, g){ const raw = g != null ? g : o.ag ? o.gold || 0 : o.reward || o.gold || 0, all = o.ag ? raw : earnG(raw), cap = misCap(o); return cap ? Math.min(all, Math.round(cap / (o.ag ? 1 - agShare(o) : cutOf(srcOf(o)) / 100))) : all; }
-const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
+const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和寶物' : c ? CLS[h.cls].n : '寶物'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
 const cutTxt = c => `往左少抽、往右多抽・打怪撿的錢事務所抽 ${cutOf('hunt', c)}%`;   // §G2-薪 v22.84   // v23.04（Duet v23.03 第 3 局：上面寫六成四成，滑桿是 30 看不懂）：不寫拉桿自己的數字，只寫左右是什麼、打怪抽多少（委託的分法寫在上面那行）
 function earn(g, src, all0){   // all0：整筆已經算好（委託有上限，misPay）
