@@ -86,6 +86,9 @@ function gwDraw(now, view){ if (!GWIN || ZONES[GWIN.z].map !== view) return; con
   if (p > .8 && p < 3.6) { const t = clamp((p - .8) / .6, 0, 1), arc = Math.sin(t * Math.PI) * 22;   // 寶箱、鑰匙跳出來落地，閃一下
     gwChest(G.x + d * (6 + 12 * t), G.y + 4 - arc); gwKey(G.x + d * (2 + 22 * t), G.y - 2 - arc * 1.3);
     if (t >= 1 && Math.floor(now / 160) % 2) { ctx.fillStyle = '#fff8b0'; ctx.fillRect(Math.round(G.x + d * 18 - 9), Math.round(G.y - 10), 2, 2); ctx.fillRect(Math.round(G.x + d * 24 + 6), Math.round(G.y - 14), 2, 2); } }
+  if (G.tre && p > 1 && p < 3.6) { const im = typeof cxImg === 'function' && TRE_IMG[G.tre] ? cxImg(TRE_IMG[G.tre]) : null, t = clamp((p - 1) / .6, 0, 1), arc = Math.sin(t * Math.PI) * 30, x = Math.round(G.x - d * (4 + 16 * t) - 8), y = Math.round(G.y - 13 - arc);   // §E2-守（方絢 1/1）：這一區的寶物晚寶箱一點跳出來，落在另一邊，四角閃星星（寶物圖示本來就是兩格粗外框）
+    if (im) { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, x, y, 16, 16); ctx.imageSmoothingEnabled = sm; }
+    if (t >= 1) { const k = Math.floor(now / 160) % 4; ctx.fillStyle = '#fff8b0'; [[-3, -2], [17, 1], [15, 15], [-2, 13]].forEach((q, i) => { if ((i + k) % 2 === 0) ctx.fillRect(x + q[0], y + q[1], 2, 2); }); } }
   if (p > gwTm().say) gwSay(); }
 function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; GW_ASK = performance.now() + 3600;   /* 他這句說完 */ const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n; if (typeof zoneNews === 'function') zoneNews(G.z);
   gladSay(G.z === 1 ? `${nx}，我來了！` : pickS(h && ['brave', 'hot'].includes(h.trait) ? [`${nx}，我來了！`, '路開了！走走走！'] : h && h.trait === 'careful' ? ['……路開了。先回去準備好再進去。', `${nx}……看起來不好惹。`] : [`過去了！老闆，${nx}我來了`, '守門被我打倒了！路開了！'])); }

@@ -58,36 +58,60 @@ function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) =
   S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:'' });
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
-Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
+Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'路痴也不會在岔路走錯' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每個月心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上攻擊 +5%', night:.05 } });   // §H8 寶-1（方絢 1/1）：字照實際寫；月光項鍊補上作用（晚上 8 點到早上 6 點，combat.js）
 const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的 A 級案子偶爾謝禮'], mscale:['商會的金秤', '素材委託、採購單多一成', '商會的 A 級案子做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
   crystal:['預言水晶', '情報站的情報多一點', '地下的 A 級案子'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你，最高到 60', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
 const V_NEED = [0, 1, 3, 5, 7];
 const vault = () => (S.vault = S.vault || {});
-function vaultAdd(k, quiet){ if (!TREASURES[k] && !SHOPT[k]) return; const V = vault(), T0 = TREASURES[k], nm = T0 ? T0.n : SHOPT[k][0]; if (!V[k]) { V[k] = { lv:1, dup:0, who:[] }; if (!quiet) ev('good', '寶物', `「${nm}」放進寶物庫了`); return; }
-  const e = V[k]; if (e.lv >= 5) { const g = T0 ? 600 * (Math.max(0, T0.z) + 1) : 1500; S.gold += g; finAdd('other', g); if (!quiet) ev('good', '寶物', `又拿到「${nm}」，已經滿級，換了 ${fmt(g)} 金`); return; }
-  e.dup++; if (e.dup >= V_NEED[e.lv]) { e.dup = 0; e.lv++; if (!quiet) ev('good', '寶物', `「${nm}」升到 ${e.lv} 級`); } else if (!quiet) ev('good', '寶物', `又拿到「${nm}」（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）`); }
+// §E2-1（方絢 1/1「寶物只要事務所有，勇者都一並受用，不要限制勇者身上可以帶幾個」）：寶物庫裡有的全部有效，沒有「帶在身上」這件事。加成在 sim.js ch()
+// 每種效果：[資料欄位, 短名字, 正負號, 寶物小框寫的長名字]；guard 實際 ×0.8（combat.js），畫面寫實際的
+const TRE_FX = [['pw', '攻擊', '+', '攻擊'], ['hp', 'HP', '+', 'HP'], ['guard', '受到的傷害', '-', '受到的傷害'], ['gold', '打怪的錢', '+', '打怪的錢'], ['calm', '壓力累積', '-', '壓力累積'], ['luck', '好運', '+', '好事更常發生、瀕死時更容易有人救'], ['night', '晚上攻擊', '+', '晚上攻擊']];
+const trePc = (f, v) => String(Math.round(v * (f === 'guard' ? 80 : 100) * 10) / 10);
+const treTxt = (k, lv) => { const T = TREASURES[k]; if (!T) return ''; const L = TRE_FX.filter(f => T[f[0]]).map(f => `${f[3]} ${f[2]}${trePc(f[0], T[f[0]] * (1 + .2 * ((lv || 1) - 1)))}%`); return L.length ? L.join('、') : T.d; };   // 這個寶物現在這一級加多少
+const treOwn = () => Object.keys(TREASURES).filter(k => (S.vault || {})[k]);   // 只數給勇者用的（鎮店之寶不算）
+const treSum = () => TRE_FX.map(f => [f[1], f[2], ch(null, f[0]), f[0]]).filter(x => x[2] > 0).map(x => [x[0], `${x[1]}${trePc(x[3], x[2])}%`, x[3]]);   // 全部加起來：跟戰鬥用同一個 ch()
+const treSumT = () => treSum().map(x => `${x[0]} ${x[1]}`).join('、');
+const TRE_FIC = { pw:'戰力', hp:'體力', guard:'防具', gold:'金幣', calm:'壓力', luck:'心情', night:'月亮' };
+// 放進寶物庫：回傳 new（新的）、up（升級）、dup（重複，存著）、max（滿級，換金幣 g）
+function vPut(V, k){ if (!V[k]) { V[k] = { lv:1, dup:0, who:[] }; return 'new'; } const e = V[k]; if (e.lv >= 5) return 'max'; e.dup = (e.dup || 0) + 1; if (e.dup >= V_NEED[e.lv]) { e.dup = 0; e.lv++; return 'up'; } return 'dup'; }
+const vMaxG = k => TREASURES[k] ? 600 * (Math.max(0, TREASURES[k].z) + 1) : 1500;
+function vaultAdd(k, quiet){ if (!TREASURES[k] && !SHOPT[k]) return; const V = vault(), T0 = TREASURES[k], nm = T0 ? T0.n : SHOPT[k][0], r = vPut(V, k), e = V[k];
+  if (r === 'new') { if (!quiet) ev('good', '寶物', `「${nm}」放進寶物庫了`); return r; }
+  if (r === 'max') { const g = vMaxG(k); S.gold += g; finAdd('other', g); if (!quiet) ev('good', '寶物', `又拿到「${nm}」，已經滿級，換了 ${fmt(g)} 金`); return r; }
+  if (!quiet) ev('good', '寶物', r === 'up' ? `「${nm}」升到 ${e.lv} 級` : `又拿到「${nm}」（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）`); return r; }
 const CK_TRE_NEW = .3;   // §E2-5-寶（方絢 12/29 選甲）：金箱挑寶物時，三成的機會先從還沒有的裡面挑
 function vaultFind(z, wide){ const h = H(); let L = Object.keys(TREASURES).filter(k => (wide ? TREASURES[k].z >= 0 && TREASURES[k].z <= z : TREASURES[k].z === z) || (TREASURES[k].z === -1 && chance(.15))); if (!L.length) return;   /* wide＝金箱（ware.js openChest2）：這一區和前面所有區；魔王、故事給的照舊只挑那一區 */
   if (wide) { const N = L.filter(k => !vault()[k]); if (N.length && chance(CK_TRE_NEW)) L = N; } const k = pick(L);
   if (h.wish && h.wish.k === 'treasure' && h.wish.t === k) h.wish.p = 1; addFame(5); remember('treasure', { n:TREASURES[k].n }); logLife(`找到寶物「${TREASURES[k].n}」`);
   ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${TREASURES[k].n}」，放進寶物庫`); vaultAdd(k, true); if (!offline) (typeof CX_SAY !== 'undefined' && CX_SAY ? t => CX_SAY.push(t) /* 開箱：寶物落地才說 */ : gladSay)((typeof treSay === 'function' && chance(.5) && treSay(h, k)) || (typeof rxLine === 'function' && chance(.4) && rxLine('好事_寶物')) || pickS([`老闆你看！${TREASURES[k].n}！`, `我撿到${TREASURES[k].n}了！`]));   /* v22.81：一半說這個寶物專屬的話 */ return k; }
-function vaultLeave(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)); (h.charms || []).forEach(k => { const e = vault()[k]; if (e) { e.who = e.who || []; e.who.push(`${h.name}（帶了 ${yrs} 年）`); } }); h.charms = [];
+// §E2-守（方絢 1/1 選甲）：第一次打倒每一區的守門，一定送那一區的寶物 1 個；整個存檔每區只送一次（S.gateTre），換代不重送。那一區有兩種：先給還沒有的；都有了照重複算進升級
+const gateTreK = (V, z) => { const L = Object.keys(TREASURES).filter(k => TREASURES[k].z === z); if (!L.length) return null; const N = L.filter(k => !V[k]); return N.length ? N[Math.floor(Math.random() * N.length)] : L[Math.floor(Math.random() * L.length)]; };
+function gateTre(h, z){ S.gateTre = S.gateTre || {}; if (S.gateTre[z]) return null; const k = gateTreK(vault(), z); S.gateTre[z] = 1; if (!k) return null; const T0 = TREASURES[k], r = vaultAdd(k, true), e = vault()[k];
+  if (h && h.wish && h.wish.k === 'treasure' && h.wish.t === k) h.wish.p = 1; remember('treasure', { n:T0.n }); logLife(`打倒守門，拿到寶物「${T0.n}」`);
+  ev('good', '寶物', `${GATE_N[z]}身上掉出寶物「${T0.n}」，放進寶物庫${r === 'new' ? `（${treTxt(k, 1)}）` : r === 'up' ? `，升到 ${e.lv} 級（${treTxt(k, e.lv)}）` : r === 'max' ? `，已經滿級，換了 ${fmt(vMaxG(k))} 金` : '，重複了，存著升級'}`); return k; }
+// 舊存檔第一次打開（main.js parseSave 叫，S 還沒放好，所以直接改存檔 o）：他身上帶的搬回寶物庫（不在的補 1 級，已經有的不動）、身上清成空的；以前打倒過的守門補送寶物；進遊戲後說一次（treNoteTick）
+function treMig(o){ try { if (!o || o.treAll) return; o.treAll = 1; const V = o.vault = o.vault || {}; let moved = 0; const add = [];
+  [o.hero, ...(o.cands || [])].forEach(c => { if (!c) return; (c.charms || []).forEach(k => { if (!TREASURES[k]) return; moved++; if (!V[k]) V[k] = { lv:1, dup:0, who:[] }; }); c.charms = []; });
+  const gw = o.gateWon || {}; o.gateTre = o.gateTre || {}; for (let z = 0; z < 6; z++) { if (!gw[z] || o.gateTre[z]) continue; o.gateTre[z] = 1; const k = gateTreK(V, z); if (!k) continue; const r = vPut(V, k); if (r === 'max') o.gold = (o.gold || 0) + vMaxG(k); add.push(TREASURES[k].n); }
+  if (moved || add.length) o.treNote = { add }; } catch (e) { console.error(e); } }
+setInterval(() => { try { if (typeof S === 'undefined' || !S || !S.treNote || offline || (typeof OFFP !== 'undefined' && OFFP) || !H() || S.needPick) return; const add = S.treNote.add || []; delete S.treNote;
+  ev('good', '寶物', `寶物改成放在事務所就全部有效，不用再挑 3 個給他帶；每個寶物的效果調成原本的三分之二${add.length ? `。以前打倒過的守門補送寶物：${add.map(n => `「${n}」`).join('、')}` : ''}`); save(); renderAll(); } catch (e) { console.error(e); } }, 2000);
+function vaultLeave(h){ h.charms = []; const n = treOwn().length; treOwn().forEach(k => { const e = vault()[k]; e.gen = (e.gen || 0) + 1; });   // 這件寶物陪過幾位勇者（原本記「帶過的人」）
   if (vault().rack) S.rep = clamp(S.rep + 2 * vault().rack.lv, 0, 100); vaultAdd('rack', true); }
-const heroWant = h => { const own = Object.keys(vault()).filter(k => TREASURES[k] && !(h.charms || []).includes(k)); if (!own.length) return null; const by = f => own.sort((a, b) => (TREASURES[b][f] || 0) - (TREASURES[a][f] || 0))[0];
-  return h.stress > 60 ? by('calm') : hasT(h, 'proud') || hasT(h, 'brave') ? by('pw') : dw(h, 'wealth') ? by('gold') : by('pw'); };
-function vaultView(h){ const V = vault(), carry = (h.charms || []).slice(0, CHARM_MAX), ks = Object.keys(TREASURES), got = ks.filter(k => V[k]).length;
+function vaultView(h){ const V = vault(), ks = Object.keys(TREASURES), got = ks.filter(k => V[k]).length;
   const tic = k => treIc(k, 2.25, !V[k]);
-  const cell = k => `<button class="pb ns vtc${V[k] ? '' : ' no'}" data-of="tre_${k}" ${V[k] ? '' : 'disabled'}>${carry.includes(k) ? `<span class="vtw">${pimg(h)}</span>` : ''}${V[k] ? tic(k) : '<b class="mu">？</b>'}${V[k] ? `<span class="pb ns vtl">${V[k].lv} 級</span>` : ''}</button>`;
+  const cell = k => `<button class="pb ns vtc${V[k] ? '' : ' no'}" data-of="tre_${k}" ${V[k] ? '' : 'disabled'}>${V[k] ? tic(k) : '<b class="mu">？</b>'}${V[k] ? `<span class="pb ns vtl">${V[k].lv} 級</span>` : ''}</button>`;
   const sk = Object.keys(SHOPT), show = sk.filter(k => V[k]).slice(0, Math.min(5, S.office.guest || 0));
-  return `<div class="pb ns ofc vtop"><div><b class="f16">${esc(h.name)}帶著</b></div>${[0, 1, 2].map(i => carry[i] ? `<button class="pb ns vtc on" data-of="tre_${carry[i]}">${tic(carry[i])}</button>` : `<button class="pb ns vtc e" data-of="trepick">＋</button>`).join('')}</div>
-    <div class="pb ns ofc vtw2"><div class="f14 mu bzc">帶在身上的・${got}／${ks.length} 種</div><div class="vtg">${ks.map(cell).join('')}</div></div>
+  const sum = treSum(), sp = ks.filter(k => V[k] && !TRE_FX.some(f => TREASURES[k][f[0]]));   // 沒有 % 的（指南針、豎琴）各寫一行
+  return `<div class="pb ns ofc vsum"><div class="vsmh">${IC('寶物', 2)}<div><b class="f16">全部寶物加起來</b><small>每一位勇者都受用</small></div><span class="hq"${TIPA('問號', '事務所的寶物', '放在事務所就有效，不用給他帶，換了勇者也一樣。重複拿到會升級，每升一級多兩成，最高 5 級。')}>${IC('問號', 2)}</span></div>
+      ${sum.length || sp.length ? `<div class="vsmg">${sum.map(x => `<span class="vsmc">${IC(TRE_FIC[x[2]], 1)}<i>${x[0]}</i><b>${x[1]}</b></span>`).join('')}${sp.map(k => `<span class="vsmc w">${treIc(k, 1)}<i>${esc(TREASURES[k].n)}：${esc(TREASURES[k].d)}</i></span>`).join('')}</div>` : '<small class="mu">還沒有寶物</small>'}</div>
+    <div class="pb ns ofc vtw2"><div class="f14 mu bzc">寶物・${got}／${ks.length} 種</div><div class="vtg">${ks.map(cell).join('')}</div></div>
     <div class="pb ns vsh"><div class="f14 bzc">鎮店之寶</div><div class="vshg">${sk.map(k => `<button class="vsi" data-of="shp_${k}" ${V[k] ? '' : 'disabled'}><span class="pb ns">${V[k] ? treIc(k, 2) : '<b>？</b>'}</span><small>${V[k] ? `${show.includes(k) ? '<i>展示中</i>' : ''}<b>${SHOPT[k][0]}</b><b>${V[k].lv} 級</b>` : '？？？'}</small></button>`).join('')}</div></div>`; }
-function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.charms || []).includes(k), want = heroWant(h) === k, inVil = !['mission', 'dying', 'camp'].includes(h.act) && heroMapRaw(h) === 'vil';   /* 12/16 開發者截圖「在家看書，卻沒辦法給勇者寶物」：打完怪回家 h.zone 有時還留著上次那區，改看他現在實際在不在村子 */
-  itShow(() => ofPop(itHead(treIc(k, 2), esc(T0.n), `${e.lv} 級${e.lv < 5 ? '' : '（滿級）'}`) + itUse(`${esc(T0.d)}${e.lv > 1 ? `（+${(e.lv - 1) * 20}%）` : ''}`) + (want ? `<div class="itw">${esc(h.name)}想帶這個</div>` : '')
-    + `<div class="itbt"><button class="smb" data-of="${on ? 'treoff' : 'treon'}_${k}" ${inVil && (on || (h.charms || []).length < CHARM_MAX) ? '' : 'disabled'}>${!inVil ? '他在外面，回村子才能換' : on ? '收回來' : (h.charms || []).length < CHARM_MAX ? `給${esc(h.name)}帶` : '他帶滿了，先收回一個'}</button></div>`
-    + itMore([typeof treDesc === 'function' && esc(treDesc(k) || ''), e.lv < 5 && `再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級`, `怎麼來：${T0.z >= 0 && ZONES[T0.z] ? `${ZONES[T0.z].n}的金寶箱、強敵` : T0.z >= 9 ? '打倒魔王' : '偶爾的謝禮、金寶箱'}`, (e.who || []).length && `帶過的人：${esc(e.who.join('、'))}`]), T0.n, '寶物')); }
-function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); (h.charmAt = h.charmAt || {})[k] = S.day; if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
-  else { h.charms = h.charms.filter(x => x !== k); if (chance(.4)) say('欸……我用習慣了耶'); } closeMission(); renderAll(); }
+// 怎麼來（照實際的來源寫；強敵、精英怪不會直接掉寶物）
+const treFrom = k => { const z = TREASURES[k].z; return z >= 9 ? '打倒魔王' : z < 0 ? '偶爾的謝禮、金寶箱' : z === 6 ? `${ZONES[z].n}以後的金寶箱、商隊` : `第一次打倒${ZONES[z].n}的守門、金寶箱、商隊`; };
+function trePop(k){ const e = vault()[k], T0 = TREASURES[k]; if (!e || !T0) return; const old = (e.who || []).length, gen = (e.gen || 0) + old;
+  itShow(() => ofPop(itHead(treIc(k, 2), esc(T0.n), `${e.lv} 級${e.lv < 5 ? '' : '（滿級）'}`) + itUse(esc(treTxt(k, e.lv)))
+    + itMore([typeof treDesc === 'function' && esc(treDesc(k) || ''), e.lv < 5 && `再 ${V_NEED[e.lv] - (e.dup || 0)} 個升 ${e.lv + 1} 級${TRE_FX.some(f => T0[f[0]]) ? `（升了變 ${esc(treTxt(k, e.lv + 1))}）` : ''}`, `怎麼來：${treFrom(k)}`, gen > 0 && `拿到之後陪過 ${gen} 位勇者`]), T0.n, '寶物')); }
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
 const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、A 級案子', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
 // 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
@@ -152,8 +176,7 @@ function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'safenew') { safeNewPop(); return; } if (p[0] === 'safeok') { safeOk(+p[1]); return; } if (p[0] === 'safe') { safePop(p[1]); return; }
   if (p[0] === 'sw') { const s = S.safe[p[1]]; s.w = clamp(s.w + (p[2] === '1' ? 1 : -1), 0, Math.max(s.w, safeMax(p[1]))); safePop(p[1]); renderAll(); return; }
   if (p[0] === 'sup') { const s = S.safe[p[1]], c = Math.round(SAFE_COST[p[1]] * 1.5); if (S.gold < c || s.lv >= 3 || safeCap(p[1]) <= s.lv) return; S.gold -= c; finAdd('office', -c); s.lv++; safePop(p[1]); renderAll(); return; }
-  if (p[0] === 'tre') { trePop(p[1]); return; } if (p[0] === 'treon') { treSet(p[1], true); return; } if (p[0] === 'treoff') { treSet(p[1], false); return; } if (p[0] === 'treswap') { closeMission(); openSheet('office', 'vault'); return; }
-  if (p[0] === 'trepick') { const w = heroWant(h); if (w) trePop(w); else toast('寶物庫還沒有寶物'); return; }
+  if (p[0] === 'tre') { trePop(p[1]); return; }
   if (p[0] === 'shp') { const k = p[1], e = vault()[k]; itShow(() => ofPop(itHead(treIc(k, 2), SHOPT[k][0], `鎮店之寶・${e.lv} 級`) + itUse(SHOPT[k][1]) + itMore([e.lv < 5 && `再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級`, `怎麼來：${SHOPT[k][2]}`]), SHOPT[k][0], '金牌')); return; }
   if (p[0] === 'ladder') { ladderPop(p[1] === 'all'); return; } if (p[0] === 'ach') { achPop(); return; }
   if (p[0] === 'mrep') { mrepPop(+p[1]); return; } if (p[0] === 'mbook') { bookPop(); return; } if (p[0] === 'healall') { healAll(); return; } if (p[0] === 'ysum') { ysumPop(); return; }
@@ -169,7 +192,7 @@ function officeTick(){ if (!S || !H()) return; if (typeof supTick === 'function'
   if (typeof pupilTick === 'function') try { pupilTick(h); } catch (e) { console.error(e); }   // v21.49：徒弟
   if ((S.office.intel || 0) >= 1) ev('good', '情報', pick([   /* v22.16：情報站 1 級＝每個月鴿子帶一封信回來（原本每月一半機會） */`情報站：${CELL_N[Math.min(topZ(), bestSafeZone() + 1)][3]}最近有強敵出沒`, `情報站：${pick(['商會', '公會', '村民'])}那邊有大案子要出來了`]));
   if ((S.office.lounge || 0) >= 3 && dw(h, 'eating')) adj('mood', 2);   // v22.16：交誼廳 3 級爐灶（原本廚房 3 級招牌菜）
-  if ((h.charms || []).includes('harp')) adj('mood', 1); }
+  if (vault().harp) adj('mood', 1); }   // 吟遊詩人的豎琴：寶物庫有就算（§E2-1）
 // ================= 事務所外觀（設-5）：蓋了哪些就加小東西 =================
 function officeProps(ix, iy, w, hgt, now){ const o = {}; ['gym', 'intel', 'lounge', 'guest', 'dorm'].forEach(k => o[k] = facLv(k));   // v21.93：升級施工中照原本等級畫，外面的東西不會消失、信箱不會跳位置
   const R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); };

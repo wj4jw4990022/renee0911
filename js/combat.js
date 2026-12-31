@@ -75,7 +75,7 @@ function hStats(h){
   let setAtk = 0; if (typeof setBonus === 'function') setBonus(h).forEach(([k, v]) => { if (k === 'atkp') setAtk += v; else if (k === 'mpp') s.mpx += (20 + h.lv * 2) * ((typeof MPC !== 'undefined' && MPC[h.cls]) || 1) * v / 100; else add(k, v); });   // v22.04（套裝，開發者 12/15）：湊 2 件、4 件的加成
   if (g.w) Object.entries(wt.a).forEach(([k, v]) => add(k, v * (g.w.z >= 2 ? 1 : .5)));   // 武器種類的附帶（森林以前拿到的只有一半）
   if (hasP(h, 'iron')) s.df += 10;
-  s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
+  s.df += ch(h, 'guard') * 80;   // 古代護符 0.1 → 受傷 -8%、人魚的鱗片 0.075 → -6%（寶物庫有就算，§E2-1）
   if (typeof HSRAW !== 'undefined' && HSRAW) Object.assign(HSRAW, s);   // §E1-5：貼卷軸要知道哪一項已經到上限（scroll5.js capRaw）
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
   // v22.66（12/18 討論決定 6）：空手（沒拿武器）威力 ×0.8，拿到草原白武器就看得出變強
@@ -83,7 +83,7 @@ function hStats(h){
   let atk = (8 + h.lv * 3.2) * (g.w ? watk : .8) * wt.m * c.atk * JOB_ATK[job] * ageMul(h) * fb.all;
   if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
   if (setAtk) atk *= 1 + setAtk / 100;   // v22.04：套裝的攻擊加成
-  atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > dk() ? .05 : 0);   // tune：v23.33 以前「加班幫他保養裝備」留下的，舊存檔照舊到期，現在沒有地方會再給（§I2-3g）
+  atk *= 1 + ch(h, 'pw') + (hourOf() >= 20 ? ch(h, 'night') : 0) /* §H8 寶-1 月光項鍊（方絢 1/1）：晚上 8 點到早上 6 點 */ + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > dk() ? .05 : 0);   // tune：v23.33 以前「加班幫他保養裝備」留下的，舊存檔照舊到期，現在沒有地方會再給（§I2-3g）
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
   if (h.health < 50) atk *= .85;
   if (hasT(h, 'rash')) s.aspd += h.trait === 'rash' ? 5 : 2.5;   // v19.0：急躁出手稍快
