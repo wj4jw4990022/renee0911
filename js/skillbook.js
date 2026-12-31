@@ -187,5 +187,7 @@ function jobMig(h){ if (!h || h.jb4) return; h.jb4 = 1; if (!h.br) return;
 // 別人（前幾代、同期）：只把拿掉的那兩條換成還在的，轉職次數照舊
 const jobMigN = x => { if (!x || !x.br) return; if (x.br === 'ice') x.br = 'fire'; if (x.br === 'lancer') x.br = 'sword'; };
 // 轉成劍士那一刻：他不用魔力了，身上的魔力藥水放回藥水櫃（方絢 12/31）。回傳放回幾瓶
+const mpAll = h => ['mpPots', 'mpM', 'mpL'].reduce((a, k) => a + (h[k] || 0), 0);
+function rageMark(h){ if (isRage(h) && mpAll(h) > 0) h.rgPut = 1; }   // 用不到的魔力藥水：等他回村走到櫃子前再放回去
 function rageStash(h, box){ if (!isRage(h)) return 0; let n = 0; ['mpPots', 'mpM', 'mpL'].forEach((k, i) => { const c = h[k] || 0; if (c > 0) { box['pot_m' + i] = (box['pot_m' + i] || 0) + c; n += c; } h[k] = 0; }); return n; }
 if (typeof window !== 'undefined') Object.assign(window, { SB });

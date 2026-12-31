@@ -215,7 +215,7 @@ function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武
 
 // ---------- 開箱 ----------　§E2-3
 // 卡片上每項能力：同名的加總後跟另一件比，高＝綠字、低＝紅字（11/30 13:57）
-const sumsOf = (h, it) => { const m = {}; if (it) [...itemMain(h, it), ...(it.x || [])].forEach(([k, v]) => { const n = k === 'atkx' ? '威力' : STAT_N[k] || k; m[n] = (m[n] || 0) + v; }); return m; };
+const sumsOf = (h, it) => { const m = {}; if (it) [...itemMain(h, it), ...(it.x || [])].forEach(([k, v]) => { const rg = k === 'mp' && isRage(h), n = k === 'atkx' ? '威力' : rg ? '怒氣累積快' : STAT_N[k] || k; m[n] = (m[n] || 0) + (rg ? v / 2 : v); }); return m; };
 function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me = sumsOf(h, it), ot = vs !== undefined ? sumsOf(h, vs) : null;
   const lines = it ? itemTxt(h, it).split('・').map(s => { const n = s.split(' ')[0]; if (!ot) return `<div class="f14">${s}</div>`; const a = me[n] || 0, b = ot[n] || 0;
     return `<div class="f14${a > b + 1e-6 ? ' cg' : a < b - 1e-6 ? ' cr' : ''}"${a !== b ? ' style="font-weight:bold"' : ''}>${s}</div>`; }).join('') + (vs ? itemTxt(h, vs).split('・').filter(s => me[s.split(' ')[0]] == null).map(s => `<div class="f14 cr">少 ${s}</div>`).join('') : '') /* 身上那件有、這件沒有的能力也要看得到（v23.44 試跑：只看到變好的） */ : '<div class="f14 mu">（沒有）</div>';

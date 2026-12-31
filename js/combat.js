@@ -433,7 +433,7 @@ const GSLOTS = ['head', 'hand', 'foot', 'acc', 'sub'];
 const gDef = (h, slot) => slot === 'sub' ? (subOf(h) ? SUB2[subOf(h)] : null) : GEAR2[slot];
 const gPrice = slot => slot === 'sub' ? SUB_PRICE : GEAR2[slot].price;
 const gName = (h, slot, it) => { const G = gDef(h, slot); return G ? (it.r ? RARE[it.r].n : '') + G.ln[it.m || 0] : ''; };
-const statTxt = (k, v) => `${STAT_N[k] || k} ${v >= 0 ? '+' : ''}${Math.round(v)}${k === 'atk' || k === 'hp' || k === 'mp' ? '' : '%'}`;
+const statTxt = (k, v) => k === 'mp' && S && isRage(H()) ? `怒氣累積快 ${Math.round(v / 2)}%` /* §D2-本：劍士裝備上的魔力換成怒氣 */ : `${STAT_N[k] || k} ${v >= 0 ? '+' : ''}${Math.round(v)}${k === 'atk' || k === 'hp' || k === 'mp' ? '' : '%'}`;
 // 換裝備會變多少：回傳 [[能力, 差], ...]（只列有變的）
 function statDiff(h, fn){ gearOf(h); const a = hStats(h), b0 = JSON.stringify([h.wpn, h.wf, h.af, h.gear]); fn(); const b = hStats(h); const o = JSON.parse(b0); h.wpn = o[0]; h.wf = o[1]; h.af = o[2]; h.gear = o[3];
   return ['atk', 'hp', 'df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => [k, b[k] - a[k]]).filter(([, d]) => Math.abs(d) >= .5); }
@@ -465,7 +465,7 @@ function statPanel(h){
   const s = hStats(h), row = (k, v, d) => `<span class="pb ns num s"${TIPA('戰力', STAT_N[k], d)} style="justify-content:space-between"><b class="f14">${STAT_N[k]}</b><b class="f16">${v}</b></span>`;
   const D = { atk:'每一下打出的傷害', hp:'被打到這麼多就瀕死', df:'每一下都少扣這麼多', aspd:'出手比較快（兩次出手的間隔變短）', hit:'怪物比較閃不掉（少掉這麼多閃避）', cri:'打出加倍傷害的機率', eva:'完全不被打到的機率', cmb:'打中後再補一下的機率', reg:'打倒一隻怪回的血', blk:'把一下擋掉大半的機率' };
   const sks = skillsOf(h), nxt = !h.job ? `（Lv${JOB_LV[1]} 轉職後解鎖分支技能）` : h.job < JOB_MAX ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
-  return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${row('mp', `${Math.round(h.mpv ?? maxMp(h))}/${maxMp(h)}`, '放主動技能要花，每次交手回一點，睡覺補滿')}${['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + (k === 'hit' ? '' : '%'), D[k])).join('')}</div>
+  return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${isRage(h) ? '' : row('mp', `${Math.round(h.mpv ?? maxMp(h))}/${maxMp(h)}`, '放主動技能要花，每次交手回一點，睡覺補滿')}${['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + (k === 'hit' ? '' : '%'), D[k])).join('')}</div>
     ${brOf(h) ? `<div class="f14 mu" style="margin-top:4px">${esc(BRANCH[h.br].d)}</div>` : ''}</div>
     <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
 }

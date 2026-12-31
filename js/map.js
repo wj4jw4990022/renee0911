@@ -589,10 +589,11 @@ function boxShow(now){ if (!boxOn() || !BOX_POS) return; const h = H(), F = BOX_
   if (F.t0) { let got = 0;
     for (let i = 0; i < fN; i++) { const s = F.t0 + i * BOX_G, q = (now - s) / BOX_D; const t = fl[i], ry = { h:3, s:10, m:17 }[t] || 3;
       if (q < 0) continue; if (q >= 1) { got++; continue; }
-      const sx = cx - 4, sy = gy - 24 + ry - 2, e = q * q * (3 - 2 * q), bx = sx + (hand[0] - sx) * e, by = sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12;   // 從架上跳出來，畫一道弧飛到他手上
+      const sx = cx - 4, sy = gy - 24 + ry - 2, e0 = q * q * (3 - 2 * q), e = F.put ? 1 - e0 : e0 /* 放回去：從他手上飛到架上 */, bx = sx + (hand[0] - sx) * e, by = sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12;   // 從架上跳出來，畫一道弧飛到他手上
       boxBottle(bx - 3, by - 5, t); if (Math.floor(now / 90) % 2) pR2(Math.round(bx + 3), Math.round(by - 7), 1, 1, '#fff3c4'); }
-    for (let i = Math.min(3, got) - 1; i >= 0; i--) boxBottle(hand[0] - 3 + i * 4, hand[1] - 4 + (i % 2), fl[i]);   // 抱在胸前的（最多畫 3 瓶）
+    const hold = F.put ? fN - fl.filter((_, i) => now >= F.t0 + i * BOX_G).length : got; for (let i = Math.min(3, hold) - 1; i >= 0; i--) boxBottle(hand[0] - 3 + i * 4, hand[1] - 4 + (i % 2), fl[i]);   // 抱在胸前的（最多畫 3 瓶）
     emoAt(!fN ? '疑惑' : got >= fN ? '開心' : '認真', x, y - 26, now); }   // 櫃子剛好被拿空：歪頭
+  else if (F.put) { for (let i = fN - 1; i >= 0; i--) boxBottle(hand[0] - 3 + i * 4, hand[1] - 4 + (i % 2), fl[i]); emoAt('認真', x, y - 24, now); }   // 抱著要放回去的，等櫃門打開
   else emoAt(boxOpenAt(now) < 1 ? '想到了' : '認真', x, y - 24, now); }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
 function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), tw = lzAt(h, 'ystar') && starUp(), stars = lzAt(h, 'stars') && hourOf() >= 18.5 || tw; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + (villagePos(h)[1] - (tw ? 40 : 0) - cam.y) * z;

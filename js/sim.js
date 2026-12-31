@@ -1082,7 +1082,7 @@ const QH = {
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：第一次轉職選哪條路（每個職業兩條，Lv10），Lv20、30、40 再往上轉（JOB_LV）
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
-    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ { const n = rageStash(h, potBox()); if (n) ev('', '藥水', `${h.name}改用怒氣，不用魔力了，身上的 ${n} 瓶魔力藥水放回櫃子`); } adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
+    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ rageMark(h);   /* §D3：身上的魔力藥水，下班回到村子走到櫃子前才放回去（wallet.js errTick） */ adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
     const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l, jW ? jT : null); else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
