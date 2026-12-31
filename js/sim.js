@@ -1769,7 +1769,7 @@ function dayEnd(){
   if (h.stress > 70) adj('mood', -4);
   // 生活費
   if (ME) payDay(h);   // §G2-薪 v22.84：月結先發勇者薪酬，再收房租、扣開銷（檢查員：原本先收房租，錢包空的會被當成付不出房租）
-  if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h); if (ME && typeof hcTick === 'function') hcTick(h); /* §錢-6 每月家裡開銷：領完薪酬、付完房租才扣 */ if (typeof ydWeek === 'function') ydWeek(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
+  if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h); if (ME && typeof hcTick === 'function') hcTick(h); if (ME && typeof bpMonth === 'function') bpMonth(h); /* §B4-大 酒館分紅 */ /* §錢-6 每月家裡開銷：領完薪酬、付完房租才扣 */ if (typeof ydWeek === 'function') ydWeek(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
   // §G4 錢-3 v22.84：借他的錢改成月結時從勇者薪酬扣（payDay），不再每天從錢包拿
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
@@ -2092,11 +2092,11 @@ function yearAwards(){
   // 人氣王：通告 4 次以上、零醜聞，而且人氣要贏過對手
   const pScore = y.show * 8 + Math.max(0, gain[0]) * .1, rPop = (30 + rvTop * .1) * rand(.8, 1.2);
   const pop = nom && y.show >= 4 && y.sc === 0 && pScore > rPop, pi = chance(.5) ? 1 : 0; aw.push(['年度人氣王', pop, pop ? h.name : rvHero(pi) + (nom ? '' : NO), 0, pi + 1]);
-  if (pop) { addFame(15); if (dw(h, 'status') || hx(h, 'X') > .6) adj('mood', 10); }
+  if (pop) { addFame(15); if (dw(h, 'status') || hx(h, 'X') > .6) adj('mood', 10); logLife(`獲選第 ${Y} 年「年度人氣王」`); /* §B4-大：年表補上 */ }
   // 最幸福勇者
   const happy = nom && ab < 30 && y.hurt === 0 && am > rand(78, 100);   // v17.20：全國只選一位，要比別家的勇者更幸福
   aw.push(['年度最幸福勇者', happy, happy ? h.name : nom ? '從缺' : '從缺' + NO]);
-  if (happy) { repAdd(5, '獲選「年度最幸福勇者」'); adj('trust', 5); adj('mood', 8); }
+  if (happy) { repAdd(5, '獲選「年度最幸福勇者」'); adj('trust', 5); adj('mood', 8); logLife(`獲選第 ${Y} 年「年度最幸福勇者」`); /* §B4-大：年表補上 */ }
   { const pal = nom && S.day - (h.joined ?? h.born) >= 36 && h.trust >= 85 && !(S.prom || []).some(p => p.st === 2);   // v19.11（名-3）：最佳搭檔
     aw.push(['年度最佳搭檔', pal, pal ? `${agName()}＆${h.name}` : '從缺']); if (pal) { adj('trust', 5); logLife(`和${agName()}獲選「年度最佳搭檔」`); } }
   // 最操事務所（不名譽）：沒入圍也會被點名
@@ -2592,21 +2592,22 @@ function saveTarget(h){
 // hold＝先存著、錢夠了也不說想退休（走到海岸、加蓋都做完以前）
 const retTarget = (h, hold) => ({ k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)), hold });
 // v17.97：人生大事——錢包存夠了，勇者自己去完成的夢想（一個做完換下一個）
+// §B4-大（方絢 12/31）：每件做完那句話拆到 line；你在的時候改由 bigperk.js 等他在村子、你也在才開口，演完才說（演出裡講過就不重講）
 const DREAMS = [
   { k:'parents', n:'幫爸媽蓋新房子', t:h => 4000, ok:h => !famGone(famOf(h).dad) && !(famOf(h).home === 'village' && famMomGone(h)) && (h.goal === 'filial' || hx(h, 'A') > .6 || dw(h, 'family')),
-    done(h){ adj('mood', 20); adj('stress', -20); say(famMomGone(h) ? FAM_SAY.house : '爸媽住進新房子那天，媽媽哭了。我也是。'); } },
+    done(h){ adj('mood', 20); adj('stress', -20); }, line:h => famMomGone(h) ? FAM_SAY.house : '爸媽住進新房子那天，媽媽哭了。我也是。' },
   { k:'travel', n:'環遊大陸一趟', t:h => 3500, ok:h => h.trait === 'curious' || hx(h, 'O') > .6,
     done(h){ adj('mood', 25); adj('stress', -25); gainExp(expNeed(h.lv) * .3); h.goneDays = 2; setAct('gone'); say('老闆，我出去走走兩個禮拜！回來說故事給你聽'); } },
   { k:'tavern', n:'和朋友合開一間酒館', t:h => 7000, ok:h => !youth(h) && (hx(h, 'X') > .6 || hasP(h, 'drinker') || h.goal === 'seiko'),   // v21.51：少年不開酒館
-    done(h){ h.ownTavern = 1; adj('mood', 20); affAdd('tao', 10); say('酒館開張了！以後喝酒不用錢……開玩笑的，還是要付'); } },
+    done(h){ h.ownTavern = 1; adj('mood', 20); affAdd('tao', 10); }, line:h => '酒館開張了！以後喝酒不用錢……開玩笑的，還是要付' },
   { k:'school', n:'捐錢讓村子的孩子念書', t:h => 5000, ok:h => hx(h, 'A') > .5 || dw(h, 'idealism'),
-    done(h){ repAdd(8, `${h.name}捐錢讓孩子念書`); S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 3); }); adj('mood', 15); say('看到小孩子抱著新書念書，覺得打了這麼多年怪都值得了'); } },
+    done(h){ repAdd(8, `${h.name}捐錢讓孩子念書`); S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 3); }); adj('mood', 15); }, line:h => '看到小孩子抱著新書念書，覺得打了這麼多年怪都值得了' },
   { k:'dojo', n:'開一間武館', t:h => 6000 + h.lv * 100, ok:h => h.lv >= 20,
-    done(h){ S.dojo = 1; addFame(20); adj('mood', 18); say('武館開了！以後村子裡的新人，我來教'); } },
+    done(h){ S.dojo = 1; addFame(20); adj('mood', 18); }, line:h => '武館開了！以後村子裡的新人，我來教' },
   { k:'statue', n:'在廣場立自己的銅像', t:h => 9000, ok:h => dw(h, 'status') || hx(h, 'X') > .65,
-    done(h){ addFame(50); adj('mood', 25); say('銅像揭幕了！……做得比我本人帥一點'); } },
+    done(h){ addFame(50); adj('mood', 25); }, line:h => '銅像揭幕了！……做得比我本人帥一點' },
   { k:'orphan', n:'資助孤兒院', t:h => 4000, ok:h => true,
-    done(h){ repAdd(5, `${h.name}資助孤兒院`); infamyAdd(-10, '資助孤兒院'); adj('mood', 15); adj('stress', -10); say('院長說孩子們都在畫我的樣子。'); } },
+    done(h){ repAdd(5, `${h.name}資助孤兒院`); infamyAdd(-10, '資助孤兒院'); adj('mood', 15); adj('stress', -10); }, line:h => '院長說孩子們都在畫我的樣子。' },
 ];
 function dreamOf(h){
   if (h.lv < 15 || h.wallet < 2500) return null;
@@ -2634,7 +2635,7 @@ function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
   if (tgt && h.wallet >= tgt.t) {   // §F5-婚 v23.13（方絢 12/23）：在一起滿 3 個月才求婚；錢先不扣，等他在村子、沒受傷、你也在，才真的去（下面 wedTick）
-    if (tgt.hold || tgt.k === 'yard') {}   /* §錢-5：加蓋等他人在村子、跟你說完才開工（yard.js ydTick）；退休金還不到時候先存著 */ else if (tgt.k !== 'wedding') { reachTarget(tgt); return; } else if (wedOld(h) && !h.wedGo && !h.wedOn) h.wedGo = { id:h.partner, fund:1 }; }
+    if (tgt.hold || tgt.k === 'yard' || (tgt.k === 'dream' && !offline && typeof bpDreamTick === 'function') /* §B4-大：七件大事等他在村子、你也在，走到你面前說了才扣錢（bigperk.js） */) {}   /* §錢-5：加蓋等他人在村子、跟你說完才開工（yard.js ydTick）；退休金還不到時候先存著 */ else if (tgt.k !== 'wedding') { reachTarget(tgt); return; } else if (wedOld(h) && !h.wedGo && !h.wedOn) h.wedGo = { id:h.partner, fund:1 }; }
   if (tgt && tgt.k === 'house' && h.wallet > tgt.t * .5) clue('什麼都捨不得買，偷偷把錢存起來');
   // 跛腳：自己買輔具
   if (!(h.act === 'bed' || h.bedDays > 0) && aidBuy(h)) return;   // §A2-5-1 庚（方絢 12/23「修」）：還躺著下不了床就先不買；養好下床那天才買、才說（下面 dayStart）
@@ -2685,7 +2686,7 @@ function reachTarget(t){
   const h = H();
   if (typeof wlAdd === 'function') wlAdd(h, 'big', -(t.k === 'wedding' ? Math.round(t.t * .8) : t.k === 'child' ? Math.round(t.t * .6) : t.k === 'retire' ? 0 : t.t), t.n);
   if (t.k === 'dream') { const d = DREAMS.find(x => x.k === t.dk); if (!d) return; h.wallet -= t.t; (h.dreams = h.dreams || []).push(d.k);
-    ev('good', '人生大事', `${h.name}用自己存的 ${fmt(t.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); d.done(h); return; }
+    ev('good', '人生大事', `${h.name}用自己存的 ${fmt(t.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); d.done(h); if (d.line) say(d.line(h)); return; }
   if (t.k === 'house') {
     h.wallet -= t.t; h.house = 1; adj('mood', 20); adj('stress', -15); whyDrop('home'); whyAdd('home', 35); addFame(3);
     ev('good', '買房', `${h.name}終於買下了自己的房子`); logLife('買下自己的房子'); clue('一口氣付了房子頭期款');
