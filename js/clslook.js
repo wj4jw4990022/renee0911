@@ -48,9 +48,9 @@ function clwWear(G, h, style, sk){ const P = CLW_PAL[h.cls]; if (!P) return; con
       CLW_PAD.forEach(([x0, y0, s]) => [...s].forEach((_, i2) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = x0 + i2 + a, y = y0 + b; if (!clwNear(a, b)) continue;
         if (x >= 0 && x < 16) { if (!G[y][x]) G[y][x] = OL; } else if (!ex.has(x + ',' + y)) { ex.add(x + ',' + y); (G.ex = G.ex || []).push([x, y, OL, 1]); } } })); } } }
 // 接在 kenCanvas 畫完小人之後：背後的箭筒、水晶球、短刀。O＝48×48 的格子；dx、dy＝這一格動作身體移了幾格
-function clwBack(O, h, dx, dy){ clwBack0(O, h, dx, dy); clwTop(O, h, dx, dy); }
-function clwTop(O, h, dx, dy){ if (clwStage(h) < 4 || CLW_CROP || !CLW_TOP[h.cls] || typeof rnSig === 'function' && rnSig(h)) return;   /* 穿雨衣時蓋在裡面，不畫 */ const P = CLW_PAL[h.cls], pts = [];
-  CLW_TOP[h.cls].forEach(([x, y, s]) => [...s].forEach((c, i) => { const X = KEN_OX + x + i + dx, Y = KEN_OY + 1 + y + dy; if (O[Y] && X >= 2 && X < KEN_W - 2) { O[Y][X] = P[c]; pts.push([X, Y]); } }));
+function clwBack(O, h, dx, dy, tw){ if (!tw) clwBack0(O, h, dx, dy); clwTop(O, h, dx, dy, tw); }   // tw＝舞者兩把刀都拿在手上，背後的短刀不畫（§D2-雙刀）
+function clwTop(O, h, dx, dy, tw){ if (clwStage(h) < 4 || CLW_CROP || !CLW_TOP[h.cls] || typeof rnSig === 'function' && rnSig(h)) return;   /* 穿雨衣時蓋在裡面，不畫 */ const P = CLW_PAL[h.cls], pts = [];
+  (tw ? CLW_TOP[h.cls].slice(0, 2) /* 只留兩邊肩膀 */ : CLW_TOP[h.cls]).forEach(([x, y, s]) => [...s].forEach((c, i) => { const X = KEN_OX + x + i + dx, Y = KEN_OY + 1 + y + dy; if (O[Y] && X >= 2 && X < KEN_W - 2) { O[Y][X] = P[c]; pts.push([X, Y]); } }));
   pts.forEach(([X, Y]) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (clwNear(a, b) && Y + b <= KEN_FOOT && O[Y + b] && !O[Y + b][X + a]) O[Y + b][X + a] = KEN_COL['#']; }); }
 function clwBack0(O, h, dx, dy){ const L = CLW_BACK[h.cls], D = L && L[clwStage(h)] || (L && clwStage(h) > 2 ? L[2] : null); if (!D || CLW_CROP) return; const P = CLW_PAL[h.cls], OL = KEN_COL['#'], pts = [];
   D.forEach(([x, y, s]) => [...s].forEach((c, i) => { if (c === '.') return; const X = KEN_OX + x + i + dx, Y = KEN_OY + 1 + y + dy, q = O[Y][X]; if (Y > KEN_FOOT || q && q !== OL) return; O[Y][X] = c === '#' ? OL : P[c]; pts.push([X, Y]); }));

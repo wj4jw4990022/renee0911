@@ -106,7 +106,7 @@ const skBack = () => { if (run && run.K && kind === 'run' && !run.sw) SKW.under(
 function skFx(){ fxs = fxs.filter(o => T - o.t0 < o.l); for (const o of fxs) { const k = (T - o.t0) / o.l; if (k < 0) continue; const v = SKW.cue(o, T - o.t0 > 300); if (v) shake = Math.max(shake, v); const m = o.m, h = m && SKW.AIR[o.n] ? Math.max(0, m.h * .5 - 7) + (m.air || 0) : 0; SKW.seg(c2, o, k, hero.x, hero.y - (hero.jy || 0) + 1, hero.dir, 1, h); } }
 // 畫他：分身站在兩邊；偷襲、背刺時先不見，背刺從怪的後面冒出來；旋舞、千刃亂舞在怪身邊閃來閃去；舞者另一隻手有刀
 function skPerson(){ const K = run && run.K, liv = K && kind === 'run' && !run.sw, cast = fxs.find(o => o.n === '影分身' && o.s === 'cast'), ca = cast ? cl((T - cast.t0 - 120) / 200, 0, 1) : 1; if (liv && K.on['影分身'] > 0 && ca > 0) { const f = Math.floor(T / 130) % 4, c = spr(hero.atk != null ? 'h_atk' + hero.atk : hero.walk ? 'h_walk' + f : 'h_idle'); c2.globalAlpha = .6 * ca; [[-16, -3], [15, 2]].forEach(([a, b]) => put(c, hero.x + a * hero.dir, hero.y + 9 + b, hero.dir < 0)); c2.globalAlpha = 1; }
-  const at = (X, d) => { const x = hero.x, d0 = hero.dir; hero.x = X; hero.dir = d; if (liv && SKW.twin(H()) && hero.armed) SKW.blade(c2, X, hero.y - (hero.jy || 0) + 1, d < 0); person(hero); hero.x = x; hero.dir = d0; };
+  const at = (X, d) => { const x = hero.x, d0 = hero.dir; hero.x = X; hero.dir = d; person(hero); hero.x = x; hero.dir = d0; };
   const V = hero.van, a = V ? T - V.t0 : 0; if (V && a > Math.max(V.b, V.back) + 60) hero.van = null; else if (V && a >= V.a) { if (a < V.b - 60) return; if (a < V.back) return at(V.m.x + hero.dir * (12 + Math.min(18, (V.m.h || 14) * .6)), -hero.dir); }
   const N = hero.dnc, D = N && SKW.dance(N.fx, N.tm, T - N.t0); if (D) return at(D.x, D.i % 2 ? -1 : 1); at(hero.x, hero.dir); }
 // 招式名：頭上左邊小圖示、右邊名字，跟野外同一塊牌子（skillfx.js）
@@ -399,7 +399,7 @@ function card(h, it, I){ const c = D.card, col = ICOL[it.c]; c.style.setProperty
 // ================= 畫圖 =================
 const own = c => { const o = A.mkCv(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; };
 function spr(n){ if (SP[n]) return SP[n]; let c = null, f = +n.slice(-1); const h = H(), me = bossP(), k = n.slice(0, 2);
-  if (k === 'h_' || k === 'v_') { const a = k === 'h_', t = n.slice(2); c = t === 'idle' ? kenCanvas(h, 'idle', 0, 'normal', a) : t.startsWith('walk') ? kenCanvas(h, 'walk', f, 'normal', a) : t.startsWith('atk') ? kenCanvas(h, 'attack', f, 'normal') : kenCanvas(h, t, 0, 'normal'); }
+  if (k === 'h_' || k === 'v_') { const a = k === 'h_' && 3 /* 3＝舞者雙刀，其他職業跟 1 一樣 */, t = n.slice(2); c = t === 'idle' ? kenCanvas(h, 'idle', 0, 'normal', a) : t.startsWith('walk') ? kenCanvas(h, 'walk', f, 'normal', a) : t.startsWith('atk') ? kenCanvas(h, 'attack', f, 'normal') : kenCanvas(h, t, 0, 'normal'); }
   else if (k === 'a_') { const t = n.slice(2); c = t.startsWith('walk') ? kenCanvas(me, 'walk', f, 'normal') : kenCanvas(me, t, 0, 'normal'); }
   else if (k === 'w_') c = rideCanvas(n.slice(2), 'wild'); else if (k === 'e_') c = emoStrip(n.slice(2)).cv;
   else if (k === 'g_') { const [gs, gz] = n.slice(2).split(':'), G = gz != null ? setIcGrid(gs, +gz) : gearGrid(icKey(h, gs), null, 0); c = A.mkCv(16, 16); const g = c.getContext('2d'); G.forEach((r, y) => r.forEach((q, x) => { if (q) { g.fillStyle = q; g.fillRect(x, y, 1, 1); } })); }

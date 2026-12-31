@@ -51,8 +51,7 @@
     crack:[620, (p, k) => { p.on('o'); CRB.concat(CRF).forEach(([x, a, h], i) => { for (let j = 0; j < 3; j++) { const an = -2.6 + rn(i * 3 + j) * 2.1, s = 20 + rn(i, j) * 22, X = x + Math.cos(an) * s * k, Y = -6 + Math.sin(an) * s * k + 46 * k * k; if (Y < 9 && k < .85) p.poly([[X - 2, Y], [X, Y - 4], [X + 3, Y + 1], [X, Y + 3]], j ? '#9fe0ff' : '#e8fbff'); } }); }],
     foot:[700, (p, k) => { p.on('o').crys(-8, 5, 2, 6, -2).crys(8, 5, 2, 6, 2); }] };
   // ---- 舞者 40 千刃亂舞 ----
-  D.千刃亂舞 = { col:'#8a3aa8', blade:[600, p => p.on('o').rect(-1, -7, 3, 3, '#a06a3c').rect(2, -8, 1, 5, '#f2c14e').poly([[3, -7], [8, -7], [11, -6], [8, -5], [3, -5]], '#dfe6f2').line(4, -7, 8, -7, 1, '#ffffff')],
-    cast:[420, (p, k) => { p.on('b').ring(0, 0, 26 * out(k), 7 * out(k), 2.4, '#e86ab0'); [0, 3.14].forEach(a => p.on('o').cres(0, -10, 19, a + k * 5, a + k * 5 + 2.4, 7, ROSE, 0, 1, .5)); }],
+  D.千刃亂舞 = { col:'#8a3aa8', cast:[420, (p, k) => { p.on('b').ring(0, 0, 26 * out(k), 7 * out(k), 2.4, '#e86ab0'); [0, 3.14].forEach(a => p.on('o').cres(0, -10, 19, a + k * 5, a + k * 5 + 2.4, 7, ROSE, 0, 1, .5)); }],
     ringb:[640, (p, k) => { for (let j = 0; j < 3; j++) { const a = -k * 6.283 + j * 2.094; for (let q = 0; q < 1; q++) p.on('o').cres(0, -9, 60, a, a + 1.25, 8, ROSE, 0, 1, .27); } }],
     cut0:[300, (p, k) => { slash(p, k, { x:-18, y:-16, r:26, a0:-1.6, a1:1.2, t:9, cs:ROSE }); sparks(p, k, 7, ROSE, 28); }],
     cut1:[300, (p, k) => { slash(p, k, { x:18, y:-10, r:26, a0:1.6, a1:4.4, t:9, cs:ROSE }); sparks(p, k, 7, ROSE, 28); }],

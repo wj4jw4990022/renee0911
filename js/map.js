@@ -1768,9 +1768,11 @@ const KEN_ATK = {
 // v18.17：自己的勇者用新武器圖示（裝備頁同一張）；armed＝走出村子時手上握著武器（11/30 16:27「村莊走路不拿、出村拿新武器」）
 const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid === 'function' && gearOf(h).w ? { t:wTypeOf(h), ab:topAb(gearOf(h).w), z:gearOf(h).w.z } : null;
 function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? turnG(G) : G; }
-function kenCanvas(h, kind, f, expr, armed){
-  const W = myWpn(h);
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (CLW_CROP ? '|F' : '');
+// §D2-雙刀 舞者打怪時兩隻手各拿一把（方絢 1/1 看圖「可以」）：左手那把跟右手同一張圖，左右翻過來握著；拿在手上時背後那把短刀不畫
+const twinH = h => !!(h && h.br === 'rogue' && h.job);
+function kenCanvas(h, kind, f, expr, armed){   // armed：1 拿著武器、2 對練的人也拿、3 舞者打怪時雙刀、4 雙刀的底圖（兩把刀和背後的短刀都不畫，呼吸眨眼用，feel.js）
+  const nb = armed === 4; if (nb) armed = false; const W = myWpn(h), tw = twinH(h) && (kind === 'attack' || armed === 3 && !!W && (kind === 'idle' || kind === 'walk'));
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (tw ? '|2' : nb ? '|4' : '') + (CLW_CROP ? '|F' : '');
   let cv = sprGet(key); if (cv) return cv;
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
   const blit = (G, dx, dy) => G.forEach((row, y) => row.forEach((c, x) => { const X = x + dx, Y = y + dy; if (c && X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H) O[Y][X] = c; }));
@@ -1804,7 +1806,9 @@ function kenCanvas(h, kind, f, expr, armed){
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
     if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
       const P = holdOf(G, W ? W.t : EQ_WP[h.cls], br); blit(P.G, KEN_OX + P.x, KEN_OY + P.y + (fr % 2 ? 0 : 1)); if (P.arm) armUp(B, P.arm, (x, y, c) => { O[KEN_OY + (fr % 2 ? 0 : 1) + y][KEN_OX + x] = c; }); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
-  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0); }   // §B6-1 背在身後的東西
+  if (tw) { const ty = W ? W.t : EQ_WP[h.cls], G = W ? myWGrid(W, 0) : eqGrid(ty + clamp(h.wpn || 0, 0, 3), 0), A = kind === 'attack' ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));   // §D2-雙刀：身體中線左右翻，跟著身體走，刺出去那一下抬高一格
+    const P = holdOf(G, ty, br), dy = KEN_OY + P.y + (kind === 'walk' && f % 2 ? 0 : 1) - (A.rot ? 1 : 0); G.forEach((row, y) => row.forEach((c, x) => { if (c) fx(KEN_OX * 2 + 15 - (KEN_OX + P.x + x) + (A.dx || 0), dy + y, c); })); }
+  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0, tw || nb); }   // §B6-1 背在身後的東西
   if (h.race && kind !== 'down' && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S, kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0);   // §H1-3 經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me && h.race === 'vamp') cv.eyes = ['#de4646'];   // 眨眼要認得吸血鬼的紅眼（feel.js flVar）
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
@@ -1906,7 +1910,8 @@ function drawSprite(c, h, x, y, lying, now, opt){
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
   if (typeof FL !== 'undefined') { FL.lf = !!left; if (S && h === S.hero) { FL.hlf = !!left; FL.ha = ['idle', 'walk'].includes(kind) && (opt ? !!opt.armed : true) && !!myWpn(h); } }   // hlf、ha：他朝哪邊、手上有沒有武器； 最後真的朝哪邊（feel.js 舉手看這個決定換哪一隻）
-  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
+  const tw = twinH(h) && (opt ? opt.tw && opt.armed : foe || h.fighting || HFX && (h.act === 'hunt' || HFX.mis || HFX.rd) && now >= HFX.t && now - HFX.t < 2600);   // §D2-雙刀：打怪時、剛打完那兩秒半
+  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (tw ? 3 : opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算
