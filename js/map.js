@@ -2959,7 +2959,7 @@ function encGold(h){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0]
 function encCoin(L, now){ if (FGT.enc.has(L) || L.ex == null) return; FGT.enc.add(L); ffMoney(L.ex + (L.ex > H().x ? 4 : -4), L.ey, earnG(L.eg || 0), now, L.ex > H().x ? 1 : -1); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = L.eg || encGold(h), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e * lgX()); L.gain = `+${earnG(g)} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) { encCoin(L, performance.now()); roadHurt(h); } else say(voLine('enc')); return; }
+    FXM.hq = 1; earn(g, 'hunt'); FXM.hq = 0;   /* §D1-5-3：下面 L.gain 已經寫總數 */ gainExp(e * lgX()); L.gain = `+${earnG(g)} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) { encCoin(L, performance.now()); roadHurt(h); } else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
