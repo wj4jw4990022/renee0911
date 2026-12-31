@@ -42,7 +42,7 @@ function wishHow(h, w){ if (!w) return ''; const k = wishKind(h, w), v = wishVar
     friends:() => `村子裡跟他要好的人到 ${v.數} 個就實現（現在 ${typeof friendsN === 'function' ? friendsN() : 0} 個）。`,
     duel:() => mwHowDuel(h, w, v),
     lvup:() => `再升 ${w.t} 級就實現（已經升 ${p} 級）。`, honor:() => `再升 ${w.t} 級就實現（已經升 ${p} 級）。`,
-    protect:() => `魔物闖進村子時他打贏一次，或他親手救回一個村民，就實現。`,
+    protect:() => `村口防衛戰打贏、魔物闖進村子時他打贏，或他親手救回一個村民，做到一樣就實現。`,
     steady:() => `方針連續 10 個月不換就實現（已經 ${clamp(S.day - Math.max(w.from || 0, S.planSet || -99), 0, 10)} 個月）。`,
     praise:() => `稱讚他 ${w.t} 次就實現（已經 ${p} 次）。`,
   }[k];
