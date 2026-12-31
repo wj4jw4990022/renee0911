@@ -167,13 +167,17 @@ function renderAlerts(){
   $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'dunQ') dunAsk(); else if (x[2] === 'wdQ') wdAsk(); else if (x[2] === 'rfQ') rfAsk(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'ckm') CKB.missGo(); else if (x[2] === 'bossw') bossWaitPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
+// §D1-5-3（方絢 12/30「打怪掉的金幣，跟實際拿到的不一樣」「實際拿到的比較多」→ 12/31 選甲、看草圖「定案」）：打倒怪，他頭上跳這隻怪掉的總數（他和事務所分之前，跟掉在地上的金幣、收工牌子同一個數字）；
+//   事務所抽到的那一份不再跳在他頭上，左上的錢照舊直接加。all＝這隻掉的總數、mine＝事務所那一份（sim.js earn(…, 'hunt') 每給一次錢叫一次）；副本裡上面那排已經寫總數，頭上不再跳；離線補算不演
+function fxHunt(all, mine){ if (typeof offline !== 'undefined' && offline || FXM.s !== S) return; FXM.hm = (FXM.hm || 0) + mine; if (!(typeof DGN !== 'undefined' && DGN.on) && !FXM.hq /* 路上遇怪自己在他頭邊寫了總數（map.js encResult），不跳第二個 */) FXM.hg = (FXM.hg || 0) + all; }
 function fxMoney(){
-  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
+  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = FXM.hg = FXM.hm = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
   if (goldHold()) { FXM.cx = 1; return; }   // §E2-3-1、§E4：箱子還沒開、槌子還沒敲完，錢先不跳（開了再一起比）
   const g0 = FXM.g, dg = S.gold - g0, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
   if (FXM.cx) { FXM.cx = 0; if (dg > 0 && !resOn && !(FXM.rg > 0)) goldRoll(g0, S.gold); }   // §G2-薪 v23.14（細跑第 33 條，方絢 12/23 選「從欠的數字慢慢往上數」）：箱子打開，左上的錢從原本的數字往上滾（欠錢就從負的開始）
-  if (dg > 0) { if (resOn) { if (!FXM.rg) FXM.neg = g0 < 0; FXM.rg += dg; } else FXM.ga += dg; } if (df > 0) FXM.fa += df;
+  const hg = FXM.hg || 0, hm = FXM.hm || 0; FXM.hg = FXM.hm = 0;   // §D1-5-3：這段時間打怪掉的總數、其中事務所的那一份
+  if (dg > 0) { if (resOn) { if (!FXM.rg) FXM.neg = g0 < 0; FXM.rg += dg; } else FXM.ga += Math.max(0, dg - hm); } if (!resOn) FXM.ga += hg;   /* 「委託完成」橫幅還在：最後那隻不補跳（事務所那一份照舊跟報酬一起飄在左上） */ if (df > 0) FXM.fa += df;   // 頭上：打怪跳總數，事務所那一份不重複跳；別的進帳照舊
   if (!resOn && FXM.rg > 0) { goldFloat(FXM.rg); FXM.rg = 0; }   // §G2-薪 v22.92（方絢 12/20「錢應該飄在事務所的金錢旁邊」，指委託完成之後）：委託報酬飄在左上事務所的錢旁邊，不在他頭上
   const now = performance.now(); if (resOn || TURN && TURN.ph === 'lv' /* §F4-序：升級布條演完才飄 */ || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
@@ -554,7 +558,8 @@ function eventView(h){
     <div class="g2n"><span class="pb num"${TIPA('對手', '武鬥大會冠軍', '')}>${IC('對手', 2)}<b>${champs}</b><small class="f14 mu">冠軍</small></span><span class="pb num"${TIPA('代表作', '大賞得獎數', '')}>${IC('代表作', 2)}<b>${wins}</b><small class="f14 mu">大賞得獎</small></span></div>
     <div class="sec2 f16 mu">比賽紀錄</div>${th.length || ah.length ? `<div class="pb nwl">${th.map(t => `<div>${IC('對手', 2)}<span class="f16">第 ${t.y} 年武鬥大會・${esc(t.hero)}</span><span class="pb ns etag ${t.me ? 'g' : 'p'}">${['首輪淘汰', '四強', '亞軍', '冠軍'][t.place]}</span></div>`).join('')}${ah.map(t => `<div>${IC('代表作', 2)}<span class="f16">第 ${t.y} 年勇者大賞・${esc(t.hero)}</span><span class="pb ns etag ${t.won ? 'g' : 'p'}">${t.won} 座${t.harsh ? '・最操' : ''}</span></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">還沒有比賽紀錄</div>'}`;
 }
-function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
+const LIFE_BIG2 = /^和.+結婚$|^孩子.+出生$/;   // §B4-大（方絢 12/31）：結婚、孩子出生也算大事，同時留在「感情」
+function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退|^用自己的積蓄(?!環遊大陸)|^買下自己的房子$|人氣王|最幸福勇者|怪物潮|^環遊大陸一趟回來$/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
 const chestOpenN = () => { const L = S.ware || [], w = L.filter(c => !c.t).length; return w + Math.min(L.length - w, S.keys || 0); };   // 木箱不用鑰匙，全部算；銀箱、金箱看鑰匙有幾把（12/26 鑰匙變少，沒鑰匙時木箱也要標）   // §K4 v22.83（AI 試跑 v22.80 第 93～110 步）：選單紅點算的能開的寶箱，倉庫裡「寶箱」分頁也標同一個數字
 // §K1 v23.30 之後（方絢 12/23「委託跟倉庫有顯示1但打開都沒新東西」）：選單格子上的數字，點進去第一眼一定要看得到它在講什麼；不用你處理的不掛
@@ -713,7 +718,7 @@ const EVT = { hid:['隱藏事件', '#2a2440'], vAudit:['王國稽查', '#2e2a1e'
 const HINT = {
   draft2:(d, h) => [['他要去邊境，可能受傷', '名聲大跌，他會很感激'], ['駐守 3 個月，危險度看他的實力', '名聲 -80、信任 +8，下次徵召會提早來']],
   draft:(d, h) => [['他要去邊境，可能受傷', '花錢，他會感激', '名聲大跌，他會很感激'], ['駐守 3 個月，危險度看他的實力', `事務所付 ${fmt(d.fine || 0)}、信任 +5`, '名聲 -60、口碑 +4、信任 +8']],
-  kidnap:(d, h) => { const dg = d.z != null ? danger(ratio(h, cellD0(d.z, 0))).n : '有風險'; return [['他可能受傷，也可能救不回來', '花錢，大概救得回來', '朋友可能遇害，他會失望'], [`他親自去，對他來說「${dg}」`, '七成救得回來', '六成會遇害、信任 -6']]; },
+  kidnap:(d, h) => { const dg = d.z != null ? danger(ratio(h, cellD0(d.z, 0) * pkD(d.z, 0))).n : '有風險'; return [['他可能受傷，也可能救不回來', '花錢，大概救得回來', '朋友可能遇害，他會失望'], [`他親自去，對他來說「${dg}」`, '七成救得回來', '六成會遇害、信任 -6']]; },
   love:(d, h) => { const n = npc(d.id), p = n ? Math.round(clamp(n.aff / 100 + .1, 0, 1) * 100) : 50; return [['成不成看對方的心意', '他會失落、有點不滿', '交給他自己'], [`對方答應的機率約 ${p}%`, '心情 -12、信任 -4（他也可能不聽）', `他會自己去告白，機率約 ${p}%`]]; },
   propose:(d, h) => [['事務所出錢，他會很感激', '他會失落', '用他自己的錢，他會覺得你不夠意思'], ['婚禮辦成、信任 +10', '心情 -10、信任 -5', `他要出 300（他現在有 ${fmt(h.wallet)}）、信任 -2`]],
   retire:(d, h) => [['他會退休，這一代結束', '只能留一次，看他信不信任你'], ['走之前先一起做最後一件事', `留得住的機率約 ${Math.round(clamp(h.trust / 100 + .1, .15, .9) * 100)}%，多做半年到一年`]],
@@ -723,7 +728,7 @@ const HINT = {
   family:(d, h) => [['他會趕回去，大概來得及', '可能來不及見最後一面', '他會恨你'], ['回家 2 週、信任 +8', '一半機率沒趕上：心情 -30、信任 -10', '信任 -20 以上，一半機率家人就這樣走了']],
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],
-  raid:(d, h) => { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
+  raid:(d, h) => { const r = power(h) * sgD() / zD1(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
   tStrat:(d, h) => [['比較不容易受傷', '一般打法', '比較容易贏，也容易重傷'], ['戰力 ×0.9，輸了兩成會受傷', '戰力 ×1，輸了四成會受傷', '戰力 ×1.15，輸了七成會受傷、更容易重傷']],
   tAdv:(d, h) => HINT.tStrat(d, h),
 };
@@ -881,9 +886,10 @@ FEAT.push({ id:25, k:['why'], ic:'心情', get t(){ return `${typeof S !== 'unde
 FEAT.push({ id:24, m:9, k:['up'], ic:'強化劍', t:'強化', d:'讓身上的裝備更強', p:'', pg:['「強化」讓他身上的裝備更強。', '只要花錢，一定成功。換了裝備，+幾 也會留著。', '在選單的「打造」裡，按「強化」。'] });
 FEAT.push({ id:27, k:['mail'], ic:'信箱', t:'信箱', d:'公告和禮物', p:'', pg:['遊戲更新了什麼、送你的禮物，都寄到這裡。'], pg1:'公告和禮物寄到這裡，在選單最上面。' });   // §K2-12：跟經紀人那頁同一批（方絢 12/26）
 FEAT.push({ id:28, k:['gath'], ic:'採集籃', t:'採集工', d:'每週幫你採素材', p:'', pg:['錢夠請採集工了。他們每週會去草原，幫你採素材。'] });   // §H9-2-1（方絢 12/26）：看完帶去「人手」
+FEAT.push({ id:29, k:['skw'], ic:'戰力', t:'交代他怎麼用招', d:'先說好，他打怪時照著用', p:'', pg:['他學會第二招了。可以先交代他怎麼用招，在「排程」頁。'] });   // §D2-本-方（方絢 12/31）：20 級第二次轉職後開，只講這一件
 const FEAT_V3 = [12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25];   // 25＝心情原因（合成一版 12/22：原本跟強化同號 24）
 const fid = f => f.id;
-const FEAT_GO = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero', up:'craft', gath:'office' };   // 是別頁裡的分頁：帶去按那一頁
+const FEAT_GO = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero', up:'craft', gath:'office', skw:'sch' };   // 是別頁裡的分頁：帶去按那一頁
 // 舊存檔：原本一列開三樣，已經開過的那幾樣照舊開著（v22.65 拆開）
 function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 1)) { const o = S.featOpen = S.featOpen || []; FEAT_V3.forEach(x => { if (!o.includes(x)) o.push(x); }); } }   // v22.70：不是新手教學中的（舊存檔、選不用教的）這幾顆直接開
   if (!S.featV307) { S.featV307 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 2)) { const o = S.featOpen = S.featOpen || []; if (!o.includes(23)) o.push(23); } }   // §夜-3 v23.07：不在新手前兩個月的（舊存檔、選不用教的）加班開關直接開
@@ -895,7 +901,7 @@ function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut &
     if (((S.tut || {}).d || []).includes(8)) { S.shFull = 1; const p = S.pc = S.pc || {}; p.mk = p.mk || 1; if (!o.includes(14)) p.eq = 1; }   /* 更新前已經做過第一件的 */ }
   if (S.featV === 2) return; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); [[1, [8, 9]], [4, [10]], [5, [11]]].forEach(([a, b]) => { if (o.includes(a)) b.forEach(x => { if (!o.includes(x)) o.push(x); }); }); S.featV = 2; }
 const featRow = k => FEAT.find(f => f.k.includes(k));
-function featOn(k){ if (k === 'mail') return mlOn(); /* §K2-12 */ if (!S || !S.featNew) return true; featMig(); if (k === 'gens') return false; /* v22.84（Duet 五局第 3 局：案件簿沒有新功能卡就出現）：案件簿也等新功能卡跳了才開 */ if (k === 'up' && (S.gen || 1) > 1) return true; /* 第二代起強化一律開著 */ if (k === 'mreq' && (S.featOpen || []).includes(18)) return true; /* 舊存檔：交出素材單獨開過 */ if (k === 'office') return ['fac', 'fin', 'fame'].some(featOn); /* §K1-併：設施、收支、名聲開了哪一樣，事務所那顆就有 */ const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(fid(f)); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
+function featOn(k){ if (k === 'mail') return mlOn(); /* §K2-12 */ if (k === 'cin') return typeof cinOn === 'function' && cinOn(); /* §K2-13 */ if (!S || !S.featNew) return true; featMig(); if (k === 'gens') return false; /* v22.84（Duet 五局第 3 局：案件簿沒有新功能卡就出現）：案件簿也等新功能卡跳了才開 */ if (k === 'up' && (S.gen || 1) > 1) return true; /* 第二代起強化一律開著 */ if (k === 'mreq' && (S.featOpen || []).includes(18)) return true; /* 舊存檔：交出素材單獨開過 */ if (k === 'office') return ['fac', 'fin', 'fame'].some(featOn); /* §K1-併：設施、收支、名聲開了哪一樣，事務所那顆就有 */ const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(fid(f)); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演完才跳 */ || (typeof hidOpening === 'function' && (hidOpening() || hidPageOn())) /* §I7-13：隱藏事件開場、整頁演完才跳 */ || document.getElementById('opCv') /* §K總-11 開場還沒點掉 */ || (typeof AW_ON !== 'undefined' && (AW_ON || S.awM)) || typeof AUC_GAP !== 'undefined' && performance.now() - AUC_GAP < 400 /* §名-3 §E4：頒獎、拍賣換下一頁的空檔不插進來 */ || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // 比上面多等兩樣：村子裡正在演一段、正在打守門（帶回來的案子、打怪掉的裝備）
@@ -904,7 +910,7 @@ function afterTalk(fn){ const c = BUB.cur; if (offline || !c) return fn(); const
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => (typeof CW_A !== 'undefined' && !!CW_A) /* §K4-店-看：夥計正在遞東西，別的卡片先等（carwant.js） */ || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => pkBusy() /* §C1-群：正在打一群、正在逃 */ || (typeof cinWaitPop === 'function' && cinWaitPop()) /* §K2-13：打卡卡正等著跳，別的卡先讓它 */ || (typeof CW_A !== 'undefined' && !!CW_A) /* §K4-店-看：夥計正在遞東西，別的卡片先等（carwant.js） */ || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
@@ -936,7 +942,7 @@ function featCard(f, fr){ popMark(); const k = f.k[0], go = FEAT_GO[k] || k, m1 
   // 看完才算開了、才用掉這週的一個空位（fr＝接著前一件講的，不佔空位）
   const opened = () => { featDone([k], fr); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); };
   if (step && STEP_PG[k]) { flipCard(IC(MB[k].ic, 5), f.t, STEP_PG[k], () => { opened(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
-  if (f.pg && !step) { flipCard(IC(f.ic || (MB[k] || MB[go]).ic, 5), f.t, f.pg, () => { opened(); if (k === 'otx') S.otxCard = 1; if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }, k === 'gath' ? gathGo : k === 'care' ? () => mbOpen('care') : k === 'otx' ? () => mbOpen('sch') : null); return; }
+  if (f.pg && !step) { flipCard(IC(f.ic || (MB[k] || MB[go]).ic, 5), f.t, f.pg, () => { opened(); if (k === 'otx') S.otxCard = 1; if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }, k === 'gath' ? gathGo : k === 'care' ? () => mbOpen('care') : k === 'otx' || k === 'skw' ? () => mbOpen('sch') : null); return; }
   openPop(`<div style="text-align:center"><div style="margin:4px 0 6px">${IC(MB[k] ? MB[k].ic : MB[go].ic, 5)}</div><b class="f22">${esc(f.t)}</b><div class="f16" style="margin:8px 4px 2px">${esc(f.d)}</div></div>${lead ? '<div class="fgbt"><button class="smb" id="featOk">去看看</button></div>' : ''}`, '新功能', '說明書', true, true);
   let done = 0; const end = go1 => { if (done) return; done = 1; closeMission(); opened();
     if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (!step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
@@ -1036,7 +1042,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
   /* 事務所、經紀人的名字放不下只剩「小…」，標題旁不寫 */ const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', mail:'信箱', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name }[sheetT] || '';
   setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = (t => t === 'life' ? 'hero' : t)(typeof mbK !== 'undefined' && mbK && sheetT !== 'menu' && MB[mbK] && MB[mbK].tabs[0] ? MB[mbK].tabs[0][0] : sheetT);   /* §K總-12 第 9 項：標題顏色跟著選單那一顆，換分頁不換色（倉庫的寶物庫維持綠色） */
-  if (sheetT === 'menu' || mbK) { setH($('shT'), `${mbK ? `<button class="pb ns mbk" id="mbBack">◀&#xFE0E; ${NAVB.length ? esc(MB[NAVB[NAVB.length - 1].k].n) : '選單'}</button>` : ''}<span class="shTag">${esc(mbK ? MB[mbK].n : '選單')}</span>${mbK && nm ? `<span class="shNm">${esc(nm)}</span>` : ''}${sheetT === 'menu' ? ['mail', 'mini', 'set'].filter(featOn).map(k => { const bd = MB_BD[k] && BDG[MB_BD[k]]; return `<button class="pb ns mnic" data-mbi="${k}" aria-label="${MB[k].n}">${IC(MB[k].ic, 2)}${typeof fnwAt === 'function' && fnwAt(k) ? '<i class="bdg on y nwm">新</i>' /* 圖示小，先只標「新」，點過才寫幾封 */ : bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('') : ''}`);   /* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」） */
+  if (sheetT === 'menu' || mbK) { setH($('shT'), `${mbK ? `<button class="pb ns mbk" id="mbBack">◀&#xFE0E; ${NAVB.length ? esc(MB[NAVB[NAVB.length - 1].k].n) : '選單'}</button>` : ''}<span class="shTag">${esc(mbK ? MB[mbK].n : '選單')}</span>${mbK && nm ? `<span class="shNm">${esc(nm)}</span>` : ''}${sheetT === 'menu' ? ['cin' /* §K2-13 打卡 */, 'mail', 'mini', 'set'].filter(k => MB[k] && featOn(k)).map(k => { const bd = MB_BD[k] && BDG[MB_BD[k]]; return `<button class="pb ns mnic" data-mbi="${k}" aria-label="${MB[k].n}">${IC(MB[k].ic, 2)}${typeof fnwAt === 'function' && fnwAt(k) ? '<i class="bdg on y nwm">新</i>' /* 圖示小，先只標「新」，點過才寫幾封 */ : bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('') : ''}`);   /* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」） */
   $('shT').querySelectorAll('[data-mbi]').forEach(b => b.onclick = e => { e.stopPropagation(); mbOpen(b.dataset.mbi); }); const bk = $('mbBack'); if (bk) bk.onclick = e => { e.stopPropagation(); navBack(); }; }
   $('shHelp').hidden = sheetT !== 'set'; if (sheetT === 'set') setH($('shHelp'), IC('生平', 2));
   const subDot = { take:S.agTasks.some(o => o.until - S.day <= 2) || $('dQuest').classList.contains('on'), queue:!S.queue.length };
@@ -1187,7 +1193,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     const LF = [['all', '', null], ['glory', '名聲', '#f2c14e'], ['hurt', '生病', '#ff7b7b'], ['love', '戀人', '#e88aa8'], ['gain', '金幣', '#6fcf97']], lf = S.lifeF || 'all', lc = (LF.find(x => x[0] === lf) || [])[2];
     const LFN = { all:'全部', glory:'大事', hurt:'受傷生病', love:'感情', gain:'賺錢' };   // v21.16：篩選改成字
     html += `<div class="lflt lflt2">${LF.map(([k]) => `<button class="pb${lf === k ? ' g' : ''}" data-lf="${k}"><span>${LFN[k]}</span></button>`).join('')}</div>`;
-    const logs = [...h.log].reverse().filter(e => !lc || lifeColor(e.t) === lc);
+    const logs = [...h.log].reverse().filter(e => !lc || lifeColor(e.t) === lc || (lf === 'glory' && LIFE_BIG2.test(e.t)));
     const [lpg, lbar] = pager('life', logs, 4);   /* v21.10（12/9 甲）：訊息列兩行時也放得下 */   // v21.02（一頁放完②）：年表一頁 5 筆，多了左右翻
     html += logs.length ? `<div class="pb ofc tline tline2">${lpg.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${ym(e.d || 0).replace(' 年 ', '年').replace(' 月', '月')}</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>${lbar}` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
   }
@@ -1269,7 +1275,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
       ${li('說明書', '新手教學', tgl(S.tut && S.tut.on, 'data-tut'), `碰到新東西時${pron(h)}會教你按哪裡；關掉之後隨時可以再打開`)}
       ${li('金幣', '月結卡', tgl(!S.mcQuiet, 'data-mcq'), '每個月結束時跳一張小卡：錢的進出、他這個月做了什麼。關掉就只在「事務所 › 收支」看')}
       ${li('時間', '他會關心你玩多久', tgl(pref.care !== 0, 'data-care'), `問你這次能待多久、玩久了勸你休息。關掉就都不說`)}
-      ${li('暫停', '暫停', tgl(S.paused, 'data-stop'), `暫停時${pron(h)}不會過日子。離線時：每 ${OFF_MIN_PER_DAY} 分鐘＝1 個月，最多 ${OFF_MAX_DAYS} 個月（新手前兩個月離開不算時間）；你不在時${pron(h)}去田裡種田、不打架，要打的委託先放著，想接的任務等你回來決定`)}</div>`;
+      ${li('暫停', '暫停', tgl(S.paused, 'data-stop'), `暫停時${pron(h)}不會過日子。關掉遊戲、切到別的畫面，時間也會停住，回來接著同一刻`)}</div>`;
     if (stA) html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}${li('喇叭', '音效', tgl(pref.snd !== 0, 'data-snd'), '按按鈕、打怪、拿到錢時的聲音。手機切成靜音也會聽不到')}${li('音符', '音樂', tgl(pref.mus !== 0, 'data-mus'), '背景音樂：在村子一首、出門打怪一首')}${pref.snd !== 0 || pref.mus !== 0 ? li('音量', '音量', seg([[0, '小'], [1, '中'], [2, '大']], pref.sv ?? 1, 'data-sv'), '') : ''}</div>`;   /* §K總-10 v22.91 音效 */
     if (!stA) { let arch = null; try { arch = JSON.parse(DUETLS.getItem(ARCH_KEY) || 'null'); } catch (e) {}
     html += `<div class="ssec">存檔</div><div class="pb sgp">${li('還原', '清除前的進度', arch && arch.js ? `<button class="pb sbs${archArm ? ' warn' : ''}" id="bArch">${archArm ? '確定？' : '還原'}</button>` : `<button class="pb sbs" disabled>還原</button>`, arch && arch.js ? `改版清除舊紀錄時先收起來的：第 ${arch.gen || 1} 代「${arch.name}」，${ym(arch.day || 0)}。找回會取代現在這一局（現在這一局會先放進備份）` : '目前沒有收起來的舊進度')}
@@ -1277,16 +1283,18 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
       <div class="smv"><small id="saveMsg" class="f14 mu"></small><textarea id="saveTxt" rows="2" style="display:none" aria-label="存檔文字"></textarea><div class="sseg" id="saveBtns" style="display:none"><button class="pb sbs" id="bCopy">複製</button><button class="pb sbs g" id="bImp">確定匯入</button></div></div></div>`;
     { const inApp = window.matchMedia && (matchMedia('(display-mode: standalone)').matches || navigator.standalone);
       html += `<div class="ssec">App</div><div class="pb sgp">${li('手機', '加到主畫面', inApp ? IC('打勾', 2) : `<span${TIPA('問號', '加到主畫面', 'iPhone：Safari 下方「分享」→「加入主畫面」。Android：Chrome 右上「⋮」→「加到主畫面」')}>${IC('問號', 2)}</span>`, inApp ? '正在用 App 模式玩：有網路時每次打開都會拿最新版' : '')}
-        ${li('鈴鐺', '通知', PUSH_URL ? tgl(pref.push, 'data-push') : '<small class="f14 mu">還沒開通</small>', `離線補算滿 ${OFF_MAX_DAYS} 個月時提醒你；也可以每天固定時間提醒（那天玩過就不提醒）。iPhone 要從主畫面的 App 打開才能開`)}
+        ${li('鈴鐺', '通知', PUSH_URL ? tgl(pref.push, 'data-push') : '<small class="f14 mu">還沒開通</small>', `每天固定時間提醒你回來看看（那天玩過就不提醒）。iPhone 要從主畫面的 App 打開才能開`)}
         ${pref.push && PUSH_URL ? li('時間', '每天提醒', seg([['', '不要'], ['12:00', '12:00'], ['20:00', '20:00'], ['22:00', '22:00']], pref.daily ?? '20:00', 'data-pd')) : ''}
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
+    if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12311714</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 12312358</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白
+  { const b = $('bStats'); if (b) b.onclick = () => { if (typeof lagOpen === 'function') lagOpen(); }; }   // §K-順-8
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPlan(+b.dataset.p));
   B.querySelectorAll('[data-ota]').forEach(b => b.onclick = () => { if (typeof otSet === 'function') otSet(+b.dataset.ota); renderAll(); });   // §夜-3 v23.07：排程頁加班開關
@@ -1308,7 +1316,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
   B.querySelectorAll('[data-scp]').forEach(b => b.onclick = () => { SCHP += +b.dataset.scp; renderSheet(); });   // v22.35：排程翻頁
-  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop());
+  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop()); B.querySelectorAll('[data-skw]').forEach(b => b.onclick = () => skwPop());   // §D2-本-方
   B.querySelectorAll('[data-rvlog]').forEach(b => b.onclick = () => openPop(`<div class="nwl pop" style="max-height:55vh;overflow:auto">${(S.rvLog || []).slice().reverse().map(x => `<div>${IC('對手', 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${ym(x.d)}</small></div>`).join('')}</div>`, '對手動向紀錄', '對手'));   // v21.10   // v21.10：點月份跳小窗
   B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
   function qDo0(q, i){ const h = H(); qSel = null;

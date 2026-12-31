@@ -20,7 +20,7 @@ function arArc(g, x, y, k, d){ if (k < 0 || k >= 1) return; const a = 2.4 * Math
 // 飛過去的箭、法術（h＝null：對手射的箭）
 function arShot(g, h, x0, x1, y, k){ if (k < 0 || k >= 1) return; const X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y), s = x1 > x0 ? 1 : -1;
   if (!h || h.cls === 'archer') { g.fillStyle = '#bd6c4a'; g.fillRect(s > 0 ? X - 5 : X + 1, Y, 5, 1); g.fillStyle = '#e6ecf5'; g.fillRect(X, Y - 1, 1, 3); return; }
-  g.save(); g.fillStyle = h.br === 'ice' ? '#bfe8ff' : h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; const a = g.globalAlpha; g.globalAlpha = a * .45; g.fillRect(X - 2, Y - 2, 5, 5); g.globalAlpha = a; g.fillRect(X - 1, Y - 1, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(X, Y, 1, 1); g.restore(); }
+  g.save(); g.fillStyle = h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; const a = g.globalAlpha; g.globalAlpha = a * .45; g.fillRect(X - 2, Y - 2, 5, 5); g.globalAlpha = a; g.fillRect(X - 1, Y - 1, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(X, Y, 1, 1); g.restore(); }
 // 他：tx＝對手在哪（箭、法術飛去那裡）。影子由叫的人畫
 function arHero(g, h, x0, y0, L, c, tx, now, o){ const far = RANGED(h), q = ffHeroPose(L.hit, L.took, c, 1, far) || { ox:0, oy:0, tint:0 }, x = Math.round(x0 + q.ox), y = Math.round(y0 + q.oy);
   FGT.tint = q.tint; FGT.tg = g; try { drawSprite(g, h, x, y, false, now, Object.assign({ moving:false, left:false, noEmo:true, armed:true, pose:arPose(h, L.hit, c), expr:'serious' }, o)); } finally { FGT.tint = 0; FGT.tg = null; }

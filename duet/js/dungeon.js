@@ -17,10 +17,10 @@ const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 // S.dun＝{ o:地震的週、om:月、st:0 卡還沒跳／1 黃框帶路／2 講完, ld:帶路開始的週, led:帶路結束的週, tk:打贏草原守門、開始等地震的週, wn:在線上打贏草原守門的那一週（當天接著演）, nx:最早哪週地震, hk:他留在村裡談森林的週數{w,n}, th:沒演到、專程去草原看的週數{w,n}（12/29 以前的 hd 不用了）,
 //   best:打贏過最難的（-1 沒有）, sh:碎片, last:上次下洞的週, go:這週正要去, gk:去的是哪個副本（0 草原的坑洞 1 金錢 2 經驗 3 森林的樹洞；樹洞自己的進度在 wd，dunwood.js）, gsp:答應用特殊票券, m1:第一次下洞回來的月, rw:撤退後休息的週, bags:[還沒鑑定的幾件], mk:剛拼好還沒收的那件,
 //   w1:第一次下洞的週, bk:撤退 1／打贏 2，還沒按「回去」,
-//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gw:金錢副本贏了幾次、xw:經驗副本贏了幾次（只看級數，12/29 以前的 gz、hz 讀檔時換算掉，lv1＝換算過了）、sw:掃蕩的紀錄、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
+//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gw:金錢副本贏了幾次、xw:經驗副本贏了幾次（只看級數，12/29 以前的 gz、hz 讀檔時換算掉，lv1＝換算過了；lv2＝12/31 級距拉大時歸零過了、lv2n＝歸零的那一句還沒說、lv2g＝那時取消的一趟要還的金錢鏢）、sw:掃蕩的紀錄、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
 //   run:{ k:哪個副本, P:建議戰力, a、w:金錢副本這趟的金額、第幾次, 經驗副本也一樣，a 是還沒乘加成的、xg:真的拿到的經驗、l0:下去時幾級, d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
 //   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、套裝櫃、打贏過的難度都留著
-const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{}, lv1:1 });
+const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{}, lv1:1, lv2:1 });
 const dunOn = () => !!DUN_AD.on /* 播廣告 */ || typeof DGN !== 'undefined' && !!DGN.on || typeof STP !== 'undefined' && !!STP.on || typeof TVG !== 'undefined' && !!TVG.on /* §I2-10 酒館小遊戲 */;   // §故-2-3-演：故事線的整頁演出也一樣，時鐘停住、問題先等
 const dunQ = k => (S.queue || []).find(x => x.kind === 'dun' && (k == null || (x.dn || 0) === k)), dunQ1 = k => !!dunQ(k);
 const dunGoK = k => { const D = S.dun; return !!D && D.go === dk() && ((D.run ? D.run.k : D.gk) || 0) === k; };   // 他今天要去的就是這一個（今天去別的副本，這個照樣能排下週）
@@ -182,7 +182,7 @@ function dunAm(h){ const k = dunAmK(), D = S.dun; if (!k || !dunAmOk(h) || k ===
 function dunAmTick(h){ const D = S.dun; if (D.am !== dk()) return false; if (h.act !== 'rest') { D.am = null; return false; } const k = dunAmK(), hr = hourOf();
   if (CBS || uiOpen() && document.querySelector('#mission.on') || k && hr < dunAmT() && (k === 'rift2' ? rfOkA() : !S.agOut) || !k && rfS().cd && hr < dunAmT()) return false;
   D.am = null; VGO = null; if (S.queue.length && runQueue()) return true;
-  if (S.plan > 0 && h.act === 'rest' && h.sta >= 35 && h.health >= 40 && S.weather !== 'storm' && !qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) { const z = Math.min(S.plan, topZ() + 1) - 1; startHunt(danger(ratio(h, zD(z))).i === 2 ? bestSafeZone() : z); }
+  if (S.plan > 0 && h.act === 'rest' && h.sta >= 35 && h.health >= 40 && S.weather !== 'storm' && !qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) { const z = Math.min(S.plan, topZ() + 1) - 1; startHunt(dareCmd(h, z, 0) ? z : Math.min(z, dareZone(h))); }
   return true; }
 const dunSee = () => dunShow() && !V.look && V.pan == null && !document.hidden;   // 鏡頭正跟著他
 { const l0 = legTxt; legTxt = function(h){ const D = S && S.dun; if (D && D.o == null && D.sk === dk() && !offline && h === H() && h.act === 'hunt' && h.tx === (dunAtQ(h) ? h.x : DUN_QX) && !h.target && heroMap(h) !== 'vil') return dunAtQ(h) ? '在看草原的怪聲' : '去看草原的怪聲'; if (vgoOn(h) && vgoAt(VGO.k)) return VGO.k === 'office' ? '在事務所門口等你' : '在看旁邊的怪聲'; return l0.apply(this, arguments); }; }
@@ -198,12 +198,12 @@ function dunRun(h){ const D = dun(), R = D.run; if (D.gk === 2) D.xk = 1; /* 改
 // 他沒走到、你一直在忙：排回最前面，下次再去
 function dunBack(){ const D = dun(), t = D.go === dk() && !offline; dunRest(); D.go = null; D.at = null; const k = D.run ? D.run.k || 0 : D.gk || 0; if (!dunQ(k)) dunAdd(k, 1); if (t) say(D.last === dk() ? '今天先到這裡，下週再下去。' : '今天沒下去，下週再去。'); }
 // 這關打到一半沒打完：血和藥水還他這關開始時的樣子，只還一次（之後買的、養好的都算他的）
-function dunRest(){ const h = H(), R = dun().run; if (!R || R.rs) return; h.hp = R.hp; Object.assign(h, R.pots); if (R.mp != null) h.mpv = R.mp; if (R.hl && R.hl.w === dk()) dmWeek(h).heal = R.hl.n; if (R.mg) { S.gold += R.mg; finEv(R.mg, '撿回來的金錢鏢'); R.mg = 0; } /* 舊存檔沒有後面這幾樣，就照他現在的 */ R.rs = 1; }
+function dunRest(){ const h = H(), R = dun().run; if (!R || R.rs) return; h.hp = R.hp; Object.assign(h, R.pots); if (R.mp != null) h.mpv = R.mp; if (R.mg) { S.gold += R.mg; finEv(R.mg, '撿回來的金錢鏢'); R.mg = 0; } /* 舊存檔沒有後面這幾樣，就照他現在的 */ R.rs = 1; }
 // 離開很久才回來：先收掉整頁，該回村的送回村，沒打完的排回最前面
 function dunOff(){ const D = S.dun, h = H(); if (!D) return; if (DGN.on) DGN.close(); if (D.bk) { D.bk = 0; D.at = null; if (h.act === 'hunt') goHome(); } else if (D.go != null || D.run && !D.run.rs) { dunBack(); if (h.act === 'hunt') goHome(); } }
 
 // ================= 一趟：選好難度就把全部東西決定好，重新整理也不會變 =================
-const dunSnapOf = h => ({ hp:h.hp, pots:{ pots:h.pots || 0, potM:h.potM || 0, potL:h.potL || 0, mpPots:h.mpPots || 0, mpM:h.mpM || 0, mpL:h.mpL || 0 }, mp:h.mpv ?? null, hl:{ w:dk(), n:dmWeek(h).heal } /* 治癒這週還剩幾次 */, mg:0 /* 這關丟出去的金錢鏢 */ });
+const dunSnapOf = h => ({ hp:h.hp, pots:{ pots:h.pots || 0, potM:h.potM || 0, potL:h.potL || 0, mpPots:h.mpPots || 0, mpM:h.mpM || 0, mpL:h.mpL || 0 }, mp:h.mpv ?? null });
 // 選好難度（金錢副本是按「下去」）才用掉 1 張票；票不夠回 false
 function dunBegin(d, k = 0, sw){ const h = H(), D = dun(), pay = dtkPay(k, D.gsp); if (!pay) return false; D.gsp = 0; const R = { k, d, r:0, g:0, s:0, sh:[0, 0], tk:pay }; if (sw) R.sw = 1;
   if (k === 1) { const w = sw ? sw.w : dgW(); Object.assign(R, { w, a:dgPay(w), P:dgD(w), m:[['z0a', 'z3c_'], ['z1a', 'z1c']] }); }
@@ -270,7 +270,9 @@ function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.n
   if (k) { if (k === 'quake' && D.qw !== dk() || k === 'tree' && wdS().qw !== dk() || k === 'run' && D.go !== dk() && D.run) DGN.close(); return; }   // 開著的時候離開很久、換週了：先收起來，下次再演
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { D.go = null; return; }
   if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; dkGen(); /* 換新勇者：頭目和獎勵都從第一次重算，追趕上一代（duntix.js） */ } D.gen = S.gen || 1; VGO = null; D.sk = D.sc = D.sn = D.sa = D.sx = D.am = D.rn = null; D.ask = 0; D.hd = D.hk = D.th = D.wn = D.tf = null; wdGen(); }
-  if (h.jobN && zgFree()) { delete h.jobN; if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) askJob(); return; }   // 一次跨過兩次轉職的第二題
+  if (D.lv2g) { const g = D.lv2g; delete D.lv2g; S.gold += g; finEv(g, '撿回來的金錢鏢'); save(); }   // §F3-洞-級：歸零時取消的那一趟丟出去的金錢鏢（main.js dkMig2）
+  if (D.lv2n && zgFree() && dunShow() && !S.q && !(S.bq && S.bq.open) && !(typeof uiBusy === 'function' && uiBusy()) && !(S.tut && S.tut.on && (S.tut.line || S.tut.fk)) && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { delete D.lv2n; const t = dunHas(2) && D.xk /* 他知道第三個是經驗副本了 */ ? '金錢、經驗副本改了規則，都從第 1 級重新打起' : '金錢副本改了規則，從第 1 級重新打起', t1 = D.lv2t ? '。打到一半的那一趟取消了，票還你一張' : ''; delete D.lv2t; ev('', '異空裂縫', t + t1); save(); /* 先記再跳：跳到一半重開不會再跳 */ popMark(); flipCard(rfImg(2), '副本改了規則', [t.replace('，', '，\n') + '。' + (t1 ? '\n打到一半的那一趟取消了，\n票還你一張。' : '')], () => { renderAll(); save(); }); return; }   /* 方絢 12/31：原本只飄 1.6 秒的字會被副本那頁蓋住，改成自己按的小卡 */   // §F3-洞-級（方絢 12/31 選乙「全部回第 1 級重打」）：舊存檔歸零後說一聲，只說一次（main.js dkMig2）
+  if (h.jobN && zgFree()) { delete h.jobN; if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) askJob(); return; }   // 一次跨過兩次轉職的第二題
   if (D.o == null) { if (D.tk == null) { if (S.featNew && !S.featQ /* 舊存檔先補開（featq.js） */) return; D.tk = dk(); if (S.featWk === dk() || S.featHd === dk() /* 這週剛補開一批 */) D.nx = dk() + 1; /* 守門早就打贏的舊存檔、離線打贏的：這週已經開過別的，地震下一週再來 */ } const hr = hourOf(), wn = dunWinGo(h); if (!dunSoon(h) || !dunDay(h)) return;
     if (wn && !gwHold()) dunStep(h);   // 打贏那天：傍晚以後不再一下一下交手（main.js），這裡接著叫他走
     if (h.act !== 'hunt') { if (hr >= 7 && hr < 13 && vgoFree(h) && zgFree(13)) dunTrip(h); return; }   // 人在村裡：他自己走去草原，不在家裡演

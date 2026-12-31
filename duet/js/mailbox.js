@@ -112,7 +112,9 @@ function mlOpenTick(){ if (offline || OFFP || S.needPick || S.q && dk() < 1 /* �
   if (!o.includes(id)) { if (!featOn('me')) return; if (dk() < 1) o.push(id); else { featQuiet(f); ev('good', '新功能', '選單最上面多了信箱'); } }
   M.o = 1; delete M.bw; delete M.sk; M.mk = tNow(); /* 現在有的公告自己去看，不接著跳：等這次抓到信再記（上面） */ mlBadge(); menuBadge(); if (sheetT === 'menu') renderSheet(); save(); }
 const mlFree = () => !offline && !OFFP && !S.tourShow /* 武鬥大會兩場之間不插進來 */ && (typeof mtHold !== 'function' || !mtHold()) && performance.now() > 6000 && !S.needPick && !['dead', 'dying', 'retired', 'left'].includes(H().act) && cnFree() && !popHold() && !document.getElementById('opCv') && !document.querySelector('#pop.on') && zgFree(23);
-function mlTick(){ if (!S || !S.hero || !H()) return; mlFetch(); mlOpenTick(); mlBadge(); if (MLO && !document.querySelector('#mlbCv')) MLO = null; if (MLO || !mlFree()) return;
+// §K2-13：現在有沒有公告等著自己跳（打卡卡看這個決定要不要先讓，最多讓 8 秒）
+const mlPopDue = () => { try { return mlOn() && mlPopOk() && !S.mail.mk && !!mlList(false).find(x => x.pop && !mlS().p[x.id] && !mlS().r[x.id]) && !(H().act === 'visit' || H().visit > 0 || famGrief(H())); } catch (e) { return false; } };
+function mlTick(){ if (!S || !S.hero || !H()) return; mlFetch(); mlOpenTick(); mlBadge(); if (MLO && !document.querySelector('#mlbCv')) MLO = null; if (MLO) return; { let f = false; if (typeof CIN_PASS !== 'undefined') CIN_PASS = 1; try { f = mlFree(); } finally { if (typeof CIN_PASS !== 'undefined') CIN_PASS = 0; } if (!f) return; }   /* §K2-13：公告排在打卡卡前面，打卡卡等著跳時不擋它 */
   if (!mlOn()) return;
   if (S.mail.it && GEM.open()) delete S.mail.it;   // 自己點左上角那格，已經看過介紹了
   if (S.mail.it && !zgHold() && !g5ArmWk()) { mlIntro(); return; }   // 領完當下沒介紹到的（馬上又點了別的、切走）：畫面空下來再講

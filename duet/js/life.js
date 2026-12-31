@@ -28,7 +28,7 @@ function revealGoal(h, why){
 // =====================================================================
 const DQ = [
   // ---- 早上 ----　§I2-3 §I7
-  { id:'zone', am:1, c:h => h.act === 'hunt' && h.zone >= 0 && h.zone + 1 <= topZ() && zoneOpen(h.zone + 1) && ratio(h, zD(h.zone + 1)) >= .85 && (hx(h, 'O') > .5 || h.trait === 'brave' || dw(h, 'curiosity')),
+  { id:'zone', am:1, c:h => h.act === 'hunt' && h.zone >= 0 && h.zone + 1 <= topZ() && zoneOpen(h.zone + 1) && dareOK(h, h.zone + 1, 0) && (hx(h, 'O') > .5 || h.trait === 'brave' || dw(h, 'curiosity')),
     t:h => `今天想去${ZONES[h.zone + 1].n}試試，可以嗎？`, o:['去吧', '照原本的', '你自己決定'], def:2,
     r:[h => { startHunt(h.zone + 1); adj('trust', 1); adj('mood', 3); }, h => { adj('mood', dw(h, 'independence') ? -4 : -1); if (dw(h, 'independence')) adj('trust', -1); }, h => { if (chance(.5)) startHunt(h.zone + 1); adj('trust', 1); }] },
   { id:'tired', am:1, c:h => h.act === 'hunt' && h.sta < 45, t:() => '今天好累……可以休息一天嗎？', o:['休息吧', '撐一下', '只打半天'], def:h => hx(h, 'C') < .3 ? 0 : 2,
@@ -203,6 +203,7 @@ function hCard(title, rows, on){ const m = $('hmenu') || (() => { const d = docu
   const c = document.createElement('div'); c.className = 'pb hcard'; c.innerHTML = `<div class="hct">${title}</div>` + rows.map(([v, n, d, g]) => `<button class="pb${g ? ' g' : ''}" data-hv="${v}"><b>${n}</b>${d ? `<small>${d}</small>` : ''}</button>`).join('');
   m.appendChild(c); c.querySelectorAll('[data-hv]').forEach(b => b.onclick = e => { e.stopPropagation(); closeHMenu(); on(b.dataset.hv); }); }
 function doCmd(k){
+  if (k === 'retreat' && !S.agOut && pkCmd(H())) { say('好，我先回去'); renderAll(); return; }   // §D4-逃：有怪在追，從撤退動作開始
   if (S.agOut && k !== 'file' && k !== 'talk') { toast(typeof bigWant === 'function' && bigWant(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
   if (!['file', 'talk', 'heart', 'quit', 'cheer'].includes(k) && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半叫他換地方、回村
   if (['file', 'talk', 'heart', 'quit', 'zone'].includes(k)) { const h = H();
@@ -212,7 +213,7 @@ function doCmd(k){
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
   if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
   if (k === 'quit' && wqLead(h.mission)) { closeHMenu(); say(pickS(['快到大門了，牽到就好', '牠還跟著我，先送到大門'])); return; }   // §演-7
-  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬${gvQuitTx(h.mission)}`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && wqLead(h.mission)) { toast('他正牽著回大門，走到就完成'); return; } /* 卡片開著的時候才牽到 */ if (v === 'y' && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; } /* §D4-4：演到一半先照算 */ if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done && !h.mission.lv.endWait /* v22.39：最後一隻在倒下就不撤 */) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } else if (v === 'y' && !(h.mission && h.mission.lv && h.mission.lv.endWait)) toast('他已經要回去了'); }); return; }
+  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬${gvQuitTx(h.mission)}`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && wqLead(h.mission)) { toast('他正牽著回大門，走到就完成'); return; } /* 卡片開著的時候才牽到 */ if (v === 'y' && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; } /* §D4-4：演到一半先照算 */ if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done && !h.mission.lv.endWait /* v22.39：最後一隻在倒下就不撤 */) { if (pkCmd(h)) { say('……好，我先撤'); return; } /* §D4-逃：路上被怪追著，先逃 */ tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } else if (v === 'y' && !(h.mission && h.mission.lv && h.mission.lv.endWait)) toast('他已經要回去了'); }); return; }
   }
   const h = H(); if (h.cmdDay !== dk()) { h.cmdDay = dk(); h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);
@@ -657,7 +658,7 @@ function defenseRun(h){
   const p = away ? 0 : defWin(P, h, typeof caseTop === 'function' ? clamp(caseTop(), 0, 6) : topZ()) * (.5 + .5 * clamp(h.hp || 1, 0, 1)), r = away ? def / Math.max(1, str) : chance(p) ? (chance(.5) ? 1.3 : .85) : 0;   // §D6-2：他在村裡（例如你不在的時候補算）照同一組目標勝率，有傷就低一點；贏的一半是大勝、一半是勉強守住
   dfEnd({ prep:P }, r >= .85);   // §D6-4：柵欄留到這週結束，沒守住就是破的
   if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (away) ev('good', '防衛戰', `怪物潮來了！${h.name}${why}，沒辦法出戰——${P.merc ? '傭兵和村民' : '村民'}守住了村子`); else { pfAdd(h, 15); if (typeof wishHook === 'function') wishHook('hero'); /* §B4-3-做：直接算結果的這條路，他打贏也算「想保護村子裡的人」 */ ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); } }
-  else if (r >= .85) { addFame(15); if (!away) { pfAdd(h, 5); if (typeof wishHook === 'function') wishHook('hero'); /* §B4-3-做：勉強守住也算守住 */ } ev('good', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
+  else if (r >= .85) { addFame(15); if (!away) { pfAdd(h, 5); if (typeof wishHook === 'function') wishHook('hero'); /* §B4-3-做：勉強守住也算守住 */ logLife('勉強守住了怪物潮'); /* §B4-大：年表補上 */ } ev('good', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
   else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40);
     const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null; if (v) { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在怪物潮中受了傷`, true); }
     if (!away && chance(.4)) injure('light', '守村子時受傷');
@@ -690,7 +691,7 @@ function albMonth(h){   // 月初：把上個月的照片收進相簿
 }
 function albumView(h){
   const xs = albLoad().filter(p => p.g === (h.gen || S.gen)).slice().reverse();
-  if (!xs.length) return '<div class="pb ofc f14 mu">還沒有照片。每個月會留下一張最有代表性的畫面（離線的月份沒有）。</div>';
+  if (!xs.length) return '<div class="pb ofc f14 mu">還沒有照片。每個月會留下一張最有代表性的畫面。</div>';
   return `<div class="albg">${xs.map(p => `<div class="pb ns albc"><img src="${p.img}" alt=""><b class="f14">${ym(p.d)}</b><small class="f14">${esc(p.t)}</small></div>`).join('')}</div>`;
 }
 function albumStrip(h){

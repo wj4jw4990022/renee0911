@@ -43,69 +43,45 @@ const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden
 //   後面的被柵欄擋在外面，前面倒一隻才補上來（擠進來要 RD_STEPIN 秒）；範圍招式打到缺口裡第二隻（不會先把牠打死，倒的順序照排隊）
 const RD_GAP = 10, RD_CAP = 2, RD_STEPIN = .6, RD_TMAX = 150; let RD_ATKX = 1;   // RD_ATKX：怪打他的力道（難度要調再改這裡）
 function rdSim(h, s, W, hp0, pots, rtl, o = {}){
-  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:h.grdMo !== S.day && !(FS_DRY && FS_DRY.g) ? 1 : 0, rev:h.revMo !== S.day && !(FS_DRY && FS_DRY.r) ? 1 : 0, imm:0 };
+  const br = s.br, j = s.job, st = { guard:h.grdMo !== S.day && !(FS_DRY && FS_DRY.g) ? 1 : 0, rev:h.revMo !== S.day && !(FS_DRY && FS_DRY.r) ? 1 : 0, imm:0 }, K = sbDry(h);   // §D2-本：招式照同一本招式書（skillbook.js）
   s = tempoS(s); const ev = [], R = RANGED(h);
   const foes = []; W.forEach((w, k) => w.forEach(F => foes.push(Object.assign({}, F, { hp:F.max, wv:k, arr:k * RD_GAP, eT:null, nA:0, an:0 }))));
-  let freed = -1e9, hp = hp0, T = 0, n = 0, frozen = 0, poison = [], inj = null, nd = 0, rt = 0, kills = 0, aspNow = 1, poi = null, tg = null, first = false, end = 0;
-  let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let SQ = [], HS = [];   // SQ：這次放了哪些招、從第幾下開始（給 skillshow.js 演）
-  const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; SQ.push({ n:t, i:HS.length }); return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
+  let freed = -1e9, hp = hp0, T = 0, n = 0, frozen = 0, poison = [], inj = null, nd = 0, rt = 0, kills = 0, aspNow = 1, tg = null, first = false, end = 0;
+  let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h); let tK = 0;   // tK：上次算冷卻、持續的時間
+  const tick = t => { const d = t - tK; if (d > 0) { tK = t; sbTick(K, d, h, !tg); sbFoeTick(foes, d); } };
   // 誰搆得到他：活著、已經走到的前 2 隻；剛補上來的要擠一下
   const front = t => { const L = foes.filter(f => f.hp > 0 && f.arr <= t + 1e-9).slice(0, RD_CAP);
     L.forEach(f => { if (f.eT == null) { const wait = freed > f.arr + 1e-9; f.eT = wait ? freed + RD_STEPIN : f.arr; f.nA = f.eT + (R ? MON_WALK : 0); } }); return L; };
   const potV = defOpt(h).pv, bag = pots === potTot(h) ? potBag(h) : null, ub = [0, 0, 0];   // 跟 fightSim 一樣：照身上真的那幾瓶喝（原本一律當小瓶 50）
   const after = () => { if (hp < rtl + POT_UP && pots) { pots--; const M = Math.max(1, maxHp(h)); let v = potV; if (bag) { const i = potPick(bag, (1 - hp) * M); bag[i]--; ub[i]++; v = PV.h[i]; } hp = Math.min(1, hp + v / M); ev.push({ t:end, k:'p', hp }); }
-    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; return true; } }
+    if (hp <= 0) { if (br === 'knight' && j >= 4 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; sbPush(foes); ev.push({ t:end, k:'x', n:'神聖守護', hp }); if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && j >= 4 && st.rev) { st.rev = 0; hp = .3; sbPush(foes); ev.push({ t:end, k:'x', n:'復活', hp }); if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; return true; } }
     if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; return true; } return false; };
   // 怪物出手（照 fightSim 的怪物那段；一隻自己一個時鐘）
-  const monHit = (f, t) => { f.an++; end = t; const z = f.z, nx = monSec(z, typeof cellOf === 'function' ? cellOf(z) : 0); f.nA = t + nx;
-    if (st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (f.fx === 'slow' && f.an % 3 === 0)) { ev.push({ t, k:'m', f:foes.indexOf(f), miss:1 }); return false; }
+  const monHit = (f, t) => { tick(t); f.an++; end = t; const z = f.z, nx = monSec(z, typeof cellOf === 'function' ? cellOf(z) : 0); f.nA = t + nx;
+    if (sbHold(h, K, f) || (f.fx === 'slow' && f.an % 3 === 0)) { ev.push({ t, k:'m', f:foes.indexOf(f), miss:1 }); return false; }
     for (let i = 0; i < f.sp; i++) { const e = { t, k:'m', f:foes.indexOf(f) };
-      if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) { e.eva = 1; ev.push(e); continue; }
-      if (st.imm > 0) { st.imm--; e.imm = 1; ev.push(e); continue; }
-      let d = f.atk / TEMPO * RD_ATKX * rand(.8, 1.2) * (f.sp === 2 ? .6 : 1); if (monCrit(f)) { d *= MON_CRD; e.cr = 1; } if (f.fx === 'rage' && f.hp < f.max / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (f.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
-      if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) { d *= br === 'knight' ? .2 : .3; e.blk = 1; if (br === 'knight' && f === tg) { const x = Math.max(0, Math.min(f.hp - 1, s.atk * .5 * (1 - f.df))); f.hp -= x; e.ref = x; } }
-      hp -= d / s.hp; e.d = d; e.hp = hp; ev.push(e);
-      if (!(br === 'priest' && L30) && ((f.fx === 'spore' && chance(.2)) || (f.fx === 'venom' && chance(.3)))) poison = PZ(f.fx === 'spore' ? 4 : 6, f.fx === 'spore' ? .015 : .02);
+      let d0 = f.atk / TEMPO * RD_ATKX * rand(.8, 1.2) * (f.sp === 2 ? .6 : 1); if (monCrit(f)) { d0 *= MON_CRD; e.cr = 1; } if (f.fx === 'rage' && f.hp < f.max / 2) d0 *= 1.3;
+      const q = sbIn(h, s, K, f, d0, () => st.imm > 0 && st.imm--); if (q.back) { const x = Math.max(0, Math.min(f.hp - 1, q.back * (1 - f.df))); f.hp -= x; e.ref = x; }
+      if (q.eva) { e.eva = 1; ev.push(e); continue; } if (q.imm) { e.imm = 1; ev.push(e); continue; } if (q.blk) e.blk = 1;
+      hp -= q.d / s.hp; e.d = q.d; e.hp = hp; ev.push(e);
+      if (!(K.on['淨化光圈'] > 0) && ((f.fx === 'spore' && chance(.2)) || (f.fx === 'venom' && chance(.3)))) poison = PZ(f.fx === 'spore' ? 4 : 6, f.fx === 'spore' ? .015 : .02);
       if (f.fx === 'freeze' && chance(.2)) frozen = 2; }
     return after(); };
   // 他交手一次（照 fightSim 的勇者那段）
-  const heroEx = t => { end = t; const L0 = front(t), L = L0[0] && L0[0].eT <= t + 1e-9 ? L0 : []; if (tg !== L[0]) { tg = L[0] || null; first = true; poi = null; } if (!tg) return false; const cur = tg, side = L[1] && L[1].eT <= t + 1e-9 ? L[1] : null;
-    let used = 1; const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; SQ = []; HS = []; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);
-    aspNow = 1 + Math.min(90, s.aspd + (st.spd ? 50 : 0)) / 100;
-    if (br === 'knight' && !(st.blk > 0) && tu(5, '鐵壁')) st.blk = 4; if (br === 'knight' && !(st.rv > 0) && tu(5, '逆守之刃')) st.rv = 3; if (br === 'assassin' && !(st.spd > 0) && tu(5, '影分身')) st.spd = 4; if (br === 'rogue' && !(st.eva > 0) && tu(5, '煙霧彈')) st.eva = 4;
-    if (br === 'lancer' && L30 && !(st.nc > 0) && tu(5, '龍之咆哮')) st.nc = 4; if (br === 'ice' && tu(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
-    if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
-    let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
-    if (br === 'lancer' && first) sw += TEMPO;
-    if (h.cls === 'archer' && tu(4, '三連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
-    if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
-    let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
-    const e = { t, k:'h', f:foes.indexOf(cur), d:0, cr:0, sk:Object.keys(F)[0] || null, hs:HS, sks:SQ }; SKW.on(e, st, br, L45);   // hs：每一下的傷害（§D1-5：畫面一下一下跳數字；只多記，不影響輸贏）
-    const hit = (mul, cr0) => { if (!pure && Math.random() < Math.max(0, cur.ev - s.hit / 100)) { e.miss = (e.miss || 0) + 1; e.hs.push({ miss:1 }); return; } let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
-      const cr = cr0 != null ? cr0 : Math.random() < (s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100; if (cr) { d *= s.crd; e.cr = 1; }
-      if (br === 'fire') { d *= 1.15; poi = cur; } if (br === 'priest' && cur.ud) d *= 2;
-      d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3; cur.hp -= d; e.d += d; e.hs.push({ d, cr:cr ? 1 : 0 }); };
-    const spl = d => { if (!side) return; const x = d * (1 - side.df); side.hp = Math.max(1, side.hp - x); e.spl = (e.spl || 0) + x; e.sf = foes.indexOf(side); };   // 範圍招式：打到缺口裡第二隻（不會先倒）
-    if (h.cls === 'mage' && tu(4, '火球')) hit(1.5, false); if (br === 'fire' && L30 && n % 2 === 1 && pay(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
-    if (br === 'hunter' && (F['箭雨'] || F['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5); if (br === 'sword' && L30 && F['旋風斬']) spl(s.atk * sw * .25);
-    if (poi === cur && br === 'fire') cur.hp -= cur.max * .025 / aspNow / TEMPO;
-    let k = 0, combo = 0;
-    while (cur.hp > 0 && k < sw) { k++; let mul = mult, cr = null;
-      if (k === 1) { if (h.cls === 'warrior' && tu(4, '重擊')) mul *= 2; if (h.cls === 'thief' && tu(4, '偷襲')) cr = true; if (br === 'xbow' && tu(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && tu(2, '背刺')) cr = true; }
-      if (br === 'sword' && L45 && cd3) cr = true;
-      hit(mul, cr);
-      if (Math.random() < (s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100 && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; }
-      if (cur.hp <= 0) break; }
-    first = false; e.sk = e.sk || Object.keys(F)[0] || null; n++;
-    if (cur.hp <= 0) { const over = -cur.hp; cur.hp = 0; kills++; e.kill = 1; freed = t; e.hl = (Math.min(1, hp + s.reg / 100) - hp) * s.hp; hp = Math.min(1, hp + s.reg / 100); used = sw > 0 ? Math.max(.33, k / sw) : 1; tg = null;
-      if (br === 'ice' && L30 && side) { const x = Math.max(0, Math.min(over, side.hp - 1)); side.hp -= x; e.spl = (e.spl || 0) + x; e.sf = foes.indexOf(side); } }
+  const heroEx = t => { tick(t); end = t; const L0 = front(t), L = L0[0] && L0[0].eT <= t + 1e-9 ? L0 : []; if (tg !== L[0]) { tg = L[0] || null; first = true; } if (!tg) return false; const cur = tg, side = L[1] && L[1].eT <= t + 1e-9 ? L[1] : null;
+    let used = 1; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow); aspNow = sbAsp(h, s, K);
+    const R1 = sbTurn(h, s, K, { cur, near:side ? [side] : [], mp, mx:MPX, low:hp, strong:!!cur.el, hard:cur.hp / Math.max(1, s.atk * 1.2), rush:first && !!side, frozen:frozen > 0, ink:cur.fx === 'ink' }), sw = R1.hits.length;
+    frozen = Math.max(0, frozen - 1); mp -= R1.mp; if (K.on['淨化光圈'] > 0) poison = []; if (R1.self) { hp = Math.max(.01, hp - R1.self); sbHurt(h, s, K); }
+    const e = { t, k:'h', f:foes.indexOf(cur), d:0, cr:0, sk:R1.fx[0] || R1.cast || null, hs:[] }; SKW.turn(e, R1, K, cur); if (!e.sks) e.sks = []; if (R1.heal) { e.hl0 = R1.heal; hp = Math.min(1, hp + R1.heal); }   // hs：每一下的傷害（§D1-5：畫面一下一下跳數字；只多記，不影響輸贏）
+    let k = 0; while (cur.hp > 0 && k < sw) { const x = R1.hits[k++], v = sbVal(h, s, K, x, cur, cur);
+      if (v.miss) { e.miss = (e.miss || 0) + 1; e.hs.push({ miss:1, k:x.k }); } else { cur.hp -= v.d; if (sbKill(x, cur.hp, cur.max)) cur.hp = 0; e.d += v.d; if (v.crit) e.cr = 1; e.hs.push({ d:v.d, cr:v.crit ? 1 : 0, k:x.k, ex:x.ex }); }
+      if (x.ao && side) { const y = Math.max(0, Math.min(side.hp - 1, sbSide(h, s, K, x, side))); side.hp -= y; e.spl = (e.spl || 0) + y; e.sf = foes.indexOf(side); e.spk = x.k; } }   // 掃到旁邊：打到缺口裡第二隻（不會先倒，順序照排隊）
+    first = false; n++;
+    if (cur.hp <= 0) { cur.hp = 0; kills++; e.kill = 1; freed = t; e.hl = (Math.min(1, hp + s.reg / 100) - hp) * s.hp; hp = Math.min(1, hp + s.reg / 100); used = sw > 0 ? Math.max(.33, k / sw) : 1; tg = null; }
     else if (cur.fx === 'regen') cur.hp = Math.min(cur.max, cur.hp + cur.max * .025 / TEMPO);
     ev.push(e);
-    ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
     if (poison.length) { const pz = poison.shift(); if (st.imm > 0) st.imm--; else hp -= pz; }
-    if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow / TEMPO); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow / TEMPO);
-    if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
+    hp = Math.min(1, hp + sbEnd(h, K, STEP / aspNow));
     e.hp = hp; T = t + used / aspNow * STEP; return after(); };
   for (let g = 0; g < 6000; g++) {
     const left = foes.filter(f => f.hp > 0); if (!left.length) break;
@@ -222,22 +198,26 @@ function rdPlay(h, R, L, P, ev, i){ const e = ev[i], hx = RD_HX(), at = (ms, f) 
     const gap = Math.max(45, Math.min(HIT_GAP, hs.length > 1 && lim ? ((lim - e.t) * 1000 - 60) / hs.length : HIT_GAP)), ld = e.sks && e.sks.length && hs.length ? Math.max(0, Math.min(240, SKW.lead({ sks:e.sks }, hs.map((x, k) => RD_WIND + k * gap)), lim ? (lim - e.t) * 1000 - 60 - RD_WIND - (hs.length - 1) * gap : 240)) : 0 /* 放招式：下一次出手前還有空，就讓起手多演一下 */, WD = RD_WIND + ld, own = hs.map((x, k) => SKW.own({ sks:e.sks, hits:hs }, k)), end = WD + Math.max(0, hs.length - 1) * gap;   // 攻速快：連著打的幾下靠近一點，下一次出手前打完
     if (hs.length && !RANGED(h) && R.off < -1 && !R.dash) R.dash = { t:R.c + WD - 120, o:R.off };   // 退在後面：這一刀先衝上去
     if (hs.length) R.sw.push({ hs:hs.map((x, k) => ({ t:R.c + WD + k * gap, m, own:own[k] })) });
-    if (e.sk) R.sk = { L:e.sks ? e.sks.map(q => q.n) : [e.sk] /* 改版前排好的 */, t0:R.c };
-    if (ffBits()) R.skq = (R.skq || []).filter(q => R.c - q.t0 < 3000).concat({ t0:R.c, m, tm:hs.map((x, k) => WD + k * gap).concat(e.spl ? [end] : []), fx:{ tg:{ x:m.x, y:V_WALK }, sks:e.sks, on:e.on, hits:hs.map(() => ({ p:[m.x, V_WALK] })).concat(e.spl && R.mon[e.sf] ? [{ aoe:1, p:[R.mon[e.sf].x, V_WALK] }] : []) } });   // §D2-畫（沒放招也記：上一次的盾、冰才會收掉）
+    { const nm = SKW.names({ sks:e.sks, skill:e.sk }); if (nm.length) R.sk = { L:nm, t0:R.c }; }
+    if (ffBits()) R.skq = (R.skq || []).filter(q => R.c - q.t0 < 3000).concat({ t0:R.c, m, tm:hs.map((x, k) => WD + k * gap).concat(e.spl ? [end] : []), fx:{ tg:{ x:m.x, y:V_WALK }, sks:e.sks, on:e.on, hits:hs.map(x => ({ k:x.k, ex:x.ex, miss:x.miss, p:[m.x, V_WALK] })).concat(e.spl && R.mon[e.sf] ? [{ aoe:1, k:e.spk, p:[R.mon[e.sf].x, V_WALK] }] : []) } });   // §D2-畫（沒放招也記：上一次的盾、冰才會收掉）
     hs.forEach((x, k) => { at(WD + k * gap, () => { const y = V_WALK;
       R.fx.push({ k:x.miss ? 'miss' : x.cr ? 'crit' : 'hit', d:x.d, x:m.x, y, dx:k % 2 ? 8 : -6, t0:R.c }); if (x.miss) { SFX('miss', { r:sfxR(), gap:30 }); return; }
       m.F.hp = e.kill && k === hs.length - 1 ? 0 : Math.max(1, m.F.hp - x.d); m.hs.push({ t:R.c, crit:!!x.cr }); ffSpark(m.x - 4, y - 8 - rdFly(m.F), x.cr ? 9 : 4, FF_GOLD, real()); if (x.cr) ffShake(2, real()); SFX(x.cr ? 'hit_crit' : sfxHitN(h), { r:sfxR(), gap:30 }); }); });
     if (e.spl && R.mon[e.sf]) at(end, () => { const o = R.mon[e.sf]; if (o.die != null) return; o.F.hp = Math.max(1, o.F.hp - e.spl); o.hs.push({ t:R.c }); R.fx.push({ k:'hit', d:e.spl, x:o.x, y:V_WALK, dx:8, t0:R.c }); ffSpark(o.x - 4, V_WALK - 8 - rdFly(o.F), 4, FF_GOLD, real()); });
     if (e.kill) { at(end, () => { m.F.hp = 0; m.die = R.c; if (L.done < P.kills) { const F = rdFoes(P)[L.done]; L.done++; const n = rdKillOne(h, F, { x:m.x, y:V_WALK - 8 }, L); L.mats += n; R.gold = L.gold; R.mats += n; R.kills++; } });
       at(end + 80, () => { const big = m.F.el; ffDust(m.x + 6, V_WALK, big ? 16 : 7, real(), big ? 1.5 : 1); if (big) ffShake(4, real()); SFX('poof', { r:sfxR(.9, 1.1), gap:40 }); ffMoney(m.x + 4, V_WALK, rdGold(m.F), real(), 1); if (e.hl > .5) R.fx.push({ k:'heal', d:e.hl, me:1, y:V_WALK, dx:0, t0:R.c }); }); }
+    if (e.hl0) at(WD + 60, () => R.fx.push({ k:'heal', d:Math.round(e.hl0 * maxHp(h)), me:1, y:V_WALK, dx:0, up:1, t0:R.c }));   // 聖光、治癒補的血
     at(WD, () => hpTo()); }
   else if (e.k === 'm') { const m = R.mon[e.f]; if (e.miss) return;   // 被冰住、嚇住：那一下沒撲過來
     const t = Math.max(R.c + RD_WIND, Math.min((R.tkT || 0) + HIT_GAP, R.c + RD_WIND + HIT_GAP * 3)), j = R.tkT && t - R.tkT < 600 ? (R.tkJ + 1) % 3 : 0; R.tkT = t; R.tkJ = j;   // 同時打到他的一下一下錯開（野外也是隔 0.17 秒），數字左右高低分開
     m.at = (m.at || []).filter(q => R.c - q < 400).concat(t); R.tk.push({ t, x:{ eva:e.eva, blk:e.blk, imm:e.imm, crit:e.cr } });
     at(t - R.c, () => { const x = rdX(R), y = V_WALK; R.fx.push({ k:e.eva ? 'eva' : e.imm ? 'imm' : e.blk ? 'blk' : e.cr ? 'tcrit' : 'took', d:e.d, me:1, y:y - j * 6, dx:[0, -34, -17][j], up:R.sk && R.c - R.sk.t0 < 1000, t0:R.c });   // up：招式名還在頭上，數字從它上面冒
-      if (e.eva) { SFX('miss', { r:1.1, gap:30 }); return; } const bl = e.blk || e.imm; ffSpark(x + 6, y - 9, e.cr ? 8 : 4, bl ? FF_BLUE : FF_RED, real()); if (!bl) ffShake(e.cr ? 3 : 1.2, real());
+      const back = () => { if (e.ref && m.die == null) { m.F.hp = Math.max(1, m.F.hp - e.ref); m.hs.push({ t:R.c }); R.fx.push({ k:'hit', d:e.ref, x:m.x, y, dx:8, t0:R.c }); } };   // 鐵壁撞回去、閃身反擊回砍
+      if (e.eva) { SFX('miss', { r:1.1, gap:30 }); if (e.ref && ffBits()) R.skq = (R.skq || []).filter(q => R.c - q.t0 < 3000).concat({ t0:R.c - 300, m, tm:[300], fx:{ tg:{ x:m.x, y }, sks:[{ n:'閃身反擊', i:0, r:1 }], hits:[{ bk:1, p:[m.x, y] }] } }); back(); return; } const bl = e.blk || e.imm; ffSpark(x + 6, y - 9, e.cr ? 8 : 4, bl ? FF_BLUE : FF_RED, real()); if (!bl) ffShake(e.cr ? 3 : 1.2, real());
       if (e.blk) SFX('ui_pick', { r:.8, gap:30 }); else if (!e.imm) SFX('hurt', { r:sfxR(), v:e.cr ? 1.3 : 1, gap:30 });
-      hpTo(); if (e.ref && m.die == null) { m.F.hp = Math.max(1, m.F.hp - e.ref); m.hs.push({ t:R.c }); R.fx.push({ k:'hit', d:e.ref, x:m.x, y, dx:8, t0:R.c }); } }); }
+      hpTo(); back(); }); }
+  else if (e.k === 'x') at(RD_WIND, () => { hpTo(); R.sk = { L:[e.n], t0:R.c }; const m = R.mon.find(q => q.die == null && q.seen) || R.mon[0]; if (ffBits()) R.skq = (R.skq || []).concat({ t0:R.c, m, tm:[-480], fx:{ tg:{ x:m.x, y:V_WALK }, sks:[{ n:e.n, i:0 }], on:e.n === '神聖守護' ? ['守護'] : null, hits:[] } });
+    R.mon.forEach(q => { if (q.die == null && q.seen) ffDust(q.x, V_WALK, 5, real()); }); });   // §D2-本：快倒下時的神聖守護、復活
   else if (e.k === 'p') at(RD_WIND, () => { const up = Math.round((e.hp - R.hp) * maxHp(h)); hpTo(); if (up > 0) R.fx.push({ k:'heal', d:up, me:1, y:V_WALK, dx:0, up:R.sk && R.c - R.sk.t0 < 1000, t0:R.c }); SFX('potion', { gap:300 }); }); }
 // 他站哪：新的一隻衝上去（最後一步 0.12 秒），前面空了就退回來守著
 function rdStep(h, R, dt){ R.sw = R.sw.filter(q => R.c - q.hs[q.hs.length - 1].t < 400); R.tk = R.tk.filter(q => R.c - q.t < 400); const D = R.dash;
@@ -250,11 +230,13 @@ function rdHero(h, R, now, o = {}){ const q = ffHeroPose(R.sw.flatMap(q => q.hs)
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, V_WALK + 1, 8, 2.6, 0, 0, 7); ctx.fill(); if (R.dash && R.dash.on && R.dash.o < -6) ffLines({ x, y:V_WALK }, 1);
   const Q = R.ph === 'fight' ? (R.skq || []).filter(q => R.c - q.t0 < 3000) : [], z1 = Q[Q.length - 1], vn = z1 && SKW.van(z1.fx, z1.tm, R.c - z1.t0);   // §D2-畫：招式跟野外同一套（skillshow.js）
   if (z1 && (z1.fx.on || []).includes('影分身')) { ctx.save(); ctx.globalAlpha *= .6; [[-16, -3], [15, 2]].forEach(([a, b]) => drawSprite(ctx, h, x + a, y + b, false, now, { moving:false, left:false, noEmo:true, armed:true, pose:rdPose(h, R) })); ctx.restore(); }
-  FGT.tint = q.tint; if (vn) { FGT.tint = 0; if (vn.x != null) drawSprite(ctx, h, Math.round(vn.x + 20), y, false, now, { moving:false, left:true, noEmo:true, armed:true, pose:rdPose(h, R) }); } else try { drawSprite(ctx, h, x, y, false, now, Object.assign({ moving:back, left:false, noEmo:true, armed:true, pose:rdPose(h, R) }, o)); } finally { FGT.tint = 0; }
+  if (z1 && z1.fx.on) SKW.under(ctx, z1.fx.on, now, x, V_WALK);
+  FGT.tint = q.tint; const dn = z1 && SKW.dance(z1.fx, z1.tm, R.c - z1.t0), tw = SKW.twin(h) && R.ph === 'fight', bl2 = (X, l) => { if (tw) SKW.blade(ctx, X, y, l); };   // 舞者：雙刀、在怪堆裡閃來閃去
+  if (dn) { const P = (X, l, al) => { ctx.save(); ctx.globalAlpha *= al; if (al === 1) bl2(X, l); drawSprite(ctx, h, Math.round(X), y, false, now, { moving:false, left:l, noEmo:true, armed:true, pose:rdPose(h, R) }); ctx.restore(); }; FGT.tint = 0; if (dn.from != null) P(dn.from, dn.i % 2 === 1, .35); P(dn.x, dn.i % 2 === 1, 1); } else if (vn) { FGT.tint = 0; if (vn.x != null) drawSprite(ctx, h, Math.round(vn.x + 20), y, false, now, { moving:false, left:true, noEmo:true, armed:true, pose:rdPose(h, R) }); } else try { bl2(x, false); drawSprite(ctx, h, x, y, false, now, Object.assign({ moving:back, left:false, noEmo:true, armed:true, pose:rdPose(h, R) }, o)); } finally { FGT.tint = 0; }
   // 刀光、飛過去的箭和法術：跟野外同一個畫法（map.js drawMap），飛到的那一刻才跳數字
   R.sw.forEach(q => q.hs.forEach(b => { if (b.own) return; if (RANGED(h)) { const k = (R.c - b.t + 110) / 110; if (k < 0 || k >= 1) return; const x0 = x + 10, y0 = y - 9, X = Math.round(x0 + (b.m.x - x0) * k), Y = Math.round(y0 + (V_WALK - 6 - rdFly(b.m.F) - y0) * k);
       if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(X, Y - 1, 1, 3); }
-      else { ctx.fillStyle = h.br === 'ice' ? '#bfe8ff' : h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } return; }
+      else { ctx.fillStyle = h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } return; }
     const k = (R.c - b.t + 60) / 200; if (k < 0 || k >= 1) return; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x + 10, y - 8, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); ctx.stroke(); }));
   Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x, V_WALK, 1, 1, rdFly(q.m.F))); if (z1) SKW.hold(ctx, z1.fx, z1.tm, R.c - z1.t0, now, x, V_WALK, 1, z1.m.die == null ? [z1.m.x, V_WALK + 1] : null, z1.m.F.el ? 16 : rdFly(z1.m.F)); }
 // 數字、招式名：畫在夜色上面才看得清楚，大小、顏色、飄法跟野外一樣（combat.js drawHuntFx）

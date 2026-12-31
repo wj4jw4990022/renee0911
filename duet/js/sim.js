@@ -309,7 +309,7 @@ function gainExp(n){
     adj('mood', 6);
     wishHook('lvup'); h.goodDay = S.day; h.goodWk = dk();
     if (h.lv % 5 === 0) { logLife(`升到 Lv${h.lv}`); addFame(5); }
-    if ((h.job || 0) < 3 && h.lv >= JOB_LV[(h.job || 0) + 1]) askJob();   // §B3（方絢 12/29）：等級到了、還沒轉就問（第一次 10 級）；一次升好幾級跳過那一級也不會漏，同一題 askJob 自己會擋
+    if ((h.job || 0) < JOB_MAX && h.lv >= JOB_LV[(h.job || 0) + 1]) askJob();   // §B3（方絢 12/29）：等級到了、還沒轉就問（10、20、30、40 級）；一次升好幾級跳過那一級也不會漏，同一題 askJob 自己會擋
   }
   if (h.lv > lv0) { h.lvUpAt = dk(); whyAdd('lvup', 6 * (h.lv - lv0)); if (!dg) fxPop('Lv UP!', 'lv'); if (!dg && !offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
 }
@@ -363,7 +363,7 @@ function earn(g, src, all0){   // all0：整筆已經算好（委託有上限，
   const cut = cutOf(src);   // §G2 12/20：委託不分來源，一律事務所六成、勇者四成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
   if (src !== 'hunt') { const all = Math.round(g); S.gold += all; finAdd('cut', all); payAdd(his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + all; return his; }   // §G2-薪 v22.84（開發者 12/19 選己）：委託報酬整筆先進事務所，勇者那份記成「勇者薪酬」，月結時發；回傳勇者薪酬
-  S.gold += mine; finAdd('hunt', mine); h.wallet += his;   /* §G2-薪 v22.88（Duet 薪酬試玩：月結「委託報酬」混進打怪抽成，沒做委託的月也有）：打怪抽成另記一行 */ if (typeof wlAdd === 'function') wlAdd(h, 'hunt', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // 打怪的錢照舊：事務所抽一點，其他直接進他的錢包（生活費）   // v22.84：今天事務所分到多少（打怪結算寫）
+  S.gold += mine; if (typeof fxHunt === 'function') fxHunt(Math.round(g), mine);   /* §D1-5-3：他頭上跳這隻怪掉的總數 */ finAdd('hunt', mine); h.wallet += his;   /* §G2-薪 v22.88（Duet 薪酬試玩：月結「委託報酬」混進打怪抽成，沒做委託的月也有）：打怪抽成另記一行 */ if (typeof wlAdd === 'function') wlAdd(h, 'hunt', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // 打怪的錢照舊：事務所抽一點，其他直接進他的錢包（生活費）   // v22.84：今天事務所分到多少（打怪結算寫）
   return mine;
 }
 // ---------- §G2-薪 勇者薪酬（v22.84，開發者 12/19 選己「事務所先收錢，再發薪水給勇者」、「他的薪水改勇者薪酬」）----------
@@ -467,7 +467,6 @@ function dayStart(){
   const pinM = !offline && S.pinCell && S.pinCell.mat && zoneOpen(S.pinCell.z) && h.sta >= 35 && h.health >= 40 /* 累了、身體不好那週先不去，好了再去 */ ? S.pinCell : null;   // §E3-10：打造缺零件，你叫他去打的那一區（打到夠為止，最多 4 週，之後照原本的安排；gear8.js pinTick）
   const plan = pinM ? pinM.z + 1 : S.plan;   // 0 休息、1 草原、2 森林、3 荒地……
   let obey = .55 + h.trust * .004 - h.stress * .002 + T(h).obey + (h.scolded > 0 ? (h.scoldGood ? .24 : .12) : 0) + (hx(h, 'A') - .5) * .3 - dw(h, 'independence') * .15;
-  if (plan >= 1) { const d = danger(ratio(h, zD(plan - 1))); if (d.i === 2) obey -= h.trait === 'brave' ? 0 : .25; if (d.i === 1 && h.trait === 'careful') obey -= .15; }
   if (plan === 0 && hx(h, 'C') < .3) obey = 1;
   if (plan === 0 && h.sta > 85 && (h.trait === 'hot' || h.trait === 'brave')) obey -= .2;
   h.scolded = Math.max(0, h.scolded - 1); if (!h.scolded) h.scoldGood = 0;
@@ -481,6 +480,7 @@ function dayStart(){
   if (!chance(clamp(obey, .1, .97))) { choice = pref; own = choice !== plan; }
   if (choice === plan && plan !== pref) h.st.forced++; else h.st.self++;
   if (offline) { choice = 0; own = false; h.farmWk = 1; }   // v21.37（開發者 12/11 晚「離線不是打怪，是種田」）：離線那幾週他在村子的田裡種田，不打怪、不升級；週末拿工錢和農作物（dayEnd）
+  if (choice >= 1 && choice === plan && !gateYes && !dareCmd(h, plan - 1, 0)) { choice = Math.min(plan, dareZone(h) + 1); own = choice !== plan; if (own) dareTell(h, plan - 1, 0); }   // §D2-敢：膽小、謹慎的先不去，出門前問你
   h.ownToday = own; h.obeyed = !own && choice >= 1;
   if (own) wishHook('self');
   if (!own && plan !== pref && dw(h, 'independence')) adj('mood', -3);
@@ -489,6 +489,7 @@ function dayStart(){
   if (choice >= 1 && !own && choice === plan && !gateYes && (h.sta < 35 || h.health < 40)) pushMark(h, h.sta < 35 ? '體力很低，還是照你的安排出門打怪' : '身體不舒服，還是照你的安排出門打怪');   // 硬撐 1
   if (choice === 0) setAct('rest'); else startHunt(choice - 1);
   if (pinM && own && choice >= 1) { if (pinM.d0 !== dk()) { pinM.d0 = dk(); pinM.wk = (pinM.wk || 0) + 1; } }   // §E3-10：他這週自己要去別的地方：也算一週，下週再去（最多 4 週，不會一直提）
+  if (own && h.dareQ) return;   // 等一下在門口問你，不先說
   if (own && scare && !offline && choice < plan) { say(`${ZONES[plan - 1].n}……上次差點回不來，我不想去`); return; }
   if (own && !offline) {
     if (choice === 0) say(pickS(['今天好累，我想休息一下', '今天讓我放空一天好不好', '我今天不想出門…']));
@@ -503,12 +504,7 @@ function ownChoice(){
   if (h.sta < 35 || h.health < 40) return 0;
   if (h.goal === 'health' && h.sta < 55) return 0;
   if (hx(h, 'C') < .3 && chance(.4)) return 0;
-  let z = 0;
-  const need = (lossAverse(h) ? 1.35 : 1.1) + dw(h, 'tranquility') * .2;   // 損失規避的人要更有把握
-  for (let i = 0; i <= topZ(); i++) { const r = ratio(h, zD(i)) * (h.overconf || 1); if (r >= need) z = i; }   // 過度自信：高估自己
-  if (z < topZ() && chance(hx(h, 'O') * .6 + dw(h, 'curiosity') * .15 + dw(h, 'physical') * .1 - .1)) z++;   // 開放性高的人敢去更遠的地方
-  if (h.trait === 'careful' && z > 0 && ratio(h, zD(z)) < 1.5) z--;
-  return z + 1;
+  return dareZone(h) + 1;   // §D2-敢（方絢 12/31）：敢不敢去只照個性的成數（dare.js），原本的「損失規避」「開放性」加減拿掉
 }
 // §D4-2e（方絢 12/27：流行病選了不買藥，他躺在草原上、寫著「臥床養傷」）：躺床的原因 h.bedWhy（sick 生病、rest 過勞和復健；受傷看 hurtEnd、h.hw），狀態、泡泡照這個寫。舊存檔沒記的：流行病那三週算生病，其他寫休養
 const bedW = h => !h ? 'rest' : h.hurtEnd != null && dk() <= h.hurtEnd || h.hw && h.hw.k !== 'sick' ? 'hurt' : h.bedWhy || (S.plgWk > dk() ? 'sick' : 'rest'), bedN = h => ({ hurt:'養傷', sick:'養病', rest:'休養' })[bedW(h)], bedIll = h => !!h && h === H() && (h.act === 'bed' || h.bedDays > 0) && bedW(h) === 'sick';
@@ -538,13 +534,13 @@ function offMisBack(h){ const m = h && h.offMis; if (!m || offline || twOn(h) /*
   if (m.o.story && m.o.lv && m.o.lv.done) { delete h.offMis; h.mission = m.o; h.act = 'mission'; resolveMission(); return false; }   // §故-2-3-演：早就打完的故事委託（舊存檔）不再出門，直接結算、回村子補問
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
-  const h = H(); h.restStreak = 0; h.gateHome = null;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
+  const h = H(); h.pkRun = h.pkPose = null;   /* §D4-逃：重新出門就又打得還手（那一層今天還是不去，h.pkNo） */ h.restStreak = 0; h.gateHome = null;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   if (S.pinCell && S.pinCell.mat && S.pinCell.z === z && S.gateCh !== z) { S.pinCell.day = dk(); if (S.pinCell.d0 !== dk()) { S.pinCell.d0 = dk(); S.pinCell.wk = (S.pinCell.wk || 0) + 1; } }   // §E3-10：真的去了那一區才算一週，去滿 4 週就不再提（加班、紮營、夜班前順便打怪去別區的不算）
   h.gathering = S.gatherDay === dk();   /* v21.46：採集日是「明天那一天」，原本照月份算，要等下個月、而且整個月都在採 */ h.gNext = 0;   // v19.5：採集日
-  try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
+  try { mons.filter(m => m.z === z && m.gp == null).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), ZONES[z].rect[2] - 20);   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */
   h.huntGain = 0; h.huntKills = 0;
   if (S.gateCh === z && typeof gateAim === 'function') gateAim(h, z);
@@ -553,7 +549,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
 // ================= 戰鬥（每 2 遊戲秒） =================　§D1
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
+function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ if (pkStep(H())) return; /* §C1-群：有一群怪在追（pack.js） */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z, wide){ if (typeof vaultFind === 'function') return vaultFind(z, wide);   // v19.9（寶-2）：撿到一律進寶物庫
   const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
   if (!k) return;
@@ -576,7 +572,7 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
 const BURN_PUSH = 6;
 function pushMark(h, why){ try { if (!h || h.wkPushK === dk()) return; h.wkPushK = dk(); h.wkPush = 1; ev('warn', '硬撐', `${h.name}${why}`); } catch (e) {} }
 // v21.37 離線種田（數字暫定）：每週工錢 30 金進他的錢包、收 1 份農作物。農作物＝目前開到最遠那一區的藥水素材（草原止血草、森林月光菇……，開發者 12/11 晚），放進倉庫，可以拿去做藥水
-const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';
+const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';   // §K2-13：farmKey（現在開到最遠那區做藥水的素材）打卡禮物也用（checkin.js）；離線種田的工錢和收成時間停住後不會再發
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 // v22.71（AI 試跑 v22.70 第 5 條，開發者 12/19「修」）：「休息到下週結束」隔一週再看會以為是看的那週的下一週 → 寫幾月第幾週
 const bedEnd = n => { const k = dk() + n; return ` ${dkMo(k) % 12 + 1} 月第 ${k % WK + 1} 週`; };
@@ -679,7 +675,7 @@ function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.pn
     <div class="dbd">
       <div class="dbeat"><svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 H100 l8 -5 l8 5 h14 l10 -20 l11 38 l11 -26 l8 8 H260" fill="none" stroke="#e84537" stroke-width="3" stroke-linejoin="round"/></svg><span class="num"${TIPA('時間', '還能撐多久', '倒數完他會撐著等你回來選')}>${IC('時間', 2)}<b class="cr beat" id="dLeft">0:15</b></span></div>
       <div class="pb ns dsay"><span class="dnm">${esc(h.name)}</span><div>${esc(line)}</div></div>
-      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.care ? `跟${BIZ[HP.care].n}談好的，這次的錢他們付。一定活下來，但會重傷臥床` : HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${HP.care ? '客戶付' : fmt(cost)}</b></span></button>
+      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}${healN(h) ? `<br>一年內第 ${healN(h) + 1} 次，比較貴` : ''}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${fmt(cost)}</b></span></button>
       <button class="pb au dopt" id="dO2">${IC('說話', 3)}<span class="dtx"><b>大喊求救</b><small>看運氣：朋友越多，越可能有人來</small></span><span class="num"${TIPA('人際', '朋友', `交情到「朋友」以上的人有 ${fN} 個`)}>${IC('人際', 2)}<b>×${fN}</b></span></button>
       <button class="dopt dlast" id="dO3">${IC('空心', 2)}<b>陪${pron(h)}走完最後一段</b></button>
     </div>`;
@@ -696,25 +692,28 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
   g.fillStyle = 'rgba(16,12,18,.6)'; g.fillRect(0, 0, 120, 102);
   try { drawSprite(g, h, 60, 142 - Y0, true, 0, { moving:false, noEmo:true, expr:'sick' }); } catch (e) {} }
 const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（事務所的錢全拿去，不留欠款）
-const healCost = () => Math.round((200 + H().lv * 120) * CLINIC.fee[clinicLv()] * (isFr('priest') ? .85 : 1));   // §H3-2 捐診所打折
+// §D4-4 方絢 12/31：一年內（12 個月滾動）請神官越多次越貴；第一代第一年不算次數，第二年才開始算；被路人救、大喊求救不算
+const healFree = () => (S.gen || 1) === 1 && S.day < 12, healN = (h = H()) => healFree() ? 0 : (h.healD || []).filter(d => d > S.day - 12).length, healNth = () => Math.min(3, healN());   // 0＝這次是一年內第 1 次；第 4 次以後一樣貴
+const healCost = () => Math.round((200 + H().lv * 120) * HEAL_UP[healNth()] * CLINIC.fee[clinicLv()] * (isFr('priest') ? .85 : 1));   // §H3-2 捐診所打折
 // §D4-4 重傷先救、慢慢還（方絢 12/22，順序表 專案資料夾 重傷先救_慢慢還/）：救治費一律事務所出。錢不夠：先付事務所手上的一半，其餘記在 S.healOwe，月結最後還；第 1 年照舊全拿、不留欠款
-function healPlan(){ const c = healCost(); if (H().careP) return { c, pay:0, owe:0, care:H().careP };   /* §業-4-1 談好的：客戶付 */ const g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
-  const pay = Math.floor(g / 2); return { c, pay, owe:Math.max(0, Math.min(c - pay, HEAL_MAX - Math.round(S.healOwe || 0))), short:1 }; }
-const HEAL_IT = () => `${Math.round(HEAL_INT * 1000) / 10}%`;
-function healTick(){ let o = Math.round(S.healOwe || 0); if (o <= 0) return; const it = Math.max(0, Math.min(Math.round(o * HEAL_INT), HEAL_MAX - o)); o += it;
-  const n = S.gold >= HEAL_KEEP ? Math.min(HEAL_PAY, o) : 0; o -= n; S.healOwe = o; if (n) { S.gold -= n; finAdd('heal', -n); } S.healL = { d:S.day, n, it, left:o }; if (!o && !offline && S.healG === S.gen) S.healThx = S.gen;
-  ev(o ? '' : 'good', '還神官', !n ? `事務所的錢不多，這個月先不還神官，加上利息 ${fmt(it)} 金，還欠 ${fmt(o)} 金` : o ? `事務所還了神官 ${fmt(n)} 金（利息 ${fmt(it)}），還欠 ${fmt(o)} 金` : '欠神官的錢還清了'); }
+function healPlan(){ const c = healCost(); const g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
+  const pay = Math.floor(g / 2); return { c, pay, owe:Math.max(0, Math.min(c - pay, HEAL_CAP[healNth()] - Math.round(S.healOwe || 0))), short:1 }; }
+const healPart = o => Math.min(o, Math.max(HEAL_PAY, Math.round(o * HEAL_RATE)));   // 這個月該還多少
+function healTick(){ let o = Math.round(S.healOwe || 0); if (o <= 0) return;
+  const n = S.gold >= HEAL_KEEP ? Math.min(healPart(o), Math.floor(S.gold)) : 0; o -= n; S.healOwe = o; if (n) { S.gold -= n; finAdd('heal', -n); } S.healL = { d:S.day, n, left:o }; if (!o && !offline && S.healG === S.gen) S.healThx = S.gen;
+  ev(o ? '' : 'good', '還神官', !n ? `事務所的錢不多，這個月先不還神官，還欠 ${fmt(o)} 金` : o ? `事務所還了神官 ${fmt(n)} 金，還欠 ${fmt(o)} 金` : '欠神官的錢還清了'); }
 function healAll(){ const o = Math.round(S.healOwe || 0); if (o <= 0 || S.gold < o) return; S.gold -= o; finAdd('heal', -o); S.healOwe = 0; ev('good', '還神官', `事務所一次還了 ${fmt(o)} 金，欠神官的錢還清了`); if (S.healG === S.gen) S.healThx = S.gen; renderAll(); }
 // 還清後他說一聲謝謝：只有被救的那位才說；月結卡上說過就不再冒泡泡，沒說到（十二月沒有月結卡、在「錢」頁按還清）就等畫面空出來、白天他醒著再說
 setInterval(() => { try { if (!S || !S.healThx || offline || S.paused || S.q) return; const h = H(), hr = hourOf(); if (S.healThx !== S.gen) { S.healThx = 0; return; }
   if (hr < 8 || hr >= 20 || sheetT || $('mission').classList.contains('on') || ['dead', 'retired', 'left', 'dying', 'gone'].includes(h.act)) return; S.healThx = 0; say(mlPick('healDone', h)); } catch (e) {} }, 800);
-// 救回來那一刻的卡：只講欠多少、每月還多少、利息；關掉以後他才開口
-function healCard(add, then){ const o = Math.round(S.healOwe), p = npc('priest'); openPop(pSay(p && p.alive ? p : null, `人救回來了，要躺一陣子。${o > add ? `加上之前的，一共欠 ${fmt(o)} 金` : `剩下的 ${fmt(o)} 金`}不急，事務所每個月還我 ${HEAL_PAY} 就好。還沒還的，每個月加 ${HEAL_IT()} 利息。`), '神官', '生病');
+// 救回來那一刻的卡：只講欠多少、每月還多少；關掉以後他才開口
+function healCard(add, then){ const o = Math.round(S.healOwe), p = npc('priest'); openPop(pSay(p && p.alive ? p : null, `人救回來了，要躺一陣子。${o > add ? `加上之前的，一共欠 ${fmt(o)} 金` : `剩下的 ${fmt(o)} 金`}不急，事務所每個月還我一成就好，最少 ${HEAL_PAY} 金。`), '神官', '生病');
   if ($('popOk')) $('popOk').style.display = ''; const t = setInterval(() => { if (!$('mission').classList.contains('on')) { clearInterval(t); then(); } }, 150); }
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
-  if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife(HP.care ? `${BIZ[HP.care].n}付錢請神官救回一命` : '經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
+  if (k === 1) { const HP = healPlan(); if (!healFree()) h.healD = [...(h.healD || []).filter(d => d > S.day - 12), S.day];
+    const sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
   else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + clinicHelp())) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
@@ -809,7 +808,7 @@ function goneReturn(){
 }
 function privReturn(){
   const h = H(); h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
-  const r = power(h) / (zD(Math.min(topZ(), bestSafeZone() + 1)) * 1.1);
+  const r = power(h) / (zD1(Math.min(topZ(), bestSafeZone() + 1)) * 1.1);
   if (chance(clamp(.3 + r * .4, .2, .85))) {
     const g = ri(150, 400) * (1 + H().lv / 10); h.wallet += Math.round(g);
     ev('warn', '私活', `${h.name}回來了，口袋多了 ${fmt(g)} 金，一毛都沒分給你`); adj('mood', 10); setAct('rest');
@@ -1052,7 +1051,7 @@ const QH = {
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
     if (!go && (h.trait === 'loyal' || h.trait === 'brave') && !heeds()) { go = true; say('村子是我的家，我不能躲！'); }
     if (!go && !offline) say(pickS(['……大家會不會有事？', '……我躲在這裡，外面還在響。']));
-    if (go) { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1));
+    if (go) { const r = power(h) * sgD() / zD1(Math.min(topZ(), bestSafeZone() + 1));
       if (chance(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9))) { addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); }); ev('good', '守住了', `${h.name}帶頭擊退了魔物，村民們都來道謝`); logLife('擊退闖進村子的魔物'); }
       else { h.act = 'idle'; injure(chance(.5) ? 'heavy' : 'light', '守村時被魔物打傷'); } }
     else { const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
@@ -1081,9 +1080,9 @@ const QH = {
     else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); h.wash = { wk:dk() }; }   /* 去酒館洗兩晚的碗（tavgame.js washTick） */
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
-  job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：第一次轉職選分支（2～3 條，Lv10，JOB_LV），Lv30／45 再往上轉
+  job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：第一次轉職選哪條路（每個職業兩條，Lv10），Lv20、30、40 再往上轉（JOB_LV）
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
-    h.job++; adj('mood', 20); if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
+    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ rageMark(h);   /* §D3：身上的魔力藥水，下班回到村子走到櫃子前才放回去（wallet.js errTick） */ adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
     const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l, jW ? jT : null); else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
@@ -1135,19 +1134,21 @@ function compareRival(){
   else { h.scolded = 2; adj('mood', 2); say(L('rivalPush', { n:rv.name }));  }
 }
 function askJob(){ const h = H(); if (S.q && S.q.key === 'job' || (S.qq || []).some(q => q.key === 'job')) return;   /* 一次升很多級：同一題不排兩次，答完再看要不要問下一次（ANS.job） */ const bs = BRANCHES_OF(h.cls);
-  if (!h.job) ask('job', h.lv === JOB_LV[1] ? `我到 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？` : `我 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？`   /* 補問的（舊存檔 11～14 級）不說「我到」 */, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
-  else if (h.job < 3 && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
+  if (!h.job && h.jobRe) ask('job', '神殿說，長槍那條路沒有人教了，可以免費重選一次。你覺得我該走哪條路？', [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);   // §B1-舊
+  else if (!h.job) ask('job', h.lv === JOB_LV[1] ? `我到 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？` : `我 Lv${h.lv} 了，可以去神殿轉職！你覺得我該走哪條路？`   /* 補問的（舊存檔 11～14 級）不說「我到」 */, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
+  else if (h.job < JOB_MAX && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
 }
 // §B3 補問轉職（方絢 12/29：第一次轉職 15 → 10 級）：舊存檔裡等級已經到了還沒轉的（10～14 級），打開遊戲後等他有空補問一次；升級那一下題目被清掉的也靠這裡補回來
 // 有沒有空：照離線補問那一套（askback.js abBusy：暫停、切走、別的問題、排著的題、你出門、小卡、演出都算忙），再加上離線補算還沒跑、副本、武鬥大會那幾天、王都演出和月結卡排隊、他住院、他回老家、上一次神殿那段還沒演、新手期
-function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || (typeof OFFP !== 'undefined' && OFFP) || S.needPick || performance.now() < 8000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left', 'bed'].includes(h.act) || h.bedDays > 0) return;
-  const j = h.job || 0; if (j >= 3 || h.lv < JOB_LV[j + 1] || (j && !h.br)) return;
+function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || pkBusy() || (typeof OFFP !== 'undefined' && OFFP) || S.needPick || performance.now() < 8000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left', 'bed'].includes(h.act) || h.bedDays > 0) return;
+  const j = h.job || 0, up = h.jobUp && j > 0; if (!up && (j >= JOB_MAX || h.lv < JOB_LV[j + 1] || (j && !h.br))) return;
   if ((S.lfeQ || []).some(x => x.k === 'jobup') || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算（跟 stay.js 一樣） */) || (S.ab && (S.ab.def != null || S.ab.tour != null)) || (S.qq || []).length) return;   // 排著的事先讓它們
   if (typeof tNew === 'function' && tNew() || typeof DGN !== 'undefined' && DGN.on || typeof mtHold === 'function' && mtHold() || typeof dunShow === 'function' && !dunShow()) return;
   if (typeof abBusy !== 'function' || abBusy(h) || typeof zgFree !== 'function' || !zgFree()) return;
+  if (up) { delete h.jobUp; const t = `${h.name}成為「${jobName(h)}」`; logLife(`轉職成為${jobName(h)}`); if (typeof jobShow === 'function' && jobShow(h)) flSayLater('jobup', '從今天開始，我是' + jobName(h) + '了！', t); else ev('good', '轉職', t); return; }   // §B1-舊：舊存檔補到新的次數，神殿那段只補演最高的這一次
   askJob(); } catch (e) {} }
 if (typeof setInterval === 'function') setInterval(jobLate, 5000);
-// 他自己選：看個性（謹慎、冷靜、忠誠走穩的；勇敢、熱血、貪財走攻擊的）
+// 他自己選：看個性（謹慎、冷靜、忠誠、膽小走穩的：騎士、弩手、僧侶、舞者；勇敢、熱血、好勝、急躁走攻擊的：劍士、獵人、元素法師、忍者）
 function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
   const safe = { warrior:'knight', archer:'xbow', mage:'priest', thief:'rogue' }[h.cls], bold = { warrior:'sword', archer:'hunter', mage:'fire', thief:'assassin' }[h.cls];
   if (tr.some(t => ['careful', 'calm', 'loyal', 'timid'].includes(t))) return safe;
@@ -1197,9 +1198,9 @@ function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t)
 // 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
 // 森林以後的第 1 層只有兩個名字，公會板 3～4 件會不夠掛：加上跑業務本來就有的「採集○○」兩種
 const layerNames = (z, c) => z >= 1 && c === 0 ? [...new Set([...Q_LAYER[z][0], ...GATH_N[z].map(n => `採集${n}`)])] : Q_LAYER[z][c];
-function caseTop(){ if (zgGrass()) return 0;   /* §K0-3：他還不夠強去森林，先只給草原的 */ const P = powerS(H()); let z = topZ(); while (z > 0 && P / cellD0(z, 0) < .5) z--; return z; }
+function caseTop(){ if (zgGrass()) return 0;   /* §K0-3：他還不夠強去森林，先只給草原的 */ const P = powerS(H()); let z = topZ(); while (z > 0 && P / (cellD0(z, 0) * pkD(z, 0)) < .5) z--; return z; }
 function caseZone(){ const t = caseTop(), x = Math.random(); if (!t) return 0; if (x < .6) return t; if (t === 1 || x < .9) return t - 1; return ri(0, t - 2); }
-const caseHard = z => powerS(H()) / cellD0(z, 0) < 1.3;   // 他在那區還不安全：只給第 1 層的（不看天氣、怪物潮、他當下站在哪一層）
+const caseHard = z => powerS(H()) / (cellD0(z, 0) * pkD(z, 0)) < 1.3;   // 他在那區還不安全：只給第 1 層的（不看天氣、怪物潮、他當下站在哪一層）
 // 公會板挑一件：先挑區、再挑層；那一層的名字都掛出來了就往下一區找，不掛兩件同名的
 function boardCell(P, lo, hi, used){ const full = (z, c) => layerNames(z, c).every(n => S.offers.some(o => o.n === qSeasonN(n))); let z = caseZone(), x = null;
   for (; z >= 0; z--) { x = caseHard(z) ? [z, 0] : qPickCell(P, lo, hi, used, z); if (!full(x[0], x[1])) return x; } return x; }
@@ -1484,7 +1485,7 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
   // v21.17（夜-2）：三種夜班
   if (o.ag === 'guardWh') { if (chance(.3)) { thiefCaught(h, true); g(`「${o.n}」：半夜有人摸進貨棧，${h.name}把小偷抓住了`); if (!offline) gladSay(pickS(['抓到了！貨一箱都沒少', '大半夜的還來偷……'])); } else g(`「${o.n}」結束，貨一箱都沒少`); }
   if (o.ag === 'bouncer') { if (chance(.4)) { if (hx(h, 'A') > .5) { repAdd(1, '勸走醉漢', true); adj('mood', 2); g(`「${o.n}」：有醉漢鬧事，${h.name}好好勸他回家了`); } else { adj('stress', 4); addFame(2); g(`「${o.n}」：有醉漢鬧事，${h.name}直接把他丟出門外`); } } else g(`「${o.n}」結束，今晚酒館很平靜`); }
-  if (o.ag === 'graveWatch') { const r = power(h) / Math.max(1, zD(Math.min(2, topZ())));
+  if (o.ag === 'graveWatch') { const r = power(h) / Math.max(1, zD1(Math.min(2, topZ())));
     if (chance(clamp(.35 + r * .4, .3, .95))) { addFame(4); g(`「${o.n}」：半夜亡靈爬出來，${h.name}全部打回去了`); if (!offline) say(pickS(['骨頭會動……我會做惡夢', '天亮了……終於'])); }
     else { injure('light', '守墓園時被亡靈抓傷'); adj('stress', 6); g(`「${o.n}」：亡靈太多，${h.name}撐到天亮但受了傷`); } }
 }
@@ -1769,7 +1770,7 @@ function dayEnd(){
   if (h.stress > 70) adj('mood', -4);
   // 生活費
   if (ME) payDay(h);   // §G2-薪 v22.84：月結先發勇者薪酬，再收房租、扣開銷（檢查員：原本先收房租，錢包空的會被當成付不出房租）
-  if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h); if (ME && typeof hcTick === 'function') hcTick(h); /* §錢-6 每月家裡開銷：領完薪酬、付完房租才扣 */ if (typeof ydWeek === 'function') ydWeek(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
+  if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h); if (ME && typeof hcTick === 'function') hcTick(h); if (ME && typeof bpMonth === 'function') bpMonth(h); /* §B4-大 酒館分紅 */ /* §錢-6 每月家裡開銷：領完薪酬、付完房租才扣 */ if (typeof ydWeek === 'function') ydWeek(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
   // §G4 錢-3 v22.84：借他的錢改成月結時從勇者薪酬扣（payDay），不再每天從錢包拿
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
@@ -2092,11 +2093,11 @@ function yearAwards(){
   // 人氣王：通告 4 次以上、零醜聞，而且人氣要贏過對手
   const pScore = y.show * 8 + Math.max(0, gain[0]) * .1, rPop = (30 + rvTop * .1) * rand(.8, 1.2);
   const pop = nom && y.show >= 4 && y.sc === 0 && pScore > rPop, pi = chance(.5) ? 1 : 0; aw.push(['年度人氣王', pop, pop ? h.name : rvHero(pi) + (nom ? '' : NO), 0, pi + 1]);
-  if (pop) { addFame(15); if (dw(h, 'status') || hx(h, 'X') > .6) adj('mood', 10); }
+  if (pop) { addFame(15); if (dw(h, 'status') || hx(h, 'X') > .6) adj('mood', 10); logLife(`獲選第 ${Y} 年「年度人氣王」`); /* §B4-大：年表補上 */ }
   // 最幸福勇者
   const happy = nom && ab < 30 && y.hurt === 0 && am > rand(78, 100);   // v17.20：全國只選一位，要比別家的勇者更幸福
   aw.push(['年度最幸福勇者', happy, happy ? h.name : nom ? '從缺' : '從缺' + NO]);
-  if (happy) { repAdd(5, '獲選「年度最幸福勇者」'); adj('trust', 5); adj('mood', 8); }
+  if (happy) { repAdd(5, '獲選「年度最幸福勇者」'); adj('trust', 5); adj('mood', 8); logLife(`獲選第 ${Y} 年「年度最幸福勇者」`); /* §B4-大：年表補上 */ }
   { const pal = nom && S.day - (h.joined ?? h.born) >= 36 && h.trust >= 85 && !(S.prom || []).some(p => p.st === 2);   // v19.11（名-3）：最佳搭檔
     aw.push(['年度最佳搭檔', pal, pal ? `${agName()}＆${h.name}` : '從缺']); if (pal) { adj('trust', 5); logLife(`和${agName()}獲選「年度最佳搭檔」`); } }
   // 最操事務所（不名譽）：沒入圍也會被點名
@@ -2592,21 +2593,22 @@ function saveTarget(h){
 // hold＝先存著、錢夠了也不說想退休（走到海岸、加蓋都做完以前）
 const retTarget = (h, hold) => ({ k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)), hold });
 // v17.97：人生大事——錢包存夠了，勇者自己去完成的夢想（一個做完換下一個）
+// §B4-大（方絢 12/31）：每件做完那句話拆到 line；你在的時候改由 bigperk.js 等他在村子、你也在才開口，演完才說（演出裡講過就不重講）
 const DREAMS = [
   { k:'parents', n:'幫爸媽蓋新房子', t:h => 4000, ok:h => !famGone(famOf(h).dad) && !(famOf(h).home === 'village' && famMomGone(h)) && (h.goal === 'filial' || hx(h, 'A') > .6 || dw(h, 'family')),
-    done(h){ adj('mood', 20); adj('stress', -20); say(famMomGone(h) ? FAM_SAY.house : '爸媽住進新房子那天，媽媽哭了。我也是。'); } },
+    done(h){ adj('mood', 20); adj('stress', -20); }, line:h => famMomGone(h) ? FAM_SAY.house : '爸媽住進新房子那天，媽媽哭了。我也是。' },
   { k:'travel', n:'環遊大陸一趟', t:h => 3500, ok:h => h.trait === 'curious' || hx(h, 'O') > .6,
     done(h){ adj('mood', 25); adj('stress', -25); gainExp(expNeed(h.lv) * .3); h.goneDays = 2; setAct('gone'); say('老闆，我出去走走兩個禮拜！回來說故事給你聽'); } },
   { k:'tavern', n:'和朋友合開一間酒館', t:h => 7000, ok:h => !youth(h) && (hx(h, 'X') > .6 || hasP(h, 'drinker') || h.goal === 'seiko'),   // v21.51：少年不開酒館
-    done(h){ h.ownTavern = 1; adj('mood', 20); affAdd('tao', 10); say('酒館開張了！以後喝酒不用錢……開玩笑的，還是要付'); } },
+    done(h){ h.ownTavern = 1; adj('mood', 20); affAdd('tao', 10); }, line:h => '酒館開張了！以後喝酒不用錢……開玩笑的，還是要付' },
   { k:'school', n:'捐錢讓村子的孩子念書', t:h => 5000, ok:h => hx(h, 'A') > .5 || dw(h, 'idealism'),
-    done(h){ repAdd(8, `${h.name}捐錢讓孩子念書`); S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 3); }); adj('mood', 15); say('看到小孩子抱著新書念書，覺得打了這麼多年怪都值得了'); } },
+    done(h){ repAdd(8, `${h.name}捐錢讓孩子念書`); S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 3); }); adj('mood', 15); }, line:h => '看到小孩子抱著新書念書，覺得打了這麼多年怪都值得了' },
   { k:'dojo', n:'開一間武館', t:h => 6000 + h.lv * 100, ok:h => h.lv >= 20,
-    done(h){ S.dojo = 1; addFame(20); adj('mood', 18); say('武館開了！以後村子裡的新人，我來教'); } },
+    done(h){ S.dojo = 1; addFame(20); adj('mood', 18); }, line:h => '武館開了！以後村子裡的新人，我來教' },
   { k:'statue', n:'在廣場立自己的銅像', t:h => 9000, ok:h => dw(h, 'status') || hx(h, 'X') > .65,
-    done(h){ addFame(50); adj('mood', 25); say('銅像揭幕了！……做得比我本人帥一點'); } },
+    done(h){ addFame(50); adj('mood', 25); }, line:h => '銅像揭幕了！……做得比我本人帥一點' },
   { k:'orphan', n:'資助孤兒院', t:h => 4000, ok:h => true,
-    done(h){ repAdd(5, `${h.name}資助孤兒院`); infamyAdd(-10, '資助孤兒院'); adj('mood', 15); adj('stress', -10); say('院長說孩子們都在畫我的樣子。'); } },
+    done(h){ repAdd(5, `${h.name}資助孤兒院`); infamyAdd(-10, '資助孤兒院'); adj('mood', 15); adj('stress', -10); }, line:h => '院長說孩子們都在畫我的樣子。' },
 ];
 function dreamOf(h){
   if (h.lv < 15 || h.wallet < 2500) return null;
@@ -2634,7 +2636,7 @@ function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
   if (tgt && h.wallet >= tgt.t) {   // §F5-婚 v23.13（方絢 12/23）：在一起滿 3 個月才求婚；錢先不扣，等他在村子、沒受傷、你也在，才真的去（下面 wedTick）
-    if (tgt.hold || tgt.k === 'yard') {}   /* §錢-5：加蓋等他人在村子、跟你說完才開工（yard.js ydTick）；退休金還不到時候先存著 */ else if (tgt.k !== 'wedding') { reachTarget(tgt); return; } else if (wedOld(h) && !h.wedGo && !h.wedOn) h.wedGo = { id:h.partner, fund:1 }; }
+    if (tgt.hold || tgt.k === 'yard' || (tgt.k === 'dream' && !offline && typeof bpDreamTick === 'function') /* §B4-大：七件大事等他在村子、你也在，走到你面前說了才扣錢（bigperk.js） */) {}   /* §錢-5：加蓋等他人在村子、跟你說完才開工（yard.js ydTick）；退休金還不到時候先存著 */ else if (tgt.k !== 'wedding') { reachTarget(tgt); return; } else if (wedOld(h) && !h.wedGo && !h.wedOn) h.wedGo = { id:h.partner, fund:1 }; }
   if (tgt && tgt.k === 'house' && h.wallet > tgt.t * .5) clue('什麼都捨不得買，偷偷把錢存起來');
   // 跛腳：自己買輔具
   if (!(h.act === 'bed' || h.bedDays > 0) && aidBuy(h)) return;   // §A2-5-1 庚（方絢 12/23「修」）：還躺著下不了床就先不買；養好下床那天才買、才說（下面 dayStart）
@@ -2685,7 +2687,7 @@ function reachTarget(t){
   const h = H();
   if (typeof wlAdd === 'function') wlAdd(h, 'big', -(t.k === 'wedding' ? Math.round(t.t * .8) : t.k === 'child' ? Math.round(t.t * .6) : t.k === 'retire' ? 0 : t.t), t.n);
   if (t.k === 'dream') { const d = DREAMS.find(x => x.k === t.dk); if (!d) return; h.wallet -= t.t; (h.dreams = h.dreams || []).push(d.k);
-    ev('good', '人生大事', `${h.name}用自己存的 ${fmt(t.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); d.done(h); return; }
+    ev('good', '人生大事', `${h.name}用自己存的 ${fmt(t.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); d.done(h); if (d.line) say(d.line(h)); return; }
   if (t.k === 'house') {
     h.wallet -= t.t; h.house = 1; adj('mood', 20); adj('stress', -15); whyDrop('home'); whyAdd('home', 35); addFame(3);
     ev('good', '買房', `${h.name}終於買下了自己的房子`); logLife('買下自己的房子'); clue('一口氣付了房子頭期款');

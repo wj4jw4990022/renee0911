@@ -40,7 +40,8 @@ const mcLeft = () => { const M = mcOf(); return M ? Math.max(0, GS_NUM.mcD - Mat
 const gsFree = () => gsClear() && !(typeof popBusy === 'function' && popBusy());
 const gsClear = () => !(V.look && V.look.car) && !document.querySelector('#mission.on, #pop.on, #end.on, #dying.on, #evp.on, #thea, #opCv') && !$('app').classList.contains('drama') && !S.q && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE);   // 畫面上沒有別的（不看「剛跳過東西的那 6 秒」）
 // 有新的一天就給：登入的只給今天，月卡把沒打開的日子一起補（買幾天就是幾天）
-function gsDaily(){ const G = gsG(); if (!G || !GEM.net() || !gsFree()) return; const d = shDay(); if (G.d != null && d <= G.d) return; G.d = d; let n = GS_NUM.day; const M = mcOf(); let end = null;
+// §K2-13（方絢 12/31 選甲）：跟打卡同一套防改時間——這一次真的對到網路時間才發（checkin.js realNow）；原本只看「以前對到過」，關網路把手機日期往後調就能多領。對不到先不發，同一天連上了補發
+function gsDaily(){ const G = gsG(); if (!G || !GEM.net() || !gsFree()) return; const rn = typeof realNow === 'function' ? realNow() : tNow(); if (rn == null) return; const d = shDay(rn); if (G.d != null && d <= G.d) return; G.d = d; let n = GS_NUM.day; const M = mcOf(); let end = null;
   if (M) { const C = GS_NUM.mc[M.k], pass = Math.max(0, d - M.d0), days = Math.min(GS_NUM.mcD, pass + 1); if (days > M.got) { n += (days - M.got) * C.day; M.got = days; }
     gsWeek(M, days); if (pass >= GS_NUM.mcD) { end = C.n; delete G.mc; } }
   G.n += n; save(); if (G.i) { gemFly(n); toast(`今天的鑽石 +${n}`); if (end) ev('', '鑽石', `${end}用完了`); } renderTop(); if (sheetT) renderSheet(); }

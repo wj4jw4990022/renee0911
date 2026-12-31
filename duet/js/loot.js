@@ -103,7 +103,6 @@ const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).m
 // v18.44（12/1 19:30～19:50 開發者「有魔力就盡量用技能」「睡覺不補滿血量也是，跟體力一樣依照時間慢慢回」「魔力、血量、體力藥水放商店，勇者跟玩家都可以買；血量最便宜、再來體力、再來魔力」→「開工」）
 const MP_SLEEP = .10, MP_AWAKE = .03, HP_SLEEP = .08, HP_REST = .04, HP_AWAKE = .01;   // 每遊戲小時回最大值的幾成
 const STA_POT_PRICE = 30, MP_POT_PRICE = 30,   /* v21.99（開發者 12/15）：小瓶都 30 */ STA_POT_V = 30, MP_POT_V = 15, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE（v21.82 起三種都跟商店價一樣 20／20／25，開發者 12/13）、回 4 成；身上各最多 POT_MAX 瓶
-const skMinCost = h => { const L = [...(SKILL[h.cls] || []), ...(h.br && SKILL[h.br] ? SKILL[h.br] : [])].map(x => SKCOST[x[0]]).filter(v => v > 0); return L.length ? Math.min(...L) : 0; };
 // 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
 function mpDrink(h, MX){ const c = skMinCost(h), f = ['mpPots', 'mpM', 'mpL'].findIndex(k => (h[k] || 0) > 0); if (!c || f < 0 || (h.mpv ?? MX) >= c) return false; h[['mpPots', 'mpM', 'mpL'][f]]--; if (typeof statPot === 'function') statPot('puM'); const m0 = h.mpv || 0; h.mpv = Math.min(MX, m0 + PV.m[f]); if (typeof potNum === 'function' && h === H()) potNum('mp', Math.round(h.mpv - m0)); return true; }   /* v22.83：喝了跳藍字 */   // v21.96：固定數字（ware.js PV）   // v19.7：小中大
 function staDrink(h){ const f = ['staPots', 'staM', 'staL'].findIndex(k => (h[k] || 0) > 0); if (f < 0 || h.sta >= (typeof otOn === 'function' && otOn(h) && otRash(h) ? 30 : 20)) return false; h[['staPots', 'staM', 'staL'][f]]--; if (typeof statPot === 'function') statPot('puS'); adj('sta', [30, 50, 80][f]); if (typeof potHurt === 'function') potHurt(h, [30, 50, 80][f]); return true; }   // v22.42：加班時拚命型 30 就喝；喝了傷身（ot.js potHurt）
@@ -117,8 +116,6 @@ function hpMpTick(h, hr, dt){
   if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
   const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || postIn(h) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
-const SKCOST = { 重擊:5, 偷襲:5, 三連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
-  治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20, 逆守之刃:10 };   // v18.55：逆守之刃
 
 // ---------- 掉落 ----------　§E1 §E2
 const rollChestT = z => wpick(CHEST_Z[clamp(z, 0, 6)]);
@@ -218,7 +215,7 @@ function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武
 
 // ---------- 開箱 ----------　§E2-3
 // 卡片上每項能力：同名的加總後跟另一件比，高＝綠字、低＝紅字（11/30 13:57）
-const sumsOf = (h, it) => { const m = {}; if (it) [...itemMain(h, it), ...(it.x || [])].forEach(([k, v]) => { const n = k === 'atkx' ? '威力' : STAT_N[k] || k; m[n] = (m[n] || 0) + v; }); return m; };
+const sumsOf = (h, it) => { const m = {}; if (it) [...itemMain(h, it), ...(it.x || [])].forEach(([k, v]) => { const rg = k === 'mp' && isRage(h), n = k === 'atkx' ? '威力' : rg ? '怒氣累積快' : STAT_N[k] || k; m[n] = (m[n] || 0) + (rg ? v / 2 : v); }); return m; };
 function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me = sumsOf(h, it), ot = vs !== undefined ? sumsOf(h, vs) : null;
   const lines = it ? itemTxt(h, it).split('・').map(s => { const n = s.split(' ')[0]; if (!ot) return `<div class="f14">${s}</div>`; const a = me[n] || 0, b = ot[n] || 0;
     return `<div class="f14${a > b + 1e-6 ? ' cg' : a < b - 1e-6 ? ' cr' : ''}"${a !== b ? ' style="font-weight:bold"' : ''}>${s}</div>`; }).join('') + (vs ? itemTxt(h, vs).split('・').filter(s => me[s.split(' ')[0]] == null).map(s => `<div class="f14 cr">少 ${s}</div>`).join('') : '') /* 身上那件有、這件沒有的能力也要看得到（v23.44 試跑：只看到變好的） */ : '<div class="f14 mu">（沒有）</div>';

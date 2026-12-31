@@ -73,8 +73,8 @@ function planTimed(){
 const sleeping = () => hourOf() >= 22.5 && NIGHT_ACTS.includes(H().act) && !(typeof inVil === 'function' && !inVil(H()));   // v21.99 檢查員：人還在野外（深夜收工走回來）不畫成躺著
 const START_AGE = 18;
 // v21.49 人生時鐘（開發者 12/12）：年紀照人生階段看——少年、青年、壯年、老年；全村同一個時鐘。遊戲的一年＝人生的 LIFE_K 年（青年 20 歲出道，約 8 年走到 60 歲退休）。畫面不寫幾歲，只寫階段。數字暫定。
-// §D4-4 欠神官的錢（方絢 12/22「可以 但要有利息」）：每月還多少、每月利息、最多欠多少、付完其他帳剩不到多少就先不還
-const HEAL_PAY = 100, HEAL_INT = .02, HEAL_MAX = 2000, HEAL_KEEP = 200;
+// §D4-4 欠神官的錢：每月還多少、最多欠多少、付完其他帳剩不到多少就先不還
+const HEAL_PAY = 100, HEAL_RATE = .1, HEAL_CAP = [2000, 3000, 4000, 6000], HEAL_UP = [1, 1.5, 2, 3], HEAL_KEEP = 200;   // 每月還欠款的一成、最少 100，不收利息；一年內第 1、2、3、4 次以後：最多欠多少、貴幾倍（方絢 12/31 22:07「甲」）
 const LIFE_K = 5, DEBUT_AGE = 12;   // v21.49（開發者 12/13）：少年（12 歲）起就能接班，徒弟和他的孩子都一樣（原本 16）
 const lifeStage = a => a < 12 ? '小時候' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
 // v22.94（開發者 12/20 選「精簡版第一組」）：畫面和台詞上的階段名改成看不出幾歲的說法；程式裡判斷照舊用 lifeStage
@@ -86,7 +86,9 @@ const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小
 const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
 // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第一代、第 1～2 個月，有教學和選「不用教」的都算，跟 tut1.js t1Safe 同一段）離開不補算時間。寫在這裡（最早載入），catchUp 和「補算前先收掉」的段落都用它
-const offNewbie = () => typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
+// §A1-4 時間停住（方絢 12/31「甲」：關掉遊戲，時間就停住，回來接著同一天、同一刻）：OFF_STOP 開著時，每一次回來都走新手期那條「不補算、不收掉演到一半的事」的路。離線補算的舊程式先留著不叫它
+const OFF_STOP = 1;
+const offNewbie = () => OFF_STOP ? true : typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
 const OFF_MAX_DAYS = 1;        // §A1-4（方絢 12/22「離線現在上限是3個月 改成一個月」）：15 分鐘補滿，離開 1 天、1 週都一樣補 1 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';
@@ -126,11 +128,12 @@ const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
 const SURGE_M = 1.2, SURGE_X = 1.5, SURGE_D = 1.2;   // SURGE_D：建議戰力跟著怪真正變強的倍數寫（原本 1.5，怪其實沒變強，他只會白白躲去淺的地方）
 const surgeIs = () => !!(S && S.surge > S.day && !(S.surgeW && dk() >= S.surgeW)), sgM = () => surgeIs() ? SURGE_M : 1, sgX = () => surgeIs() ? SURGE_X : 1, sgD = () => surgeIs() ? SURGE_D : 1;
 const misShow = o => o && o.defW && o.pD ? o.pD : misD(o);   // §D6-2：卡片上給你看的建議戰力，怪物潮照勝率寫；他肯不肯去、壓力、名聲照舊看 misD
-const misD = o => o && o.D ? o.D * (o.z >= 0 && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.ag !== 'exam' && o.kind !== 'gate' && (o.lv ? o.lv.sg : surgeIs()) ? SURGE_D : 1) : 0;   // 委託寫的建議戰力：大潮時跟地圖上一樣乘 1.2；存著的 o.D 不動（完成經驗照平常的算）
-const defD = z => zD(z) / sgD() * (surgeIs() ? 1.5 : 1);   // 村口防衛戰（怪物潮）遇到大潮：照舊強 1.5 倍
-const cellD = (z, c) => ZONES[z].D * CELL_D[c] * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
+const misD = o => o && o.D ? o.D * (o.z >= 0 && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.ag !== 'exam' && o.kind !== 'gate' && (o.lv ? o.lv.sg : surgeIs()) ? SURGE_D : 1) * misPk(o) /* §C1-群：一群怪 */ : 0;   // 委託寫的建議戰力：大潮時跟地圖上一樣乘 1.2；存著的 o.D 不動（完成經驗照平常的算）
+const defD = z => zD1(z) / sgD() * (surgeIs() ? 1.5 : 1);   // 村口防衛戰（怪物潮）遇到大潮：照舊強 1.5 倍
+const cellD = (z, c) => pkD(z, c) /* §C1-群（方絢 12/31）：照一群怪重算，倍數在 dare.js */ * ZONES[z].D * CELL_D[c] * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const cellD0 = (z, c) => ZONES[z].D * CELL_D[c];   // v22.46：出委託寫的建議戰力（不算當下天氣、魔物大潮；大潮時畫面和判斷用 misD 另外乘）
-const zD = z => CELL_D[cellOf(z)] * ZONES[z].D * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
+const zD = z => zD1(z) * pkD(z, cellOf(z));
+const zD1 = z => /* 不算一群：村口防衛戰、半夜闖村、守墓園這些不是一群一群打的 */ CELL_D[cellOf(z)] * ZONES[z].D * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強敵，和 design/monsters 的圖一致）
   { n:'草原', D:6,    exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
   { n:'森林', D:39,  exp:14, gold:16, mon:'哥布林', rect:[0, 0, 150, 212],     c:'#2f5a2c', mc:'#9aa0ad', map:'out' },

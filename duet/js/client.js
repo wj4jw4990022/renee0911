@@ -19,8 +19,3 @@ function ngWho(e){ const p = e.gs.p, at = (L, k) => L[Math.floor(p / k) % L.leng
 function ngGift(o, nm){ const [k, n] = o.gift; o.gift = null; S.mat = S.mat || {};
   if (matRoom(k)) { S.mat[k] = (S.mat[k] || 0) + n; if (!offline) buyFx([{ src:matSrcURL(k), t:`+${n}` }]); /* 他頭上彈出素材和 +2 */ ev('good', '案子', `「${nm}」照談好的，客戶送來 ${matName(k)} ×${n}，放進倉庫了`); }
   else { const g = Math.round(matPrice(k) * n); S.gold += g; finAdd('mat', g); ev('good', '案子', `倉庫滿了，客戶送的 ${matName(k)} ×${n} 換成 ${fmt(g)} 金`); } }
-// 重傷的錢客戶付：出這件任務時倒下，救治費不用事務所出（sim.js healPlan 看 h.careP）
-let NG_CARE = 0;
-{ const r0 = resolveMission; resolveMission = function(){ const o = H() && H().mission; NG_CARE = o && o.care || 0; try { return r0.apply(this, arguments); } finally { NG_CARE = 0; } }; }
-{ const n0 = nearDeath; nearDeath = function(){ const h = H(); if (h) h.careP = NG_CARE;   /* 只認這件任務結算的時候：晚上的案子白天也掛在身上，不能看 h.mission */ return n0.apply(this, arguments); }; }
-{ const d0 = dyingChoose; dyingChoose = function(k){ const h = H(), w = h && h.careP; try { return d0.apply(this, arguments); } finally { if (w) { h.careP = 0; if (k === 1) ev('good', '神官', `照談好的，救${h.name}的錢${BIZ[w].n}付了`); } } }; }

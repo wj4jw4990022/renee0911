@@ -19,7 +19,7 @@ const hmNm = nm => String(nm || '').replace(/^(?:發狂的|躲在暗處的|帶�
 // 同一種怪：夜行版、發狂的都算原本那種；守門有自己的勝利畫面、魔王有自己的結局，都不記
 function hmKey(nm){ nm = hmNm(nm); if (!nm || nm === '魔王' || nm === BOSS.n || nm === BOSS2.n || GATE_N.includes(nm)) return null;
   for (let z = 0; z < NIGHT_NM.length; z++) { const i = NIGHT_NM[z].indexOf(nm); if (i >= 0) return MON_NAMES[z][i]; } return nm; }
-function hmSrc(h, why){ const o = HM_O, s = {};
+function hmSrc(h, why){ if (h.pkSrc) { const p = h.pkSrc; h.pkSrc = null; return p; }   /* §D4-逃：記決定撤退那裡 */ const o = HM_O, s = {};
   if (offline) { const z = o ? o.z : h.zone; if (z >= 0 && ZONES[z] && !(o && MSPOT[o.ag])) { const r = ZONES[z].rect0; s.z = z; s.c = (o ? o.cell : h.cell) || 0; s.x = Math.round((r[0] + r[2]) / 2); } }   // 離線沒有真的走到哪，記那一層的中間
   else if (!inVil(h)) { const z = routeOf(h.x); if (z >= 0) { s.z = z; s.c = layY(h.y); s.x = Math.round(h.x); } }
   const m = /^在.+?被(.+)(?:打成重傷|打倒|圍攻|打傷|咬傷)$/.exec(String(why || '')), foe = hmKey(o ? o.res && o.res.foe : m && m[1]); if (foe) s.foe = foe; return s; }
@@ -38,10 +38,10 @@ const hmTutOn = () => { const b = $('tutB'); return taTut() || !!(b && !b.hidden
 const hmWhere = h => [h.act, h.zone, h.act === 'hunt' ? h.cell : '', h.gateGo].join('|');   // 他在做什麼、在哪一區哪一層：變了＝你叫他去做別的
 const hmZn = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return ZONES[z] ? ZONES[z].n : '野外'; };
 // ② 打倒一隻（combat.js mStep 直接叫；野外在下面包，精英怪和寶箱怪在 map.js eliteWin 叫）
-function hmKill(nm, h, fx){ const M = h && h.hm; if (h && (h.gateDk === dk() || famGrief(h))) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
+function hmKill(nm, h, fx){ const M = h && h.hm; if (h && (h.gateDk === dk() || famGrief(h) || pkBusy())) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
   if (offline || HM || !M || M.w || !M.foe || h !== H() || hmKey(nm) !== M.foe) return;
   const s0 = fx && fx.seg && fx.seg[0]; HMP = { h, nm:hmNm(nm), at:hmWhere(h), zn:hmZn(h), left:!!s0 && s0.x < h.x, till:fx ? fx.t + Math.max(fxDly(fx) * 1000 + 1150, taFxMs(fx)) : 0 }; }   // till：倒下淡掉、傷害數字飄完
-{ const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) hmKill(M.nm, h, fx); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
+{ const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) pkAfter(() => hmKill(M.nm, h, fx)); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
 // ① 走到那個地方前面
 function hmPassTry(h, now){ const M = h.hm; if (h.gateDk === dk() || h.gateGo != null) return false;   // 合成一版 12/22：去打守門的路上、打完那天也不停下來
   if (!M || M.p || M.x == null || now - HM_LAST < 3000 || !['hunt', 'mission', 'home'].includes(h.act) || h.hw || h.bedDays > 0) return false;
@@ -50,7 +50,7 @@ function hmPassTry(h, now){ const M = h.hm; if (h.gateDk === dk() || h.gateGo !=
   const mv = (h._wayX != null ? h._wayX : h.tx) - h.x, dir = Math.sign(mv), ahead = (M.x - h.x) * dir; if (Math.abs(mv) < 12 || ahead < -10) return false;   // 要正在走、而且是往那邊走
   const L = h.leg, o = h.act === 'mission' ? h.mission : null; if ((L && ((L.mode && L.mode !== 'walk') || L.stop > now)) || h.dlv || h.dlv2 || h.gSpot || (o && withPerson(o))) return false;   // 騎馬坐車、有人跟著
   const r = ZONES[M.z].rect0, gx = ahead >= 14 ? M.x : clamp(h.x + dir * 22, r[0] + 10, r[2] - 10);
-  if (heroFx(h, now) || (h.target && Math.abs(h.target.x - h.x) < (RANGED(h) ? RANGE_FAR : 0) + 45) || (h.act === 'hunt' && mons.some(m => m.z === M.z && m.mob && Math.abs(m.x - h.x) < 70))) return false;   // 正在打怪、有怪追著
+  if (heroFx(h, now) || (h.target && Math.abs(h.target.x - h.x) < (RANGED(h) ? rgFar(h) : 0) + 45) || (h.act === 'hunt' && mons.some(m => m.z === M.z && m.mob && Math.abs(m.x - h.x) < 70))) return false;   // 正在打怪、有怪追著
   const near = m => !m.kt && Math.abs(m.y + 4 - h.y) < 14 && (Math.abs(m.x - gx) < 20 || Math.abs(m.x - h.x) < 20), sc = SCN && !SCN.off && SCN.z === M.z; if ((sc ? SCN.mobs : mons.filter(m => m.z === M.z)).some(near)) return false;   // 有怪站在那裡
   if (S.bq || hmOther(h) || hmBusy() || hmTutOn() || meetHold() || heroTalking() || !hmSee(h)) return false;
   HM = { k:'pass', h, wh:hmWhere(h), t:0, at:now, left:dir < 0, gx:Math.round(gx) }; return true; }
