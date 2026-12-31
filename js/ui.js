@@ -167,13 +167,17 @@ function renderAlerts(){
   $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'vbSee') vbGoSee(); else if (x[2] === 'dunQ') dunAsk(); else if (x[2] === 'wdQ') wdAsk(); else if (x[2] === 'rfQ') rfAsk(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'pay') DKR.payPop(); else if (x[2] === 'jail') DKB.see(); else if (x[2] === 'ckm') CKB.missGo(); else if (x[2] === 'bossw') bossWaitPop(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else { if (x[3] === 'due') qTop(); openSheet(x[2], x[3]); } });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
+// §D1-5-3（方絢 12/30「打怪掉的金幣，跟實際拿到的不一樣」「實際拿到的比較多」→ 12/31 選甲、看草圖「定案」）：打倒怪，他頭上跳這隻怪掉的總數（他和事務所分之前，跟掉在地上的金幣、收工牌子同一個數字）；
+//   事務所抽到的那一份不再跳在他頭上，左上的錢照舊直接加。all＝這隻掉的總數、mine＝事務所那一份（sim.js earn(…, 'hunt') 每給一次錢叫一次）；副本裡上面那排已經寫總數，頭上不再跳；離線補算不演
+function fxHunt(all, mine){ if (typeof offline !== 'undefined' && offline || FXM.s !== S) return; FXM.hm = (FXM.hm || 0) + mine; if (!(typeof DGN !== 'undefined' && DGN.on) && !FXM.hq /* 路上遇怪自己在他頭邊寫了總數（map.js encResult），不跳第二個 */) FXM.hg = (FXM.hg || 0) + all; }
 function fxMoney(){
-  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
+  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = FXM.hg = FXM.hm = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
   if (goldHold()) { FXM.cx = 1; return; }   // §E2-3-1、§E4：箱子還沒開、槌子還沒敲完，錢先不跳（開了再一起比）
   const g0 = FXM.g, dg = S.gold - g0, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
   if (FXM.cx) { FXM.cx = 0; if (dg > 0 && !resOn && !(FXM.rg > 0)) goldRoll(g0, S.gold); }   // §G2-薪 v23.14（細跑第 33 條，方絢 12/23 選「從欠的數字慢慢往上數」）：箱子打開，左上的錢從原本的數字往上滾（欠錢就從負的開始）
-  if (dg > 0) { if (resOn) { if (!FXM.rg) FXM.neg = g0 < 0; FXM.rg += dg; } else FXM.ga += dg; } if (df > 0) FXM.fa += df;
+  const hg = FXM.hg || 0, hm = FXM.hm || 0; FXM.hg = FXM.hm = 0;   // §D1-5-3：這段時間打怪掉的總數、其中事務所的那一份
+  if (dg > 0) { if (resOn) { if (!FXM.rg) FXM.neg = g0 < 0; FXM.rg += dg; } else FXM.ga += Math.max(0, dg - hm); } if (!resOn) FXM.ga += hg;   /* 「委託完成」橫幅還在：最後那隻不補跳（事務所那一份照舊跟報酬一起飄在左上） */ if (df > 0) FXM.fa += df;   // 頭上：打怪跳總數，事務所那一份不重複跳；別的進帳照舊
   if (!resOn && FXM.rg > 0) { goldFloat(FXM.rg); FXM.rg = 0; }   // §G2-薪 v22.92（方絢 12/20「錢應該飄在事務所的金錢旁邊」，指委託完成之後）：委託報酬飄在左上事務所的錢旁邊，不在他頭上
   const now = performance.now(); if (resOn || TURN && TURN.ph === 'lv' /* §F4-序：升級布條演完才飄 */ || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
