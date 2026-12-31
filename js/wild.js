@@ -78,11 +78,11 @@ function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.ra
   for (let k = 0; k < 80; k++) { const p = Math.random() * 6, idx = 'acbd'.indexOf(monKey('z' + z, p).slice(-1)); if (typeof matTier === 'function' ? matTier(z, idx) === want : idx === want) return p; }
   return ph; }
 // 勇者今天去哪一格：打得安全的格子裡最深的那格；你指定的看個性信任；探路的人新格開的那天一定去看一次；路痴偶爾走錯
-function pickCell(h, z){ const top = cellOpen(z); let c = 0;
-  for (let i = 0; i <= top; i++) if (ratio(h, cellD(z, i)) >= 1.3) c = i;
-  if (S.cellNew && S.cellNew[z] != null && hasT(h, 'curious')) { c = S.cellNew[z]; S.cellNew[z] = null; }
-  const pin = S.pinCell; if (pin && pin.z === z && (pin.day >= dk() - 1 || pin.mat /* §E3-10：叫他去打零件，忙完那次還算數 */) && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
-    if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) pin.mat = 0, say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
+function pickCell(h, z){ const top = cellOpen(z); let c = dareCell(h, z), pk = 0; delete h.pkPeek;   // §D2-敢（方絢 12/31）：照個性的成數，挑他敢去的最深那層（dare.js）
+  if (S.cellNew && S.cellNew[z] != null && hasT(h, 'curious')) { const n = S.cellNew[z]; S.cellNew[z] = null; if (n > c && !dareNo(h, z, n)) pk = darePeek(h, z, n); }
+  if (!pk && hasT(h, 'curious')) { if (c < top) darePeek(h, z, c + 1); else if (z < topZ() && z === dareZone(h)) darePeek(h, z + 1, 0); }   // 不夠的層：先去看一眼就回來
+  const pin = S.pinCell; if (pin && pin.z === z && (pin.day >= dk() - 1 || pin.mat /* §E3-10：叫他去打零件，忙完那次還算數 */) && pin.c <= top) {   // 你指定的：聽你的，只有膽小、謹慎的先問你
+    if (dareCmd(h, z, pin.c, 1)) { c = pin.c; delete h.pkPeek; } else if (!offline && !h.dareQ && !(pin.no === dk())) pin.no = dk(), pin.mat = 0, dareTell(h, z, pin.c), say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
 // v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）
 // v23.09 §任-4：打倒 1 隻只算 1 隻。回傳 1＝這隻算過了，combat.js 記在 L.ck，委託結束補算時就不再算一次
@@ -667,7 +667,7 @@ function cellCard(mode, keep){ const h = H(); if (!keep) MAPZ = null;   /* 不�
   $('popX').onclick = () => { MAPZ = null; $('mBox').classList.remove('gosheet'); closeMission(); }; }
 function cellGo(z, c){ const h = H(); { if (typeof taCut === 'function') taCut();   // §D4-4：性格動作演到一半先照算，他改說「下次」
     S.pinCell = { z, c, day:dk() }; closeMission(); MAPZ = null;
-    if (h.act === 'hunt') { startHunt(z); say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
+    if (h.act === 'hunt') { startHunt(z); if (h.dareQ) { if (!V.exiting) dareAsk(h); } else say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
     else say(`好，下次去${CELL_N[z][c]}`); renderAll(); } }
 // v19.25（K4-5a 小地圖與怪物圖鑑）：怪的小圖、一層的小卡、圖鑑、一種怪的小卡
 const MONPIC = {};

@@ -89,7 +89,7 @@ function pkTick(dt){ if (!S || offline) return; pkBoot(); const h = H(); if (!h)
     const P = pkPlan(q.z, q.c); for (const g in q.R) { const G = q.L.filter(m => m.gp === +g); if (G.some(m => m.ps === 1 || m.ps === 2)) continue; if (q.R[g] > 0) { q.R[g] -= dt; continue; }
       const miss = P.filter(p => p.gp === +g && !G.some(m => m.gk === p.gk)); let left = 0; miss.forEach(p => { const n = pkSpawn(q, p, on, h); if (n) { q.L.push(n); if (on) mons.push(n); } else left++; }); if (!left) delete q.R[g]; }
     if (!on && !Object.keys(q.R).length && q.L.every(m => m.ps === 0)) delete st[key]; }
-  pkHero(h, dt, now); }
+  pkHero(h, dt, now); darePeekTick(h, dt); if (h.act === 'hunt' && PKP) h.trD = dk(); }   // trD：今天出過門（第二趟出門前先看藥水夠不夠，gldpot.js）
 // 站定打的時候，怪在他左右一隻一隻排開（每隻隔 13 格）；一邊太多就分一隻去另一邊。正在打的那隻排最前面
 function pkSlots(h, L, stand){ if (!stand) { L.forEach(m => m.sd = 0); return; } L.forEach(m => { if (!m.sd) m.sd = m.x >= h.x ? 1 : -1; }); const by = s => L.filter(m => m.sd === s).sort((a, b) => (b === h.target) - (a === h.target) || Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
   const A = by(1), B = by(-1); if (L.length > 2 && Math.abs(A.length - B.length) > 1) { const F = A.length > B.length ? A : B, m = F[F.length - 1]; if (m !== h.target) m.sd = -m.sd; }
@@ -102,7 +102,7 @@ function pkTake(h, m){ if (h.target === m) return; const M = monOf(m.z, m); if (
 const pkFar = m => RANGED(H()) ? pkGap(m) + rgFar(H()) : pkGap(m), pkReach = (h, m) => Math.abs(h.x - m.x) <= pkFar(m) + 8 && pkGround(h, m.c);
 
 // ---------- 交手（sim.js step 最先叫；回傳 true＝這一下歸這裡管） ----------
-function pkStep(h){ if (!PKP || offline || PK_Q0) return false; const L = pkCh(); if (h.fl || h.hw || (h.pkRun === dk() && L.length)) return true;
+function pkStep(h){ if (h && h.pkPeek && !offline && !pkCh().length) return true;   /* 探路的先去看一眼，還不打 */ if (!PKP || offline || PK_Q0) return false; const L = pkCh(); if (h.fl || h.hw || (h.pkRun === dk() && L.length)) return true;
   if (!L.length) { if (h.pkf) { h.pkf = 0; h.target = null; h.fighting = false; } return false; }
   const own = pkOwn(h); if (!own && !h.pkf) return true;   // 正在衝過去
   let t = h.target && L.includes(h.target) ? h.target : null; if (!t || !pkReach(h, t)) t = L.slice().sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; pkTake(h, t); if (own) h.fighting = true;
@@ -159,7 +159,7 @@ function pkHero(h, dt, now){ const L = pkCh(), fl = h.fl;
     if (h.fl) pkAim(h); }
   if (L.length) { PK_ON = 1; if (PK_MV > 20 && (h.fl || pkMul(h) > 1) && (!PK_PF.length || now - PK_PF[PK_PF.length - 1].t > 170)) PK_PF.push({ x:h.x, y:h.y, t:now }); }
   else if (PK_ON && !h.fl) { PK_ON = 0; h.pkSw = 0; if (h.pkf) { h.pkf = 0; h.target = null; h.fighting = false; } if (PK_KN && !h.hw && !inVil(h)) { const K = sbOf(h); if (K.mis && !h.pkRun) say3('wayMiss', { 方針:SK_WAY[h.skWay || 0] }); K.mis = 0; } PK_KN = 0; const Q = PK_LATER; PK_LATER = []; Q.forEach(f => { try { f(); } catch (e) { console.error(e); } }); } }
-const pkAim = h => { if (h.fl && PKP) { h.tx = GX; h.ty = GY; } };   // 逃的時候目標一直是回村（委託那段會改寫，這裡蓋回去）
+const pkAim = h => { if (h.fl && PKP) { h.tx = GX; h.ty = GY; } else if (h.pkPeek && h.act === 'hunt') { [h.tx, h.ty] = darePeekAt(h.pkPeek); h.target = h.pkf ? h.target : null; } };   // 逃的時候目標一直是回村（委託那段會改寫，這裡蓋回去）
 // 甩掉了：這時候才知道有沒有受傷（只判一次）。血剩不到一成＝重傷；逃的路上被打到＝輕傷；沒被打到＝沒事
 function pkShook(h){ const fl = h.fl; if (!fl) return; delete h.fl; h.pkNo = { d:dk(), z:fl.z, c:fl.c }; const inj = grdInj(h, h.hp < .1 ? 'heavy' : fl.hit ? 'light' : null), o = h.act === 'mission' ? h.mission : null; if (h.trait === 'loyal') PK_MAIL = performance.now();
   const src = { z:fl.z, c:fl.c, x:fl.x }, fk = hmKey(fl.nm); if (fk) src.foe = fk; h.pkSrc = inj === 'heavy' ? src : null;

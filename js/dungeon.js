@@ -182,7 +182,7 @@ function dunAm(h){ const k = dunAmK(), D = S.dun; if (!k || !dunAmOk(h) || k ===
 function dunAmTick(h){ const D = S.dun; if (D.am !== dk()) return false; if (h.act !== 'rest') { D.am = null; return false; } const k = dunAmK(), hr = hourOf();
   if (CBS || uiOpen() && document.querySelector('#mission.on') || k && hr < dunAmT() && (k === 'rift2' ? rfOkA() : !S.agOut) || !k && rfS().cd && hr < dunAmT()) return false;
   D.am = null; VGO = null; if (S.queue.length && runQueue()) return true;
-  if (S.plan > 0 && h.act === 'rest' && h.sta >= 35 && h.health >= 40 && S.weather !== 'storm' && !qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) { const z = Math.min(S.plan, topZ() + 1) - 1; startHunt(danger(ratio(h, zD(z))).i === 2 ? bestSafeZone() : z); }
+  if (S.plan > 0 && h.act === 'rest' && h.sta >= 35 && h.health >= 40 && S.weather !== 'storm' && !qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) { const z = Math.min(S.plan, topZ() + 1) - 1; startHunt(dareCmd(h, z, 0) ? z : Math.min(z, dareZone(h))); }
   return true; }
 const dunSee = () => dunShow() && !V.look && V.pan == null && !document.hidden;   // 鏡頭正跟著他
 { const l0 = legTxt; legTxt = function(h){ const D = S && S.dun; if (D && D.o == null && D.sk === dk() && !offline && h === H() && h.act === 'hunt' && h.tx === (dunAtQ(h) ? h.x : DUN_QX) && !h.target && heroMap(h) !== 'vil') return dunAtQ(h) ? '在看草原的怪聲' : '去看草原的怪聲'; if (vgoOn(h) && vgoAt(VGO.k)) return VGO.k === 'office' ? '在事務所門口等你' : '在看旁邊的怪聲'; return l0.apply(this, arguments); }; }

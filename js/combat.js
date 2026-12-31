@@ -576,8 +576,8 @@ function simMission(h, o){ defReady(h, o);
   q.forEach(m => { m.hp *= k; m.atk *= (1 + (k - 1) / 2) * (wqOk(o) ? HUNT_HURT : 1); });   // §D1-2（方絢 12/31）：委託的怪跟野外一樣痛
   let hp = h.hp || 1, pots = potTot(h), r = null, left = q.slice(), kills = 0;
   const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] && !left[0].hd ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
-  if (wqOk(o) && pkHost(z, 0) && chance(.5)) {   // §C1-群：去的路上要經過入口那一群，一半的機會被纏上，也算進成功的機會
-    r = fightSim(h, s, pkTeam(z, 0).map(t => { const i = wqTier(z, t), m = zMonS(z, i); m.i = i; m.cell = 0; m.atk *= HUNT_HURT; return m; }), 13, hp, pots, rtLine(h, {}), { siege:1, p0:1 });
+  if (wqOk(o)) for (const rz of pkRoad(h, o)) if (chance(.5)) {   // §C1-群：去的路上要經過的每一群，一半的機會被纏上，也算進成功的機會
+    r = fightSim(h, s, pkTeam(rz, 0).map(t => { const i = wqTier(rz, t), m = zMonS(rz, i); m.i = i; m.cell = 0; m.atk *= HUNT_HURT; return m; }), 13, hp, pots, rtLine(h, {}), { siege:1, p0:1 });
     if (r.nd || r.rt) return { ok:0, ...r, ...info('road') }; hp = Math.min(1, r.hp + .1); pots = r.pots; }
   for (let d = 0; d <= (o.defW ? 4 : days); d++) {   // 打不完可以延長一天；§D6-2 守村不限時，天黑回家睡、隔天接著打
     r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, rtLine(h, { mine:1 }), Object.assign({ siege:MOB_ON(o.defW ? o.z : z) ? 1 : 0, p0:1 }, o.defW ? defOpt(h) : null));
