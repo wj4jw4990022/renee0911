@@ -6,7 +6,9 @@
 const dsShuf = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const DS_N = 6;   // 每天擺幾樣（方絢 12/27「六樣商品」）
 const DS_X = 3;   // 素材賣多少：素材本身價錢的幾倍（方絢定）
-const DS_TIER = [[0, 5], [1, 5], [2, 3], ['r', 1]];   // 素材：[強弱, 一份幾個]，弱、普通、偏強、少見（怪物偶爾才掉的那種）各四分之一
+const DS_TIER = [[0, 5], [1, 5], [2, 3], ['r', 1]];   // 打怪的素材：[強弱, 一份幾個]，弱、普通、偏強、少見（怪物偶爾才掉的那種）
+// 素材格擺哪一種的機會（方絢 12/31 選丙「各 20%」）：礦木（草原是硬木）、草藥、弱、普通、偏強、少見；加起來 100。第 1 格和補位的格子同一套
+const DS_ODDS = [['go', 20], ['gh', 20], [0, 12], [1, 12], [2, 11], ['r', 25]], DS_GN = { go:3, gh:5 };   // DS_GN：礦木、草藥一份幾個（方絢 12/31）
 const DS_UP = [2, 1];   // 升星素材：強敵素材幾個、精英素材幾個（各一半機會）
 const DS_RARE = 1 / 7;   // 暫定：平均幾天多帶一樣少見的（現實一天抽一次）
 const DS_ST = ['cube', 'xadd', 'xmove', 'xlock'];   // 石頭輪流的順序
@@ -37,19 +39,23 @@ function rareO([k, p, a]){ const h = H(), o = { one:'r', p, n0:1, no:() => rareN
   const T = TREASURES[a], id = 'tr_' + a; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; return Object.assign(o, { k:id, nm:T.n, d:'寶物', sub:`寶物`, L:[`${esc(T.d)}。他直接帶在身上`], give:() => { vaultAdd(a, true); h.charms.push(a); (h.charmAt = h.charmAt || {})[a] = S.day; } }); }
 
 // 那一天的貨：第一次打開就決定、存起來；今天才開放的那一格當場補上
-// 不滿六樣的用打造素材補滿：這一區和前兩區的弱、普通、偏強，少見的最多一種（草原種類不夠時才多幾種）。份數、價錢跟第一格同一套；沒有重複的
-function dsFill(g, z, one){ const no = [g.m[0]], C = [], R = dsShuf([0, 1, 2, 3]).map(i => ['r' + matKey(z, i), DS_TIER[3][1]]); if (g.r && /^mat/.test(g.r[0])) no.push(matKey(g.r[2], g.r[0] === 'mat' ? 1 : 3));
-  for (let y = Math.max(0, z - 2); y <= z; y++) DS_TIER.slice(0, 3).forEach(([t, n]) => C.push([matKey(y, t), n])); if (g.m[0][0] !== 'r' && chance(.5)) C.push(R.pop());
-  return dsShuf(C).concat(R).filter(([k], i, L) => !no.includes(k) && L.findIndex(x => x[0] === k) === i).slice(0, DS_N - 1).map(([k, n]) => one(k, n)); }
+// 不滿六樣的用素材補滿：跟第一格同一區、同一套機會和價錢，第一格擺過的那一種不再擺；一區六種，最多補五格，一定補得滿
+const dsKind = k => k[0] === 'g' ? (+k.slice(-1) ? 'gh' : 'go') : k[0] === 'r' ? 'r' : matTier(...matZI(k)), dsD = k => k[0] === 'g' && +k.slice(-1) ? '做藥水用' : '打造用';   // 這一樣是六種裡的哪一種；卡片上那幾個字
+// 照 DS_ODDS 一種一種抽、抽過的不再抽（所以同一天礦木、草藥各最多一格，少見最多一種）；都只出 z 這一區的（方絢 12/31「只要出現最高區域的商品」）。no＝不要的種類
+function dsRoll(z, n, no){ const P = DS_ODDS.filter(([t]) => !no.includes(t)), out = [];
+  while (out.length < n && P.length) { let x = Math.random() * P.reduce((s, p) => s + p[1], 0), i = 0; while (i < P.length - 1 && (x -= P[i][1]) >= 0) i++; const t = P.splice(i, 1)[0][0];
+    out.push(t === 'go' ? ['g' + z + '_0', DS_GN.go] : t === 'gh' ? ['g' + z + '_1', DS_GN.gh] : t === 'r' ? ['r' + matKey(z, ri(0, 3)), DS_TIER[3][1]] : [matKey(z, t), DS_TIER[t][1]]); } return out; }
+function dsFill(g, z, one){ const no = [g.m[0]]; if (g.r && /^mat/.test(g.r[0])) no.push(matKey(g.r[2], g.r[0] === 'mat' ? 1 : 3));
+  return dsRoll(z, DS_N - 1, [dsKind(g.m[0])]).filter(([k]) => !no.includes(k)).map(([k, n]) => one(k, n)); }
 function dsGoods(rec){ cvOld(); cvArt(); const D = dsh(), g = rec.g = rec.g || {}, z = dsZ(), one = (k, n) => [k, n, Math.max(1, Math.round(matPrice(k) * n * DS_X))];
-  if (!g.m) { const [t, n] = pick(DS_TIER); g.m = one(t === 'r' ? 'r' + matKey(z, ri(0, 3)) : matKey(z, t), n); }
+  if (!g.m) g.m = one(...dsRoll(z, 1, [])[0]);
   if (D.st.up && !g.u) g.u = chance(.5) ? one(matKey(z, 3), DS_UP[0]) : one('e' + z, DS_UP[1]);
   if (!g.s) { const k = dsNextSt(); if (k) { g.s = k; D.li = k; } } if (g.r === undefined) g.r = rareRoll(rec); if (g.r && g.r[0] === 'boost') g.r = rareMk('key');   /* 今天正好擺著金幣買的力量藥劑：換成鑰匙 */ if (D.st.mb && !g.bx) g.bx = boxRoll(z); if (!g.x) g.x = dsFill(g, z, one);
-  const L = [{ k:g.m[0], n0:g.m[1], one:'m', p:g.m[2], d:'打造用' }]; if (g.u) L.push({ k:g.u[0], n0:g.u[1], one:'u', p:g.u[2], d:'升星用' });
+  const L = [{ k:g.m[0], n0:g.m[1], one:'m', p:g.m[2], d:dsD(g.m[0]) }]; if (g.u) L.push({ k:g.u[0], n0:g.u[1], one:'u', p:g.u[2], d:'升星用' });
   if (GEM.open() && shFull() && !D.st.tk && !g.s) L.push({ k:'s2', g:SH5.s2.g, d:`成功率 ${scrOdds(2)}` });   // 票券、石頭還沒開賣之前，先有一樣用鑽石買的（跟商店同價、一起算每天的上限）
   if (GEM.on()) { if (D.st.tk && typeof dtkDay === 'function') L.push({ k:'tk', g:SH5.tk.g, d:'多下一次' }); if (g.s) L.push({ k:g.s, g:SH5[g.s].g, d:DS_D[g.s] }); } { const B = bigNow(rec), o = B && bigO(B, rec); if (o) L.push(o); }   /* §K4-店-鎮 */ if (g.bx) L.push(boxO(g.bx, rec));   /* §K4-店-箱 */ if (g.r && L.length < DS_N) L.push(rareO(g.r));   /* 六樣滿了就不再多一格 */
   // 補的素材接在第一格後面；當天又多開一樣，就少擺最後一種，一直是六樣
-  L.splice(1, 0, ...g.x.slice(0, Math.max(0, DS_N - L.length)).map(([k, n, p], i) => ({ k, n0:n, one:'x' + i, p, d:'打造用' }))); return L; }
+  L.splice(1, 0, ...g.x.slice(0, Math.max(0, DS_N - L.length)).map(([k, n, p], i) => ({ k, n0:n, one:'x' + i, p, d:dsD(k) }))); return L; }
 const DS_D = { cube:'重抽能力', xadd:'多貼 1 次', xmove:'搬卷軸', xlock:'鎖住一行' };   // 卡片上只放得下幾個字，點開看作用（matUse）
 const DS_L = k => k === 'tk' ? '副本的券用完了，用這張下副本' : matUse(k);
 const dsNm = (k, o) => o && o.nm || (k === 'tk' ? '特殊票券' : matName(k));
