@@ -3,7 +3,7 @@
 //   打贏荒地守門 → 當天他接著走去入口那堆沙旁邊（沒演到的隔天起補演）→ 沙陷下去露出石門 → 小卡排進行程（副本編號 4）→ 三關，頭目「石棺王」掉古繃帶套
 //   這裡管：什麼時候打開、他怎麼走過去、地圖上的沙堆和石門、黃框和待辦、打完回哪裡、六種個性的台詞。一趟的規則跟草原共用（dungeon.js），演出在 dunplay.js，圖在 tombart.js，數字在 duntix.js（DUN_NUM.setT、wrap）
 'use strict';
-const TB_X = 3640, TB_Y = 134;   // 石門在荒地地圖上的位置（入口那一層的右邊；TB_Y＝沙堆的底）
+const TB_X = 3640, TB_Y = 128;   // 石門在荒地地圖上的位置（入口那一層的右邊；TB_Y＝沙堆的底）
 const TB_QX = TB_X - 40, tbAtQ = h => Math.abs(h.x - TB_QX) <= 8 && layY(h.y) === 0;   // 他站在沙堆左邊看；要站在第 1 層的路上才算走到（守門在第 4 層）
 // S.dun.tb＝{ best:打贏過最難的, sh:古繃帶碎片, seen:{ 教過的記號（dodge、go、mbar、wrap…） }, s3:碎片第一次夠的週, mk:剛拼好還沒收的那件, o:打開的週, om:月, st:0 卡還沒跳／1 黃框帶路／2 講完, m1、w1:第一次下去回來的月、週,
 //   gm:打贏荒地守門的月（樹洞還沒開的人從這個月起最多等兩個月）, wn:在線上打贏荒地守門的那一週（當天接著演）, tk:前提都到齊的週, nx:最早哪週, nxo:離線回來延過一次了, hd:專程去的週數{w,n}, ask、askD:你叫他去看、哪一週叫的,
@@ -75,9 +75,9 @@ const tbWk = () => { const D = S.dun, W = D && D.tb; return !!W && (W.o === dk()
 // 沙陷下去那一刻就記好（dunplay.js sTomb）：演到一半離開，回來不重演，直接看卡
 function dunTombOpen(){ const W = tbS(), h = H(); if (W.o != null) return; W.o = dk(); W.om = S.day; W.st = 0; W.ask = 0; S.featWk = dk(); if (W.sc != null && W.wn !== dk() && W.tr !== dk() && h.act === 'hunt' && h.zone === 2) h.cell = W.sc; W.sc = null; ev('warn', '荒地', '荒地的沙堆陷下去，露出一座古墓'); try { logLife('荒地入口的沙堆陷了下去，露出一座古墓的石門'); } catch (e) {} save(); }
 // 要去打的那天：走到石門前面（dungeon.js dunGo；到了由 dunTick 開整頁）。住王都分部的記著打完回分部
-function tbGo(h){ const D = dun(), W = tbS(), g = S.gateCh, cap = typeof cbOpen === 'function' && cbOpen() && cbFar(h) /* 從王都分部出發的，打完回分部（跟裂縫同一個判斷） */; S.gateCh = null; startHunt(2); S.gateCh = g ?? null; D.at = cap ? 't' : null; h.cell = 0; h.gathering = false; h.gateGo = null; h.gateDk = dk(); D.go = dk(); if (W.m1 == null) S.featWk = dk(); h.tx = TB_X; h.ty = 148; say(D.run ? '今天去古墓，接著上次打！' : W.m1 == null ? '今天去荒地的古墓，看看下面有什麼！' : '今天去古墓！'); }
+function tbGo(h){ const D = dun(), W = tbS(), g = S.gateCh, cap = typeof cbOpen === 'function' && cbOpen() && cbFar(h) /* 從王都分部出發的，打完回分部（跟裂縫同一個判斷） */; S.gateCh = null; startHunt(2); S.gateCh = g ?? null; D.at = cap ? 't' : 'tv'; if (h.act !== 'hunt' || h.zone !== 2) { D.at = null; return; }   /* 被別的事改派走了（例如改去看森林的老樹）：今天不算去古墓 */ h.cell = 0; h.gathering = false; h.gateGo = null; h.gateDk = dk(); D.go = dk(); if (W.m1 == null) S.featWk = dk(); h.tx = TB_X; h.ty = 148; say(D.run ? '今天去古墓，接著上次打！' : W.m1 == null ? '今天去荒地的古墓，看看下面有什麼！' : '今天去古墓！'); }
 // 打完、撤退（dungeon.js dunHome）：住王都分部的走回分部，傍晚在分部門口打開陶罐；其他人照原本回村
-function tbHome(won){ const D = dun(), h = H(); if (D.at !== 't') return false; D.at = null; if (typeof cbOpen !== 'function' || !cbOpen()) return false; const t = ((won ? 17 : 14) - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; V.look = null; cam.snap = 1; cbStay(h, 1); h.x = cbDoorX(); h.y = CB_Y(); /* 畫面黑著的時候直接站回分部門口，不從荒地走回來 */ if (!won) h.capR = dk(); save(); return true; }
+function tbHome(won){ const D = dun(), h = H(), at = D.at; if (at !== 't' && at !== 'tv') return false; D.at = null; if (at === 'tv') { const t = ((won ? 17 : 14) - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; h.x = GX; h.y = GY; h.leg = null; trReset(VD.office); if (!won) setAct('rest'); V.look = null; cam.snap = 1; save(); return true; }   /* 從村子出發的：一定回村子（不走「人在荒地就改住分部」那條，不然人放在村口、卻記成住分部） */ if (typeof cbOpen !== 'function' || !cbOpen()) return false; const t = ((won ? 17 : 14) - 6) / 24 * DAY_SEC; if (S.t < t) S.t = t; V.look = null; cam.snap = 1; cbStay(h, 1); h.x = cbDoorX(); h.y = CB_Y(); /* 畫面黑著的時候直接站回分部門口，不從荒地走回來 */ if (!won) h.capR = dk(); save(); return true; }
 // 人在分部門口、手上有還沒打開的陶罐（或剛拼好的那件）：在分部門口打開（dungeon.js dunTick）。回傳 true＝這一秒輪到它
 function tbIdentCap(h){ if (!tbAtCap(h) || S.agOut || h.leg || !['post', 'idle', 'rest'].includes(h.act) || h.bedDays > 0 || h.hw || sleeping()) return false; const hr = hourOf(); if (hr >= 7 && hr < 23 && zgFree(23) && dunSee()) DGN.open(dunBags().length ? 'ident' : 'make', dunMk()); return true; }
 

@@ -191,9 +191,9 @@ const gateHm = h => !offline && !!h && h.gateHome === dk();
 function gateHomeTick(h, hr){ if (!gateHm(h) || h.act !== 'hunt' || GWIN || TA || (typeof hmOn === 'function' && hmOn()) || S.paused) return; if (nightHunting(h)) { nightEnd(h, true, 1); return; }   // 夜裡加班打贏的：直接收工回去睡
   if (typeof dunWinWait === 'function' && dunWinWait(h)) return;   // §F3-洞：打贏草原守門那天，他先去看草原塌下去的地方、坑洞的介紹走完才收工
   if (hr >= 17.5 && !(typeof dunWinDay === 'function' && dunWinDay())) return;   // 傍晚才打贏：照平常收工（住小屋、紮營或回村）
-  huntBanner(h); goHome(); if (h.mission) return;   // 晚上還要上工的：先回村，不約喝一杯
+  const cb = typeof cbOpen === 'function' && cbOpen() && cbFar(h) /* §F3-洞-墓：人在荒地、回的是王都分部，那句不說回村子 */; huntBanner(h); goHome(); if (h.mission) return;   // 晚上還要上工的：先回村，不約喝一杯
   if (!famGrief(h) && !(h.lzWant && h.lzWant.day === dk()) && !(h.date && h.date.day === dk()) && lzCost(h, { k:'drink' }) <= (h.wallet || 0)) h.lzWant = { day:dk(), k:'drink', own:1, party:1 };   // 晚上去酒館慶功
-  gladSay(pickS(h.lzWant && h.lzWant.party ? ['今天就到這！回村子慶功！', '先回村子，晚上去酒館慶功！', '收工收工，晚上要好好吃一頓！'] : ['今天就到這！回村子休息！', '收工收工，回去躺一下！'])); }
+  gladSay(pickS(cb ? ['今天就到這！回分部休息！', '收工收工，回分部躺一下！'] : h.lzWant && h.lzWant.party ? ['今天就到這！回村子慶功！', '先回村子，晚上去酒館慶功！', '收工收工，晚上要好好吃一頓！'] : ['今天就到這！回村子休息！', '收工收工，回去躺一下！'])); }
 const PARTY_SAY = ['守門倒了，今晚去酒館慶功！', '今晚要好好吃一頓！'], lzSayL = z => z.party && z.k === 'drink' ? PARTY_SAY : LZ_SAY[z.k];
 function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; if (!offline) GW_ASK = performance.now() + 400;   /* 這一下升級要問的（轉職），等慶祝演完（gwin.js gwHold） */ h.gateHome = dk(); h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
   GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) + fxLd(fx) / 1000 : 0, hit:fx && fx.hits ? Math.max(.12, (fxEnd(fx) - fxLd(fx)) / 1000 - fxDly(fx)) : .12, left:h.x < T.x };
