@@ -3768,6 +3768,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* §K2-8-1 他身上的加成：狀態列上面那一排（js/bufbar.js） */
 #app > #actRow.br > #bufs { position:absolute; right:0; bottom:calc(100% + 6px); display:flex; align-items:center; gap:6px; padding:0; margin:0; border:0; background:none; font:inherit; color:#3f2631; white-space:nowrap; }
 #app #bufs::after { content:''; position:absolute; inset:-14px -8px -5px; }
+/* §K2-8-1-疊（方絢 1/1「有buff 就沒技能cd」）：招式冷卻那排有顯示時（potrun.js skChip 在 #actw 加 sk），加成往上移一排，兩排都看得到、都點得到；冷卻沒顯示就留在原位 */
+#app > #actRow.br:has(> #actw.sk) > #bufs { bottom:calc(100% + 33px); }
+#app > #actRow.br:has(> #actw.sk) > #bufs::after { inset:-14px -8px -3px; }
 #app .tcol #bufs { display:none; }
 #app .act #bufs > span { display:flex; align-items:center; gap:1px; height:28px; padding:0 6px 0 2px; background:#fff3d6; border:2px solid #3f2631; border-radius:4px; box-shadow:0 2px 0 rgba(63,38,49,.45); box-sizing:border-box; }
 #app .act #bufs > span > b { font-size:12px; font-weight:700; line-height:1; }
