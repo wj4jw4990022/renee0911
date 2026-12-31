@@ -59,7 +59,7 @@ function upAnim(h, sl, it, o, back){ const I = fgImg(), f = o.f || 0, md = o.mod
   const X = it.x || [], line = scr && o.r ? `${statTxt(o.r.k, o.r.v0)} → <b>${statTxt(o.r.k, o.r.v1)}</b>${o.p1 > o.p0 + .005 ? `　戰力 ${pwN(o.p0, 1)} → <b>${pwN(o.p1, 1)}</b>` : ''}` : o.m0 && o.m1 ? `${o.m0} → <b>${o.m1}</b>` : '';
   const mh0 = cfH0(); openPop(`<div class="cfx cfu${ok ? ' cfok' : ' cfno'}${jump ? ' cfjp' : ''}${jump && f >= 10 ? ' cf10' : ''}"><div class="cfgl"></div><div class="cfsp">${cfSparks(jump ? 15 : 11, 54, jump ? 82 : 70)}</div>
       <div class="cfr">${[0, 1, 2, 3, 4, 5].map(j => `<i style="--a:${j * 60}deg"></i>`).join('')}</div>
-      <span class="cfi">${gearImg(h, sl, Object.assign({}, it, { set:null, f:0 }), 48)}</span><img class="fga cfa" src="${I.anv}" alt="">
+      <span class="cfi">${gearImg(h, sl, Object.assign({}, it, { noMk:1, f:0 }), 48)}</span><img class="fga cfa" src="${I.anv}" alt="">
       ${fly}${[0, 1, 2].map(j => `<img class="cfsm" style="--sx:${[-22, 6, 26][j]}px;animation-delay:${j * .18}s" src="${cfSmoke()}" alt="">`).join('')}
       ${scr || md === 'wash' ? '' : `<b class="cfplus">${st1 ? '多 1 次' : `+${f}`}</b>`}${jump ? `<b class="cfjt">跳階！</b>` : ''}</div>
     <div class="cft"><b class="cfmsg">${scr ? `${esc(SCR_N[o.t])}貼上去……` : md === 'add' ? '加格石放上去……' : md === 'wash' ? '洗鍊石放上去……' : jump ? '素材放上去……' : '老葛敲打中……'}</b></div>

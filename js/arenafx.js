@@ -23,7 +23,7 @@ function arShot(g, h, x0, x1, y, k){ if (k < 0 || k >= 1) return; const X = Math
   g.save(); g.fillStyle = h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; const a = g.globalAlpha; g.globalAlpha = a * .45; g.fillRect(X - 2, Y - 2, 5, 5); g.globalAlpha = a; g.fillRect(X - 1, Y - 1, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(X, Y, 1, 1); g.restore(); }
 // 他：tx＝對手在哪（箭、法術飛去那裡）。影子由叫的人畫
 function arHero(g, h, x0, y0, L, c, tx, now, o){ const far = RANGED(h), q = ffHeroPose(L.hit, L.took, c, 1, far) || { ox:0, oy:0, tint:0 }, x = Math.round(x0 + q.ox), y = Math.round(y0 + q.oy);
-  FGT.tint = q.tint; FGT.tg = g; try { drawSprite(g, h, x, y, false, now, Object.assign({ moving:false, left:false, noEmo:true, armed:true, pose:arPose(h, L.hit, c), expr:'serious' }, o)); } finally { FGT.tint = 0; FGT.tg = null; }
+  FGT.tint = q.tint; FGT.tg = g; try { drawSprite(g, h, x, y, false, now, Object.assign({ moving:false, left:false, noEmo:true, armed:true, tw:1, pose:arPose(h, L.hit, c), expr:'serious' }, o)); } finally { FGT.tint = 0; FGT.tg = null; }
   L.hit.forEach(b => far ? arShot(g, h, x + 10, tx, y - 9, (c - b.t + 110) / 110) : arArc(g, x, y, (c - b.t + 60) / 200, 1)); }
 // 對手現在往哪挪、有沒有閃白。reach＝要跑多遠才打得到他（他是弓手、法師，站得遠）：先衝過去、打完退回來
 function arFoeX(L, c, far, reach = 0){ const p = ffHitPose(L.hit, c, 1); let dx = p ? p.dx : 0; const t = L.took.map(q => c - q.t);

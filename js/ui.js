@@ -83,7 +83,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
   if (t) { e.stopPropagation(); showTip(t); } else $('tipbox').classList.remove('on');
 }, true);
 const ACT_TXT = h => ({
-  idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof cbPostN === 'function' && cbPostN(h.postZ)) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}${typeof RAID !== 'undefined' && RAID ? (RAID.a < CR_BACK ? '的營地，有怪摸過來了' : '，打跑了怪，回帳篷睡') : `紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}`}` : '在野外紮營',   /* v21.05 */ home:hourOf() < 7 ? (typeof t1On === 'function' && t1On() && dk() === 0 ? '在事務所' : '準備出門') /* v22.66（12/18 決定 11）：早上不寫回家中 */ : heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
+  idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof cbPostN === 'function' && cbPostN(h.postZ)) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}${typeof RAID !== 'undefined' && RAID ? (RAID.a < CR_BACK ? '的營地，有怪摸過來了' : '，打跑了怪，回帳篷睡') : `紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}`}` : '在野外紮營',   /* v21.05 */ home:hourOf() < 7 ? (typeof t1On === 'function' && t1On() && dk() === 0 ? '在事務所' : '準備出門') /* v22.66（12/18 決定 11）：早上不寫回家中 */ : heroMap(h) === 'vil' ? (typeof homeDoor === 'function' && homeDoor() ? '在家門口' /* §A3-12：已經站在門口就不寫回家中 */ : '回家中') : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
   bed:typeof hwOn === 'function' && hwOn(h) ? (heroMap(h) === 'vil' && vMeet() ? '受了重傷，等人擡擔架來接' : heroMap(h) === 'vil' && vCarry() ? (bedPlace(h) === 'home' ? '被擡回家' : '被擡去診所')  : h.hw.k === 'sick' ? `${h.bedWhy === 'rest' && heroMap(h) === 'vil' ? '' : '身體不舒服，'}慢慢走${heroMap(h) !== 'vil' ? '回村子' : bedPlace(h) === 'home' ? '回家' : '去診所'}` /* §D4-2e */ : h.hw.k === 'heavy' ? `受了重傷，撐著樹枝走回${h.capBed ? '分部' : '村子'}` : `受了傷，一跛一跛走回${h.capBed ? '分部' : '村子'}`) : `臥床${bedN(h)}（還要 ${h.bedDays + 1} 週）`,   /* §D4-2 12/20 */ slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
   drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:h.jl ? '在牢裡' : '不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : h.famT ? '回老家照顧媽媽' : famTxt('回老家探望爸媽', famOf(h)), train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
@@ -975,8 +975,8 @@ function fzRatio(){ const t = document.createElement('i'); t.style.cssText = 'fo
 function fzShrink(roots){ if (sheetT === 'menu' || !roots.length) return; const r = fzRatio(), els = [];
   roots.forEach(n => { if (!n.isConnected) return; [n, ...n.querySelectorAll('*')].forEach(e => { if (!e.dataset.fz && !els.includes(e) && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) els.push(e); }); });
   const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize) / r);   // 先全部量完再改，裡外層才不會縮兩次
-  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tsown, .tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
-// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字、「所」小記號照舊 12
+  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
+// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字照舊 12
 const fzSnap = s => s < 15 ? 14 : 16;
 new MutationObserver(ms => { const rs = []; ms.forEach(m => m.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; if (e && !rs.includes(e)) rs.push(e); })); fzShrink(rs); }).observe($('shB'), { childList:true, subtree:true });
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (b && !b.disabled) mbOpen(b.dataset.mb); });

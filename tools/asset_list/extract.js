@@ -31,6 +31,9 @@ const cg = map.match(/BFRONT\.capgate = \[(\d+), (\d+), '([^']+)'\]/); add({ g: 
 const o5 = of5.match(/const OF5_ORIG = '([^']+)'/); add({ g: 'misc', k: 'OF5_ORIG', url: o5[1], src: 'office5.js' });
 const GI = JSON.parse(loot.match(/const GEARIC = \/\*GEARIC\*\/(\{.*?\})\/\*END\*\//s)[1]);
 for (const k in GI) { const ic = GI[k]; add({ g: 'gear', k, w: ic.r[0].length, h: ic.r.length, rows: ic.r.map(r => [...r].map(c => c === '.' ? null : '123'.includes(c) ? (ic.d || [])[+c - 1] || '#c0c0c0' : ic.p[c] || '#888')) }); }
+// 套裝件自己的圖示（tset.js SET_IC，§套-9）：照那一套的顏色上色
+{ const ts = J('tset.js'), SD = [...ts.matchAll(/\{ n:'([^']+)套', e:'[^']+', c:(\[[^\]]+\])/g)].map(m => [m[1], vm.runInNewContext(m[2])]), XP = lit(ts, /const SET_XP = (\{.*?\});/) || {}, SI = lit(ts, /const SET_IC = (\[.*?\] \} \]);/s) || [], SN = { body:'衣服', head:'護額', hand:'手套', foot:'鞋子' };
+  SI.forEach((o, z) => { for (const sl in o) add({ g: 'gear', k: 'set' + z + '_' + sl, n: SD[z][0] + SN[sl] + '（套裝件）', src: 'tset.js SET_IC', w: 16, h: 16, rows: o[sl].map(r => [...r].map(c => c === '.' ? null : '123'.includes(c) ? SD[z][1][+c - 1] : XP[c] || '#888')) }); }); }
 // 程式裡用文字畫的小圖（顏色在程式裡另外上，這裡用示意色）
 const SKIP = ['art.js', 'front.js', 'fountain.js', 'icons6.js', 'capart.js'], DEMO = ['#3f2631', '#e8c070', '#c85a3c', '#5aa046', '#5ca0e8', '#b07848', '#f4f0e0', '#9a7ac8', '#e89a9a', '#888888'];
 for (const f of fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js') && !SKIP.includes(f)).sort()) {
@@ -38,6 +41,7 @@ for (const f of fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')
   while ((m = re.exec(s))) { const it = [...m[2].matchAll(/'([^'\n]*)'/g)].map(x => x[1]); const L = new Set(it.map(x => x.length));
     if (L.size > 2 || !it.every(x => /^[ .a-zA-Z0-9#*+@%&$_-]+$/.test(x)) || it.every(x => /^[a-z_]+$/.test(x)) || it.every(x => /^#[0-9a-fA-F]{6}$/.test(x))) continue;
     if (!it.some(x => x.includes('.'))) continue;
+    if (f === 'tset.js' && ['body', 'head', 'hand', 'foot'].includes(m[1])) continue;   // 套裝件圖示上面已經照真的顏色收了
     const ln = s.slice(0, m.index).split('\n').length, w = Math.max(...it.map(x => x.length)), syms = [...new Set(it.join('').replace(/[. ]/g, ''))];
     add({ g: 'code', k: m[1], src: f + ':' + ln, w, h: it.length, rows: it.map(r => Array.from({ length: w }, (_, x) => { const c = r[x]; if (!c || c === '.' || c === ' ') return null; return c === '#' || c === 'k' ? DEMO[0] : DEMO[1 + (syms.indexOf(c) % 9)]; })) }); } }
 // 隱藏事件、大事背景的小圖：照程式裡的色盤上色，外框 2 格是 haSpr 畫的時候自動加的

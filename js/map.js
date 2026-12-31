@@ -160,6 +160,10 @@ const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15
 const bigWant = h => { try { const hr = hourOf(); return !(typeof rfDay === 'function' && rfDay(h)) /* §F3-洞-裂 去裂縫那天傍晚再談 */ && typeof DR !== 'undefined' && !DR && bigNext(h) >= 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && h.act !== 'hunt' /* 宿醉賴床那天要出門打怪，大事開不了（drama.js bigTick），不去門口白等 */ && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };   // 他有大事想當面談（不管你在不在）
 const bigWait = h => !(S && S.agOut) && bigWant(h);   // §H9-1a（方絢 12/22 選「三件都改」）：你出門時他不去門口站著等，照常過日子，你回來他再來（原本從早上 8 點站到晚上 9 點半，像卡住）
 const offDoor = () => V.x != null && !V.inside && !V.st && !V.exiting && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 8, bigAt = h => bigWait(h) && offDoor();   // 真的走到門口了，上面才寫「在事務所門口」；還在路上寫「走去事務所」
+// §A3-12 還沒到傍晚就回村：7:00～17:00 到家的進屋休息（打贏守門那天照舊到 17:30）；已經在屋裡的待到晚餐開始（18:00），直接接晚餐，不先走出來站半小時又進去（檢查員第二輪）；17:00 後才到家的不進去，免得進去又馬上出來。17:30 挑到休閒的照休閒走（lzNow 排在前面）
+const earlyIn = (h, hr) => hr >= 7 && (hr < 17 || hr < 17.5 && gateHm(h) || hr < MEAL_T.dn[0] && (V.inside === 'home' || V.pk === 'home'));
+// §A3-12 人已經站在家門口不動（右下不寫「回家中」，ui.js）
+const homeDoor = () => V.x != null && !V.inside && !V.pk && !V.st && !V.exiting && !V.mv && (V.t || 0) === (VT.home || 0) && Math.abs(V.x - VD.home) < 4;
 function vilGoal(h){
   const hr = hourOf();
   if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
@@ -175,7 +179,7 @@ function vilGoal(h){
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (typeof CKB !== 'undefined' && CKB.brOn && CKB.brOn(h)) return ['ckbr', 0, CK_BRY];   // §惡-7-1 停權時早上去村口修橋
   if (h.act === 'slack') return ['home', 1];
-  if (h.act === 'home') return ['home', hr >= 20 || gateHm(h) && hr < 17.5 ? 1 : 0];   // 打贏守門提早回來：進屋休息，傍晚再去慶功
+  if (h.act === 'home') return ['home', hr >= 20 || earlyIn(h, hr) ? 1 : 0];   // §A3-12（方絢 12/31 選「進屋休息，傍晚再出來」）：還沒到傍晚就回村的（撤退、逃回來、半天、躲雨、打贏守門）：進屋休息，17:30 再出來吃晚餐、休閒。原本只有打贏守門那天進屋，其他的站在門口等、字還寫「回家中」。體力照舊不多回（staRate 只認打贏守門）
   if (h.act === 'drink') return ['tavern', hr >= 19 ? 1 : 0];
   if (h.act === 'strike') return ['office', 0];
   if (h.act === 'side') return ['stage', 0];
@@ -268,7 +272,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
 }
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
-function vWalkTxt(h){ if (typeof VS !== 'undefined' && (GMT || VS) && gmStay()) return `在跟${(GMT || VS).n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
+function vWalkTxt(h){ if (typeof VS !== 'undefined' && (GMT || VS) && gmStay()) return `在跟${(GMT || VS).n.name}說話`; if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && earlyIn(h, hourOf())) return '在家休息'; /* §A3-12 */ if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
   return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋', dkfn:'走去村口修柵欄', rift:'走去異空裂縫', rift2:'去看旁邊的怪聲' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
@@ -554,7 +558,7 @@ function gjDraw(h, J, x, y, now){
       if (sm && sm.alive && n === 2 && k < .5) emoAt('認真', sx, y - 22, now); } }
   else {   // 做好了：那件從鐵砧飛到他手上，他舉起來看，旁邊一圈小亮點；鐵匠笑
     ham();
-    const u = it ? gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6)) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2, e = Math.min(1, (p - GJ_DONE) / 450);
+    const u = it ? itURL(h, J.sl, it) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2, e = Math.min(1, (p - GJ_DONE) / 450);
     const X = Math.round(ax - 7 + (x + 2 - ax + 7) * e), Y = Math.round(ay - 16 + (y - 31 - bob - ay + 16) * e - Math.sin(e * Math.PI) * 8);
     pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
     if (e >= 1) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); }   // 兩隻手舉高（feel.js）
@@ -1764,9 +1768,11 @@ const KEN_ATK = {
 // v18.17：自己的勇者用新武器圖示（裝備頁同一張）；armed＝走出村子時手上握著武器（11/30 16:27「村莊走路不拿、出村拿新武器」）
 const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid === 'function' && gearOf(h).w ? { t:wTypeOf(h), ab:topAb(gearOf(h).w), z:gearOf(h).w.z } : null;
 function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? turnG(G) : G; }
-function kenCanvas(h, kind, f, expr, armed){
-  const W = myWpn(h);
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (CLW_CROP ? '|F' : '');
+// §D2-雙刀 舞者打怪時兩隻手各拿一把（方絢 1/1 看圖「可以」）：左手那把跟右手同一張圖，左右翻過來握著；拿在手上時背後那把短刀不畫
+const twinH = h => !!(h && h.br === 'rogue' && h.job);
+function kenCanvas(h, kind, f, expr, armed){   // armed：1 拿著武器、2 對練的人也拿、3 舞者打怪時雙刀、4 雙刀的底圖（兩把刀和背後的短刀都不畫，呼吸眨眼用，feel.js）
+  const nb = armed === 4; if (nb) armed = false; const W = myWpn(h), tw = twinH(h) && (kind === 'attack' || armed === 3 && !!W && (kind === 'idle' || kind === 'walk'));
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (tw ? '|2' : nb ? '|4' : '') + (CLW_CROP ? '|F' : '');
   let cv = sprGet(key); if (cv) return cv;
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
   const blit = (G, dx, dy) => G.forEach((row, y) => row.forEach((c, x) => { const X = x + dx, Y = y + dy; if (c && X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H) O[Y][X] = c; }));
@@ -1800,7 +1806,9 @@ function kenCanvas(h, kind, f, expr, armed){
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
     if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
       const P = holdOf(G, W ? W.t : EQ_WP[h.cls], br); blit(P.G, KEN_OX + P.x, KEN_OY + P.y + (fr % 2 ? 0 : 1)); if (P.arm) armUp(B, P.arm, (x, y, c) => { O[KEN_OY + (fr % 2 ? 0 : 1) + y][KEN_OX + x] = c; }); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
-  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0); }   // §B6-1 背在身後的東西
+  if (tw) { const ty = W ? W.t : EQ_WP[h.cls], G = W ? myWGrid(W, 0) : eqGrid(ty + clamp(h.wpn || 0, 0, 3), 0), A = kind === 'attack' ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));   // §D2-雙刀：身體中線左右翻，跟著身體走，刺出去那一下抬高一格
+    const P = holdOf(G, ty, br), dy = KEN_OY + P.y + (kind === 'walk' && f % 2 ? 0 : 1) - (A.rot ? 1 : 0); G.forEach((row, y) => row.forEach((c, x) => { if (c) fx(KEN_OX * 2 + 15 - (KEN_OX + P.x + x) + (A.dx || 0), dy + y, c); })); }
+  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0, tw || nb); }   // §B6-1 背在身後的東西
   if (h.race && kind !== 'down' && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S, kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0);   // §H1-3 經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me && h.race === 'vamp') cv.eyes = ['#de4646'];   // 眨眼要認得吸血鬼的紅眼（feel.js flVar）
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
@@ -1902,7 +1910,8 @@ function drawSprite(c, h, x, y, lying, now, opt){
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
   if (typeof FL !== 'undefined') { FL.lf = !!left; if (S && h === S.hero) { FL.hlf = !!left; FL.ha = ['idle', 'walk'].includes(kind) && (opt ? !!opt.armed : true) && !!myWpn(h); } }   // hlf、ha：他朝哪邊、手上有沒有武器； 最後真的朝哪邊（feel.js 舉手看這個決定換哪一隻）
-  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
+  const tw = twinH(h) && (opt ? opt.tw && opt.armed : foe || h.fighting || HFX && (h.act === 'hunt' || HFX.mis || HFX.rd) && now >= HFX.t && now - HFX.t < 2600);   // §D2-雙刀：打怪時、剛打完那兩秒半
+  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (tw ? 3 : opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算

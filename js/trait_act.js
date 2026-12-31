@@ -113,10 +113,10 @@ function taBlit(c, cv, x, y, al){ const t = c.getTransform(), p = Math.max(1, Ma
   const A = TA; if (!A || A.t < 0 || c !== ctx || !S || h !== A.h || lying) return d0(c, h, x, y, lying, now, opt);
   const s = taPose(A, A.t), left = s.face * A.d < 0;
   s.puff.forEach(([dx, q]) => { if (q < 300) taBlit(c, taPuff(), A.x0 + FGT.off + dx * A.d, y - Math.round(q / 130), 1 - q / 330); });
-  d0(c, h, x, y + s.dy, false, now, { moving:s.kind === 'walk', left, armed:s.armed, pose:[s.kind, s.f], expr:s.expr, noEmo:true });
+  d0(c, h, x, y + s.dy, false, now, { moving:s.kind === 'walk', left, armed:s.armed, tw:1, pose:[s.kind, s.f], expr:s.expr, noEmo:true });
   if (s.mail != null && s.mail < 1000) { const u = s.mail / 1000; taBlit(c, taMail(), x - A.d * (12 + u * u * 36), y - 8 - Math.round(Math.sin(u * 2.2) * 6), u > .8 ? (1 - u) / .2 : 1); }
 }; }
 // §D4-逃 逃跑的樣子（pack.js h.fl）：冷靜的收起武器跑、樂天的邊跑邊跳、探路的一直回頭看、急躁和膽小的一臉慌張
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (opt || lying || c !== ctx || !S || h !== H() || !h.fl || TA || !PKP || h.fl.dr > 0) return d0(c, h, x, y, lying, now, opt);
   const k = h.trait, gx = h._wayX != null && Math.abs(h._wayX - h.x) > .6 ? h._wayX : h.tx, up = h._wayX == null || Math.abs(gx - h.x) > .6, back = k === 'curious' && Math.floor(now / 420) % 2;
-  return d0(c, h, x, y - (k === 'cheery' ? Math.round(Math.abs(Math.sin(now / 150)) * 3) : 0), false, now, { moving:true, left:up ? gx < h.x !== !!back : false, armed:k !== 'calm' && k !== 'cheery', expr:k === 'timid' || k === 'rash' ? 'sick' : undefined, noEmo:true }); }; }
+  return d0(c, h, x, y - (k === 'cheery' ? Math.round(Math.abs(Math.sin(now / 150)) * 3) : 0), false, now, { moving:true, left:up ? gx < h.x !== !!back : false, armed:k !== 'calm' && k !== 'cheery', tw:1, expr:k === 'timid' || k === 'rash' ? 'sick' : undefined, noEmo:true }); }; }
