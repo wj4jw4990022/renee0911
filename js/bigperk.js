@@ -30,32 +30,34 @@ const BP_END = ['dead', 'retired', 'left', 'dying'];
 const BP_LOG = [[/^買下自己的房子$/, 'house'], [/^和.+結婚$/, 'wed'], [/^孩子.+出生$/, 'kid'], [/^第 \d+ 年武鬥大會冠軍$/, 'champ'], [/拿下賽馬大會冠軍$/, 'race'],
   [/年度最佳勇者|年度人氣王|年度最幸福勇者|年度最佳搭檔/, 'award'], [/^在村口擋住了怪物潮$|^帶頭擊退了怪物潮$|^勉強守住了怪物潮$|^擊退闖進村子的魔物$/, 'guard'], [/^環遊大陸一趟回來$/, 'travel']];
 const bpE = (h, k) => (h && h.bp && h.bp[k]) || null;
-const bpLive = e => !!e && (e.u == null || dk() <= e.u * WK) && (e.n == null || e.n > 0);   // 一年的：到期那個月的第一週還算，當月又拿到就接著算
+const bpLive = e => !!e && (e.u == null || dk() <= e.u * WK + (e.m ? WK - 1 : 0)) && (e.n == null || e.n > 0);   // 一年的：到期那個月的第一週還算，當月又拿到就接著算；月底結算時拿到的（年度大賞，e.m）算到那個月最後一週，下一次頒獎先算、又得獎就直接接著
 const bpHas = (h, k) => bpLive(bpE(h, k));
 const bpWait = (h, k) => !!h && (h.bpQ || []).includes(k);   // 小卡還沒看
 let BP_SV = 0;
 const bpSave = () => { if (BP_SV) return; BP_SV = setTimeout(() => { BP_SV = 0; try { if (S && !offline) save(); } catch (e) { console.error(e); } }, 0); };
 // 給特點：算出結果那一刻就記下，效果馬上開始；quiet＝不跳小卡（舊存檔補的）
 function bpGive(h, k, quiet){ if (!h || !BP[k] || BP_END.includes(h.act)) return false; const B = BP[k], bp = h.bp = h.bp || {}, e = bp[k];
-  if (B.mo) { if (e && e.d === S.day) return false;   /* 同一次頒獎拿好幾個獎：只算一次、一張卡 */ bp[k] = { d:S.day, u:S.day + B.mo }; }   // 再拿到：重新算一年，不疊加
-  else if (B.cnt) { if (e && e.gw === dk()) return false; bp[k] = { d:S.day, n:B.cnt, w:dk() + 1 /* 下一週起才送 */, gw:dk(), lm:e ? e.lm : null }; }   // 期間再守住：重新算三次
+  if (B.mo) { if (e && e.d === S.day) return false;   /* 同一次頒獎拿好幾個獎：只算一次、一張卡 */ bp[k] = { d:S.day, u:S.day + B.mo, m:k === 'award' ? 1 : 0 }; }   // 再拿到：重新算一年，不疊加
+  else if (B.cnt) { if (e && e.gw === dk()) return false; bp[k] = { d:S.day, n:B.cnt, w:dk() + 1 /* 下一週起才送 */, gw:dk(), lm:e ? e.lm : null, re:e && e.n > 0 ? 1 : 0, c:e ? e.c || 0 : 0 }; }   // 期間再守住：重新算三次
   else { if (e) return false; bp[k] = { d:S.day }; }
   if (!quiet) { const Q = h.bpQ = h.bpQ || []; if (!Q.includes(k)) Q.push(k); }
   bpSave(); return true; }
 function bpDrop(h, k, msg){ if (!bpE(h, k)) return; delete h.bp[k]; if (h.bpQ) h.bpQ = h.bpQ.filter(x => x !== k); if (msg) ev('', '大事特點', msg); bpSave(); }
 { const n0 = newHero; newHero = function(){ const h = n0.apply(this, arguments); if (h) h.bpOld = 1; /* 新來的人沒有舊帳要補 */ return h; }; }
 // 年表寫下那一行的時候就是結果算出來的時候
-{ const l0 = logLife; logLife = function(text){ const r = l0.apply(this, arguments); try { const h = S && H(), t = String(text || ''); if (h) { const m = BP_LOG.find(([re]) => re.test(t)); if (m) bpGive(h, m[1]); if (/^和.+分開$/.test(t)) bpDrop(h, 'wed', `${h.name}的「${BP.wed.n}」沒有了`); } } catch (e) { console.error(e); } return r; }; }
+{ const l0 = logLife; logLife = function(text){ const r = l0.apply(this, arguments); try { const h = S && H(), t = String(text || ''); if (h) { const m = BP_LOG.find(([re]) => re.test(t)); if (m) bpGive(h, m[1]); if (/^和.+分開$/.test(t) && h.married /* 結了婚才分開的；喪偶後交往又分開的不算 */) bpDrop(h, 'wed', `${h.name}的「${BP.wed.n}」沒有了`); } } catch (e) { console.error(e); } return r; }; }
 
 // ---------- 效果 ----------
 { const a0 = adj; adj = function(k, v){ try { const h = S && H(); if (h && k === 'stress' && v > 0 && bpHas(h, 'parents')) v *= BP_NUM.stress; if (h && k === 'mood' && v < 0 && bpHas(h, 'orphan')) v *= BP_NUM.mood; } catch (e) {} return a0.call(this, k, v); }; }
 { const e0 = expMul; expMul = function(h){ const n = e0.apply(this, arguments); return bpHas(h, 'travel') ? n * BP_NUM.exp : n; }; }
 { const f0 = addFame; addFame = function(v){ try { const h = S && (typeof PF_WHO !== 'undefined' && PF_WHO || H()); if (v > 0 && h && bpHas(h, 'statue')) v *= BP_NUM.fame; } catch (e) {} return f0.call(this, v); }; }
 { const s0 = hStats; hStats = function(h){ const s = s0.apply(this, arguments); if (s && h && !KIN_OFF /* 排對手、挑委託時不算，跟家人的好處一樣 */ && h.bp) { if (bpHas(h, 'dojo')) s.atk *= BP_NUM.atk; if (bpHas(h, 'kid')) s.hp *= BP_NUM.hp; if (bpHas(h, 'wed')) s.tk = (s.tk || 1) * BP_NUM.take; if (bpHas(h, 'champ')) s.cri = Math.min(CAP2.cri, s.cri + BP_NUM.cri); } return s; }; }
-{ const m0 = misPay; misPay = function(o, g){ const r = m0.apply(this, arguments), h = S && H(); if (!h || !o || !h.bp || !(r > 0)) return r; let m = 1; if (o.bizK === 'vil' && bpHas(h, 'school')) m *= BP_NUM.vil; if (!o.ag /* 事務所任務不算委託 */ && bpHas(h, 'award')) m *= BP_NUM.pay; return m > 1 ? Math.round(r * m) : r; }; }
+{ const m0 = misPay; misPay = function(o, g){ const r = m0.apply(this, arguments), h = S && H(); if (!h || !o || !h.bp || !(r > 0)) return r; let m = 1; if (BP_RAW || o.ag /* 事務所任務不算委託 */) return r; if (o.bizK === 'vil' && bpHas(h, 'school')) m *= BP_NUM.vil; if (bpHas(h, 'award')) m *= BP_NUM.pay; return m > 1 ? Math.round(r * m) : r; }; }
 { const s0 = staRate; staRate = function(h, hr){ const r = s0.apply(this, arguments); if (!(r > 0) || !h || !h.house || !bpHas(h, 'house')) return r; const a = h.act;
   if (a === 'camp' || h.campOut || (typeof mcIn === 'function' && mcIn(h)) || (a === 'bed' && !h.bedHome) || heroHidden(h) || (!offline && heroMapRaw(h) !== 'vil')) return r; return r * BP_NUM.sta; }; }   // 在家睡覺、休息才算；紮營、住院、不在村子不算
 { const h0 = horseSpd; horseSpd = function(h){ const r = h0.apply(this, arguments); return bpHas(h, 'race') ? r * BP_NUM.horse : r; }; }
+let BP_RAW = 0; function bpRawPay(o, g){ BP_RAW++; try { return misPay(o, g); } finally { BP_RAW--; } }   // 不算大事特點的報酬（biz.js 壓上限時比的是原價）
+const bpPayNote = o => { const h = S && H(); return h && o && !o.ag && (o.bizK === 'vil' && bpHas(h, 'school') || bpHas(h, 'award')) ? '大事特點' : ''; };
 // 酒館分紅：月結時領完薪酬、付完房租和開銷之後（sim.js dayEnd）；村民的謝禮這個月都沒送到，也在這裡放進櫃子
 function bpMonth(h){ if (!h || BP_END.includes(h.act)) return;
   if (bpHas(h, 'tavern')) { h.wallet = (h.wallet || 0) + BP_NUM.div; wlAdd(h, 'side', BP_NUM.div, '酒館分紅'); }
@@ -79,7 +81,7 @@ function bpCardTick(h){ const on = $('mission').classList.contains('on');
   const Q = h.bpQ; if (!Q || !Q.length) { BP_OK = 0; return; }
   h.bpQ = Q.filter(k => bpE(h, k)); const k = h.bpQ.find(x => bpCardOk(h, x)); if (!k || !bpCalm(h)) { BP_OK = 0; return; }
   if (++BP_OK < 2) return;   // 連續兩次都是空的才跳
-  const B = BP[k], e = bpE(h, k), tail = B.mo ? '維持 1 年。' : B.cnt ? `一共送 ${B.cnt} 次。` : B.end || '會一直跟著他到退休。';
+  const B = BP[k], e = bpE(h, k), tail = B.mo ? '維持 1 年。' : B.cnt ? (e && e.re ? `重新算，再送 ${B.cnt} 次。` : `一共送 ${B.cnt} 次。`) : B.end || '會一直跟著他到退休。';
   openPop(`<div style="text-align:center;padding:6px 4px"><div class="f16" style="margin:6px 0"><b>${esc(B.n)}</b></div><div class="f14">${esc(B.d)}</div><div class="f14 mu" style="margin-top:8px">${esc(B.s)}。${esc(tail)}</div></div>`, '得到特點', '名聲', false, true);
   $('mBox').dataset.bp = k; BP_CARD = { k }; BP_CARD_H = h;
   if (performance.now() - BP_LAST < 3000) { const M = $('mission'); M.style.pointerEvents = 'none'; setTimeout(() => { M.style.pointerEvents = ''; }, 400); } }   // 接著跳的下一張：前 0.4 秒按不到，才不會連點把它一起關掉
@@ -115,13 +117,13 @@ function bpPay(h, t){ h.wallet -= t.t; wlAdd(h, 'big', -t.t, t.n, 1); (h.dreams 
   ev('good', '人生大事', `${h.name}拿出自己存的 ${fmt(t.t)} 金：${t.n}`); buyFx([{ ic:'金幣', t:`-${fmt(t.t)}`, bad:1 }]); save(); renderAll(); }
 // 結果：不管演出怎麼結束都給（心情那些、訊息、年表、特點）
 function bpFin(h){ const D = h.bpD; if (!D) return; const d = bpDream(D.k); if (!d) { h.bpD = null; return; }
-  if (D.k === 'travel') { if (!['idle', 'rest', 'home', 'slack'].includes(h.act) || h.bedDays > 0 || h.mission && h.act === 'mission' || heroHidden(h) || (typeof TRIP !== 'undefined' && TRIP) || S.q) return; }   // 出發要等他人好好的在村子
+  if (D.k === 'travel') { if (!['idle', 'rest', 'home', 'slack'].includes(h.act) || h.bedDays > 0 || h.mission && h.act === 'mission' || heroHidden(h) || (typeof TRIP !== 'undefined' && TRIP) || S.q || LFE || (S.lfeQ || []).length) return; }   // 出發要等他人好好的在村子、沒有別段在演
   h.bpD = null; ev('good', '人生大事', `${h.name}用自己存的 ${fmt(D.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`);
   S.bpV = S.bpV || {}; if (D.k === 'tavern') S.bpV.sign = 1; if (D.k === 'dojo') S.bpV.dojo = 1; if (D.k === 'statue') { try { S.bpV.statue = { u:bpStatueCv(h).toDataURL(), n:h.name }; BP_ST = null; } catch (e) { console.error(e); } }
   d.done(h); if (D.k === 'parents') h.bpL = { w:dk() + 1 };   /* 一週後家裡來信，那句話在信那段說 */ else if (d.line && !D.said) say(d.line(h));   // 演出裡說過就不重講
   if (D.k !== 'travel') bpGive(h, D.k);   // 環遊大陸：回來才給（logLife 那一行）
   save(); renderAll(); }
-const bpAskOk = (h, hr, late) => hr >= 7 && hr < (late ? 23 : 21) && ydCan(h) && !!lfeMe() /* 你出門跑業務、上課、睡了：不開口 */ && !BUB.cur && !V.inside && !sleeping() && !h.fighting && !(h.bpQ || []).length && !BP_CARD
+const bpAskOk = (h, hr, late) => hr >= 7 && hr < (late ? 23 : 21) && ydCan(h) && !!lfeMe() /* 你出門跑業務、上課、睡了：不開口 */ && !BUB.cur && (late || !V.inside) /* 等滿一個月：在屋裡也叫他出來 */ && !sleeping() && !h.fighting && !(h.bpQ || []).length && !BP_CARD
   && (late || (S.f4Wk !== dk() && !bigAny() && !(S.f5P || []).length && !(S.lfeQ || []).length));
 function bpDreamTick(h, hr){ if (h.bpD) { const D = h.bpD; if (LFE && (LFE.k === 'bpask' || LFE.k === 'bpd')) return; if ((S.lfeQ || []).some(x => x.k === 'bpd' && x.hid === h.gen)) return;
     if (!D.q && BPS[D.k] && dk() - D.at <= 2) { D.q = 1; lfeAdd('bpd', { dk:D.k, hid:h.gen }); return; }   /* 說完了：排那一段演出（說到一半重新整理也從這裡接） */ bpFin(h); return; }   // 演出沒了（演完、被收掉、過期）：給結果
@@ -140,19 +142,20 @@ function bpLetterTick(h, hr){ const P = h.bpL; if (!P || (LFE && LFE.k === 'bplt
 // ---------- §B4-大-4 村民的謝禮 ----------
 const bpGiver = () => { const L = S.npcs.filter(n => n.alive && !n.gone && !n.dark && !['rival', 'rival2', 'elder', 'pupil'].includes(n.role) && !((n.sick || 0) > dk()) && n.id !== H().partner).sort((a, b) => b.aff - a.aff); return L[0] || S.npcs.find(n => n.alive && n.role === 'mayor') || null; };
 // box＝放事務所門口、直接進櫃子（整個月都沒遇到他）
-function bpGiftGive(h, box){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0)) return null; e.n--; e.lm = S.day;
+function bpGiftGive(h, box){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0)) return null; e.n--; e.lm = S.day; e.c = (e.c || 0) + 1;
   const gh = box ? 0 : Math.max(0, Math.min(BP_NUM.potH, POT_MAX - potAll(h, 'h'))), gm = box ? 0 : Math.max(0, Math.min(BP_NUM.potM, POT_MAX - potAll(h, 'm'))), bh = BP_NUM.potH - gh, bm = BP_NUM.potM - gm;
   h.pots = (h.pots || 0) + gh; h.mpPots = (h.mpPots || 0) + gm; if (bh) potBox().pot_h0 = (potBox().pot_h0 || 0) + bh; if (bm) potBox().pot_m0 = (potBox().pot_m0 || 0) + bm;
   const left = e.n > 0 ? `（還會再送 ${e.n} 次）` : '（這是最後一次）';
   ev('good', '村民的謝禮', box ? `村民把謝禮放在事務所門口：血量藥水 ${BP_NUM.potH} 瓶、魔力藥水 ${BP_NUM.potM} 瓶，收進櫃子了${left}` : `村民送謝禮給${h.name}：血量藥水 ${BP_NUM.potH} 瓶、魔力藥水 ${BP_NUM.potM} 瓶${bh || bm ? '，身上放不下的放進櫃子' : ''}${left}`);
   bpSave(); return { gh, gm, bh, bm }; }
 function bpGiftTick(h, hr){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0) || BP_END.includes(h.act) || dk() < e.w || e.lm === S.day) return;
-  if (defWeek() || S.defEnd === dk()) return;   // 怪物潮那一週不送
+  if (defWeek() || S.defWk === dk() || (S.defEnd && S.defEnd.wk === dk()) || S.potRun) return;   // 怪物潮那一週不送；公會小弟正送藥水來也先不來
   const late = wkOf() === WK - 1;   // 前三週都沒遇到：第四週晚上也送
-  if (hr >= 7 && hr < (late ? 22 : 18) && ydCan(h) && !BUB.cur && !V.inside && !(h.bpQ || []).length && !BP_CARD && !bigAny() && !(S.lfeQ || []).length && S.f4Wk !== dk() && !h.bpD) { const g = bpGiver(); flOut(); lfeStart({ k:'bpgift', at:dk(), hid:h.gen, id:g ? g.id : null }, 0); } }
+  if (hr >= 7 && hr < (late ? 22 : 18) && ydCan(h) && !BUB.cur && (late || !V.inside) && !sleeping() && !(h.bpQ || []).length && !BP_CARD && !bigAny() && !(S.lfeQ || []).length && S.f4Wk !== dk() && !h.bpD) { const g = bpGiver(); flOut(); lfeStart({ k:'bpgift', at:dk(), hid:h.gen, id:g ? g.id : null }, 0); } }
 
 // ---------- 每半秒看一次 ----------
 function bpTick(){ if (!S || offline) return; const h = H(); if (!h || !h.log) return; const hr = hourOf();
+  if (h.bpD && BP_END.includes(h.act)) { const D = h.bpD, d = bpDream(D.k); h.bpD = null; h.bpL = null; if (d) { ev('good', '人生大事', `${h.name}用自己存的 ${fmt(D.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); } bpSave(); }   // 錢付了、還沒演完人就退下來：年表照樣記一筆
   bpFix(h); if (!h.bpOld) return;
   if (!BP_END.includes(h.act)) { bpDreamTick(h, hr); if (!LFE) bpLetterTick(h, hr); if (!LFE) bpGiftTick(h, hr); }
   bpCardTick(h); }
@@ -272,7 +275,7 @@ const BPS = {
 LFED.bpd = { x:it => BPS[it.dk].x(), dur:L => BPS[L.it.dk].dur, leg:L => BPS[L.it.dk].leg, crowd:4, ids:it => it.dk === 'tavern' ? [lfeTao() && lfeTao().id] : [],
   start(L, h){ const B = BPS[L.it.dk]; L.t = B.t(); L.Y = V_WALK + VOFF[L.t]; L.endX = L.X - 12; },
   draw(L, el, now, h){ BPS[L.it.dk].draw(L, el, now, h); } };
-LFE_ME.bpd = n => `陪${n}完成心願`;
+LFE_ME.bpd = n => `陪${n}完成心願`; LFE_ME.bpask = n => `在事務所門口聽${n}說話`; LFE_ME.bpltr = n => `在事務所門口陪${n}看信`;   // 登記了，走在路上、坐在桌前的那個你才會收起來
 
 // ③ 一週後家裡來信：信上畫著新房子
 LFED.bpltr = { x:() => VD.office, dur:() => 10200, leg:'家裡來信了', start(L){ L.t = VT.office || 0; L.Y = V_WALK + VOFF[L.t]; L.endX = L.X - 8; },
@@ -293,7 +296,8 @@ LFED.bpgift = { x:() => { homeSync(H()); return VD.home; }, t:1, dur:() => 9600,
     if (el < 9000) bpPutAt(bpBasket(), gx + 8 + (w.x - 8 - (gx + 8)) * gv, Y - 7 - Math.sin(gv * Math.PI) * 5);
     if (el >= 6000 && !L.gave) { L.gave = 1; const r = bpGiftGive(h, 0); if (r) { L.r = r; buyFx([{ ic:'照顧', t:r.gh ? `+${r.gh}` : '放進櫃子' }, { ic:'魔力藥水', t:r.gm ? `+${r.gm}` : '放進櫃子' }]); } }
     if (el >= 6000) flHearts(w.x, Y - 30, el, 6000, 2, 2400);
-    if (lfeIn(el, 2600, 5100)) lfeSay(g.x, Y - 42, '上次多虧有你守著村子。這是大家的一點心意。');
+    if (L.ln == null) L.ln = ((bpE(h, 'guard') || {}).c || 0) % 3;   // 三次三句不一樣
+    if (lfeIn(el, 2600, 5100)) lfeSay(g.x, Y - 42, ['上次多虧有你守著村子。這是大家的一點心意。', '大家又湊了一籃。你出門要小心。', '這是這一次的份。村子有你，大家睡得著。'][L.ln]);
     if (lfeIn(el, 6200, 9200)) lfeSay(w.x, Y - 42, SIX('謝謝大家。我會繼續守著村子。', '才、才沒有那麼厲害啦。……謝謝。', '謝謝！！下次怪物再來，我照樣擋！！', '……謝謝。有藥水，就能少跑一趟。', '給、給我的嗎……謝謝大家……', '哇，這麼多！謝謝大家！'), h); } };
 
 // 演完（或被收掉）那一刻就接下去，不留空檔

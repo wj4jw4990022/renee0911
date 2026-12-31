@@ -559,7 +559,7 @@ function eventView(h){
     <div class="sec2 f16 mu">比賽紀錄</div>${th.length || ah.length ? `<div class="pb nwl">${th.map(t => `<div>${IC('對手', 2)}<span class="f16">第 ${t.y} 年武鬥大會・${esc(t.hero)}</span><span class="pb ns etag ${t.me ? 'g' : 'p'}">${['首輪淘汰', '四強', '亞軍', '冠軍'][t.place]}</span></div>`).join('')}${ah.map(t => `<div>${IC('代表作', 2)}<span class="f16">第 ${t.y} 年勇者大賞・${esc(t.hero)}</span><span class="pb ns etag ${t.won ? 'g' : 'p'}">${t.won} 座${t.harsh ? '・最操' : ''}</span></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">還沒有比賽紀錄</div>'}`;
 }
 const LIFE_BIG2 = /^和.+結婚$|^孩子.+出生$/;   // §B4-大（方絢 12/31）：結婚、孩子出生也算大事，同時留在「感情」
-function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退|^用自己的積蓄|^買下自己的房子$|人氣王|最幸福勇者|怪物潮|^環遊大陸一趟回來$/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
+function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退|^用自己的積蓄(?!環遊大陸)|^買下自己的房子$|人氣王|最幸福勇者|怪物潮|^環遊大陸一趟回來$/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
 const chestOpenN = () => { const L = S.ware || [], w = L.filter(c => !c.t).length; return w + Math.min(L.length - w, S.keys || 0); };   // 木箱不用鑰匙，全部算；銀箱、金箱看鑰匙有幾把（12/26 鑰匙變少，沒鑰匙時木箱也要標）   // §K4 v22.83（AI 試跑 v22.80 第 93～110 步）：選單紅點算的能開的寶箱，倉庫裡「寶箱」分頁也標同一個數字
 // §K1 v23.30 之後（方絢 12/23「委託跟倉庫有顯示1但打開都沒新東西」）：選單格子上的數字，點進去第一眼一定要看得到它在講什麼；不用你處理的不掛
