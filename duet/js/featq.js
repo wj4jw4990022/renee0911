@@ -20,7 +20,7 @@ const PACE = {
   equip:{ from:0, hit:() => !!PC().eq, late:8 }, ware:{ from:0, hit:() => featRow('ware').c(), late:8 }, craft:{ from:1, hit:() => featRow('craft').c(), late:8 },
   fac:{ from:3, hit:() => featRow('fac').c(), late:9999 },   // 錢夠蓋第一間才開，沒有最晚（方絢 12/25）
   gath:{ from:3, hit:() => gathPay(), late:9999, need:() => gathNeed() },   // §H9-2-1 採集工：付得起才教，沒有最晚；自己先開了的不教（safego.js，方絢 12/26）
-  skw:{ from:0, hit:() => (H().job || 0) >= 2, late:9999, need:() => (H().job || 0) >= 2 && featOn('sch') },   // §D2-本-方 用招的交代：學到第二招才有，沒有最晚
+  skw:{ from:0, hit:() => (H().job || 0) >= 2 && !skwWait(H()), late:9999, need:() => (H().job || 0) >= 2 && !skwWait(H()) /* §B1-卡-新：先看完「學會新招」，才教用招（記號最久 12 週自己清掉，不會永遠不開） */ && featOn('sch') },   // §D2-本-方 用招的交代：學到第二招才有，沒有最晚
   care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
   comp:{ from:3, late:3 }, otx:{ from:6, hit:owNow /* 正在做的這件一週打不完：排程馬上用得到 */, late:8, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') && !firstGear() /* 教學帶著做的第一件先做完；一直沒做的第 3 個月直接有 */ },
   mail:{ from:4, late:4, need:() => paceDue('me') /* 跟經紀人同一批；經紀人那頁先開了的，mailbox.js 馬上補開 */ },

@@ -192,11 +192,14 @@ function thFin(){ const F = DR.ctx.fin, h = H();
   const go = () => { const hs = typeof HINT !== 'undefined' && HINT[q.key] ? HINT[q.key](q.data || {}, h) : null, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0;
     DR.tap = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
     if (q.key === 'scandal' && typeof scCluesHTML === 'function' && q.data && q.data.si != null && !$('thea').querySelector('.scCw')) { const c = document.createElement('div'); c.className = 'scCw'; c.innerHTML = scCluesHTML(q.data, h); $('thea').appendChild(c); }   // v20.54：你打聽到的
-    $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO${optPoor(o, q, i) ? ' qpoor' : ''}" data-o="${i}"><div><span>${esc(optTx(o)[0])}</span>${optPoor(o, q, i) ? '<small class="cr" style="display:block">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</div></button>`).join('');
-    $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (brEarly()) return; if (optPoor(q.opts[+b.dataset.o], q, +b.dataset.o)) { toast('錢不夠'); return; }   /* v21.94：錢不夠先擋下，不然選項清掉、答案又沒送出，畫面卡住 */ $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
-      const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; DR.emo = null; answer(+b.dataset.o); save(); if (nt) toast(nt);
+    $('thOpts').innerHTML = (typeof jcRow === 'function' ? jcRow(q) : '') + q.opts.map((o, i) => `<button class="pb thO${optPoor(o, q, i) ? ' qpoor' : ''}" data-o="${i}"><div><span>${esc(optTx(o)[0])}</span>${optPoor(o, q, i) ? '<small class="cr" style="display:block">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</div></button>`).join('');
+    const pickO = o => { $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
+      const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[o] || '')[1]; evShown = q; DR.emo = null; answer(o); save(); if (nt) toast(nt);
       const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
-      if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); }; go.opt = 1;
+      if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); };
+    $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (brEarly()) return; if (optPoor(q.opts[+b.dataset.o], q, +b.dataset.o)) { toast('錢不夠'); return; }   /* v21.94：錢不夠先擋下，不然選項清掉、答案又沒送出，畫面卡住 */
+      if (typeof jcTap === 'function' && jcTap(q, +b.dataset.o, pickO)) return;   /* §B1-卡-問：「看看兩條路」開轉職卡，選項留著（卡關掉沒選還能再按）；選好了才走原本的收尾 */ pickO(+b.dataset.o); });
+    if (typeof jcRow === 'function') jcRowBind($('thOpts'), q); }; go.opt = 1;
   const t = (DR.ctx && DR.ctx.ask1) || q.text.replace(/^（|）$/g, ''); if (t && !DR.said) {   /* v22.60（檢查員）：開場已經講過原因的，做決定前只問短的一句 */ DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
 const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
