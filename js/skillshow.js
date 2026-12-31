@@ -84,8 +84,6 @@ const SKW = (() => {
   const van = (fx, tm, a) => { if (!fx.sks) return null; plan(fx, tm); const v = fx.van; if (!v || a < v.a) return null; if (a < v.b - 60) return { hide:1 }; return a < v.back ? { x:v.p[0] } : null; };
   // 旋舞、千刃亂舞：他在怪堆裡閃來閃去，砍哪隻就站到哪隻旁邊。回傳他現在站的 x（null＝站原地）、第幾下、上一個位置
   const DANCE = { 旋舞:1, 千刃亂舞:1 }, dance = (fx, tm, a) => { if (!fx.sks || !fx.sks.some(q => DANCE[q.n])) return null; let r = null, last = null; fx.hits.forEach((x, i) => { if (!DANCE[x.k] || !x.p) return; const t = tm[i] - 90; if (a >= t && a < tm[i] + 170) r = { x:x.p[0] + (i % 2 ? 15 : -15), i, from:last }; last = x.p[0] + (i % 2 ? 15 : -15); }); return r; };
-  // 舞者另一隻手的刀（雙刀）
-  const twin = h => !!(h && h.br === 'rogue' && h.job), blade = (c, x, y, left) => SKF.draw(c, '千刃亂舞', 'blade', .5, Math.round(x + (left ? 7 : -7)), Math.round(y), left ? 1 : -1);
   // ---------- 野外、委託、守門 ----------
   const ok = h => h && ffBits() && !quick() && (h.act === 'hunt' || h.act === 'mission');
   const cur = (h, now) => ok(h) && HFX && HFX.hits && (h.act === 'hunt' || HFX.mis || HFX.rd) && now >= HFX.t && now - HFX.t < 2600 ? HFX : null;
@@ -100,10 +98,10 @@ const SKW = (() => {
     if (FLR) { const a = now - FLR.t0; if (FLR.t1) { if (now - FLR.t1 > 620) FLR = null; } else if (a >= 0) ['floor', 'back'].forEach(s => { if (a < 620) SKF.draw(ctx, '冰霜地面', s, a / 620, Math.round(FLR.x), Math.round(FLR.y), 1); else lp(ctx, '冰霜地面', s + 'h', now, FLR.x, FLR.y, 1); }); }
     if (on['淨化光圈'] > 0) under(ctx, ['淨化光圈'], now, h.x, h.y); ctx.imageSmoothingEnabled = s0; };
   // 畫他之前：分身站兩邊；他不見了、在怪堆裡、跑到怪後面時回 true（map.js 就不照原本的畫）
-  const hero = (h, x, y, d, now) => { foot = now; const fx = cur(h, now); if (!fx) return false; const tm = fxTm(fx), a = now - fx.t, al = ctx.globalAlpha, P = (X, Y, left, al1) => { ctx.globalAlpha = al * (al1 ?? 1); if (twin(h) && !al1) blade(ctx, X, Y, left); drawSprite(ctx, h, Math.round(X), Y, false, now, { moving:false, left, noEmo:true, armed:true, pose:pose(h, fx, tm, now) }); ctx.globalAlpha = al; };
+  const hero = (h, x, y, d, now) => { foot = now; const fx = cur(h, now); if (!fx) return false; const tm = fxTm(fx), a = now - fx.t, al = ctx.globalAlpha, P = (X, Y, left, al1) => { ctx.globalAlpha = al * (al1 ?? 1); drawSprite(ctx, h, Math.round(X), Y, false, now, { moving:false, left, noEmo:true, armed:true, tw:1, pose:pose(h, fx, tm, now) }); ctx.globalAlpha = al; };
     if (h.sb && h.sb.on && h.sb.on['影分身'] > 0) { const s = (fx.sks || []).some(q => q.n === '影分身') ? clamp((a - 120) / 200, 0, 1) : 1; if (s > 0) [[-16, -3], [15, 2]].forEach(([p, q]) => P(x + p * d, y + q, d < 0, .6 * s)); }
     const D = dance(fx, tm, a); if (D) { if (D.from != null) P(D.from, y, D.i % 2 === 1, .35); P(D.x, y - [0, 4, 6, 3, 0][Math.floor((a % 200) / 40)], D.i % 2 === 1); return true; }
-    const v = van(fx, tm, a); if (!v) { if (twin(h)) blade(ctx, x, y, d < 0); return false; } if (v.x != null) P(v.x + d * 20 * K(fx.tg), y, d > 0); return true; };
+    const v = van(fx, tm, a); if (!v) return false; if (v.x != null) P(v.x + d * 20 * K(fx.tg), y, d > 0); return true; };
   // 畫在他和怪前面（map.js drawMap，世界座標）
   const wild = (h, now) => { if (!ok(h)) return; const s0 = ctx.imageSmoothingEnabled; FGT.L.forEach(E => { const fx = E.fx, a = now - fx.t; if (!fx.hits || !(fx.sks || fx.on) || a < 0 || a > 3200) return; run(ctx, fx, fxTm(fx), a, h.x, h.y, E.left ? 1 : -1, 3, up(fx.tg)); });
     ctx.imageSmoothingEnabled = false; const fx = cur(h, now), tm = fx ? fxTm(fx) : [], a = fx ? now - fx.t : 0, E = fx && FGT.L.find(E => E.fx === fx), d = E && !E.left ? -1 : 1, busy = n => !!fx && !!fx.skp && fx.skp.some(o => o.n === n && (o.s === 'cast' || o.s === 'hit' || o.s === 'fly') && a < o.t + o.l * .9); if (fx) plan(fx, tm);
@@ -112,5 +110,5 @@ const SKW = (() => {
     if (foot === now) { const L = onOf(Q, null); if (h.grdN > 0 && h.grdSv) L.push('守護'); aura(ctx, L, now, h.x, h.y, d, busy); } ctx.imageSmoothingEnabled = s0; };
   // 這一下招式自己畫了（箭、火球、刀光）：原本的小箭、光球、白色刀光就不畫，不會疊兩份
   const own = (fx, i) => { const x = fx.hits[i]; return !!x && ffBits() && !quick() && (!!x.bk && (fx.sks || []).some(q => q.n === '閃身反擊') || !!x.k && !!fx.sks && fx.sks.some(q => q.n === x.k) && SKF.has(x.k)); };
-  return { mark, turn, ld, lead, plan, seg, cue, run, hold, van, dance, twin, blade, aura, under, onFoe, onOf, hero, back, wild, own, names, AIR };
+  return { mark, turn, ld, lead, plan, seg, cue, run, hold, van, dance, aura, under, onFoe, onOf, hero, back, wild, own, names, AIR };
 })();
