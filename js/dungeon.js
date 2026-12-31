@@ -17,10 +17,10 @@ const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 // S.dun＝{ o:地震的週、om:月、st:0 卡還沒跳／1 黃框帶路／2 講完, ld:帶路開始的週, led:帶路結束的週, tk:打贏草原守門、開始等地震的週, wn:在線上打贏草原守門的那一週（當天接著演）, nx:最早哪週地震, hk:他留在村裡談森林的週數{w,n}, th:沒演到、專程去草原看的週數{w,n}（12/29 以前的 hd 不用了）,
 //   best:打贏過最難的（-1 沒有）, sh:碎片, last:上次下洞的週, go:這週正要去, gk:去的是哪個副本（0 草原的坑洞 1 金錢 2 經驗 3 森林的樹洞；樹洞自己的進度在 wd，dunwood.js）, gsp:答應用特殊票券, m1:第一次下洞回來的月, rw:撤退後休息的週, bags:[還沒鑑定的幾件], mk:剛拼好還沒收的那件,
 //   w1:第一次下洞的週, bk:撤退 1／打贏 2，還沒按「回去」,
-//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gw:金錢副本贏了幾次、xw:經驗副本贏了幾次（只看級數，12/29 以前的 gz、hz 讀檔時換算掉，lv1＝換算過了）、sw:掃蕩的紀錄、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
+//   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gw:金錢副本贏了幾次、xw:經驗副本贏了幾次（只看級數，12/29 以前的 gz、hz 讀檔時換算掉，lv1＝換算過了；lv2＝12/31 級距拉大時歸零過了、lv2n＝歸零的那一句還沒說、lv2g＝那時取消的一趟要還的金錢鏢）、sw:掃蕩的紀錄、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
 //   run:{ k:哪個副本, P:建議戰力, a、w:金錢副本這趟的金額、第幾次, 經驗副本也一樣，a 是還沒乘加成的、xg:真的拿到的經驗、l0:下去時幾級, d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
 //   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、套裝櫃、打贏過的難度都留著
-const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{}, lv1:1 });
+const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{}, lv1:1, lv2:1 });
 const dunOn = () => !!DUN_AD.on /* 播廣告 */ || typeof DGN !== 'undefined' && !!DGN.on || typeof STP !== 'undefined' && !!STP.on || typeof TVG !== 'undefined' && !!TVG.on /* §I2-10 酒館小遊戲 */;   // §故-2-3-演：故事線的整頁演出也一樣，時鐘停住、問題先等
 const dunQ = k => (S.queue || []).find(x => x.kind === 'dun' && (k == null || (x.dn || 0) === k)), dunQ1 = k => !!dunQ(k);
 const dunGoK = k => { const D = S.dun; return !!D && D.go === dk() && ((D.run ? D.run.k : D.gk) || 0) === k; };   // 他今天要去的就是這一個（今天去別的副本，這個照樣能排下週）
@@ -270,6 +270,8 @@ function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.n
   if (k) { if (k === 'quake' && D.qw !== dk() || k === 'tree' && wdS().qw !== dk() || k === 'run' && D.go !== dk() && D.run) DGN.close(); return; }   // 開著的時候離開很久、換週了：先收起來，下次再演
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { D.go = null; return; }
   if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; dkGen(); /* 換新勇者：頭目和獎勵都從第一次重算，追趕上一代（duntix.js） */ } D.gen = S.gen || 1; VGO = null; D.sk = D.sc = D.sn = D.sa = D.sx = D.am = D.rn = null; D.ask = 0; D.hd = D.hk = D.th = D.wn = D.tf = null; wdGen(); }
+  if (D.lv2g) { const g = D.lv2g; delete D.lv2g; S.gold += g; finEv(g, '撿回來的金錢鏢'); save(); }   // §F3-洞-級：歸零時取消的那一趟丟出去的金錢鏢（main.js dkMig2）
+  if (D.lv2n && zgFree() && dunShow()) { delete D.lv2n; const t = dunHas(2) && D.xk /* 他知道第三個是經驗副本了 */ ? '金錢、經驗副本改了規則，都從第 1 級重新打起' : '金錢副本改了規則，從第 1 級重新打起'; ev('', '異空裂縫', t); toast(t); save(); return; }   // §F3-洞-級（方絢 12/31 選乙「全部回第 1 級重打」）：舊存檔歸零後說一聲，只說一次（main.js dkMig2）
   if (h.jobN && zgFree()) { delete h.jobN; if (h.job < 3 && h.lv >= JOB_LV[h.job + 1]) askJob(); return; }   // 一次跨過兩次轉職的第二題
   if (D.o == null) { if (D.tk == null) { if (S.featNew && !S.featQ /* 舊存檔先補開（featq.js） */) return; D.tk = dk(); if (S.featWk === dk() || S.featHd === dk() /* 這週剛補開一批 */) D.nx = dk() + 1; /* 守門早就打贏的舊存檔、離線打贏的：這週已經開過別的，地震下一週再來 */ } const hr = hourOf(), wn = dunWinGo(h); if (!dunSoon(h) || !dunDay(h)) return;
     if (wn && !gwHold()) dunStep(h);   // 打贏那天：傍晚以後不再一下一下交手（main.js），這裡接著叫他走

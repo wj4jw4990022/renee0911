@@ -230,7 +230,7 @@ function angry(B, F, cx, t){ B.glow = T; B.emo = ['生氣', T + 1e9]; mood('生�
 async function back(B, F){ if (B.x !== 292) { await hop(B, 292, 26, 340); dust(B.x, F + 2, 6); } if (Math.abs(hero.x - 196) > 4) await walk(hero, 196, 150); hero.dir = 1; }
 async function moves(B, F, cx, seen){ return run.k === 3 ? diveMv(B, F, cx, seen) : !run.k ? moleMv(B, F, cx, seen) : run.k === 1 ? toadMv(B, F, cx, seen) : snailMv(B, F, cx, seen); }
 // 金蟾：連跳幾下照級數（duntix.js dkLeap）；看過真的以後，三成機會先鼓肚子騙一次（一輪最多一次，後面一定接真的）
-async function toadMv(B, F, cx, seen){ const ms = dkMs(run.w), n = dkLeap(run.w), L = [{ t:'快躲！', c:'dodge' }], rev = dkRev(run.w);
+async function toadMv(B, F, cx, seen){ const ms = dkMs(run.w), n = guide() && !seen.bar ? 1 /* 第一次教指針的那一輪只跳 1 下（12/31 起第 4 級就會連跳） */ : dkLeap(run.w), L = [{ t:'快躲！', c:'dodge' }], rev = dkRev(run.w);
   if ((seen.bar && seen.pos || !guide()) && R() < NB.fake) { const f = guide() && !seen.fake; await back(B, F); B.pose = 'puff'; mood('鼓起肚子……', 'r'); SFX('ui_ask', { r:.9 }); const tip = aim(seen, 0, rev, f || guide() && !seen.rev /* 反過來跑只在真的那招教 */); say(f ? '牠臉頰鼓鼓的，身體沒有變紅。指針停住就是騙人的，別按！' : tip || '牠鼓起肚子……'); await wait(450); if (f || tip) slow = .55; const g = await beat(L, 0, ms, 1); slow = 1; seen.fake = 1;
     if (g < 0) { barShow(0); B.pose = 'idle'; bub(B, '嗝～', 900, 0, 44); SFX('poof', { r:.6 }); parts.push(...[0, 1, 2].map(i => ({ x:B.x - 18 - i * 5, y:F - 26 - i * 3, g:-14, s:3, c:'#dff0b0', t0:T, l:700, fl:1e4 }))); await wait(500); bub(hero, any(['牠騙人！', '嚇我一跳……']), 1100); await wait(700); }
     else { hop(hero, hero.x, 14, 380); await wait(300); B.pose = 'slam'; tongue = { t0:T, x:hero.x, y:F - 10 }; SFX('hit_crit', { r:1.3 }); await wait(130); say('那是騙人的！被舌頭打到了。'); await took(3); tongue = null; barShow(0); }
@@ -338,8 +338,8 @@ async function sDown(B, K, F, g){ run.st = dmNew(); /* 盾、煙收掉 */ const 
 const bdT = g => g.bd ? `還撿到${matName(g.bd)}。` : '';   // 結果那句也要寫
 async function bossGet(g, x, F){ if (g.lu) { lvShow(g.lu); await wait(1000); } if (!g.bd) return; spark(x, F - 14, 18); if (typeof shFly === 'function') shFly(g.bd, 1, 2); hero.emo = ['驚訝', T + 1600]; say(`還掉了一${isStone(g.bd) ? '顆' : '張'}${matName(g.bd)}！很少才會掉。`); await wait(1900); }
 // 打贏後的橫幅：平常、追趕上一代、剛好追到（方絢 12/26 選「追趕」）
-const chT = (g, u) => g.ch === 2 ? ['追上前輩了！', `之後贏一次升 1 級，${dgT(g.n)} ${fmt(g.nx)} ${u}`, 2300] : g.ch ? ['追趕前輩！', `一次升 ${DUN_NUM.chase} 級，${dgT(g.n)} ${fmt(g.nx)} ${u}，牠也更強`, 2300] : ['越來越強！', `${dgT(g.n)} ${fmt(g.nx)} ${u}，牠也會強一點`, 1700];
-// §F3-洞-2 金蟾倒下：肚子裡的金幣噴出來 → 全部進事務所 → 下次拿多少，牠也強一點
+const chT = (g, u) => g.ch === 2 ? ['追上前輩了！', `之後贏一次升 1 級，${dgT(g.n)} ${fmt(g.nx)} ${u}`, 2300] : g.ch ? ['追趕前輩！', `一次升 ${DUN_NUM.chase} 級，${dgT(g.n)} ${fmt(g.nx)} ${u}，牠也更強`, 2300] : ['越來越強！', `${dgT(g.n)} ${fmt(g.nx)} ${u}，牠也強兩成`, 1700];
+// §F3-洞-2 金蟾倒下：肚子裡的金幣噴出來 → 全部進事務所 → 下次拿多少，牠也強兩成
 async function sGold(B, F, g){ hero.dir = 1; look(244, F - 16, 1.15); banner('打倒了！', `${KD[1].n}${g.sw ? '' : `・${dgT(run.w)}`}`, 1500);
   for (let i = 0; i < 6; i++) { ffMoney(B.x + rnd(-14, 14), F, 90, T, i % 2 ? 1 : -1); spark(B.x + rnd(-10, 10), F - 14, 10); SFX('coin', { r:.9 + i * .05 }); shake = 2; await wait(170); }
   gain(B.x, F, g.g, 0); loots(); num(B.x, F - 34, `+${fmt(g.all)} 金`, '#ffd23a', 17); await wait(1300); hero.emo = ['開心', T + 2600]; hop(hero, hero.x, 12, 340); bub(hero, any(['好多金幣！都拿回事務所！', '老闆，這些夠發薪水了吧！', '牠到底吞了多少啊！']), 2400);
