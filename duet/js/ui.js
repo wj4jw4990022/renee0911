@@ -975,8 +975,8 @@ function fzRatio(){ const t = document.createElement('i'); t.style.cssText = 'fo
 function fzShrink(roots){ if (sheetT === 'menu' || !roots.length) return; const r = fzRatio(), els = [];
   roots.forEach(n => { if (!n.isConnected) return; [n, ...n.querySelectorAll('*')].forEach(e => { if (!e.dataset.fz && !els.includes(e) && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) els.push(e); }); });
   const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize) / r);   // 先全部量完再改，裡外層才不會縮兩次
-  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tsown, .tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
-// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字、「所」小記號照舊 12
+  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0 && !e.matches('.tnw, .bdg')) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
+// 方絢 12/26「字與按鈕」要統一大小（12/16 也說過「有大有小」）：選單裡的字只有兩種，名字和標題 16、其他 14；角落的數字照舊 12
 const fzSnap = s => s < 15 ? 14 : 16;
 new MutationObserver(ms => { const rs = []; ms.forEach(m => m.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; if (e && !rs.includes(e)) rs.push(e); })); fzShrink(rs); }).observe($('shB'), { childList:true, subtree:true });
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (b && !b.disabled) mbOpen(b.dataset.mb); });
@@ -1290,7 +1290,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01010529</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01010542</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白

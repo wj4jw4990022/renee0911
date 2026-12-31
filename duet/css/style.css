@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01010529') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01010529') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01010542') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01010542') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2809,7 +2809,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission #mBox.awbox .awdet { margin:-4px 0 2px 16px; padding:6px 12px; background:#fffbe9; border:3px dashed #7a5a48; border-radius:6px; font-size:14px; line-height:1.7; color:#3f2631; }
 #mission #mBox.awbox .awdet > div { display:flex; gap:10px; } #mission #mBox.awbox [data-aw="gold"] + .awdet span { width:68px; text-align:right; } #mission #mBox.awbox .awdet span { flex:none; width:52px; color:#7a5a48; } #mission #mBox.awbox .awdet b { font-weight:400; }
 /* ===== v22.04 裝備套裝（開發者 12/15，草圖_套裝畫面三張） ===== */
-#app .tsown { position:absolute; right:-3px; bottom:-3px; min-width:1.4em; line-height:1.4em; text-align:center; background:#5a78aa; color:#fff; border:2px solid #3f2631; border-radius:2px; font-weight:700; }
 #app .tsbar { --s0:#f2d27a; --s1:#d9a93e; --s2:#8a6420; background:#fff7d6; border:2px solid var(--s2); border-radius:6px; padding:6px 8px; display:flex; flex-direction:column; gap:4px; text-align:left; }
 #app .tsbar .tsh { display:flex; align-items:center; gap:6px; } #app .tsbar .tsh svg { position:static !important; } #app .tsbar .tsh small { color:#6f6250; } #app .tsbar .tsn { color:var(--s2); }
 #app .tsbar .tsc { display:flex; gap:6px; } #app .tsbar .tsc span { flex:1; text-align:center; font-size:14px; padding:3px 0; border:2px solid #c9b28a; border-radius:4px; color:#6f6250; background:#efe8da; }
@@ -2839,7 +2838,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tsfs.tsskip .tscard, #app .tsfs.tsskip .tsbub { animation-duration:.01s; animation-delay:0s; }
 #app .tsfsb { margin-top:8px; opacity:0; } #app .tsfs.tsend + .tsfsb { animation:tsSlide .4s .3s ease-out forwards; }
 #app .tsfsb .tsbar.tsan .tsc span.on { animation-delay:calc(.6s + var(--d)); }
-#app #shB .tsown, #app .tsown { font-size:12px !important; line-height:13px; min-width:13px; }   /* 檢查員：裝備頁一律 14 字，「所」要照小記號的大小 */
 
 /* v22.10 素材小卡「賣幾個」：數字有固定寬度不被－＋夾住；改數字時跳一下 */
 .msq .mkp { gap:6px; margin-left:0; flex:1; min-width:0; justify-content:flex-start; }

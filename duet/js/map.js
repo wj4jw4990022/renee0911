@@ -554,7 +554,7 @@ function gjDraw(h, J, x, y, now){
       if (sm && sm.alive && n === 2 && k < .5) emoAt('認真', sx, y - 22, now); } }
   else {   // 做好了：那件從鐵砧飛到他手上，他舉起來看，旁邊一圈小亮點；鐵匠笑
     ham();
-    const u = it ? gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6)) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2, e = Math.min(1, (p - GJ_DONE) / 450);
+    const u = it ? itURL(h, J.sl, it) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2, e = Math.min(1, (p - GJ_DONE) / 450);
     const X = Math.round(ax - 7 + (x + 2 - ax + 7) * e), Y = Math.round(ay - 16 + (y - 31 - bob - ay + 16) * e - Math.sin(e * Math.PI) * 8);
     pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
     if (e >= 1) { flArm(h, 1, 'up'); flArm(h, -1, 'up'); }   // 兩隻手舉高（feel.js）
