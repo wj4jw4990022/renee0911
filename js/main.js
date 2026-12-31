@@ -38,11 +38,11 @@ function dkMig(D, gen = 1){ if (!D || D.lv1) return; D.lv1 = 1; const n = v => t
     const R = D.run; if (R && R.k === k && typeof R.w === 'number') R.w += a; }
   delete D.gz; delete D.hz; }
 // §F3-洞-級（方絢 12/31 選乙「全部回第 1 級重打」）：級距拉大（每級強兩成）以前的級數不能沿用，金錢、經驗副本的級數、這一位和前輩的最高紀錄、掃蕩紀錄都歸零；一定排在 dkMig 後面（它會照 D.lg 把級數加回去）
-//   金錢、經驗副本打到一半的那一趟取消：血、藥水、魔力、丟出去的金錢鏢先還他這關開始時的樣子（跟 dungeon.js dunRest 一樣），券不還。套裝副本不動。有東西被歸零才記 lv2n，進遊戲後說一聲（dungeon.js dunTick）
+//   金錢、經驗副本打到一半的那一趟取消：血、藥水、魔力、治癒次數、丟出去的金錢鏢先還他這關開始時的樣子（跟 dungeon.js dunRest 一樣），券不還。套裝副本不動。有東西被歸零才記 lv2n，進遊戲後說一聲（dungeon.js dunTick）
 function dkMig2(o){ const D = o.dun; if (!D || D.lv2) return; D.lv1 = D.lv2 = 1; delete D.gz; delete D.hz; const pos = v => typeof v === 'number' && v > 0, R = D.run; let hit = pos(D.gw) || pos(D.xw);
   for (const k of [1, 2]) for (const f of ['tp', 'pt', 'sw']) if (D[f] && D[f][k] != null) { hit = true; delete D[f][k]; }
   D.gw = D.xw = 0;
-  if (R && (R.k === 1 || R.k === 2)) { const h = o.hero; if (h && !R.rs) { if (typeof R.hp === 'number') h.hp = R.hp; if (R.pots) Object.assign(h, R.pots); if (R.mp != null) h.mpv = R.mp; if (R.mg > 0) o.gold = (o.gold || 0) + R.mg; } D.run = null; hit = true; }
+  if (R && (R.k === 1 || R.k === 2)) { const h = o.hero; if (h && !R.rs && (D.gen == null || D.gen === (o.gen || 1)) /* 剛換勇者、舊的那一趟還沒清：不還到別人身上 */) { if (typeof R.hp === 'number') h.hp = R.hp; if (R.pots) Object.assign(h, R.pots); if (R.mp != null) h.mpv = R.mp; if (R.hl && h.sk && h.skDay === R.hl.w) h.sk.heal = R.hl.n; /* 同一週才還治癒次數 */ if (R.mg > 0) D.lv2g = R.mg; /* 金錢鏢的錢要記帳，進遊戲後才還（dungeon.js dunTick） */ } D.run = null; hit = true; }
   if (hit) D.lv2n = 1; }
 function migrate(o){
   if (o.tourBet) { o.gold = (o.gold || 0) + o.tourBet; o.betBack = o.tourBet; } delete o.tourBet;   // §名-2（方絢 12/24）：大會不押注了，押過的錢退回（紀錄在 events10.js 補一行）

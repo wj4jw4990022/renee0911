@@ -339,7 +339,7 @@ const bdT = g => g.bd ? `還撿到${matName(g.bd)}。` : '';   // 結果那句�
 async function bossGet(g, x, F){ if (g.lu) { lvShow(g.lu); await wait(1000); } if (!g.bd) return; spark(x, F - 14, 18); if (typeof shFly === 'function') shFly(g.bd, 1, 2); hero.emo = ['驚訝', T + 1600]; say(`還掉了一${isStone(g.bd) ? '顆' : '張'}${matName(g.bd)}！很少才會掉。`); await wait(1900); }
 // 打贏後的橫幅：平常、追趕上一代、剛好追到（方絢 12/26 選「追趕」）
 const chT = (g, u) => g.ch === 2 ? ['追上前輩了！', `之後贏一次升 1 級，${dgT(g.n)} ${fmt(g.nx)} ${u}`, 2300] : g.ch ? ['追趕前輩！', `一次升 ${DUN_NUM.chase} 級，${dgT(g.n)} ${fmt(g.nx)} ${u}，牠也更強`, 2300] : ['越來越強！', `${dgT(g.n)} ${fmt(g.nx)} ${u}，牠也強兩成`, 1700];
-// §F3-洞-2 金蟾倒下：肚子裡的金幣噴出來 → 全部進事務所 → 下次拿多少，牠也強一點
+// §F3-洞-2 金蟾倒下：肚子裡的金幣噴出來 → 全部進事務所 → 下次拿多少，牠也強兩成
 async function sGold(B, F, g){ hero.dir = 1; look(244, F - 16, 1.15); banner('打倒了！', `${KD[1].n}${g.sw ? '' : `・${dgT(run.w)}`}`, 1500);
   for (let i = 0; i < 6; i++) { ffMoney(B.x + rnd(-14, 14), F, 90, T, i % 2 ? 1 : -1); spark(B.x + rnd(-10, 10), F - 14, 10); SFX('coin', { r:.9 + i * .05 }); shake = 2; await wait(170); }
   gain(B.x, F, g.g, 0); loots(); num(B.x, F - 34, `+${fmt(g.all)} 金`, '#ffd23a', 17); await wait(1300); hero.emo = ['開心', T + 2600]; hop(hero, hero.x, 12, 340); bub(hero, any(['好多金幣！都拿回事務所！', '老闆，這些夠發薪水了吧！', '牠到底吞了多少啊！']), 2400);
