@@ -319,7 +319,8 @@ function escortHold(h){ const o = h.mission, L = o && o.lv; { const d = typeof d
   if (L && L.done && o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && (SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5)) { SCN.fadeT = SCN.fadeT || performance.now(); return performance.now() - SCN.fadeT < 900; }   // v22.39（開發者規則：不省動畫）：篷車到終點後慢慢淡出（0.9 秒）再收工，不再一下子消失
   if (!L || !L.done || !o.win || typeof SCN === 'undefined' || !SCN || SCN.off || SCN.t !== 'escort' || !SCN.cart || SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5) return false;
   L.holdT = L.holdT || performance.now(); return performance.now() - L.holdT < 20000; }
-function slowMul(){
+function slowMul(){ if (typeof LGH !== 'undefined' && LGH && !offline && performance.now() - LGH.rt < 12000 /* 畫面被整頁蓋住、沒人收它的時候，不會一直慢下去 */) return .05;   // §I2-3i-釣 他在池塘邊採止血草的那 4 秒多，時鐘幾乎停住，演完才接著走（比照早上拿藥水）
+
   if (offline || !S) return 1;
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
