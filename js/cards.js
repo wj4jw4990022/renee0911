@@ -44,7 +44,8 @@ const CKP = {
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
       t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },
       (w => w && { n:'套裝', ic:ckIc('防具'), s:ckSetSub(h), nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、碎片（沒穿的套裝件在倉庫「裝備」頁；原本只在舊的裝備頁，現在的裝備頁點不到） */
-      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a].filter(Boolean) }; },
+      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a },
+      (k => k && { n:'招式', ic:ckIc('說明書'), s:ckTx(k.querySelector('small')).replace(/\s*›\s*$/, '') + '・每一招做什麼', tap:k })(a && a.querySelector('[data-b="hf_sk"]'))].filter(Boolean), hide:[a].filter(Boolean) }; },   /* §D2-看：那排按鈕在小卡頁是收起來的，1/1 方絢「招式 哪裡？」補一張小卡 */
   'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
     const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
     // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
