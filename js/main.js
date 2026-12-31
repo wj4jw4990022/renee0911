@@ -42,7 +42,7 @@ function dkMig(D, gen = 1){ if (!D || D.lv1) return; D.lv1 = 1; const n = v => t
 function dkMig2(o){ const D = o.dun; if (!D || D.lv2) return; D.lv1 = D.lv2 = 1; delete D.gz; delete D.hz; const pos = v => typeof v === 'number' && v > 0, R = D.run; let hit = pos(D.gw) || pos(D.xw);
   for (const k of [1, 2]) for (const f of ['tp', 'pt', 'sw']) if (D[f] && D[f][k] != null) { hit = true; delete D[f][k]; }
   D.gw = D.xw = 0;
-  if (R && (R.k === 1 || R.k === 2)) { const h = o.hero; if (h && !R.rs && (D.gen == null || D.gen === (o.gen || 1)) /* 剛換勇者、舊的那一趟還沒清：不還到別人身上 */) { if (typeof R.hp === 'number') h.hp = R.hp; if (R.pots) Object.assign(h, R.pots); if (R.mp != null) h.mpv = R.mp; if (R.hl && h.sk && h.skDay === R.hl.w) h.sk.heal = R.hl.n; /* 同一週才還治癒次數 */ if (R.mg > 0) D.lv2g = R.mg; /* 金錢鏢的錢要記帳，進遊戲後才還（dungeon.js dunTick） */ } D.run = null; hit = true; }
+  if (R && (R.k === 1 || R.k === 2)) { const h = o.hero; if (h && !R.rs && (D.gen == null || D.gen === (o.gen || 1)) /* 剛換勇者、舊的那一趟還沒清：不還到別人身上 */) { if (typeof R.hp === 'number') h.hp = R.hp; if (R.pots) Object.assign(h, R.pots); if (R.mp != null) h.mpv = R.mp; if (R.hl && h.sk && h.skDay === R.hl.w) h.sk.heal = R.hl.n; /* 同一週才還治癒次數 */ if (R.mg > 0) D.lv2g = R.mg; /* 金錢鏢的錢要記帳，進遊戲後才還（dungeon.js dunTick） */ } if (!R.rs) { D.sp = (D.sp || 0) + 1; D.lv2t = 1; } /* 方絢 12/31 選甲：更新取消的那一趟，票還他（還成可以留著的那種，哪一天、哪個副本都能用） */ D.run = null; hit = true; }
   if (hit) D.lv2n = 1; }
 function migrate(o){
   if (o.tourBet) { o.gold = (o.gold || 0) + o.tourBet; o.betBack = o.tourBet; } delete o.tourBet;   // §名-2（方絢 12/24）：大會不押注了，押過的錢退回（紀錄在 events10.js 補一行）
@@ -327,12 +327,13 @@ function escortHold(h){ const o = h.mission, L = o && o.lv; { const d = typeof d
   if (L && L.done && o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && (SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5)) { SCN.fadeT = SCN.fadeT || performance.now(); return performance.now() - SCN.fadeT < 900; }   // v22.39（開發者規則：不省動畫）：篷車到終點後慢慢淡出（0.9 秒）再收工，不再一下子消失
   if (!L || !L.done || !o.win || typeof SCN === 'undefined' || !SCN || SCN.off || SCN.t !== 'escort' || !SCN.cart || SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5) return false;
   L.holdT = L.holdT || performance.now(); return performance.now() - L.holdT < 20000; }
-function slowMul(){ if (typeof LGH !== 'undefined' && LGH && !offline && performance.now() - LGH.rt < 12000 /* 畫面被整頁蓋住、沒人收它的時候，不會一直慢下去 */) return .05;   // §I2-3i-釣 他在池塘邊採止血草的那 4 秒多，時鐘幾乎停住，演完才接著走（比照早上拿藥水）
+function slowMul(){
 
   if (offline || !S) return 1;
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q || mtStop() /* §J5-序 */) return 0;
+    if (typeof LGH !== 'undefined' && LGH && !offline && performance.now() - LGH.rt < 12000 /* 畫面被整頁蓋住、沒人收它的時候，不會一直慢下去 */) return .05;   // §I2-3i-釣 他在池塘邊採止血草的那 4 秒多，時鐘幾乎停住，演完才接著走（比照早上拿藥水）   // 排在「問你問題就停住」後面（檢查員 12/31）
     if (dfEnding(h)) return .05;   // §D6-4：守村打完，演完結果才往下走
     { const g = typeof taSlow === 'function' ? taSlow() : null; if (g != null) return g; }   // §D4-4：性格動作演的時候時鐘停住
     { const g = typeof gwSlow === 'function' ? gwSlow() : null; if (g != null) return g; }   // v22.48：打倒守門那一下頓格 0.3 秒，演完前放慢
