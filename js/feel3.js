@@ -38,7 +38,7 @@ drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D 
     ctx.save(); ctx.translate(X, y - 30); ctx.rotate(sw); ctx.translate(-X, -(y - 30) - (1 - dn + out) * (y + 80));   // 從畫面上面放下來、再拉上去，不用半透明（粗框疊在一起會變髒）
     [-84, 84].forEach(d => { const n = Math.ceil((y + 40) / 4); flPx(X + d - 2, y - 2 - n * 4, 5, n * 4, FL_C.k); for (let i = 1; i <= n; i++) flPx(X + d - 1, y - 1 - i * 4, 3, 2, i % 2 ? '#e2b679' : '#b47c48'); });   // 兩條繩子
     akSign(X - w / 2, y - 4, w, bh); [-84, 84].forEach(d => { flPx(X + d - 3, y - 6, 7, 6, FL_C.k); flPx(X + d - 1, y - 4, 3, 2, '#ffe68a'); });
-    const T = RES.mini ? '今天收工' : RES.md ? (RES.ok ? '打贏了！' : '輸了……') /* §B4-3-戰 §D1-5-3 */ : RES.ok ? '委託完成！' : '委託失敗……', col = good ? '#f7c94a' : '#e8695a'; ctx.font = '16px Cubic11, sans-serif'; const ws = [...T].map(c => ctx.measureText(c).width); let tx = X - ws.reduce((a, b) => a + b, 0) / 2;
+    const T = RES.mini ? '今天收工' : RES.md ? (RES.ok ? '打贏了！' : '輸了……') /* §B4-3-戰 §D1-5-4 */ : RES.ok ? '委託完成！' : '委託失敗……', col = good ? '#f7c94a' : '#e8695a'; ctx.font = '16px Cubic11, sans-serif'; const ws = [...T].map(c => ctx.measureText(c).width); let tx = X - ws.reduce((a, b) => a + b, 0) / 2;
     [...T].forEach((c, i) => { const j = q - 260 - i * 60; if (j > 0) akTitle(c, tx + ws[i] / 2, y + 17 - (good && j < 260 ? Math.sin(j / 260 * Math.PI) * 6 : 0), 16, col); tx += ws[i]; });
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const mid = (t, yy) => ctx.fillText(t, X - ctx.measureText(t).width / 2, yy);
     mid(RES.mini ? `${RES.n} · 打倒 ${f3Num(RES.kills, k)} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n, y + 34); ctx.fillStyle = '#7a5a48';
