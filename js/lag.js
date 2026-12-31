@@ -34,7 +34,7 @@ function lagStart(){ if (LAG.on) return; LAG.on = 1; try { const A = lagLoad(), 
   requestAnimationFrame(lagTick); } catch (e) {} }
 lagStart();
 // 從遊戲裡打開後台數據（手機加到主畫面玩時，另外用瀏覽器開 stats.html 讀不到同一份）：整頁蓋上去，按「回遊戲」收掉；遊戲在底下照常走
-function lagOpen(){ try { lagFlush(); try { if (typeof statFlush === 'function') statFlush(); } catch (e) {} if (document.getElementById('lagBox')) return;
+function lagOpen(){ try { lagFlush(); try { if (typeof statFlush === 'function') statFlush(); } catch (e) {} try { if (typeof save === 'function') save(); } catch (e) {}   /* 後台「這一局」讀的是存檔：打開前照平常的方式存一次，看到的才是現在 */ if (document.getElementById('lagBox')) return;
   const b = document.createElement('div'); b.id = 'lagBox'; b.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fcfcfb;display:flex;flex-direction:column';
   const x = document.createElement('button'); x.textContent = '‹ 回遊戲'; x.style.cssText = 'flex:none;font:inherit;font-size:16px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;text-align:left;border:0;border-bottom:1px solid #ddd;background:#fff;color:#222'; x.onclick = () => b.remove();
   const f = document.createElement('iframe'); f.src = 'stats.html?t=' + Date.now(); f.title = '後台數據'; f.style.cssText = 'flex:1;border:0;width:100%'; b.append(x, f); document.body.appendChild(b); } catch (e) {} }
