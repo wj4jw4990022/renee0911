@@ -32,6 +32,9 @@ wr('sw.js', sw + "\n// 試玩版：只在自己那份快取裡找，不碰正式
 wr('manifest.webmanifest', rd('manifest.webmanifest').replace('"勇者經紀人"', '"勇者經紀人 試玩版"'))
 wr('README.md', '這個資料夾是給 Duet 試玩的版本，由 duet-trial 分支的 tools/duet/build.py 自動做出來，不要直接改這裡，也不要拿這裡的程式當正式版看。\n')
 shutil.copy(os.path.join(root, 'tools/duet/guide.html'), os.path.join(out, 'guide.html'))   # 給 Duet 看的試玩說明：…/renee0911/duet/guide.html
+st = rd('stats.html'); k = len(re.findall(r"localStorage\.getItem\('gy_", st))
+if k < 2: sys.exit('後台數據頁：讀存檔的地方找不到')
+wr('stats.html', st.replace("localStorage.getItem('gy_", "localStorage.getItem('duet_gy_"))   # 後台數據頁（設定頁的「後台數據」打開它，js/lag.js lagOpen）：讀試玩版自己那份紀錄（名字前面多 duet_）
 for f in ('jump.html', 'jump.json'): shutil.copy(os.path.join(root, 'tools/duet', f), os.path.join(out, f))   # 測試跳關頁：…/renee0911/duet/jump.html（清單由 jump_make.py 做）
 os.makedirs(os.path.join(out, 'mail'), exist_ok=True); shutil.copy(os.path.join(root, 'mail/sample.json'), os.path.join(out, 'mail/letters.json'))   # 信箱：試玩版放兩封範例信（正式版的 mail/letters.json 不動）
 for p in (sorted(glob.glob(os.path.join(starts, '*.json'))) if starts else []):   # 起始進度：遊戲存檔本身，或試跑工具存的整包瀏覽器資料（取裡面的存檔）

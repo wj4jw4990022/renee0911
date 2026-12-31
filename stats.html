@@ -47,6 +47,7 @@ td.ev{white-space:normal;min-width:260px;text-align:left}
   <label class="btn">讀入數據檔<input id="imp" type="file" accept=".json" hidden></label>
 </div>
 
+<div id="lag"></div>
 <div id="out"></div>
 </main>
 <script>
@@ -136,10 +137,33 @@ function chart(key, sub, lo, hi){ const card = document.createElement('div'); ca
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
   return card; }
 
+// ---------- 卡頓（§K-順-8，方絢 12/31）：遊戲 js/lag.js 記在這台裝置的 gy_lag ----------
+const LAGC = ['開了幾分鐘', '一秒幾格', '最久卡幾毫秒', '大地圖畫一格（毫秒）', '大地圖最慢一格', '存著的圖（張）', '圖佔多少 MB', '聲音 MB', '畫面元件', '程式記憶體 MB', '天氣', '在哪', '速度', '第幾個月', '變慢', '做過的圖（累計）'];
+const LAGW = { clear:'晴', rain:'雨', snow:'雪', storm:'颱風' }, LAGAT = { vil:'村子', wild:'野外', far:'野外（遠的區）', out:'野外（最遠的區）', dun:'副本' };
+const lagFmt = (v, i) => v == null || v === '' ? '—' : i === 10 ? LAGW[v] || v : i === 11 ? LAGAT[v] || v : i === 14 ? (v ? '變慢' : '') : i === 13 ? v + 1 : typeof v === 'number' ? (Math.round(v * 10) / 10).toLocaleString('en-US') : v;
+const lagDay = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function lagText(A){ return A.slice(-3).map(x => [`【${lagDay(x.at)} 開的那次】版本 ${x.ver}｜${x.ua}｜畫面 ${x.scr}｜${x.app ? '從主畫面開' : '瀏覽器開'}`, LAGC.join('\t'), ...x.rows.map(r => r.map(lagFmt).join('\t'))].join('\n')).join('\n\n'); }
+function drawLag(){ const box = $('lag'); let A = []; try { const o = JSON.parse(localStorage.getItem('gy_lag') || 'null'); if (o && Array.isArray(o.ses)) A = o.ses.filter(x => x && Array.isArray(x.rows) && x.rows.length);   /* 剛開、還沒記到第一行的那次不列 */ } catch (e) {}
+  const open = box.dataset.open === '1', pick = box.dataset.pick; box.textContent = ''; const h = document.createElement('h2'); h.textContent = '卡頓（這台裝置）'; box.appendChild(h);
+  const mu = document.createElement('div'); mu.className = 'mu'; mu.textContent = '遊戲開著時每分鐘記一行，變慢的那一刻另外記一行。「存著的圖」只算開遊戲之後才做的，看的是有沒有越來越多。卡的時候按「複製卡頓紀錄」貼給 Claude。'; box.appendChild(mu);
+  if (!A.some(x => x.rows.length)) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '還沒有紀錄。遊戲開著一分鐘以上就會有第一行。'; box.appendChild(d); return; }
+  const bar = document.createElement('div'); bar.className = 'bar'; const sel = document.createElement('select'); A.slice().reverse().forEach((x, i) => { const o = document.createElement('option'); o.value = x.at; o.textContent = `${lagDay(x.at)} 開的那次（${x.rows.length} 行${x.rows.some(r => r[14]) ? '，有變慢' : ''}）`; sel.appendChild(o); }); if (pick && A.some(x => String(x.at) === pick)) sel.value = pick;
+  const lb = document.createElement('label'); lb.append('看哪一次 ', sel); const cp = document.createElement('button'); cp.textContent = '複製卡頓紀錄'; const msg = document.createElement('span'); msg.className = 'mu';
+  cp.onclick = async () => { const t = lagText(A); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (er) {} } msg.textContent = ok ? '複製好了，貼給 Claude 就可以' : '複製不了，請把下面的表格截圖'; };
+  bar.append(lb, cp, msg); box.appendChild(bar); sel.onchange = () => { box.dataset.pick = sel.value; drawLag(); };
+  const X = A.find(x => String(x.at) === sel.value) || A[A.length - 1], R = X.rows, L = R[R.length - 1], F = R[0], best = Math.max(...R.map(r => r[1] || 0)), slowN = R.filter(r => r[14]).length;
+  const info = document.createElement('div'); info.className = 'mu'; info.textContent = `版本 ${X.ver}｜${X.ua || '—'}｜畫面 ${X.scr}｜${X.app ? '從主畫面開' : '瀏覽器開'}`; box.appendChild(info);
+  const tiles = document.createElement('div'); tiles.className = 'tiles';
+  [['開了多久', lagFmt(L[0]) + ' 分鐘'], ['一秒幾格（最新）', lagFmt(L[1])], ['一秒幾格（最順的時候）', lagFmt(best)], ['最久卡過', Math.max(...R.map(r => r[2] || 0)).toLocaleString('en-US') + ' 毫秒'], ['變慢幾次', slowN], ['存著的圖', `${lagFmt(F[5])} → ${lagFmt(L[5])} 張`], ['圖佔的空間', `${lagFmt(F[6])} → ${lagFmt(L[6])} MB`], ['聲音', lagFmt(L[7]) + ' MB'], ['畫面元件', `${lagFmt(F[8])} → ${lagFmt(L[8])}`]].forEach(([n, v]) => { const t = document.createElement('div'); t.className = 'tile'; const s = document.createElement('span'); s.className = 'mu'; s.textContent = n; const b = document.createElement('b'); b.textContent = v; t.append(s, b); tiles.appendChild(t); });
+  box.appendChild(tiles);
+  const tg = document.createElement('button'); tg.textContent = open ? '收起每一行' : '看每一行'; tg.onclick = () => { box.dataset.open = open ? '' : '1'; drawLag(); }; box.appendChild(tg);
+  if (open) { const w = document.createElement('div'); w.className = 'tw'; w.style.marginTop = '8px'; const t = document.createElement('table'), tr = document.createElement('tr'); LAGC.forEach(c => { const th = document.createElement('th'); th.textContent = c; tr.appendChild(th); }); t.appendChild(tr);
+    R.slice().reverse().forEach(r => { const tr = document.createElement('tr'); if (r[14]) tr.style.background = 'rgba(230,120,60,.14)'; LAGC.forEach((c, i) => { const td = document.createElement('td'); td.textContent = lagFmt(r[i], i); tr.appendChild(td); }); t.appendChild(tr); }); w.appendChild(t); box.appendChild(w); } }
 $('src').onchange = () => fillRuns(); $('run').onchange = draw;
 $('exp').onclick = () => { const rows = SOURCES[$('src').value] || []; if (!rows.length) return; const cols = Object.keys(rows[0]), b = new Blob([JSON.stringify({ v:1, cols, rows:rows.map(r => cols.map(c => r[c])) })], { type:'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '勇者經紀人_數據.json'; a.click(); };
 $('imp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const rows = toObjs(JSON.parse(await f.text())); if (rows.length) { SOURCES['讀入的檔案'] = rows; await refresh(true); $('src').value = '讀入的檔案'; fillRuns(); } } catch (err) { alert('這個檔案讀不了'); } };
-refresh(); setInterval(() => { if (!document.hidden) refresh(true); }, 30000);
+const lagSafe = () => { try { drawLag(); } catch (e) { console.error(e); } };   /* 這一區出錯不能讓下面每週的數字跟著不見 */
+lagSafe(); refresh(); setInterval(() => { if (!document.hidden) { lagSafe(); refresh(true); } }, 30000);
 </script>
 </body>
 </html>
