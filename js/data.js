@@ -87,6 +87,13 @@ const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : 
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
 // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第一代、第 1～2 個月，有教學和選「不用教」的都算，跟 tut1.js t1Safe 同一段）離開不補算時間。寫在這裡（最早載入），catchUp 和「補算前先收掉」的段落都用它
 const offNewbie = () => typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
+// §F3-洞-離（方絢 12/31「乙」「30分鐘」）：副本那一頁開著時離開（切到別的畫面、鎖螢幕），這麼多分鐘內回來不補算時間、停在原地接著打；超過照原本的離線規則
+//   offDunNow：副本那一頁現在是不是開著（選難度、三關、頭目、打完還沒按「回去」）。回來那一刻就記在 OFFP.dn（main.js offWait），等對時間的那幾秒按了「回去」也照回來那一刻算
+//   手機把遊戲關掉重開的（那一頁不在了）這裡不算，照舊：方絢 12/31「這個晚點詳細討論」
+//   offDun：這次回來是不是照這條不補算。main.js catchUp 和各個「補算前先收掉」的地方（tufa2.js tfWillCatch、trip.js、raid.js）都問它
+const OFF_DUN_MIN = 30;
+const offDunNow = () => { try { return !!(S && S.dun) && typeof DGN !== 'undefined' && DGN.on === 'run'; } catch (e) { return false; } };
+const offDun = base => { try { const dn = typeof OFFP !== 'undefined' && OFFP && OFFP.dn != null ? OFFP.dn : offDunNow(); if (!dn) return false; const now = tNow(); let from = base ?? S.lastSave ?? now; if (SRV_OFF == null) from = Math.max(from, S.maxSeen || 0);   /* 跟 main.js catchUp 一樣算 */ return (now - from) / 60000 < OFF_DUN_MIN; } catch (e) { return false; } };
 const OFF_MAX_DAYS = 1;        // §A1-4（方絢 12/22「離線現在上限是3個月 改成一個月」）：15 分鐘補滿，離開 1 天、1 週都一樣補 1 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';

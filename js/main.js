@@ -137,7 +137,7 @@ async function pushSync(away){
   if (!pref.push || !pushOK()) return; const sub = await pushSub(); if (!sub) return;
   const h = S && S.hero, alive = h && !['dead', 'retired', 'left'].includes(h.act);
   const body = JSON.stringify({ sub:sub.toJSON(), name:h ? h.name : '勇者', ok:typeof cpyFine === 'function' && cpyFine() ? 1 : 0 /* §I2-11 他真的沒事，才報平安 */, tz:-new Date().getTimezoneOffset(), daily:pref.daily ?? '20:00',
-    capAt:away && alive && !S.paused ? Date.now() + OFF_MAX_DAYS * OFF_MIN_PER_DAY * 60000 : null });
+    capAt:away && alive && !S.paused ? Date.now() + Math.max(offDunNow() ? OFF_DUN_MIN : 0 /* §F3-洞-離：在副本裡離開，滿 30 分鐘才算離線 */, OFF_MAX_DAYS * OFF_MIN_PER_DAY) * 60000 : null });
   try { await fetch(PUSH_URL + '/sub', { method:'POST', body, keepalive:true, headers:{ 'Content-Type':'text/plain' } }); } catch (e) {} }
 async function pushEnable(){
   if (!pushOK()) return '這台裝置不支援通知';
@@ -152,7 +152,7 @@ async function pushDisable(){ const sub = await pushSub(); prefSet('push', 0);
 //   多等 250 毫秒：lifev、care、trip 等檔案每 200 毫秒看一次、把自己接到 catchUp 上，等它們都接好
 let OFFP = null;   // 等著補算的那一段（只在記憶裡）：base＝離開的時間、nb＝離開時是不是新手期（等的時候剛好跨進第 3 個月也不補）、boot＝剛打開遊戲
 // 等的時候跳出小卡：等小卡關掉再補，不會整段跳過；自動跳的卡（featTick、t1NextTick）看到 OFFP 也先等
-function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
+function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), dn:offDunNow() /* §F3-洞-離 */, boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
 function offGo(){ const P = OFFP; if (!P) return; if (!S || $('end').classList.contains('on') || $('dying').classList.contains('on')) { OFFP = null; return; }
   if ($('mission').classList.contains('on')) { setTimeout(offGo, 500); return; }
   try { if (V.look && V.look.car) V.look = null; /* §K4-店：正看著商隊時離開也一樣先收掉 */ ROADV = null; /* §I5-2 12/22：趕路畫面演到一半離開很久，先收掉，不然時間停住、整段離線都沒算 */ if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
@@ -398,6 +398,7 @@ function frame(now){
 function catchUp(base){
   const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now;
   if (offNewbie()) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第 1～2 個月，有教學和選「不用教」的都算）離開遊戲，回來不補算時間、從離開那一刻接著走
+  if (offDun(base)) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // §F3-洞-離（方絢 12/31）：在副本裡離開，30 分鐘內回來不補算，停在原地接著打
   if (!ok) from = Math.max(from, S.maxSeen || 0);
   const mins = (now - from) / 60000;
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（OFF_MAX_DAYS，現在 1 個月），一個月補四輪
