@@ -24,7 +24,7 @@ function lgCan(h, z){ const k = LG_K[z.k]; if (!k || offline || z.vs || z.party)
 function lgGive(h, z, pop){ const k = lgCan(h, z); if (!k) return; const g = lgOf(h);
   if (k === 'fs') { z.lgFs = 1; if (!chance(LG_NUM.fsP)) return; }   // 釣魚一晚只抽一次；沒抽到不算這週給過，也不算次數
   g.wk = dk(); g.k = k; g.n[k] = (g.n[k] || 0) + 1; let t;
-  if (k === 'fs') { const mk = 'g0_1';   /* 草藥＝止血草（做藥水的那一種），不管他在哪一區打 */ h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; z.lgHb = 1; const pt = `${matName(mk)} ×${LG_NUM.fsN}！`, mt = `${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`; if (pop && lzAt(h, 'fish') && !V.mv && !V.inside) LGH = { t0:performance.now(), hn:h.name, pt, mt }; /* 先演採草，站起來那一下才跳字、寫訊息 */ else { if (pop) lgPop(pt, '#b8f08a'); lgMsg(mt); } return; }
+  if (k === 'fs') { const mk = 'g0_1';   /* 草藥＝止血草（做藥水的那一種），不管他在哪一區打 */ h.mats = h.mats || {}; h.mats[mk] = (h.mats[mk] || 0) + LG_NUM.fsN; z.lgHb = 1; const pt = `${matName(mk)} ×${LG_NUM.fsN}！`, mt = `${h.name}釣魚時在池塘邊採到${matName(mk)} ×${LG_NUM.fsN}`; if (pop && !z.with && lzAt(h, 'fish') && !V.mv && !V.inside) LGH = { p:0, hn:h.name, pt, mt }; /* 先演採草，站起來那一下才跳字、寫訊息 */ else { if (pop) lgPop(pt, '#b8f08a'); lgMsg(mt); } return; }
   if (k === 'wk') { if (!lgSoon(h, 'w')) g.w0 = dk(); g.w1 = dk() + 1;   /* 這週已經在快了又去散步：這週照樣快，只往後多一週（檢查員 12/30） */ if (pop) lgPop('腳步變輕了！', '#b8f08a'); lgMsg(`${h.name}散步走得很舒服，下週走路快 ${Math.round(LG_NUM.wk * 100)}%`); return; }
   if (k === 'pr') { if (!lgSoon(h, 'p')) g.p0 = dk(); g.p1 = dk() + 1; if (pop) lgPop('女神的祝福！'); lgMsg(`${h.name}誠心祈禱，下週打怪比較容易撿到寶箱`); return; }
   if (k === 'tr') { const v = Math.max(1, Math.round(expNeed(h.lv) * LG_NUM.tr)); t = `${h.name}練得很認真，經驗 +${fmt(v)}`; if (pop) lgPop(`經驗 +${fmt(v)}`); lgMsg(t); gainExp(v / expMul(h)); return; }   // 先跳經驗，升級的演出接在後面；剛好是寫的數字，不再乘加成
@@ -39,7 +39,7 @@ const lgAt = (h, z) => { const g = LZ[z.k] && LZ[z.k].g; return !!g && !lzByed(z
 { const t0 = lzTick; lzTick = function(h, hr){ const r = t0(h, hr), z = lzOn(h); if (offline || !z || z.done || !LG_K[z.k] || !lgAt(h, z)) return r;
     const a0 = z.lgA && z.lgA.k === z.k ? z.lgA : null, end = lgEnd(z), a = z.lgA = { k:z.k, hr, end, s:(a0 ? a0.s : 0) + (a0 ? clamp(hr - a0.hr, 0, .3) : 0) };   // 最後看到他在做是幾點、這段幾點結束、一共做了多久
     const s = LS, last = s && s.i === s.n - 1 && s.t > 900 && s.k > (s.n > 2 ? .3 : s.n > 1 && z.ls && z.ls.two ? .7 : s.n > 1 ? .3 /* §I2-3j 你陪他的那晚屋裡只分兩段：給的時間照舊，不提早 */ : .8) /* 只有一段：快做完才算 */ && !s.mute && [z.k, 'yvs', 'tav'].includes(s.g);
-    if (!LL && a.s >= LG_MIN && (last || hr >= end - .3)) lgGive(h, z, 1); return r; }; }
+    if (!LL && a.s >= LG_MIN && (last || hr >= end - (LG_K[z.k] === 'fs' ? .7 : .3) /* 釣魚早一點給：採草那段要演 4 秒多，演完他才收工 */)) lgGive(h, z, 1); return r; }; }
 { const s0 = lzSettle; lzSettle = function(h, z){ const a = z.lgA; if (!offline && a && a.k === z.k && a.s >= LG_MIN && a.hr >= a.end - .5) lgGive(h, z, 0); return s0(h, z); }; }   // 做到最後、只是剛才沒輪到的，補在這裡；提早走的不補
 // 勇者檔案：升級進度下面一行（pages7.js heroFileView），時間到就不見；較長的說明收在問號
 function lgRow(h){ return lgRowRd(h) + lgRow2(h, 'w', '散步', `走路快 ${Math.round(LG_NUM.wk * 100)}%`, '散步的好心情', `散步散得舒服，下週走路（村子裡、野外）快 ${Math.round(LG_NUM.wk * 100)}%，騎馬、坐車不算。`) + lgRow2(h, 'p', '祈禱', '比較容易撿到寶箱', '女神的祝福', `誠心祈禱之後，下週打怪掉寶箱的機會是平常的 ${1 + LG_NUM.pr} 倍。`); }
@@ -48,24 +48,27 @@ function lgRowRd(h){ const n = Math.min(lgLeft(h), LG_NUM.rdWk); if (!n) return 
   return `<button class="hfxl lgrow"${TIPA('問號', '讀書心得', `看完一本書，${lgWk()}在野外打怪拿到的經驗多 ${p}%。練習會直接拿到經驗，跟大家聊天會增加事務所名聲。`)}><span>讀書：${on ? '這週' : '下週'}打怪經驗 +${p}%${on && n > 1 ? `，剩 ${n} 週` : ''}</span>${IC('問號', 2)}</button>`; }
 
 // §I2-3i-釣 釣魚採到止血草的那一段（方絢 12/31 看草圖「定案」）：看到岸邊的草「！」→ 走過去 → 蹲下採（草晃、亮點）→ 站起來舉著、跳字 → 走回去接著釣。不存檔；演到一半他離開，字和訊息當場補上
-let LGH = null; const LGH_T = [500, 1100, 2100, 3500, 4100], LGH_DX = -12; let LGH_IC = null;
+//   只有他一個人釣魚時演；你陪他釣魚的那晚照舊直接跳字（那晚的站位、收竿時機是另一套，duo.js）。時間照遊戲走：暫停、問問題、開選單時他也停著
+let LGH = null; const LGH_T = [500, 1200, 2200, 3600, 4300], LGH_DX = -18, LGH_BX = -30; let LGH_IC = null;
 const lgHerbOk = h => !!LGH && !!h && h.name === LGH.hn && lzAt(h, 'fish') && !V.mv && !V.inside;
-function lgHerbSay(){ const P = LGH; if (!P || P.said) return; P.said = 1; lgPop(P.pt, '#b8f08a'); lgMsg(P.mt); }
-function lgHerbTick(now){ const P = LGH; if (!P) return; const p = now - P.t0, h = H(); if (!lgHerbOk(h) || p >= LGH_T[4]) { lgHerbSay(); LGH = null; return; } if (p >= LGH_T[2]) lgHerbSay(); }
-function lgHerbPose(h, now){ if (!lgHerbOk(h)) return null; const p = now - LGH.t0, T = LGH_T, k = (a, b) => clamp((p - a) / (b - a), 0, 1);
+function lgHerbSay(){ const P = LGH; if (!P || P.said) return; P.said = 1; const h = H(); if (h && h.name === P.hn) lgPop(P.pt, '#b8f08a'); lgMsg(P.mt); }
+function lgHerbTick(now){ const P = LGH; if (!P) return; const dt = Math.min(100, Math.max(0, now - (P.lt || now))); P.lt = now; if (typeof G_MUL === 'undefined' || G_MUL > 0) P.p += dt;
+  if (!lgHerbOk(H()) || P.p >= LGH_T[4]) { lgHerbSay(); LGH = null; return; } if (P.p >= LGH_T[2]) lgHerbSay(); }
+function lgHerbPose(h, now){ if (!lgHerbOk(h)) return null; const p = LGH.p, T = LGH_T, k = (a, b) => clamp((p - a) / (b - a), 0, 1);
   if (p < T[0]) return { crouch:false, left:true, moving:false };
   if (p < T[1]) return { crouch:false, left:true, moving:true, ox:LGH_DX * k(T[0], T[1]) };
   if (p < T[2]) return { crouch:true, left:true, moving:false, ox:LGH_DX };
   if (p < T[3]) return { crouch:false, left:false, moving:false, ox:LGH_DX, expr:'happy' };
   return { crouch:false, left:false, moving:true, ox:LGH_DX * (1 - k(T[3], T[4])) }; }
-// 岸邊的草叢：他在釣魚的時候都在（不會採的時候才冒出來）；採過那晚紅花不見。回傳 true＝正在採，釣竿放在地上、不畫甩出去的那一支
-function lgHerbDraw(now, g, h){ const [x, y] = villagePos(h), z = lzOn(h), bx = Math.round(x - 24), by = Math.round(y), on = lgHerbOk(h), p = on ? now - LGH.t0 : -1, T = LGH_T, pick = p >= T[1] && p < T[2], j = pick ? Math.round(Math.sin(now / 45)) : 0, R = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(X, Y, w, q); };
-  R(bx - 5 + j, by - 7, 10, 7, '#3f2631'); R(bx - 3 + j, by - 9, 6, 2, '#3f2631'); R(bx - 3 + j, by - 5, 6, 5, '#3f8a3a'); R(bx - 1 + j, by - 7, 2, 2, '#6cbf4a');   // 外框兩格
-  if (!(z && z.lgHb) || (on && p < T[2] - 300)) { R(bx - 2 + j, by - 5, 2, 2, '#e05a5a'); R(bx + 1 + j, by - 3, 2, 2, '#e05a5a'); }
-  if (!on) return false;
-  if (p < T[0]) { if (g === ctx) emoAt('驚訝', x, y - 24, now); }
-  if (pick) for (let i = 0; i < 3; i++) { const q = ((now + i * 210) % 600) / 600; g.globalAlpha = 1 - q; R(bx - 4 + i * 4, Math.round(by - 9 - q * 8), 2, 2, '#fff6a8'); g.globalAlpha = 1; }
-  if (p >= T[2] && p < T[3]) { LGH_IC = LGH_IC || Object.assign(new Image(), { src:MAT_IMG['g0_1'] }); const up = Math.min(1, (p - T[2]) / 200); if (LGH_IC.complete && LGH_IC.naturalWidth) g.drawImage(LGH_IC, Math.round(x + LGH_DX - 8), Math.round(y - 20 - 14 * up), 16, 16); }
+// 岸邊那叢止血草：池塘邊一直都有（跟蘆葦一起畫在人後面，map.js pondBack 叫），他採過的那晚紅花不見；正在採的時候晃
+function lgBush(g, cx, gy, now){ const h = S && H(), z = h && lzOn(h), on = lgHerbOk(h), p = on ? LGH.p : -1, T = LGH_T, pick = p >= T[1] && p < T[2], j = pick ? Math.round(Math.sin(now / 45)) : 0, bx = Math.round(cx - 29 + LGH_BX) + j, by = Math.round(gy - 3), R = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(X, Y, w, q); };
+  R(bx - 5, by - 7, 10, 9, '#3f2631'); R(bx - 3, by - 9, 6, 2, '#3f2631'); R(bx - 3, by - 5, 6, 5, '#3f8a3a'); R(bx - 1, by - 7, 2, 2, '#6cbf4a');   // 外框兩格（底下也有）
+  if (!(z && z.k === 'fish' && z.lgHb) || (on && p < T[2] - 300)) { R(bx - 2, by - 5, 2, 2, '#e05a5a'); R(bx + 1, by - 3, 2, 2, '#e05a5a'); } }
+// 畫在人前面的：「！」、亮點、舉起來的止血草、放在地上的釣竿。回傳 true＝正在採，不畫甩出去的那支釣竿
+function lgHerbDraw(now, g, h){ if (!lgHerbOk(h)) return false; const [x, y] = villagePos(h), p = LGH.p, T = LGH_T, bx = Math.round(x + LGH_BX), by = Math.round(y), R = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(X, Y, w, q); };
+  if (p < T[0] && g === ctx) { const f = () => emoAt('驚訝', x, y - 24, now); if (typeof f3Top === 'function') f3Top(f); else f(); }   // 畫在夜色上面，晚上也看得清楚
+  if (p >= T[1] && p < T[2]) { const a0 = g.globalAlpha; for (let i = 0; i < 3; i++) { const q = ((now + i * 210) % 600) / 600; g.globalAlpha = a0 * (1 - q); R(bx - 4 + i * 4, Math.round(by - 9 - q * 8), 2, 2, '#fff6a8'); } g.globalAlpha = a0; }
+  if (p >= T[2] && p < T[3]) { LGH_IC = LGH_IC || Object.assign(new Image(), { src:MAT_IMG['g0_1'] }); const up = Math.min(1, (p - T[2]) / 200); if (LGH_IC.complete && LGH_IC.naturalWidth) g.drawImage(LGH_IC, Math.round(x + LGH_DX - 8), Math.round(y - 24 - 12 * up), 16, 16); }
   g.strokeStyle = '#8a5a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 2, y - 1); g.lineTo(x + 17, y - 2); g.stroke();   // 釣竿先放在地上
   return true; }
 // 拿到的那一下：字先彈一下再往上飄、旁邊兩三顆亮點。畫在最上面，屋裡屋外都看得到（原本的飄字在屋裡會被房子蓋住）；不存檔

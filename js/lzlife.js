@@ -59,6 +59,7 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   if (LL) { const L = LL, p0 = L.p; L.p += dt; if (L.cat) llCatMove(L, dt); L.cues.forEach(([t, f]) => { if (p0 < t && L.p >= t) try { f(L); } catch (e) { if (!scnErr++) console.error(e); } }); if (L.p >= L.dur) llEnd(); return; }
   const left = ((at.k === 'stars' ? STAR_H : at.z && at.z.dm ? lzEndH(at.z) : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
   if (at.z.ll ? !at.z.ll.i : true) W.wait = Math.min(W.wait, Math.max(1000, left * .15));   // 時間短（等星星、開快轉）：第一件早點開始
+  if (typeof LGH !== 'undefined' && LGH) return;   // §I2-3i-釣 他正在採止血草：釣魚的小事等他採完
   if ((W.wait -= dt) > 0) return;
   const z = at.z; if (z.with && !z.talk && typeof LZ_TALK !== 'undefined' && LZ_TALK[z.k]) return;   // 你陪他去：他那一題問完才開始
   llReplan(h, at); let w = z.ll.plan[z.ll.i] || lsMore(at); /* §I2-3h 還有時間就接著聊 */ if (!w) return; if (w === 'chat+') { at.more = 1; w = 'chat'; }   // chat+：多聊的那段，不加交情
