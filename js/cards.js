@@ -38,25 +38,21 @@ const CKP = {
   'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
       return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
-  'hero/gear': B => { const d = ckCh(B, '.gdoll'), t = ckCh(B, '.gtrc'), a = ckCh(B, '.hf4'), gx = ckCh(B, '.gbxp'); if (!d) return; const h = H(), on = d.querySelectorAll('.gcol button:not(.emp), .gcol [data-b^="hg_s_"]').length;
-    const tr = t ? t.querySelectorAll('img').length : 0, sl = typeof gearOf === 'function' ? (g => SLOTS7.filter(s => g[s] && (s !== 'sub' || (typeof subOf === 'function' && subOf(h)))).length)(gearOf(h) || {}) : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
+  'hero/gear': B => { const d = ckCh(B, '.gdoll'), t = ckCh(B, '.gtrv'), a = ckCh(B, '.hf4'), gx = ckCh(B, '.gbxp'); if (!d) return; const h = H(), on = d.querySelectorAll('.gcol button:not(.emp), .gcol [data-b^="hg_s_"]').length;
+    const sl = typeof gearOf === 'function' ? (g => SLOTS7.filter(s => g[s] && (s !== 'sub' || (typeof subOf === 'function' && subOf(h)))).length)(gearOf(h) || {}) : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
     return { cards:[
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
-      t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },
+      t && { n:'事務所的寶物', ic:ckIc('寶物'), s:ckTx(t.querySelector('small')), tag:`${typeof treOwn === 'function' ? treOwn().length : 0} 種`, tc:1, tap:t },   // §E2-1（方絢 1/1）：全部有效，點了去寶物庫
       (w => w && { n:'套裝', ic:ckIc('防具'), s:ckSetSub(h), nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、碎片（沒穿的套裝件在倉庫「裝備」頁；原本只在舊的裝備頁，現在的裝備頁點不到） */
       a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a },
-      (k => k && { n:'招式', ic:ckIc('說明書'), s:ckTx(k.querySelector('small')).replace(/\s*›\s*$/, '') + '・每一招做什麼', tap:k })(a && a.querySelector('[data-b="hf_sk"]'))].filter(Boolean), hide:[a].filter(Boolean) }; },   /* §D2-看：那排按鈕在小卡頁是收起來的，1/1 方絢「招式 哪裡？」補一張小卡 */
+      (k => k && { n:'招式', ic:ckIc('說明書'), s:ckTx(k.querySelector('small')).replace(/\s*›\s*$/, '') + '・每一招做什麼', tap:k })(a && a.querySelector('[data-b="hf_sk"]'))].filter(Boolean), hide:[a, t].filter(Boolean) }; },   /* §D2-看：那排按鈕在小卡頁是收起來的，1/1 方絢「招式 哪裡？」補一張小卡 */
   'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
     const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
     // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
     const r2 = ckCh(B, '.mrow2'), cap = r2 ? ckTx(r2.querySelector('.mbar b')) : '', full = /^(\d+)／(\d+)$/.test(cap) && +cap.split('／')[0] >= +cap.split('／')[1];
     return { keep:[r2].filter(Boolean), hide:[cats, r2].filter(Boolean), cards:[...cats.children].map((b, i) => { const k = (b.dataset.b || '').replace('mt_c_', '');
       return { n:ckTx(b), ic:k === 'scroll' && typeof matImgTag === 'function' ? `<span class="ckic">${matImgTag('s0', 40)}</span>` : ckIc(k === 'gath' ? '森林' /* v22.84（Duet 五局第 4 局：採集用了生病的紅十字） */ : k === 'elite' ? '危險' : k === 'common' || k === 'rare' ? '素材' : '寶物' /* §K總-12 第 18 項：寶箱圖只留「全部」 */), s:i === 0 && full ? '格子滿了，點進去擴充' : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
-  'office/vault': B => { const a = ckCh(B, '.vtop'), b = ckCh(B, '.vtw2'), c = ckCh(B, '.vsh'); if (!a) return; const cnt = el => el ? [...el.querySelectorAll('img')].length : 0;
-    return { cards:[
-      { n:`${esc(H().name)}帶著的`, ic:ckIc('戰力'), s:'最多 3 樣，出門會用到', tag:`${cnt(a)}／3`, tc:cnt(a) ? 1 : 0, nodes:[a] },
-      b && { n:'帶在身上的', ic:ckIc('寶物'), s:ckTx(b.firstElementChild).replace(/？/g, ''), nodes:[b] },
-      c && { n:'鎮店之寶', ic:ckIc('代表作'), s:'事務所收藏的寶物', nodes:[c] }].filter(Boolean) }; },
+  // §E2-1（方絢 1/1）：寶物庫不再分三排小卡，一打開就是「全部寶物加起來」、14 格寶物、鎮店之寶（office9.js vaultView）
   'gear/shop': B => { const top = ckCh(B, '.shtop'), K = ckKids(B), out = []; let cur = null;
     K.forEach(el => { if (el.matches('.shh2')) { cur = { n:ckTx(el), nodes:[el] }; out.push(cur); } else if (cur && el.matches('.shg')) { cur.nodes.push(el); const L = [...el.querySelectorAll('button small')].map(ckTx);
       cur.ic = ckImg(el); cur.s = L.slice(0, 3).join('、') + (L.length > 3 ? '…' : ''); cur.tag = `${L.length} 種`; cur.tc = 1; } });
