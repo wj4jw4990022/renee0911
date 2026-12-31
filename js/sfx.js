@@ -14,7 +14,7 @@ const SFX_VOL = {
   hit_slash:.4, hit_arrow:.4, hit_magic:.4, hit_crit:.55, hurt:.45, miss:.3, poof:.4, elite:.6, ambush:.55, potion:.5, heal:.3, down:.55, lvup:.6,
   pick_mat:.35, chest_drop:.45, chest_open:.55, campfire:.35, camp_raid:.5, torch:.4, arrive:.45,
   anvil:.55, anvil_soft:.45, quench:.5, forge_up:.55, forge_star:.6, snip:.5, brew:.45,
-  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.1, talk:.22, boss_start:.6, confess:.5, wedding:.5, scandal:.5, door_slam:.5, jail:.5, farewell:.45, retire:.45, newgen:.5, race:.5, tourney:.5, auction:.5, award:.5, coach:.4, horse:.4, amb_fire:.05, amb_wind:.08, gate_hit:.7, gate_win:.6, gate_open:.5, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」）
+  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.05, talk:.22, boss_start:.6, confess:.5, wedding:.5, scandal:.5, door_slam:.5, jail:.5, farewell:.45, retire:.45, newgen:.5, race:.5, tourney:.5, auction:.5, award:.5, coach:.4, horse:.4, amb_fire:.05, amb_wind:.08, gate_hit:.7, gate_win:.6, gate_open:.5, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」→ .1；12/31「下雨的音效小一點」選 .05）
   stamp:.5, depart:.3, go_out:.4, deal:.55, lose:.45, build:.45, built:.55, office_up:.6, poach:.5,
   drama:.4, trust_up:.4, trust_down:.4, letter:.5, alarm:.5,
 };
