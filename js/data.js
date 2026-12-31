@@ -31,7 +31,7 @@ const TEV = [
     fire:h => { gainExp(expNeed(h.lv) * .08); adj('sta', -5); ev('good', '早起練功', `${h.name}天還沒亮就起來練功`); } },
   { k:'hangover', at:[6.3, 7.5], cond:h => h.drankYesterday && !busyAway(h),
     fire:h => { adj('sta', -15); adj('mood', -4); ev('warn', '宿醉', `${h.name}宿醉頭痛，賴床賴到快中午`); say('頭好痛……昨天到底喝了多少'); } },
-  { k:'sendoff', at:[6.2, 6.9], cond:h => h.act === 'mission' && h.mission && h.actDays === h.mission.days && (h.mission.ag === 'border' || (h.mission.D && danger(ratio(h, misD(h.mission))).i >= 1)),
+  { k:'sendoff', at:[6.2, 6.9], cond:h => h.act === 'mission' && h.mission && h.actDays === h.mission.days && (h.mission.ag === 'border' || (h.mission.D && !h.mission.myDuel /* §B4-3-戰：去村裡的鬥技場，不在村口送行 */ && danger(ratio(h, misD(h.mission))).i >= 1)),
     fire:h => { adj('mood', 6); adj('stress', -5); S.npcs.forEach(n => { if (n.alive && n.role !== 'rival') n.aff = clamp(n.aff + 1, 0, 100); }); ev('good', '送行', `天剛亮，村民們聚在村口替${h.name}送行`); } },
   { k:'lunch', at:[11.8, 12.5], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && h.act === 'hunt' && h.zone >= 0,
     fire:h => { const p = npc(h.partner); adj('mood', 5); adj('stress', -5); affAdd(p.id, 2); ev('good', '便當', `${p.name}把便當送到${ZONES[h.zone].n}給${h.name}`); } },
