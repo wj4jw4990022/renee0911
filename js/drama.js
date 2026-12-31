@@ -77,7 +77,7 @@ function poachCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl 
   if (W) { v.條件 = { money:'多一點錢', danger:'安全一點的案子', tired:'多一點假', lonely:'多一點陪伴', promise:'寫在紙上的保證' }[P.k] || W[2]; v.在意 = W[0]; if (WHY_FL[P.k]) fl.push(WHY_FL[P.k]); } }
 function eliteCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}); v.幾隻 = String(h.kills || 0); }
 function zoneCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), tz = topZ(); if (ZONES[tz - 1]) v.地方 = ZONES[tz - 1].n; v.等級 = String(h.lv); }
-function wishCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(); if (h.wish && h.wish.n) v.心願 = String(h.wish.n).replace(/^想/, ''); const d0 = h.des && DESIRES[h.des[0]]; if (d0 && !(d0.n === '成家' && famNoLove(h))) fl.push('最在乎' + d0.n); delete ctx.by; }
+function wishCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(); if (h.wish && h.wish.n) v.心願 = String(h.wish.n).replace(/^想/, ''); if (h.wish && typeof wishKind === 'function') { Object.assign(v, wishVars(h, h.wish)); fl.push('願' + wishKind(h, h.wish)); }   /* §B4-3-做：開場的原因、「要怎麼做」「為什麼」都照這次的心願講（台詞條件寫「願duel」這種） */ const d0 = h.des && DESIRES[h.des[0]]; if (d0 && !(d0.n === '成家' && famNoLove(h))) fl.push('最在乎' + d0.n); delete ctx.by; }
 const BIG_CTX = { 12:lone12, 3:tiredCtx, 13:riskCtx, 4:strikeCtx, 14:poachCtx, 6:eliteCtx, 8:zoneCtx, 18:wishCtx };
 const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) DR.res = 1; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
 const BIG_SET = { '13:0:1':'換掉' };   // v22.60：這個選項選了就記下結果（說法不合他胃口也一樣，你的決定照算）

@@ -138,7 +138,7 @@ function renderAlerts(){
   if (typeof cbShutOk === 'function' && cbShutOk()) a.push(['', '王都分部可以重新開門', 'quest', 'biz']);   // §A2-5-1：關著、金庫扣掉薪酬還夠補房租
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有遊蕩的精英怪`, 'map', S.mt.elite.z]);
   if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) a.push(['', `${ZONES[gz].n}的守門在等${h.name}`, 'gate', gz]); }   // v21.26：守門自己一條，點了打開守門的說明
-  if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（剩 ${Math.max(0, h.wish.until - S.day)} 個月）`, 'hero', 'state']);
+  if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（${S.day >= h.wish.until && typeof mwLate === 'function' && mwLate(h, h.wish) ? '等這場打完' /* §B4-3-戰 */ : `剩 ${Math.max(0, h.wish.until - S.day)} 個月`}）`, 'hero', 'state']);
   { const mo = S.day % 12, E = [[(h.born + 11) % 12, `${h.name}的生日`, '心願']];   // v22.10（開發者 12/15「依建議」）：提醒行程（原本助理做的）改由鈴鐺：前一個月、當月各一條，點了看排程
     if (typeof g5Todo === 'function') { const t = g5Todo(); if (t) a.push(t); }   // §中-2：他想吃的那道菜（grass5.js）
     if (typeof horseOk === 'function' && horseOk(h)) E.push([4, '賽馬大會', '馬']); if (stageOf() >= 3) E.push([10, '拍賣會', '金幣']);
@@ -1067,7 +1067,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
       ${!h.revealed && h.clues ? `<div class="f14 dg o">你的觀察：有 ${h.clues} 件事跟${pron(h)}說的不太一樣</div>` : ''}
       ${tg && (known || tg.dream) ? `<div class="ofr f14"><span>${tg.dream ? '夢想：' : ''}${tg.n}</span><span class="rsp"></span><span>${fmt(Math.min(h.wallet, tg.t))} / ${fmt(tg.t)}</span></div><span class="pbar"><i style="width:${Math.min(100, h.wallet / tg.t * 100)}%;background:var(--ok)"></i></span>` : ''}
       ${h.goal === 'filial' && known ? `<div class="f14 mu">${famTxt('已經寄回老家', famOf(h))} ${gIC(fmt(h.sentHome || 0))}</div>` : ''}
-      ${h.partner || h.married || h.house ? `<div class="f14 mu">${h.partner || h.married ? '對小孩的想法：' + KIDW[h.kidWish] : ''}${h.house ? ' · 有自己的房子' : ''}</div>` : ''}</div>`;
+      ${h.partner || h.married || h.house ? `<div class="f14 mu">${h.partner || h.married ? '對小孩的想法：' + (typeof LW !== 'undefined' && LW.is('人', h) && h.lw.s ? '有小米就夠了' : KIDW[h.kidWish]) : ''}${h.house ? ' · 有自己的房子' : ''}</div>` : ''}</div>`;
     const cs = chipsOf(h);
     html += `<details class="pb ofc hnow"><summary class="ofr">${IC('人際', 2)}<b class="f16">看${pron(h)}現在的樣子</b><span class="rsp"></span><b class="f16 mu"><i class="arr"></i></b></summary><div class="tags">${cs.map(([k, t]) => `<span class="tag ${k === 'g' ? 'g' : ''}" style="${k === 'r' ? 'border-color:var(--red);color:#b03a30' : k === '' ? 'border-color:#8a6a46;color:var(--muted)' : ''}">${t}</span>`).join('') || '<span class="f14 mu">一切如常</span>'}</div><div class="f14" style="line-height:1.6">${describe(h)}</div></details>`;
   }
@@ -1303,6 +1303,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => { if (typeof QPZ !== 'undefined') { QPZ = +b.dataset.pz; PG.qlist = 0; renderSheet(); } });   // v19.16：據點委託板
   B.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = S.offers.find(x => x.id === +b.dataset.o); if (o) openMission(o); });
   B.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const o = S.agTasks.find(x => x.id === +b.dataset.ag); if (o) openMission(o); });
+  B.querySelectorAll('[data-mw]').forEach(b => b.onclick = () => { if (typeof mwQueue === 'function') mwQueue(); });   // §B4-3-戰：下戰帖那一張
   B.querySelectorAll('[data-bye]').forEach(b => b.onclick = () => { const [id, rid] = b.dataset.bye.split('|'); if (typeof byeTaskGo === 'function') byeTaskGo(id, rid); });   // v21.99：託付的事
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
@@ -1311,7 +1312,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-rvlog]').forEach(b => b.onclick = () => openPop(`<div class="nwl pop" style="max-height:55vh;overflow:auto">${(S.rvLog || []).slice().reverse().map(x => `<div>${IC('對手', 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${ym(x.d)}</small></div>`).join('')}</div>`, '對手動向紀錄', '對手'));   // v21.10   // v21.10：點月份跳小窗
   B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
   function qDo0(q, i){ const h = H(); qSel = null;
-    if (q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }
+    if (q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.myDuel) { /* §B4-3-戰：戰帖拿掉後，委託頁那一張會自己再出現 */ } else if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }
     else if (q === 'up' || q === 'pin') qPin(i, 1);   // v22.35（他挑，你可以插隊）：原本的「往前排」改成「排到最前面」，那件他就先做
     else if (q === 'unpin') qPin(i, 0);
     queueComment(); renderAll(); }

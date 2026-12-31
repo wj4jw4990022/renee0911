@@ -31,7 +31,7 @@ const TEV = [
     fire:h => { gainExp(expNeed(h.lv) * .08); adj('sta', -5); ev('good', '早起練功', `${h.name}天還沒亮就起來練功`); } },
   { k:'hangover', at:[6.3, 7.5], cond:h => h.drankYesterday && !busyAway(h),
     fire:h => { adj('sta', -15); adj('mood', -4); ev('warn', '宿醉', `${h.name}宿醉頭痛，賴床賴到快中午`); say('頭好痛……昨天到底喝了多少'); } },
-  { k:'sendoff', at:[6.2, 6.9], cond:h => h.act === 'mission' && h.mission && h.actDays === h.mission.days && (h.mission.ag === 'border' || (h.mission.D && danger(ratio(h, misD(h.mission))).i >= 1)),
+  { k:'sendoff', at:[6.2, 6.9], cond:h => h.act === 'mission' && h.mission && h.actDays === h.mission.days && (h.mission.ag === 'border' || (h.mission.D && !h.mission.myDuel /* §B4-3-戰：去村裡的鬥技場，不在村口送行 */ && danger(ratio(h, misD(h.mission))).i >= 1)),
     fire:h => { adj('mood', 6); adj('stress', -5); S.npcs.forEach(n => { if (n.alive && n.role !== 'rival') n.aff = clamp(n.aff + 1, 0, 100); }); ev('good', '送行', `天剛亮，村民們聚在村口替${h.name}送行`); } },
   { k:'lunch', at:[11.8, 12.5], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && h.act === 'hunt' && h.zone >= 0,
     fire:h => { const p = npc(h.partner); adj('mood', 5); adj('stress', -5); affAdd(p.id, 2); ev('good', '便當', `${p.name}把便當送到${ZONES[h.zone].n}給${h.name}`); } },
@@ -39,8 +39,7 @@ const TEV = [
     fire:h => { adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');
       if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
   { k:'robbed', at:[16, 16.2], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
-    fire:h => { if (power(h) > zD(0) * 3 && chance(.6)) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, '被搶'); adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）
+    fire:h => { DLYD.robbed.apply({ k:'robbed', D:DLYD.robbed, pre:{} }, h); } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）；這一行只有排程出錯時才會走到：照他的個性自己決定、只寫訊息（規則在 daily.js RB）
   { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${typeof dlyDry !== 'function' || dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); } },
   { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩

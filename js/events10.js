@@ -239,13 +239,15 @@ function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 
   S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, mz /* 站在村口打，怪是這一區的 */, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), wp, pD:Math.round(power(h) * (wp < .5 ? 1.25 : wp < .8 ? 1 : .75)) /* 卡片上寫的建議戰力：照勝率（困難／普通／簡單） */, days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, prep:{ fence:P.fence ? 1 : 0, merc:P.merc || 0 } /* §D6-4：畫柵欄和傭兵 */, kind:'offer', share:.1, until:S.day + 2 });
   ev('bad', '防衛戰', h.strikeDays > 0 ? `怪物潮來了！${h.name}還在罷工` /* §D6-5：早上放下牌子才去 */ : `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
 function ev10After(h, o, win){
-  if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：/, '') };   // v20.74：對手的決鬥打完才算
-    if (win) { adj('mood', 15); remember('duelWin', { n:rv.name }); if (typeof wishHook === 'function') wishHook('duelWin'); ev('good', '決鬥', `${h.name}在鬥技場擊敗了${rv.name}`); logLife(`在決鬥中擊敗對手${rv.name}`); say('看到沒！'); }
-    else { adj('mood', -15 * loseMood(h)); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); injure('light', '決鬥時被打傷'); } }
+  if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：|^向|下戰帖$/g, '') };   // v20.74：對手的決鬥打完才算
+    if (win) { adj('mood', 15); remember('duelWin', { n:rv.name }); if (typeof wishHook === 'function') wishHook('duelWin'); ev('good', '決鬥', `${h.name}在鬥技場擊敗了${rv.name}`); logLife(`在決鬥中擊敗對手${rv.name}`); say('看到沒！'); if (typeof mwAfter === 'function') mwAfter(h, o, true);   /* §B4-3-戰：打贏當場看心願實現了沒，不等月底 */ }
+    else if (o.myDuel) { const hurt = clinicOn() || (S.gen || 1) !== 1, tr = h.trust;   /* §B4-3-戰（方絢 12/30）：你排的戰帖輸了只算輕傷、心情 -15、壓力 +10（injure 自己會再扣 6 和 4，這裡先扣掉差額）；不扣信任，只寫一則 */
+      adj('mood', -(hurt ? 9 : 15) * loseMood(h)); adj('stress', hurt ? 6 : 10); remember('duelLose', { n:rv.name }); logLife(`決鬥輸給${rv.name}`); if (!hurt) ev('warn', '決鬥', `${h.name}在鬥技場輸給了${rv.name}`); injure('light', `在鬥技場輸給了${rv.name}`); h.trust = tr; mwAfter(h, o, false); }
+    else { adj('mood', -15 * loseMood(h)); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); injure('light', '決鬥時被打傷'); if (typeof mwAfter === 'function') mwAfter(h, o, false);   /* §B4-3-戰：輸了隔 8 週才能再下戰帖（對手自己來的那場也算） */ } }
   if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3) && !S.pupil) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學本事`); } }
     else { addFame(-40); const r = pick(S.rivals); if (r) { r.fame += 30; S.rvRookies = (S.rvRookies || []).concat(o.rookie); } ev('bad', '新秀挑戰', `${h.name}輸給了新人${o.rookie}，${o.rookie}被${r ? r.n : '別家'}簽走了`); logLife(`輸給新人${o.rookie}`); } }
   if (o.defW) { dfEnd(o, win); S.defPend = null; S.defEnd = dk();   /* 這週剛守完村：徽章故事下週再演（crook.js） */
-    if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
+    if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (typeof wishHook === 'function') wishHook('hero');   /* §B4-3-做（方絢 12/31「照建議」）：村口防衛戰打贏也算「想保護村子裡的人」 */ ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）

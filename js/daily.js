@@ -94,6 +94,28 @@ function dlyHook(k, pre){ const e = TEV.find(x => x.k === k); if (!e) return; co
     ['raid', 'trip'].forEach(x => { if (c0[x]) catchUp[x] = c0[x]; }); return (on = true); };
   if (!cu()) { const iv = setInterval(() => { if (cu()) clearInterval(iv); }, 200); } }
 
+// ---------- 遇到強盜的規則（§I4-9-路；數字方絢 12/30 定） ----------
+//   打：戰力不到草原那層建議戰力 1.5 倍 15%、1.5～3 倍 35%、3 倍以上 60%；贏心情 +6；輸被搶錢包 20～50%、心情 -8、壓力 +6，另外 20% 受輕傷
+//   給錢：錢包 15%、心情 -4；跑：50% 跑掉不扣錢，沒跑掉照樣被搶（心情 -8、壓力 +6，不受傷）；沒選照主個性：勇敢、熱血、好勝打；謹慎、膽小給錢；其他跑
+const RB = { lo:1.5, hi:3, p:[.15, .35, .6], rob:[.2, .5], hurt:.2, pay:.15, run:.5, winMood:6, loseMood:-8, loseStress:6, payMood:-4, min:150 };
+const rbPw = h => { const r = power(h) / Math.max(1, zD(0)); return r >= RB.hi ? RB.p[2] : r >= RB.lo ? RB.p[1] : RB.p[0]; };
+const rbAuto = h => ['brave', 'hot', 'proud'].includes(h.trait) ? 0 : ['careful', 'timid'].includes(h.trait) ? 1 : 2;
+// 結果只抽一次，存在 P（S.dlyP）上；i＝0 打、1 給錢、2 跑，負的＝他自己照個性選
+function rbDecide(P, h, i){ if (!P || P.mode) return; const a = i >= 0 && i <= 2 ? i : rbAuto(h), w = Math.max(0, Math.round(h.wallet)), rob = () => Math.round(w * rand(RB.rob[0], RB.rob[1])); P.auto = i >= 0 && i <= 2 ? 0 : 1; P.pick = a;
+  if (a === 0) { if (chance(P.pw != null ? P.pw : rbPw(h))) P.mode = 'win'; else { P.mode = 'lose'; P.l = rob(); P.hurt = chance(RB.hurt) ? 1 : 0; } }
+  else if (a === 1) { P.mode = 'pay'; P.l = P.payAmt != null ? Math.min(P.payAmt, w) : Math.round(w * RB.pay); }
+  else if (chance(RB.run)) P.mode = 'ran'; else { P.mode = 'caught'; P.l = rob(); } }
+function rbHurt(P, h){ if (!P || P.hurtDone) return; P.hurtDone = 1; P.hurtLater = 0; if (H() !== h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; try { injure('light', '被強盜打傷'); } catch (e) { console.error(e); } }
+// 問你的那一題（不排隊、不算每週小事的額度；結果寫掉的時候一起收）
+const rbQ = q => !!q && q.key === 'robAsk';
+function rbUnask(){ if (!S) return; let ch = 0; if (rbQ(S.q)) { S.q = null; ch = 1; } if (S.qq && S.qq.some(rbQ)) { S.qq = S.qq.filter(q => !rbQ(q)); ch = 1; } if (ch && !offline) try { renderReplies(); } catch (e) {} }
+function rbAsk(P, h){ P.asked = 1; P.pw = rbPw(h); P.payAmt = Math.round(Math.max(0, h.wallet) * RB.pay);
+  if (S.agOut) { rbDecide(P, h, -1); try { sysSee(`（你不在村子，${h.name}只能自己決定）`); } catch (e) {} return; }   // 你出門了：跟頭上的「？」一樣，沒辦法當面說
+  S.q = { key:'robAsk', text:`（回村的路上，兩個強盜攔住${h.name}：「錢留下！」${h.name}看向你，等你一句話。）`, opts:[`跟他們打（勝算 ${Math.round(P.pw * 100)}%，輸了被搶）`, `給錢（付 ${fmt(P.payAmt)} 金，一定沒事）`, `快跑（${Math.round(RB.run * 100)}% 跑得掉，沒跑掉被搶）`], data:{ me:1, nt:`（你沒出聲，${h.name}自己決定）`, hn:dlyWho(h) }, until:S.day + 2 };
+  try { if (typeof statPop === 'function' && statPop('q')) S.q.stc = 1; renderReplies(); } catch (e) { console.error(e); } }
+QH.robAsk = function(i, d){ const P = S && S.dlyP, h = H(); if (!P || P.k !== 'robbed' || P.mode || !h || (d && d.hn && d.hn !== dlyWho(h))) return;   // 這件事已經結掉、換了勇者：不再算一次
+  rbDecide(P, h, i); if (i === -1) P.auto = 1; };
+
 // ---------- 九件的演法 ----------
 const dlyHomeX = () => VD.home, dlyHomeT = () => VT.home || 0;
 // 他從家門口走出來（本來在屋裡才演這段）
@@ -150,27 +172,28 @@ const DLYD = {
       if (af && P.slip && !P.home) { const down = p < 3600; return { lie:down, opt:{ expr:'ouch', crouch:!down }, prop:(x, y, l, n) => { emoAt('好痛', x, y - (down ? 12 : 22), n); if (p < 4400) dlySay(x, y - 38, dlyHS('哎唷……滑倒了')); } }; }
       return { dx:af && !P.home ? Math.sin(p / 60) * (p < 3000 ? 1 : 0) : 0, opt:{ left:af && P.home, moving:false, expr:af ? (P.home ? 'nervous' : 'serious') : 'nervous' },
         prop:(x, y, l, n) => { if (!af) emoAt('驚訝', x, y - 24, n); else { if (P.home) dlyLeaf(x - 6, y - 25); else emoAt('認真', x, y - 24, n); const t = dlySaid(T, p, 3800); if (t) dlySay(x, y - 40, t); } } }; } },
-  // ⑥ 回村路上被搶：兩個強盜從路邊跳出來「錢留下！」；打得過：他出手，強盜逃走；打不過：錢袋被搶走（金幣飛過去），他頭上「難過」
+  // ⑥ 回村路上遇到強盜（§I4-9-路，方絢 12/30「照建議」）：兩個強盜從草叢跳出來「錢留下！」→ 演出停住，問你「打、給錢、跑」→ 照結果演
+  //   結果（P.mode）：win 打贏、lose 打輸（可能受輕傷 P.hurt）、pay 給錢、ran 跑掉、caught 沒跑掉。還沒選之前是空的，畫面上誰都不動手
   robbed:{ leg:'回村的路上遇到攔路強盜', where:h => heroMapRaw(h) === 'vil' ? 'vil' : 'wild', legOk:1,
-    pre:h => { const win = power(h) > zD(0) * 3 && chance(.6); return { win, l:win ? 0 : Math.round(h.wallet * rand(.2, .5)) }; },
+    pre:h => ({}),
     mkV:(T, h) => { T.wasIn = false; T.x = VD.gate - 30; T.t = 0; T.side = 1; T.dur = 8400; T.cue = 5200; T.endX = T.x; },
     mk:(T, h) => { T.side = h.x > GX ? -1 : 1; T.dur = 8400; T.cue = 5200; },   // 強盜擋在往村子的那一邊
-    apply:(T, h) => { const P = T.pre || {};
-      if (P.win) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.max(0, Math.min(P.l || 0, Math.round(h.wallet))); T.lost = l; h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, '被搶'); adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } },
-    draw(T, p, now){ const P = T.pre || {}, s = T.side, y = T.y, jump = dlyK(p, 0, 700), hop = Math.sin(jump * Math.PI) * 10;
-      const run = P.win ? dlyK(p, 5200, 8400) : dlyK(p, 5600, 8400), fx = 260 * run * run, b0 = T.x + s * (16 + fx), b1 = T.x + s * (29 + fx);
-      dlyFade(jump * 4, () => { dlySp(DLY_P.band0, b0, y - hop, now, { left:s > 0 && run === 0, moving:run > 0, expr:'angry', crouch:P.win && dlyIn(p, 3200, 5200) });
-        dlySp(DLY_P.band1, b1, y - hop * .8, now, { left:s > 0 && run === 0, moving:run > 0, expr:'angry', atkT:!P.win && dlyIn(p, 2600, 3400) ? now - (p - 2600) : undefined }); });
-      if (dlyIn(p, 700, 2600)) dlySay(T.x + s * 22, y - 34, '錢留下！');
-      if (P.win && dlyIn(p, 4400, 6000)) dlySay(T.x + s * 22, y - 34, '哇啊——快跑！');
-      if (!P.win) { const k = dlyK(p, 3400, 4400); if (k > 0 && k < 1) dlyPurse(tfLerp(T.x + s * 4, b0, k), y - 12 + 9 * k - Math.sin(k * Math.PI) * 14); else if (k >= 1) dlyPurse(b0 + (s > 0 ? -4 : -2), y - 3);
-        for (let i = 0; i < 4; i++) { const c = dlyK(p, 3500 + i * 120, 4500 + i * 120); if (c > 0 && c < 1) dlyCoin(tfLerp(T.x + s * 4, b0, c) + i * 2 - 3, y - 14 - Math.sin(c * Math.PI) * (10 + i * 3)); }
-        if (dlyIn(p, 5600, 7400)) dlySay(b0, y - 34, '嘿嘿，謝啦！'); } },
-    pose(T, p, now){ const P = T.pre || {}, s = T.side, hit = P.win && dlyIn(p, 2600, 4600);
-      return { opt:{ left:s < 0, moving:false, atkT:hit ? now - ((p - 2600) % 650) : undefined, crouch:!P.win && dlyIn(p, 2800, 3800), expr:P.win ? (p > 5200 ? 'happy' : 'serious') : (p > 3400 ? 'sad' : 'nervous') },
-        prop:(x, y, l, n) => { if (p < 2600) emoAt('驚訝', x, y - 24, n); else if (P.win) { emoAt(p > 5200 ? '開心' : '認真', x, y - 24, n); if (hit && Math.floor(p / 160) % 3 === 0) dlyBlade(x + s * 9, y - 8); }
-          else if (p > 3400) { emoAt('難過', x, y - 24, n); if (p > 6000 && T.lost) dlySay(x, y - 40, `（被搶走 ${fmt(T.lost)} 金……）`); } } }; } },
+    apply:(T, h) => { const P = T.pre || {}; rbDecide(P, h, -1); rbUnask(); const m = P.mode, own = P.auto ? '自己決定' : '', l = m === 'win' || m === 'ran' ? 0 : Math.max(0, Math.min(P.l || 0, Math.round(h.wallet)));
+      if (l) { T.lost = l; h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, m === 'pay' ? '給強盜' : '被搶'); }
+      if (m === 'win') { adj('mood', RB.winMood); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}${own ? '自己決定動手，' : ''}把強盜打跑了`); }
+      else if (m === 'ran') ev('good', '脫身', `${h.name}在回村的路上遇到強盜，${own ? '自己決定' : ''}拔腿就跑，甩掉了，錢一毛沒少`);
+      else if (m === 'pay') { adj('mood', RB.payMood); ev('warn', '搶劫', `${h.name}在回村的路上遇到強盜，${own}給了 ${fmt(l)} 金買路，人沒事`); }
+      else { adj('mood', RB.loseMood); adj('stress', RB.loseStress); ev('bad', '搶劫', m === 'caught' ? `${h.name}在回村的路上遇到強盜，${own ? '自己決定要跑，' : '想跑'}沒跑掉，被搶走 ${fmt(l)} 金` : `${h.name}在回村的路上${own ? '自己決定' : ''}跟強盜打輸了，被搶走 ${fmt(l)} 金`);
+        if (m === 'lose' && P.hurt) { if (TS && TS.pre === P) P.hurtLater = 1; /* 演出還在：演完才真的受傷（onway.js），不然他一躺下演出就被收掉 */ else rbHurt(P, h); } } },
+    draw(T, p, now){ },   // 畫面在 onway.js（從草叢跳出來的那一版）
+    pose(T, p, now){ const P = T.pre || {}, s = T.side, m = P.mode, W = m === 'win', Lz = m === 'lose' || m === 'caught', hit = W && dlyIn(p, 2600, 4600), D = T.runD || 50;
+      if (m === 'ran') { const k = dlyK(p, 2700, 4200), e = 1 - (1 - k) * (1 - k), back = dlyIn(p, 4400, 6200);
+        return { dx:s * D * e, dy:k > 0 && k < 1 ? -(Math.floor(p / 110) % 2) : 0, opt:{ left:back ? s > 0 : s < 0, moving:k > 0 && k < 1, expr:k < 1 ? 'nervous' : 'tired' }, prop:(x, y, l, n) => { if (p < 2700) emoAt('緊張', x, y - 24, n); else if (k >= 1) { if (p < 7200) dlySweat(x + 7, y - 20, n); if (dlyIn(p, 6150, 8300)) dlySay(x, y - 40, dlyHS('呼……甩掉了'))   /* 等強盜那句說完才說，兩個泡泡不疊 */; } } }; }
+      const lunge = m === 'caught' && dlyIn(p, 2600, 2760) ? s * 9 * dlyK(p, 2600, 2760) : 0;
+      return { dx:lunge, opt:{ left:s < 0, moving:false, atkT:hit ? now - ((p - 2600) % 650) : undefined, crouch:Lz && dlyIn(p, 2800, 3800), expr:W ? (p > 5200 ? 'happy' : 'serious') : !m ? 'nervous' : p > 3400 ? 'sad' : 'nervous' },
+        prop:(x, y, l, n) => { if (!m) emoAt(p < 2400 ? '驚訝' : '疑惑', x, y - 24, n); else if (W) { emoAt(p > 5200 ? '開心' : '認真', x, y - 24, n); if (hit && Math.floor(p / 160) % 3 === 0) dlyBlade(x + s * 9, y - 8); }
+          else if (m === 'pay') { if (p < 3400) dlyPurse(x + s * 9, y - 9); emoAt(p < 3400 ? '緊張' : '無言', x, y - 24, n); if (p > 6000 && T.lost) dlySay(x, y - 40, `（給了 ${fmt(T.lost)} 金……）`); }
+          else if (p > 3400) { emoAt(m === 'lose' && P.hurt && p < 5600 ? '好痛' : '難過', x, y - 24, n); if (p > 6000 && T.lost) dlySay(x, y - 40, `（被搶走 ${fmt(T.lost)} 金……）`); } else emoAt('緊張', x, y - 24, n); } }; } },
   // ⑦ 河邊約會：傍晚，他和伴侶沿著池塘慢慢走，夕陽把村子照成橘色，停下來看夕陽、冒愛心
   date:{ get leg(){ return dlyDry() ? '跟伴侶在河邊散步看夕陽' : '跟伴侶在河邊撐傘散步'; }, inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = false; T.pid = T.pre.pid; T.x = VD.pond + 10; T.t = VT.pond || 0; T.dur = 10400; T.cue = 6200; T.endX = T.x + 10; T.ids = [T.pre.pid]; },

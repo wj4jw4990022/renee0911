@@ -165,3 +165,12 @@ meV({ '我帶甜點過去（30 金）':['我帶甜點！今晚吃個痛快！', 
 const Y_SAY = { '乾杯！今天不醉不歸！':'乾杯！果汁喝到飽！', '今天不醉不歸！':'今天吃飽才回家！', '我戒酒第三十天了':'我連續三十天早睡了', '你說賣武器好還是開酒館好？':'你說賣武器好還是開甜點店好？' };
 { const a0 = heroSay; heroSay = (t, h) => yH() && Y_SAY[t] ? Y_SAY[t] : a0(t, h); }
 const yNpc = t => yH() ? t.replace('吃飯還是喝酒', '吃飯還是喝果汁').replace('請{h}一杯', '請{h}一杯果汁').replace('今晚的酒我請', '今晚的果汁我請') : t;
+// ---- 方絢 12/30「照建議」（年紀小的勇者不碰酒字、賭字，大人的話留著）：最後一道保險 ----
+//   少年勇者自己說的話（頭上泡泡、訊息列）：一堆句子隨機挑時，先跳過講到酒、喝醉、賭錢的；只有那一句可說、或換口氣後才冒出來的，把字換掉
+//   不動的：酒館（地名）、喜酒、酒窩、藥酒、賭氣、打賭這類說法；村民和大人勇者的話；你（老闆）的選項
+const Y_BAD = /酒(?![館窖窩])|醉|賭(?![氣上他有])/, Y_OK = /喜酒|藥酒|打賭/g;
+const yBad = t => typeof t === 'string' && Y_BAD.test(t.replace(Y_OK, ''));
+const Y_SWAP = [['不醉不歸', '吃飽才回家'], ['喝醉', '吃太飽'], ['宿醉', '吃太撐'], ['戒酒', '早睡'], ['酒量', '食量'], ['啤酒', '果汁'], ['蘋果酒', '蘋果汁'], ['烈酒', '果汁'], ['好酒', '好喝的果汁'], ['喝酒', '喝果汁'], ['喝悶酒', '吃悶點心'], ['酒錢', '點心錢'], ['酒桶', '果汁桶'], ['賭場', '遊戲攤'], ['賭錢', '玩遊戲'], ['賭博', '玩遊戲'], ['賭盤', '比賽'], ['醉', '撐']];
+const yFix = t => { if (!yBad(t)) return t; let x = t; Y_SWAP.forEach(([a, b]) => { x = x.split(a).join(b); }); return x.replace(/(喜|藥)?酒(?![館窖窩])/g, (m, p) => p ? m : '果汁'); };
+{ const p0 = pickS; pickS = function(arr){ try { if (yH() && Array.isArray(arr) && arr.some(yBad)) { const ok = arr.filter(t => !yBad(t)); if (ok.length) arr = ok; } } catch (e) {} return p0(arr); }; }
+{ const a1 = heroSay; heroSay = (t, h) => { const r = a1(t, h); try { return (h ? youth(h) : yH()) ? yFix(r) : r; } catch (e) { return r; } }; }

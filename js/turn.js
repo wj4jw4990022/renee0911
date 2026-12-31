@@ -14,7 +14,7 @@ const turnGate = () => !!TURN && TURN.gate && ['sign', 'lv', 'say', 'npc'].inclu
 const turnStay = () => turnGate() && !offline && !V.exiting && !V.inside && V.x != null && Math.abs(V.x - VD.gate) < 6 && heroMapRaw(H()) === 'vil';   // 站著聽的時候時鐘幾乎停住（main.js slowMul）
 // 有人在村口等著道謝、勇者已經說了 5 秒以上：這句說完先輪到他們，勇者後面排的話等道謝完再接（一句分兩個泡泡的不切開）
 const turnGv = () => !!TURN && !offline && !bubMore() && (gvBusy() || (TURN.ph === 'npc' || TURN.c > 5000) && ['say', 'npc'].includes(TURN.ph) && !TURN.gd && gvWait().length > 0 && gvNear());
-const turnWel = () => { const w = S.welcome && S.welcome.day === dk() && hourOf() < 20 ? npc(S.welcome.id) : null; return w && w.alive || gvReady().length ? 1 : 0; };
+const turnWel = () => welNow() || gvReady().length ? 1 : 0;   // §F4-序 12/30：來迎接的只剩結婚後的伴侶（map.js welNow）
 const turnSignOn = now => typeof RES !== 'undefined' && !!RES && !RES.mini && now - RES.t < 4200;
 const turnWk = () => FXQ.some(f => f.wk != null);
 function turnGo(ph){ TURN.ph = ph; if (ph === 'say') TURN.sd = TURN.gv = TURN.gd = 0;   /* sd：做完委託的感想說過第一句了（main.js eveSay） */ TURN.c = TURN.q = 0; }

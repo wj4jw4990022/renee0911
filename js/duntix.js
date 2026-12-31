@@ -112,7 +112,8 @@ function swPut(k, w){ const D = dun(), o = swOf(k); D.sw = D.sw || {}; if (!o ||
 const dunHas = k => { const D = S.dun; return !!D && D.o != null && (k === 4 ? tbOpen() && D.tb.st >= 1 : k === 3 ? wdOpen() && D.wd.st >= 1 : k ? !!D.op && D.op[k] != null : D.st >= 1); };
 const dunKs = () => [0, 3, 4, 1, 2].filter(dunHas);
 const dunDue = () => { const D = S.dun; if (!D || D.m1 == null) return 0; const o = D.op || {}; return o[1] == null ? S.day > D.m1 ? 1 : 0 : o[2] == null && S.day > o[1] ? 2 : 0; };
-const dunNeed = k => { return isRf(k) ? dgD(dkW(k)) : dunD(Math.min(2, dF(k).best + 1), k); };   // 小卡上寫的建議戰力
+const DUN_SHOW = 1.2;   // §F3-洞-寫（方絢 12/30 選甲、12/31「照建議」）：小卡和排程上寫的建議戰力寫高兩成，難度不動（真的打的時候照 dgD、dunD 原本的數字比）
+const dunNeed = k => { return (isRf(k) ? dgD(dkW(k)) : dunD(Math.min(2, dF(k).best + 1), k)) * DUN_SHOW; };   // 小卡上寫的建議戰力
 const dunNeedN = k => isRf(k) ? dgT(dkW(k)) : DUN_N[Math.min(2, dF(k).best + 1)];
 const dunGet = k => k === 1 ? `打贏拿 ${fmt(dgPay(dgW()))} 金` : k === 2 ? `打贏拿 ${fmt(dxN(dxPay(dxW())))} 經驗` : `打贏拿${SET_D[setZ(k)].n}`;
 const chN = k => dkCh(k) ? `追上前輩的紀錄以前，打贏一次升 ${DUN_NUM.chase} 級，獎勵和頭目都一次加 ${DUN_NUM.chase} 級的份。` : '';
