@@ -385,7 +385,7 @@ async function sIdent(mk, nth){ kind = mk ? 'make' : 'ident'; run = null; reset(
       if (!has) { say('連線中……'); btn([]); const e = await shPay(q); if (e) { toast(e); continue; } } mvDo(h, it.slot, c0, it); break; } }
   D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
   if (I.own) { if (i === 0) ident.brk = 1; const d = { x:94, y:-36, k:wd ? 'shardW' : 'shard', a:1 }; drops.push(d); spark(94, -36, 16); SFX('snip'); await tween(420, q => { d.x = lerp(94, 104, q); d.y = lerp(-36, -4, q) - Math.sin(q * Math.PI) * 14; }); await wait(250); d.a = 0; if (i === 0) ident = null; say(`拿到 1 個${dunShN(it.set)}，現在有 ${dF(it.set === 1 ? 3 : 0).sh} 個。`); }
-  else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, SIX('……等一下換。', '等、等一下再換啦。', '等一下就換上！', '……晚點換。', '我、我等一下就換……', '等一下就穿！'), 1800); }
+  else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, gearOf(h)[it.slot] !== it && !gqBox().some(x => x === it && x.eq) ? '先放倉庫。' : SIX('……等一下換。', '等、等一下再換啦。', '等一下就換上！', '……晚點換。', '我、我等一下就換……', '等一下就穿！'), 1800); }
   await wait(900); ident = null; look(88, -22); if (mk) { close(); renderAll(); return; }
   if (dunBags().length) { D.fade.style.opacity = 1; await wait(400); return sIdent(null, 1); }   // 今天打了幾次，就一包一包打開
   close(); renderAll(); }
