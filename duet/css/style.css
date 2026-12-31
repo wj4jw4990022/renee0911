@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01010652') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01010652') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01010702') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01010702') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3934,3 +3934,11 @@ button, .pb b, .pb small { text-wrap:balance; }
 .jc .jcft { font-size:14px; color:#8a6f58; text-align:center; }
 .jcrow { display:flex; align-items:center; gap:8px; width:100%; margin:8px 0 0; padding:6px 10px; min-height:44px; font-size:15px; color:#3b2616; text-align:left; } .jcrow img { width:32px; height:32px; image-rendering:pixelated; border:2px solid #3f2631; border-radius:4px; background:#8a7a86; }
 .jcrow b { color:#b0481e; } .jcrow u { margin-left:auto; text-decoration:none; color:#5a4fb0; white-space:nowrap; } #thOpts .jcrow { margin:0 0 8px; grid-column:1 / -1; }
+/* §E2-1（方絢 1/1）：寶物放在事務所就全部有效。寶物庫最上面「全部寶物加起來」、裝備頁那一行「事務所的寶物」 */
+#app .sb .vsum { display:block; padding:10px; margin-bottom:12px; background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .vsmh { display:flex; align-items:center; gap:8px; } #app .sb .vsmh > div { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .vsmh b { font-weight:normal; } #app .sb .vsmh small { font-size:13px; color:#6b452d; } #app .sb .vsmh .hq { flex:none; cursor:pointer; }
+#app .sb .vsmg { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; margin-top:8px; }
+#app .sb .vsmc { display:flex; align-items:center; gap:5px; min-width:0; padding:4px 6px; background:#fffdf7; border:2px solid #3f2631; border-radius:6px; font-size:13px; line-height:1.3; color:#3f2631; } #app .sb .vsmc img { flex:none; } #app .sb .vsmc i { font-style:normal; min-width:0; } #app .sb .vsmc b { margin-left:auto; font-weight:normal; font-size:15px; color:#2f7d4f; white-space:nowrap; }
+#app .sb .vsmc.w { grid-column:1 / -1; }
+#app .sb .gtrv { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; padding:8px 10px; margin-bottom:12px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; font-family:inherit; color:#3f2631; }
+#app .sb .gtrv > span { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .gtrv b { font-weight:normal; font-size:16px; } #app .sb .gtrv small { font-size:13px; color:#6b452d; }

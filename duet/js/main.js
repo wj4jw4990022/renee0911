@@ -81,7 +81,7 @@ function migrate(o){
   if (o.exam == null) o.exam = 0;
   ['artists', 'rel', 'swapCd', 'aPool', 'aPoolDay', 'draft', 'draftY', 'loveBan', 'relEvNext'].forEach(k => delete o[k]);   // v21.04（開發者 12/9）：旗下藝人刪除，舊存檔的藝人資料拿掉
   if (!o.npcs.find(x => x.id === 'marco')) o.npcs.push({ id:'marco', title:'旅行商人', name:'阿可', sex:'m', role:'merchant', dark:1, aff:10, alive:true, age:41, pw:0, hex:{ H:5, E:50, X:80, A:30, C:50, O:60 } });
-  const h = o.hero; h.mem = h.mem || []; h.charms = h.charms || []; if (h.socialCd == null) h.socialCd = 3; h.boost = h.boost || 0; if (!h.wv && o.sv) h.wv = 70;   /* v21.89：新版才建的勇者位置本來就是新的，不用再照舊存檔挪 */ fixHero(h);
+  const h = o.hero; h.mem = h.mem || []; h.charms = h.charms || []; if (typeof treMig === 'function') treMig(o);   /* §E2-1（方絢 1/1）：身上帶的寶物搬回寶物庫、補送守門的寶物（office9.js） */ if (h.socialCd == null) h.socialCd = 3; h.boost = h.boost || 0; if (!h.wv && o.sv) h.wv = 70;   /* v21.89：新版才建的勇者位置本來就是新的，不用再照舊存檔挪 */ fixHero(h);
   { const [w0, g0] = o.vw || [VW_OLD, GX_OLD];   // v21.89：村子變窄，野外整段往左移，存檔裡的位置跟著挪（以後村子寬度再改也會自己挪）
     if (w0 !== VW || g0 !== GX) { const mv = x => x == null ? x : x <= g0 + 1.5 ? Math.max(20, x - g0 + GX) : Math.max(GX + 2, x - w0 + VW);
       [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });   // 等著接班的新勇者、營地的帳篷也要挪

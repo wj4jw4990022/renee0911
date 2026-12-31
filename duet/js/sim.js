@@ -50,7 +50,7 @@ function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：�
 // v22.66（12/18 討論決定 4，方絢確認）：畫面上的戰力（含建議戰力）×100；擠的地方超過一千寫 1.0k，勇者詳細頁、裝備頁、強化卡寫完整數字（full）。程式裡比大小照舊用原本的數
 const pwN = (v, full) => { const n = Math.round((v || 0) * 100); return !full && n >= 1000 ? (n / 1000).toFixed(1) + 'k' : fmt(n); };
 const maxHp = h => Math.round(hStats(h).hp);
-const ch = (h, k) => (h.charms || []).reduce((a, c) => a + ((TREASURES[c] || {})[k] || 0) * (1 + .2 * ((((S && S.vault) || {})[c] || { lv:1 }).lv - 1)), 0);   // v19.9（寶-1）：寶物每升一級效果 +兩成
+const ch = (h, k) => { const V = (S && S.vault) || {}; let a = 0; for (const c in V) { const T = TREASURES[c]; if (T && T[k] && V[c]) a += T[k] * (1 + .2 * ((V[c].lv || 1) - 1)); } return a; };   // §E2-1（方絢 1/1）：寶物庫裡有的全部算，每一位勇者都受用（原本只算他身上帶的 3 個；h 不再用到）；每升一級效果 +兩成；鎮店之寶不在 TREASURES 裡，不會算進來
 const npc = id => S.npcs.find(x => x.id === id) || S.op && Object.values(S.op).find(x => x.id === id) || undefined;   // S.op：六區據點的人（§F3-發-據 opost.js）
 const friendsN = () => S.npcs.filter(x => x.alive && x.role !== 'rival' && x.aff >= 50).length;
 const rankOk = i => S.fame >= RANKS[i][0] && (S.agDone || 0) >= AG_GATE[i] && (i < 6 || S.bossDone);
@@ -356,7 +356,7 @@ const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1)
 const MIS_CAP = [0, 0, 0, 0, 2700, 3500, 4300];
 const misCap = o => o && o.sc ? Math.min(MIS_CAP[o.z] || 1e9, MIS_CAP[5]) : o && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.share !== 0 && MIS_CAP[o.z] || 0;
 function misPay(o, g){ const raw = g != null ? g : o.ag ? o.gold || 0 : o.reward || o.gold || 0, all = o.ag ? raw : earnG(raw), cap = misCap(o); return cap ? Math.min(all, Math.round(cap / (o.ag ? 1 - agShare(o) : cutOf(srcOf(o)) / 100))) : all; }
-const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
+const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和寶物' : c ? CLS[h.cls].n : '寶物'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
 const cutTxt = c => `往左少抽、往右多抽・打怪撿的錢事務所抽 ${cutOf('hunt', c)}%`;   // §G2-薪 v22.84   // v23.04（Duet v23.03 第 3 局：上面寫六成四成，滑桿是 30 看不懂）：不寫拉桿自己的數字，只寫左右是什麼、打怪抽多少（委託的分法寫在上面那行）
 function earn(g, src, all0){   // all0：整筆已經算好（委託有上限，misPay）
@@ -536,7 +536,7 @@ function offMisBack(h){ const m = h && h.offMis; if (!m || offline || twOn(h) /*
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   const h = H(); h.pkRun = h.pkPose = null;   /* §D4-逃：重新出門就又打得還手（那一層今天還是不去，h.pkNo） */ h.restStreak = 0; h.gateHome = null;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
-  if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
+  if (z > 0 && hasP(h, 'lost') && !(S.vault && S.vault.compass) && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   if (S.pinCell && S.pinCell.mat && S.pinCell.z === z && S.gateCh !== z) { S.pinCell.day = dk(); if (S.pinCell.d0 !== dk()) { S.pinCell.d0 = dk(); S.pinCell.wk = (S.pinCell.wk || 0) + 1; } }   // §E3-10：真的去了那一區才算一週，去滿 4 週就不再提（加班、紮營、夜班前順便打怪去別區的不算）
@@ -551,16 +551,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
 function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ if (pkStep(H())) return; /* §C1-群：有一群怪在追（pack.js） */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
-function findTreasure(z, wide){ if (typeof vaultFind === 'function') return vaultFind(z, wide);   // v19.9（寶-2）：撿到一律進寶物庫
-  const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
-  if (!k) return;
-  const T0 = TREASURES[k];
-  if (h.wish && h.wish.k === 'treasure' && h.wish.t === k) h.wish.p = 1;
-  if (h.charms.length >= CHARM_MAX) { const g = 600 * (z + 1); S.gold += g; finEv(g, '賣掉多的寶物'); ev('good', '寶物', `${h.name}找到「${T0.n}」，但身上帶不下了，賣了 ${fmt(g)} 金給你`); return; }
-  h.charms.push(k); addFame(5); remember('treasure', { n:T0.n });
-  ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${T0.n}」（${T0.d}）`); logLife(`找到寶物「${T0.n}」`);
-  if (!offline) gladSay(pickS([`老闆你看！${T0.n}！`, `我撿到${T0.n}了！冒險果然值得`]));
-}
+function findTreasure(z, wide){ return typeof vaultFind === 'function' ? vaultFind(z, wide) : undefined; }   // v19.9（寶-2）：撿到一律進寶物庫（office9.js）
 function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
 
 // ================= 傷病 =================　§D4 §B5
@@ -2787,7 +2778,7 @@ function newWish(){
   const nz = h.zonesSeen.findIndex((v, i) => !v && i <= topZ()); if (nz >= 0) pool.push({ k:'zone', z:nz, t:5, p:0, n:`想去${ZONES[nz].n}打 5 隻怪` });
   else pool.push(zgWish());   // §K0-3：開到最遠的那一區（原本固定荒地）
   if (h.lv >= 12 && !h.bossKill) pool.push({ k:'boss', p:0, n:`想打倒${BOSS.n}` });
-  const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z >= 0 && TREASURES[k].z <= topZ() && TREASURES[k].z <= bestSafeZone() + 1 && !h.charms.includes(k));
+  const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z >= 0 && TREASURES[k].z <= topZ() && TREASURES[k].z <= bestSafeZone() + 1 && !(S.vault && S.vault[k]));   /* §E2-1（方絢 1/1）：只會想要事務所還沒有的 */
   if (h.lv >= 4 && tk.length) { const k = pick(tk); pool.push({ k:'treasure', t:k, p:0, n:`想找到${ZONES[TREASURES[k].z].n}的${TREASURES[k].n}` }, { k:'treasure', t:k, p:0, n:`想找到${ZONES[TREASURES[k].z].n}的${TREASURES[k].n}` }); }
   const nz2 = bestSafeZone() + 1; if (nz2 <= topZ()) pool.push({ k:'zone', z:nz2, t:15, p:0, n:`想在${ZONES[nz2].n}打 15 隻怪` });
   pool.forEach(w => { w.wt = 1; });
@@ -3094,7 +3085,7 @@ function openEnd(){
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
-  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, act:h.act, c:h.cls /* §B8-7 他的職業（lw_dad.js 回憶裡說自己的武器） */, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, act:h.act, c:h.cls /* §B8-7 他的職業（lw_dad.js 回憶裡說自己的武器） */, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
   const c0 = S.cands, cands = c0 ? c0.map(newTr) : makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
@@ -3133,7 +3124,7 @@ function endView(h, tag, rg, happy, cands){
             <div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${esc(t0)}</span></div>
             ${sub ? `<div class="f14 cr">${esc(sub)}</div>` : ''}
             <div class="etr"><span class="num s">${IC('戰力', 2)}<b>${CLS[c.cls].n}</b></span>${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div>
-            ${c.heir ? `<div class="etr"><span class="f14 mu">繼承</span>${c.wpn ? `<span class="pb ns num s"${TIPA('戰力', '遺物', '上一代留下來的武器')}>${IC('戰力', 2)}<b class="f14">${WPN.n[c.wpn] + (WNAME[c.cls] || '武器')}</b></span>` : ''}${c.charms && c.charms.length ? `<span class="pb ns num s"${TIPA('寶物', TREASURES[c.charms[0]].n, '上一代留下來的傳家寶')}>${IC('寶物', 2)}<b class="f14">${TREASURES[c.charms[0]].n}</b></span>` : ''}</div>` : ''}
+            ${c.heir ? `<div class="etr"><span class="f14 mu">繼承</span>${c.wpn ? `<span class="pb ns num s"${TIPA('戰力', '遺物', '上一代留下來的武器')}>${IC('戰力', 2)}<b class="f14">${WPN.n[c.wpn] + (WNAME[c.cls] || '武器')}</b></span>` : ''}</div>` : ''}
             <div class="etr"><span class="num s mu">${IC('心願', 2)}<b class="f14">自稱${GOALS[c.said].n}</b></span>${c.perks.map(p => `<span class="pb ns etag ${PERKS[p].bad ? 'r' : 'y'}"${TIPA('經驗', PERKS[p].n, PERKS[p].d || '')}>${PERKS[p].n}</span>`).join('')}</div>
           </div><button class="pb au epick" data-c="${i}">就是他</button></div>`; }).join('')}
       </div>`;
@@ -3175,7 +3166,7 @@ function makeCands(){
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
   const keep = Math.min(5, out.length);
-  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = Math.min(NEW_LV_MAX, o.lv0);   /* 舊存檔裡已經算好 10～14 級的候選人也壓到上限 */ ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; })).map(newTr)];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* §J3-1（方絢 1/1）：寶物留寶物庫，新勇者一進來就全部有效 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && h.wpn) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = Math.min(NEW_LV_MAX, o.lv0);   /* 舊存檔裡已經算好 10～14 級的候選人也壓到上限 */ ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; })).map(newTr)];
 }
 // §J2
 // 新勇者剛來時信任最高多少（方絢 12/25 選「最高 60」；名單上和簽約那一刻都照這個，村裡已經在帶的勇者不動）

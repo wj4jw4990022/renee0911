@@ -570,8 +570,8 @@ function achView(h){
 // §E4
 function auctionTick(h){
   if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; S.aucY = curY();
-  const lots = [], own = new Set(h.charms || []);
-  const tk = Object.keys(TREASURES).filter(k => !own.has(k)); if (tk.length && (h.charms || []).length < CHARM_MAX) { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
+  const lots = [], own = new Set(Object.keys(S.vault || {}));
+  const tk = Object.keys(TREASURES).filter(k => !own.has(k)); if (tk.length) { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
   if (h.wpn >= 3 && (h.wf || 0) < FORGE_MAX) lots.push({ k:'forge', n:'鍛造石', d:'武器直接 +1，不會失敗', base:4000 });
   if (!h.horse) lots.push({ k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 });
   if (h.wpn < 3) lots.push({ k:'relic', n:'前代勇者的遺物', d:'武器升一級', base:5000 });
@@ -613,7 +613,7 @@ function aucBid(m){
 function aucWin(L, p){
   const h = H(), A = S.auc; if (S.gold < p) { A.log.push('錢不夠，得標無效'); return; }
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
-  if (L.k === 'tr') { h.charms.push(L.v); logLife(`在拍賣會標到${L.n}`); }
+  if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'forge') fgSet(h, 'w', fgLv(h, 'w') + 1);
   if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'relic') h.wpn = Math.min(3, h.wpn + 1);
