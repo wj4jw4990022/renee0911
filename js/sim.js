@@ -544,7 +544,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   if (S.pinCell && S.pinCell.mat && S.pinCell.z === z && S.gateCh !== z) { S.pinCell.day = dk(); if (S.pinCell.d0 !== dk()) { S.pinCell.d0 = dk(); S.pinCell.wk = (S.pinCell.wk || 0) + 1; } }   // §E3-10：真的去了那一區才算一週，去滿 4 週就不再提（加班、紮營、夜班前順便打怪去別區的不算）
   h.gathering = S.gatherDay === dk();   /* v21.46：採集日是「明天那一天」，原本照月份算，要等下個月、而且整個月都在採 */ h.gNext = 0;   // v19.5：採集日
-  try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
+  try { mons.filter(m => m.z === z && m.gp == null).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), ZONES[z].rect[2] - 20);   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */
   h.huntGain = 0; h.huntKills = 0;
   if (S.gateCh === z && typeof gateAim === 'function') gateAim(h, z);
@@ -553,7 +553,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
 // ================= 戰鬥（每 2 遊戲秒） =================　§D1
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
+function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ if (pkStep(H())) return; /* §C1-群：有一群怪在追（pack.js） */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z, wide){ if (typeof vaultFind === 'function') return vaultFind(z, wide);   // v19.9（寶-2）：撿到一律進寶物庫
   const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
   if (!k) return;
@@ -1141,7 +1141,7 @@ function askJob(){ const h = H(); if (S.q && S.q.key === 'job' || (S.qq || []).s
 }
 // §B3 補問轉職（方絢 12/29：第一次轉職 15 → 10 級）：舊存檔裡等級已經到了還沒轉的（10～14 級），打開遊戲後等他有空補問一次；升級那一下題目被清掉的也靠這裡補回來
 // 有沒有空：照離線補問那一套（askback.js abBusy：暫停、切走、別的問題、排著的題、你出門、小卡、演出都算忙），再加上離線補算還沒跑、副本、武鬥大會那幾天、王都演出和月結卡排隊、他住院、他回老家、上一次神殿那段還沒演、新手期
-function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || (typeof OFFP !== 'undefined' && OFFP) || S.needPick || performance.now() < 8000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left', 'bed'].includes(h.act) || h.bedDays > 0) return;
+function jobLate(){ try { if (typeof S === 'undefined' || !S || offline || pkBusy() || (typeof OFFP !== 'undefined' && OFFP) || S.needPick || performance.now() < 8000) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left', 'bed'].includes(h.act) || h.bedDays > 0) return;
   const j = h.job || 0, up = h.jobUp && j > 0; if (!up && (j >= JOB_MAX || h.lv < JOB_LV[j + 1] || (j && !h.br))) return;
   if ((S.lfeQ || []).some(x => x.k === 'jobup') || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算（跟 stay.js 一樣） */) || (S.ab && (S.ab.def != null || S.ab.tour != null)) || (S.qq || []).length) return;   // 排著的事先讓它們
   if (typeof tNew === 'function' && tNew() || typeof DGN !== 'undefined' && DGN.on || typeof mtHold === 'function' && mtHold() || typeof dunShow === 'function' && !dunShow()) return;

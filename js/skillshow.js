@@ -88,10 +88,10 @@ const SKW = (() => {
   const twin = h => !!(h && h.br === 'rogue' && h.job), blade = (c, x, y, left) => SKF.draw(c, '千刃亂舞', 'blade', .5, Math.round(x + (left ? 7 : -7)), Math.round(y), left ? 1 : -1);
   // ---------- 野外、委託、守門 ----------
   const ok = h => h && ffBits() && !quick() && (h.act === 'hunt' || h.act === 'mission');
-  const cur = (h, now) => ok(h) && HFX && HFX.hits && (h.act === 'hunt' || HFX.mis) && now >= HFX.t && now - HFX.t < 2600 ? HFX : null;
+  const cur = (h, now) => ok(h) && HFX && HFX.hits && (h.act === 'hunt' || HFX.mis || HFX.rd) && now >= HFX.t && now - HFX.t < 2600 ? HFX : null;
   const K = m => m && (m.gate || m.hd || BOSSART.has(m.type)) ? GATE_K : m && m.amb ? 2 : 1, up = m => m ? (K(m) - 1) * 9 + (typeof ffUp === 'function' ? ffUp(m).up : 0) : 0;
   const pose = (h, fx, tm, now) => { const wp = EQ_WP[h.cls] || 'sword', F = { sword:[0, 1, 2, 3, 4], bow:[1, 2, 3], staff:[1, 2, 3], dagger:[0, 1] }[wp] || [0, 1, 2, 3, 4]; for (let i = tm.length - 1; i >= 0; i--) { const a = now - fx.t - tm[i] + 130; if (a >= 0 && a < 300) return ['attack', F[Math.min(F.length - 1, Math.floor(a / HIT_GAP * F.length))]]; } return ['idle', Math.floor(now / 240) % 4]; };
-  const foes = h => h.act === 'mission' ? SCN && !SCN.off && SCN.mobs ? SCN.mobs.filter(m => !m.kt && !m.fl) : [] : [...(h.target && !mons.includes(h.target) ? [h.target] : []), ...mons.filter(m => m.z === h.zone && Math.abs(m.x - h.x) < 260)];
+  const foes = h => PKP && h.act !== 'hunt' ? mons.filter(m => m.gp != null && Math.abs(m.x - h.x) < 260) : h.act === 'mission' ? SCN && !SCN.off && SCN.mobs ? SCN.mobs.filter(m => !m.kt && !m.fl) : [] : [...(h.target && !mons.includes(h.target) ? [h.target] : []), ...mons.filter(m => m.z === h.zone && Math.abs(m.x - h.x) < 260)];
   let foot = 0;   // 這一格他是站在地上的（騎馬、躺著時盾和煙不畫）
   let FLR = null;   // 冰霜地面：{ x, y, t0 開始, t1 碎掉 }
   // 畫在怪和他的後面：冰霜地面、淨化光圈（map.js drawMons 前面）
