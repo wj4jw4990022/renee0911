@@ -60,7 +60,7 @@ function rollItem(h, z, c){
 //   衣服每級受到的傷害 −1.5%（另外算，不算進防禦、不受 60% 上限）；護額每級全部血量 +1.5%；手套、鞋子、戒指、副手每級攻擊和血量各 +0.5%（戰力約 +0.5%）
 const FG_STEP = { w:.015 }, FG_BODY = { body:.015, head:.015, all:.005 }, fgStar = f => Math.min(5, Math.floor((f || 0) / 5)), fgTier = f => Math.pow(1.02, fgStar(f));
 // §E3-1（方絢 12/26「換新的裝備的時候，那一個框還是維持原本的加級」）：＋幾記在勇者的部位 h.slotF，不記在裝備上。那一格空著時＋幾留著、沒有加成；兩個戒指各算各的
-// 裝備上的 it.f 只剩兩種：上一位離開時套裝件帶著的（tset.js setReturn）、舊存檔套裝櫃裡的。穿上時跟那一格比，取高的，再從裝備上拿掉（equipItem）
+// 裝備上的 it.f 只剩舊存檔倉庫裡的套裝件帶著的（§E3-倉：以後離開的人不再把套裝件留下）。穿上時跟那一格比，取高的，再從裝備上拿掉（equipItem）
 const fgLv = (h, sl) => { gearOf(h); return (h.slotF || {})[sl] || 0; };
 function fgSet(h, sl, n){ gearOf(h); h.slotF[sl] = clamp(Math.round(n) || 0, 0, FORGE_MAX); if (sl === 'w') h.wf = h.slotF[sl]; if (sl === 'body') h.af = h.slotF[sl]; return h.slotF[sl]; }
 const fgWorn = (h, sl, it) => it && h && h.gear && h.gear[sl] === it ? fgLv(h, sl) : 0;   // 身上那件所在格子的＋幾；沒穿在身上的都是 0
@@ -306,7 +306,7 @@ function lootBuy(k){
   if (k.startsWith('gbx_')) { gqOpen(+k.slice(4)); return true; }   // §E3-倉：倉庫「裝備」頁點一件
   if (k === 'gw_up') { gqExpand(); return true; }
   if (k === 'gsh' || k === 'gsh3') { dunMakePop(null, k === 'gsh3' ? 3 : 0); return true; }   // §F3-洞：碎片拼一件
-  if (k.startsWith('gsb_') && typeof setBoxWear === 'function') { setBoxWear(+k.slice(4)); return true; }   // v22.04：事務所的套裝櫃
+  if (k.startsWith('gsb_') && typeof setBoxWear === 'function') { setBoxWear(+k.slice(4)); return true; }   // 舊代號：倉庫裡的套裝件（跟 gbx_ 一樣）
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }
   if (k.startsWith('po_')) { potBtn(k.slice(3)); return true; }   // v19.7 藥水

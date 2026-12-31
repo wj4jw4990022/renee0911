@@ -23,7 +23,7 @@ const gqNo = (h, it) => it.slot === 'sub' && !subOf(h) ? '他用不到' : !gqMin
 function gqAdd(it, o){ if (!it) return it; const B = gqBox(); if (B.includes(it)) return it; delete it.eq; delete it.cy; delete it.rm; if (it.wp) delete it.wp;   /* §E1-5b：洗鍊還沒選就離開身上，當作留舊的 */ Object.assign(it, o || {}); B.push(it); return it; }
 function gqDel(it){ const B = gqBox(), i = B.indexOf(it); if (i >= 0) B.splice(i, 1); }
 const gqUpP = () => GQ_UP[S.gwUp || 0];
-function gqExpand(){ const p = gqUpP(); if (p == null || S.gold < p) return; S.gold -= p; finAdd('upgrade', -p, '倉庫裝備格'); S.gwUp = (S.gwUp || 0) + 1; toast(`裝備可以放 ${gqCap()} 件了`); renderAll(); save(); }
+function gqExpand(){ const p = gqUpP(); if (p == null || S.gold < p) return; S.gold -= p; finAdd('office', -p); ev('', '倉庫', `花了 ${fmt(p)} 金，倉庫的裝備可以放 ${GQ_CAP0 + GQ_ADD * ((S.gwUp || 0) + 1)} 件`); S.gwUp = (S.gwUp || 0) + 1; toast(`裝備可以放 ${gqCap()} 件了`); renderAll(); save(); }
 // 換成這件戰力差多少（×100，四捨五入）；戒指挑比較弱的那只比
 const gqDp = (h, it) => { const sl = slotFor(h, it); return Math.round(smPw(h, sl, it) * 100) - Math.round(powerN(h) * 100); };
 const gqBetter = (h, it) => !it.hd && !it.eq && !it.cy && !gqNo(h, it) && gqDp(h, it) > 0;
@@ -90,7 +90,7 @@ if (typeof LFED !== 'undefined') { if (typeof LFE_TTL !== 'undefined') LFE_TTL.g
       if (im && el >= 2200) { const k = lfeFade(el, 3600, 4600), ix = X + 2 + 8 * k, iy = (got ? Y - 34 - Math.sin(Math.min(1, (el - 4600) / 500) * Math.PI) * 4 : Y - 20 - 14 * k); pR2(Math.round(ix) - 2, Math.round(iy) - 2, 20, 20, LFE_OUT); pR2(Math.round(ix), Math.round(iy), 16, 16, '#fff8e8'); ctx.drawImage(im[0], Math.round(ix), Math.round(iy)); }
       if (me && lfeIn(el, 2400, 4400)) lfeSay(X - 4, Y - 44, L.n > 1 ? '這幾件給你，換上吧。' : '這件給你，換上吧。');
       if (el >= 4600 && !L.done) { L.done = 1; L.pr = powerN(h); L.got = gqApplyPend(h, 1); L.pa = powerN(h); if (typeof renderAll === 'function') renderAll(); save(); }
-      if (got && el < 8600) { emoAt(L.pa < L.pr - .05 ? '無奈' : '開心', X + 14, Y - 24, now); lfeSay(X + 14, Y - 44, L.pa > L.pr + .05 ? SIX('……合身。謝謝。', '還、還不錯啦。', '變強了！！老闆你看！！', '……好。不重。', '真、真的給我穿嗎……謝謝。', '哇！新的！會發光嗎？') : L.pa < L.pr - .05 ? SIX('……這件比較弱。聽你的。', '這、這個比較弱耶！……算了。', '咦！？變弱了啦！！', '……比較輕。也好。', '是、是不是我做錯什麼了……', '咦？它比較小隻耶。') : SIX('……差不多。', '跟、跟原本的差不多嘛。', '換新的！心情好！', '……都可以。', '謝、謝謝……', '新的耶！'), h);
+      if (got && el < 8600) { emoAt(L.pa < L.pr - .05 ? '驚訝' : '開心', X + 14, Y - 24, now); lfeSay(X + 14, Y - 44, L.pa > L.pr + .05 ? SIX('……合身。謝謝。', '還、還不錯啦。', '變強了！！老闆你看！！', '……好。不重。', '真、真的給我穿嗎……謝謝。', '哇！新的！會發光嗎？') : L.pa < L.pr - .05 ? SIX('……這件比較弱。聽你的。', '這、這個比較弱耶！……算了。', '咦！？變弱了啦！！', '……比較輕。也好。', '是、是不是我做錯什麼了……', '咦？它比較小隻耶。') : SIX('……差不多。', '跟、跟原本的差不多嘛。', '換新的！心情好！', '……都可以。', '謝、謝謝……', '新的耶！'), h);
         if (el >= 5000 && el < 6600 && Math.abs(L.pa - L.pr) > .005) fxText(`戰力 ${L.pa > L.pr ? '▲' : '▼'}${fmt(Math.abs(Math.round(L.pa * 100) - Math.round(L.pr * 100)))}`, X + 14, Y - 30 - (el - 5000) / 200, L.pa > L.pr ? '#7dffa0' : '#ff8a8a', fz(8)); } } };
   { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, r = e0.apply(this, arguments); try { if (L && L.k === 'gwear' && S && !L.done) { gqApplyPend(H(), 1); if (!offline) { save(); renderAll(); } } } catch (e) { console.error(e); } return r; }; } }
 // ---------- 每秒看一次：該演換上了沒、他拿回來的那件到門口了沒、他要不要開口 ----------
@@ -122,10 +122,11 @@ if (typeof nextGen === 'function') { const n0 = nextGen; nextGen = function(){ c
 // ---------- 新手教學多一步（tut.js 第 10 步）：第一件做好，帶你到倉庫按「給他穿」----------　§新-1
 function gqTut(){ if (typeof tutCur !== 'undefined' && tutCur && tutCur.n === 10 && typeof tutDone === 'function') tutDone(10); }
 const gqTutIt = () => { const h = H(); return gqBox().find(it => !it.eq && !it.cy && !gqNo(h, it)); };
-if (typeof TUT !== 'undefined' && Array.isArray(TUT)) TUT.push({ n:10, when:() => typeof t1On === 'function' && (t1On() || (typeof t2On === 'function' && t2On())) && (tutHas('d', 8) || tutHas('k', 8)) && !tutHas('d', 10) && !tutHas('k', 10) && !S.q && !S.agOut && gqPg() && !(typeof FG_LIVE !== 'undefined' && FG_LIVE) && !!S.gwT1 && !!gqTutIt() && !gqBox().some(it => it.eq),
+if (typeof TUT !== 'undefined' && Array.isArray(TUT)) TUT.splice(Math.max(0, TUT.findIndex(t => t.n === 9)), 0, { n:10, when:() => typeof t1On === 'function' && (t1On() || (typeof t2On === 'function' && t2On())) && (tutHas('d', 8) || tutHas('k', 8)) && !tutHas('d', 10) && !tutHas('k', 10) && !S.q && !S.agOut && gqPg() && !(typeof FG_LIVE !== 'undefined' && FG_LIVE) && !!S.gwT1 && !!gqTutIt() && !gqBox().some(it => it.eq),
   at:() => { const eq = document.querySelector('#mission.on #gwEq'); if (eq) return [eq, '按「給他穿」。']; const b1 = document.querySelector('#mission.on #gwB1'); if (b1) return [b1, '按「好」。'];
     if (document.querySelector('#mission.on #lootKeep')) return [document.querySelector('#mission.on #lootKeep'), '先收進倉庫。']; if (document.querySelector('#mission.on')) return [null, ''];
     if (sheetT === 'gear' && SS('gw')) { const it = gqTutIt(), i = gqBox().indexOf(it); return [document.querySelector(`#shB [data-b="gbx_${i}"]`), '點這件。']; }
+    if (sheetT === 'gear' && typeof mbK !== 'undefined' && mbK !== 'ware') return [null, ''];
     if (sheetT === 'gear') return [document.querySelector(`#shS [data-mt="${MB.ware.tabs.findIndex(x => x[1] === 'gw')}"]`), '點「裝備」。'];
     if (sheetT === 'menu') return [document.querySelector('[data-mb="ware"]'), '按「倉庫」。'];
     if (sheetT) return [null, ''];

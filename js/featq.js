@@ -131,7 +131,7 @@ function fnwTick(){ if (!S || !S.featNew && !fnwL().length || offline || OFFP ||
   const at = $('tmenu') ? 'tlk' : sheetT && sheetT !== 'menu' ? mbK : null, sb = at && at !== 'tlk' ? sub[sheetT] || (SUBS[sheetT] ? SUBS[sheetT][0][0] : '') : '', pgk = at + '/' + sb; if (!at) { FNW_IN = null; return; } if (at === FNW_IN || pgk === FNW_IN) return;
   if (S.otxCard && fnwL().includes(23)) S.featNw = fnwL().filter(x => x !== 23);   // 加班已經用別的卡介紹過
   const x = fnwL().find(y => y !== 19 /* 出發前那樣在「出發前」講（compFirst） */ && fnwK(y) === at && (!FNW_SB[fnwKy(y)] || FNW_SB[fnwKy(y)].includes(sb))); if (x == null) { if (Object.keys(PACE_TAP).some(k => PACE_TAP[k] === at && (tapLate(k) ? tapBusy() : paceDue(k) && popBusy()))) return;   /* 剛關掉別的：隔 6 秒再看一次 */ FNW_IN = pgk; const t = Object.keys(PACE_TAP).find(k => PACE_TAP[k] === at && tapOk(k)); if (t) { if (at === 'tlk') closeTalkMenu(); tapCard(t, () => { if (at === 'tlk') { FNW_IN = pgk; openTalkMenu(); } }); } return; }
-  if (tutCur && tutCur.n === 8) return;   // 正帶著做第一件裝備：做完再介紹
+  if (tutCur && (tutCur.n === 8 || tutCur.n === 10)) return;   // 正帶著做第一件裝備、帶著去倉庫給他穿：做完再介紹
   if (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) return;   // 教學正在講話、黃框還在：講完再介紹
   if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   // 有小卡、問題先等
   FNW_IN = pgk; const z = typeof x === 'string' ? ZG_L[x.slice(2)] : null, f = z || FEAT.find(y => fid(y) === x), k = z ? '' : f.k[0], pg = z ? z.pg() : k === 'craft' && typeof t1Gift === 'function' && t1Gift() ? STEP_PG.craft.slice(0, 2) : f.pg || FNW_PG[k]; if (at === 'tlk') closeTalkMenu();
