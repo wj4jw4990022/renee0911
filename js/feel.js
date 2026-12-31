@@ -34,7 +34,7 @@ function flVar(base, bare, n, lean, shut){ let m = FL_CV.get(base); if (!m) FL_C
     if (kind !== 'walk' && !o.sq && !flCalm && (!S.paused || BYS || L.on) && !pose) n = (t % 2300) > 1350 ? 1 : 0;   // 呼吸：2.3 秒一輪
     const shut = o.shut || (kind !== 'walk' && !flCalm && (!S.paused || BYS || L.on) /* 整頁事務所開著時遊戲是停的，人還是會呼吸 */ && !FL.still && !GWIN && !pose && ((t % 3700) < 130 || (ph % 3 === 0 && (t % 3700) > 260 && (t % 3700) < 370)));   // 眨眼；有的人會連眨兩下
     if (shut && h === S.hero) FL.shutAt = performance.now();   // 每月照片避開閉眼的那一格（life.js shotTry）
-    if (!n && !o.lean && !shut) return cv0; return flVar(cv0, armed ? k0(h, kind, f, expr, false) : null, n, o.lean || 0, shut); }; }
+    if (!n && !o.lean && !shut) return cv0; return flVar(cv0, armed ? k0(h, kind, f, expr, armed === 3 && twinH(h) ? 4 : false) : null, n, o.lean || 0, shut); }; }
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (c !== ctx || lying) return d0.apply(this, arguments);
     const p0 = FL.live; FL.live = { h, now, o:opt, used:0 }; try { if (opt && opt.moving && typeof LFE !== 'undefined' && LFE && !flCalm) flStep(x, y, now, opt.left, sprHash(sprSeed(h)) % 97); return d0.apply(this, arguments); } finally { FL.live = p0; } }; }
 { const v0 = vcSnap, e0 = elvPic, st = (f, t, a) => { FL.still = 1; try { return f.apply(t, a); } finally { FL.still = 0; } }; vcSnap = function(){ return st(v0, this, arguments); }; elvPic = function(){ return st(e0, this, arguments); }; }   // 拍照、存成圖的那一下不眨眼

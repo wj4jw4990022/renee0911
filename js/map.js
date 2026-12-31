@@ -1766,9 +1766,9 @@ const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid ===
 function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? turnG(G) : G; }
 // §D2-雙刀 舞者打怪時兩隻手各拿一把（方絢 1/1 看圖「可以」）：左手那把跟右手同一張圖，左右翻過來握著；拿在手上時背後那把短刀不畫
 const twinH = h => !!(h && h.br === 'rogue' && h.job);
-function kenCanvas(h, kind, f, expr, armed){   // armed：1 拿著武器、2 對練的人也拿、3 舞者打怪時雙刀
-  const W = myWpn(h), tw = twinH(h) && (kind === 'attack' || armed === 3 && !!W && (kind === 'idle' || kind === 'walk'));
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (tw ? '|2' : '') + (CLW_CROP ? '|F' : '');
+function kenCanvas(h, kind, f, expr, armed){   // armed：1 拿著武器、2 對練的人也拿、3 舞者打怪時雙刀、4 雙刀的底圖（兩把刀和背後的短刀都不畫，呼吸眨眼用，feel.js）
+  const nb = armed === 4; if (nb) armed = false; const W = myWpn(h), tw = twinH(h) && (kind === 'attack' || armed === 3 && !!W && (kind === 'idle' || kind === 'walk'));
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (tw ? '|2' : nb ? '|4' : '') + (CLW_CROP ? '|F' : '');
   let cv = sprGet(key); if (cv) return cv;
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
   const blit = (G, dx, dy) => G.forEach((row, y) => row.forEach((c, x) => { const X = x + dx, Y = y + dy; if (c && X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H) O[Y][X] = c; }));
@@ -1804,7 +1804,7 @@ function kenCanvas(h, kind, f, expr, armed){   // armed：1 拿著武器、2 對
       const P = holdOf(G, W ? W.t : EQ_WP[h.cls], br); blit(P.G, KEN_OX + P.x, KEN_OY + P.y + (fr % 2 ? 0 : 1)); if (P.arm) armUp(B, P.arm, (x, y, c) => { O[KEN_OY + (fr % 2 ? 0 : 1) + y][KEN_OX + x] = c; }); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   if (tw) { const ty = W ? W.t : EQ_WP[h.cls], G = W ? myWGrid(W, 0) : eqGrid(ty + clamp(h.wpn || 0, 0, 3), 0), A = kind === 'attack' ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));   // §D2-雙刀：身體中線左右翻，跟著身體走，刺出去那一下抬高一格
     const P = holdOf(G, ty, br), dy = KEN_OY + P.y + (kind === 'walk' && f % 2 ? 0 : 1) - (A.rot ? 1 : 0); G.forEach((row, y) => row.forEach((c, x) => { if (c) fx(KEN_OX * 2 + 15 - (KEN_OX + P.x + x) + (A.dx || 0), dy + y, c); })); }
-  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0, tw); }   // §B6-1 背在身後的東西
+  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0, tw || nb); }   // §B6-1 背在身後的東西
   if (h.race && kind !== 'down' && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S, kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0);   // §H1-3 經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me && h.race === 'vamp') cv.eyes = ['#de4646'];   // 眨眼要認得吸血鬼的紅眼（feel.js flVar）
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
