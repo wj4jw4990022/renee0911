@@ -1,8 +1,25 @@
-// §A2 §A2-2 §A2-3 §A2-4 §任-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §A2 §A2-寬 §A2-2 §A2-3 §A2-4 §任-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
-const VINEX = (z, c) => { const R = ZONES[z].rect0; { const b = !z ? R[0] + 432 : R[2] - 130; return c % 2 ? b - 44 : b; }   /* v21.05（開發者 12/9 走太久選乙＋「繩索不要一直線的下來，稍微的交錯」）：繩子都在同一側，單數層往左錯開 44；下面舊的左右交錯不再用 */ if (!z && !c) return R[0] + 432; if (!c && [1, 2, 4, 5].includes(z)) return R[2] - 130;   /* v19.72：有出口的路線，往下的藤蔓讓給出口 */ return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
+const VINE_GAP = 120, VINE_GAP0 = 44, RUN_K = 80 / 120;   // §A2-寬：上下兩條藤蔓錯開幾格、原本幾格；跑向 120 格外的怪那段時鐘放慢幾倍（原本怪離他 80）
+// §A2-寬（方絢 1/1 選甲）：野外走路時時鐘要放慢幾倍（1＝不放慢）。他照樣用 50 走，只有時鐘慢，多出來的路剛好不多花遊戲時間
+//   兩條藤蔓中間橫走：44/120；草原打怪、討伐委託跑向下一隻：80/120；其他照那一區加寬的比例（安全區右邊那段 舊長÷新長，map.js wideK；安全區裡不放慢）
+//   站著、爬藤蔓、坐車、傳送、路上停下來講話、站定打一群怪、受傷喘氣時不算
+//   他的腳步是跟著遊戲時鐘算的，時鐘放慢幾倍、腳步就除回幾倍（main.js simulate），畫面上才一樣是 50
+function wideSlow(h, now){
+  if (!h || offline || heroMap(h) !== 'wild' || heroHidden(h) || (S.road && !S.road.done)) return 1;
+  const L = h.leg; if (L && (L.stop > now || L.mode === 'tele' || (L.mode === 'coach' && h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2))) return 1;
+  if (Math.hypot(h.tx - h.x, h.ty - h.y) <= 1 || (typeof pkHold === 'function' && pkHold(h)) || (h.hw && hwPause(now))) return 1;
+  const w = h._wayX, gx = w != null ? w : h.tx; if (Math.abs(gx - h.x) <= 1.5) return 1;
+  const z = routeOf(h.x); if (z < 0) return 1; const c = layY(h.y);
+  if (w != null && c >= 1 && c <= 2) { const a = VINEX(z, c - 1), b = VINEX(z, c); if ((Math.abs(w - a) < 2 || Math.abs(w - b) < 2) && h.x >= Math.min(a, b) - 2 && h.x <= Math.max(a, b) + 2) return VINE_GAP0 / VINE_GAP; }
+  const k = h.x < wideLead(z) ? 1 : wideK(z);
+  if (!z && h.act === 'hunt' && h.target && h.target.fresh) return Math.min(RUN_K, k);
+  if (h.act === 'mission' && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'slay' && SCN.tg && !SCN.tg.kt) return Math.min(RUN_K, k);
+  return k; }
+const wideNow = () => { const h = typeof H === 'function' && S && H(); return h ? wideSlow(h, performance.now()) : 1; };   // §A2-寬：現在時鐘被放慢幾倍；跟著時鐘動的怪、篷車，腳步也要除回去，畫面上才不會變慢動作
+const VINEX = (z, c) => { const R = ZONES[z].rect0; { const b = !z ? R[2] - 198 : R[2] - 130; return c % 2 ? b - VINE_GAP : b; }   /* §A2-寬（方絢 1/1 選「錯開 120 格」）：上下兩條左右錯開 120（原本 44）；草原那條跟著加寬往右挪，離右邊一樣遠 */ };   // 12/9「繩索不要一直線的下來，稍微的交錯」：繩子都在同一側，單數層往左錯開；草原往下的藤蔓在草藥田和岔路中間
 const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改成一個走道；大門、房屋、農田要在道路後方」）：第一層的道路上緣（道路 128～146，他和怪走在 134～144），後面的東西底部都貼這條線
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
@@ -39,7 +56,7 @@ const exitX = (p, k) => (p === 'c' ? CAP.x1 : ZONES[KZ[p]].rect0[2]) - 14;   // 
 const signX = p => (p === 'c' ? CAP.x1 : ZONES[KZ[p]].rect0[2]) - 2;
 const entX = k => entryX(k);
 const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PARENT[c]); c = PARENT[c]; } return a; };
-const CAPFARE = k => Math.max(40, Math.round(120 * (ZONES[KZ[k]].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
+const CAPFARE = k => Math.max(40, Math.round(120 * wideOld(ZONES[KZ[k]].rect0[0]) / wideOld(ZONES[1].rect0[0]) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 // §A2-5 12/26（方絢截圖「勇者位置有誤」）：王都的石板路比野外的路低一點，站野外的高度會浮在房子牆上。在王都裡一律站石板路中間（capital.js capY），出了王都再站回野外的路
 // §A2-5-界（方絢 1/1 截圖「勇者卡在這邊一直沒走過去」）：王都兩頭各有一小段，原本王都和野外（森林最右、荒地最左）都算自己的：
@@ -564,7 +581,7 @@ function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
 const CAMP_FOOD = 20, TENT_P = 300;
 const CR_WIN = ['想偷襲？門都沒有', '呼……可以繼續睡了'];   // 打贏說的（演的時候在帳篷外說；沒演就結清時說）
 let RAID = null;   // 夜襲的畫面（不存檔；arenafx.js crTick）
-function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12 - (z && c % 2 ? 44 : 0) /* 森林以後的第 2、4 層繩子太靠右：營地往左挪到往下那條繩子旁，夜襲的怪才不會切在畫面邊 */, WY1 + c * DH - 3]; }
+function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12 - (z && c % 2 ? VINE_GAP : 0) /* 森林以後的第 2、4 層繩子太靠右：營地往左挪到往下那條繩子旁，夜襲的怪才不會切在畫面邊 */, WY1 + c * DH - 3]; }
 function campEnd(h){ h.campOut = 0; h.campN = 0; h.campZ = null; RAID = null; }
 const campSleep = h => h.act === 'camp' && (hourOf() >= 21 || hourOf() < 6.5) && !RAID;
 const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' || hourOf() < 7.5);
