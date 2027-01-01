@@ -94,7 +94,7 @@ const EV_G = { 事務所任務:'事務所', 今晚的委託:'今晚委託', 打�
 const goV = h => h && h.leg && (h.leg.mode === 'horse' || h.leg.mode === 'coach' && h.horse) ? '騎馬去' : '走去';
 function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], hr = hourOf();
   const nh = typeof nightHunting === 'function' && nightHunting(h);   // v21.17：夜裡加班
-  if (typeof otHunt === 'function' && otHunt(h)) return `在${Z.n}打怪（還沒收工）`;   // §夜-3：你設了晚收工
+  if (typeof otHunt === 'function' && otHunt(h)) return heroMap(h) === 'vil' || h.x < Z.rect[0] - 2 || h.x > Z.rect[2] + 14 ? `${goV(h)}${Z.n}` /* 還在路上 */ : `在${Z.n}打怪（還沒收工）`;   // §夜-3：你設了晚收工
   if (hr >= 17.5 && !nh) return '收工回家';
   if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `${goV(h)}${Z.n}${nh ? '加班' : ''}`;
   if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `${goV(h)}${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
