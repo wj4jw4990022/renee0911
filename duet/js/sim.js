@@ -1748,7 +1748,7 @@ function dayEnd(){
   const was = twWas(h) /* §K4-1a */, ME = monEnd();   // v21.28：ME＝這一輪是這個月的最後一週。體力、壓力、心情、倦怠每週算；房租、開銷、薪水、每月事件、年紀只在月底算
   // 體力、壓力、心情
   // v17.94：體力改成照時數每小時加減（map.js `staRate`），這裡只算壓力、心情
-  const eH = h.earlyD === dk();   /* §夜-3a：做完委託順便多打的，照做委託的那天算，不當成打了一整天怪 */
+  const eH = h.earlyD === dk() && h.vilHm !== dk(), outW = typeof outWk === 'function' && outWk(h);   /* outW：§夜-3d 出村打滿 4 小時，算有工作的一週 */   /* §夜-3a：做完委託順便多打的，照做委託的那天算，不當成打了一整天怪 */
   if (!eH && (was === 'hunt' || was === 'home')) { const r = h.zone >= 0 ? ratio(h, zD(h.zone)) : 1.2; adj('stress', 3 + Math.max(0, 1 - r) * 25); adj('mood', h.huntKills > 6 ? 4 : h.huntKills < 2 ? -6 : 0); }
   const fw = !!h.wkFaint && (was === 'rest' || was === 'bed');   // v21.63：這週是累倒才躺下的，不是休假——照有工作的一週算（倦怠 +8、疲勞 +1、壓力不減）
   if (!fw && (was === 'rest' || was === 'bed' || was === 'slack' || was === 'strike')) { adj('stress', -12); if (was === 'rest' && h.whyMw !== dk()) whyAdd('rest', 12);   /* 這週出過委託、回來才躺的不算休假 */ }
@@ -1757,12 +1757,12 @@ function dayEnd(){
   // 倦怠：v21.30（開發者 12/11「過勞依照體力值決定」、依推薦）看這一週體力最低掉到多少，不再看連續工作幾週。數字暫定：
   // 有工作的週：最低還有 75 以上 −3（排得剛好）、55～75 不動、55 以下 +4、這週累倒過 +8；壓力很高再 +3；這週硬撐過（pushMark）再 +6。休假那週 −9，其他沒工作的週 −5（照舊）
   // v21.34：線從 50／25 收緊到 75／55（兩批快跑數據：硬排時約 8% 的週最低點在 55 以下，放著不管約 1%）
-  const working = fw || !(eH && ['hunt', 'home'].includes(was)) && ['hunt', 'home', 'mission', 'train', 'side'].includes(was);
+  const working = fw || outW || !(eH && ['hunt', 'home'].includes(was)) && ['hunt', 'home', 'mission', 'train', 'side'].includes(was);
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
   if (h.farmWk) { h.farmWk = 0; if (offline && was === 'rest') { h.wallet = (h.wallet || 0) + FARM_WAGE; if (typeof wlAdd === 'function') wlAdd(h, 'farm', FARM_WAGE, '種田'); S.farmN = (S.farmN || 0) + 1; S.cropN = (S.cropN || 0) + FARM_CROP; S.cropK = farmKey(); h.mats = h.mats || {}; h.mats[S.cropK] = (h.mats[S.cropK] || 0) + FARM_CROP;   /* 放進他的包包，隔天早上照平常收進倉庫（lootDay） */ h.wkFarm = 1; } }
-  { const f0 = h.fat || 0, off = !fw && ['rest', 'bed', 'slack', 'strike', 'gone', 'private', 'visit'].includes(was);   // v21.35 累積疲勞：休假、養傷的一週 −4；有工作（或這週體力有明顯花掉）的一週 +1
+  { const f0 = h.fat || 0, off = !fw && !outW && ['rest', 'bed', 'slack', 'strike', 'gone', 'private', 'visit'].includes(was);   // v21.35 累積疲勞：休假、養傷的一週 −4；有工作（或這週體力有明顯花掉）的一週 +1
     h.fat = clamp(f0 + (off ? -FAT_REST : offline ? 0 : working || low < 92 ? 1 : 0), 0, FAT_MAX);   // v21.36（開發者 12/11「改完」，照推薦甲）：離線是他自己安排、不是你逼的，離線那幾週疲勞不累積
     if (f0 < 8 && h.fat >= 8) { ev('warn', '疲勞', `${h.name}已經很久沒有好好休假，睡一覺也補不回來了`); if (!offline) say(pickS(['最近怎麼睡都睡不飽……', '老闆，我好像很久沒放假了'])); } }
   const pushed = h.wkPush ? 1 : 0; h.wkPush = 0; h.wkPushed = pushed;   // wkPushed＝剛過完這一週有沒有硬撐（後台記錄用）

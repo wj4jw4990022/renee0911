@@ -249,7 +249,7 @@ dlyHook('robbed', h => DLYD.robbed.pre(h));
 // ---------- 打守門那天的便當（§D4-3、§I4-9 ④；v23.14 細跑第 13 條，方絢 12/23 選「出發前在村口送、幫他加油，吃完才出門」） ----------
 //   伴侶先在村口等 → 他走到村口，遞便當「吃飽再去，要加油喔！」→ 兩個人坐著吃完 → 他走出村口，伴侶在原地揮手 → 到守門那裡直接開打
 //   平常打怪那幾天照舊送到野外；野外臨時決定去打、前一晚睡在野外的那天不送。數字跟平常的便當一樣
-const gbX = () => VD.gate - 34, gbZ = h => h.gateGo != null ? h.gateGo : S.gateCh != null && S.gateCh === h.zone ? S.gateCh : null;
+const gbX = () => VD.gate - 34, gbZ = h => h.gateGo != null ? h.gateGo : h.earlyD !== dk() /* §夜-3d：傍晚才出村那天不是去打守門，便當留到真的去打那天 */ && S.gateCh != null && S.gateCh === h.zone ? S.gateCh : null;
 const gbDay = h => !!h && (h.gbDk === dk() || h.gateGo != null || (h.gateDk === dk() && !(S.dun && S.dun.go === dk())));   // 今天去打守門：中午不再送便當
 function gbOn(h){ if (offline || !S || !h || typeof CKB !== 'undefined' && CKB.fight(h) /* §惡-7-2 吵架中 */ || !V.exiting || h.act !== 'hunt' || gbZ(h) == null || h.gbDk === dk() || h.campOut || h.postWake === dk() || h.hw || hourOf() >= 15) return null; const n = h.partner != null && npc(h.partner); return n && n.alive && !((n.sick || 0) > dk()) ? n : null; }
 function gbTry(h){ const n = gbOn(h); if (n && !LFE && V.look && V.x != null && !V.st && Math.abs(V.x - gbX()) < 20) { gbEat({ it:{ id:n.id } }); return; }   /* 你在看別棟房子：不打斷你，他們照樣吃完 */ if (!n || LFE || V.st || V.pk || V.inside || (V.t || 0) !== 0 || V.x == null || Math.abs(V.x - gbX()) > 70 || hsExitGoal(h)[0] !== 'gate' || (GPM && !GPM.done || trkOn() /* §I2-3k */) || !lfeRun() || lfeBusy() || bqStayOn() || bagFxOn()) return; lfeStart({ k:'gbento', at:dk(), id:n.id, z:gbZ(h) }, 0); }
