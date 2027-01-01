@@ -161,7 +161,7 @@ const elvImg = src => { const i = new Image(); i.src = src; return i; };
 // 結果只寫一次：照片、心情、書櫃上的小東西、紀錄。演完或跳過都走這裡
 function elvDone(L){ if (L.done) return; L.done = 1; const e = L.P, h = H(), k = L.it.m, g = ELV_GN[L.it.g]; if (!e) { S.elv = null; return; }
   if (k === 'cup') { e.cup = 1; S.elv = null; ev('', '前代', `${L.h ? `你和${h.name}` : '你'}喝茶的時候，替${e.name}多倒了一杯`); return; }
-  if (k === 'vis' || k === 'duo') elvSnap(L); if (g) S.elvG = { k:L.it.g, d:S.day }; if (L.T) e.told.push(L.T.id); e.lastVis = S.day; S.elv = null; adj('mood', 3);
+  if (k === 'vis' || k === 'duo') { elvSnap(L); phVis(e, L.it.y); /* §I2-9：演完才記 */ } if (g) S.elvG = { k:L.it.g, d:S.day }; if (L.T) e.told.push(L.T.id); e.lastVis = S.day; S.elv = null; adj('mood', 3);
   if (k === 'mail') ev('good', '前代來信', `${e.name}從後山寄來${g || '一封信'}：「路太遠，今年用寄的。」`);
   else ev('good', '前代', `${e.name}回來坐坐${g ? `，帶了${g}` : '，討了一杯茶喝'}。他說：「${L.T.t}」你們拍了一張合照`);
   if (typeof save === 'function') save(); }

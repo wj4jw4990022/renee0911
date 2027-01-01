@@ -15,9 +15,6 @@ function pw9View(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZon
       <div class="f14 mu" style="text-align:center">裝備、寶物、等級、年紀都會影響${hfNight(h)}</div>`; }
 // v21.02（I2-互 ④）：檔案「他跟你說過的事」——聊心事第 2～5 層聊到的，一條一條記；還沒聊到寫「？」
 const hlKnown = h => { const F = h.heartF || {}; return ['recent', 'worry', 'care', 'goal'].filter(k => F[k]).length + ((F.pastL || []).length ? 1 : 0); };
-function hlFileRows(h, row){ const F = h.heartF || {}, q = n => h.trust >= HL_TR[n] ? `？（傳訊息、約${pron(h)}出去時，${pron(h)}可能會說）` : `？（信任 ${HL_TR[n]} 以後，傳訊息、約${pron(h)}出去時可能會說）`;
-  const L = [['最近的事', F.recent ? esc(F.recent.t) : `？（傳訊息時，${pron(h)}可能會說）`], ['最近在煩', F.worry ? esc(F.worry.t) : q(2)], ['在乎的事', F.care ? esc(F.care.t.replace(/^在乎的事：/, '')) : q(3)], ['真正想過的', F.goal ? esc(F.goal.t.replace(/^真正想過的人生：/, '')) : q(4)], ['往事', (F.pastL || []).length ? F.pastL.map(esc).join('<br>') : q(5)]];
-  return `${row(L)}`; }
 function statsPop(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
   const L = [['攻擊', Math.round(s.atk)], ['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['閃避', Math.round(s.eva) + '%'], ['連擊', Math.round(s.cmb) + '%'], ['回復', Math.round(s.reg) + '%'], ['格擋', Math.round(s.blk) + '%']];
   openPop(`<div class="f16" style="text-align:center;margin-bottom:8px">戰力 ${pwN(power(h), 1)}（建議：${CELL_N[z][cellOf(z)]} ${pwN(zD(z))}）</div><div class="st9">${L.map(([a, b]) => `<span class="pb ns"><small>${a}</small><b>${b}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-top:8px">裝備、寶物、等級、年紀都會影響${hfNight(h)}</div>`, '九種能力', '戰力'); }

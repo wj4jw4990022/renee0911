@@ -676,7 +676,8 @@ const ALB_KEY = 'gy_album';
 let ALB = null;
 // §I2-9
 function albLoad(){ if (ALB) return ALB; try { ALB = JSON.parse(localStorage.getItem(ALB_KEY) || '[]'); } catch (e) { ALB = []; } return ALB; }
-function albSave(){ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e) { if (ALB.length > 60) { let n = Math.floor(ALB.length / 4); ALB = ALB.filter(p => p.kp || n-- <= 0);   /* §J4-6：前代的合照不先丟 */ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e2) {} } } }
+function albSave(){ for (let k = 0; k < 8; k++) { try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); return; } catch (e) {   // 空間滿了：先丟最早的四分之一，直到存得下
+  const U = ALB.filter(p => !p.kp && !p.lk); if (U.length < 2) return; let n = Math.max(1, Math.floor(U.length / 4)); ALB = ALB.filter(p => p.kp /* §J4-6：前代的合照不先丟 */ || p.lk /* §I2-9：每位以前的勇者鎖住 6 張 */ || n-- <= 0); } } }
 function snapNow(){
   // v19.95（開發者 12/6「相簿裡的照片很模糊」）：原本 120×68、JPEG 0.62，放到卡片和放大小卡上被拉大變糊 → 改 360×204、0.82，縮小時平滑取樣（不會鋸齒）
   try { const W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';

@@ -33,7 +33,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, m10v:1 /* §K1：不是更新前的舊存檔 */, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -2256,19 +2256,6 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
     ask('draft2', '老闆……這次是王國的定期徵召，不能花錢免役。', [`讓${pron(H())}去`, '抗命，不去'], {}, 2);
   }
 }
-function dutyCard(h){
-  const out = [], mo = S.day % 12, left = 11 - mo + 1;
-  if (false) { const done = yr().mis, need = quotaNeed(), ok = done >= need, risk = !ok && left <= 3;
-    out.push(`<div class="duty ${ok ? 'ok' : risk ? 'risk' : ''}"><div class="row"><b>公會年度配額</b><span class="${ok ? 'dg g' : risk ? 'dg r' : 'k'}" style="font-size:12px">${ok ? '已達標' : `年底結算 · 剩 ${left} 個月`}</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>完成委託 ${done} / ${need}</span><span class="k" style="font-size:12px">沒達標：扣名聲、罰款</span></div><div class="xbar" style="margin-top:4px"><i style="width:${clamp(done / need * 100, 3, 100)}%;background:${ok ? 'var(--green)' : risk ? 'var(--red)' : 'var(--gold)'}"></i></div></div>`); }
-  const c = S.contract;
-  if (c) { const l2 = c.until - S.day, ok = c.done >= c.need, risk = !ok && l2 <= 3;
-    out.push(`<div class="duty ${ok ? 'ok' : risk ? 'risk' : ''}"><div class="row"><b>${esc(c.who)}代言合約</b><span class="${ok ? 'dg g' : risk ? 'dg r' : 'k'}" style="font-size:12px">${ok ? '已完成' : `剩 ${l2} 個月`}</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>代言／綜藝／見面會 ${c.done} / ${c.need}</span><span class="k" style="font-size:12px">違約賠 ${fmt(c.pen)}</span></div><div class="xbar" style="margin-top:4px"><i style="width:${clamp(c.done / c.need * 100, 3, 100)}%;background:${ok ? 'var(--green)' : risk ? 'var(--red)' : 'var(--gold)'}"></i></div></div>`); }
-  const ex = S.agTasks.find(t => t.exam) || S.queue.find(t => t.exam);
-  if (ex) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${dueTxt(ex.until)}</span></div><div style="font-size:12px;margin-top:4px">${esc(ex.n.replace('升格考核：', ''))}${S.queue.includes(ex) ? ' · <span class="dg g">已排進排程</span>' : ' · <button class="lnk" data-go="take">去接任務 ›</button>'}</div></div>`);
-  else if (typeof examDue === 'function' && examDue()) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">條件都到了</span></div><div style="font-size:12px;margin-top:4px">下次開通新的一層或新的一區就算考過</div></div>`);   // v22.46
-  const mc = tmCard(h);   // v18.52：正在做（限時／不限時、叫回來）
-  return (mc ? `<div class="sec" style="margin-top:2px">正在做</div>${mc}` : '') + (out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '');
-}
 function npcFavor(){
   const h = H(), c = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'merc', 'fan'].includes(n.role) && n.aff >= 25 && !((n.sick || 0) > dk()) && !n.owe);
   if (!c.length) return;
@@ -3084,6 +3071,7 @@ function openEnd(){
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
   if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, act:h.act, c:h.cls /* §B8-7 他的職業（lw_dad.js 回憶裡說自己的武器） */, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  if (typeof phEnd === 'function') phEnd(h, rg, happy);   // §I2-9：挑 20 件大事、存家人和遺憾（pasthero.js）；已經存過就不再做
   const c0 = S.cands, cands = c0 ? c0.map(newTr) : makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;

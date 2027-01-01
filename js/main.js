@@ -136,7 +136,13 @@ function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 72;   /* §A2-5：�
   try { const bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (!bk || S.day - (bk.day || 0) >= 12 || bk.gen !== S.gen) localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js })); } catch (e) {}
   cloudSave(js);
 }
-function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return legFix(migrate(o)); } catch (e) {} return null; }
+// §K1 §I2-9（方絢 1/1 新選單）：更新前的舊存檔，第一次讀進來時做一次。新開的局有 m10v，不會進來
+function m10Mig(o){ if (o.m10v) return o; o.m10v = 1; if (!o.needPick) o.m10o = 1;   // 第一次打開選單講一句「搬到紀錄了」
+  if (o.featNw) o.featNw = o.featNw.filter(x => x !== 6);   // 「回憶」不再另外介紹，那個「新」清掉
+  const h = o.hero, SG = '跟你簽約，開始當勇者'; if (h && !o.needPick) { h.log = h.log || []; if (!h.log.some(x => x && x.t === SG)) h.log.unshift({ d:h.joined ?? h.born ?? 0, age:h.age0 ?? h.age, t:SG }); }
+  (o.wall || []).forEach(w => { if (!w) return; if (w.mo == null && w.to != null && w.from != null) w.mo = w.to - w.from; const i = (w.log || []).findIndex(x => x && x.t === '在村子裡過世');   // 過世那行搬到「離開以後」
+    if (i >= 0) { const e = (o.npcs || []).find(n => n.id === 'elder' + w.gen); w.log.splice(i, 1); w.aft = (w.aft || []).concat(w.regret ? [{ d:e && e.diedAt, t:'沒有見到最後一面' }] : [], { d:e && e.diedAt, t:'在村子裡過世' }); } delete w.regret; }); return o; }
+function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return m10Mig(legFix(migrate(o))); } catch (e) {} return null; }
 // v21.02（開發者 12/9「時間一直流動，但畫面卡住了」）：路上遇到怪停下來的時間（stop、encT、tp）是用 performance.now 記的、又跟著存檔；
 //   重新整理後時鐘從 0 算，存下來的時間變成很久以後 → 勇者停在怪前面不動。讀檔時把正在走的那段路清掉（下一格會重新開始走）
 function legFix(o){ if (o && o.hero && o.hero.leg) o.hero.leg = null; return o; }

@@ -129,10 +129,10 @@ const LIFE_IC = t => /簽約|簽下/.test(t) ? '互動' : /冠軍|武鬥/.test(t
 const lastWord = h => h.svSay ? `「${h.svSay}」` : h.act === 'dead' ? (h.trust >= 70 ? '「……老闆，謝謝你。」' : '「……」') : h.trust >= 80 ? '「老闆，跟你一起的日子，很好。」' : h.trust >= 50 ? '「這些年，謝謝你照顧。」' : '「……就這樣吧。」';
 let CAND_SEL = null;
 function endView(h, tag, rg, happy, cands){
-  const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)), hw = happy >= 70 ? ['g', '他這一生過得很幸福'] : happy >= 40 ? ['y', '有一些遺憾，但大致上是好的'] : ['r', '他過得很辛苦'];
+  const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)), PHW = typeof phOf === 'function' ? phOf(h) : null, hw = S.day - (h.joined ?? h.born) < 6 ? ['', '相處的時間還太短'] /* §J1（方絢 1/1）：不到 6 個月不寫幸不幸福 */ : happy >= 70 ? ['g', '他這一生過得很幸福'] : happy >= 40 ? ['y', '有一些遺憾，但大致上是好的'] : ['r', '他過得很辛苦'];
   const age0 = Math.floor(h.age0 != null ? h.age0 : h.age - LIFE_K * (S.day - (h.joined ?? h.born)) / 12), regret = rg.find(r => r.lv > 0), broke = (S.prom || []).find(p => p.st === 2);
   if (endStep === 0) {
-    const L = (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
+    const L = PHW && PHW.big ? phTop(PHW.big, 7).map(x => ({ d:x.d, age:x.a, t:phTx(x) })) /* §J1（方絢 1/1）：從 20 件大事挑最重要的 7 件 */ : (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
       <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}${typeof DKB !== 'undefined' ? DKB.tag(h.tag) : ''}<small>當了 ${yrs} 年勇者</small></span></div></div>
       <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>${h.tag && typeof DKB !== 'undefined' ? `<div class="pb ns lfw ${h.tag.ok ? 'g' : 'r'}">${DKB.endW(h.tag)}</div>` : ''}
@@ -189,19 +189,19 @@ const ELDER_MAX = 8;
 const elvG = e => e.goal === 'filial' && e.fam && e.fam.home === 'village' ? 'health' : e.goal;   // §B7 爸媽就住村子的，退休後在村子邊種田，不寫回老家
 const elderJob = e => ELV_JOB[elvG(e)] || '住在村裡';   // §J4-6：七種人生目標各自一種（elder.js）
 const eldersHere = () => (S.npcs || []).filter(n => n.role === 'elder' && n.alive && !n.far);
-function elderMem(e){ const w = (S.wall || []).find(x => 'elder' + x.gen === e.id), L = ((w && w.log) || []).map(x => x.t).filter(t => t && !/過世|年終/.test(t)); return L.length ? pick(L) : ''; }
-function elderCrowd(){ const L = eldersHere().sort((a, b) => (+a.id.replace('elder', '')) - (+b.id.replace('elder', ''))); while (L.length > ELDER_MAX) { const e = L.shift(); e.far = 1; e.title = '搬去後山的前代勇者'; ev('', '前代', `村子裡住的前代勇者越來越多，${e.name}搬去後山了，說以後寫信回來`); } }
+function elderMem(e){ const w = (S.wall || []).find(x => 'elder' + x.gen === e.id), L = phGood(w); return L.length ? pick(L) : ''; }
+function elderCrowd(){ const L = eldersHere().sort((a, b) => (+a.id.replace('elder', '')) - (+b.id.replace('elder', ''))); while (L.length > ELDER_MAX) { const e = L.shift(); e.far = 1; e.title = '搬去後山的前代勇者'; phAft(phW(+e.id.replace('elder', '')), '搬去後山'); ev('', '前代', `村子裡住的前代勇者越來越多，${e.name}搬去後山了，說以後寫信回來`); } }
 // 新地區開了：住村裡的前代說一句「我那時候還沒有這裡」（以後擴建地圖也走這裡）
 function elderNewZone(z){ const e = eldersHere().find(n => !n.ill); if (!e || offline || !ZONES[z]) return; const w = (S.wall || []).find(x => 'elder' + x.gen === e.id); if (w && w.topZ != null && w.topZ >= z) return;
   ev('good', '前代', `${e.name}聽說往${ZONES[z].n}的路開了：「${pick(['我那時候還沒有這條路。換你們去看看了', `${ZONES[z].n}啊……我那一代只在地圖上看過`, '我走不到的地方，有人替我走到了。真好'])}」`); }
 function elderTick(h){ elderCrowd(); (S.npcs || []).filter(n => n.role === 'elder').forEach(e => { if (e.alive && !e.far && (!e.job2 || (ELV_JOB[elvG(e)] && e.job2 !== ELV_JOB[elvG(e)]))) { e.job2 = elderJob(e); e.title = '退休的前代勇者・' + (ELV_TT[elvG(e)] || '住在村裡'); } { const o = { '開小店':'shop', '種田':'health', '回老家幫忙':'filial', '到處玩':'seiko', '收房租':'etf', '幫商隊顧貨':'slash' }[(e.title || '').split('・')[1]]; if (o) e.title = '退休的前代勇者・' + ELV_TT[o]; }   /* 舊進度的稱號換成新寫法 */ const w = (S.wall || []).find(x => 'elder' + x.gen === e.id);
   if (e.lifeEnd == null) { const t = w ? (w.happy >= 70 ? 0 : w.happy >= 40 ? 1 : 2) : 1; e.lifeEnd = Math.max([ri(65, 70), ri(60, 65), ri(55, 60)][t], e.age + [ri(15, 20), ri(10, 15), ri(6, 10)][t]);   /* v21.49 人生時鐘：退休後照過得好不好再活三四年、兩三年、一兩年 */ e.bmo = S.day % 12; }
-  if (!e.alive) { if (w && !w.died) { w.died = Math.floor(e.age); (w.log = w.log || []).push({ a:w.died, t:'在村子裡過世' }); if (!e.met) w.regret = '最後一面沒見到'; ev('bad', '前代', `${e.name}過世了。紀念碑上的名字旁邊多了一束花`); elderWill(e, w, h); } return; }
+  if (!e.alive) { if (w && !w.died) { phDie(e, w);   /* §I2-9：記在「離開以後」 */ ev('bad', '前代', `${e.name}過世了。紀念碑上的名字旁邊多了一束花`); elderWill(e, w, h); } return; }
   if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}${e.far ? '從後山寄來一封信' : '託人送來一張紙條' /* 住在村子裡，不用寄信 */}：「${pick((ELDER_LT[e.goal] || ELDER_LT.x).filter(t => !e.fam || famOk(t, famSync(e.fam))).concat(e.fam && !(ELDER_LT[e.goal] || []).some(t => famOk(t, e.fam)) ? ELDER_LT.x : []))}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
   { const n = S.day - elvT0(e); if (n > 0 && (n % 12 === 4 || n % 12 === 8) && e.lastVis !== S.day && !offline && !e.ill && !e.far) { e.lastVis = S.day; adj('mood', 3); ev('good', '前代', `${e.name}（${e.job2 || '住在村裡'}）路過事務所，在門口打了聲招呼`); } }   // §J4-6（方絢 12/22）：一年一次的「回來坐坐」改成演一段（elder.js），另外兩次只是路過
   if (e.age >= e.lifeEnd - .5 && !e.ill && funeralOk()) {   /* v21.54：跟別的喪事隔開半年，一次一位 */ e.ill = S.day; ev('warn', '前代', `有人來說：${e.name}病得很重，想見你一面`); }
-  if (e.ill && !e.met && !offline && !S.agOut && !$('mission').classList.contains('on') && S.day - e.ill <= 1) { e.met = 1; const L = (w && w.log || []).slice(0, 3).map(x => x.t);
-    e10Pop(`${pSay(e, `……你來了。還記得嗎？${L.length ? L[Math.min(1, L.length - 1)] + '那時候' : '剛簽約那時候'}，我們都還好年輕。`)}${pSay(e, '謝謝你……讓我過了這一生。')}<button class="pb tgo" onclick="closeMission()">握著他的手</button>`, '最後一面', '歷代'); }
+  if (e.ill && !e.met && !offline && !S.agOut && !$('mission').classList.contains('on') && S.day - e.ill <= 1) { e.met = 1; const L = phGood(w).slice(0, 2);
+    e10Pop(`${pSay(e, `……你來了。還記得嗎？${L.length ? L[0].replace(/^和/, '跟') + '那時候' : '剛簽約那時候'}，我們都還好年輕。`)}${pSay(e, '謝謝你……讓我過了這一生。')}<button class="pb tgo" onclick="closeMission()">握著他的手</button>`, '最後一面', '歷代'); }
   if (e.ill && S.day - e.ill >= 1 && e.alive) npcDies(e, '老了，安靜地走了'); }); }
 // ================= v19.16（J2、J4）：前代來信、遺產、來祝賀 =================
 const ELDER_LT = { seiko:['上個月把退休金花在一雙會發光的靴子上。晚上走路很方便，就是蚊子都跟著我。', '我去王都玩了一趟，錢花完了，所以這封信沒貼郵票。'],
@@ -218,11 +218,11 @@ function exHeroLetter(){ const X = S.exHero; if (!X || !X.n) return; if (X.m == 
 // 遺產（J4）：有家人留給家人；沒家人又很信任你 → 給事務所、給徒弟、或捐孤兒院
 function elderWill(e, w, h){ const fam = (e.mate && npc(e.mate) && npc(e.mate).alive) || e.kids, amt = 200 + ((w && w.lv) || 10) * 25, pupil = h && h.master === e.name;
   ev('', '前代的信', `${e.name}留了一封信給你：「${pick(['如果你看到這封信，代表我終於不用早起了。謝謝你，這些年。', '我這一生最好的決定，是那天簽了約。第二好的是今天早上那碗粥。', '不要哭。要哭也等我的名字刻好再哭，不然刻字的人會看錯。'])}」`);
-  if (fam) { ev('', '前代', `${e.name}的遺產留給了家人${pupil ? `，武器留給了徒弟${h.name}` : '，武器放在紀念碑前'}`); return; }
-  if ((e.trust0 ?? 50) < 60) { ev('', '前代', `${e.name}的遺產照他的意思捐給了神殿，武器放在紀念碑前`); return; }
-  if (pupil) { h.wallet += amt; ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金和武器都留給了徒弟${h.name}`); return; }
-  if (chance(.5)) { S.gold += amt; finEv(amt, '前代留下的遺產'); ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金留給了事務所，說「拿去給下一個傻瓜買藥水」`); }
-  else { repAdd(4, `${e.name}把遺產捐給孤兒院`); ev('good', '前代', `${e.name}把遺產捐給了孤兒院，大家都說${agName()}事務所帶出來的人真好（口碑 +4）`); } }
+  const wl = t => phAft(w, t); if (fam) { wl('遺產留給了家人'); ev('', '前代', `${e.name}的遺產留給了家人${pupil ? `，武器留給了徒弟${h.name}` : '，武器放在紀念碑前'}`); return; }
+  if ((e.trust0 ?? 50) < 60) { wl('遺產捐給了神殿'); ev('', '前代', `${e.name}的遺產照他的意思捐給了神殿，武器放在紀念碑前`); return; }
+  if (pupil) { wl(`遺產留給了徒弟${h.name}`); h.wallet += amt; ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金和武器都留給了徒弟${h.name}`); return; }
+  if (chance(.5)) { wl('遺產留給了事務所'); S.gold += amt; finEv(amt, '前代留下的遺產'); ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金留給了事務所，說「拿去給下一個傻瓜買藥水」`); }
+  else { wl('遺產捐給了孤兒院'); repAdd(4, `${e.name}把遺產捐給孤兒院`); ev('good', '前代', `${e.name}把遺產捐給了孤兒院，大家都說${agName()}事務所帶出來的人真好（口碑 +4）`); } }
 // 新勇者做大事時，住村裡的前代來祝賀（每位隔 3 個月以上）
 function elderCheer(what){ const h = H(); if (!h || offline) return; const e = (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && S.day - (n.cheerD ?? -99) >= 3); if (!e) return;
   e.cheerD = S.day; adj('mood', 4); affAdd(e.id, 3);

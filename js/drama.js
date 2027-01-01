@@ -232,8 +232,6 @@ function promiseTick(){ const h = H(); if (!S.prom) return;
     else if (p.until - S.day === 1 && !offline) bigQueue(11, { force:1, pid:p.d, flags:['快到期', p.ext ? '已經延過一次' : '第一次延'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」', 天:'一', 多久:zhLong(S.day - p.d), 你說的話:(p.say || p.t).replace(/[。！？]+$/, '') } }); });   // v19.15：改成劇場
   S.prom = S.prom.filter(p => !p.st || S.day - p.until < 24); }
 // v19.97 約定本照定案草圖 03-05 甲：上面還在進行的（快到期的排前面），下面以前的（勾＝做到、叉＝沒做到）蓋章；點一條跳小卡
-const promIc = p => IC(p.k === 'wish' ? '心願' : p.k === 'rest' ? '休息' : p.k === 'company' ? '心情' : '時間', 2);
-const promTag = p => { const left = p.until - S.day; return p.st === 3 ? ['進行中', 'mu'] : left <= 1 ? [left <= 0 ? '這個月到期' : '剩 1 個月', 'y'] : [`剩 ${left} 個月`, 'b']; };
 function promPop(i){ const h = H(), p = (S.prom || [])[i]; if (!p) return; const left = p.until - S.day, live = !p.st || p.st === 3;
   const due = p.st === 1 ? '做到了' : p.st === 2 ? '沒做到' : p.st === 3 ? '一直記著' : `${left <= 0 ? '這個月到期' : `剩 ${left} 個月`}（${ym(p.until)}前）`;
   const feel = p.st === 1 ? `${h.name}一直記得` : p.st === 2 ? `${h.name}有點失望` : left <= 1 ? `${h.name}最近提了一次` : `${h.name}很期待`;

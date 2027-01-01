@@ -152,7 +152,7 @@ function m10One(h, a){ const w = wAt(a); if (!w) return ''; const [t, c] = hpW(w
     + m10L([aft.length && m10R('休息', '離開以後', esc(aft[aft.length - 1].t), `${aft.length} 件`, 0, `data-m10="go_aft_${a}"`), ph.length && m10R('生平', '你們的照片', esc(ph.slice(0, 2).map(p => p.t || '').filter(Boolean).join('、')), `${ph.length} 張`, 1, `data-m10="go_gph_${a}"`),
       (fl || rt) && m10R('戀人', '家人和遺憾', esc([fl, rt].filter(Boolean).join('・')), '', 0, w.rgt && w.rgt.length || F ? `data-m10="go_gfm_${a}"` : '')]); }
 function m10Big(h, a){ const w = wAt(a); if (!w) return ''; const B = wBig(w), [pg, bar] = pager('m10big', B, 8); return crw10('排程', w.big ? `一共 ${B.length} 件` : `最後 ${B.length} 件`, '', `<span class="rtw lf20">${pg.map(e => rtl10(bigC(e), ymS(e.d || 0), e.t, e.n)).join('')}</span>`) + bar; }
-function m10Aft(h, a){ const w = wAt(a); return w ? crw10('休息', `${esc(w.name)}離開以後`, '', `<span class="rtw lf20">${(w.aft || []).map(e => rtl10(e.c || 'k', ymS(e.d || 0), e.t)).join('')}</span>`) : ''; }
+function m10Aft(h, a){ const w = wAt(a); return w ? crw10('休息', `${esc(w.name)}離開以後`, '', `<span class="rtw lf20">${(w.aft || []).map(e => rtl10(e.c || 'k', e.d == null ? '' : ymS(e.d), e.t)).join('')}</span>`) : ''; }
 const pht10 = (L, at, face) => `<div class="pb ns ofc albg">${L.map((p, i) => `<button class="pb ns alc" ${at(i)}>${p.img ? `<img src="${p.img}" alt="">` : `<span class="alph">${face}</span>`}<b>${esc(p.t || '')}</b><small>${albWhen(p.d || 0)}</small></button>`).join('')}</div>`;
 function m10Gph(h, a){ const w = wAt(a); if (!w) return ''; const L = wallPics(w).slice().sort((x, y) => (x.d || 0) - (y.d || 0)), [pg, bar] = pager('m10gph', L.map((p, i) => [p, i]), 6); return pht10(pg.map(x => x[0]), i => `data-m10="gpv_${a}_${pg[i][1]}"`, wFc(w)) + bar; }
 function m10Gfm(h, a){ const w = wAt(a); if (!w) return ''; const F = w.fam || {}, sh = w.mo != null && w.mo < KN_MO;
@@ -201,8 +201,10 @@ function m10Cal(h){ const np = schedPages(h); SCHP = clamp(SCHP, 0, np - 1); con
   const g = Object.keys(rows).map(mi => `<b>${(S.day + +mi) % 12 + 1}月</b>${rows[mi].join('')}`).join(''), q0 = S.queue[0], rt = t => esc(String(t).replace(/^[^：]*：/, ''));
   const busy = h.act === 'mission' && h.mission, bl = busy ? Math.max(1, actWk(h)) : h.bedDays || 0, n0 = q0 ? eta[0] - dk() : 0;
   const nx = lateT ? [lateT, ''] : busy ? [`正在做：${rt(h.mission.n)}`, bl <= 1 ? '這週做完' : `還要 ${bl} 週`] : bl ? [`正在${bedN(h)}`, `還要 ${bl} 週`] : q0 ? [`下一件：${q0.kind === 'rest' ? '休假' : rt(q0.n)}`, n0 <= 0 ? '這週' : n0 === 1 ? '下週' : `${n0} 週後`] : ['還沒有排什麼', ''];
-  const pgr = np > 1 ? `<span class="ryr"><button data-scp="-1" ${p <= 0 ? 'disabled' : ''} aria-label="前 12 週">◀&#xFE0E;</button><u>${p + 1}／${np}</u><button data-scp="1" ${p >= np - 1 ? 'disabled' : ''} aria-label="後 12 週">▶&#xFE0E;</button></span>` : '點一格排休息、挑委託';
-  return crw10('排程', p ? `第 ${o + 1}～${o + 12} 週` : '接下來 12 週', pgr, `<div class="kal">${g}</div><span class="cnx"><b class="${lateT ? 'cr' : ''}">${nx[0]}</b><small>${nx[1]}</small></span>`); }
+  const jb = !lateT && busy && !!tmCard(h), pgr = np > 1 ? `<span class="ryr"><button data-scp="-1" ${p <= 0 ? 'disabled' : ''} aria-label="前 12 週">◀&#xFE0E;</button><u>${p + 1}／${np}</u><button data-scp="1" ${p >= np - 1 ? 'disabled' : ''} aria-label="後 12 週">▶&#xFE0E;</button></span>` : '點一格排休息、挑委託';
+  return crw10('排程', p ? `第 ${o + 1}～${o + 12} 週` : '接下來 12 週', pgr, `<div class="kal">${g}</div>${jb ? `<button class="cnx jb" data-m10="go_job">` : '<span class="cnx">'}<b class="${lateT ? 'cr' : ''}">${nx[0]}</b><small>${nx[1]}${jb ? ' ›' : ''}</small></${jb ? 'button' : 'span'}>`); }
+// 正在做的那件：還要多久、叫他回來（原本排在排程頁最上面）
+function m10Job(h){ return tmCard(h) || crw10('任務', '正在做的委託', '', m10Em('現在沒有在做的委託')); }
 function m10Sch(h){ const T = todo10(h), pol = S.autonomy || 'ask', px = pinNx(), pl = S.plan || 0, q = typeof quitVis === 'function' && quitVis(), qh = q ? quitHr() : 0;
   const pr = T.slice(0, 2).map(x => `<${x.at ? 'button' : 'div'} class="pmx" ${x.at}>${IC(x.ic, 2)}<b>${esc(x.t)}</b><em class="${x.c}">${x.g}</em></${x.at ? 'button' : 'div'}>`).join('') || m10Em(`還沒有答應${esc(h.name)}什麼事`).replace('em10', 'em10 lo');
   const D = [[PIC10[pol], '自己接案', PN10[pol], '', 'data-m10="go_auto"'], px ? ['危險', '下次打怪', CELL_N[px.z][px.c], 'y', 'data-m10="go_pin"'] : [ZIC(pl), '沒排程時', pl ? ZONES[pl - 1].n : '休息', '', 'data-pzp="1"'], q && ['時間', '收工時間', quitTxt(qh), qh >= 30 ? 'r' : qh > 24 ? 'y' : '', 'data-m10="go_quit"']].filter(Boolean);
@@ -290,7 +292,7 @@ const M10D = {
   way:{ n:'用招交代', v:m10Way }, road:{ n:'轉職的路', v:m10Road },
   log:{ n:'年表', v:m10Log }, regret:{ n:'遺憾', v:m10Regret }, own:{ n:'自己買', v:m10Own }, gens:{ n:'前幾位勇者', v:m10Gens }, one:{ n:(h, a) => nm10(a, '的一生'), v:m10One }, big:{ n:(h, a) => nm10(a, '的大事'), v:m10Big }, aft:{ n:'離開以後', v:m10Aft }, gph:{ n:'你們的照片', v:m10Gph }, gfm:{ n:'家人和遺憾', v:m10Gfm },
   alb:{ n:'相簿', v:h => albumView(h) }, mem:{ n:'他記得的事', v:m10Mem }, prom:{ n:'以前的約定', v:m10Prom }, book:{ n:'帳本', v:m10Book }, done:{ n:'做完的委託', v:m10Done }, ach:{ n:'成就和圖鑑', v:h => achView(h) },
-  todo:{ n:'要做到的事', v:m10Todo }, auto:{ n:'自己接案', v:m10Auto }, pin:{ n:'下次打怪', v:m10Pin }, quit:{ n:'收工時間', v:h => `<div class="sch2"><div class="crw">${quitRow(h)}</div></div>` },
+  job:{ n:'正在做', v:m10Job }, todo:{ n:'要做到的事', v:m10Todo }, auto:{ n:'自己接案', v:m10Auto }, pin:{ n:'下次打怪', v:m10Pin }, quit:{ n:'收工時間', v:h => `<div class="sch2"><div class="crw">${quitRow(h)}</div></div>` },
   rv:{ n:'對手動向', v:m10Rv } };
 const M10P = { 'hero/state':m10State, 'hero/mind':m10Mind, 'hero/skill':m10Skill, 'hero/life':m10Life, 'hero/us':m10Us, 'hero/score':m10Score, 'quest/sch':m10Sch, 'office/fac9':m10Fac, 'office/asst':m10Crew, 'office/money':m10Money, 'office/fame':m10Fame };
 function m10View(h){ if (!h) return ''; const k = sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0][0]) || ''); if (k === 'office/vault') return vaultView(h); const s = m10T(); if (!s && !M10P[k]) return '';
