@@ -9,7 +9,7 @@ function fixHero(h){
   if (!h.desK) { const km = (typeof S !== 'undefined' && S ? S.day : 0) - (h.born || 0); h.desK = [0, 1].map(i => km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? 1 : 0); }   // v19.34：舊存檔已經露出的照算
   if (!h.wv) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
   if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
-  if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
+  if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG_OLD71[i] /* §A2-寬：那時候的寬度 */; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
   if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
@@ -88,6 +88,12 @@ function migrate(o){
       [h.dlv, h.dlv2, o.mt && o.mt.lost, o.raidMark].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });   // 12/16（村子重排變寬）：正帶著走的人、魔物闖村留下的壞攤子也跟著挪
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
+  if (h.wv === 71) {   // §A2-寬（方絢 1/1）：野外每一區加寬，舊存檔的位置跟著挪：每一區靠左的（大門、據點、安全區）不動，再往右的跟著右邊一起挪
+    const mv = x => { if (x == null || x <= GX + 1.5) return x; let o0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const [t, z, nw] = WSEG[i], ow = WSEG_OLD71[i], n0 = t === 'z' ? ZONES[z].rect0[0] : CAP.x0; if (x < o0 + ow + 14 || i === WSEG.length - 1) { const d = x - o0; return n0 + (d > (z ? 240 : 234) ? d + nw - ow : d); } o0 += ow + 14; } return x; };
+    [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });
+    [h.dlv, h.dlv2, o.mt && o.mt.lost].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });
+    { const L = h.mission && h.mission.lv; if (L) { if (L.cx != null) L.cx = mv(L.cx); if (L.ax != null) L.ax = mv(L.ax); (L.sp || []).forEach(p => { if (p && p.x != null) p.x = mv(p.x); }); } }
+    h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 72; }
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
   scrOld(o);   // §E1-5a：舊卷軸換成五種的寫法（scroll5.js）
@@ -119,7 +125,7 @@ const GAME_VER = '21.28';
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
-function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 71;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
+function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 72;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
   if (noSave) return; S.vw = [VW, GX]; if (OFFP) S.lastSave = OFFP.base;   /* 還有一段沒補算：離開的時間先不動，這時重開也補得回來 */ else { S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); } S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
@@ -372,7 +378,9 @@ function slowMul(){
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
     if (lzNow(h) && S.lz.k === 'boss' && !S.lz.done && heroMap(h) === 'vil') return SLOW_MUL;   // §I2-7 v23.04（方絢 12/21 選「只有你約的那頓放慢」，Duet v23.03 第 1、4 局：約吃飯一下就過了）：跟你約的那晚，進了酒館也放慢，看得到一起吃
     if (lzNow(h) && !S.lz.dm && heroMap(h) === 'vil' && !V.inside) return SLOW_MUL;   // v18.8：夜間任務白天的休閒不放慢（原本整個白天 1/3 速）   // 收工後的休閒（人在外面時）
-    { const L = h.leg; if (L && L.big && L.spd > 0 && !(L.stop > now) && (L.mode === 'walk' || (L.mode === 'coach' && !(h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2)))) { const cap = 34 * WILD_K * 1.2 * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */; if (L.spd > cap) return Math.max(.15, cap / L.spd); } }   // v20.74（開發者 12/7「去王都、回村子不要像跑步一樣快步走，走路速度跟野外一樣，頂多快一點」）：走路的那段最快是野外的 1.2 倍，時間跟著放慢（到的鐘點不變）（12/15 野外走路變快 1.2 倍，這裡跟著用新的野外速度）
+    const wk = typeof wideSlow === 'function' ? wideSlow(h, now) : 1;   // §A2-寬：野外加寬後，走路時時鐘放慢，多出來的路不多花遊戲時間
+    { const L = h.leg; if (L && L.big && L.spd > 0 && !(L.stop > now) && (L.mode === 'walk' || (L.mode === 'coach' && !(h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2)))) { const cap = 34 * WILD_K * 1.2 * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */; if (L.spd > cap) return Math.max(.15, cap / L.spd) * wk; } }   // v20.74（開發者 12/7「去王都、回村子不要像跑步一樣快步走，走路速度跟野外一樣，頂多快一點」）：走路的那段最快是野外的 1.2 倍，時間跟著放慢（到的鐘點不變）（12/15 野外走路變快 1.2 倍，這裡跟著用新的野外速度）
+    if (wk < 1) return wk;
   } catch (e) {}
   return 1;
 }

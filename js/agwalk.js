@@ -30,7 +30,7 @@ const agOutDz = () => (S && S.agOut && S.agOut.k === 'out' && S.agOut.oz) || (ty
 let agFare = k => k !== 'out' ? BIZ[k].fare : Math.round(BIZ.out.fare * (ZONES[agOutDz()].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10;   // 車費照遠近：森林 120，越遠越貴   // 商會在王都大街、貴族在城堡那頭；據點在森林入口
 // 單程的每一段：{ w:'vil'|'wild'|'coach', x0, x1, hr }
 function agRoute(k, m, fx){ const sp = agSpdMul(), rd = m === 'horse' ? UPH.horse / UPH.walk : 1, L = [], dx = agDestX(k), off = fx == null ? VD.office : fx;   // fx：不是從事務所出門（陪完他直接從那裡走）
-  const walk = (w, x0, x1) => L.push({ w, x0, x1, hr:(Math.abs(x1 - x0) - (w === 'wild' ? capCut(x0, x1) : 0)) / ((w === 'vil' ? AGW_VIL : UPH.walk) * sp * rd) });
+  const walk = (w, x0, x1) => L.push({ w, x0, x1, hr:(Math.abs(x1 - x0) - (w === 'wild' ? capCut(x0, x1) + wideCut(x0, x1) /* §A2-寬 */ : 0)) / ((w === 'vil' ? AGW_VIL : UPH.walk) * sp * rd) });
   if (!AGW_FAR[k]) { walk('vil', off, dx); return L; }
   walk('vil', off, GX);
   if (m === 'coach') { const cx = AGW_FAR[k] === 'cap' ? CAPCOACH() : dx; L.push({ w:'coach', x0:GX, x1:cx, hr:.25 }); if (AGW_FAR[k] === 'cap') L.push(...capPath(k, cx, UPH.walk * sp * rd)); else if (cx !== dx) walk('wild', cx, dx); return L; }   // 等車 15 分鐘，坐上去一下就到（跟勇者的驛馬車一樣）
