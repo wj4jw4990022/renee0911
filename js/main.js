@@ -97,6 +97,7 @@ function migrate(o){
     if (h.campOut && h.campZ >= 0 && typeof campXY === 'function') { const nx = campXY(h.campZ, h.campC || 0)[0], at = h.campX != null && Math.abs(h.x - h.campX) < 24; if (at) h.x = h.tx = nx; h.campX = nx; }   /* 正在外面紮營：帳篷照新的藤蔓位置擺，不壓在藤蔓上 */
     if (h.x > GX + 1.5 && routeOf(h.x) >= 0) { const c = layY(h.y), y0 = WY0 + c * DH, y1 = WY1 + c * DH; if (h.y < y0 || h.y > y1) { h.y = clamp(h.y, y0, y1); h.ty = clamp(h.ty, WY0 + layY(h.ty) * DH, WY1 + layY(h.ty) * DH); } }   /* 存檔時正爬在藤蔓上：藤蔓挪了，先站回路面 */
     h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 72; }
+  if (h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone] && h.tx != null && inCap(h.tx)) { h.tx = edgeX(h.zone, h.tx); h.ty = WY0 + 4 + (h.cell || 0) * DH; h.leg = null; }   // §A2-5-界-1：存檔時正好退到王都大街上打怪的，打開後走回打怪的那一區（人在王都時怪都收起來，不補這行他會站到收工）
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
   scrOld(o);   // §E1-5a：舊卷軸換成五種的寫法（scroll5.js）
@@ -270,6 +271,7 @@ function simulate(dt){
       if (!RANGED(h)) h.tx = h.target.x + sd * g0;
       else if (h.target.fresh) h.tx = h.target.x + sd * far;   // v18.17 遠程：新的一隻 → 先退（或走）到遠一點的地方再射
       else h.tx = Math.abs(h.x - h.target.x) <= far + 4 && Math.abs(h.x - h.target.x) >= g0 - 2 ? h.x : h.target.x + sd * (Math.abs(h.x - h.target.x) < g0 - 2 ? g0 : far);   // 射出第一下之後站著不動，等怪衝過來
+      h.tx = edgeX(h.target.z, h.tx);   // §A2-5-界-1：退到這一區的邊就停，不退進王都
       h.ty = h.target.y + 4; }   // v17.34：站在怪物靠勇者的那一側，中間留一點空，不重疊（不會穿過怪物）
     if (h.act === 'mission' && h.mission && !heroHidden(h)) {
       const m = h.mission, sp0 = MSPOT[m.ag], ph = mPhase(h);

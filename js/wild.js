@@ -67,6 +67,8 @@ function capStand(h){ if (inCap(h.x)) h.y = capY(0); if (inCap(h.tx)) h.ty = cap
 function wallKeep(h){ if (!h || h.tx == null || layY(h.ty) < 1) return; let best = null, bd = 1e9;
   for (const Z of ZONES) { const R = Z.rect0; if (!R) continue; const a = R[0] + 4, b = R[2] - 4; if (h.tx >= a && h.tx <= b) return; const x = h.tx < a ? a : b, d = Math.abs(h.tx - x); if (d < bd) { bd = d; best = x; } }
   if (best != null) h.tx = best; }
+// §A2-5-界-1（方絢 1/1 選「修，退到森林邊就停」）：打怪要站的位置（弓手、法師往後退也是）不超出怪那一區的左右兩邊，退到邊就站定繼續打。原本在森林最右邊會一路退到王都大街上
+const edgeX = (z, x) => { const R = ZONES[z] && ZONES[z].rect0; return R ? clamp(x, R[0] + 6, R[2] - 6) : x; };
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y), c0 = inCap(h.x); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx; if (inCap(nx)) h.y = capY(0); else if (c0) h.y = clamp(h.y, WY0, WY1);
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
