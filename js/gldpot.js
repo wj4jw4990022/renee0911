@@ -96,7 +96,7 @@ let GPM = null;   // 這次出門的進度（不存檔）：a 走到櫃子前、
 const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done && !GPM.s && !GPM.q;   // 正站在櫃子前拿（map.js boxOn）
 // §D3-3b 早上一瓶紅的都沒有（養傷那幾天沒去商店）、錢又夠：先走去商店買了再出門（第一階段重跑，12/22）。GPM.s＝去商店、GPM.sa 站到店門口、GPM.sb 買好了
 // §夜-3d（方絢 1/1「全部照建議改」）：村裡的工作做完才出村的，不管幾點都先補藥水（體力藥水也算）：櫃子有就去拿，還缺就去商店買；21:30 以後商店關了就不去
-const gpVil = h => h.vilGo === dk() && heroMap(h) === 'vil' && hourOf() < 21.5 && !gpRun() && !hwOn(h), gpVilBuy = h => gpVil(h) && !(errDay(h) && h.err.done && !h.err.no) && potWant(h).n > 0;
+const gpVil = h => h.vilGo === dk() && heroMap(h) === 'vil' && hourOf() < 21.5 && !hwOn(h) /* 公會送、事務所出、自己買三種都一樣先補 */, gpVilBuy = h => gpVil(h) && !(errDay(h) && h.err.done && !h.err.no) && potWant(h).n > 0;
 const gpMorn0 = h => !gpRun() && (h.act === 'hunt' || h.act === 'mission' && !!h.mission && isFight(h.mission)) && !hwOn(h) && (hourOf() < 12 || gpVil(h)) && gpHave(h, 'h') === 0;   // 要出門打怪，身上一瓶紅的都沒有
 // §D3-3b 方絢 12/31：藥水不到 3 瓶，謹慎的先去買；膽小、冷靜的當天第二趟出門才先買；急躁的不買就走
 const gpLow = h => !gpRun() && h.act === 'hunt' && h.gateGo == null && !hwOn(h) && hourOf() < 17 && gpHave(h, 'h') < GP_NEED && (hasT(h, 'careful') || h.trD === dk() && (hasT(h, 'timid') || hasT(h, 'calm')));
