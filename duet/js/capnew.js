@@ -77,18 +77,19 @@ function cnDraw(now){ const A = CBS, h = H(), t = A.c, a = A.tw, b = A.tw + A.ti
 // 頭上舉著新裝備，後面一圈光
 let CNIT = null;
 function cnItem(x, y, it, now){ if (!CNIT || CNIT.it !== it) { const im = new Image(); im.src = itURL(H(), slotFor(H(), it), it); CNIT = { it, im }; } const c = ICOL[it.c].c; ctx.save(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + now / 900, r = 13 + (i % 2) * 3; ctx.fillStyle = i % 2 ? '#fff6e8' : c; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } ctx.imageSmoothingEnabled = false; if (CNIT.im.complete) ctx.drawImage(CNIT.im, Math.round(x - 9), Math.round(y - 9), 18, 18); ctx.restore(); }
-// 點一下跳過
-cv.addEventListener('click', e => { if (!(CBS && CBS.k === 'new')) return; e.stopImmediatePropagation(); if (CBS.c > 300) cbNext(); }, true);
+// 點一下跳過；武鬥大會真的打的那場（十幾二十秒）要點兩下，怕誤點就少看一場（§名-2-打）
+function cnSkip(){ const A = CBS; if (!(A && A.k === 'new' && A.c > 300)) return; const n = performance.now(); if (A.mm && A.mm.fl && A.c < A.tw) { A.c = A.tw; return; } /* 還在走去競技場：只跳過走路 */ if (A.mm && A.mm.fl && A.c < A.tw + A.ti && !(A.skT && n - A.skT < 2500)) { A.skT = n; return; } cbNext(); }
+cv.addEventListener('click', e => { if (!(CBS && CBS.k === 'new')) return; e.stopImmediatePropagation(); cnSkip(); }, true);
 setInterval(() => { try { const A = CBS; if (A && A.k === 'new' && !S.paused && performance.now() - A.t0 > A.dur * 3 + 8000) cbNext(); if (CNS && !(A && A.k === 'new')) cnPanelOff(); } catch (e) { console.error(e); } }, 800);   // 萬一沒畫到，也不要把時間卡住
 { const p0 = pipCtx; pipCtx = function(){ return CBS && CBS.k === 'new' ? null : p0.apply(this, arguments); }; }
 
 // ---------- 屋裡那格畫面（170×104，放大兩倍） ----------
 const CNW = 170, CNH = 104;
 function cnPanelOff(){ const e = $('cnS'); if (e) e.hidden = true; CNS = null; }
-function cnPanel(A, t, now){ let e = $('cnS'); if (!e) { e = document.createElement('div'); e.id = 'cnS'; e.className = 'cns'; e.innerHTML = `<b></b><canvas width="${CNW}" height="${CNH}"></canvas><p></p>`; $('app').appendChild(e); e.onclick = ev0 => { ev0.stopPropagation(); if (CBS && CBS.k === 'new' && CBS.c > 300) cbNext(); }; }
+function cnPanel(A, t, now){ let e = $('cnS'); if (!e) { e = document.createElement('div'); e.id = 'cnS'; e.className = 'cns'; e.innerHTML = `<b></b><canvas width="${CNW}" height="${CNH}"></canvas><p></p>`; $('app').appendChild(e); e.onclick = ev0 => { ev0.stopPropagation(); cnSkip(); }; }
   const D = CN_ROOM[A.k2] || CN_ROOM.play; if (!CNS) { CNS = { A }; e.hidden = false; const n = A.nm || capBld(A.b).n; e.firstChild.textContent = n; A.sfx && SFX(A.sfx, {}); }
   const g = e.children[1].getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, CNW, CNH); D(g, t, now, A); { const k = Math.max(1 - cbK(t, 0, 350), cbK(t, A.ti - 350, A.ti)); if (k > 0) { g.fillStyle = `rgba(16,18,30,${k})`; g.fillRect(0, 0, CNW, CNH); } }
-  const L = (A.say || []).find(([a, b]) => t >= a && t < b), s = L ? L[2] : ''; if (e.lastChild.textContent !== s) e.lastChild.textContent = s; }
+  const L = (A.say || []).find(([a, b]) => t >= a && t < b), s = A.skT && now - A.skT < 2500 ? '再點一下跳過這場' : L ? L[2] : ''; if (e.lastChild.textContent !== s) e.lastChild.textContent = s; }
 const cR = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const cP = (g, n, x, y, flip, hop = 0) => { const c = rideCanvas(n, 'room'); if (!c) return; g.save(); g.translate(Math.round(x), 0); if (flip) g.scale(-1, 1); g.drawImage(c, -Math.floor(c.width / 2), Math.round(y) - c.height - hop); g.restore(); };
 const cS = (g, p, x, y, now, o = {}) => { try { drawSprite(g, p, Math.round(x), Math.round(y), false, now, Object.assign({ moving:false, noEmo:true, expr:'happy' }, o)); } catch (e) {} };
@@ -213,12 +214,13 @@ function cnTourBq(){ const b = S.bq; if (!b || b.open) return; S.bq = null; if (
 function cnTourSolo(T, h){ if (!T.at && !S.agOut && hourOf() < 13 && T.day === dk() && !offline) { T.cap = 1; return; }   /* 他還沒出發你就回來了：一起去 */ if (T.at || offline || T.day !== dk() || TRIP || S.q || hourOf() < 6.7 || h.act === 'bed' || h.bedDays > 0 || hourOf() >= T.start + 7) return; if (cbOpen() && cbFar(h)) { T.at = 1; T.far = 1; return; } T.at = 1; trOut(h, 'tour'); save(); }
 function cnTour(){ const T = S.tourShow, h = H(); if (T && T.cap === 2) { cnTourSolo(T, h); return; } if (!T || T.cap !== 1 || T.day !== dk() || offline) return; if (S.agOut) { T.cap = 2; return; } cnTourBq(); if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (!cnFree() || hourOf() < 6.7) return; if (!T.at) { if (cbAt(h)) { T.at = 1; return; } if (heroMapRaw(h) !== 'vil') { if (hourOf() > 14) { T.cap = 2; } return; } cnTrip(h, () => { T.at = 1; cnTourGo(T); }); return; } cnTourGo(T); }
-function cnTourGo(T){ const h = H(), pl = T.pl, r = T.r || 0; if (r >= 3) { cnTourEnd(T); return; } while (pl.done <= r) tourCalc(pl); const mm = pl.my.find(x => x.r === r), lost = !mm;
+function cnTourGo(T){ const h = H(), pl = T.pl, r = T.r || 0; if (r >= 3) { cnTourEnd(T); return; } tdFixPl(T); while (pl.done <= r) tourCalc(pl); const mm = pl.my.find(x => x.r === r), lost = !mm;
   const next = () => { T.r = lost ? 3 : r + 1; if (mm) { if (mm.win && r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
-    if (T.r < 3) { while (pl.done <= T.r) tourCalc(pl); const m2 = pl.my.find(x => x.r === T.r); if (m2) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[T.r]}要對上${m2.ag ? m2.ag + '的' : ''}${m2.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k:T.r }, 1); } } save(); };
-  cnGo({ b:'arena', k2:'arena', ti:lost ? 4200 : 7200, walk:r === 0 && cbAt(h) ? 1 : 0, me:1, sfx:'tourney', nm:lost ? '武鬥大會・在場邊看' : `武鬥大會・${TRN[r]}`, foe:['foe_viking', 'foe_knight', 'foe_archer'][r % 3], mm:mm || { no:1 }, hr:T.start + r * 2.5 + 2, st:lost ? '在場邊看武鬥大會' /* 已經輸了：不寫四強、決賽 */ : `武鬥大會${TRN[r]}`, one:1,
-    say:lost ? [[400, 4000, `${h.name}在場邊看別人比完`]] : [[400, 2600, `${h.name} 對上 ${mm.ag ? mm.ag + '的' : ''}${mm.n}！`], [2700, 4800, '觀眾：上啊！'], [4900, 7100, mm.win ? '勝！' : '敗……']], end:next }); }
-const cnTourQ = () => { const T = S.tourShow; if (T && T.pz) { T.pz = 0; S.paused = false; } if (S.q && S.q.key === 'tAdv') S.q = null; S.qq = (S.qq || []).filter(q => q.key !== 'tAdv'); };   // 沒問完的打法不留到比完
+    if (T.r < 3) { while (pl.done <= T.r) tourCalc(pl); const m2 = pl.my.find(x => x.r === T.r); if (m2) { T.pz = 1; S.paused = true; ask('tAdv', tdQ(T.r, m2), ['開打'], { k:T.r }, 1);   /* §名-2-打：對手介紹，按「開打」才開始 */ } } save(); };
+  const fl = mm && mm.fl ? mm.fl : null, tf = fl ? fl.T + 3200 : 7200;   // §名-2-打：真的打的那一場，演多久照實際打多久
+  cnGo({ b:'arena', k2:'arena', ti:lost ? 4200 : tf, walk:r === 0 && cbAt(h) ? 1 : 0, me:1, sfx:'tourney', nm:lost ? '武鬥大會・在場邊看' : `武鬥大會・${TRN[r]}`, foe:['foe_viking', 'foe_knight', 'foe_archer'][r % 3], mm:mm || { no:1 }, hr:T.start + r * 2.5 + 2, st:lost ? '在場邊看武鬥大會' /* 已經輸了：不寫四強、決賽 */ : `武鬥大會${TRN[r]}`, one:1,
+    say:lost ? [[400, 4000, `${h.name}在場邊看別人比完`]] : fl ? [[400, 2400, `${h.name} 對上 ${mm.ag ? mm.ag + '的' : ''}${mm.n}！`], [fl.T + 900, tf - 100, mm.win ? '勝！' : '敗……']] : [[400, 2600, `${h.name} 對上 ${mm.ag ? mm.ag + '的' : ''}${mm.n}！`], [2700, 4800, '觀眾：上啊！'], [4900, 7100, mm.win ? '勝！' : '敗……']], end:next }); }
+const cnTourQ = () => { const T = S.tourShow; if (T && T.pz) { T.pz = 0; S.paused = false; } if (S.q && S.q.key === 'tAdv') S.q = null; S.qq = (S.qq || []).filter(q => q.key !== 'tAdv'); };   // 沒按的「開打」不留到比完
 function cnTourEnd(T){ cnTourQ(); const h = H(), far = cbOpen() && cbFar(h); S.t = Math.max(S.t, (T.start + 7 - 6) / 24 * DAY_SEC); tourApply(T.pl); if (!far) { const M = cbMode(h); T.car = (T.car || 0) + cbFare(h, M); S.t = Math.max(S.t, Math.min(DAY_SEC * .6, S.t + cbHours(h, M) * DAY_SEC / 24)); sys('比賽結束，你們一起回到村子'); } else if (!(h.bedDays > 0)) cnHome(h); if (T.car) ev('', '車錢', `去王都比武的車錢 ${fmt(T.car)} 金`); save(); renderAll(); }
 
 // ================= 一直看著 =================

@@ -55,9 +55,9 @@ function rfCome(k, h){ const D = S.dun; if (!rfOkA()) return false; if (hourOf()
 function rfAsk(){ const k = rfPend(), T = S.tut; if (!k || S.agOut || twLock() || !dunShow() || mcAgain() || S.q || S.bq && S.bq.open || LFE || GWIN || DR || T && T.on && (T.fk || T.line) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) { toast('現在有別的事，等一下再去看'); return; } UI_SHUT = 0; rfScene(k); }   // 你自己點的：這週開過別的也照樣去看
 // 一秒看一次（dungeon.js dunTick）：卡還沒看、舊存檔要搬家、第一次在王都
 function rfTick(h){ const D = S.dun, R = rfS(); if (CBS && CBS.k === 'rift') return true;
-  if (R.cd) { if (!featFight() /* §K0-1-打 */ && zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
+  if (R.cd) { if (zgFree() && dunShow()) { if (R.cd === 3) rfMoved(); else dunNewK(R.cd); } return true; }
   S.queue.forEach(x => { if (x.kind === 'dun' && isRf(x.dn)) x.n = DUN_QP(x.dn) + DUN_QN[x.dn]; });
-  const ok = () => rfOkA() && dunSee() && !featFight() && zgFree();
+  const ok = () => rfOkA() && dunSee() && zgFree();
   if (rfLate() && D.rn !== rfPend() && heroMap(h) !== 'vil' && (dunBell(h) || [])[2] === 'rfQ' && dunShow() && zgFree()) { D.rn = rfPend(); ev('', '異空裂縫', `${rfPl()}旁邊有怪光。點右上的鈴鐺，可以去看看`); toast(`${rfPl()}旁邊有怪光，點鈴鐺去看`); save(); }   // 他在外面、一直沒空去看：跟你說一次
   if (dunHas(1) && !R.v) return rfCome(3, h);
   if (R.v && dunHas(2) && !D.xk && ok()) { dxMoved(); return true; }

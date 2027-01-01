@@ -24,11 +24,13 @@ function dlFoe(h, s, hp, atk){ const per = STEP / (1 + s.aspd / 100); let z = 0,
   return { z, nm:'', hp, max:hp, atk, df:clamp(s.df / 100, 0, .8), ev:clamp(s.eva / 100, 0, .6), sp:1, ud:0, fx:'', el:0, t:0, i:0 }; }
 function dlRun(h, s, F){ const dry = FS_DRY; FS_DRY = { g:1, r:1 };   // 神聖守護、復活：當成用過了，不發動、也不會真的用掉
   try { return rdSim(h, s, [[F]], 1, 0, 0, { mp:maxMp(h) }); } finally { FS_DRY = dry; } }
+// 試打：量他每秒打多少、每秒挨掉幾成血（s0＝不含體力、健康扣減的能力；大會 tourduel.js 也用這個）
+function dlProbe(h, s0){ const T0 = DLD.T0, A0 = s0.hp * TEMPO * .0004, N = 36; let out = 0, inn = 0, tt = 0;
+  for (let k = 0; k < N; k++) { const r = dlRun(h, s0, dlFoe(h, s0, s0.atk * 60, A0)); tt += Math.max(1, Math.min(T0, r.end || T0)); /* 試打的對手血不用太厚（打到倒就停，省得每場白算到 150 秒），照實際打了幾秒算 */ r.ev.forEach(e => { if (e.t > T0) return; if (e.k === 'h') out += e.d || 0; else if (e.k === 'm') { inn += e.d || 0; out += e.ref || 0; } }); }
+  const dps = out / tt, loss = inn / s0.hp / tt; return dps > 0 && loss > 0 ? { dps, loss, A0 } : null; }
 function dlMake(h, o){ if (!dlIs(o) || typeof rdSim !== 'function') return false;
   try { if (o.dm == null) { const r = dlRange(o); o.dm = Math.round(rand(r[0], r[1]) * 1000) / 1000; } const m = o.dm, T0 = DLD.T0; o.D = dlD(h, o);
-    const res = dlStrip(h, false, () => { const s = hStats(h), s0 = dlStrip(h, true, () => hStats(h)), A0 = s0.hp * TEMPO * .0004; let out = 0, inn = 0, tt = 0; const N = 36;   // 量對手用 s0（不含體力、健康的扣減），正式那場他用 s（含扣減）：累著去就真的比較難贏
-      for (let k = 0; k < N; k++) { const r = dlRun(h, s0, dlFoe(h, s0, s0.atk * 60, A0)); tt += Math.max(1, Math.min(T0, r.end || T0)); /* 試打的對手血不用太厚（打到倒就停，省得每場白算到 150 秒），照實際打了幾秒算 */ r.ev.forEach(e => { if (e.t > T0) return; if (e.k === 'h') out += e.d || 0; else if (e.k === 'm') { inn += e.d || 0; out += e.ref || 0; } }); }
-      const dps = out / tt, loss = inn / s0.hp / tt; if (!(dps > 0) || !(loss > 0)) return null;
+    const res = dlStrip(h, false, () => { const s = hStats(h), s0 = dlStrip(h, true, () => hStats(h)), pr = dlProbe(h, s0); if (!pr) return null; const dps = pr.dps, loss = pr.loss, A0 = pr.A0;   // 量對手用 s0（不含體力、健康的扣減），正式那場他用 s（含扣減）：累著去就真的比較難贏
       const F = dlFoe(h, s0, dps * T0 * m, A0 * m / (T0 * loss)), r = dlRun(h, s, F); return { r, max:F.max }; });
     if (!res) return false; const r = res.r, max = res.max, ev = []; let fh = max, hh = 1;
     r.ev.forEach((e, ei) => { const t = Math.round(e.t * 1000) + DLD.lead, nx = r.ev.slice(ei + 1).find(q => q.k === 'h' || q.k === 'm'), room = nx ? Math.max(0, (nx.t - e.t) * 1000 - 20) : 1e9;   // 連打的後幾下往後排，但不能排到下一筆（對手出手）後面，血條才不會倒著跳

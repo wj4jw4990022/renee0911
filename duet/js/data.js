@@ -58,7 +58,9 @@ const TEV = [
 // §A3-4：他今晚住據點（或王都分部）、或今天早上在那裡醒來：村子裡才有的小事不發生（酒館之夜、宿醉、早起練功、河邊約會、旅館外的狗仔、半夜闖村）
 const atPost = h => !!h && (h.act === 'post' || !!h.campOut || (h.postWake === dk() && !inVil(h)));   // 紮營的早上也一樣；當天回到村子了就照常
 ['date', 'sendoff', 'lunch'].forEach(k => { const e = TEV.find(x => x.k === k); if (!e) return; const c0 = e.cond; e.cond = h => !(typeof CKB !== 'undefined' && CKB.fight(h)) && c0(h); });   // §惡-7-2
-['dawnRun', 'hangover', 'date', 'tavern', 'paparazzi', 'nightRaid'].forEach(k => { const e = TEV.find(x => x.k === k), c0 = e.cond; e.cond = h => !atPost(h) && c0(h); });
+const lateOut = h => typeof otHunt === 'function' && (otHunt(h) || otOn(h));   // §夜-3：正在晚收工，人在野外
+['dawnRun', 'hangover', 'date', 'tavern', 'paparazzi', 'nightRaid'].forEach(k => { const e = TEV.find(x => x.k === k), c0 = e.cond; e.cond = h => !atPost(h) && !lateOut(h) && c0(h); });
+{ const e = TEV.find(x => x.k === 'insomnia'), c0 = e.cond; e.cond = h => !lateOut(h) && c0(h); }
 function planTimed(){
   S.tev = null; if (offline || !chance(.4) || (typeof t1Safe === 'function' && t1Safe())) return;   // v22.58：新手第一個月不擲一天裡定時的小事（tut1.js）
   const h = H(), ok = TEV.filter(e => { try { return e.cond(h); } catch (err) { return false; } });
