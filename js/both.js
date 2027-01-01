@@ -39,7 +39,7 @@ const agCap = () => S && S.agOut && S.agOut.cap != null ? !!S.agOut.cap : cbMe()
   const r0 = agRoute; agRoute = function(k, m, fx){ if (!agCap()) return r0.apply(this, arguments); const sp = agSpdMul(), rd = m === 'horse' ? UPH.horse / UPH.walk : 1, v = UPH.walk * sp * rd, x0 = cbDoorX(), L = [];
     if (AGW_FAR[k] === 'cap') return capPath(k, x0, v);
     const wild = (a, b) => L.push({ w:'wild', x0:a, x1:b, hr:Math.max(0, Math.abs(b - a) - capCut(a, b)) / v }), dx = agDestX(k), st = m === 'horse' ? hsEnt() : CAPCOACH();
-    if (AGW_FAR[k] === 'out' && dx > CAP.x1) { if (m === 'horse') wild(x0, dx); else { wild(x0, st); L.push({ w:'coach', x0:st, x1:dx - 24, hr:.25 }); wild(dx - 24, dx); } return L; }
+    if (AGW_FAR[k] === 'out' && dx > CAP.x1) { if (m === 'horse') { wild(x0, st); L.push({ w:'coach', ride:1, x0:st, x1:dx, hr:RIDE_H(null) }); /* §業-路 1/1：從分部騎馬去更遠的據點也固定 10 分鐘，換成趕路畫面 */ } else { wild(x0, st); L.push({ w:'coach', x0:st, x1:dx - 24, hr:.25 }); wild(dx - 24, dx); } return L; }
     wild(x0, st); L.push({ w:'coach', x0:st, x1:AGW_FAR[k] ? ZONES[1].rect0[0] + 4 : GX, hr:m === 'horse' ? RIDE_H(null) : .25 }); if (AGW_FAR[k]) wild(ZONES[1].rect0[0] + 4, dx); else L.push({ w:'vil', x0:GX, x1:dx, hr:Math.abs(dx - GX) / (AGW_VIL * sp * rd) }); return L; };
   const g0 = bizGo; bizGo = function(k){ const cap = cbMe() ? 1 : 0, was = S.agOut; const r = g0.apply(this, arguments), o = S.agOut; if (o && o !== was) { o.cap = cap; if (cap && o.go) o.go = agGoHr(o.k, o.m) / 24; } return r; };
   const c0 = classGo; classGo = function(){ if (cbMe()) { toast('上課的地方在村裡，回村再去'); return; } return c0.apply(this, arguments); };
