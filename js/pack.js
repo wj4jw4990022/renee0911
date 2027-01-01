@@ -98,7 +98,8 @@ function pkSlots(h, L, stand){ if (!stand) { L.forEach(m => m.sd = 0); return; }
 function pkTouch(h, m){ if (!h.fl && !h.hw && h.pkRun !== dk()) { if (pkOwn(h)) { pkTake(h, m); h.fighting = true; } else { h.pkf = 1; pkTake(h, m); } return; }   // 站定還手
   if (!h.fl && !h.hw) pkFlee(h, m, 1);   // 今天撤退過：不再打，直接跑
   if (m.pw > 0) return; if (!m.mMet) { m.mMet = 1; m.mAcc = 0; } if ((m.mAcc || 0) > 0) return; m.mAcc = monGap(m.z, m.c); pkBite(h, m); }
-function pkTake(h, m){ if (h.target === m) return; const M = monOf(m.z, m); if (m.mhp == null || m.mmax !== M.hp) { m.mhp = M.hp; m.mmax = M.hp; } m.fresh = 0; h.target = m; }
+// §D1-5-6 §D1-5-6-群 換目標時把「衝到了」重新記
+function pkTake(h, m){ if (h.target === m) return; if (typeof FGT !== 'undefined') FGT.arrM = null;   /* §D1-5-6-群：換了一隻，「衝到了」重新記 */ const M = monOf(m.z, m); if (m.mhp == null || m.mmax !== M.hp) { m.mhp = M.hp; m.mmax = M.hp; } m.fresh = 0; h.target = m; }
 const pkFar = m => RANGED(H()) ? pkGap(m) + rgFar(H()) : pkGap(m), pkReach = (h, m) => Math.abs(h.x - m.x) <= pkFar(m) + 8 && pkGround(h, m.c);
 
 // ---------- 交手（sim.js step 最先叫；回傳 true＝這一下歸這裡管） ----------

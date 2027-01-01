@@ -326,7 +326,19 @@ function simulate(dt){
   gateHomeTick(h, hr);
   if (h.act === 'hunt' && hr >= 17.5 && !pkBusy() /* §C1-群：手上這一群先打完 */ && !GWIN /* 勝利畫面演完再收工 */ && !(typeof dunWinWait === 'function' && dunWinWait(h)) /* §F3-洞：打贏草原守門那天，坑洞開完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk'); if (!offline && EL_DOWN) eliteUp(); if (H() !== h || h.act !== 'hunt') return; if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
-  if (!offline && typeof FGT !== 'undefined' && FGT.arr) { const a = FGT.arr, g = H(); FGT.arr = null; if (g.act === 'hunt' && g.fighting && g.target === a && a.fresh && stepAcc < STp) stepAcc = STp; }   // §D1-5-6（方絢 1/1 選「到了就打，後面跟著提早」）：他衝到怪面前了，這一格就出第一下（原本要等下一拍，最多空等約 0.35 秒）；之後的拍子從這一下重新算
+  // §D1-5-6 衝到怪面前就出第一下（下面這段；方絢 1/1 選「到了就打，後面跟著提早」）：他衝到怪面前了，這一格就出第一下（原本要等下一拍）；之後的拍子從這一下重新算
+  if (!offline && typeof FGT !== 'undefined' && FGT.arr) { const a = FGT.arr, g = H(); FGT.arr = null;
+    if (g.act === 'hunt' && g.fighting && g.target === a) {
+      if (a.gp == null) { if (a.fresh && stepAcc < STp) stepAcc = STp; }
+      else {   // §D1-5-6-群（方絢 1/1「補 但不試跑」；只讀程式推算）：森林以後成群的怪，要他真正的位置走到打得到的地方才出手（pack.js pkReach），畫面上他早就衝到了、真正的位置還在後面慢慢走，所以站在怪旁邊等（最長約 2.8 秒）。
+        // 畫面上衝到的那一刻，真正的位置直接跟上畫面（畫在哪裡不變，不會跳），這一格就出第一下；還不能跟上（路過、逃跑、跛腳、位置對不上）就先不記，下一格再看
+        const off = FGT.off, can = pkOwn(g) && !g.fl && !g.hw && !g.pkf && Math.abs(off) < 170 && Math.abs(g.ty - g.y) < 3 && Math.abs(g.x + off - g.tx) < 6;
+        const run = can ? mons.filter(m => m.gp != null && m.ps === 2 && m !== a) : [];   // 先記下「原本就在追」的怪，再叫醒；剛被叫醒的上一格還畫在原位，不能跟著挪（會瞬間閃到他身邊）
+        if (can && pkHost(a.z, a.c || 0) && a.ps !== 1 && a.ps !== 2 && !PK_Q0) pkWake(a, a.ps === 0 ? 1 : 0);   // 會主動打人的層：他衝到面前，那一群當場發現他（冒「！」、第一次的教學照跳），不用等真正的位置走進 60 格
+        if (can) {
+          run.forEach(m => { m.x += off; });   // 旁邊在追的怪原本就跟著畫出來的他站（pack.js 畫的時候加 FGT.off），一起跟上才不會往回閃
+          g.x = g.tx; FGT.off = 0; FGT.hx = g.x; if (typeof PK_X !== 'undefined') PK_X = g.x;   /* pack.js 量他走多快：這一下不算 */ if (stepAcc < STp) stepAcc = STp; }
+        else FGT.arrM = null; } } }
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || pkBusy() /* 天黑在路上被追也打得還手 */ || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; MTURN = !offline && monEnd() ? mtCard() ? 2 : 1 : 0; try { try { dayEnd(); } catch (e) { if (offline) throw e; frameErr(e); }   /* §Z8-1：換週算到一半跳錯：照樣往下一週走，不把同一週（薪酬、房租）再算一次 */ if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
