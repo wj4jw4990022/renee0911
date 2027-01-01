@@ -292,7 +292,7 @@ const M10D = {
   way:{ n:'用招交代', v:m10Way }, road:{ n:'轉職的路', v:m10Road },
   log:{ n:'年表', v:m10Log }, regret:{ n:'遺憾', v:m10Regret }, own:{ n:'自己買', v:m10Own }, gens:{ n:'前幾位勇者', v:m10Gens }, one:{ n:(h, a) => nm10(a, '的一生'), v:m10One }, big:{ n:(h, a) => nm10(a, '的大事'), v:m10Big }, aft:{ n:'離開以後', v:m10Aft }, gph:{ n:'你們的照片', v:m10Gph }, gfm:{ n:'家人和遺憾', v:m10Gfm },
   alb:{ n:'相簿', v:h => albumView(h) }, mem:{ n:'他記得的事', v:m10Mem }, prom:{ n:'以前的約定', v:m10Prom }, book:{ n:'帳本', v:m10Book }, done:{ n:'做完的委託', v:m10Done }, ach:{ n:'成就和圖鑑', v:h => achView(h) },
-  job:{ n:'正在做', v:m10Job }, todo:{ n:'要做到的事', v:m10Todo }, auto:{ n:'自己接案', v:m10Auto }, pin:{ n:'下次打怪', v:m10Pin }, quit:{ n:'收工時間', v:h => `<div class="sch2"><div class="crw">${quitRow(h)}</div></div>` },
+  job:{ n:'正在做', v:m10Job }, todo:{ n:'要做到的事', v:m10Todo }, auto:{ n:'自己接案', v:m10Auto }, pin:{ n:'下次打怪', v:m10Pin }, quit:{ n:'收工時間', v:h => quitRow(h) },
   rv:{ n:'對手動向', v:m10Rv } };
 const M10P = { 'hero/state':m10State, 'hero/mind':m10Mind, 'hero/skill':m10Skill, 'hero/life':m10Life, 'hero/us':m10Us, 'hero/score':m10Score, 'quest/sch':m10Sch, 'office/fac9':m10Fac, 'office/asst':m10Crew, 'office/money':m10Money, 'office/fame':m10Fame };
 function m10View(h){ if (!h) return ''; const k = sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0][0]) || ''); if (k === 'office/vault') return vaultView(h); const s = m10T(); if (!s && !M10P[k]) return '';
@@ -311,7 +311,7 @@ function m10Bind(B){ B.querySelectorAll('[data-m10]').forEach(b => b.onclick = e
 function m10Draw(){ const B = $('shB'); if (!B || !sheetT || !$('sheet').classList.contains('on')) return;
   const c = B.querySelector('[data-jcd]'); if (c) { const [n, j, cls, br] = c.dataset.jcd.split('|'), h = H(), k0 = [h.cls, h.br, h.job]; try { h.cls = cls; h.br = br || h.br; JCD.draw(c, n, (Date.now() - (M10.t0 || 0)) % JCD.len(n), +j); } catch (e) { if (!M10.er) { M10.er = 1; console.error(e); } } finally { [h.cls, h.br, h.job] = k0; } }
   const R = B.querySelectorAll('[data-rm]'); if (R.length) { const n = Date.now(); if (n - (M10.r0 || 0) < 120) return; M10.r0 = n; OF5_NOW = performance.now(); const W = of5Who(); R.forEach(cv => { try { m10Room(cv, W); } catch (e) { if (!M10.er) { M10.er = 1; console.error(e); } } }); } }
-setInterval(() => { try { if (typeof S !== 'undefined' && S && sheetT && !document.hidden) m10Draw(); } catch (e) {} }, 50);
+setInterval(() => { try { if (typeof S !== 'undefined' && S && sheetT && !document.hidden) { m10Draw(); qzDraw(); } } catch (e) {} }, 50);
 
 // ================= 「新」和第一次打開說的那一句 =================　§K0-1-4
 // S.m10nw＝介紹卡看過、還沒點進去的按鈕；S.m10op＝上次看到開了哪幾顆；S.m10h＝哪一句講過了；S.m10o＝更新前的舊存檔，要講一次搬家了

@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01011948') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01011948') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01012011') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01012011') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3947,20 +3947,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .gtrv { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; padding:8px 10px; margin-bottom:12px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; font-family:inherit; color:#3f2631; }
 #app .sb .gtrv > span { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .gtrv b { font-weight:normal; font-size:16px; } #app .sb .gtrv small { font-size:13px; color:#6b452d; }
 
-/* §夜-3 收工時間拉桿（排程頁，方絢 1/1）：11 格可以點；on＝已經拉過的那一段，cur＝現在停的那一格 */
-#app .sch2 .qzw { margin-top:10px; } #app .sch2 .qzh { display:flex; align-items:center; justify-content:space-between; } #app .sch2 .qzh > b:first-child { font-size:14px; }
-#app .sch2 .qzb { border:3px solid var(--ol); background:var(--qc); padding:2px 10px; font-size:16px; }
-#app .sch2 .qzr { display:flex; margin:8px 6px 0; height:44px; } #app .sch2 .qzk { flex:1; min-width:0; position:relative; border:0; background:none; padding:0; height:44px; filter:none; }
-#app .sch2 .qzk::before { content:''; position:absolute; left:0; right:0; top:16px; height:6px; border-top:3px solid var(--ol); border-bottom:3px solid var(--ol); background:#fff; }
-#app .sch2 .qzk.on::before { background:var(--qc); } #app .sch2 .qzk.cur::before { background:linear-gradient(90deg, var(--qc) 50%, #fff 50%); }
-#app .sch2 .qzk:first-child::before { left:50%; border-left:3px solid var(--ol); } #app .sch2 .qzk:last-child::before { right:50%; border-right:3px solid var(--ol); }
-#app .sch2 .qzk::after { content:''; position:absolute; left:50%; top:13px; width:3px; height:18px; margin-left:-1px; background:var(--ol); }
-#app .sch2 .qzk.cur::after { top:6px; width:20px; height:32px; margin-left:-10px; box-sizing:border-box; border:3px solid var(--ol); background:#ffd84d; box-shadow:3px 3px 0 var(--shd); }
-#app .sch2 .qzl { display:flex; margin:0 6px 6px; height:16px; font-size:11px; color:#6b5560; } #app .sch2 .qzl span { flex:1; min-width:0; text-align:center; white-space:nowrap; display:flex; justify-content:center; overflow:visible; }
-#app .sch2 .qzi { border:3px solid var(--ol); background:#fff8e6; padding:8px 10px; font-size:14px; line-height:1.7; } #app .sch2 .qzp { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
-#app .sch2 .qzp i { display:inline-block; width:12px; height:12px; margin-right:2px; border:2px solid var(--ol); background:#fff8e6; box-sizing:border-box; vertical-align:-1px; }
-
-#app .sch2 .qzk.all { margin-left:22px; } #app .sch2 .qzk.all::before { left:50%; right:50%; } #app .sch2 .qzk:nth-last-child(2)::before { right:50%; border-right:3px solid var(--ol); } #app .sch2 .qzl span.all { margin-left:22px; white-space:nowrap; }   /* §夜-3-5：24 小時那一格自己一個，跟前面隔開 */
 
 /* ================= §K1 §K4 新選單的頁（方絢 2027/1/1 定案，草圖 專案資料夾 草圖/選單美術_0101/）：js/menu10.js ================= */
 /* 一張卡＝三格粗的框、白底、下面一條影；字只用 12／14／16／18 四種（名字沿用原本的大字） */
@@ -4029,7 +4015,23 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app :is(#shB, #mBox) .m10 .fvb { display:block; height:14px; box-sizing:border-box; border:2px solid #3f2631; border-radius:5px; background:#f4ead2; overflow:hidden; } #app :is(#shB, #mBox) .m10 .fvb i { display:block; height:100%; background:#f2c14e; } #app :is(#shB, #mBox) .m10 .fln { line-height:16px; color:#6b452d; } #app :is(#shB, #mBox) .m10 .fln b.cr { color:#c8372b; }
 #app :is(#shB, #mBox) .m10 .fv5 { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:4px; } #app :is(#shB, #mBox) .m10 .fv5 span { display:flex; flex-direction:column; align-items:center; gap:4px; } #app :is(#shB, #mBox) .m10 .fv5 i { width:100%; height:12px; box-sizing:border-box; border:2px solid #3f2631; border-radius:4px; background:#f4ead2; } #app :is(#shB, #mBox) .m10 .fv5 .on i { background:#6cc060; } #app :is(#shB, #mBox) .m10 .fv5 .on.bad i { background:#e0503c; } #app :is(#shB, #mBox) .m10 .fv5 small { color:#8a6e52; white-space:nowrap; } #app :is(#shB, #mBox) .m10 .fv5 .on small { color:#3f2631; font-weight:800; }
 #app :is(#shB, #mBox) .m10 .frk { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; } #app :is(#shB, #mBox) .m10 .frk > span { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; padding:6px 2px; background:#f4ead2; border:2px solid #cdb892; border-radius:6px; } #app :is(#shB, #mBox) .m10 .frk .me { background:#ffe9a0; border-color:#d9a520; } #app :is(#shB, #mBox) .m10 .frk b { line-height:18px; white-space:nowrap; } #app :is(#shB, #mBox) .m10 .frk small { white-space:nowrap; }
-#app :is(#shB, #mBox) .m10 .sch2 .qzw { margin-top:0; } #app :is(#shB, #mBox) .m10 .hx10 > .hxw { margin-bottom:9px; }
+#app :is(#shB, #mBox) .m10 .hx10 > .hxw { margin-bottom:9px; }
+/* §夜-3-1 收工時間（排程點進去；方絢 1/1「可以」）：--p＝鈕在第幾成（0～1） */
+#app #shB .m10 .wkc { display:block; width:100%; box-sizing:border-box; padding:0; margin:0 0 12px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; clip-path:none; filter:none; color:#3f2631; overflow:hidden; text-align:left; }
+#app #shB .m10 .wks { display:block; width:100%; height:auto; aspect-ratio:2; image-rendering:pixelated; border-bottom:3px solid #3f2631; }
+#app #shB .m10 .wkh { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:10px 14px 0; white-space:nowrap; } #app #shB .m10 .wkh b { line-height:30px; font-weight:800; } #app #shB .m10 .wkh span { min-width:0; }
+#app #shB .m10 .wkt { position:relative; height:44px; margin:6px 16px 0; touch-action:pan-y; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#app #shB .m10 .wkt i { position:absolute; left:0; right:0; top:13px; height:18px; box-sizing:border-box; border:3px solid #3f2631; border-radius:9px; background:#e9dcc0; overflow:hidden; pointer-events:none; }
+#app #shB .m10 .wkt u { position:absolute; inset:0; background:linear-gradient(90deg, #f6c35a, #e8845a 35%, #8a5aa8 68%, #3c4a8c); clip-path:inset(0 calc((1 - var(--p)) * 100%) 0 0); }
+#app #shB .m10 .wkt em { position:absolute; left:calc((100% - 34px) * var(--p)); top:2px; width:34px; height:40px; box-sizing:border-box; border:3px solid #3f2631; border-radius:9px; background:#ffd84d; box-shadow:0 3px 0 #a8949a, inset 0 3px 0 #fff0a8, inset 0 -3px 0 #e0a82e; transition:left .08s; pointer-events:none; }
+#app #shB .m10 .wkt em::after { content:''; position:absolute; left:8px; right:8px; top:11px; height:11px; border-left:3px solid #a8741e; border-right:3px solid #a8741e; } #app #shB .m10 .wkt.wkd em { background:#ffe88a; transform:translateY(-2px); }
+#app #shB .m10 .wkl { position:relative; height:18px; margin:2px 33px 10px; } #app #shB .m10 .wkl small { position:absolute; left:calc(100% * var(--p)); transform:translateX(-50%); white-space:nowrap; line-height:16px; color:#6b452d; }
+#app #shB .m10 .wkc.off :is(.wkt, .wkl) { opacity:.38; } #app #shB .m10 .wkc.off .wkt { pointer-events:none; }
+#app #shB .m10 .wk4 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; padding:0 10px 10px; } #app #shB .m10 .wk1 { display:flex; align-items:center; gap:8px; height:44px; box-sizing:border-box; padding:0 8px; min-width:0; background:#f4ead2; border:2px solid #cdb892; border-radius:6px; white-space:nowrap; } #app #shB .m10 .wk1 img { width:24px !important; height:24px !important; object-fit:contain; flex:none; image-rendering:pixelated; } #app #shB .m10 .wk1 small { color:#6b452d; } #app #shB .m10 .wk1 b { margin-left:auto; font-weight:800; }
+#app #shB .m10 .wk1.y { background:#ffe9a0; border-color:#d9a520; } #app #shB .m10 .wk1.r { background:#d8402e; border-color:#3f2631; color:#fff; } #app #shB .m10 .wk1.r small { color:#ffe4dd; }
+#app #shB .m10 button.wka { display:flex; align-items:center; gap:10px; padding:10px 14px; } #app #shB .m10 .wka > span { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; } #app #shB .m10 .wka b { font-weight:800; } #app #shB .m10 .wka small { color:#6b452d; }
+#app #shB .m10 .wka > i { position:relative; flex:none; width:62px; height:34px; box-sizing:border-box; border:3px solid #3f2631; border-radius:17px; background:#d8cbb0; } #app #shB .m10 .wka > i::after { content:''; position:absolute; left:2px; top:2px; width:24px; height:24px; box-sizing:border-box; border:3px solid #3f2631; border-radius:50%; background:#fff; transition:left .12s; } #app #shB .m10 .wka.on > i { background:#e8604c; } #app #shB .m10 .wka.on > i::after { left:30px; }
+#app #shB .m10.m10 :where(.wkh b) { font-size:24px !important; } #app #shB .m10.m10 :where(.wk1 b, .wka b) { font-size:16px !important; } #app #shB .m10.m10 :where(.wkl small, .wk1 small, .wka small) { font-size:12px !important; }
 /* 字級：要蓋過選單頁「一律 14」那條 */
 #app #shB .m10.m10 :where(.s12, .hfxp small, .t6 small, .hg small, .rtl small, .skb small, .skb u, .cdc u, .crc small, .crc em, .crp small, .dbr small, .t2 small, .kv em, .pmx em, .skt em, .htt, .rdc span, .fct1 em, .fct2, .fct3 span, .fvr em, .rdh small, .fln, .cutD, .cutD *, .fln b, .rlg, .cnx small, .rgo, .hfnow button, .t6y.go em) { font-size:12px !important; }
 #app #shB .m10.m10 :where(.t6 b, .crh > b, .rbh > b, .kv b, .rdh b, .dbr em, .fct1 b, .fcv > b, .fct3 .pz, .kal > b, .kvb button, .skw b, .crc b, .pvh > span > b) { font-size:16px !important; font-weight:800; }

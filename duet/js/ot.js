@@ -9,14 +9,14 @@
 // 不含有人同行的委託（那種本來就做到完）、夜裡的委託、村子裡的工作。離線不晚收工。
 const OT_MEAL = [18, 18.7];
 // ================= 收工時間由經紀人設定（方絢 1/1「他的收工時間是否可以讓經紀人去做調整」，選「自己拉時間」「委託和打怪都算」「設好每天照做」）=================　§夜-3
-// S.quit＝幾點收工：17.5（平常）、18～27（27＝凌晨 3:00）每小時一格、30＝24 小時不休息。排程頁一條拉桿（pages7.js schedView、quitRow），取代原本的加班開關（S.otAll，舊存檔讀到就收掉）
+// S.quit＝幾點收工：17.5（平常）、18～27（27＝凌晨 3:00）每小時一格、30＝24 小時不休息。排程 › 收工時間（quitRow），取代原本的加班開關（S.otAll，舊存檔讀到就收掉）
 // 打怪和做委託都照這個時間：17:30 不回村，18:00 生火吃晚餐，做到設的時間才收工；晚收工的代價在收工那一刻照實際多做的鐘點算（otCharge）
 const QUIT_T = [17.5, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30];   // 30＝24 小時不休息（§夜-3-5，第二批）
 const quitVis = () => !!S && typeof featOn === 'function' && featOn('otx') && (S.day >= 2 || (S.gen || 1) > 1);   // 第 3 個月才有（選「不用教」的也一樣：保護期內不能無上限地衝）
 function quitFix(){ if (!S || S.quitV) return; S.quitV = 1; const on = !!S.otAll || !!(S.otWk && S.otWk.some(k => k >= dk())); delete S.otAll; delete S.otWk; if (S.quit == null) S.quit = 17.5;
   if (on && !(typeof tNew === 'function' && tNew())) ev('', '收工時間', '加班開關改成排程頁的「收工時間」：現在打怪也照這個時間收工，做得越晚他越累。你之前開著加班，先幫你停在 17:30，要他做晚一點請到排程頁自己拉'); }   // 舊存檔：不直接變成凌晨 2:00（現在打怪也算、又有新的代價）
 // 換下一代（sim.js 換勇者那裡叫；方絢 1/1 選「回到 17:30」）：新人先照平常時間收工，要他做晚一點再自己拉
-function quitNew(n){ quitFix(); const late = +S.quit > 17.5; S.quit = 17.5; return late ? () => ev('', '收工時間', `換成${n.name}了，收工時間先回到 17:30，要${pron(n)}做晚一點請到排程頁再拉一次`) : null; }   // 回傳的那行字等簽約那行之後才寫
+function quitNew(n){ quitFix(); const late = +S.quit > 17.5; S.quit = 17.5; delete S.quit0; return late ? () => ev('', '收工時間', `換成${n.name}了，收工時間先回到 17:30，要${pron(n)}做晚一點請到排程頁再拉一次`) : null; }   // 回傳的那行字等簽約那行之後才寫
 const quitHr = () => { if (!S) return 17.5; quitFix(); return quitVis() && QUIT_T.includes(+S.quit) ? +S.quit : 17.5; };
 // 今晚實際做到幾點：24 小時不休息時，打怪一路到換週（30）；委託不跨過早上 6:00，做到凌晨 4:00 走回村吃早餐、7:00 再出發
 const ALL_MIS = 28, quitAll = () => quitHr() >= 30;
@@ -55,7 +55,7 @@ function otTick(h, hr){
     say('還沒到收工時間……今天在外面吃，吃完繼續');   // 六種口氣在 ev_voice.js（方絢 1/1「可以」）
     ev('warn', '收工', `${h.name}今晚留在${ZONES[hunt ? h.zone : h.mission.z].n}，${all ? (hunt ? '整晚不收工' : `做到${quitTxt(to)} 才收工${to < ALL_MIS ? '（路遠，要留時間回來）' : ''}`) : '做到 ' + quitTxt(to) + ' 才收工'}`); return; }
   if (h.ot.stop) return; h.ot.hr = hr;   // 換週補算用：記到你最後看著的那一刻
-  { const k = h.ot.k === 'hunt', to = h.ot.home && quitAll() ? ALL_MIS : !k && !h.mission ? Math.min(h.ot.to, quitTo(false)) : quitTo(k, h.mission); if (to !== h.ot.to) h.ot.to = Math.max(17.5, to); h.ot.all = quitAll() ? 1 : 0; }   // 你中途改了拉桿：當晚就照新的；往前拉到已經過了的鐘點＝當場收工（quitSet）
+  { const k = h.ot.k === 'hunt', to = h.ot.home && quitAll() ? ALL_MIS : !k && !h.mission ? Math.min(h.ot.to, quitTo(false)) : quitTo(k, h.mission); if (to !== h.ot.to) h.ot.to = Math.max(17.5, to); h.ot.all = quitAll() ? 1 : 0; }   // 你中途改了收工時間：當晚就照新的；往前拉到已經過了的鐘點＝當場收工（quitSet）
   if (allHunt(h)) { if (hr >= ALL_MIS && hr < ALL_MIS + .5) { const w = allWhy(h, dk() + 1); if (w) { h.ot.home = 1; h.ot.why = w; h.ot.to = ALL_MIS; } } }   // §夜-3-5：明早不能留在野外的，凌晨 4:00 就自己走回去；能留的不在這裡收工，撐到換週（otDayEnd）
   if (!allHunt(h) && hr >= h.ot.to) { otStop(h, 'time'); return; }
   if (h.sta <= 8 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { if (allOn(h)) allFaint(h); else otStop(h, 'tired'); return; }   // §夜-3-5：24 小時不休息撐到藥水沒了＝昏倒被抬回村
@@ -122,7 +122,7 @@ function allMorning(h){ const a = h && h.allDay; if (!a || a.d !== dk()) return 
 function allAfter(h){ const a = h && h.allDay; if (!a || a.d !== dk() || a.ok) return; allBack(h); if (!offline) ev('', '收工', `天亮了，${h.name}回村子（今天有別的事）`); }
 { const d0 = dayStart; dayStart = function(){ const r = d0.apply(this, arguments); try { allAfter(H()); } catch (e) { console.error(e); } return r; }; }
 if (typeof QH !== 'undefined') QH.allDay = i => { const h = H(); if (!h || h.act !== 'hunt' || !h.allDay || h.allDay.d !== dk()) return; if (i !== 1) { if (i === 0) say('好。那我自己看著辦。'); return; }   // 沒回答（-1）：繼續，不說話
-  if (EL_DOWN) eliteUp(); if (h.act !== 'hunt') return; allDrop(h); goHome(); setAct('rest'); say('謝謝。我會好好睡一覺。'); ev('', '收工', `${h.name}照你說的收工去睡覺，這一週休息（收工時間還是 24 小時，要停請到排程頁拉回來）`); };
+  if (EL_DOWN) eliteUp(); if (h.act !== 'hunt') return; allDrop(h); goHome(); setAct('rest'); say('謝謝。我會好好睡一覺。'); ev('', '收工', `${h.name}照你說的收工去睡覺，這一週休息（收工時間還是 24 小時，要停請到排程 › 收工時間，把 24 小時不休息關掉）`); };
 // 撐到昏倒：藥水喝完、體力見底。先倒在原地（跟被精英怪打倒同一個姿勢，約 1.5 秒）→ 畫面轉黑 → 村口兩個人用擔架擡他去躺
 function allFaint(h){ if (EL_DOWN || (!offline && upWay(h)) /* 正在爬藤蔓：踩到路面再倒，不會躺在半空 */) return; if (h.ot && h.ot.d === dk() && !h.ot.stop) { h.ot.stop = 1; otCharge(h, hourOf()); } h.faintDay = dk(); h.wkFaint = 1;
   if (h.target && h.target.gate) gateLost(h, h.target, 'dusk'); pkCh().forEach(m => pkCalm(m, 1)); delete h.fl; h.pkf = 0; h.pkSw = 0; h.pkSrc = null;   /* 圍著的怪散開 */ h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; if (!offline) say('……眼皮好重……先、先睡一下……');
@@ -161,16 +161,53 @@ function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zone
   h.act = 'hunt'; h.zone = z; h.cell = c; h.zonesSeen[z] = 1; cellMark(h, z, c); h.restStreak = 0; h.gateHome = null; h.gathering = false; h.gNext = 0; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; h.huntGain = 0; h.huntKills = 0;
   h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z, e0:h.earnToday || 0 };   // 收工的牌子只寫多打的這一段
   if (!o.story) earlySay(['時間還早，我在附近再打一下', '還早嘛，順便多打幾隻再回去', '天還亮著，再打一會兒']); return true; }
-// 排程頁「收工時間」那一列（草圖 `草圖/收工時間和疲累_0101/草圖_收工時間拉桿_三種位置.png`，方絢 1/1「可以」）：11 格可以點的拉桿；拉到哪裡，下面寫一句話、壓力倦怠疲勞各幾格、大約喝幾瓶藥水，較長的說明在問號
-function quitRow(h){ if (!quitVis()) return ''; const v = quitHr(), i = Math.max(0, QUIT_T.indexOf(v)), all = v >= 30, c = all ? ALL_COST : otCost(v), late = v > 17.5, slp = 30.5 - Math.max(22.5, v + .5);
-  const pot = all ? 6 : late ? Math.round((Math.max(0, Math.min(v, 21) - 18.2) * 7 + Math.max(0, v - 21) * 8 + (8 - slp) * 3) / 30) : 0;   // 多花的體力（打怪每小時 7、晚上 9 點後 8、少睡的每小時 3）換成幾瓶 30 的體力藥水
-  const col = !late ? '#bfe0f5' : v <= 24 ? '#f6d98a' : all ? '#e8604c' : '#f0a08c', pip = (n, cl) => Array.from({ length:5 }, (_, j) => `<i${j < n ? ` style="background:${cl}"` : ''}></i>`).join('');
-  const sub = all ? '整晚不睡・三餐都在野外吃' : !late ? '照常回村，睡滿 8 小時' : `${v === 18 ? '多打半小時' : `多打約 ${Math.round(v - 18.2)} 小時`}・${slp >= 8 ? '睡滿 8 小時' : `只睡 ${slp} 小時`}`;
-  return `<div class="qzw" style="--qc:${col}"><div class="qzh"><b data-tipup="1"${TIPA('問號', '收工時間', '設幾點，他打怪和做委託就做到幾點，每天照做，想改再改。做得越晚賺得越多，可是壓力、倦怠、疲勞也漲得越多；體力不夠他會喝體力藥水，喝多了傷身。太累了他會先抱怨，再偷偷提早回家，最後罷工或出走。讓他放假可以退回來。拉到最右邊是 24 小時不休息：打怪就整晚留在野外，藥水喝完、體力見底會昏倒被抬回村，躺一週。')}>收工時間${IC('問號', 2)}</b><b class="qzb">${all ? '24 小時不休息' : late ? '做到 ' + quitTxt(v) : '17:30 收工'}</b></div>
-    <div class="qzr">${QUIT_T.map((t, j) => `<button class="qzk${j <= i ? ' on' : ''}${j === i ? ' cur' : ''}${t >= 30 ? ' all' : ''}" data-qt="${t}" aria-label="${t >= 30 ? '24 小時不休息' : quitTxt(t) + ' 收工'}"></button>`).join('')}</div>
-    <div class="qzl">${QUIT_T.map((t, j) => `<span${t >= 30 ? ' class="all"' : ''}>${[0, 4, 7, 10, 11].includes(j) ? (j === 10 ? '3:00' : j === 11 ? '24小時' : quitTxt(t)) : ''}</span>`).join('')}</div>
-    <div class="qzi"><div>${sub}</div><div class="qzp"><span>壓力 ${pip(Math.min(5, Math.ceil(c.s / 4)), '#e8604c')}</span><span>倦怠 ${pip(Math.min(5, Math.ceil(c.b / 3)), '#b07ad6')}</span></div><div class="qzp"><span>疲勞 ${pip(Math.min(5, Math.ceil(c.f)), '#e0a030')}</span><span>藥水 ${pot ? `約 ${pot} 瓶` : '不用'}</span></div></div></div>`; }
-// 排程頁拉桿：按了記成你說的話、他回一句；正在晚收工時往前拉到已經過了的鐘點＝當場收工
+// 收工時間那一頁（排程 › 收工時間；草圖 `草圖/收工時間和疲累_0101/草圖_收工時間_滑桿和天色_第二版_0101.png`，方絢 1/1「不用箭頭」「可以」）：
+//   上面一塊畫面（天色照你拉的時間變）、可以滑的橫條（一小時一格，放開才算數）、四格代價；24 小時不休息是另外一個開關，免得滑到底不小心拉到
+const QZ = { v:null, drag:0, at:0, er:0 };   // v＝手指還按著時停在哪一格（放開就清掉）
+const QZ_N = QUIT_T.filter(t => t < 30), qzOff = () => QZ_N.includes(+S.quit0) ? +S.quit0 : 17.5;   // S.quit0＝打開「24 小時不休息」之前設的時間，關掉就回到那裡
+const QZ_W = ['不增加', '一點點', '有一些', '不少', '很多', '非常多'];
+function qzTop(v){ const late = v > 17.5, slp = 30.5 - Math.max(22.5, v + .5), sub = v >= 30 ? '整晚不睡，三餐在野外吃' : !late ? '照常回村，睡滿 8 小時' : `${v === 18 ? '多打半小時' : `多打約 ${Math.round(v - 18.2)} 小時`}，${slp >= 8 ? '睡滿 8 小時' : `只睡 ${slp} 小時`}`;
+  return `<b>${v >= 30 ? '不收工' : quitTxt(v) + (v > 24 ? '' : ' 收工')}</b><span>${sub}</span>`; }
+function qzCost(v){ const all = v >= 30, c = all ? ALL_COST : otCost(v), slp = 30.5 - Math.max(22.5, v + .5), n5 = (x, m) => Math.min(5, Math.ceil(x / m));
+  const pot = all ? 6 : v > 17.5 ? Math.round((Math.max(0, Math.min(v, 21) - 18.2) * 7 + Math.max(0, v - 21) * 8 + (8 - slp) * 3) / 30) : 0;   // 多花的體力（打怪每小時 7、晚上 9 點後 8、少睡的每小時 3）換成幾瓶 30 的體力藥水
+  const w = n => [QZ_W[n], n >= 4 ? 'r' : n >= 2 ? 'y' : ''];
+  return [['壓力', '壓力', ...w(n5(c.s, 4))], ['月亮', '倦怠', ...w(n5(c.b, 3))], ['體力', '疲勞', ...w(n5(c.f, 1))], ['體力藥水', '藥水', pot ? `約 ${pot} 瓶` : '不用', pot >= 5 ? 'r' : pot >= 2 ? 'y' : '']]
+    .map(([ic, n, t, k]) => `<span class="wk1 ${k}">${IC(ic, 2)}<small>${n}</small><b>${t}</b></span>`).join(''); }
+const qzP = v => QZ_N.indexOf(v) / (QZ_N.length - 1);
+function quitRow(h){ if (!quitVis()) return ''; QZ.drag = 0; QZ.v = null; const v = quitHr(), all = v >= 30, s = all ? qzOff() : v, p = qzP(s);   /* 整頁重畫＝手指已經放開 */
+  return `<div class="wkc${all ? ' off' : ''}"><canvas class="wks" id="qzS" width="672" height="336" aria-hidden="true"></canvas><div class="wkh" id="qzH">${qzTop(all ? 30 : s)}</div>
+    <div class="wkt" id="qzT" data-t="${sheetT}" role="slider" aria-label="收工時間" aria-valuemin="0" aria-valuemax="${QZ_N.length - 1}" aria-valuenow="${QZ_N.indexOf(s)}" aria-valuetext="${quitTxt(s)} 收工" aria-disabled="${all}" style="--p:${p}"><i><u></u></i><em></em></div>
+    <div class="wkl">${[0, 4, 7, 10].map(i => `<small style="--p:${i / (QZ_N.length - 1)}">${i === 10 ? '3:00' : quitTxt(QZ_N[i])}</small>`).join('')}</div><div class="wk4" id="qzC">${qzCost(all ? 30 : s)}</div></div>
+    <button class="wkc wka${all ? ' on' : ''}" id="qzA" role="switch" aria-checked="${all}"><span><b>24 小時不休息</b><small>體力見底會昏倒，要躺一週</small></span><i></i></button>`; }
+// 滑：按住拉（或點橫條上任何一處），停在最近的一格；上下滑還是捲頁面。手指按著時整頁不重畫（ui.js CUT_DRAG），放開才真的改
+function qzShow(v){ const T = $('qzT'); if (!T) return; QZ.v = v; T.style.setProperty('--p', qzP(v)); T.setAttribute('aria-valuenow', QZ_N.indexOf(v)); T.setAttribute('aria-valuetext', quitTxt(v) + ' 收工'); $('qzH').innerHTML = qzTop(v); $('qzC').innerHTML = qzCost(v); QZ.at = 0; qzDraw(); }
+function qzSet(v){ quitSet(v); renderAll(); }
+function qzBind(B){ const T = B.querySelector('#qzT'); if (!T) return; const A = B.querySelector('#qzA');
+  const at = e => { const r = T.getBoundingClientRect(), k = r.width / (T.offsetWidth || 1), a = 17 * k; return QZ_N[Math.round(clamp((e.clientX - r.left - a) / Math.max(1, r.width - 2 * a), 0, 1) * (QZ_N.length - 1))]; };
+  T.onpointerdown = e => { if (quitAll() || QZ.drag) return; QZ.drag = 1; QZ.id = e.pointerId; CUT_DRAG = T; try { T.setPointerCapture(e.pointerId); } catch (x) {} T.classList.add('wkd'); qzShow(at(e)); };
+  T.onpointermove = e => { if (!QZ.drag || e.pointerId !== QZ.id) return; const v = at(e); if (v !== QZ.v) qzShow(v); };
+  const end = ok => e => { if (!QZ.drag || e.pointerId !== QZ.id) return; const v = QZ.v; QZ.drag = 0; QZ.v = null; CUT_DRAG = null; T.classList.remove('wkd'); const on = sheetT === T.dataset.t && $('sheet').classList.contains('on');   /* 按著時選單被別的事關掉：不改 */
+    if (!on) return; if (ok && v != null && v !== quitHr()) qzSet(v); else if (ok) renderSheet(); else { qzShow(quitHr()); QZ.v = null; } };   // 變成上下捲頁面：只把鈕放回原位，不整頁重畫
+  T.onpointerup = end(1); T.onpointercancel = end(0);
+  A.onclick = () => { if (quitAll()) { qzSet(qzOff()); return; } S.quit0 = quitHr(); qzSet(30); };
+  QZ.at = 0; qzDraw(); }
+// 上面那塊畫面：17:30 他走回村；晚了就留在野外升火烤肉，月亮慢慢往西走；快天亮時天邊變粉紅。頁面開著才畫（menu10.js m10Draw 那個節拍）
+function qzDraw(){ const cv = $('qzS'); if (!cv) return; const now = Date.now(); if (now - QZ.at < 120) return; QZ.at = now; const fl = typeof FL !== 'undefined' ? [FL.lf, FL.hlf, FL.ha] : null;   // drawSprite 會記他的朝向和手上有沒有武器，畫完放回去，才不會動到大地圖上的他
+  try { const g = cv.getContext('2d'), W = 168, Hh = 84, all = quitAll(), v = all ? 29 : QZ.v != null ? QZ.v : quitHr(), eve = v <= 17.5, h = H(), R = (c, x, y, w, k) => { g.fillStyle = c; g.fillRect(x, y, w, k); }, disc = (c, x, y, r) => { g.fillStyle = c; for (let i = -r; i <= r; i++) { const w = Math.round(Math.sqrt((r + .4) * (r + .4) - i * i)); g.fillRect(x - w, y + i, w * 2 + 1, 1); } };
+    g.setTransform(4, 0, 0, 4, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1;
+    const sky = eve ? ['#f7a860', '#f9c27a', '#fbdc9c'] : v < 19 ? ['#5a5a98', '#a8749c', '#f0a080'] : v < 26 ? ['#232a58', '#2e3a6e', '#435088'] : v < 28 ? ['#2e3468', '#4a4a86', '#7a6498'] : ['#4a4a86', '#8a6a9c', '#e0948c'];
+    R(sky[0], 0, 0, W, 8); R(sky[1], 0, 8, W, 8); R(sky[2], 0, 16, W, Hh);
+    if (eve) disc('#fff0b0', 128, 13, 6); else { if (v >= 19) [[12, 6], [34, 13], [52, 5], [70, 16], [88, 8], [108, 14], [150, 7], [160, 18], [22, 18]].forEach(([x, y], i) => { if ((Math.floor(now / 700) + i) % 6) R('#ffffff', x, y, 1, 1); }); const mx = Math.round(146 - (Math.min(v, 29) - 18) / 11 * 118); disc('#fff6c8', mx, 11, 5); disc(sky[0], mx + 3, 9, 4); }
+    const st = zoneStrip(0); g.drawImage(st, 150, 92, W, 62, 0, 22, W, 62);   // 草原那一段的地面（92 起是草地）
+    R(eve ? 'rgba(240,120,40,.16)' : v < 19 ? 'rgba(60,40,90,.28)' : v >= 28 ? 'rgba(50,34,84,.36)' : 'rgba(24,26,80,.45)', 0, 22, W, Hh - 22);
+    const y = 70, al = h && !['dead', 'dying', 'left', 'retired', 'gone'].includes(h.act);
+    if (eve) { if (al) { const x = W + 14 - (now / 55) % (W + 28); drawSprite(g, h, Math.round(x), y, false, now, { noEmo:true, moving:true, left:true, armed:true }); } }
+    else { const fx = 96, put = (c, x, yb) => g.drawImage(c, Math.round(x - c.width / 2), Math.round(yb - c.height));
+      put(otmArt('logs'), fx, y + 2); const gr = g.createRadialGradient(fx, y - 5, 1, fx, y - 5, 24); gr.addColorStop(0, 'rgba(255,200,100,.4)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = gr; g.fillRect(fx - 24, y - 29, 48, Hh - y + 29);
+      const fc = bldCanvas(Math.floor(now / 180) % 2 ? 'fire' : 'fire2', 10, 10, 'night'); g.drawImage(fc, fx - 6, y - 11); put(otmArt(Math.floor(now / 600) % 2 ? 'spit1' : 'spit0'), fx, y + 2);
+      if (al) drawSprite(g, h, 76, y, false, now, { noEmo:true, moving:false, left:false, armed:true, expr:v >= 25 ? 'down' : undefined }); }
+  } catch (e) { if (!QZ.er) { QZ.er = 1; console.error(e); } } finally { if (fl) [FL.lf, FL.hlf, FL.ha] = fl; } }
+// 收工時間：改了記成你說的話、他回一句；正在晚收工時往前拉到已經過了的鐘點＝當場收工
 function quitSet(v){ v = QUIT_T.includes(+v) ? +v : 17.5; quitFix(); if ((+S.quit || 17.5) === v) return; S.quit = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話
   addMsg('me', v >= 30 ? '之後 24 小時不休息' : v > 17.5 ? `之後做到 ${quitTxt(v)} 再收工` : '之後照常 17:30 收工');   // 檢查員 9：跟旁邊的方針一樣，記成你說的話
   if (h && h.ot && h.ot.d === dk() && !h.ot.stop && hourOf() >= v) { otStop(h, 'off'); return; }

@@ -20,6 +20,11 @@ const PG_HELP = {
     ['排程', '接下來 12 週', '一格是一週，圖案是那週要做什麼。點空的格子可以排休息、挑委託；點排好的可以往前排或拿掉。'],
     ['打勾', '要做到的事', '你答應他的、代言合約、升格考核，快到期的在上面。'],
     ['說明書', '自己安排', '他自己接案要不要先問你、沒事的時候去哪一區打怪、幾點收工，都在最下面那排。']],
+  'm10/quit':[   // §夜-3-1
+    ['時間', '做到幾點', '設幾點，他打怪和做委託就做到幾點，每天照做，想改再改。做得越晚賺得越多，可是壓力、倦怠、疲勞也漲得越多。'],
+    ['體力藥水', '體力不夠', '他會喝體力藥水，喝多了傷身。'],
+    ['危險', '太累的時候', '他會先抱怨，再偷偷提早回家，最後罷工或出走。讓他放假可以退回來。'],
+    ['月亮', '24 小時不休息', '打怪就整晚留在野外。藥水喝完、體力見底會昏倒，被抬回村躺一週。']],
   'quest/book':[
     ['案件本', '線索板', '跟對方越熟、地圖開到越遠，客戶會派人送來故事的下一章。'],
     ['鎖', '灰掉的', '要先開放：地區打開、事務所升級。']],
@@ -134,9 +139,9 @@ const PG_HELP = {
 const helpSet = () => { const P = typeof pron === 'function' && H() ? pron(H()) : '他'; return [
   ['說明書', '怎麼玩', `你是勇者的經紀人，不能直接操控${P}。排行程、接委託、花錢、說話來影響${P}。${P}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。${menuSay() ? menuSay() + '，關掉就恢復。' : ''}`],
   ['信任', '信任與提示', `${P}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。信任越高，${P}越會在聊天、一起出去時跟你說心裡的事。`]]; };
-const helpKey = () => sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0] ? SUBS[sheetT][0][0] : ''));
+const helpKey = () => typeof m10T === 'function' && m10T() && m10T().k === 'quit' ? 'm10/quit' : sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0] ? SUBS[sheetT][0][0] : ''));
 const helpOf = k => { const L = k.startsWith('set/') ? helpSet() : PG_HELP[k]; return L && L.filter(x => typeof x[2] !== 'function' || x[2]()).map(x => /^(送)?他/.test(x[1]) && typeof H === 'function' && S && S.hero && H() ? [x[0], x[1].replace(/^(送)?他/, '$1' + H().name), x[2]] : x);   /* §K總-12 第 17 項：標題寫名字 */ };   // 還沒有的東西（空字）不列
-function helpPop(){ const k = helpKey(), L = helpOf(k); if (!L) return; const nm = (() => { const m = typeof mbFind === 'function' && mbFind(...k.split('/')); const t = m && MB[m] && MB[m].tabs.flatMap(x => x[4] || [x]).find(x => x[0] + '/' + x[1] === k); return t ? t[2] : '這頁'; })();
+function helpPop(){ const k = helpKey(), L = helpOf(k); if (!L) return; const nm = (() => { const m = typeof mbFind === 'function' && mbFind(...k.split('/')); const t = m && MB[m] && MB[m].tabs.flatMap(x => x[4] || [x]).find(x => x[0] + '/' + x[1] === k); return k === 'm10/quit' ? '收工時間' : t ? t[2] : '這頁'; })();
   openPop(`<div class="hlpw">${L.map(([ic, t, d], i) => (d = typeof d === 'function' ? d() : d, '') + `<div class="hlp" style="animation-delay:${i * 70}ms"><span class="hlpi">${IC(ic, 3) || IC('說明書', 3)}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('')}</div>`, `${nm}・這頁在做什麼`, '問號', true, 1); }
 // 右上那顆：有說明的頁才出現；看過的頁不再跳一下
 function helpBtn(){ const b = $('shHelp'); if (!b) return; const k = helpKey(), ok = sheetT !== 'menu' && !!helpOf(k) && !(sheetT === 'quest' && SS('biz') && typeof bzNb === 'function' && bzNb()); b.hidden = !ok; if (!ok) return;
