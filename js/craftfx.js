@@ -29,7 +29,7 @@ const cfSparks = (n, r0, r1) => Array.from({ length:n }, (_, i) => { const a = -
 // ---------- 做藥水：草藥一個個掉進瓶子 → 咕嘟咕嘟滿起來 → 噗！變成藥水 → 飛進櫃子，櫃子裡 +1（ware.js potBrewGo；k＝h、s、m，sz＝小中大，herbs＝用掉的草藥）----------
 function potAnim(k, sz, herbs, n = 1){ const i = ['h', 's', 'm'].indexOf(k), nm0 = potName(k, sz), n1 = potBox()[potKey(k, sz)] || 0, n0 = n1 - n,   /* n：這次做幾瓶（方絢 12/28 選數量） */ pr = typeof npc === 'function' ? npc('priest') : null;
   const mh0 = cfH0(); openPop(`<div class="cfx cfp" style="--pc:${CF_PC[i][0]};--pl:${CF_PC[i][1]}"><div class="cfgl"></div><div class="cfsp">${cfSparks(9, 46, 60)}</div>
-      ${herbs.map((hk, j) => `<span class="cfh" style="--hx:${(j - (herbs.length - 1) / 2) * 18}px;animation-delay:${j * .22}s">${matImgTag(hk, 26)}</span>`).join('')}
+      ${herbs.map((hk, j) => `<span class="cfh" style="--hx:${(j - (herbs.length - 1) / 2) * 18}px;animation-delay:${(j * Math.min(.22, .44 / Math.max(1, herbs.length - 1))).toFixed(2)}s">${matImgTag(hk, 26)}</span>`).join('')}
       <img class="cff" src="${cfFlask(i, 0)}" alt=""><span class="cfpo">${matImgTag(potKey(k, sz), 48)}</span>
       <div class="cfbb">${[0, 1, 2, 3, 4, 5].map(j => `<i style="--bx:${[-9, 4, -2, 8, -6, 1][j]}px;animation-delay:${j * .17}s"></i>`).join('')}</div><b class="cfk">咕嘟</b></div>
     <div class="cft">${pr && pr.alive ? `<span class="prf cfw">${pimg(pr)}</span>` : ''}<b class="cfmsg">${esc(pr && pr.alive ? pr.name : '祭司')}：草藥放進去……</b></div>
@@ -43,9 +43,9 @@ function potAnim(k, sz, herbs, n = 1){ const i = ['h', 's', 'm'].indexOf(k), nm0
     [1850, () => { st.classList.remove('cfboil'); st.classList.add('cfdone'); msg.innerHTML = `做好${n > 1 ? ` ${n} 瓶` : '一瓶'}${nm0}！`; }],
     [2450, () => st.classList.add('cffly')],
     [2900, () => { cn.textContent = n1; bag.classList.add('cfbump'); }],
-  ], () => { const can = potMk(k, sz) && herbN(sz) >= 3 && S.gold >= Math.round(PFEE[sz] * potDisc());
+  ], () => { const can = potMk(k, sz) && herbNear(sz) >= 0 && S.gold >= Math.round(PFEE[sz] * potDisc());
     B.querySelector('.cfend').innerHTML = `<div class="fgbt">${can ? `<button class="pb au smb" id="cfMore">再做</button>` : ''}<button class="pb au smb fgg" id="cfOk">好</button></div>`;
-    const back = () => { potMake(); renderAll(); };
+    const back = () => { potMake(1); renderAll(); };
     $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = back;   /* 12/28：回去選種類和瓶數，不直接再做一瓶 */ }); }
 
 // ---------- 強化（v22.53 改成只花金幣）：金幣叮叮掉進裝備 → 光點轉圈 → 「+N」跳出來（一定成功）
