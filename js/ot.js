@@ -76,7 +76,7 @@ function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zone
   const z = o.z, c = wqCell(o); if (c > cellOpen(z) || !earlyAt(h, z, c) || (typeof withPerson === 'function' && withPerson(o)) || danger(ratio(h, cellD(z, c))).i > 1) return false;
   if (h.gateGo != null) { S.gateCh = h.gateGo; h.gateGo = null; }   // 說好要去打守門的留到下次出門，這半天只打附近的怪
   h.act = 'hunt'; h.zone = z; h.cell = c; h.zonesSeen[z] = 1; cellMark(h, z, c); h.restStreak = 0; h.gateHome = null; h.gathering = false; h.gNext = 0; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; h.huntGain = 0; h.huntKills = 0;
-  h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z, e0:h.earnToday || 0, c0:h.cutToday || 0 };   // 收工的牌子只寫多打的這一段
+  h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z, e0:h.earnToday || 0 };   // 收工的牌子只寫多打的這一段
   if (!o.story) earlySay(['時間還早，我在附近再打一下', '還早嘛，順便多打幾隻再回去', '天還亮著，再打一會兒']); return true; }
 // §夜-3 v23.07 排程頁「加班」開關：按了他說一句、記一行；加班中關掉＝今晚收工
 function otSet(v){ v = v ? 1 : 0; if (otAllOn() === !!v) return; S.otAll = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話
