@@ -259,7 +259,9 @@ const flVoice = t => { try { return byeNm(heroSay(t)); } catch (e) { return t; }
 function flSayLater(k, t, ev){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk(), ev:ev || null }); }
 function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay.forEach(x => { if (x.hid === h.gen && dk() - x.at > 8) flEv(x); });   /* 離開太久：話不說了，那一行還是要寫 */ S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
   if (['dead', 'retired', 'left'].includes(h.act)) S.flSay.forEach(flEv);   // 神殿那段沒演成就離開了：那一行還是要寫
-  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; flEv(x); TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
+  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; flEv(x); TALKN += j; try { say(x.t); } finally { TALKN -= j; }
+  if (j && !offline && h.jobSeen === h.job && !h.jobN && !(typeof tNew === 'function' && tNew())) bigQueue(29, { force:1, once:1 }); }   // §B1-回：神殿演過、話也說完，下次進事務所穿新衣服給你看（台詞 29）
+   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
   if (it.k === 'first') { it.hr = 0; return heroMapRaw(h) === 'vil' || !!V.exiting; }
   if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(['house', 'jobup'].includes(it.k) && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演

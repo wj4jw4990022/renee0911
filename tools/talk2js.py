@@ -7,9 +7,9 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
     txt = open(f, encoding='utf-8').read()
     for sec in re.split(r'\n## ', txt)[1:]:
         head, body = sec.split('\n', 1)
-        m = re.match(r'(\d+)\.\s*(.+)', head.strip())
+        m = re.match(r'(\d+)(?:-(\w+))?\.\s*(.+)', head.strip())   # 17-shop＝大事 17 裡「開店夢」專用的那一套 → BIGT['17_shop']（§B4）
         if not m: continue
-        no, name = int(m.group(1)), m.group(2).strip()
+        no, name = (m.group(1) + '_' + m.group(2) if m.group(2) else int(m.group(1))), m.group(3).strip()
         ev = {'n': name, 'open': [], 'tone': {}, 'rounds': [], 'end': []}
         parts = re.split(r'\n### ', '\n' + body)
         cur_round = None
@@ -36,17 +36,23 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
                 cur_round = {'you': [], 'him': []}; ev['rounds'].append(cur_round)
                 for l in lines:
                     mm = re.match(r'\s*\d+\.\s*(?:\[(.+?)\]\s*)?(.+)', l)
-                    if mm: cur_round['you'].append({'a': mm.group(1) or '', 't': mm.group(2).strip()})
+                    if mm:
+                        y = {'a': mm.group(1) or '', 't': mm.group(2).strip()}; mc = re.match(r'▸\s*(.+?)：(.*)', y['t'])   # 選項也可以寫條件：「1. [關心] ▸ 說過河：……」（§K3-1-3）
+                        if mc: y['c'], y['t'] = mc.group(1).strip(), mc.group(2).strip()
+                        cur_round['you'].append(y)
             elif ph.startswith('他') and cur_round is not None:
                 item = None
                 for l in lines:
                     mm = re.match(r'\s*(\d+)\.\s*(.*)', l)
-                    if mm:
+                    if mm and mm.group(1) == '0': cur_round.setdefault('mute', []).append(mm.group(2).strip())   # 0.＝你沒說話時他回的
+                    elif mm:
                         item = []; cur_round['him'].append(item); rest = mm.group(2).strip()
                         if rest: item.append(rest)
                     elif l.strip().startswith('✖') and item is not None: bd = cur_round.setdefault('bad', {}); i0 = len(cur_round['him']) - 1; bd[i0] = (bd[i0] + '｜' if i0 in bd else '') + l.strip()[1:].strip()   # v22.59：寫好幾句 ✖ 的用「｜」接起來，說錯時挑一句   # v20.99：說法說錯時他改說這句
                     elif l.strip().startswith('▸') and item is not None: item.append(l.strip())
                     elif l.strip() and item is not None and not l.strip().startswith('#'): item.append(l.strip())
+            elif ph.startswith('最後一句'): ev['last'] = [l.strip()[2:].strip() for l in lines if l.strip().startswith('- ')]   # 告別：聊完、打開告別頁之前說的那一句
+            elif not ph.startswith('收尾'): print('沒認出的標題（這段不會進遊戲）：', no, ph)
             elif ph.startswith('收尾'):
                 for l in lines:
                     l = l.strip()
@@ -61,6 +67,7 @@ def br(s):  # 一行回話 → {c:條件, t:台詞, fx:效果}
     return {'c': c, 't': s, 'fx': fx}
 for no, ev in out.items():
     if 'openP' in ev: ev['openP'] = {k: [br(x if x.startswith('▸') else x) for x in v] for k, v in ev['openP'].items()}
+    if 'last' in ev: ev['last'] = [dict(x, t=x['t'].strip('「」')) for x in map(br, ev['last'])]
     for r in ev['rounds']:
         r['him'] = [[br(x) for x in it] for it in r['him']]
         if 'bad' in r: bd = r['bad']; r['bad'] = [bd.get(i, '') for i in range(len(r['him']))]

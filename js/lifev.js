@@ -69,6 +69,7 @@ function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeS
   if (D.crowd) { const ex = new Set(LFE.ids); LFE.crowd = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !ex.has(n.id) && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, D.crowd); LFE.ids.push(...LFE.crowd.map(n => n.id)); }
   h.alpha = 0; S.lfeA = 1; if (D.start) D.start(LFE, h); }
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
+  if (L.k === 'jobup' && h) h.jobSeen = h.job;   // §B1-回：神殿那段真的演了（跳過也算），才有「轉職回來了」
   if (['leave', 'retire', 'sever'].includes(L.k) && L.end) lfePayGo(L);   // 跳過：錢照付
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
