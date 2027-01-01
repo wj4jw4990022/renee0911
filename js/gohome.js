@@ -1,4 +1,4 @@
-// §I7-15-1 §B7-8-1 §K2-6-5　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §I7-15-1 §B7-8-1 §K2-6-5 §K2-6-6　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · gohome.js：結婚後，約會結束跟伴侶一起走回家；家裡看得到伴侶（方絢 1/1「結婚後 約會結束後跟伴侶一起走回家，家裏要有伴侶的身影」）
 //   順序表 專案資料夾 改動日誌/伴侶約會後一起回家…md
 //   一起回家：說「我們回家吧」→「嗯，回家。」→ 伴侶走在他前面一點，兩人走回家 → 伴侶先進門 → 他頭上跳「團聚」→ 他進門
@@ -129,3 +129,24 @@ function mfDraw(now){ const M = MF, h = H(); if (!M || offline || LFE || heroMap
 { const f0 = ghFrame; ghFrame = function(){ f0(); try { if (S && H()) mfFrame(H()); } catch (e) { MF = null; console.error(e); } }; }
 { const d0 = ghDraw; ghDraw = function(now){ d0(now); mfDraw(now); }; }
 { const l0 = lzGuest; lzGuest = function(now){ if (MF) return; return l0.apply(this, arguments); }; }   // 還在走過來：先不畫站在旁邊的那個
+
+// ================= §K2-6-6 結婚後家裡換成雙人床（方絢 1/1 看草圖選「可以，照這張做」） =================
+// 租的單人房、租的小屋、自己買的房子；大通鋪、馬廄草圖還沒定，照舊。床在家裡每個畫面都是同一張，不會睡覺才變大
+// DB＝這一格畫過雙人床：躺下、撐起來吃藥照這張床的被子畫；別的地方（老家、分部、診所）的床不受影響
+let DB = null; const DB_M = [];   // DB_M：這一格要躺在裡面那邊的伴侶
+const dbKind = h => { const n = kinMate(h); if (!n || !n.alive) return ''; if (h.house) return 'own'; const k = rentK(h); return k === 'single' ? 'single' : k ? '' : 'cot'; };
+const DB_C = { own:{ W:'#c8763c', W2:'#9a5428', B:'#e84537', B2:'#a82a30', L:'#f47a68', R:54 }, single:{ W:'#eaa56c', W2:'#bd6c4a', B:'#6c8a68', B2:'#4e6a50', L:'#8aa884', R:54 } }; DB_C.cot = Object.assign({}, DB_C.single, { R:48 });
+function dbBed(h, now){ const k = dbKind(h); DB = null; DB_M.length = 0; if (!k) return false; dbBase(DB_C[k]); dbBlanket(DB_C[k]); DB = { k, now }; return true; }
+function dbBase(c){ const K = FINK, R = c.R; pR(2, 14, 9, 33, K); pR(4, 16, 5, 29, c.W); pR(7, 16, 2, 29, c.W2); pR(9, 19, R - 10, 27, K); pR(9, 21, R - 12, 21, '#f4eee0'); pR(9, 41, R - 12, 3, c.W2); pR(R - 7, 44, 6, 4, K); pR(3, 45, 7, 3, K);
+  [21, 32].forEach(y => { pR(9, y - 1, 10, 10, K); pR(10, y, 8, 8, '#ffffff'); pR(10, y + 6, 8, 2, '#c8d4e8'); }); }
+function dbBlanket(c){ const R = c.R; pR(19, 17, R - 19, 26, FINK); pR(21, 19, R - 23, 22, c.B); pR(21, 19, 3, 22, '#fff6e8'); pR(24, 21, R - 28, 1, c.L); pR(24, 29, R - 26, 1, c.B2); pR(24, 38, R - 26, 3, c.B2); }
+const dbHead = (p, x, y, now, o) => drawSprite(ctx, p, x, y, true, now, Object.assign({ moving:false, noEmo:true }, o));
+const dbClip = (w, f) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, 54); ctx.clip(); try { f(); } finally { ctx.restore(); } };
+// 撐起來坐著（在家養傷喝藥水）：只蓋外面那半邊的被子，臉不會被蓋住
+const dbIs = now => !!DB && DB.now === now;
+const dbTop = (h, now) => { if (!DB || DB.now !== now) return false; const c = DB_C[DB.k], R = c.R; pR(19, 30, R - 19, 13, FINK); pR(21, 32, R - 23, 9, c.B); pR(21, 32, 3, 9, '#fff6e8'); pR(24, 33, R - 28, 1, c.L); pR(24, 38, R - 26, 3, c.B2); return true; };
+function dbMate(h, now){ if (!DB || DB.now !== now) return null; const n = mtHome(h); if (n) DB_M.push(n); return n; }
+function dbLie(h, x, now, blk){ if (!DB || DB.now !== now || blk !== 'blk_house' && blk !== 'blk_rent') return false;
+  dbClip(21 + x - 17, () => { DB_M.forEach(n => dbHead(n, x, 29, now)); dbHead(h, x, 39, now, { expr:pipHurt(h) || pipTired(h) ? 'sick' : undefined });
+    if (pipHurt(h)) { pR(x - 7, 27, 2, 10, '#f4eee0'); pR(x - 7, 30, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 27, 2, 10, '#a8d4f0'); });
+  dbBlanket(DB_C[DB.k]); return true; }

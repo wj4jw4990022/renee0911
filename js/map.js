@@ -2538,19 +2538,7 @@ function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().miss
   return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : '打倒'} ${s.kills}/${s.total}`; }   // v18.35（12/1 14:39 開發者）：沒點名哪種怪的任務寫「打倒」，打哪一種都算（原本寫區域代表怪，像「野豬」）
 // ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----　§名-2
 const TRN = ['八強', '四強', '決賽'];
-// v19.19（H6、12/3 定「每場開打前可叮嚀三種打法」）：三場改成一場一場算；第二、三場開打前停下來問怎麼打，聽不聽看個性和信任
-function tourPlan(st){
-  const h = H(), P = power(h), P0 = powerS(h);   // 對手照沒有家人好處時的戰力排（kin.js）
-  const ppl = [{ n:h.name, me:1, P }];
-  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
-  const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
-  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P0 * rand(.55, 1.15) });
-  const pl = { st, my:[], log:[], place:0, hurt:null, champ:null, done:0, P, rnd:S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })) : ppl.sort(() => Math.random() - .5) };
-  tourCalc(pl); return pl; }
-const tourPref = h => hasT(h, 'brave') || hasT(h, 'hot') || dw(h, 'status') ? 2 : hasT(h, 'careful') || dw(h, 'tranquility') ? 0 : 1;
-function tourRoll(pl, mm){ const st = mm.st, m = [.9, 1, 1.15][st]; mm.win = chance(clamp(.5 + (pl.P * m - mm.P) / (pl.P * m + mm.P) * 1.8, .05, .95));
-  mm.hurt = mm.win ? (chance([0, .05, .15][st]) ? ['light', '比賽時挨了幾下重擊'] : null) : (chance([.2, .4, .7][st]) ? [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${TRN[mm.r]}被${mm.n}打傷`] : null);
-  pl.rnd[mm.idx] = mm.win ? mm.me : mm.o; }
+// §名-2 §名-2-打：三場一場一場算；每場開打前停下來給你看對手（職業、等級、戰力），按「開打」才演。輪到他的那一場怎麼打、對手多強：tourduel.js（tourPlan、tourRoll）
 function tourCalc(pl){ const r = pl.done; if (r >= 3) return; const next = [];
   for (let i = 0; i < pl.rnd.length; i += 2) { const a = pl.rnd[i], b = pl.rnd[i + 1];
     if (a.me || b.me) { const o = a.me ? b : a, mm = { r, n:o.n, ag:o.ag || '', P:o.P, st:pl.st, idx:next.length, me:a.me ? a : b, o }; next.push(null); pl.my.push(mm); }
@@ -2573,8 +2561,8 @@ function tourTick(hr){ const T = S.tourShow; if (!T) return;
   if (T.day !== dk() || offline) { tourApply(T.pl); return; } if (T.cap === 1) return;   // 一場一場演：capnew.js
   while (T.cap !== 2 && T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
-  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
-    if (mm && !S.agOut && T.cap !== 2) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[k]}要對上${mm.ag ? mm.ag + '的' : ''}${mm.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k }, 1); } }
+  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先給你看對手
+    if (mm && !S.agOut && T.cap !== 2) { T.pz = 1; S.paused = true; ask('tAdv', tdQ(k, mm), ['開打'], { k }, 1); } }
   if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (hr >= T.start + 7) { tourApply(T.pl); save(); renderAll(); } }
 function tourTxt(){ const T = S.tourShow, k = tourRound(), hr = hourOf(), mm = T.pl.my[k];
@@ -3330,11 +3318,11 @@ function rentBg(h, now){ const k = rentK(h); if (!k) return false;
     if (!kidHere(h)) { RM('bed_rent', 56, 48); const g = S.vg && S.vg.inn && S.vg.inn[0];
       if (g && vcSleepT()) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); if (!rmLater(now, () => rZ(76, 12, now + 400))) rZ(76, 12, now + 400); } }
     RM('bed_rent', 6, 48); return true; }
-  rmSingle(h); return true; }   // 單人房（rooms.js）
+  rmSingle(h, now); return true; }   // 單人房（rooms.js）
 function rHome(h, now){
-  if (h.house) { rmBack('bed'); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
+  if (h.house) { rmBack('bed'); RM('pic', 34, 22); if (!dbBed(h, now)) RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
   else if (rentBg(h, now)) {}
-  else { rmCot(h); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
+  else { rmCot(h); if (!dbBed(h, now)) RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
     const d = Math.floor(now / 83) % 30; if (d < 24) pR(69, 2 + d, 1, 2, '#8cc8ec'); }   // 天花板漏水滴進水桶
   if (kidBaby(h) && !h.house) RM('crib', 80, 48);   // v20.87：買的房子嬰兒床在育嬰室
   if (h.house) rHobby(h, 12, 5, 50, 6); else if (rentK(h) === 'single') rHobby(h, 46, 6, 46, 6); else rHobby(h, 12, 7, 46, 4); }
@@ -3355,7 +3343,7 @@ function rHobby(h, ax, ay, bx, by){ try { if (!h.hob || (!h.house && typeof home
   const ks = Object.keys(h.hob).filter(k => h.hob[k] > 0 && HOB_ART[k]), cnt = v => v >= 6 ? 3 : v >= 3 ? 2 : 1;
   ks.slice(0, one ? 1 : 2).forEach((k, i) => HOB_ART[k](i ? bx : ax, i ? by : ay, cnt(h.hob[k]))); } catch (e) {} }
 // 躺在床上：頭在枕頭、眼睛瞇著，被子從脖子蓋到腳（只露頭）；受傷纏繃帶、累壞了敷冰毛巾
-function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:false, noEmo:true, expr:pipHurt(h) || pipTired(h) ? 'sick' : undefined });
+function rLie(h, x, now, blk){ if (dbLie(h, x, now, blk)) return; /* §K2-6-6 雙人床（gohome.js） */ drawSprite(ctx, h, x, 37, true, now, { moving:false, noEmo:true, expr:pipHurt(h) || pipTired(h) ? 'sick' : undefined });
   if (pipHurt(h)) { pR(x - 7, 25, 2, 10, '#f4eee0'); pR(x - 7, 28, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 25, 2, 10, '#a8d4f0');
   RM(blk, x + 2, x === 18 ? 43 : 42); }
 function rZ(x, y, now){ const k = Math.floor(now / 250) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', x, y + 8 - k); if (k) { ctx.font = '10px Cubic11, sans-serif'; ctx.fillText('Z', x + 6, y + 2 - k); } }
@@ -3388,7 +3376,7 @@ function tavDim(now){ if (!rNight()) return; RM_LAST = now; const f = Math.floor
     g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,160,60,.05)'; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); TAV_LIT[f] = c; } ctx.drawImage(TAV_LIT[f], 0, 0); }
 const PIP_DRAW = {
   sleep(h, now, c){ const mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1, blk = h.house ? 'blk_house' : 'blk_rent';
-    rHome(h, now); rLie(h, 17, now, blk); rmDim(h, now, 1); rZ(24, 12, now);   // v17.48：不再畫另一半（兩個人疊在一起很怪）
+    rHome(h, now); const mt = dbMate(h, now); rLie(h, 17, now, blk); rmDim(h, now, 1); rZ(mt ? 36 : 24, mt ? 5 : 12, now); if (mt) rZ(22, -1, now + 400);   // §K2-6-6 結婚後雙人床，伴侶睡裡面那邊
     if (mood === 2) pBubble(50, 4, now, 'heart'); else if (mood === 0) pBubble(50, 4, now, '…'); },
   home(h, now){ if (lsRoom(h, now)) return;   /* §I2-3h 在家一段一段做不同的事（leisure.js） */ rHome(h, now); const bob = Math.floor(now / 1000) % 2;
     drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); rmDim(h, now); },
@@ -3411,10 +3399,10 @@ const PIP_DRAW = {
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
   hurt(h, now){ rHome(h, now); const blk = h.house ? 'blk_house' : 'blk_rent', bx = h.house ? 40 : 36, cyc = now % 9000, sip = cyc > 6200 && cyc < 8000;
     FD(potBtl('r'), bx, 49); FD(potBtl('b'), bx + 6, 49);
-    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); bsMe(h, now, 54, 49); rmDim(h, now); }
+    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k) + (dbIs(now) ? 5 : 0) /* 雙人床的被子比較高 */; drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); if (!dbTop(h, now)) RM(blk, 19, 42); bsMe(h, now, 54, 49); rmDim(h, now); }
     else { rLie(h, 17, now, blk); bsMe(h, now, 54, 49); /* §D4-2d */ rmDim(h, now); pBubble(30, 6, now, '…'); } },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
-    if (rentBg(h, now)) {} else { rmCot(h); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); }
+    if (rentBg(h, now)) {} else { rmCot(h); if (!dbBed(h, now)) RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯果汁
