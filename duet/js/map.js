@@ -3921,10 +3921,10 @@ function lvSwap(L, s, j){ const i = L.fi; if (i === j || !L.q[j]) return; lvSwap
 // v22.39（開發者 12/16 看草圖「可以」）：委託畫面的弓手、法師也照遠程打法——新的一隻先退開到射程（離怪 gap＋RANGE_FAR）射第一下，怪被射了才衝過來（30／秒，跟著遊戲速度），他站著等；魔王照舊近戰
 const scnRgWait = L => !!(L && L.first && !(L.rgT && performance.now() - L.rgT > 2000 && performance.now() >= L.rgT));   // 還沒射第一下、也還沒等滿 2 秒（等滿還退不開就讓怪走過來）
 const scnRanged = (h, o) => { const c = o && o.lv && o.lv.q[o.lv.fi]; return RANGED(h) && !!c && !c.boss; };
-function scnFightX(s, h, tg, o){ const g = scnGap(s), sd = h.x > tg.x ? 1 : -1; if (!scnRanged(h, o)) return tg.x + sd * g;
+function scnFightX(s, h, tg, o){ const g = scnGap(s), sd = h.x > tg.x ? 1 : -1; if (!scnRanged(h, o)) return edgeX(s.z, tg.x + sd * g);   /* §A2-5-界-1：不超出這一區的邊 */
   const far = g + rgFar(h), dd = Math.abs(h.x - tg.x);
-  if (o.lv.first) { if (!scnRgWait(o.lv)) return tg.x + sd * g; let x = clamp(tg.x + sd * far, s.R[0] + 6, s.R[2] - 6); if (s.t === 'escort' && s.cart && sd < 0) x = Math.max(x, s.cart[0] + (s.fav ? 16 : 42)); return x; }   // 還沒射第一下：退到射程（護送不退到篷車、馬身上）
-  return dd <= far + 4 && dd >= g - 2 ? h.x : tg.x + sd * (dd < g - 2 ? g : far); }   // 射了之後站著不動，等怪衝過來
+  if (o.lv.first) { if (!scnRgWait(o.lv)) return edgeX(s.z, tg.x + sd * g); let x = clamp(tg.x + sd * far, s.R[0] + 6, s.R[2] - 6); if (s.t === 'escort' && s.cart && sd < 0) { const c = s.cart[0] + (s.fav ? 16 : 42); x = Math.max(x, edgeX(s.z, c) < c ? tg.x - g : c); /* §A2-5-界-1：篷車快到邊時，他前面沒有路了，站在怪面前打 */ } return x; }   // 還沒射第一下：退到射程（護送不退到篷車、馬身上）
+  return edgeX(s.z, dd <= far + 4 && dd >= g - 2 ? h.x : tg.x + sd * (dd < g - 2 ? g : far)); }   // 射了之後站著不動，等怪衝過來
 function stageAim(s, h, o, now){ const L = o.lv; if (dfOn(o)) return; /* §D6-4：照排隊的順序打 */ if (!L || L.done || s.t === 'boss' || (L.w ? L.endWait : s.t === 'rescue' && !L.ph)) return; if (!L.first) { const c = L.w && s.mobs.find(m => m.fi === L.fi && !m.kt); if (!L.w || (c && Math.abs(c.x - h.x) < 100)) return; }
   let pool = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null && m.fi >= L.fi && !(m.born && now - m.born < 900)); if (s.t === 'guard') pool = pool.filter(m => m.go);
   if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10 || (L.w && m.bite) /* §演-7：從後面咬篷車的也要回頭打 */); if (a.length) pool = a; } if (!pool.length) return;

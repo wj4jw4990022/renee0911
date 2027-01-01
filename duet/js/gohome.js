@@ -134,7 +134,7 @@ function mfDraw(now){ const M = MF, h = H(); if (!M || offline || LFE || heroMap
 { const l0 = lzGuest; lzGuest = function(now){ if (MF || GH && S.lz && GH.n.id === S.lz.id) return; return l0.apply(this, arguments); }; }   // 還在走過來：先不畫站在旁邊的那個
 
 // ================= §K2-6-6 結婚後家裡換成雙人床（方絢 1/1 看草圖選「可以，照這張做」） =================
-// 租的單人房、租的小屋、自己買的房子；大通鋪、馬廄草圖還沒定，照舊。床在家裡每個畫面都是同一張，不會睡覺才變大
+// 租的單人房、租的小屋、自己買的房子；大通鋪、馬廄維持單人床（方絢 1/1 選）。床在家裡每個畫面都是同一張，不會睡覺才變大
 // DB＝這一格畫過雙人床：躺下、撐起來吃藥照這張床的被子畫；別的地方（老家、分部、診所）的床不受影響
 let DB = null; const DB_M = [];   // DB_M：這一格要躺在裡面那邊的伴侶
 const dbKind = h => { const n = kinMate(h); if (!n || !n.alive) return ''; if (h.house) return 'own'; const k = rentK(h); return k === 'single' ? 'single' : k ? '' : 'cot'; };
