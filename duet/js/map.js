@@ -693,6 +693,7 @@ function routineNow(h){ try {
   if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h)) || (typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
   if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ && h.gbDk !== dk() /* 打守門那天出門前在村口吃過了（daily.js gbento） */ ? 'lunch' : null;
+  if (h.act === 'hunt' && hr >= huntWake(h)) return null;   // §夜-3d：傍晚做完村裡的工作正要出村，還在村裡走的那段不算在家吃晚餐
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
   if (h.act === 'drink' && hr >= 19) return null;
   if (inT(hr, 'bf') && h.noBf !== dk()) return 'bf';   // v23.06：開場答完第一題直接去草原，那天不回家吃早餐（tut1.js QH.t1Ask）
