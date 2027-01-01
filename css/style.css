@@ -3955,3 +3955,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sch2 .qzl { display:flex; margin:0 6px 6px; height:16px; font-size:11px; color:#6b5560; } #app .sch2 .qzl span { flex:1; min-width:0; text-align:center; white-space:nowrap; display:flex; justify-content:center; overflow:visible; }
 #app .sch2 .qzi { border:3px solid var(--ol); background:#fff8e6; padding:8px 10px; font-size:14px; line-height:1.7; } #app .sch2 .qzp { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
 #app .sch2 .qzp i { display:inline-block; width:12px; height:12px; margin-right:2px; border:2px solid var(--ol); background:#fff8e6; box-sizing:border-box; vertical-align:-1px; }
+
+#app .sch2 .qzk.all { margin-left:22px; } #app .sch2 .qzk.all::before { left:50%; right:50%; } #app .sch2 .qzk:nth-last-child(2)::before { right:50%; border-right:3px solid var(--ol); } #app .sch2 .qzl span.all { margin-left:22px; white-space:nowrap; }   /* §夜-3-5：24 小時那一格自己一個，跟前面隔開 */
