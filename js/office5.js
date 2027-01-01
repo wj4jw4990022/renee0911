@@ -113,11 +113,9 @@ function of5Build(w, hh) { const n = OF5_NOW; oR(0, 0, w, hh, 'rgba(60,40,30,.35
 // §G2-薪 第 4、5 階段細跑第 5 條（方絢 12/23 看過順序表）：花下去以後剩的不夠月底發薪酬，小卡多一行紅字；照樣能按，不擋
 const payShort = c => { const n = payNeed(); if (DKR.lock()) return `<div class="f14 cr bzc" style="color:#b03a30">${esc(DKR.lockTxt())}</div>`;   /* §G2-缺 */ return n > 0 && S.gold >= c && S.gold - c < n + upkeep() /* 月結先留每月開銷再發薪（payCan） */ ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };
 const clLvMx = () => Math.min(CLINIC.max, officeMax('gym') * 3);   // 看事務所：平常 9 級，走到礦坑 12 級，走到海岸 15 級
-const clWr = t => `<span class="clwr">${esc(t).replace(/ /g, '&nbsp;')}</span>`;   // §H3 方絢 12/26：診所的說明只在標點換行，不切開詞，數字和「折」「週」不分開
-function clinicPop(){ const l = clinicLv(), mx = clLvMx(), c = clinicCost(l), nx = l < mx;
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）</b><span class="smlb"><i style="width:${l / CLINIC.max * 100}%"></i></span></div></div>
-    <div class="pb ofc mtb smdn"><div><span>現在</span><b>${l ? clWr(CLINIC.d[l - 1]) : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${clWr(CLINIC.d[l])}${l + 1 >= CLINIC.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= CLINIC.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
-    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="donate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${l >= CLINIC.max ? '已經捐到最高' : nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, CLINIC.n, '照顧'); }
+function clinicPop(){ const l = clinicLv(), mx = clLvMx(), c = clinicCost(l), nx = l < mx, full = l >= CLINIC.max, why = full ? '已經最高' : mx < CLINIC.max ? facWait().replace('升', '捐') : '';   // §K總-16 排法在 js/npop.js
+  ofPop(npW(npCd(npHd(IC('照顧', 3), l ? `${l} 級` : '還沒捐', npBar(l / CLINIC.max * 100), !nx ? why : `現在最多捐到 ${mx} 級${why ? `，${facWait().replace('才能再升', '能再往上')}` : ''}`) + (l ? npEf('現在', CLINIC.d[l - 1]) : '') + (nx ? npEf('捐了後', CLINIC.d[l] + (l + 1 >= CLINIC.max ? '・名聲 +10' : ''), 1) : ''))
+    + (nx ? npPay(c, '捐一次升一級', '不用維護費') + payShort(c) : '') + `<div class="npbt"><button class="go" data-of="donate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${full ? '已經捐到最高' : nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : '還不能捐'}</button><button data-of="no">先不要</button></div>`), CLINIC.n, '照顧'); }
 function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= clLvMx() || S.gold < c || DKR.stop()) return;
   S.gold -= c; finAdd('office', -c); S.clinicLv = l + 1; S.clinicUp = { lv:l + 1, at:dk() };   // 診所外面施工一週（村子裡看得到工人）
   if (l + 1 >= CLINIC.max) addFame(10);
@@ -140,9 +138,9 @@ function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx =
   // v22.66（12/18 討論決定 5、10）：機率表收進問號，畫面只留「下一級：好裝備多一點・要多少金」；按鈕不再寫一長串（原本「錢不夠（要 500 金）」會斷行）
   const row = r => [0, 1, 2, 3, 4].map(i => `${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%`).join('、');
   const pc = v => `${Math.round(v * 1000) / 10}%`, tip = `表:顏色,現在${nx ? ',下一級' : ''};${[0, 1, 2, 3, 4].map(i => `${ICOL[i].n},${pc(A[i])}${nx ? ',' + pc(B[i]) : ''}`).join(';')}#每升一級，好顏色更容易出現。`;   // 方絢 12/28「很亂」「寫 下一級」：五種顏色改成小表格（ui.js showTip 認「表:」）
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）<span${TIPA('問號', '捐了有什麼用', tip)}>${IC('問號', 2)}</span></b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
-    <div class="pb ofc mtb smdn">${nx ? `<div><span>下一級</span><b>好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
-    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : l >= SMITHY.max ? '已經捐到最高' : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
+  const full = l >= SMITHY.max, why = full ? '已經最高' : mx < SMITHY.max ? facWait().replace('升', '捐') : '';   // §K總-16 排法在 js/npop.js
+  ofPop(npW(npCd(npHd(smHam(3), `${l ? `${l} 級` : '還沒捐'}<span${TIPA('問號', '捐了有什麼用', tip)}>${IC('問號', 2)}</span>`, npBar(l / SMITHY.max * 100), !nx ? why : `現在最多捐到 ${mx} 級${why ? `，${facWait().replace('才能再升', '能再往上')}` : ''}`) + npEf('現在', `鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}`) + (nx ? npEf('捐了後', `好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}`, 1) : ''))
+    + (nx ? npPay(c, '捐一次升一級', '不用維護費') + payShort(c) : '') + `<div class="npbt"><button class="go" data-of="sdonate" ${nx && S.gold >= c && !DKR.lock() ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : full ? '已經捐到最高' : '還不能捐'}</button><button data-of="no">先不要</button></div>`), SMITHY.n, '鐵匠'); }
 function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx() || S.gold < c || DKR.stop()) return;
   S.gold -= c; finAdd('office', -c); S.smithLv = l + 1;
   if (l + 1 >= SMITHY.max) addFame(10);
