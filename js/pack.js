@@ -19,7 +19,7 @@ const PK_PLAN = {};
 // 每一層站哪裡：入口層從安全區外 110 格排到右邊；下面幾層避開藤蔓上下 60 多格，剛爬下來不會落在怪堆裡
 function pkPlan(z, c){ const key = z + '_' + c; if (PK_PLAN[key]) return PK_PLAN[key]; const T = pkTeam(z, c), lo = pkLo(z, c), hi = pkHi(z), wd = (T.length - 1) * 16, C = [];
   const put = (a, b, mx) => { const w = b - a - wd; if (w < -8) return; const n = clamp(Math.floor((w + 70) / 74), 1, mx); for (let i = 0; i < n; i++) C.push(a + wd / 2 + Math.max(0, w) * (n === 1 ? .5 : i / (n - 1))); };
-  if (!c) { const vx = VINEX(z, 0), n0 = pkHost(z, 0) ? PK_SEE + 6 : 1e9; put(lo, vx - n0, 3); put(vx + n0, hi, 3); if (!C.length) put(lo, hi, 1); }   /* 藤蔓腳下 60 格內不站怪，才不會一落地就被圍；荒地太窄放不下，只站一群在最右邊 */ else { const V = [VINEX(z, c - 1), ...(c < 3 ? [VINEX(z, c)] : [])], a = Math.min(...V) - 70, b = Math.max(...V) + 64; put(lo, a, 3); if (c < 3 && C.length < 3) put(b, hi, 1); }
+  if (!c) { const vx = VINEX(z, 0), n0 = pkHost(z, 0) ? PK_SEE + 6 : 1e9; put(lo, vx - n0, 3); put(vx + n0, hi, 3); if (!C.length) put(lo, hi, 1); C.splice(0, C.length - (z === 5 ? 2 : 1));   /* §A2-寬：入口那層加寬後還是只有一群（雪山兩群），留最右邊、離安全區最遠的 */ }   /* 藤蔓腳下 60 格內不站怪，才不會一落地就被圍；荒地太窄放不下，只站一群在最右邊 */ else { const V = [VINEX(z, c - 1), ...(c < 3 ? [VINEX(z, c)] : [])], a = Math.min(...V) - 70, b = Math.max(...V) + 64; put(lo, a, 3); if (c < 3 && C.length < 3) put(b, hi, 1); }
   if (!C.length) C.push((lo + hi) / 2); if (z === 2 && !c) C[0] = hi - wd / 2;
   const L = []; C.forEach((x, g) => T.forEach((t, k) => { const i = wqTier(z, t), type = lvType(z, i); L.push({ gp:g, gk:k, hx:Math.round(x + (k - (T.length - 1) / 2) * 16), i, type, ph:wqPh(z, type, (g + k) % 2 === 1), spd:MON_SPD[MON2[z][i][0]] || 0 }); }));
   return PK_PLAN[key] = L; }

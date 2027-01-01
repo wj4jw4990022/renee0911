@@ -140,7 +140,11 @@ WW += 40;
 // §A2-寬（方絢 1/1 選甲「趕路時時鐘放慢，剛好抵掉地圖變長，一天打的隻數和現在差不多」）：路變長、他走路一樣快，多出來的那一截不算遊戲時間
 //   wideCut(a, b)＝這段路裡有多少格是加寬多出來的（照各區加寬的比例算，跟王都的 capCut 同一個做法）；算路程時間的地方都扣掉它，到的鐘點就跟加寬前一樣
 //   畫面上他照 50 走，時鐘在野外走路時放慢（wild.js wideSlow、main.js slowMul）
-const wideCut = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); let s = 0; ZONES.forEach(Z => { const r = Z.rect0; if (r && Z.wk < 1) s += Math.max(0, Math.min(hi, r[2]) - Math.max(lo, r[0])) * (1 - Z.wk); }); return s; };
+//   多出來的路都算在每一區「安全區右邊」那一段（大門、據點、安全區沒變寬）：wideLead(z)＝那一段從哪裡開始，wideK(z)＝那一段 舊長÷新長
+const wideLead = z => ZONES[z].rect0[0] + (typeof safeEnd === 'function' ? Math.max(14, safeEnd(z) - ZONES[z].rect0[0] + 34) : 240);
+const wideK = z => { const Z = ZONES[z], r = Z.rect0, n = r[2] - wideLead(z); return n > 0 ? clamp((n - (r[2] - r[0]) * (1 - Z.wk)) / n, .2, 1) : 1; };
+const wideCut = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); let s = 0; ZONES.forEach((Z, z) => { const r = Z.rect0; if (r && Z.wk < 1) s += Math.max(0, Math.min(hi, r[2]) - Math.max(lo, wideLead(z))) * (1 - wideK(z)); }); return s; };
+const wideOld = x => x - GX - ZONES.reduce((s, Z) => s + (Z.rect0 && Z.rect0[2] <= x ? (Z.rect0[2] - Z.rect0[0]) * (1 - Z.wk) : 0), 0);   // §A2-寬：這個位置在加寬前離村口多遠（車費照遠近算的，價錢才不會跟著變）
 const CARX = ZONES[0].rect0[0] + 260, CARY = RY1 - 22;   // §動-景-11（方絢 12/23「搬到草原入口」）：旅行商隊停在草原入口、草藥田和坑洞中間的空地，道路後面（他和怪從前面走過去）；原本在王都出口，還沒開王都看不到、點不到
 const CAPCOACH = () => CAP.x0 + 262;
 // v19.73（開發者 16:47「王都跟村子一樣是有拱門的」）：王都入口的石拱門（兩根石柱、藍色尖頂、火把、藍底金冠掛旗；Claude 照村口大門的大小和外框畫）

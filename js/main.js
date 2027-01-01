@@ -12,7 +12,7 @@ function fixHero(h){
   if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG_OLD71[i] /* §A2-寬：那時候的寬度 */; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
-  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
+  if (h.wv === 70) { const e = CAP.x0 - (WSEG[0][2] - WSEG_OLD71[0]) - (WSEG[1][2] - WSEG_OLD71[1]) + 494 /* §A2-寬：那時候王都的位置 */, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
   if (h.x != null && h.tx != null) { if (typeof wallKeep === 'function') wallKeep(h); /* §A2-5-界：先收牆再擺王都高度 */ capStand(h); }   // §A2-5 12/26：舊存檔停在王都的，一打開就站到石板路上
   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
@@ -89,10 +89,11 @@ function migrate(o){
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
   if (h.wv === 71) {   // §A2-寬（方絢 1/1）：野外每一區加寬，舊存檔的位置跟著挪：每一區靠左的（大門、據點、安全區）不動，再往右的跟著右邊一起挪
-    const mv = x => { if (x == null || x <= GX + 1.5) return x; let o0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const [t, z, nw] = WSEG[i], ow = WSEG_OLD71[i], n0 = t === 'z' ? ZONES[z].rect0[0] : CAP.x0; if (x < o0 + ow + 14 || i === WSEG.length - 1) { const d = x - o0; return n0 + (d > (z ? 240 : 234) ? d + nw - ow : d); } o0 += ow + 14; } return x; };
+    const mv = x => { if (x == null || x <= GX + 1.5) return x; let o0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const [t, z, nw] = WSEG[i], ow = WSEG_OLD71[i], n0 = t === 'z' ? ZONES[z].rect0[0] : CAP.x0; if (x < o0 + ow + 14 || i === WSEG.length - 1) { const d = x - o0; return n0 + (t === 'z' && d > wideLead(z) - n0 ? d + nw - ow : d); } o0 += ow + 14; } return x; };
+    const mvMis = m => { if (!m) return; const L = m.lv; if (L) { ['cx', 'ax', 'vx'].forEach(k => { if (L[k] != null) L[k] = mv(L[k]); }); (L.sp || []).forEach(p => { if (p && p.x != null) p.x = mv(p.x); }); if (Array.isArray(L.mx)) L.mx = L.mx.map(mv);   /* 演到一半的怪也跟著挪 */ } if (m.tent && m.tent.x != null) m.tent.x = mv(m.tent.x); };
     [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });
     [h.dlv, h.dlv2, o.mt && o.mt.lost].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });
-    { const L = h.mission && h.mission.lv; if (L) { if (L.cx != null) L.cx = mv(L.cx); if (L.ax != null) L.ax = mv(L.ax); (L.sp || []).forEach(p => { if (p && p.x != null) p.x = mv(p.x); }); } }
+    mvMis(h.mission); mvMis(h.offMis && h.offMis.o); delete o.pk;   /* 成群的怪照新地圖重排 */
     h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 72; }
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
@@ -257,7 +258,7 @@ function simulate(dt){
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
-    else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
+    else if (d > 1) { const L = h.leg, s2 = (L ? Math.max(sp, L.spd * dt) : sp) / (typeof wideSlow === 'function' ? wideSlow(h, performance.now()) : 1) /* §A2-寬：野外走路時時鐘放慢幾倍，腳步就除回幾倍，畫面上一樣快 */, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
       h._wayX = w ? w[0] : null;   // v21.95（開發者 12/15 錄影「勇者是倒退走路的」）：中途先走去藤蔓、出口時，記下現在真正走向哪裡，畫他時臉朝這邊
       if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else if (!L && hm !== 'vil' && Math.abs(dy) > 1 && Math.abs(dx) > 1) { if (dy > 0) h.y += Math.sign(dy) * Math.min(Math.abs(dy), s2); else h.x += Math.sign(dx) * Math.min(Math.abs(dx), s2); }   // v20.37（開發者「從據點走出來，斜斜的走到目的地」）：野外先走下路面再橫著走；回據點先橫著走到門口再上去
       else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
