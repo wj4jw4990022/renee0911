@@ -83,9 +83,12 @@ const MT_L = 17.4, MT_O = 7.2, mtSch = n => ghMate(n) && n.role !== 'tavern' && 
 // 今晚要在池塘邊約會：伴侶照原本的時間待在外面等，不先回家（不然會從家裡一下子跑到池塘邊）；約會取消了那晚也照原本的時間回家
 let MT_P = -1; const mtPond = () => { if (S.tev && S.tev.k === 'date' || typeof rwP === 'function' && rwP('date')) MT_P = dk(); return MT_P === dk(); };
 const mtGo = h => { const z = lzOn(h); return !!z && z.k === 'date' && z.id === h.partner && !z.done && !lzByed(z) && !lzDnWait(h, z); };   // 吃完晚餐，正要一起出門約會
+// 今晚只是因為「道別過」才從路上收起來的：回到家了照樣算在家
+const mtByed = n => { const z = S.lz; return !!z && z.day === dk() && z.id === n.id && lzByed(z) && !(WR && WR.n === n) && !(WR_N && WR_N.n === n); };
 // 伴侶現在在不在屋裡
 function mtHome(h){ const n = kinMate(h); if (!n || !n.alive || offline || h !== H() || GH || MF || (n.sick || 0) > dk() || CKB.sofa(h)) return null; if (h.mtIn === dk()) return n;
-  const hr = hourOf(), p = vilPos.get(n.id); if (!(hr < MT_O || hr >= (mtSch(n) ? MT_L : 23.4)) || !(V.inside === 'home' && mtGo(h)) && guestIds().includes(n.id)) return null;
+  const hr = hourOf(), p = vilPos.get(n.id); if (!(hr < MT_O || hr >= (mtSch(n) ? MT_L : 23.4)) || !(V.inside === 'home' && mtGo(h)) && !mtByed(n) && guestIds().includes(n.id)) return null;
+  if (!mtSch(n) && p && !p.in && (hr >= 23.4 || hr < .6)) return null;   // 酒館散場，還在走回來
   if (hr >= 6 && hr < MT_O && p && !p.in) return null;   // 早上已經出門、在路上了
   return p && !p.in && hr >= MT_O && hr < MT_L + 1 && tfSeen(p.x, (p.y ?? V_WALK) + VOFF[p.t || 0]) ? null : n; }   // 還在路上走回來
 const mtSp = (n, x, y, now, o) => drawSprite(ctx, n, Math.round(x), Math.round(y), false, now, Object.assign({ moving:false, noEmo:true }, o));
@@ -128,7 +131,7 @@ function mfFrame(h){ if (!h || offline || GH || heroMap(h) !== 'vil' || V.x == n
 function mfDraw(now){ const M = MF, h = H(); if (!M || offline || LFE || heroMap(h) !== 'vil') return; const [x, y] = mfPos(); flA(M.a, () => drawSprite(ctx, M.n, x, y, false, now, { moving:!!M.mv, left:!!M.left, noEmo:true, expr:'happy' })); const um = f9UmbIf(M.n, x, y, now, !!M.mv, !!M.left); if (now % 5200 < 1500) emoAt('戀愛', x, y - 22 - um, now); }
 { const f0 = ghFrame; ghFrame = function(){ f0(); try { if (S && H()) mfFrame(H()); } catch (e) { MF = null; console.error(e); } }; }
 { const d0 = ghDraw; ghDraw = function(now){ d0(now); mfDraw(now); }; }
-{ const l0 = lzGuest; lzGuest = function(now){ if (MF) return; return l0.apply(this, arguments); }; }   // 還在走過來：先不畫站在旁邊的那個
+{ const l0 = lzGuest; lzGuest = function(now){ if (MF || GH && S.lz && GH.n.id === S.lz.id) return; return l0.apply(this, arguments); }; }   // 還在走過來：先不畫站在旁邊的那個
 
 // ================= §K2-6-6 結婚後家裡換成雙人床（方絢 1/1 看草圖選「可以，照這張做」） =================
 // 租的單人房、租的小屋、自己買的房子；大通鋪、馬廄草圖還沒定，照舊。床在家裡每個畫面都是同一張，不會睡覺才變大
@@ -138,7 +141,7 @@ const dbKind = h => { const n = kinMate(h); if (!n || !n.alive) return ''; if (h
 const DB_C = { own:{ W:'#c8763c', W2:'#9a5428', B:'#e84537', B2:'#a82a30', L:'#f47a68', R:54 }, single:{ W:'#eaa56c', W2:'#bd6c4a', B:'#6c8a68', B2:'#4e6a50', L:'#8aa884', R:54 } }; DB_C.cot = Object.assign({}, DB_C.single, { R:48 });
 function dbBed(h, now){ const k = dbKind(h); DB = null; DB_M.length = 0; if (!k) return false; dbBase(DB_C[k]); dbBlanket(DB_C[k]); DB = { k, now }; return true; }
 function dbBase(c){ const K = FINK, R = c.R; pR(2, 14, 9, 33, K); pR(4, 16, 5, 29, c.W); pR(7, 16, 2, 29, c.W2); pR(9, 19, R - 10, 27, K); pR(9, 21, R - 12, 21, '#f4eee0'); pR(9, 41, R - 12, 3, c.W2); pR(R - 7, 44, 6, 4, K); pR(3, 45, 7, 3, K);
-  [21, 32].forEach(y => { pR(9, y - 1, 10, 10, K); pR(10, y, 8, 8, '#ffffff'); pR(10, y + 6, 8, 2, '#c8d4e8'); }); }
+  [21, 32].forEach(y => { pR(9, y - 2, 11, 12, K); pR(11, y, 8, 8, '#ffffff'); pR(11, y + 6, 8, 2, '#c8d4e8'); }); }
 function dbBlanket(c){ const R = c.R; pR(19, 17, R - 19, 26, FINK); pR(21, 19, R - 23, 22, c.B); pR(21, 19, 3, 22, '#fff6e8'); pR(24, 21, R - 28, 1, c.L); pR(24, 29, R - 26, 1, c.B2); pR(24, 38, R - 26, 3, c.B2); }
 const dbHead = (p, x, y, now, o) => drawSprite(ctx, p, x, y, true, now, Object.assign({ moving:false, noEmo:true }, o));
 const dbClip = (w, f) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, 54); ctx.clip(); try { f(); } finally { ctx.restore(); } };

@@ -3376,7 +3376,7 @@ function tavDim(now){ if (!rNight()) return; RM_LAST = now; const f = Math.floor
     g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,160,60,.05)'; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); TAV_LIT[f] = c; } ctx.drawImage(TAV_LIT[f], 0, 0); }
 const PIP_DRAW = {
   sleep(h, now, c){ const mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1, blk = h.house ? 'blk_house' : 'blk_rent';
-    rHome(h, now); const mt = dbMate(h, now); rLie(h, 17, now, blk); rmDim(h, now, 1); rZ(mt ? 36 : 24, mt ? 5 : 12, now); if (mt) rZ(22, -1, now + 400);   // §K2-6-6 結婚後雙人床，伴侶睡裡面那邊
+    rHome(h, now); const mt = dbMate(h, now); rLie(h, 17, now, blk); rmDim(h, now, 1); rZ(mt ? 36 : 24, mt ? 9 : 12, now); if (mt) rZ(22, 7, now + 400);   // §K2-6-6 結婚後雙人床，伴侶睡裡面那邊
     if (mood === 2) pBubble(50, 4, now, 'heart'); else if (mood === 0) pBubble(50, 4, now, '…'); },
   home(h, now){ if (lsRoom(h, now)) return;   /* §I2-3h 在家一段一段做不同的事（leisure.js） */ rHome(h, now); const bob = Math.floor(now / 1000) % 2;
     drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); rmDim(h, now); },
