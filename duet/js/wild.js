@@ -27,7 +27,7 @@ function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 =
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
 const FORKK = { f:.92 }, FORK_N = { f:'森林' };   // v19.72（開發者 16:32 改地圖連法）：草原只能去森林，岔路只剩「往森林」一條、在最右端
-function wGroup(x){ if (x <= ZONES[0].rect0[2] + 14) return 'g'; if (x <= ZONES[1].rect0[2] + 14) return 'f'; if (x <= CAP.x1 + 14) return 'c'; if (x <= ZONES[2].rect0[2] + 14) return 'w';
+function wGroup(x){ if (x <= ZONES[0].rect0[2] + 14) return 'g'; if (x <= ZONES[1].rect0[2] + 14) return 'f'; if (x < ZONES[2].rect0[0] - 8) return 'c';   /* §A2-5-界：王都和荒地交界那一小段算荒地（跟 routeOf 同一條線），不再兩邊都算 */ if (x <= ZONES[2].rect0[2] + 14) return 'w';
   for (let z = 3; z < ZONES.length; z++) if (x <= ZONES[z].rect0[2] + 14) return 'm' + z; return 'm' + (ZONES.length - 1); }   // v19.70：礦坑、海岸、雪山、魔王城（m3～m6）要從王都坐馬車去
 const entM = k => ZONES[+k.slice(1)].rect0[0] + 4;
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
@@ -42,8 +42,14 @@ const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PA
 const CAPFARE = k => Math.max(40, Math.round(120 * (ZONES[KZ[k]].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 // §A2-5 12/26（方絢截圖「勇者位置有誤」）：王都的石板路比野外的路低一點，站野外的高度會浮在房子牆上。在王都裡一律站石板路中間（capital.js capY），出了王都再站回野外的路
-const inCap = x => x >= CAP.x0 - 8 && x <= CAP.x1 + 14, laneY = h => inCap(h.x) ? capY(0) : clamp(h.y, WY0, WY1);
+// §A2-5-界（方絢 1/1 截圖「勇者卡在這邊一直沒走過去」）：王都兩頭各有一小段，原本王都和野外（森林最右、荒地最左）都算自己的：
+//   王都把他擺到石板路、野外又要他先站回野外的路，兩邊每一格互相搶，他就原地不動。那一小段改成只算野外（routeOf 有算到的就不是王都）
+const inCap = x => x >= CAP.x0 - 8 && x <= CAP.x1 + 14 && routeOf(x) < 0, laneY = h => inCap(h.x) ? capY(0) : clamp(h.y, WY0, WY1);
 function capStand(h){ if (inCap(h.x)) h.y = capY(0); if (inCap(h.tx)) h.ty = capY(0); }
+// §A2-5-界：地底（第 2～4 層）要站的位置不能超出那一區左右的牆。原本打牆邊的怪，要站的位置會落到牆外（王都底下、隔壁區），他就爬出去、走到王都站著
+function wallKeep(h){ if (!h || h.tx == null || layY(h.ty) < 1) return; let best = null, bd = 1e9;
+  for (const Z of ZONES) { const R = Z.rect0; if (!R) continue; const a = R[0] + 4, b = R[2] - 4; if (h.tx >= a && h.tx <= b) return; const x = h.tx < a ? a : b, d = Math.abs(h.tx - x); if (d < bd) { bd = d; best = x; } }
+  if (best != null) h.tx = best; }
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y), c0 = inCap(h.x); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx; if (inCap(nx)) h.y = capY(0); else if (c0) h.y = clamp(h.y, WY0, WY1);
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
@@ -624,7 +630,7 @@ QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
   if (i === 0 && S.gold >= fee && h.campOut) { S.gold -= fee; finAdd('other', -fee); campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
     ev('good', '紮營', `派人騎快馬去接，${h.name}趕回村子了（${fmt(fee)} 金）`); if (typeof defStart === 'function' && defStart('wave')) { try { runQueue(); } catch (e) { console.error(e); } return; } }
   defenseRun(h); };
-// 委託板：每條開了的路線（有據點的）2 件小委託，跟公會委託一起換新；抽成照公會委託
+// 委託板：每條開了的路線（有據點的）1 件小委託（方絢 1/1，原本 2 件），跟公會委託一起換新；抽成照公會委託
 // §F3-據-層：九張打怪的案名和委託人的話（opost.js OP_SAY）照新的層改過（方絢 12/29「可以」）
 const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉河床上的沙蟲'], ['水脈邊的骷髏礦工', '護送礦車回營地', '清掉礦坑深處的石魔像'],
   ['海岸深處的螃蟹', '護送漁夫到暗礁', '清掉洞窟裡的魚人'], ['山道上的冰狼', '護送登山客上山', '清掉雪原上的雪怪'], ['內城大廳的黑騎士', '護送補給到前線', '清掉城裡深處的暗黑法師']];
@@ -632,7 +638,7 @@ const postCell = (z, n) => { const r = MON2[z].find(x => n.includes(x[0])); retu
 function postOffers(){ if (!zgOn('case')) return;   /* §K0-3：「獵人小屋的案子」那張卡看過才有 */ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
     const ok = L.filter(n => postCell(z, n) <= cellOpen(z));   // §F3-據-層（方絢 12/28「森林第一層 出現哥布林正常嗎」→「照建議」）：名字寫明哪種怪的，貼在牠原本那一層（原本一律第 1 層，會在第 1 層冒出第 3 層的哥布林）；那層還沒開就不貼。護送、名字對不到怪的照舊第 1 層
-    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = postCell(z, ok[j]), days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
+    for (let j = 0; j < Math.min(1, ok.length); j++) { const c = postCell(z, ok[j]), days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerPay(z, c) * qWk(z, days) * 2 * rk * qRk(z)), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------　§K2 §C5
 let MAPZ = null;
 // 方絢 12/25「一個是村莊、一個是野外」：最上面兩顆大頁籤「村莊」「野外」（§K2-5，畫法和判斷在 vlook.js）；MAPZ：'v' 村子、'c' 王都、數字＝野外第幾區
