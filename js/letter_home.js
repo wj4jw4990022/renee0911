@@ -44,7 +44,7 @@ function ltrSend(h, t, opened){ t = momFix(t, h); const sa = String(t).match(/^(
   addMsg('ev', `${h.name}寫給家裡「${t}」`, '信'); const m = S.msgs[S.msgs.length - 1]; m.to = to; m.home = 1; m.rd = opened ? 1 : 0; if (!opened) sys(`（${h.name}自己把寫給家裡的信寄了）`); return S.msgs.length - 1; }
 // 他拿著信往事務所走：跟大事一樣的條件（白天、在村子、沒陪著你、沒睡）
 // 正在吃晚餐（買東西延後的也算）、跟朋友聊天約會過招、慶功、去墓園：不為了一封信把他叫走，等他有空（§H9-1a）
-const ltrFree = h => { const z = lzOn(h); return !inT(hourOf(), 'dn') && !dnLate(h) && !(z && !z.done && !lzByed(z) && (z.party || z.vs || ['chat', 'date', 'lchat', 'tchat', 'eat', 'grave'].includes(z.k))); };
+const ltrFree = h => { const z = lzOn(h); return !inT(hourOf(), 'dn') && !(dnLate(h) && !(h.noDn === dk() && !(h.meals && h.meals.d === dk() && h.meals.dn)) /* §夜-3-2：晚回家、還沒坐下吃的，先拿信給你再吃 */) && !(z && !z.done && !lzByed(z) && (z.party || z.vs || ['chat', 'date', 'lchat', 'tchat', 'eat', 'grave'].includes(z.k))); };
 const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !S.agOut /* §H9-1a：你出門時不去門口等，信留著，你回來他再拿來 */ && !famHold(h) && !famQuiet(h) && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && ltrFree(h) && !vCarry() && !(tourRound() >= 0) && !cnTourDay() /* §名-2：比賽那天不拿信來 */ && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
 { const g0 = vilGoal; vilGoal = function(h){ if (!bigWait(h) && ltrWait(h)) return ['office', 0]; return g0(h); }; }
 const ltrAt = h => !bigWait(h) && ltrWait(h) && offDoor();   // 已經站在門口（上面的字照這個寫，ui.js）
