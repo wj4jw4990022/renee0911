@@ -2458,28 +2458,20 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅寫打贏了／輸了，沒有報酬就不寫 +0 金 */, gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
+  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅標題寫打贏了／輸了 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const mt = welMate(h); if (mt) S.welcome = { id:mt.id, day:dk() }; }   // §F4-序（方絢 12/30）：只有結婚後的伴侶會來村口等
   else if (!ok && hurt && away && h.lastHurtK === 'heavy' && h.hurtWk === dk() && !carryOn()) S.carry = { day:dk(), ph:'meet' };   // v23.06（第一階段檢查第 17 條）：只有重傷才擡擔架，輕傷自己走進診所（§D4-2）
 }
 { const r0 = resolveMission; resolveMission = function(){ return turnRes(r0); }; }   // §F4-序：看板、升級、說話、圖示一樣一樣出來（js/turn.js）
-function drawResBanner(now){
-  try {
-    if (!RES) return; const k = (now - RES.t) / 4200; if (k > 1) { RES = null; return; }
-    const a = k < .08 ? k / .08 : k > .8 ? (1 - k) / .2 : 1, w = 256, x = 180 - w / 2;
-    // v20.84（12/8 試跑「今天收工」字卡蓋住他頭上的話）：跟這一格畫出來的對話泡泡疊到，就移到泡泡上面（上面不夠就放到他腳下）；移過就留在那裡，不跳來跳去
-    const on = (b, yy) => yy < b.y + b.h + 10 && yy + 62 > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
-    if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - 74 >= 96 ? b.y - 74 : b.y + b.h + 44; RES.y = y0; }
-    const y = RES.y;
-    ctx.globalAlpha = a; akSign(x, Math.round(y) - 4, w, 62);   // §美-1 v23.09（第 13 條）：黑色長條換成米色底、粗框的牌子；成功金色標題、失敗紅色標題
-    ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; akTitle(t1, 180, Math.round(y) + 17, 16, RES.ok || RES.mini ? '#f7c94a' : '#e8695a');
-    ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, Math.round(y) + 34);
-    const t3 = RES.md ? (RES.ok ? '打贏了！' : `輸了${RES.hurt ? ' · 受傷了' : ''}`) : RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `${RES.it ? `拿到 ${RES.it}` : `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金`} · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? (bedIll(H()) ? ' · 生病了' : ' · 受傷了') : ''}`;
-    ctx.fillStyle = '#7a5a48'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, Math.round(y) + 48); ctx.globalAlpha = 1;
-  } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
-}
+function drawResBanner(){ }   // 畫法在 feel3.js（收工橫幅）
+// §G2-寫 牌子上寫什麼（方絢 1/1：委託報酬和路上打怪分開列，不寫事務所分到）：rows＝一行一筆 [名字, 金額或文字]，sum＝一共賺，notes＝最下面的小字
+function resRows(R){ const rows = [], notes = [];
+  if (R.mini) { rows.push([R.mis ? '路上打怪' : '打怪', R.earn]); if (R.mis) rows.push(['委託報酬', '做完才有']); }
+  else { if (R.ok && (R.it || R.gold > 0)) rows.push([R.md ? '獎金' : '委託報酬', R.it ? R.it : R.gold]);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
+    const n = [R.fame ? `名聲 ${R.fame > 0 ? '+' : ''}${R.fame}` : '', !R.ok && R.hurt ? '受傷了' : ''].filter(Boolean).join(' · '); if (n) notes.push(n); else if (!R.ok) notes.push('名聲沒有變'); if (R.ok && R.lv) notes.push(`${R.hn}升到 Lv${R.lvN}`); }
+  const nums = rows.filter(r => typeof r[1] === 'number'); return { rows, sum:rows.length > 1 && !R.it && nums.length ? nums.reduce((a, r) => a + r[1], 0) : null, notes }; }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
 function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1 || S.tut && !S.tut.on /* §D4-2d 教學關掉就不跳 */) return; CLIN_TUT = 1;
@@ -3762,9 +3754,13 @@ function calStrip(h, eta){
   } catch (e) { console.error(e); return ''; }
 }
 // 平常打怪：記下今天一開始的打倒數，收工時做成小橫幅
-function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== dk())) S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone }; }
+function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== dk())) S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone, e0:h.earnToday || 0 /* 今天先做完委託再打怪：只算打怪的 */ }; }
 function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk() || (RES && !RES.mini) /* 「委託完成」還沒演完，不蓋掉 */) return; const z = ZONES[S.huntDay.z];
-  RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:Math.max(0, (h.earnToday || 0) - (S.huntDay.e0 || 0)), cut:Math.max(0, (h.cutToday || 0) - (S.huntDay.c0 || 0)) }; }
+  RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:Math.max(0, (h.earnToday || 0) - (S.huntDay.e0 || 0))};  }
+// §G2-寫 委託還沒做完的那天（方絢 1/1）：收工時也跳一張，寫今天路上打怪賺多少；加班的等加班收工才跳（mPhase 加班中是 work）
+function misBanner(h, hr){ const o = h.mission, T = o && o.td; if (offline || h.act !== 'mission' || !T || T.sh || T.d !== dk() || !(T.g > 0) || S.q || RES || o.lv && (o.lv.done || o.lv.endWait) || typeof turnBusy === 'function' && turnBusy()) return;
+  if (hr < (o.nite ? mWin(o)[1] : 17.6) /* 剛到 17:30，先等他決定要不要加班；夜裡的委託白天也算在營地，要過了它自己的收工時間 */ || typeof pkBusy === 'function' && pkBusy() || elOn('mis') || EL_DOWN || !['back', 'home', 'camp'].includes(mPhase(h)) || h.fighting) return;
+  T.sh = 1; RES = { t:performance.now(), mini:1, mis:1, ok:true, n:'委託做到一半', kills:T.n, earn:T.g }; }
 
 // ================= v17.6：任務演出 =================　§F4 §演-根
 // 接下委託時就先擲好成敗（preRoll，機率和原本一樣），演出照這個結果走：

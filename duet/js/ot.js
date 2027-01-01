@@ -28,7 +28,7 @@ function otTick(h, hr){
       ev('warn', '加班', `${h.name}說身體不太對，今晚不加班（健康 ${Math.round(h.health ?? 100)}）`); return; }
     if (h.sta < 25 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { adj('mood', -2); say(pickS(['體力見底了，藥水也沒了……今晚真的不行', '撐不住了，今天先回去']));
       ev('warn', '加班', `${h.name}體力見底、身上沒有體力藥水，今晚沒辦法加班`); return; }
-    h.ot = { d:dk(), to:OT_END, n:0, p:0, m0:0 };
+    h.ot = { d:dk(), to:OT_END, n:0, p:0, m0:0 }; if (h.mission.td) h.mission.td.sh = 0;   /* §G2-日：收工牌子跳過才打開加班的，加班收工再跳一次 */
     say(pickS(otRash(h) ? ['還早得很！吃個飯接著打', '加班就加班，藥水拿來！', '今天不打完不回去'] : ['收工時間到了……今天在外面吃，吃完繼續', '今晚加班，先生火吃飯', '還沒打完，吃完飯再拚一下']));
     ev('warn', '加班', `${h.name}今晚留在${ZONES[h.mission.z].n}加班趕委託`); return; }
   const o = h.mission;
@@ -76,7 +76,7 @@ function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zone
   const z = o.z, c = wqCell(o); if (c > cellOpen(z) || !earlyAt(h, z, c) || (typeof withPerson === 'function' && withPerson(o)) || danger(ratio(h, cellD(z, c))).i > 1) return false;
   if (h.gateGo != null) { S.gateCh = h.gateGo; h.gateGo = null; }   // 說好要去打守門的留到下次出門，這半天只打附近的怪
   h.act = 'hunt'; h.zone = z; h.cell = c; h.zonesSeen[z] = 1; cellMark(h, z, c); h.restStreak = 0; h.gateHome = null; h.gathering = false; h.gNext = 0; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; h.huntGain = 0; h.huntKills = 0;
-  h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z, e0:h.earnToday || 0, c0:h.cutToday || 0 };   // 收工的牌子只寫多打的這一段
+  h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z, e0:h.earnToday || 0 };   // 收工的牌子只寫多打的這一段
   if (!o.story) earlySay(['時間還早，我在附近再打一下', '還早嘛，順便多打幾隻再回去', '天還亮著，再打一會兒']); return true; }
 // §夜-3 v23.07 排程頁「加班」開關：按了他說一句、記一行；加班中關掉＝今晚收工
 function otSet(v){ v = v ? 1 : 0; if (otAllOn() === !!v) return; S.otAll = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話

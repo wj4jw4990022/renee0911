@@ -359,11 +359,14 @@ function misPay(o, g){ const raw = g != null ? g : o.ag ? o.gold || 0 : o.reward
 const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和寶物' : c ? CLS[h.cls].n : '寶物'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
 const cutTxt = c => `往左少抽、往右多抽・打怪撿的錢事務所抽 ${cutOf('hunt', c)}%`;   // §G2-薪 v22.84   // v23.04（Duet v23.03 第 3 局：上面寫六成四成，滑桿是 30 看不懂）：不寫拉桿自己的數字，只寫左右是什麼、打怪抽多少（委託的分法寫在上面那行）
+// §G2-寫 委託路上打怪賺的（方絢 1/1「我觉得可以列出来」）：hg＝整趟加起來、委託完成的牌子用；td＝{ 哪一天, 今天幾金, 今天幾隻, 收工牌子跳過沒 }
+function misHg(o, g){ g = Math.round(g); o.hg = (o.hg || 0) + g; if (!o.td || o.td.d !== dk()) o.td = { d:dk(), g:0, n:0 }; o.td.g += g; o.td.n++; }
 function earn(g, src, all0){   // all0：整筆已經算好（委託有上限，misPay）
   const h = H(); if (all0 != null) g = all0; else g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
   const cut = cutOf(src);   // §G2 12/20：委託不分來源，一律事務所六成、勇者四成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
   if (src !== 'hunt') { const all = Math.round(g); S.gold += all; finAdd('cut', all); payAdd(his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + all; return his; }   // §G2-薪 v22.84（開發者 12/19 選己）：委託報酬整筆先進事務所，勇者那份記成「勇者薪酬」，月結時發；回傳勇者薪酬
+  if (h.mission && (h.act === 'mission' || typeof PKRD !== 'undefined' && PKRD && !h.dayOut) /* 路上被怪群追、站定還手時 act 會暫時換成 hunt（pack.js pkRound） */) misHg(h.mission, g);
   S.gold += mine; if (typeof fxHunt === 'function') fxHunt(Math.round(g), mine);   /* §D1-5-3：他頭上跳這隻怪掉的總數 */ finAdd('hunt', mine); h.wallet += his;   /* §G2-薪 v22.88（Duet 薪酬試玩：月結「委託報酬」混進打怪抽成，沒做委託的月也有）：打怪抽成另記一行 */ if (typeof wlAdd === 'function') wlAdd(h, 'hunt', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // 打怪的錢照舊：事務所抽一點，其他直接進他的錢包（生活費）   // v22.84：今天事務所分到多少（打怪結算寫）
   return mine;
 }
@@ -1191,7 +1194,7 @@ function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t)
 // 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
 // §F-區（方絢 12/22「可以」）：公會板、談公會、談村民的案子出在哪一區，照目前最高區分——只開草原全草原；開到森林 6 成森林、4 成草原；荒地以後最高區 6 成、次高區 3 成、其他區 1 成
 // 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
-// 森林以後的第 1 層只有兩個名字，公會板 3～4 件會不夠掛：加上跑業務本來就有的「採集○○」兩種
+// 森林以後的第 1 層只有兩個名字，公會板 3 件會不夠掛：加上跑業務本來就有的「採集○○」兩種
 const layerNames = (z, c) => z >= 1 && c === 0 ? [...new Set([...Q_LAYER[z][0], ...GATH_N[z].map(n => `採集${n}`)])] : Q_LAYER[z][c];
 function caseTop(){ if (zgGrass()) return 0;   /* §K0-3：他還不夠強去森林，先只給草原的 */ const P = powerS(H()); let z = topZ(); while (z > 0 && P / (cellD0(z, 0) * pkD(z, 0)) < .5) z--; return z; }
 function caseZone(){ const t = caseTop(), x = Math.random(); if (!t) return 0; if (x < .6) return t; if (t === 1 || x < .9) return t - 1; return ri(0, t - 2); }
@@ -1225,9 +1228,8 @@ function refreshOffers(){
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
   const NAMES = Q_NAMES;
   // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
-  // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
-  // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、檯面下的案子照舊另外出，不算在比例裡
-  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = powerS(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
+  // §F1-1（方絢 1/1「太多」，選「公會最多 3 件，小屋各 1 件」）：一批 3 件＝2 件打得過、1 件有點危險；出困難委託時換掉 1 件打得過的；跟櫃台是朋友不再多 1 件（報酬多一成照舊）。魔王、公會聽來的另外出；留著的第一件森林委託換批時算在 3 件裡（zoneguide.js）
+  const nAll = 3, nSafe = nAll - 1, nHi = 1, P = powerS(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
   const rk = guildRk();
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
@@ -1236,7 +1238,7 @@ function refreshOffers(){
   for (let i = 0; i < nSafe; i++) { const [z, c] = boardCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
   for (let i = 0; i < nHi; i++) { const [z, c] = boardCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
-  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc); S.offers.push(hardOffer(z, c, S.day * 10 + 3.5, rk)); } }   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
+  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = S.offers.map(o => o.tier === 'safe' && !o.biz && !o.vg).lastIndexOf(true); if (k >= 0) S.offers.splice(k, 1);   /* §F1-1：算在 3 件裡，換掉 1 件打得過的 */ S.offers.push(hardOffer(z, c, S.day * 10 + 3.5, rk)); } }   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, xD:BOSS2.xD, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）

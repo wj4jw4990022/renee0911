@@ -42,7 +42,7 @@ function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !t
 
 // ---------- 布告欄固定 1 件：草原第 1 層、最好打的（v22.70，開發者 12/18 選「布告欄一件」、12/19 選「第 3 週再補一件」） ----------
 { const r0 = refreshOffers; refreshOffers = function(){ r0(); try { const m2 = !t1On() && !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 1 && (S.gen || 1) === 1); if (!t1On() && !m2) return;   /* v22.70（開發者 12/19 選「布告欄 2 件好打的，掉寶照一般」）：新手第 2 個月布告欄固定 2 件最好打的；寶箱、零件照一般 */ const U = new Set([...(S.queue || []), ...(S.qDone || []), H() && H().mission].map(q => q && q.n));   /* v22.77（新手試玩 v22.75）：他正在做的那件也算接過，第 3 週補的不再補到同名的（試玩看到兩件一模一樣的懷錶，接了兩次） */
-  const f = (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && o.z === 0 && isFight(o)).sort((a, b) => (U.has(a.n) - U.has(b.n)) || (a.D || 0) - (b.D || 0)).slice(0, m2 ? 2 : 1);   // 第 3 週補的那件，先挑名字沒接過的
+  const f = (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && !o.hard && o.z === 0 && isFight(o)).sort((a, b) => (U.has(a.n) - U.has(b.n)) || (a.D || 0) - (b.D || 0)).slice(0, m2 ? 2 : 1);   // 第 3 週補的那件，先挑名字沒接過的
   if (f.length) S.offers = (S.offers || []).filter(o => o.biz || o.vg).concat(f); } catch (e) { console.error(e); } }; }
 
 // ---------- 點他跳出來的按鈕（v22.70，開發者 12/19 選「新手期間教到才出現」）：新手教學期間只有教到的「加油」（在外面）、「互動」（在村子裡）；休息、換地方、檔案、回村、撤退、回家睡、採集日等教學結束才出現 ----------

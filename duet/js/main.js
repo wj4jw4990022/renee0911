@@ -308,7 +308,7 @@ function simulate(dt){
   if ((mPhase(h) === 'camp' || h.act === 'post') && hr >= 18.5 && hr < 23 /* v22.42（檢查員）：加班到半夜才到小屋，小攤不開 */ && postIn(h) && h.postBuy !== dk() && typeof postStall === 'function') { h.postBuy = dk(); postStall(h); }   // v19.16：據點小攤
   if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 22 && !(h.mission && h.mission.nite) && (!postZ(h) || postIn(h)) && !(typeof mcTent === 'function' && mcTent(h)) /* v22.48：帳篷那晚 mcamp.js 自己說 */ && h.campMsg !== dk()) { h.campMsg = dk(); if (chance(.6)) say(campLine(h)); }
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
-  huntMark(h);
+  huntMark(h); misBanner(h, hr);
   if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1
   if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26) && !GWIN /* 勝利畫面演完再收工 */) nightMore(h);
   if (h.raidN && (offline || !RAID)) campRaidEnd(h);
