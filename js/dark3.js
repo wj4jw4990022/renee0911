@@ -135,7 +135,6 @@ const noLz = h => { if (S.lz && S.lz.id === 'merc') S.lz = null; if (h.lzWant &&
 function bury(){ const b = S.dqB, n = npc('merc'); S.dqB = null; if (!n || n.gone !== 'dq') return; n.gone = null; noComp('merc'); if (n.alive && n.name === b.nm) npcDies(n, '走了那條山路，沒有回來'); }
 { const c0 = canComp; canComp = function(n){ const c = cur(H()); return n && n.role === 'merc' && c && c.s === 'low' ? false : c0.apply(this, arguments); }; }
 // 錢頁最下面那一行，換勇者也留著
-{ const m0 = moneyView; moneyView = function(){ return m0.apply(this, arguments) + (S.dqL || []).map(x => `<div class="f12 mu bzc" style="padding:6px 0 2px">${esc(x.n)}沒有回來的那一晚　${fmt(x.g)} 金</div>`).join(''); }; }
 // 每過一週（離線的週不算）
 CKB.week = h => { const q = h && h.dq, c = cur(h); if (!q || gone(h)) return;
   if (sitC(h) && c.sit && c.wn < de.wkMax) { c.wn++; fx(de.wk); (S.npcs || []).forEach(n => { if (n.alive && !n.gone && n.role !== 'rival' && n.id !== h.partner) n.aff = clamp(n.aff + de.wkAff, 0, 100); }); ev('warn', '門口的人', '討債的人又坐了一週，村民都繞開事務所'); }

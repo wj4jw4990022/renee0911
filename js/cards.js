@@ -31,10 +31,6 @@ const ckOnBtn = el => el ? [...el.querySelectorAll('button')].filter(b => /(^|\s
 // ---------- 每一頁要分成哪幾張小卡 ----------
 // 回傳 { cards:[{ n, ic, s, tag, tc, nodes:[要收起來／點進去才看的], tap:(點了直接按原本那顆), pre:(點進去前先做) }], keep:[兩種模式都留著的], hide:[列小卡時收起來的] }
 const CKP = {
-  'quest/sch': B => { const w = B.querySelector('.sch2'); if (!w) return; const c = [...w.children], n = S.queue.length, pol = ckOnBtn(c[3]), rest = ckOnBtn(c[4]);
-    return { cards:[
-      { n:'接下來 12 週', ic:ckIc('排程'), s:n ? '' /* 方絢 12/28「顯示右邊的件數就好」 */ : '還沒排・點一週排休息或挑委託', tag:`${n} 件`, tc:n ? 1 : 0, nodes:[c[0], c[1]] },
-      { n:'方針', ic:ckIc('說明書'), s:[pol && `自己接案：${pol}`, rest && `沒排程時：${rest}`].filter(Boolean).join('・'), nodes:[c[2], c[3], c[4]].filter(Boolean) }] }; },
   'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
       return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
@@ -44,8 +40,7 @@ const CKP = {
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
       t && { n:'事務所的寶物', ic:ckIc('寶物'), s:ckTx(t.querySelector('small')), tag:`${typeof treOwn === 'function' ? treOwn().length : 0} 種`, tc:1, tap:t },   // §E2-1（方絢 1/1）：全部有效，點了去寶物庫
       (w => w && { n:'套裝', ic:ckIc('防具'), s:ckSetSub(h), nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、碎片（沒穿的套裝件在倉庫「裝備」頁；原本只在舊的裝備頁，現在的裝備頁點不到） */
-      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a },
-      (k => k && { n:'招式', ic:ckIc('說明書'), s:ckTx(k.querySelector('small')).replace(/\s*›\s*$/, '') + '・每一招做什麼', tap:k })(a && a.querySelector('[data-b="hf_sk"]'))].filter(Boolean), hide:[a, t].filter(Boolean) }; },   /* §D2-看：那排按鈕在小卡頁是收起來的，1/1 方絢「招式 哪裡？」補一張小卡 */
+      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a, t].filter(Boolean) }; },   /* §D2-看：那排按鈕在小卡頁是收起來的，1/1 方絢「招式 哪裡？」補一張小卡 */
   'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
     const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
     // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
@@ -57,38 +52,6 @@ const CKP = {
     K.forEach(el => { if (el.matches('.shh2')) { cur = { n:ckTx(el), nodes:[el] }; out.push(cur); } else if (cur && el.matches('.shg')) { cur.nodes.push(el); const L = [...el.querySelectorAll('button small')].map(ckTx);
       cur.ic = ckImg(el); cur.s = L.slice(0, 3).join('、') + (L.length > 3 ? '…' : ''); cur.tag = `${L.length} 種`; cur.tc = 1; } });
     if (!out.length) return; return { keep:[top].filter(Boolean), cards:out }; },
-  'hero/state': B => { const a = ckCh(B, '.hf2'), b = ckCh(B, '.hf3'); if (!a || !b) return; const h = H();
-    const f = k => { const r = [...b.children].find(x => ckTx(x.firstElementChild) === k); return r ? ckTx(r).replace(k, '').trim() : ''; };
-    const q4 = ckCh(B, '.hf4');   // v22.27（介面整理 ③）：下面四小格（戰力、內在、心裡話、稱號）也排成一樣的一行小卡，點了照舊按原本那顆
-    return { keep:[ckCh(B, '.hf1')].filter(Boolean), hide:[q4].filter(Boolean), cards:[
-      { n:'身體和心情', ic:ckIc('心情'), s:(() => { const sc = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n).join('、'), body = h.bedDays > 0 ? `${bedN(h)}中（還要 ${h.bedDays} 週）${sc ? `，有${sc}` : ''}` : h.health < 50 ? `身體不太好${sc ? `，有${sc}` : ''}` : sc ? `有${sc}，目前沒事` : '身體沒事';   /* 跟 pages7.js 那一行同一套判斷；信任、心情一行，身體另一塊 */ return `信任 ${Math.round(h.trust)}・${moodNow(h)}・\n${body}${whyLine(h)}`; })(), nodes:[a] },   // §I1 v22.84（開發者 12/20）：信任放這張卡
-      { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標') && `\n人生目標：${f('人生目標').replace(/^.+?說：/, '')}`].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] },
-      ...ckBtns(q4, { hf_pw:'戰力', hf_hex:'個性', hf_heart:'說話', hf_ttl:'代表作' })] }; },
-  'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];
-    return { cards:[
-      { n:'個性', ic:ckIc('個性'), s:ckKids(hx.querySelector('.hxi')).map(ckTx).filter(Boolean).join('・'), nodes:[hx] },
-      tal && { n:'天賦', ic:ckIc('代表作'), s:'六格，相處越久看得越多', nodes:[tal] },
-      cr && { n:'最在乎的事', ic:ckIc('心情'), s:[...cr.querySelectorAll('.dsr')].map(x => ckTx(x.querySelector('b:not(.mu)'))).filter(x => x && x !== '？').join('・') || '還不知道・許心願時會知道', nodes:[cr] }].filter(Boolean) }; },
-  'hero/life': B => { const K = ckKids(B), sb = ckCh(B, '.tb2'), fl = ckCh(B, '.lflt'); if (!sb || !fl) return; const i = K.indexOf(fl), sum = K[1];
-    return { keep:[sb], cards:[
-      sum && sum !== fl && { n:'這一代', ic:ckIc('生平'), s:[...sum.querySelectorAll('small, b')].map(ckTx).filter(x => x && !/當勇者/.test(x)).join(' ').replace(/(\d)\s*([^\d\s])/g, '$1 $2').slice(0, 30), nodes:[sum] },
-      { n:'年表', ic:ckIc('排程'), s:`${ckOnBtn(fl) || '全部'}・${ckTx(K[i + 1]).slice(0, 20)}`, nodes:K.slice(i) }].filter(Boolean) }; },
-  'office/money': B => { const w = ckCh(B, '.mnw'), l = ckCh(B, '.lgw'); if (!w || !l) return;
-    const bt = ckAll(B, '.mnbt');   // v22.27（介面整理 ③）：報告本、年度總結、月結卡三顆格子按鈕也變一行小卡
-    return { keep:[ckCh(B, '.mny')].filter(Boolean), hide:bt, cards:[
-      { n:'這一年每個月', ic:ckIc('上升'), s:'長條圖：每個月賺多少、花多少', nodes:[w] },
-      { n:'這個月的帳', ic:ckIc('金幣'), s:(n => `這個月 ${n >= 0 ? '+' : ''}${fmt(n)} 金`)(Math.round(Object.values(S.finM || {}).reduce((a, v) => a + v, 0))) /* v22.66（12/18 討論決定 10）：原本把整張表擠成一行被切掉 */, nodes:[l] },
-      ...bt.flatMap(x => ckBtns(x, { mbook:'說明書', ysum:'生平', mcag:'排程' }))] }; },
-  'office/fame': B => { const c2 = ckCh(B, '.fmc2'), ac = ckAll(B, '.fmc').find(x => !x.matches('.fmlv, .fmc2')); if (!c2) return;
-    const lv = ckCh(B, '.fmlv'), r = rankOf();   // v22.27（介面整理 ③）：上面那張事務所等級大按鈕也變成一行小卡（點了照舊開等級小卡）
-    return { hide:[lv].filter(Boolean), cards:[
-      lv && { n:esc(RANKS[r][1]), ic:ckIc('名聲'), s:[ckTx(lv.querySelector('em')), ckTx(lv.querySelector('div > small')).replace(/\s*›$/, '')].filter(Boolean).join('・'), tag:`第 ${r + 1} 級`, tc:2, tap:lv },
-      { n:'口碑', ic:ckIc('口碑'), s:[ckTx(c2.querySelector('.fmh b')), ckTx(c2.querySelector('.fmh small'))].filter(Boolean).join('・'), nodes:[c2] },
-      ac && { n:'事務所的成就', ic:ckIc('代表作'), s:ckTx(ac).replace('事務所的成就', '').replace('全部 ›', '').trim(), nodes:[ac] }].filter(Boolean) }; },
-  'office/comp': B => { const r = ckCh(B, '.rk2'), s2 = ckCh(B, '.sec2'), g = ckCh(B, '.rvg'); if (!r) return;
-    return { cards:[
-      { n:'同業排名', ic:ckIc('金牌'), s:[ckTx(r.querySelector('.ofr b')), ckTx(r.querySelector('.ofr .mu'))].filter(Boolean).join('・'), nodes:[r] },
-      g && { n:'每個地方的對手', ic:ckIc('對手'), s:[...g.children].map(x => ckTx(x).split('交情')[0]).join('、'), tag:`${g.children.length} 個`, tc:1, nodes:[s2, g].filter(Boolean) }].filter(Boolean) }; },
   'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
     return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
       { n:'說話風格', ic:ckIc('說話'), s:`現在：${ckOnBtn(st) || ''}・只影響你說話的口氣`, nodes:[st] },
@@ -97,8 +60,9 @@ const CKP = {
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
-  'hero/care':'.bzp, .cklk', 'office/asst':'.asw', 'hero/ledger':'.lgc', 'office/gens':'.gnl > *, .gnm', 'quest/hid':'.hidb' };
+const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
+  'hero/care':'.bzp, .cklk', 'hero/ledger':'.lgc', 'quest/hid':'.hidb',
+  'hero/life':'.m10 > *', 'hero/us':'.m10 > *', 'hero/score':'.m10 > *', 'hero/state':'.m10 > *', 'hero/mind':'.ckr', 'hero/skill':'.m10 > *', 'quest/sch':'.m10 > *', 'office/fac9':'.fcc', 'office/asst':'.m10 > *', 'office/money':'.m10 > *', 'office/fame':'.m10 > *' };   // §K4 新的頁也一張接一張浮上來
 function ckFloat(B, k){ const fresh = CK.seen !== k; CK.seen = k; const sel = CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
 // ---------- 套上去：renderSheet 畫完之後 ----------
@@ -185,16 +149,7 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
     ${ppl.length > 7 ? ckRow(ckIc('人際'), `全部 ${ppl.length} 人`, '照交情排', '', 0, 'data-b="hp_all"') : ''}</div>`; };
 { const fix = () => document.querySelectorAll('#shB .ckl.ckin > :is(.ckr, .cklk)').forEach((r, i) => { if (!r.style.animationDelay) r.style.animationDelay = (i * 55) + 'ms'; });
   const r1 = renderSheet; renderSheet = function(){ const k0 = CK.seen, r = r1.apply(this, arguments); try { const B = $('shB'), k = ckKey();
-      if (B && (k === 'hero/ppl' || k === 'agent/cls' || k === 'office/fac9')) { if (CK.plain === k) B.querySelectorAll('.ckl.ckin').forEach(w => w.classList.remove('ckin')); else fix(); CK.plain = k; } else CK.plain = ''; } catch (e) {} return r; }; }
-// ---------- 事務所・設施：剖面圖（會動）照留，下面一間一張小卡（v22.16 建築那版之後） ----------
-{ const f0 = facView; facView = function(){ const h = f0(), RT = OF5_RECT(), K = Object.keys(RT), up = facUp();
-    const row = k => { const L = facLv(k), lk = facLock(k), b = S.build && S.build.k === k, O = OFFICE[k], mx = Math.max(O.max || 3, officeMax(k));
-      const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : `蓋 ${fmt(officeCost(k, 0))} 金` /* v22.66（12/18 討論決定 10）：直接寫價錢 */, lk ? '' : `${up.includes(k) ? '錢夠了・' : ''}${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
-      return lk ? r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"') : r; };
-    // v22.27（介面整理 ②）：還不能蓋的排到最下面「🔒」那條線下面
-    const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">${IC('鎖', 1)} 還不能蓋</div>${lk.map(row).join('')}` : '');
-    return h.replace('<button class="pb ns of5cl"', `<div class="ckl ckin ckfac">${rows}</div><button class="pb ns of5cl"`); }; }
-{ const r2 = renderSheet; renderSheet = function(){ const r = r2.apply(this, arguments); try { document.querySelectorAll('#shB [data-ckf]').forEach(b => b.onclick = () => facPop(b.dataset.ckf)); } catch (e) {} return r; }; }
+      if (B && (k === 'hero/ppl' || k === 'agent/cls')) { if (CK.plain === k) B.querySelectorAll('.ckl.ckin').forEach(w => w.classList.remove('ckin')); else fix(); CK.plain = k; } else CK.plain = ''; } catch (e) {} return r; }; }
 // ---------- v22.26 委託：跟業務一樣「一層一層跳小卡」（開發者 12/16「我喜歡像業務一樣的多層卡面顯示，不用上下滑動，但委託卻不是」＋螢幕錄影） ----------
 //   原本點委託＝整頁換成出發前（要往下滑才看到出發的人、帶誰、排進排程）。改成：列表照留，點一件跳小卡 ①這件委託（要多久、在哪、剩幾月、建議戰力、你分多少、他怎麼說）
 //   ②帶誰一起去（不帶／一人一行，傭金、休息中寫在右邊），點一個人就滑回 ①。

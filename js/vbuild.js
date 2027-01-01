@@ -54,7 +54,6 @@ function vbGoSee(){ const k = vbNow(), b = VBLK.find(x => x.vb === k); if (b) vl
 const vbRowOn = () => !!(S.vb && VBK.some(k => vbOf(k) && vbOf(k).ask != null));
 function vbRowTxt(){ const k = vbNow(); if (!k) return VBK.every(vbGot) ? '三樣都蓋好了' : `${VBK.filter(vbGot).map(x => VBD[x].sp).join('、')}蓋好了`; const b = vbOf(k), D = VBD[k];
   return b.w ? `${D.n}：正在做${D.st[b.w.i]}` : b.n >= 3 ? `${D.n}：等揭幕` : b.n ? `${D.n}：可以付下一期` : `${D.n}：還沒開始蓋`; }
-{ const f0 = facView; facView = function(){ const t = f0.apply(this, arguments); return vbRowOn() ? t.replace('<button class="pb ns of5cl" data-of="clinic"', `<button class="pb ns of5cl" data-of="vb"><span class="of5ci">${IC('村子', 3)}</span><span><b class="f16">村子建設</b><small>${esc(vbRowTxt())}</small></span><i><i class="arr"></i></i></button><button class="pb ns of5cl" data-of="clinic"`) : t; }; }
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'vb') { vbPop(); return; } if (/^vbpay_/.test(v)) { const k = v.slice(6), b = vbOf(k); if (b && vbPay(k, b.n)) closeMission(); renderAll(); return; } return b0(v); }; }
 function vbPop(){ const k = vbNow() || [...VBK].reverse().find(vbGot), b = vbOf(k), D = VBD[k]; if (!b) return; const n = b.n, end = b.op != null, wait = !b.w && n < 3 && !end, c = wait ? D.p[n] : 0;
   const did = VBK.filter(x => x !== k && vbGot(x)).map(x => VBD[x].n).concat(n ? [`${D.n}（${D.st.slice(0, n).join('、')}）`] : []);
