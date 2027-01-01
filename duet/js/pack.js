@@ -19,7 +19,7 @@ const PK_PLAN = {};
 // 每一層站哪裡：入口層從安全區外 110 格排到右邊；下面幾層避開藤蔓上下 60 多格，剛爬下來不會落在怪堆裡
 function pkPlan(z, c){ const key = z + '_' + c; if (PK_PLAN[key]) return PK_PLAN[key]; const T = pkTeam(z, c), lo = pkLo(z, c), hi = pkHi(z), wd = (T.length - 1) * 16, C = [];
   const put = (a, b, mx) => { const w = b - a - wd; if (w < -8) return; const n = clamp(Math.floor((w + 70) / 74), 1, mx); for (let i = 0; i < n; i++) C.push(a + wd / 2 + Math.max(0, w) * (n === 1 ? .5 : i / (n - 1))); };
-  if (!c) { const vx = VINEX(z, 0), n0 = pkHost(z, 0) ? PK_SEE + 6 : 1e9; put(lo, vx - n0, 3); put(vx + n0, hi, 3); if (!C.length) put(lo, hi, 1); }   /* 藤蔓腳下 60 格內不站怪，才不會一落地就被圍；荒地太窄放不下，只站一群在最右邊 */ else { const V = [VINEX(z, c - 1), ...(c < 3 ? [VINEX(z, c)] : [])], a = Math.min(...V) - 70, b = Math.max(...V) + 64; put(lo, a, 3); if (c < 3 && C.length < 3) put(b, hi, 1); }
+  if (!c) { const vx = VINEX(z, 0), n0 = pkHost(z, 0) ? PK_SEE + 6 : 1e9; put(lo, vx - n0, 3); put(vx + n0, hi, 3); if (!C.length) put(lo, hi, 1); C.splice(0, C.length - 1);   /* §A2-寬：入口那層加寬後還是只有一群，留最右邊、離安全區最遠的 */ }   /* 藤蔓腳下 60 格內不站怪，才不會一落地就被圍；荒地太窄放不下，只站一群在最右邊 */ else { const V = [VINEX(z, c - 1), ...(c < 3 ? [VINEX(z, c)] : [])], a = Math.min(...V) - 70, b = Math.max(...V) + 64; put(lo, a, 3); if (c < 3 && C.length < 3) put(b, hi, 1); }
   if (!C.length) C.push((lo + hi) / 2); if (z === 2 && !c) C[0] = hi - wd / 2;
   const L = []; C.forEach((x, g) => T.forEach((t, k) => { const i = wqTier(z, t), type = lvType(z, i); L.push({ gp:g, gk:k, hx:Math.round(x + (k - (T.length - 1) / 2) * 16), i, type, ph:wqPh(z, type, (g + k) % 2 === 1), spd:MON_SPD[MON2[z][i][0]] || 0 }); }));
   return PK_PLAN[key] = L; }
@@ -78,13 +78,13 @@ function pkTick(dt){ if (!S || offline) return; pkBoot(); const h = H(); if (!h)
       if (m.ps === 2) { const lazy = !pkHost(q.z, q.c) && (h.fl || !stand);   /* 不主動的層：他一走就不追 */
         if (!on || !reach || lazy) return pkCalm(m, on ? 1 : PK_GIVE);
         m.tch = 0; if (m.pw > 0) m.pw -= dt; const g = pkGap(m), v = (m.spd || (stand ? 40 : 0)) * slow, tx = stand ? h.x + m.sd * m.sl : h.x - Math.sign(dx || 1) * g, d = tx - m.x;
-        if (!stuck && !(m.pw > 0) && Math.abs(d) > .5 && (stand || ad > g)) m.x = clamp(m.x + Math.sign(d) * Math.min(Math.abs(d), v * dt), lo, hi);
+        if (!stuck && !(m.pw > 0) && Math.abs(d) > .5 && (stand || ad > g)) m.x = clamp(m.x + Math.sign(d) * Math.min(Math.abs(d), v * dt / wideNow() /* §A2-寬 */), lo, hi);
         m.tch = !stuck && (stand ? Math.abs(h.x + m.sd * m.sl - m.x) < 6 && m.sl <= PK_REACH : Math.abs(h.x - m.x) <= g + 4) ? 1 : 0;
         if (m.tch) m.ct = 0; else m.ct = (m.ct || 0) + dt; if (!(m.tch && stand) && typeof m.mAcc === 'number' && m.mAcc > 0) m.mAcc = Math.max(0, m.mAcc - dt / STEP);   /* 站定打的時候由交手那邊算 */
         if (!m.hb && !stand && m.ct > PK_GIVE) return pkCalm(m, 1);
         if (m.tch && !stand) pkTouch(h, m); return; }
       if (m.ps === 3) { if ((m.pt -= dt) <= 0) m.ps = 4; return; }
-      if (m.ps === 4 || m.ps === 5) { const to = m.hx + pkSway(m, now), d = to - m.x; if (!stuck) m.x += Math.sign(d) * Math.min(Math.abs(d), (m.ps === 5 ? 48 : Math.max(36, m.spd)) * dt); if (Math.abs(to - m.x) < 1.5) { m.ps = 0; m.x = m.hx; m.hb = 0; m.mhp = null; m.ss = null; m.mMet = 0; m.pw = 0; } } });
+      if (m.ps === 4 || m.ps === 5) { const to = m.hx + pkSway(m, now), d = to - m.x; if (!stuck) m.x += Math.sign(d) * Math.min(Math.abs(d), (m.ps === 5 ? 48 : Math.max(36, m.spd)) * dt / wideNow() /* §A2-寬 */); if (Math.abs(to - m.x) < 1.5) { m.ps = 0; m.x = m.hx; m.hb = 0; m.mhp = null; m.ss = null; m.mMet = 0; m.pw = 0; } } });
     // 補怪：那一群沒有人在追了才開始算
     const P = pkPlan(q.z, q.c); for (const g in q.R) { const G = q.L.filter(m => m.gp === +g); if (G.some(m => m.ps === 1 || m.ps === 2)) continue; if (q.R[g] > 0) { q.R[g] -= dt; continue; }
       const miss = P.filter(p => p.gp === +g && !G.some(m => m.gk === p.gk)); let left = 0; miss.forEach(p => { const n = pkSpawn(q, p, on, h); if (n) { q.L.push(n); if (on) mons.push(n); } else left++; }); if (!left) delete q.R[g]; }

@@ -42,6 +42,7 @@ cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bel
 let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
 const HERO_WALK = 50, WILD_K = HERO_WALK / 34;   // 12/21（方絢「基礎移動速度增加到50」、選「直接 50」）：勇者走路村裡、野外都是 50（原本 34，各乘 1.2 約 41），WILD_K、VIL_K 都＝50÷34；路程時間（legHours）跟著短；騎馬＝50 的 2.5 倍（125）；你自己走路 40 在 agwalk.js AG_WALK_K
+const ROAD1_MIN = 300;   // §A2-寬（方絢 1/1）：每一區第一層能打怪的路至少幾格
 const MON_N = 6;   // 12/15（開發者「增加怪物數量」）：他在打的那層、任務那層 4 → 6 隻（路分 6 格、一格一隻）
 // v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
 const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z) + 34) : R[0] + 14; };   // v19.84（開發者 12/6「會站在農田上，這是不對的，應該在平地上，農田是給工人進去耕作的」）：怪物離農田（安全點）再遠 34 格，勇者站在怪的左邊打也不會踩進農田
@@ -50,7 +51,7 @@ const GATE_K = 2;   // 守門畫大 2 倍（開發者 12/9 說了兩次「要比
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
 const FLY_UP = 8.5;   // 會飛的怪離地幾格（drawMonster 是 7 格、上下晃 1.5 格）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z5e', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
-const monHiC = (z, c) => { if (c !== 0 || ![0, 1, 2, 4, 5].includes(z) || typeof VINEX !== 'function') return null; const r = ZONES[z].rect0, lo = typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120, v = VINEX(z, 0) - 26; return v - lo >= MON_N * 28 ? v : null; };   // 12/15（檢查員：怪變 6 隻後）：安全區到藤蔓中間放不下一格 28 時（森林、荒地、海岸、雪山入口層），怪就站到藤蔓後面那段，不再全擠在同一點
+const monHiC = (z, c) => { if (c !== 0 || ![0, 1, 2, 4, 5].includes(z) || typeof VINEX !== 'function') return null; const r = ZONES[z].rect0, lo = typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120, v = VINEX(z, 0) - 26; return v - lo >= ROAD1_MIN ? v : null; };   /* §A2-寬：藤蔓前面那段不到 300 格的，怪一樣站到藤蔓後面 */   // 12/15（檢查員：怪變 6 隻後）：安全區到藤蔓中間放不下一格 28 時（森林、荒地、海岸、雪山入口層），怪就站到藤蔓後面那段，不再全擠在同一點
 const monHi = z => monHiC(z, cellOf(z));   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
 const monSlot = m => { if (m.rg) return m.rg;   /* §C1-4：換到別處重生的那隻，在牠出現的地方附近晃 */ const R = ZONES[m.z].rect, lo = monLo(m.z), end = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
 const RESPAWN_D = 120;   // §C1-4（方絢 1/1 選 120）：新的一隻離他至少多遠；野外打怪（草原，下面 respawn）、討伐委託（wildmis.js wqPlace）共用
@@ -129,12 +130,21 @@ const HW_SPD = { light:.6, heavy:.45 }, hwOn = h => !!(h && h.hw && h.act === 'b
 const RY0 = 136, RY1 = 148, WY0 = RY1 - 14, WY1 = RY1 - 4;   // v20.49（開發者 12/7 截圖圈起來「淺綠色那一條才是道路，現在站的是剖面圖的土地」）：走動範圍移到淺綠色草地上 134～144（下面的土塊是剖面）   // v19.78（開發者 12/6「勇者與怪物應該貼著地面，現在卻懸浮了」）：走動的範圍 WY0～WY1 從路面上方 136～148 移到路面上 148～158（路面 146～162），RY1 還是地面線
    // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
-const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 800], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
+const WSEG = [['z', 0, 760], ['z', 1, 600], ['cap', -1, 800], ['z', 2, 660], ['z', 3, 600], ['z', 4, 585], ['z', 5, 600], ['z', 6, 656]];   /* §A2-寬（方絢 1/1「野外的地圖要跟草原一樣，都是整體拉大的」→ 選「至少 300 格」）：每一區第一層能打怪的路至少 300 格，整區加寬（草原 +130、森林 +160、荒地 +190、礦坑 +100、海岸 +55、雪山 +30、魔王城 +16） */   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
 const WSEG_OLD64 = [430, 260, 140, 290, 320, 350, 390, 460];   // 舊存檔換算位置用
+const WSEG_OLD71 = [630, 440, 800, 470, 500, 530, 570, 640];   // §A2-寬：加寬前的寬度（舊存檔換算位置、算「多出來的路不算時間」用）
 const CAP = { x0:0, x1:0 };
 let WW = VW + 24;
-WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, WY0, x1, WY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, WY0 + c * DH, x1, WY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
+WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, WY0, x1, WY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, WY0 + c * DH, x1, WY1 + c * DH]; } }); ZONES[z].map = 'wild'; ZONES[z].wk = WSEG_OLD71[WSEG.findIndex(q => q[0] === 'z' && q[1] === z)] / w; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
 WW += 40;
+// §A2-寬（方絢 1/1 選甲「趕路時時鐘放慢，剛好抵掉地圖變長，一天打的隻數和現在差不多」）：路變長、他走路一樣快，多出來的那一截不算遊戲時間
+//   wideCut(a, b)＝這段路裡有多少格是加寬多出來的（照各區加寬的比例算，跟王都的 capCut 同一個做法）；算路程時間的地方都扣掉它，到的鐘點就跟加寬前一樣
+//   畫面上他照 50 走，時鐘在野外走路時放慢（wild.js wideSlow、main.js slowMul）
+//   多出來的路都算在每一區「安全區右邊」那一段（大門、據點、安全區沒變寬）：wideLead(z)＝那一段從哪裡開始，wideK(z)＝那一段 舊長÷新長
+const wideLead = z => ZONES[z].rect0[0] + (typeof safeEnd === 'function' ? Math.max(14, safeEnd(z) - ZONES[z].rect0[0] + 34) : 240);
+const wideK = z => { const Z = ZONES[z], r = Z.rect0, n = r[2] - wideLead(z); return n > 0 ? clamp((n - (r[2] - r[0]) * (1 - Z.wk)) / n, .2, 1) : 1; };
+const wideCut = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); let s = 0; ZONES.forEach((Z, z) => { const r = Z.rect0; if (r && Z.wk < 1) s += Math.max(0, Math.min(hi, r[2]) - Math.max(lo, wideLead(z))) * (1 - wideK(z)); }); return s; };
+const wideOld = x => x - GX - ZONES.reduce((s, Z) => s + (Z.rect0 && Z.rect0[2] <= x ? (Z.rect0[2] - Z.rect0[0]) * (1 - Z.wk) : 0), 0);   // §A2-寬：這個位置在加寬前離村口多遠（車費照遠近算的，價錢才不會跟著變）
 const CARX = ZONES[0].rect0[0] + 260, CARY = RY1 - 22;   // §動-景-11（方絢 12/23「搬到草原入口」）：旅行商隊停在草原入口、草藥田和坑洞中間的空地，道路後面（他和怪從前面走過去）；原本在王都出口，還沒開王都看不到、點不到
 const CAPCOACH = () => CAP.x0 + 262;
 // v19.73（開發者 16:47「王都跟村子一樣是有拱門的」）：王都入口的石拱門（兩根石柱、藍色尖頂、火把、藍底金冠掛旗；Claude 照村口大門的大小和外框畫）
@@ -2929,10 +2939,10 @@ function pickMode(h, fromX, toX){
 }
 // 這段路要幾小時
 function legHours(h, mode, fromX, toX){
-  const dist = Math.abs(toX - fromX) - capCut(fromX, toX);   // §A2-5：王都加寬後，走一趟的時間照原本
+  const wc = wideCut(fromX, toX), dist = Math.abs(toX - fromX) - capCut(fromX, toX) - wc;   // §A2-5：王都加寬後，走一趟的時間照原本   // §A2-寬：野外加寬多出來的路也不算
   if (mode === 'tele') return .3;
-  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
-  if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
+  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX) - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
+  if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg0 = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A())), seg = seg0 - (seg0 > 0 ? wideCut(Math.max(lo, COACH_A()), Math.min(hi, COACH_B())) : 0);
     return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
   return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
 }
@@ -2941,11 +2951,11 @@ function missionTGo(h, o){ if (!o || o.z == null || o.z < 0 || !ZONES[o.z]) retu
 // 開始一段路：選交通工具、付錢、算速度
 function startLeg(h){
   const fromX = h.x, toX = h.tx, dist = Math.hypot(h.tx - h.x, h.ty - h.y), mode = pickMode(h, fromX, toX), hours = Math.max(.05, legHours(h, mode, fromX, toX) + Math.abs(layY(h.ty) - layY(h.y)) * .5 * (hasP(h, 'compass') ? .6 : 1));   // v19.4：每深一格單程多約半小時；方向感好省一點
-  const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
+  const wc = wideCut(fromX, toX), leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:Math.max(1, dist - wc) / (hours * DAY_SEC / 24) /* §A2-寬：加寬多出來的路不算時間，也不讓他走得比較快（時鐘放慢，wideSlow） */, eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
   if (leg.big && !offline && !h.hw && h.pkRun !== dk() /* §D4-逃：逃回來的路上不遇到別人 */ && !(h.dlv && (h.dlv.pet || h.dlv.k === 'rescue')) /* §F4-找、§演-7：牽著牛、羊、帶著人走的時候，路上不遇到旅人、傭兵、怪（怪就站在路上） */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人、怪 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
-  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = (dist - c) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
+  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = Math.max(1, dist - c - (wc - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()))) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
 const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0) + v; };
@@ -2985,8 +2995,9 @@ function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.re
 //   原本照出發時排的平均速度算（每爬一層多算半小時、草原大門到村口那段也照走路算），他實際用 50 走、那段一下子就換過去，所以早到
 //   → 照他接下來真的會走的路算：先走到繩子、一層一層爬（每層 DH）、再橫著走；草原大門↔村口不算；速度用他實際走的（受傷一跛一跛的連喘氣算進去）；路上會停下來講話的多算 25 分鐘
 function wClimb(z, La, Lb, x){ let d = 0; if (z < 0 || La === Lb) return [0, x];
-  if (La > Lb) for (let c = La - 1; c >= Lb; c--) { const vx = VINEX(z, c); d += Math.abs(x - vx) + DH; x = vx; }
-  else for (let c = La; c < Lb; c++) { const vx = VINEX(z, c); d += Math.abs(x - vx) + DH; x = vx; }
+  let n = 0; const hop = vx => { const w = Math.abs(x - vx); d += (n++ && Math.abs(w - VINE_GAP) < 2 ? VINE_GAP0 : w) + DH; x = vx; };   // §A2-寬：兩條藤蔓中間橫走的 120 格，時鐘放慢成原本 44 格的時間，預計幾點到也照 44 算
+  if (La > Lb) for (let c = La - 1; c >= Lb; c--) hop(VINEX(z, c));
+  else for (let c = La; c < Lb; c++) hop(VINEX(z, c));
   return [d, x]; }
 function wPathLen(x, y, tx, ty){ const inV = X => X <= GX + 1.5;
   if (inV(x) && inV(tx)) return Math.hypot(tx - x, ty - y);
@@ -2999,8 +3010,9 @@ function wPathLen(x, y, tx, ty){ const inV = X => X <= GX + 1.5;
   return a + Math.abs(x1 - xe) + b + Math.abs(x2 - tx); }
 const walkSpd = h => HERO_WALK * (typeof lgWalk === 'function' ? lgWalk(h) : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? (HW_SPD[h.hw.k] || .6) / 1.2 : 1);   // 每一秒（遊戲裡的秒）走幾格；一跛一跛走時，大約六分之一的時間停下來喘氣（試跑量）
 const ENC_H = .4;   // 試跑量：路上停下來跟旅人、商人講兩句或打一回合，大約多花 25 分鐘
+const wNearX = X => X <= GX + 1.5 ? ENTX() : X;   // §A2-寬：人在村子裡的，路從草原大門算起
 const wNear = X => X <= GX + 1.5 || [0, 1].includes(routeOf(X));   // 檢查員 8：村子、草原、森林才照路算；王都以後中間有一下子換過去的出入口，照舊的算法
-function walkLeft(h){ const L = h.leg, now = performance.now(); if (!wNear(h.x) || !wNear(h.tx)) return null; let t = wPathLen(h.x, h.y, h.tx, h.ty) / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
+function walkLeft(h){ const L = h.leg, now = performance.now(); if (!wNear(h.x) || !wNear(h.tx)) return null; let t = Math.max(0, wPathLen(h.x, h.y, h.tx, h.ty) - wideCut(wNearX(h.x), wNearX(h.tx))) /* §A2-寬 */ / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
   if (L.enc && !L.met) t += ENC_H; else if (L.stop > now) t += ENC_H * clamp((L.stop - now) / ENC_STOP, 0, 1);   // 前面路上站著人或怪、或正停下來講話
   return t; }
 // 狀態列：「走路去森林，預計 9:40 到」
@@ -3945,7 +3957,7 @@ function stageMove(s, h, o, now, sdt, run){ if (dfOn(o)) { dfMove(s, h, o, now, 
     else if (L.w && s.z > 0 && sameL && dh < PK_SEE && (pkHost(s.z, s.c || 0) || !L.first) && !(typeof otMealPh === 'function' && otMealPh(h))) { SD[sd]++; w = hx + sd * (gap + 13 * SD[sd]); sp = MON_SPD[(MON2[s.z][(L.q[m.fi] || {}).i] || [])[0]] || 40; }   // §D1-2：旁邊的也圍上來，貼到身邊才打得到
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
     if (L.w2 && m.go) sp = Math.max(sp, wvSpd(s, L, m));   // §演-8：衝過來的用野外追人的速度
-    w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
+    w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv / wideNow() /* §A2-寬 */); });
   if (L.endWait) { s.mobs.forEach(m => { m.bite = 0; }); return; }   /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */
   if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg * (L.w2 ? 100 / (2.2 * WV.keep) * WV.per / Math.max(1, L.goal || WV.per) : 1) /* §演-8：每週（10 隻）能被咬 45 秒 */); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(L.keep ? ['……沒守住', '來不及了，被牠們衝進去了'] : ['……農田被啃光了', '來不及了，作物都沒了'])); } }
@@ -4002,14 +4014,14 @@ function scnTick(dt, now){
       const L = o.lv, P0 = s.p0[0], P1 = s.p1[0]; if (!s.cart) s.cart = [L.cx != null ? clamp(L.cx, P0, P1) : P0 + (P1 - P0) * clamp(f, 0, 1), s.p0[1]];
       if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
       const lead = s.fav ? 16 : 42, room = escWaitOn(s, h) ? 1e9 : h.x - lead - s.cart[0], ahead = alive.some(m => m.x > s.cart[0] - 10 && m.x < s.cart[0] + lead + 50 && Math.abs(m.y - s.sy) < 14), fight = alive.some(m => Math.abs(m.x - hx) < gap + 40), v = clamp((P1 - P0) / 26, 6, 16);   // 沒有怪擋路時，大約半天走完全程（護送時間到也不收工，main.js L.ot）
-      s.cartWant = !L.done && !fight && !ahead && s.cart[0] < P1 - .5 && !(L.w2 && wvRush(s)) /* §演-8：這一波打完才走 */; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] = Math.min(P1, s.cart[0] + Math.min(room, v * sdt));
+      s.cartWant = !L.done && !fight && !ahead && s.cart[0] < P1 - .5 && !(L.w2 && wvRush(s)) /* §演-8：這一波打完才走 */; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] = Math.min(P1, s.cart[0] + Math.min(room, v * sdt / wideNow() /* §A2-寬 */));
       L.cx = s.cart[0]; L.ef = clamp((s.cart[0] - P0) / Math.max(1, P1 - P0), 0, 1); s.stall = 0; s.arrived = s.cart[0] >= P1 - 1; wvCart(s, h, o, now, gm, run);   /* §演-8 */
       if (s.arrived && !L.done && o.win !== 0) lvEnd(o, true); } }
     else if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
       const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
       if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
       const dx = tx - s.cart[0], room = escWaitOn(s, h) ? 1e9 : h.x - (s.fav ? 16 : 42) - s.cart[0], fight = alive.some(m => Math.abs(m.x - hx) < gap + 40);   // 怪走到勇者面前（開打）才停
-      s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
+      s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt / wideNow() /* §A2-寬 */);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
       s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; } }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue' && o.lv) {   // v18.32 開發者：當場打的救援：先把看守的怪全部打完，才帶人質慢慢走回入口；失敗時人質死掉
