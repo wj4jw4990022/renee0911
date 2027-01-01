@@ -1286,14 +1286,14 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${pref.push && PUSH_URL ? li('時間', '每天提醒', seg([['', '不要'], ['12:00', '12:00'], ['20:00', '20:00'], ['22:00', '22:00']], pref.daily ?? '20:00', 'data-pd')) : ''}
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
-    if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
+    if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}${li('設定', '卡頓測試', tgl(!!(typeof LSW !== 'undefined' && LSW.ui), 'data-lsw'), '畫面左邊會寫現在一秒幾格，點它有四個開關，變慢時一個一個按。每個 12 秒後自己恢復')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
     html += `<div class="stFoot" id="stVer">勇者經紀人 v23.44</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白
-  { const b = $('bStats'); if (b) b.onclick = () => { if (typeof lagOpen === 'function') lagOpen(); }; }   // §K-順-8
+  { const b = $('bStats'); if (b) b.onclick = () => { if (typeof lagOpen === 'function') lagOpen(); }; const t = B.querySelector('[data-lsw]'); if (t) t.onclick = () => { lswOpen(!LSW.ui); renderSheet(); }; }   // §K-順-8、§K-順-8-1
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPlan(+b.dataset.p));
   B.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => { if (typeof quitSet === 'function') quitSet(+b.dataset.qt); renderAll(); });   // §夜-3：排程頁收工時間拉桿

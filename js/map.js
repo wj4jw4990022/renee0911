@@ -1161,7 +1161,7 @@ function drawWeather0(now){
 // v10.1：跟拍鏡頭
 const cam = { x:180, y:135, z:1, t:0 }, ZOOM = 2.5;   // v17.1：鏡頭拉近一點
 let SH = 270;
-function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), PX = PXS, W = PX ? Math.round(360 * PX) : Math.round(cw * d), Hc = PX ? Math.round(360 * PX * ch / cw) : Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; pxRs(cv); } if (PX) pxSize(cv, Math.round(cw * d), Math.round(ch * d)); SH = 360 * ch / cw; }
+function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), PX = PXS * (typeof LSW !== 'undefined' && LSW.half ? .5 : 1) /* 卡頓測試「地圖畫小一半」，lagsw.js */, W = PX ? Math.round(360 * PX) : Math.round(cw * d), Hc = PX ? Math.round(360 * PX * ch / cw) : Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; pxRs(cv); } if (PX) pxSize(cv, Math.round(cw * d), Math.round(ch * d)); SH = 360 * ch / cw; }
 function scnFade(){ if (offline) return; let d = $('scnFade'); if (!d) { d = document.createElement('div'); d.id = 'scnFade'; d.style.cssText = 'position:absolute;inset:0;background:#12161f;pointer-events:none;z-index:4;opacity:0'; cv.parentElement.appendChild(d); }
   d.style.transition = 'none'; d.style.opacity = '1'; void d.offsetWidth; d.style.transition = 'opacity .45s ease-out'; d.style.opacity = '0'; }   // v19.29：換場景暗一下
 function camTarget(h, view, hm){
