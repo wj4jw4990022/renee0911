@@ -106,7 +106,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   const yN = Math.floor(S.day / 12) + 1; S.yKills0 = (h.kills || 0) + (h.misKills || 0); S.yLv0 = h.lv;
   if (typeof yearSum === 'function') try { const R = yearSum(); if (R) { Y.inc = R.inc; Y.out = R.out; } } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
   // 年結只留一筆（開發者 12/15「依建議」）：yearSnap 在月底結帳之前拍，只有前 11 個月；這裡改用結帳之後 12 個月都算進去的數字（年終那一筆、這一年多的錢、有賺獎都用這個）
-  const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15;
+  const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15 && !qwSoon(h) /* §I2-3l：當場才說過想退休，年終先不再提 */;
   let line; if (late && !h.jl && typeof retireHint === 'function' && !h.retHint) { retireHint(h); line = pick(YE_FUTURE.late); } else line = pick(h.jl ? YE_FUTURE.low : first ? YE_FUTURE.first : late ? YE_FUTURE.late : h.trust >= 70 ? YE_FUTURE.good.concat(YE_FUTURE.mid) : h.trust < 35 ? YE_FUTURE.low : YE_FUTURE.mid);
   const stage = typeof careerStage === 'function' ? careerStage(h) : 0, was0 = h.lookS != null ? h.lookS : servedMo(h) <= 12 ? careerStage({ age:h.age - servedMo(h) / 12 * LIFE_K }) : stage, changed = stage !== was0;   /* 來不到一年的跟剛簽約時比；舊存檔第一次不說 */ h.lookS = stage;
   logLife(`第 ${yN} 年年終`); ev('good', '年終', `第 ${yN} 年結束了：這一年進來 ${fmt(Math.round(Y.inc))} 金、出去 ${fmt(Math.round(Y.out))} 金`);
