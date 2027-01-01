@@ -193,6 +193,7 @@ const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英
 // v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), rgFar = h => h && h.cls === 'mage' ? 59 : 79, RG_RUN = 60;   // §C1-群（方絢 12/31）：射程弓手 100、法師 80（跟怪面對面本來就隔 21，這裡寫多出來的）；RG_RUN＝被射了衝過來多快
 const monWalk = h => rgFar(h) / RG_RUN;   // 衝到面前要幾秒
+// §D1-5-5 §D1-5-6 挑下一隻：被掃過的血留著、清掉「衝到了」的記號
 function pickTarget(h){
   h.target = mons.filter(m => m.z === h.zone && m.ps !== 5 && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null;
   if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); if (!(h.target.swp && h.target.mmax === M.hp && h.target.mhp > 0 && h.target.mhp < M.hp)) { h.target.mhp = M.hp; h.target.mmax = M.hp; }   /* §D1-5-5（方絢 1/1 選「留著，從剩下的血開始打」）：被範圍技能掃過的那隻（m.swp），血照剩下的算（原本一律補滿） */ h.target.fresh = 1; if (typeof FGT !== 'undefined') FGT.arrM = null;   /* §D1-5-6 */ if (h.target.mMet && typeof h.target.mAcc === 'number') h.mAcc = h.target.mAcc; else h.target.mMet = 0;   /* v22.39：怪物出手的計時從這隻重算；v22.46（檢查員）：已經圍在旁邊打的那隻接著用牠自己的計時，不會剛打完又馬上打 */

@@ -116,6 +116,7 @@ const FF_TINT = new WeakMap();
 function ffTint(c, h, cv){ if (!FGT.tint || (c !== ctx && c !== FGT.tg) || !S || h !== S.hero && h !== FGT.who /* 過招的對手也會閃白 */) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
   const n = o[k] = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; const g = n.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .7; g.fillStyle = k === 1 ? '#ffffff' : '#ff4a4a'; g.fillRect(0, 0, n.width, n.height); return n; }
 // 畫他之前：把他畫在「衝到怪面前」的位置；畫完（ffRest）放回真正的位置
+// §D1-5-6 衝到怪面前那一格記下來（FGT.arr），main.js simulate 馬上出第一下
 function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000), e = FGT.eng, o0 = FGT.off, rv = 110 * clamp(S.speed || 1, 1, 3) * dt; FGT.pt = now; FGT.cd = 0;
   const v = h.x - (FGT.hx ?? h.x); FGT.hx = h.x;
   const ok = h.act === 'hunt' && !(TA && TA.t >= 0) && !RANGED(h) && Math.abs(h.ty - h.y) < 3 && Math.abs(h.tx - h.x) < 170, D = h.tx - h.x;
