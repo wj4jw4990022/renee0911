@@ -241,7 +241,7 @@ function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 
 function ev10After(h, o, win){
   if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：|^向|下戰帖$/g, '') };   // v20.74：對手的決鬥打完才算
     if (win) { adj('mood', 15); remember('duelWin', { n:rv.name }); if (typeof wishHook === 'function') wishHook('duelWin'); ev('good', '決鬥', `${h.name}在鬥技場擊敗了${rv.name}`); logLife(`在決鬥中擊敗對手${rv.name}`); say('看到沒！'); if (typeof mwAfter === 'function') mwAfter(h, o, true);   /* §B4-3-戰：打贏當場看心願實現了沒，不等月底 */ }
-    else if (o.myDuel) { const hurt = clinicOn() || (S.gen || 1) !== 1, tr = h.trust;   /* §B4-3-戰（方絢 12/30）：你排的戰帖輸了只算輕傷、心情 -15、壓力 +10（injure 自己會再扣 6 和 4，這裡先扣掉差額）；不扣信任，只寫一則 */
+    else if (o.myDuel || o.duel || o.dl || o.dlx) { const hurt = clinicOn() || (S.gen || 1) !== 1, tr = h.trust;   /* §B4-3-戰（方絢 12/30）、§D1-5-4（方絢 1/1：對手走過來的那場也一樣）：輸了只算輕傷、心情 -15、壓力 +10（injure 自己會再扣 6 和 4，這裡先扣掉差額）；不扣信任，只寫一則 */
       adj('mood', -(hurt ? 9 : 15) * loseMood(h)); adj('stress', hurt ? 6 : 10); remember('duelLose', { n:rv.name }); logLife(`決鬥輸給${rv.name}`); if (!hurt) ev('warn', '決鬥', `${h.name}在鬥技場輸給了${rv.name}`); injure('light', `在鬥技場輸給了${rv.name}`); h.trust = tr; mwAfter(h, o, false); }
     else { adj('mood', -15 * loseMood(h)); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); injure('light', '決鬥時被打傷'); if (typeof mwAfter === 'function') mwAfter(h, o, false);   /* §B4-3-戰：輸了隔 8 週才能再下戰帖（對手自己來的那場也算） */ } }
   if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3) && !S.pupil) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學本事`); } }

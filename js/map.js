@@ -2458,7 +2458,7 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel ? 1 : 0 /* §B4-3-戰：戰帖沒有報酬，橫幅不寫 +0 金 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
+  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅標題寫打贏了／輸了 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const mt = welMate(h); if (mt) S.welcome = { id:mt.id, day:dk() }; }   // §F4-序（方絢 12/30）：只有結婚後的伴侶會來村口等
@@ -2468,9 +2468,8 @@ function resolveMission(){
 function drawResBanner(){ }   // 畫法在 feel3.js（收工橫幅）
 // §G2-寫 牌子上寫什麼（方絢 1/1：委託報酬和路上打怪分開列，不寫事務所分到）：rows＝一行一筆 [名字, 金額或文字]，sum＝一共賺，notes＝最下面的小字
 function resRows(R){ const rows = [], notes = [];
-  if (R.md) notes.push(R.ok ? '打贏了！' : `輸了${R.hurt ? ' · 受傷了' : ''}`);
-  else if (R.mini) { rows.push([R.mis ? '路上打怪' : '打怪', R.earn]); if (R.mis) rows.push(['委託報酬', '做完才有']); }
-  else { if (R.ok && (R.it || R.gold > 0)) rows.push(['委託報酬', R.it ? R.it : R.gold]);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
+  if (R.mini) { rows.push([R.mis ? '路上打怪' : '打怪', R.earn]); if (R.mis) rows.push(['委託報酬', '做完才有']); }
+  else { if (R.ok && (R.it || R.gold > 0)) rows.push([R.md ? '獎金' : '委託報酬', R.it ? R.it : R.gold]);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
     const n = [R.fame ? `名聲 ${R.fame > 0 ? '+' : ''}${R.fame}` : '', !R.ok && R.hurt ? '受傷了' : ''].filter(Boolean).join(' · '); if (n) notes.push(n); else if (!R.ok) notes.push('名聲沒有變'); if (R.ok && R.lv) notes.push(`${R.hn}升到 Lv${R.lvN}`); }
   const nums = rows.filter(r => typeof r[1] === 'number'); return { rows, sum:rows.length > 1 && !R.it && nums.length ? nums.reduce((a, r) => a + r[1], 0) : null, notes }; }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
@@ -3769,6 +3768,8 @@ function misBanner(h, hr){ const o = h.mission, T = o && o.td; if (offline || h.
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
 function preRoll(h){ const o0 = h.mission; if (typeof lvOk === 'function' && lvOk(o0)) { if (o0.tGo == null) o0.tGo = missionTGo(h, o0); lvInit(h, o0); return; }   // v18.11：要打的任務當場打，不先擲結果、不照戰力縮短天數
   mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
+  if (typeof dlMake === 'function' && dlMake(h, o)) return;
+  if (typeof dlIs === 'function' && dlIs(o)) { o.dlx = 1; o.win = chance(winP(ratio(h, misD(o)))) ? 1 : 0; return; }   // 萬一整場算不出來：照寫出來的對手戰力擲一次，結算一樣走輕的那條（不退回舊的重傷、扣信任）   // §D1-5-4（方絢 12/31）：決鬥、下戰帖、新秀挑戰照野外同一套規則整場算好（duel.js）；輸贏只有這一個出口
   if (o.myDuel) { o.win = chance(winP(ratio(h, misD(o)))) ? 1 : 0; return; }   // §B4-3-戰（檢查員 12/31）：你排的戰帖照排程上寫的對手戰力算輸贏，不走下面「打 4 隻荒地怪」的試打
   const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0, why:res.why, kills:res.kills, total:res.total, foe:res.foe }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
   if (!o.win && typeof entrustP === 'function' && chance(entrustP(h))) o.win = 1; }
