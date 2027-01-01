@@ -906,7 +906,7 @@ const QH = {
       if (tHates(h) && !heeds()) { say(pickS(['我真的不想去……就當我任性一次', '報名費我還你，我不要上台'])); adj('trust', -2); return; }
       S.gold -= c; S.tour = { y:curY() }; adj('mood', tWants(h) ? 8 : tHates(h) ? -6 : 2); say(tWants(h) ? pickS(['好耶！我會拿冠軍回來', '我要開始特訓了！']) : pickS(['好吧，我盡量', '……既然報了就好好打'])); return; }
     if (tWants(h)) { if (i < 0 && S.autonomy === 'free' && h.wallet >= d.fee) { h.wallet -= d.fee; S.tour = { y:curY() }; say('你沒回，我就自己報名了！'); return; } adj('mood', -8); say(L('tSad')); } },
-  tStrat(i){ if (S.tour) tourStart(1); },   // §名-2-打（方絢 1/1「拿掉，直接開打」）：三種打法拿掉，看完對手就開打；沒回也照樣開打
+  tStrat(i){ const h = H(); if (!S.tour) return; if (h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}還在${bedN(h)}，只好棄權`); if (!offline) say(L('tSad')); return; }   /* 「晚點再回答」之後才病倒、受傷的：棄權，跟月底、年底同一套 */ tourStart(1); },   // §名-2-打（方絢 1/1「拿掉，直接開打」）：三種打法拿掉，看完對手就開打；沒回也照樣開打
   tAdv(i, d){ const T = S.tourShow; if (T) { T.pz = 0; S.paused = false; } },   // 每場前的對手介紹：按了就演這一場（這一場出發時已經算好，不重算）
   favor(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     let yes = i === 0 || (i === 2 || i < 0) && chance(.35 + hx(h, 'A') * .4 + dw(h, 'idealism') * .3 + (n.aff >= 50 ? .2 : 0));

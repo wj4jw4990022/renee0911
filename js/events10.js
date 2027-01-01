@@ -11,14 +11,14 @@ function tourMkPpl(){ const h = H(), L = [{ n:h.name, me:1, k:1, tag:'你家' }]
   if (S.exHero) L.push({ n:S.exHero.n, ag:S.exHero.r, k:rand(.9, 1.15), tag:'前任' });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5); while (L.length < 8) L.push({ n:pool.pop(), k:rand(.55, 1.15), tag:'外地' });
   return L.sort(() => Math.random() - .5); }
-function tourPpl(P){ const P0 = powerS(H()); return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })); }
 const tourFee = () => 100 + rkx() * 100;
 // 報名前先聊兩輪，再打開報名頁
 const tourCtx = () => { const n = npc('rival'), rv = n && n.alive ? n : null; return { flags:[rv ? '有勁敵' : '沒勁敵'], v:{ 勁敵:rv ? rv.name : '金獅的勇者' } }; };
 function tourAsk(){ const fee = tourFee(); bigPre(9, tourCtx(), () => tourRegPop(fee), 2); }
-function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(), want = tWants(h), no = tHates(h);
+function tourRegPop(fee){ const h = H(), L = S.tourPre = tdPre() || tourMkPpl(), want = tWants(h), no = tHates(h);
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';
-  const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}・${x.me ? jobName(h) : tdClsN(tdFill(x))} Lv${x.me ? h.lv : x.lv}<br>戰力 ${pwN(x.me ? tdMe() : tdP(x, tdMe()))}</small></div></div>`;   /* §名-2-打：報名單寫職業、等級、戰力 */
+  S.tourPreK = tdKey();   // §名-2-打：單子記哪一年、哪一位勇者的，按 ✕ 關掉也不會留到下一屆
+  const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.me ? jobName(h) : x.tag + '・' + tdClsN(tdFill(x))} Lv${x.me ? h.lv : x.lv}</small><small>戰力 ${pwN(x.me ? tdMe() : tdP(x, tdMe()))}</small></div></div>`;   /* §名-2-打：報名單寫職業、等級、戰力 */
   e10Pop(`<div class="tbh">${AB_LINE ? `<div class="pb ns">${esc(AB_LINE)}</div>` : `<span class="pb ns">${pimg(h)}</span><div class="pb ns">${AB_SAY ? esc(AB_SAY) + '<br>' : ''}${line}</div>`}</div>
     <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
     <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>

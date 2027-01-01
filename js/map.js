@@ -2537,18 +2537,7 @@ function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().miss
   return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : '打倒'} ${s.kills}/${s.total}`; }   // v18.35（12/1 14:39 開發者）：沒點名哪種怪的任務寫「打倒」，打哪一種都算（原本寫區域代表怪，像「野豬」）
 // ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----　§名-2
 const TRN = ['八強', '四強', '決賽'];
-// §名-2 §名-2-打：三場一場一場算；每場開打前停下來給你看對手（職業、等級、戰力），按「開打」才演。輪到他的那一場怎麼打、對手多強：tourduel.js（tourPlan、tourRoll 在那裡換掉）
-function tourPlan(st){
-  const h = H(), P = power(h), P0 = powerS(h);   // 對手照沒有家人好處時的戰力排（kin.js）
-  const ppl = [{ n:h.name, me:1, P }];
-  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
-  const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
-  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P0 * rand(.55, 1.15) });
-  const pl = { st, my:[], log:[], place:0, hurt:null, champ:null, done:0, P, rnd:S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })) : ppl.sort(() => Math.random() - .5) };
-  tourCalc(pl); return pl; }
-function tourRoll(pl, mm){ const st = mm.st, m = [.9, 1, 1.15][st]; mm.win = chance(clamp(.5 + (pl.P * m - mm.P) / (pl.P * m + mm.P) * 1.8, .05, .95));
-  mm.hurt = mm.win ? (chance([0, .05, .15][st]) ? ['light', '比賽時挨了幾下重擊'] : null) : (chance([.2, .4, .7][st]) ? [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${TRN[mm.r]}被${mm.n}打傷`] : null);
-  pl.rnd[mm.idx] = mm.win ? mm.me : mm.o; }
+// §名-2 §名-2-打：三場一場一場算；每場開打前停下來給你看對手（職業、等級、戰力），按「開打」才演。輪到他的那一場怎麼打、對手多強：tourduel.js（tourPlan、tourRoll）
 function tourCalc(pl){ const r = pl.done; if (r >= 3) return; const next = [];
   for (let i = 0; i < pl.rnd.length; i += 2) { const a = pl.rnd[i], b = pl.rnd[i + 1];
     if (a.me || b.me) { const o = a.me ? b : a, mm = { r, n:o.n, ag:o.ag || '', P:o.P, st:pl.st, idx:next.length, me:a.me ? a : b, o }; next.push(null); pl.my.push(mm); }
@@ -2571,7 +2560,7 @@ function tourTick(hr){ const T = S.tourShow; if (!T) return;
   if (T.day !== dk() || offline) { tourApply(T.pl); return; } if (T.cap === 1) return;   // 一場一場演：capnew.js
   while (T.cap !== 2 && T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
-  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
+  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先給你看對手
     if (mm && !S.agOut && T.cap !== 2) { T.pz = 1; S.paused = true; ask('tAdv', tdQ(k, mm), ['開打'], { k }, 1); } }
   if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (hr >= T.start + 7) { tourApply(T.pl); save(); renderAll(); } }

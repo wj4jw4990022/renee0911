@@ -74,7 +74,8 @@ function arPanel(g, t, now, A){ const M = A.mm, h = H(), y = 92, foe = A.foe || 
   try { arFx('pan', L, c, hx, fx, y, now, { dash:far ? 0 : PP }); if (M && q >= 120 && !A.fx.d) { A.fx.d = 1; ffDust(win ? fx + 14 : hx - 12, y + 1, 14, now, 1.4); ffShake(3, now); }
     const s = FGT.sh, k = s ? s.a - (now - s.t) / 95 : 0; g.save(); g.translate(k > 0 ? Math.round(Math.sin((now - s.t) / 17 + 1.2) * k * .7) : 0, 0);
     const fall = (d, x, f) => { const e = ffK(q, 380); g.save(); g.translate(x + d * 16 * ffOut2(e), y + 2 - Math.sin(Math.PI * e) * 9); g.rotate(d * Math.PI / 2 * ffOut2(e)); f(); g.restore(); };   // 被打飛，倒在沙地上
-    if (M && q >= 0 && win) fall(1, fx, () => cP(g, foe, 0, 0, true)); else if (M && q >= 420) cP(g, foe, fx, y, true, cHop(now, 2) * 2); else arPerson(g, foe, fx, y, L, c, hx, 1, far ? 24 : 0);
+    const fp = FL ? tdPer(M.o || M) : null;   // §名-2-打：對手畫成他的職業
+    if (M && q >= 0 && win) fall(1, fx, () => fp ? cS(g, fp, 0, 0, now, { expr:'sad', left:true }) : cP(g, foe, 0, 0, true)); else if (M && q >= 420) { if (fp) cS(g, fp, fx, y - cHop(now, 2) * 2, now, { left:true }); else cP(g, foe, fx, y, true, cHop(now, 2) * 2); } else if (fp) tdFoe(g, fp, fx, y, L, c, hx, now, far ? 24 : 0); else arPerson(g, foe, fx, y, L, c, hx, 1, far ? 24 : 0);
     if (M && q >= 0 && !win) fall(-1, hx, () => cS(g, h, 0, 0, now, { expr:'sad' })); else if (M && q >= 420) cS(g, h, hx, y - cHop(now, 1) * 2, now); else if (t < 900) cS(g, h, hx, y, now, { moving:true, expr:'serious' });
     else { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(Math.round(hx), y + 1, 8, 2.4, 0, 0, 7); g.fill(); if (!far && arDash(c, PP) && gap > 0 && ffBits()) { g.fillStyle = 'rgba(255,255,255,.7)'; [[-13, 14], [-8, 20], [-3, 12]].forEach(([b, n]) => g.fillRect(Math.round(hx - 8 - n), y + b, n, 1)); } arHero(g, h, hx, y, L, c, fx, now); }
     ffDrawBits(now, g); g.restore(); if (FL) tdPanel(g, c, M, hx, fx, y);
