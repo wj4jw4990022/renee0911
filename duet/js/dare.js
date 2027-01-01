@@ -21,9 +21,25 @@ const dareLack = (h, z, c) => pwN(Math.max(1, cellD(z, c) * dareN(h) - powerN(h)
 function dareTell(h, z, c){ if (offline || h.dareQ) return; if (h.trait !== 'careful' || !say3('goLack', { 層:CELL_N[z][c], 差:dareLack(h, z, c) })) say3('goElse', { 層:CELL_N[z][c] }); }
 function dareAsk(h){ const Q = h.dareQ; if (!Q || Q.asked) return; Q.asked = 1; const nm = CELL_N[Q.z][Q.c];
   ask('dare', l3('askZone', { 層:nm }) || `${nm}建議戰力 ${pwN(cellD(Q.z, Q.c))}，我現在 ${pwN(powerN(h))}……還是要去嗎？`, ['去吧', '那先去別層'], { z:Q.z, c:Q.c, pin:Q.pin }, 1); }
-QH.dare = function(i, d){ const h = H(); if (!h || !d) return; delete h.dareQ; const { z, c } = d, r = ratio(h, cellD(z, c)), yes = i === 0, ok = yes && (h.trait !== 'timid' || r >= 1) ? 1 : 0; (S.dare = S.dare || {})[z + '_' + c] = { g:S.gen || 1, p:powerN(h), ok };   // 膽小的戰力到十成才說得動
-  if (yes && ok) { if (!say3('askYes', { 層:CELL_N[z][c] })) say('……好，那我去。'); if (h.act === 'hunt' && h.gateGo == null && !h.fl && zoneOpen(z)) { if (d.pin || c) S.pinCell = { ...(S.pinCell && S.pinCell.z === z && S.pinCell.c === c ? S.pinCell : {}), z, c, day:dk() }; startHunt(z); } }
-  else if (yes) { if (!say3('askNo', { 層:CELL_N[z][c] })) say('……不行，我還是先去別層。'); } };
+QH.dare = function(i, d){ const h = H(); if (!h || !d) return; delete h.dareQ; if (i < 0 && S.pinNext && S.pinNext.z === d.z && S.pinNext.c === d.c) return;   /* §K4-5a-次：你沒回，這次去別層；這一條留著，下次出門再問 */ const { z, c } = d, r = ratio(h, cellD(z, c)), yes = i === 0, ok = yes && (h.trait !== 'timid' || r >= 1) ? 1 : 0; (S.dare = S.dare || {})[z + '_' + c] = { g:S.gen || 1, p:powerN(h), ok };   // 膽小的戰力到十成才說得動
+  if (yes && ok) { if (!say3('askYes', { 層:CELL_N[z][c] })) say('……好，那我去。'); if (h.act === 'hunt' && h.gateGo == null && !h.fl && zoneOpen(z)) { const same = p => p && p.z === z && p.c === c; if ((d.pin || c) && !same(S.pinNext) && !(same(S.pinCell) && S.pinCell.mat)) S.pinNow = { z, c, day:dk(), g:S.gen || 1 }; startHunt(z); } return; }
+  if (S.pinNext && S.pinNext.z === z && S.pinNext.c === c) pinNextNo(h);   /* §K4-5a-次：說好不去了（或怎麼勸都不敢）就收掉 */
+  if (yes) { if (!say3('askNo', { 層:CELL_N[z][c] })) say('……不行，我還是先去別層。'); } };
+// ---------- 你叫他「下次出門打怪去這一層」（方絢 1/1「留到他下次出門打怪」） ----------　§K4-5a-次
+// S.pinNext = { z, c, g:第幾代 }：留著不過期，連哪一區一起算；真的走到那層、開始打第一隻才收掉。跟打零件（S.pinCell，有 mat）、現在就去（S.pinNow）分開記，互不蓋掉
+const pinNx = () => { const p = S && S.pinNext; return p && p.g === (S.gen || 1) && zoneOpen(p.z) && p.c <= cellOpen(p.z) ? p : null; };
+const pinNowOn = z => { const p = S.pinNow; return p && p.g === (S.gen || 1) && p.z === z && p.c <= cellOpen(z) && p.day >= dk() - (S.pinCell && S.pinCell.mat ? 0 : 1) ? p : null; };   // 馬上去的：這週和下週同一區都照做（跟原本一樣）；有打零件的，下週就還給它
+const dareSaid = (h, z, c) => ['timid', 'careful'].includes(h.trait) && !((S.gen || 1) === 1 && S.day < 2) && !dareOK(h, z, c) && dareSame(h, z, c) && !S.dare[z + '_' + c].ok;   // 問過了、他說不去，戰力又沒變
+function pinNextSet(z, c, t){ const h = H(); if (dareSaid(h, z, c)) { toast(`${h.name}說過還不敢去${CELL_N[z][c]}，戰力再高一點再說`); return false; }
+  S.pinNext = { z, c, g:S.gen || 1 }; toast(`記下了：${S.plan ? '' : '等你改回打怪，'}下次出門打怪，去${CELL_N[z][c]}`); if (t && !isAsleep()) say(t); save(); return true; }
+function pinNextNo(h){ const p = S.pinNext; if (!p) return; S.pinNext = null; ev('', '排程', `${h.name}還不敢去${CELL_N[p.z][p.c]}，先去別層打`); }
+// 每一步（sim.js step）：走到了、開始打第一隻才算去過。這週剩下的時間照樣待在那層，下週照平常
+function pinNextTick(h){ const p = S.pinNext; if (!p || offline || !h || h.act !== 'hunt' || h.zone !== p.z || (h.cell || 0) !== p.c || h.gateGo != null || h.hw) return; const sn = S.dun || {}, sw = sn.wd || {}; if (h.gateDk === dk() && ![sn.o, sn.sx, sw.o, sw.sx].includes(dk()) /* 看完了就照算 */) return;   /* 今天是去看老樹、下樹洞、打守門，路過不算 */ const T = h.target, R = ZONES[p.z].rect;
+  if (T ? T.gate || T.amb || T.roam || Math.abs(T.x - h.x) > (RANGED(h) ? rgFar(h) + 30 : 60) : !(p.c === 0 && p.z > 0 && !pkHost(p.z, 0) && h.x >= R[0] && h.x <= R[2]) /* 沒有怪的入口層：人到了就算 */) return;
+  S.pinNext = null; S.pinNow = { z:p.z, c:p.c, day:dk() - 1, g:S.gen || 1 }; }
+// 排程頁最上面那一條
+const pinNextRow = h => { const p = pinNx(); return !p ? '' : `<div class="prow"><b data-tipup="1"${TIPA('問號', '下次打怪', '你在小地圖叫他去的那一層。他下次出門打怪就去，去過一次就收掉。排程是休息的話，會等到你改回打怪。')}>下次打怪${IC('問號', 2)}</b><div class="pbs"><button class="pb ns g" data-pnx="1">${CELL_N[p.z][p.c]}</button><button class="pb ns" data-pnx="0">取消</button></div></div>`; };
+function pinNextBind(B){ B.querySelectorAll('[data-pnx]').forEach(b => b.onclick = () => { const p = S.pinNext; if (+b.dataset.pnx) { if (p) { closeSheet(); MAPZ = p.z; cellCard('view', 1); } return; } S.pinNext = null; toast('取消了'); save(); renderAll(); }); }
 let DARE_W = 0, DARE_T = 0;   // 等空檔等了多久（只在這次開著的頁面，不存檔）
 const dareStay = () => { const h = H(), Q = h && h.dareQ; return !!Q && !!V.exiting && V.x != null && Math.abs(V.x - VD.office) < 4; };   // 在門口等著問：時鐘放慢（main.js）、不算走不到（map.js）
 // 不是從村子出門的（營地、據點醒來）：不回頭問，照他自己的意思，說一句

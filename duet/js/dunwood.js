@@ -24,11 +24,41 @@ const wdDay = h => wkOf() > 0 /* 月初留給月結、發薪 */ && !dunUrg() && 
 const wdFar = h => cbOpen() && cbFar(h);
 // 早上出門前（sim.js dayStart）、或你在待辦按了「叫他去看看」：從村子走去森林。人在王都超過兩週都沒回來，就專程回村一趟
 function wdTrip(h){ if (!wdSoon() || !wdDay(h)) return false; const W = wdS();
-  if (wdFar(h)) { if (dk() - W.tk <= 2 || h.capB || h.hw || h.mission) return false; if (!wdHold()) return false; W.sk = dk(); W.sa = W.sc = null; h.capGo = { d:dk(), z:1 }; h.act = 'idle'; h.zone = -1; h.capB = 1; h.capN = 2; say('我回村一趟，森林那棵老樹我想去看看。'); goHome(); save(); return true; }
+  if (wdFar(h)) { if (dk() - W.tk <= 2 || h.capB || h.hw || h.mission) return false; if (!wdHold()) return false; W.sk = dk(); tripPut(); W.sa = W.sc = null; h.capGo = { d:dk(), z:1 }; h.act = 'idle'; h.zone = -1; h.capB = 1; h.capN = 2; say(`我回村一趟，森林那棵老樹我想去看看。${S.dun.pp ? `「${S.dun.pp.n}」改下週。` : ''}`); goHome(); save(); return true; }
   if (!inVil(h) && !(h.postWake === dk() && !h.campOut && !h.hw) /* 沒租分部、在礦坑以後的據點醒來：直接從那裡走去森林 */ || !(W.ask || wdHold())) return false; const g = S.gateCh; S.gateCh = null; startHunt(1); S.gateCh = g ?? null; if (h.act !== 'hunt' || h.zone !== 1) return false;
-  W.sk = dk(); W.sa = null; W.sc = h.cell; h.cell = 0; h.gathering = false; h.gateGo = null; h.gateDk = dk(); h.tx = WD_QX; h.ty = 148; say('森林那棵老樹怪怪的，我去看看。'); save(); return true; }
+  W.sk = dk(); tripPut(); W.sa = null; W.sc = h.cell; h.cell = 0; h.gathering = false; h.gateGo = null; h.gateDk = dk(); h.tx = WD_QX; h.ty = 148; say(S.dun.pp && S.dun.pp.d === dk() ? `森林那棵老樹怪怪的，我先去看看。「${S.dun.pp.n}」改下週。` : '森林那棵老樹怪怪的，我去看看。'); save(); return true; }
+// ---------- 這週排了事，他又想去看草原怪聲或老樹：早上先問你（方絢 1/1「先問你」，沒空回就照排程） ----------　§F3-洞-先問
+// S.dun：tw 這天早上在等你回{d,k:'d' 草原／'w' 老樹,a 問了沒}、tq 哪一週問過（4 週內不再問）、pp 為了去看延到下週的那件{d,n}（真的看到了才寫進紀錄）
+const TRIP_WK = 4, tripIt = () => { qSort(); return S.queue.find(x => qCan(x) && !x.riskQ); }, cntOk = K => !K || (K.w === dk() ? K.n <= 2 : !(K.n >= 2 && dk() - K.w < 4));   // cntOk：只看不算次數
+const tripIdle = h => h.act === 'rest' || h.act === 'post' && h.postZ === 2 && wdFar(h);   // 在村裡閒著，或人在王都分部裡
+const tripWait = () => { const T = S.dun && S.dun.tw; return !!T && T.d === dk(); };   // 這天早上正在等你回（branch.js cbTick：先不動他）
+const tripHold = () => { const D = S.dun; return tripWait() || !!D && D.tn === dk() && !D.ask; };   // 正在等你回，或這週說好照排程：每秒檢查那邊不能自己跑去看（你後來按「叫他去看看」就照去）
+const tripOn = () => { const h = H(); return tripWait() && !!h && tripIdle(h) && hourOf() >= 7 && hourOf() < dunAmT(); };
+const tripD = h => { const D = S.dun; return dunSoon(h) && !dunUrg() && dunDay(h) && inVil(h) && !(cbOpen() && cbFar(h)) && h.sta >= 35 && h.hp >= .5 && !famGrief(h) && !(h.visit > 0) && D.wn !== dk() && D.sk !== dk() && D.sx !== dk() && (D.ask || wkOf() > 0 && !S.queue.some(x => x.kind === 'gate' && qCan(x)) && !cnBusy() && !twLock() && (D.rw ?? -1) < dk() && !S.queue.some(x => x.kind === 'rest' && x.wk === dk()) && cntOk(D.th)); };   // 跟 dunTrip 同一套條件
+const tripW = h => { const W = wdS(); return wdSoon() && wdDay(h) && (wdFar(h) ? dk() - W.tk > 2 && !h.capB && !h.hw && !h.mission && cntOk(W.hd) : (inVil(h) || h.postWake === dk() && !h.campOut && !h.hw) && (W.ask || cntOk(W.hd))); };   // 跟 wdTrip 同一套條件
+// dayStart（sim.js）：1＝先留著問你、-1＝這週不去看（照排程）、0＝跟這裡無關
+function tripMorn(h){ const D = S.dun; if (offline || !D) return 0;
+  if (D.ask && wkOf() === 0 && tripD(h)) { D.tw = { d:dk(), k:'d', a:2 }; save(); return 1; }   // 你叫他去看草原怪聲，這週是月初：10 點前留給月結卡，10 點才出門（a:2）
+  const it = tripIt(); if (!it) return 0; const k = tripD(h) ? 'd' : tripW(h) ? 'w' : ''; if (!k || (k === 'd' ? D.ask : wdS().ask) /* 你在待辦叫過他去的，不再問 */) return 0;
+  if (S.agOut || D.tq != null && dk() - D.tq < TRIP_WK || it.kind === 'rest' /* 排了休息就先休息 */ || it.until === S.day || it.cap || it.wk != null || it.myDuel /* 有日子的延一週會過期 */) { D.tn = dk(); return -1; }
+  D.tw = { d:dk(), k, a:0 }; save(); return 1; }
+function tripPut(){ const it = tripIt(); S.dun.pp = it ? { d:dk(), n:qShort(it.n) } : null; }
+function tripLog(w){ const P = S.dun.pp; if (!P) return; S.dun.pp = null; if (P.d === dk() && S.queue.some(x => qShort(x.n) === P.n)) ev('', '排程', `「${P.n}」改到下週：先去看${w}`); }
+function tripGo(h){ S.dun.tw = null; S.dun.tn = dk(); if (tripIdle(h) && !(S.queue.length && runQueue())) dunAmHunt(h); save(); renderAll(); }   // 照排程出門
+const tripFree = () => { const b = S.bq; if (!b || b.open) return gpFree(); S.bq = null; try { return gpFree(); } finally { S.bq = b; } };   // 頭上掛著還沒點開的「？」不算忙：這一題有時限，先問
+const tripQ = q => !!q && q.key === 'trip';
+setInterval(() => { try { const D = S && S.dun, T = D && D.tw, h = T && H(); if (!T || offline || OFFP) return; const drop = () => { D.tw = null; S.qq = (S.qq || []).filter(q => !tripQ(q)); if (tripQ(S.q)) { S.q = null; renderReplies(); } };
+  if (T.d !== dk() || !h || !tripIdle(h)) { drop(); return; }
+  if (T.a === 2) { if (hourOf() >= 10 && vgoFree(h) || hourOf() >= 12 || S.agOut) { D.tw = null; if (!dunTrip(h)) tripGo(h); } return; }
+  if (S.agOut || hourOf() >= dunAmT()) { drop(); tripGo(h); return; }   // 等到 11 點（限時的委託 9 點）你都沒空，就照排程
+  const has = tripQ(S.q) || (S.qq || []).some(tripQ); if (T.a && !has) T.a = 0;   /* 問到一半關掉重開：再問一次 */ if (T.a || hourOf() < 7 || !tripFree()) return;
+  const it = tripIt(); if (!it) { drop(); tripGo(h); return; } const n = qShort(it.n), t = T.k === 'd'; T.a = 1;
+  ask('trip', `${t ? '草原那邊有怪聲' : '森林那棵老樹怪怪的'}，我想去看看。可是這週排了「${n}」……先去哪邊？`, [`照排程，先做「${n}」`, `先去${t ? '草原' : '看老樹'}，「${n}」改下週`], { k:T.k }, 1); } catch (e) { console.error(e); } }, 500);
+QH.trip = function(i, d){ const h = H(), D = S.dun; if (!h || !D || !D.tw) return; D.tw = null; if (i >= 0) D.tq = dk();   /* 沒回的不算，下週再問 */ if (!tripIdle(h)) return;
+  if (i === 1) { const far = h.act === 'post'; if (far) h.act = 'idle';   /* 人在分部：先起身才走得了 */ if (d.k === 'd' ? dunTrip(h) : wdTrip(h)) { save(); renderAll(); return; } if (far) cbStay(h, 1); say('……今天好像走不開，下次再去看。'); }
+  if (i === 0) say(d.k === 'd' ? '好，草原那邊下次再看。' : '好，老樹下次再看。'); tripGo(h); };
 // 住王都分部、這週人在村子：改去森林打怪，順路看老樹（branch.js startHunt）
-const wdNearWk = h => !offline && !!S.dun && !wdOpen() && cbOpen() && !cbFar(h) && S.gateCh == null && wdSoon() && wdDay(h) && wdHold();
+const wdNearWk = h => !offline && !tripHold() /* §F3-洞-先問：這週說好照排程 */ && !!S.dun && !wdOpen() && cbOpen() && !cbFar(h) && S.gateCh == null && wdSoon() && wdDay(h) && wdHold();
 // 每一步（dungeon.js dunStep）：走到老樹旁邊站著等你
 function wdStep(h){ const D = S.dun, W = D && D.wd; if (!W || W.o != null || W.sk !== dk() || offline || h.act !== 'hunt' || h.zone !== 1) return false; const hr = hourOf(), at = wdAtQ(h); if (h.target || hr >= (at ? 19 : 17) || W.sx === dk() || !wdSoon() || S.agOut && !at) { if (!h.target && W.sc != null) { h.cell = W.sc; W.sc = null; } return false; }   /* 手上這隻打完才走過去；太晚了就照平常過，下次再去 */
   if (W.sc == null) { W.sc = h.cell; h.cell = 0; }
@@ -38,16 +68,16 @@ const wdLive = h => { const W = S.dun && S.dun.wd; if (!W) return false; const h
 // 演出那週、第一次進樹洞那週：別的新東西先等
 const wdWk = () => { const D = S.dun, W = D && D.wd; return !!W && (W.o === dk() || W.w1 === dk() || W.o != null && W.m1 == null && D.gk === 3 && (D.go === dk() || D.last === dk())); };
 // 網斷光那一刻就記好（dunplay.js sTree）：演到一半離開，回來不重演，直接看卡
-function dunTreeOpen(){ const W = wdS(), h = H(); if (W.o != null) return; W.o = dk(); W.om = S.day; W.st = 0; W.ask = 0; S.featWk = dk(); if (W.sc != null && h.act === 'hunt' && h.zone === 1) h.cell = W.sc; W.sc = null; ev('warn', '森林', '森林的老樹露出一個樹洞'); try { logLife('森林的老樹上，蛛網全掉了下來，露出一個樹洞'); } catch (e) {} save(); }
+function dunTreeOpen(){ const W = wdS(), h = H(); if (W.o != null) return; W.o = dk(); W.om = S.day; W.st = 0; W.ask = 0; S.featWk = dk(); if (W.sc != null && h.act === 'hunt' && h.zone === 1) h.cell = W.sc; W.sc = null; ev('warn', '森林', '森林的老樹露出一個樹洞'); tripLog('森林的老樹'); try { logLife('森林的老樹上，蛛網全掉了下來，露出一個樹洞'); } catch (e) {} save(); }
 // 要去打的那天：走到老樹前面（dungeon.js dunGo；到了由 dunTick 開整頁）
 function wdGo(h){ const D = dun(), W = wdS(), g = S.gateCh; S.gateCh = null; startHunt(1); S.gateCh = g ?? null; h.cell = 0; h.gathering = false; h.gateGo = null; h.gateDk = dk(); D.go = dk(); if (W.m1 == null) S.featWk = dk(); h.tx = WD_X; h.ty = 148; say(D.run ? '今天去樹洞，接著上次打！' : W.m1 == null ? '今天去森林的樹洞，看看裡面有什麼！' : '今天去樹洞！'); }
 
 // ================= 一秒看一次（dungeon.js dunTick；裂縫、鑑定都沒事才輪到）。回傳 true＝這一秒有事 =================
 let WD_QT = 0;   // 他喊你的那一刻
-function wdTick(h){ const W = wdS(), hr = hourOf(); if (W.o != null) { if (W.st === 0) { if (zgFree()) wdCard(); return true; } wdLeadTick(); return false; }
+function wdTick(h){ const W = wdS(), hr = hourOf(); if (W.o != null) { if (W.st === 0) { if (!featFight() && zgFree()) wdCard(); return true; } wdLeadTick(); return false; }
   if (W.tk == null) { if (!wdBase()) return false; W.tk = dk(); if (S.featWk === dk() || S.featHd === dk()) W.nx = dk() + 1; }
   if (!wdSoon() || !wdDay(h)) return false;
-  if (h.act !== 'hunt') { if ((W.ask || W.tk === dk()) && !wdFar(h) && hr >= 7 && hr < 12 && vgoFree(h) && zgFree(12)) return wdTrip(h); return false; }   // 人在村裡：他自己走去森林，不在家裡演
+  if (h.act !== 'hunt') { if ((W.ask || W.tk === dk() && !tripHold()) && !wdFar(h) && hr >= 7 && hr < 12 && vgoFree(h) && zgFree(12)) return wdTrip(h); return false; }   // 人在村裡：他自己走去森林，不在家裡演
   if (h.zone !== 1 || h.leg || h.gathering || hr >= 19) return false;
   if (W.sk !== dk()) { if (hr >= 9 && hr < 15) { W.sk = dk(); W.sc = W.sa = null; save(); } return false; }   // 本來就在森林打怪：順路走過去
   if (!wdAtQ(h) || h.target || W.sx === dk() || !zgFree(19) || !dunSee()) { WD_QT = 0; return false; }

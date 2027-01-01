@@ -59,7 +59,7 @@ function pinTick(h){ const p = S.pinCell; if (!p || !p.mat) return; if (p.k) p.c
 // 你剛叫他去，他的回答先講：前面排著的閒話收掉，不然要等二十秒才輪到
 const smSay = t => { BUB.q = []; BUB.cur = null; say(t); };
 function smHunt(k){ const h = H(), F = smFoe(k), R0 = rcpOf(SM.sl, SM.z), X0 = R0.list.find(x => x.k === k), bp = bodyPlan(R0).filter(x => x.raw === k), X = X0 || bp.length ? { n:(X0 ? X0.n : 0) + bp.reduce((a, x) => a + x.n * 3, 0) } : null;   /* 要湊到幾個：零件要的＋做本體要的原料 */ if (!zoneOpen(F.z)) return; if (typeof taCut === 'function') taCut();
-  S.pinCell = { z:F.z, c:F.c, day:dk(), mat:1, k, n:X ? X.n : 1 }; closeMission(); if (typeof closeSheet === 'function') closeSheet();
+  S.pinNow = null;   /* §K4-5a-次：後按的算數 */ S.pinCell = { z:F.z, c:F.c, day:dk(), mat:1, k, n:X ? X.n : 1 }; closeMission(); if (typeof closeSheet === 'function') closeSheet();
   const what = F.lock ? CELL_N[F.z][F.c] : F.g ? `${CELL_N[F.z][F.c]}採${F.n}` : `打${F.n}`;
   if (h.act === 'hunt' && h.gateGo == null && !(S.gateCh != null && gateOn(S.gateCh)) && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) smSay(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); else if (h.capGo) smSay(`好，我先回村子，再去${what}`);   /* §A2-5-1：人在王都 */ }   // 他不想去那一層時 pickCell 自己會說
   else if (smAway(h)) toast(`${h.name}忙完，下次出門就去${what}`);

@@ -210,7 +210,7 @@ const Q_FOLLOW = ['lzTalk'];   // 接著上一題問的（陪他去了、到了�
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
 function qSkip(q){ if (q.mt /* 換月排著的：一定問得到 */ || q.pk /* 問過一次、收回來等卡片看完的：額度算過了 */ || !Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
-function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
+function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ if (q.key === 'trip' && h && h.act === 'post' && h.postZ === 2) return false;   /* §F3-洞-先問：他在分部等你回答，當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
 // §K0-1-1（方絢 12/24 看過順序表選「照順序表改，一起推上線」）：頒獎、月結卡、年終卡還沒看完，或剛關掉 6 秒內，他的問題先排著（原本會在卡片底下問，看不到）
 let HOLD_AT = -1e9, AW_END = -1e9;
@@ -456,8 +456,9 @@ function dayStart(){
   if (typeof gateAuto === 'function') gateAuto(h);   // v22.66（檢查員 12/18）：放在排程前面，排程有委託時也會自己把守門排第一
   if (typeof dunTalk === 'function' && dunTalk(h)) { setAct('rest'); return; }   // §F3-洞：打贏草原守門的下一週，他留在村裡找你談
   if (typeof dunAm === 'function' && dunAm(h)) { setAct('rest'); return; }   // §F3-洞-裂：天天排委託的人，早上先去看裂縫、打開帶回來的東西再出門
-  if (typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：打贏草原守門那天沒演到地震的，早上他自己去草原看怪聲，到了那裡才地震
-  if (typeof wdTrip === 'function' && wdTrip(h)) return;   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
+  const trM = typeof tripMorn === 'function' ? tripMorn(h) : 0; if (trM > 0) { if (wdFar(h)) cbStay(h, 1); /* 人在王都：待在分部等你回 */ else setAct('rest'); return; }   // §F3-洞-先問：這週排了事，先問你去哪邊；trM < 0＝這週照排程，不去看
+  if (trM >= 0 && typeof dunTrip === 'function' && dunTrip(h)) return;   // §F3-洞：打贏草原守門那天沒演到地震的，早上他自己去草原看怪聲，到了那裡才地震
+  if (trM >= 0 && typeof wdTrip === 'function' && wdTrip(h)) return;   // §F3-洞-林：荒地入口教完了，他自己去森林看那棵老樹
   if (S.queue.length && runQueue()) return;   /* v18.46↓ */
   if (qNoHunt()) { if (h.act !== 'rest') setAct('rest'); return; }   // §F3-序-洞：排進副本的那一週、為副本或守門養著的那週，不出門打怪
   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
@@ -470,7 +471,9 @@ function dayStart(){
   if (S.plan > topZ() + 1) S.plan = topZ() + 1;
   if (!offline) pinTick(h);
   const pinM = !offline && S.pinCell && S.pinCell.mat && zoneOpen(S.pinCell.z) && h.sta >= 35 && h.health >= 40 /* 累了、身體不好那週先不去，好了再去 */ ? S.pinCell : null;   // §E3-10：打造缺零件，你叫他去打的那一區（打到夠為止，最多 4 週，之後照原本的安排；gear8.js pinTick）
-  const plan = pinM ? pinM.z + 1 : S.plan;   // 0 休息、1 草原、2 森林、3 荒地……
+  if (!offline && pinNx() && dareSaid(h, S.pinNext.z, S.pinNext.c)) pinNextNo(h);
+  const pinN = !offline && !pinM && S.plan > 0 /* 排休息就先休息，這條留著 */ && h.sta >= 35 && h.health >= 40 ? pinNx() : null;   // §K4-5a-次：你叫他下次打怪去的那一層，連哪一區一起算
+  const plan = pinM ? pinM.z + 1 : pinN ? pinN.z + 1 : S.plan;   // 0 休息、1 草原、2 森林、3 荒地……
   let obey = .55 + h.trust * .004 - h.stress * .002 + T(h).obey + (h.scolded > 0 ? (h.scoldGood ? .24 : .12) : 0) + (hx(h, 'A') - .5) * .3 - dw(h, 'independence') * .15;
   if (plan === 0 && hx(h, 'C') < .3) obey = 1;
   if (plan === 0 && h.sta > 85 && (h.trait === 'hot' || h.trait === 'brave')) obey -= .2;
@@ -482,10 +485,10 @@ function dayStart(){
   const gateYes = S.gateYes && S.gateCh != null && typeof gateOn === 'function' && gateOn(S.gateCh) && h.hp >= .7; if (!gateYes) S.gateYes = 0;
   obey -= (h.burn || 0) / 250;
   const pref = ownChoice();
-  if (!chance(clamp(obey, .1, .97))) { choice = pref; own = choice !== plan; }
+  if (!pinN /* 你親口交代的這次照做，敢不敢去另外問 */ && !chance(clamp(obey, .1, .97))) { choice = pref; own = choice !== plan; }
   if (choice === plan && plan !== pref) h.st.forced++; else h.st.self++;
   if (offline) { choice = 0; own = false; h.farmWk = 1; }   // v21.37（開發者 12/11 晚「離線不是打怪，是種田」）：離線那幾週他在村子的田裡種田，不打怪、不升級；週末拿工錢和農作物（dayEnd）
-  if (choice >= 1 && choice === plan && !gateYes && !dareCmd(h, plan - 1, 0)) { choice = Math.min(plan, dareZone(h) + 1); own = choice !== plan; if (own) dareTell(h, plan - 1, 0); }   // §D2-敢：膽小、謹慎的先不去，出門前問你
+  if (choice >= 1 && choice === plan && !gateYes && !dareCmd(h, plan - 1, pinN ? pinN.c : 0, pinN ? 1 : 0)) { choice = Math.min(plan, dareZone(h) + 1); own = choice !== plan; if (own) dareTell(h, plan - 1, pinN ? pinN.c : 0); }   // §D2-敢：膽小、謹慎的先不去，出門前問你
   h.ownToday = own; h.obeyed = !own && choice >= 1;
   if (own) wishHook('self');
   if (!own && plan !== pref && dw(h, 'independence')) adj('mood', -3);
@@ -493,6 +496,7 @@ function dayStart(){
   if (gateYes && !offline) { choice = S.gateCh + 1; S.gateYes = 0; }   // 你答應過他去打守門：這個月就去（沒排程＝休息也去）
   if (choice >= 1 && !own && choice === plan && !gateYes && (h.sta < 35 || h.health < 40)) pushMark(h, h.sta < 35 ? '體力很低，還是照你的安排出門打怪' : '身體不舒服，還是照你的安排出門打怪');   // 硬撐 1
   if (choice === 0) setAct('rest'); else startHunt(choice - 1);
+  if (pinN && !h.dareQ && h.gateGo == null && S.gateCh !== pinN.z && h.act === 'hunt' && h.zone === pinN.z && (h.cell || 0) === pinN.c) say(`老闆說的，今天去${CELL_N[pinN.z][pinN.c]}`);   // §K4-5a-次
   if (pinM && own && choice >= 1) { if (pinM.d0 !== dk()) { pinM.d0 = dk(); pinM.wk = (pinM.wk || 0) + 1; } }   // §E3-10：他這週自己要去別的地方：也算一週，下週再去（最多 4 週，不會一直提）
   if (own && h.dareQ) return;   // 等一下在門口問你，不先說
   if (own && scare && !offline && choice < plan) { say(`${ZONES[plan - 1].n}……上次差點回不來，我不想去`); return; }
@@ -554,7 +558,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
 // ================= 戰鬥（每 2 遊戲秒） =================　§D1
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ if (pkStep(H())) return; /* §C1-群：有一群怪在追（pack.js） */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
+function step(){ const hold = () => ((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline; if (hold()) return; /* §D4-4、§D4-5：性格動作、受重傷後的回憶演的時候怪停手 */ pinNextTick(H()); if (pkStep(H())) return; /* §C1-群：有一群怪在追（pack.js） */ step2(); if (hold()) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z, wide){ return typeof vaultFind === 'function' ? vaultFind(z, wide) : undefined; }   // v19.9（寶-2）：撿到一律進寶物庫（office9.js）
 function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
 
@@ -3190,7 +3194,7 @@ function nextGen(i){
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ newTr(n); S.gen = n.gen; S.gateLose = S.bossLose = S.ckMiss = null; S.debtDays = 0; S.dkQ = null; S.dkAsk = null; S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.ugPr = null; S.agTasks = (S.agTasks || []).filter(t => !t.ug);   /* §惡-8：那些人不會找上新來的 */   /* §G2-缺：沒錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
-  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了被公會停權過的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.poach = null; S.prom = []; S.bigQ = []; /* §J2-6（檢查員）：別家正在找前一位談、你答應前一位的事、他還沒來談的大事，都不留給新來的 */ S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了被公會停權過的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; if (S.tourMs) { S.msgs.push(...S.tourMs); S.tourMs = null; } S.tour = S.tourShow = S.tourRep = null; S.defWait = S.defAsk = null; if (S.defPend) { S.defPrep = S.defPend.P || {}; S.defPend = null; S.defNext = S.day + 1; } /* §D6-4：前一位還沒去守的怪物潮，下個月再來，花錢準備的留著 */ S.queue = []; S.pinNext = S.pinNow = null; S.poach = null; S.prom = []; S.bigQ = []; /* §J2-6（檢查員）：別家正在找前一位談、你答應前一位的事、他還沒來談的大事，都不留給新來的 */ S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
