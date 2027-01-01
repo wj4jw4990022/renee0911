@@ -97,7 +97,7 @@ function allWhy(h, wk){ if (!quitAll()) return '你把收工時間改了'; if (h
   if (h.mission || qNowAny()) return '排程有事要做'; if (typeof dunHold === 'function' && dunHold() || typeof qNoHunt === 'function' && qNoHunt() || S.gateCh != null) return '排程有事要做';
   if (S.gatherDay === wk) return '要去採集'; const pl = h.allDay && h.allDay.d === dk() && !(h.ot && h.ot.d === dk()) ? h.allDay.pl : h.ot && h.ot.pl, p = allPl(); if (!p) return '沒排程的時候你要他休息'; if (pl != null && p !== pl) return '要換個地方打'; return ''; }
 // 你要他去哪打（指定打零件的那一區，不然就是「沒排程時」）：只看你有沒有改過，不看他人在哪一區（膽小的會自己去淺一點的區，那樣也算照做）
-function allPl(){ const P = S.pinCell && S.pinCell.mat ? S.pinCell : null; return P ? 'p' + P.z : S.plan > 0 ? S.plan : 0; }
+function allPl(){ const P = S.pinCell && S.pinCell.mat ? S.pinCell : null; const nx = !P && S.plan > 0 && typeof pinNx === 'function' ? pinNx() : null; /* §K4-5a-次：你叫他下次去別層：早上先回村，再出門去那裡 */ return P ? 'p' + P.z : nx ? 'n' + nx.z + '_' + nx.c : S.plan > 0 ? S.plan : 0; }
 const allHunt = h => !offline && !!h && h === H() && h.act === 'hunt' && h.zone >= 0 && !!h.ot && h.ot.d === dk() && h.ot.all === 1 && h.ot.k === 'hunt' && !h.ot.stop && !h.ot.home;   // 正在整晚不收工
 const allOn = h => !h.dlv && !h.dlv2 && (allHunt(h) || (!offline && !!h && !!h.allDay && h.allDay.d === dk() && h.allDay.ok === 1 && quitAll() && h.act === 'hunt'));   // 帶著旅人的照原本累倒那套走回村
 function allDrop(h){ delete h.allDay; delete h.bfast; if (h.postWake >= dk()) delete h.postWake; allAskOff(); }
