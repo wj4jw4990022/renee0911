@@ -14,7 +14,7 @@ const nName = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive)
 const nAff = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive); return n ? n.aff : 0; };
 const affR = (r, v) => { const n = (S.npcs || []).find(x => x.role === r && x.alive); if (n) affAdd(n.id, v); };
 const gold = v => { S.gold += v; finAdd('other', v); };
-const gift = (h, sl, why, q) => { try { dropGear(h, Math.min(6, bestSafeZone() + 1), q || 1, why, sl); } catch (e) {} };   // v20.60：隱藏事件送的裝備（藍紫金；q＝2 保底紫）
+const gift = (h, sl, why, q) => { try { dropGear(h, gqGiftZ(h), q || 1, why, sl); } catch (e) {} };   // v20.60：隱藏事件送的裝備（藍紫金；q＝2 保底紫）
 const chest = (h, t, why) => { try { giveChest(h, t, Math.max(0, Math.min(topZ(), bestSafeZone())), why); } catch (e) {} };
 // v22.08（開發者 12/15「改實際的人」）：台詞裡寫死的名字，換成現在真的在那個位子上的人；位子沒人就用稱呼（鐵匠、記者……）
 const HID_NM = [['茵祭司', 'priest', '祭司'], ['老葛', 'smith', '鐵匠'], ['小莎', 'tavern', '酒館老闆'], ['阿柯', 'reporter', '記者'], ['鐵牙', 'merc', '傭兵'],
@@ -53,7 +53,7 @@ const HID = [
     cond:h => atLz(h, 'train'),   // v22.08：交情門檻跟傳聞一樣（can 的 30），原本 35，中間聽得到傳聞卻怎麼樣都不會演
     text:h => `（${nName('smith') || '老葛'}站在鬥技場邊看了很久，最後走過來，手上拿著一把用布包著的劍。「你出手的角度，跟我年輕的時候一模一樣。……一樣爛。」）`,
     opts:['問他這把劍的故事', '請他教一招', '說「我不需要舊東西」'],
-    res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老葛的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老葛以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。' + ({ archer:'我用弓，他就敲了一整晚，把劍改成了一把弓。', mage:'我用法杖，他就敲了一整晚，把劍改成了一把法杖。', thief:'我用匕首，他就敲了一整晚，把劍改成了一把匕首。' }[h.cls] || ''); },
+    res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, gqGiftZ(h), 1, '老葛的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老葛以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。' + ({ archer:'我用弓，他就敲了一整晚，把劍改成了一把弓。', mage:'我用法杖，他就敲了一整晚，把劍改成了一把法杖。', thief:'我用匕首，他就敲了一整晚，把劍改成了一把匕首。' }[h.cls] || ''); },
       h => { gainExp(expNeed(h.lv) * .25); affR('smith', 5); return '他教了我一招。叫「先活下來」。……我以為是劍招，結果是人生建議。不過真的有用。'; },
       h => { affR('smith', -10); adj('mood', -3); return '他沒說什麼，把劍包回去了。……我是不是說錯話了。'; }] },
   { id:'gamble', n:'盤子不會動的人', who:'tavern', hint:'晚上去酒館坐坐的時候', can:h => S.day >= 3 && !!(S.tav && S.tav.tut && S.tav.tut.dish),   // 方絢 12/24：賭骰子改成盤子黏在一起作弊；端盤子賽跑教過才會遇到。少年版盤子換成點心盤（youth.js）

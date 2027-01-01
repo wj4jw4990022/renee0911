@@ -3124,7 +3124,7 @@ function endView(h, tag, rg, happy, cands){
             <div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${esc(t0)}</span></div>
             ${sub ? `<div class="f14 cr">${esc(sub)}</div>` : ''}
             <div class="etr"><span class="num s">${IC('戰力', 2)}<b>${CLS[c.cls].n}</b></span>${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div>
-            ${c.heir ? `<div class="etr"><span class="f14 mu">繼承</span>${c.wpn ? `<span class="pb ns num s"${TIPA('戰力', '遺物', '上一代留下來的武器')}>${IC('戰力', 2)}<b class="f14">${WPN.n[c.wpn] + (WNAME[c.cls] || '武器')}</b></span>` : ''}</div>` : ''}
+            ${c.heir && c.wpn ? `<div class="etr"><span class="f14 mu">繼承</span>${c.wpn ? `<span class="pb ns num s"${TIPA('戰力', '遺物', '上一代留下來的武器')}>${IC('戰力', 2)}<b class="f14">${WPN.n[c.wpn] + (WNAME[c.cls] || '武器')}</b></span>` : ''}</div>` : ''}
             <div class="etr"><span class="num s mu">${IC('心願', 2)}<b class="f14">自稱${GOALS[c.said].n}</b></span>${c.perks.map(p => `<span class="pb ns etag ${PERKS[p].bad ? 'r' : 'y'}"${TIPA('經驗', PERKS[p].n, PERKS[p].d || '')}>${PERKS[p].n}</span>`).join('')}</div>
           </div><button class="pb au epick" data-c="${i}">就是他</button></div>`; }).join('')}
       </div>`;
@@ -3166,7 +3166,7 @@ function makeCands(){
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
   const keep = Math.min(5, out.length);
-  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* §J3-1（方絢 1/1）：寶物留寶物庫，新勇者一進來就全部有效 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && h.wpn) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = Math.min(NEW_LV_MAX, o.lv0);   /* 舊存檔裡已經算好 10～14 級的候選人也壓到上限 */ ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; })).map(newTr)];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:0 /* §E3-倉：徒弟、孩子不再繼承武器（方絢 12/31） */, gen:h.gen + 1, charms:[] });   /* §J3-1（方絢 1/1）：寶物留寶物庫，新勇者一進來就全部有效 */   /* v17.83：只有徒弟和孩子繼承遺物 */ /* §E3-倉：武器不繼承、寶物在寶物庫全部有效，沒有「繼承」這一列了 */ if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = Math.min(NEW_LV_MAX, o.lv0);   /* 舊存檔裡已經算好 10～14 級的候選人也壓到上限 */ ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; })).map(newTr)];
 }
 // §J2
 // 新勇者剛來時信任最高多少（方絢 12/25 選「最高 60」；名單上和簽約那一刻都照這個，村裡已經在帶的勇者不動）

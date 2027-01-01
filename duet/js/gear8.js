@@ -85,8 +85,8 @@ function g8Rise(st, h, sl, it){ st.classList.remove('fgon', 'fgbig', 'fgup'); st
 // ---------- 打造好、還沒選換上或不換：先記在存檔 ----------　§E3-9
 // 敲到一半關掉遊戲、被別的小窗蓋掉，回來都會再跳「打造好了」，東西不會不見
 let FG_LIVE = 0;   // 正在演敲打（不存檔）
-const fgKeep = it => { (S.fgPend = S.fgPend || []).push({ it, g:S.gen }); }, fgDone = it => { S.fgPend = (S.fgPend || []).filter(p => p.it !== it); if (!S.fgPend.length) delete S.fgPend; };
-const fgNext = h => (S.fgPend || []).find(p => p.g === S.gen || h.lv >= ZLV[p.it.z]);   // 換代時還沒選的那件：新來的等級夠了才拿出來
+const fgKeep = it => { gqAdd(it, { nw:1 }); }, fgDone = () => {};   // §E3-倉：打造好的一做好就進倉庫（smith.js smithMake），不用另外記「還沒選」
+const fgNext = () => null;   // 換代時還沒選的那件：新來的等級夠了才拿出來
 const fgTitle = (h, it) => `${ICOL[it.c].n}・${itemName(h, it)}${h.lv < ZLV[it.z] ? `（要 ${ZLV[it.z]} 級才能穿）` : ''}`;
 function fgShow(h, it){ FG_LIVE = 0; showLoot(h, it, { title:fgTitle(h, it), head:'打造好了', made:1 }); }
 // 遠古、深淵要回收之前再問一次：同一顆按鈕換字，半秒後才能按第二下（免得連點就沒了）

@@ -86,7 +86,7 @@ function aucWin(L, p){
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
   if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'em') { S.mat = S.mat || {}; S.mat[L.v] = (S.mat[L.v] || 0) + 3; }
-  if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進事務所的套裝櫃，到裝備頁給他穿'); }   // v22.04
+  if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進倉庫了，到倉庫「裝備」頁給他穿'); }   // v22.04
   if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; h.horse.auc = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6); }

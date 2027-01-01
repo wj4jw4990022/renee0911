@@ -574,7 +574,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
   const set = (t, v, c) => { if (t !== 'menu') BDG[t] = [v, c]; const e = $('bd_' + t); if (!e) return; const on = v != null && v !== 0 && v !== ''; const key = on ? v + c : ''; if (e._k === key) return; e._k = key; e.textContent = on ? v : ''; e.className = 'bdg' + (on ? ' on' : '') + (c ? ' ' + c : ''); };
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + (S.bizBack || []).length;   // v21.24：跑業務帶回來還沒決定的也算；已經排好、快到期的不算（他會自己提前去做，鈴鐺照樣提醒）
   set('quest', due || ($('dQuest').classList.contains('on') && S.offers.some(o => !o.post) ? '新' : 0), due ? '' : 'y');
-  set('gear', chestOpenN(), 'g');   // v18.6：有鑰匙能開的寶箱
+  set('gear', chestOpenN() + (typeof gqBetterN === 'function' ? gqBetterN(h || H()) : 0), 'g');   // v18.6：有鑰匙能開的寶箱；§E3-倉：加上他穿得上又比較好的裝備
   set('shop', cvNew() ? '新' : 0, 'y');
   const up = facUp().length;
   set('office', up || (pgNew('office', 'fame') ? '新' : 0), up ? 'g' : 'y');   // 先顯示能蓋能升的設施數；沒有的話，事務所剛升級顯示「新」（寫在事務所 › 名聲）
@@ -772,7 +772,7 @@ const SUBS = {
   hero:[['state', '檔案'], ['gear', '裝備與寶物'], ['ppl', '人際'], ['album', '相簿'], ['promise', '約定本']],   // v19.8（K4-1）：5 頁；舊頁 mind／life／charm／care／ledger／pplall 留著從按鈕進去
     // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '委託'], ['sch', '排程'], ['biz', '跑業務'], ['book', '案件簿']],   // v19.8（K4-2）   // v17.66：排程和接任務合成一頁
-  gear:[['mat', '素材'], ['pot', '藥水'], ['chest', '寶箱'], ['smith', '鐵匠'], ['proc', '加工'], ['shop', '商店']],   // v19.7（K4-4）：倉庫 6 個小標籤；原本的裝備、照顧、商隊先放在「勇者」（第 7 批照 K4-1 重做）   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
+  gear:[['mat', '素材'], ['gw', '裝備'] /* §E3-倉 */, ['pot', '藥水'], ['chest', '寶箱'], ['smith', '鐵匠'], ['proc', '加工'], ['shop', '商店']],   // v19.7（K4-4）：倉庫 6 個小標籤；原本的裝備、照顧、商隊先放在「勇者」（第 7 批照 K4-1 重做）   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
   office:[['fac9', '設施'], ['asst', '人手'], ['vault', '寶物庫'], ['fame', '名聲'], ['money', '收支'], ['gens', '歷代']],   // v19.10（K4-3）：事務所 6 頁   // v19.0：旗下藝人取消、對手只比名聲
   set:[['set', '遊戲'], ['save', '存檔和其他']],   // v21.02（設定甲）：拆兩個小分頁
   agent:[['me', '經紀人'], ['cls', '上課']],   // v20.23：上課從經紀人資料拆出來（選單 › 經紀人 › 上課）
@@ -794,7 +794,7 @@ const MB = {
   book:{ g:0, n:'案件簿', ic:'案件本', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
   office:{ g:3, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '人手'], ['office', 'money', '收支'], ['office', 'fame', '名聲', null, [['office', 'fame', '名聲'], ['office', 'comp', '對手']]], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // §K1-併（方絢 12/25「可以」）：錢、名聲兩顆併進來，對手放在名聲底下第二排；設施、人手等錢夠蓋第一間才有（pgOn）
   me:{ g:3, n:'經紀人', ic:'名牌', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
-  ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['gear', 'tkt', '票券', () => !tktOn()] /* §K4-券 */, ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
+  ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'gw', '裝備'] /* §E3-倉：打造的、掉的、他換下來的裝備（gearware.js） */, ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['gear', 'tkt', '票券', () => !tktOn()] /* §K4-券 */, ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
   craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工', () => typeof featOn === 'function' && !featOn('smx') /* v22.70：加工等鐵匠進階的翻頁卡開了才有 */]] },
   shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'day', '商隊', () => !(typeof dshOn === 'function' && dshOn())] /* §K4-店 */, ['gear', 'gem', '鑽石', () => !GEM.open()] /* §K4-鑽 */, ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))]] },
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
@@ -963,7 +963,7 @@ function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：�
   const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';
   openPop(nw.length ? `<div class="nwl pop" style="max-height:55vh;overflow:auto">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="f14 mu">最近很平靜</div>', '村子近況', '近況'); }
 const qTop = () => { QPZ = 0; PG.qlist = 0; };   // 從選單、鈴鐺打開委託頁：回公會板第一頁，不停在上次看的據點板或第 2 頁
-function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); if (k === 'q') qTop(); if (k === 'ware' && chestOpenN()) { openSheet('gear', 'chest'); return; }   /* v22.83：有能開的寶箱，倉庫直接打開寶箱那頁（紅點指的就是它） */ if (k === 'shop' && cvNew()) { openSheet('gear', 'day'); return; }   /* 商店的「新」指的是商隊 */ const [t, s] = tabGo(MB[k].tabs.find(tabOn) || MB[k].tabs[0]); openSheet(t, s); }   // 打開看得到的第一頁
+function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); if (k === 'q') qTop(); if (k === 'ware' && chestOpenN()) { openSheet('gear', 'chest'); return; } if (k === 'ware' && typeof gqBetterN === 'function' && gqBetterN(H()) > 0) { openSheet('gear', 'gw'); return; }   /* §E3-倉：數字指的是他穿得上又比較好的裝備，直接開那一頁 */   /* v22.83：有能開的寶箱，倉庫直接打開寶箱那頁（紅點指的就是它） */ if (k === 'shop' && cvNew()) { openSheet('gear', 'day'); return; }   /* 商店的「新」指的是商隊 */ const [t, s] = tabGo(MB[k].tabs.find(tabOn) || MB[k].tabs[0]); openSheet(t, s); }   // 打開看得到的第一頁
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
 const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['鐵匠'], proc:['布衣'], shop:['金幣'], gear:['戰力'], care:['照顧'] } };
 const sub = {};
@@ -1053,7 +1053,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   if (sheetT === 'menu') $('shS').innerHTML = '';
   relRow();
-  if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = T.filter(tabOn).length > 1 ? T.map((x, i) => { const [t, s, n, , sb2] = x; return !tabOn(x) ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && (sb2 || [x]).some(y => SS(y[1])) ? 'on' : ''}">${n}${(sb2 || [x]).some(y => fnwPg(y[0], y[1]) || pgNew(y[0], y[1])) ? '<i class="tnw">新</i>' : ''}${s === 'hid' && !(sheetT === 'quest' && SS('hid')) && typeof hidNew === 'function' && hidNew() ? '<i class="tnw">新</i>' : ''}${s === 'q' && t === 'quest' && (S.bizBack || []).length ? `<i class="tnw">${S.bizBack.length}</i>` : ''}${s === 'day' && !SS('day') && cvNew() ? '<i class="tnw">新</i>' : ''}${s === 'chest' && t === 'gear' && chestOpenN() ? `<i class="tnw">${chestOpenN()}</i>` : ''}</button>`; }).join('') : '';   // v20.23：選單按鈕自己的分支
+  if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = T.filter(tabOn).length > 1 ? T.map((x, i) => { const [t, s, n, , sb2] = x; return !tabOn(x) ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && (sb2 || [x]).some(y => SS(y[1])) ? 'on' : ''}">${n}${(sb2 || [x]).some(y => fnwPg(y[0], y[1]) || pgNew(y[0], y[1])) ? '<i class="tnw">新</i>' : ''}${s === 'hid' && !(sheetT === 'quest' && SS('hid')) && typeof hidNew === 'function' && hidNew() ? '<i class="tnw">新</i>' : ''}${s === 'q' && t === 'quest' && (S.bizBack || []).length ? `<i class="tnw">${S.bizBack.length}</i>` : ''}${s === 'day' && !SS('day') && cvNew() ? '<i class="tnw">新</i>' : ''}${s === 'gw' && t === 'gear' && typeof gqBetterN === 'function' && gqBetterN(H()) ? `<i class="tnw">${gqBetterN(H())}</i>` : ''}${s === 'chest' && t === 'gear' && chestOpenN() ? `<i class="tnw">${chestOpenN()}</i>` : ''}</button>`; }).join('') : '';   // v20.23：選單按鈕自己的分支
     $('shS').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const [t, s] = tabGo(T[+b.dataset.mt]); sheetT = t; sub[t] = s; B.scrollTop = 0; renderSheet(); }); }
   // §K1-併：第二排（名聲｜對手、相簿｜約定本｜回憶）
   { const e2 = $('shS2'), cur = mbK && MB[mbK].tabs.find(x => x[4] && x[4].some(y => y[0] === sheetT && SS(y[1]))), L2 = cur ? cur[4].filter(y => pgOn(y[0], y[1])) : []; e2.hidden = L2.length < 2;
@@ -1176,6 +1176,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (SS('day') && typeof dayView === 'function') html += dayView(h);   // §K4-店：商隊（dayshop.js）
     if (SS('gem')) html += gemView();   // §K4-鑽（gemshop.js）
     if (SS('tkt')) html += tktView();   // §K4-券
+    if (SS('gw') && sheetT === 'gear') html += gqView(h);   // §E3-倉
     if (SS('shop')) html += storeView(h);   // v19.7（K4-4f）
     if (SS('mat')) html += matView(h);   // v18.47
     if (SS('smith')) html += smithView(h);   // v19.6（K4-4d）
@@ -1289,7 +1290,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01010702</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01011002</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白
@@ -1399,7 +1400,7 @@ function describe(h){
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
 function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/.test(k) && pageBtn(k)) return; if (k === 'recallno') { RC_ARM = 0; renderAll(); return; } if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
-  if (/^(ck\d?_|kfix|gs_|fg_|mt_|po_|sm_|pr_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
+  if (/^(ck\d?_|kfix|gs_|fg_|mt_|po_|sm_|pr_|gw_|gbx_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
   if (typeof careBuy === 'function' && careBuy(k)) { renderAll(); return; }   // v22.10：照顧頁的事改成排演出（js/care.js）
