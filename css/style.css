@@ -3768,6 +3768,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* §K2-8-1 他身上的加成：狀態列上面那一排（js/bufbar.js） */
 #app > #actRow.br > #bufs { position:absolute; right:0; bottom:calc(100% + 6px); display:flex; align-items:center; gap:6px; padding:0; margin:0; border:0; background:none; font:inherit; color:#3f2631; white-space:nowrap; }
 #app #bufs::after { content:''; position:absolute; inset:-14px -8px -5px; }
+/* §K2-8-1-疊（方絢 1/1「有buff 就沒技能cd」）：招式冷卻那排有顯示時（potrun.js skChip 在 #actw 加 sk），加成往上移一排，兩排都看得到、都點得到；冷卻沒顯示就留在原位 */
+#app > #actRow.br:has(> #actw.sk) > #bufs { bottom:calc(100% + 33px); }
+#app > #actRow.br:has(> #actw.sk) > #bufs::after { inset:-14px -8px -3px; }
 #app .tcol #bufs { display:none; }
 #app .act #bufs > span { display:flex; align-items:center; gap:1px; height:28px; padding:0 6px 0 2px; background:#fff3d6; border:2px solid #3f2631; border-radius:4px; box-shadow:0 2px 0 rgba(63,38,49,.45); box-sizing:border-box; }
 #app .act #bufs > span > b { font-size:12px; font-weight:700; line-height:1; }
@@ -3931,3 +3934,11 @@ button, .pb b, .pb small { text-wrap:balance; }
 .jc .jcft { font-size:14px; color:#8a6f58; text-align:center; }
 .jcrow { display:flex; align-items:center; gap:8px; width:100%; margin:8px 0 0; padding:6px 10px; min-height:44px; font-size:15px; color:#3b2616; text-align:left; } .jcrow img { width:32px; height:32px; image-rendering:pixelated; border:2px solid #3f2631; border-radius:4px; background:#8a7a86; }
 .jcrow b { color:#b0481e; } .jcrow u { margin-left:auto; text-decoration:none; color:#5a4fb0; white-space:nowrap; } #thOpts .jcrow { margin:0 0 8px; grid-column:1 / -1; }
+/* §E2-1（方絢 1/1）：寶物放在事務所就全部有效。寶物庫最上面「全部寶物加起來」、裝備頁那一行「事務所的寶物」 */
+#app .sb .vsum { display:block; padding:10px; margin-bottom:12px; background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .vsmh { display:flex; align-items:center; gap:8px; } #app .sb .vsmh > div { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .vsmh b { font-weight:normal; } #app .sb .vsmh small { font-size:13px; color:#6b452d; } #app .sb .vsmh .hq { flex:none; cursor:pointer; }
+#app .sb .vsmg { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; margin-top:8px; }
+#app .sb .vsmc { display:flex; align-items:center; gap:5px; min-width:0; padding:4px 6px; background:#fffdf7; border:2px solid #3f2631; border-radius:6px; font-size:13px; line-height:1.3; color:#3f2631; } #app .sb .vsmc img { flex:none; } #app .sb .vsmc i { font-style:normal; min-width:0; } #app .sb .vsmc b { margin-left:auto; font-weight:normal; font-size:15px; color:#2f7d4f; white-space:nowrap; }
+#app .sb .vsmc.w { grid-column:1 / -1; }
+#app .sb .gtrv { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; padding:8px 10px; margin-bottom:12px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; font-family:inherit; color:#3f2631; }
+#app .sb .gtrv > span { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .gtrv b { font-weight:normal; font-size:16px; } #app .sb .gtrv small { font-size:13px; color:#6b452d; }

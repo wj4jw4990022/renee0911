@@ -26,17 +26,17 @@ function cvOld(){ const c = S.mt && S.mt.caravan; if (c === undefined || !S.mt) 
 
 // ---------- 偶爾多帶的一樣（原本商隊賣的，價錢照舊）：力量藥劑、寶箱鑰匙、遠方的材料、寶物 ----------
 // 記成 [哪一種, 價錢, 哪一區或哪一個寶物]
-const rareNo = (k, a) => { const h = H(); return k === 'charm' ? h.charms.includes(a) || vault()[a] ? '已經有了' : h.charms.length >= CHARM_MAX ? '帶不下了' : '' : k === 'boost' && (h.boostN || 0) >= BOOST_MAX ? '不能再喝了' : ''; };
+const rareNo = (k, a) => { const h = H(); return k === 'charm' ? vault()[a] ? '已經有了' : '' : k === 'boost' && (h.boostN || 0) >= BOOST_MAX ? '不能再喝了' : ''; };
 function rareMk(k, a){ const tz = Math.max(0, topZ()), mz = Math.min(6, tz + 1); if (k === 'charm') { a = a || pick(Object.keys(TREASURES).filter(x => TREASURES[x].z <= tz && !rareNo('charm', x))); return a && TREASURES[a] && !rareNo(k, a) ? [k, Math.round(2500 + rkx() * 600), a] : null; }
   if (rareNo(k)) return null; if (k === 'mat3' && !dsh().st.up) return null;   // 升星還沒開，用不到
   return k === 'boost' ? [k, Math.round(900 + rkx() * 300)] : k === 'key' ? [k, 400] : [k, k === 'mat3' ? cvP3(mz) : Math.round(matPrice(matKey(mz, 1)) * 3 * 2.5), mz]; }
 // 第一次看貨那一刻決定，那天就不變；今天才介紹過新東西就不多擺（舊存檔留下的那樣例外）
-function rareRoll(rec){ const D = dsh(); if (D.rs) { const [k, a] = D.rs; delete D.rs; return (k === 'boost' ? null : rareMk(k, a)) || rareMk('key');   /* 帶不下的寶物、力量藥劑（§K4-店-鎮：從此只在鎮攤大貨用鑽石買）：換成鑰匙，不會不見 */ } return null; }   // §K4-店-鎮（方絢 12/29）：每天七分之一的少見品拿掉，改成鎮攤大貨（carbig.js）；這裡只剩舊存檔留下的那一樣
+function rareRoll(rec){ const D = dsh(); if (D.rs) { const [k, a] = D.rs; delete D.rs; return (k === 'boost' ? null : rareMk(k, a)) || rareMk('key');   /* 已經有的寶物、力量藥劑（§K4-店-鎮：從此只在鎮攤大貨用鑽石買）：換成鑰匙，不會不見 */ } return null; }   // §K4-店-鎮（方絢 12/29）：每天七分之一的少見品拿掉，改成鎮攤大貨（carbig.js）；這裡只剩舊存檔留下的那一樣
 function rareO([k, p, a]){ const h = H(), o = { one:'r', p, n0:1, no:() => rareNo(k, a) }, m = k === 'mat' || k === 'mat3' ? matKey(a, k === 'mat' ? 1 : 3) : '';
   if (m) return Object.assign(o, { k:m, n0:k === 'mat' ? 3 : 2, no:undefined, d:k === 'mat' ? '打造用' : '升星用', L:[] });
   if (k === 'boost') return Object.assign(o, { k:'cvb', nm:'力量藥劑', d:'戰力 +5%', sub:`${h.name}喝過 ${h.boostN || 0}／${BOOST_MAX} 瓶`, L:['他當場喝掉，戰力永久 +5%'], give:() => cvGet(h, {}, 'boost') });
   if (k === 'key') return Object.assign(o, { k:'cvk', nm:'寶箱鑰匙', n0:2, d:'開寶箱', sub:`有 ${S.keys || 0} 把`, L:['開銀箱、金箱用'], give:() => cvGet(h, {}, 'key') });
-  const T = TREASURES[a], id = 'tr_' + a; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; return Object.assign(o, { k:id, nm:T.n, d:'寶物', sub:`寶物`, L:[`${esc(T.d)}。他直接帶在身上`], give:() => { vaultAdd(a, true); h.charms.push(a); (h.charmAt = h.charmAt || {})[a] = S.day; } }); }
+  const T = TREASURES[a], id = 'tr_' + a; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; return Object.assign(o, { k:id, nm:T.n, d:'寶物', sub:`寶物`, L:[`${esc(T.d)}。放進寶物庫就有效`], give:() => { vaultAdd(a, true); } }); }
 
 // 那一天的貨：第一次打開就決定、存起來；今天才開放的那一格當場補上
 // 不滿六樣的用素材補滿：跟第一格同一區、同一套機會和價錢，第一格擺過的那一種不再擺；一區六種，最多補五格，一定補得滿

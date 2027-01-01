@@ -21,7 +21,7 @@ function cvArt(){ if (CV_ARTOK) return; CV_ARTOK = 1; try { Object.keys(CV_ART).
 // ================= 鎮攤大貨　§K4-店-鎮 =================
 // S.dsh.bg0＝開放那天（現實日）；S.dsh.big＝{ n:第幾個 7 天, it:['charm', 價錢, 哪個寶物] 或 ['boost'] 或 null, sold, seen }
 const bigGone = h => !h || ['dead', 'dying', 'retired', 'left'].includes(h.act) || !!S.needPick;
-function bigRoll(){ const h = H(); if (!h || !h.charms) return null; const tz = Math.max(0, topZ()); const T = Object.keys(TREASURES).filter(x => TREASURES[x].z <= tz && !h.charms.includes(x) && !vault()[x]), pot = GEM.open() && (h.boostN || 0) < BOOST_MAX;   // 還沒介紹過鑽石、他喝滿了：只擺寶物；寶物都有了：只擺藥劑
+function bigRoll(){ const h = H(); if (!h) return null; const tz = Math.max(0, topZ()); const T = Object.keys(TREASURES).filter(x => TREASURES[x].z <= tz && !vault()[x]), pot = GEM.open() && (h.boostN || 0) < BOOST_MAX;   // 還沒介紹過鑽石、他喝滿了：只擺寶物；寶物都有了：只擺藥劑
   return T.length && (!pot || chance(DS_BIG.tr)) ? ['charm', Math.round(2500 + rkx() * 600), pick(T)] : pot ? ['boost'] : null; }   // 兩種都不行：這 7 天這格讓給補位的素材
 // 那一天擺的是哪一樣：第一次輪到就決定、當下存檔（不能靠重開換）；只往後換，開著昨天的頁面不會把新的一樣抽掉
 function bigNow(rec){ const D = dsh(); if (!D.st.big) return null; if (D.bg0 == null) D.bg0 = rec.d; const n = Math.floor((rec.d - D.bg0) / DS_BIG.days); if (n < 0) return null; let B = D.big;
@@ -34,10 +34,10 @@ function bigO(B, rec){ const h = H(), it = B.it; if (!it || !h) return null; if 
   if (it[0] === 'boost') return { one:'big', g:DS_BIG.gem, n0:1, k:'cvb', nm:'力量藥劑', d, sub:`鎮攤大貨・${bigTag(rec)}`, L:['攻擊永久 +5%', `${esc(h.name)}喝過 ${h.boostN || 0}／${BOOST_MAX} 瓶。${tip}`],
     no:() => bigGone(H()) ? '等新勇者來再買' : (H().boostN || 0) >= BOOST_MAX ? '不能再喝了' : '', give:() => { const h2 = H(); cvGet(h2, {}, 'boost'); B.sold = 1; const here = bigHere(h2); BIG_HERE = here ? h2.name : '';   /* 攻擊當下就加、記賣掉；怎麼演看他在不在（dayshop.js dayBuy → bigBought） */
       if (here) ev('good', '商隊', `買了力量藥劑給${h2.name}，攻擊永久 +5%（${h2.boostN}／${BOOST_MAX} 瓶）`); else { dsh().dr = { hn:h2.name }; ev('good', '商隊', `買了力量藥劑，老闆先收著，等${h2.name}回村子再拿給他；攻擊已經 +5%（${h2.boostN}／${BOOST_MAX} 瓶）`); } } };
-  const a = it[2], T = TREASURES[a], id = 'tr_' + a; if (!T) return null; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2]; const full = h.charms.length >= CHARM_MAX;
-  return { one:'big', p:it[1], n0:1, k:id, nm:T.n, d, sub:`鎮攤大貨・${bigTag(rec)}`, L:[`${esc(T.d)}。${full ? '他身上帶滿了，先放寶物庫' : '他直接帶在身上'}`, tip],
-    no:() => { const h2 = H(); return h2 && (h2.charms.includes(a) || vault()[a]) && !B.sold ? '已經有了' : ''; },
-    give:() => { const h2 = H(); vaultAdd(a, true); B.sold = 1; if (h2 && !bigGone(h2) && h2.charms.length < CHARM_MAX) { h2.charms.push(a); (h2.charmAt = h2.charmAt || {})[a] = S.day; ev('good', '商隊', `買了「${T.n}」，${h2.name}直接帶在身上`); } else ev('good', '商隊', `買了「${T.n}」，先放進寶物庫`); } }; }
+  const a = it[2], T = TREASURES[a], id = 'tr_' + a; if (!T) return null; if (!MAT_IMG[id]) MAT_IMG[id] = TRE_IMG[a] || ART.ui['寶物'][2];
+  return { one:'big', p:it[1], n0:1, k:id, nm:T.n, d, sub:`鎮攤大貨・${bigTag(rec)}`, L:[`${esc(T.d)}。放進寶物庫就有效`, tip],
+    no:() => { const h2 = H(); return h2 && vault()[a] && !B.sold ? '已經有了' : ''; },
+    give:() => { vaultAdd(a, true); B.sold = 1; ev('good', '商隊', `買了「${T.n}」，放進寶物庫（${treTxt(a, 1)}）`); } }; }   // §E2-1（方絢 1/1）：放進寶物庫就有效
 const bigSay = (L, rec) => { const B = dsh().big; if (!B || !B.it || B.sold || B.seen || !L.some(o => o.one === 'big')) return false; B.seen = 1; return true; };
 // 他現在人在村子裡、醒著、沒躺著：才會開口、頭上才飄字；不在的時候只寫一行紀錄（不說他不在場做的事）
 const bigHere = h => { try { return !!h && !offline && inVil(h) && !heroHidden(h) && !h.jl && !sleeping() && !['bed', 'gone', 'private', 'visit', 'camp'].includes(h.act); } catch (e) { return false; } };

@@ -1,8 +1,8 @@
 // §E3-7 §套-0　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · tset.js：v22.04 裝備套裝（開發者 12/15，docs/勇者經紀人_裝備套裝_討論.md、草圖/草圖_套裝畫面三張.png）
 // 套-0 每區一套（7 套）；套-1 衣服、護額、手套、鞋子 4 件，湊 2 件、4 件兩段；套-2 打造防具時加好料放「同一區的精英素材」做成套裝件（副本做好的區除外，SET_DUN）、那區精英怪掉的防具三成是套裝件、拍賣會偶爾有；
-// 套-3 稀有度、強化、洗鍊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
-// 套-8 他身上的衣服都不變，湊齊那次演出也不換色（方絢 12/23）。裝備上 it.set＝哪一區（0～6）；不穿的放事務所的套裝櫃 S.setBox
+// 套-3 稀有度、強化、洗鍊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7（方絢 12/31 改）套裝件穿上就綁定他、離開時帶走，沒穿過的放倉庫留給下一位；
+// 套-8 他身上的衣服都不變，湊齊那次演出也不換色（方絢 12/23）。裝備上 it.set＝哪一區（0～6）；不穿的放倉庫「裝備」頁（S.gearBox，gearware.js）
 'use strict';
 const SET_SLOTS = ['body', 'head', 'hand', 'foot'];
 // k：hpp 血量%、atkp 攻擊%、mpp 魔力%（照他本來的魔力算）、其他照九種能力（都是 %）
@@ -59,18 +59,15 @@ function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
-// 事務所的套裝櫃
-const setBox = () => (S.setBox = S.setBox || []);
-function setBoxAdd(it){ if (setOf(it) == null) return; delete it.wp;   /* §E1-5b：洗鍊還沒選就離開，當作留舊的 */ setBox().push(it); }
-// 裝備頁：身上有的套裝條＋事務所的套裝櫃
+// 倉庫裡的套裝件
+const setBox = () => gqBox();   // §E3-倉：套裝櫃併進倉庫「裝備」頁（gearware.js），套裝件跟一般裝備放一起
+function setBoxAdd(it){ gqAdd(it, { nw:1 }); }
+// 裝備頁：身上有的套裝條（沒穿的套裝件在倉庫「裝備」頁）
 function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z => setCount(h, z, g) > 0), B = setBox();
   let o = zs.length ? `<div class="tsbars">${zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('')}</div>` : '';
   if (typeof dunPanel === 'function') o += dunPanel();   // §F3-洞
-  if (B.length) o += `<div class="pb ofc tsboxp"><div class="ofr"><b class="f16">事務所的套裝</b><span${TIPA('問號', '事務所的套裝', '事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。')}>${IC('問號', 2)}</span><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
-    <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}<br>${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${(it.f || 0) > fgLv(h, sl) ? `・穿上 +${it.f}` : ''}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div></div>`;
   return o; }
-function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
-  showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
+function setBoxWear(i){ gqOpen(i); }
 // 換上之後：4 件第一次湊齊就演一次
 // 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
 function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }
@@ -79,31 +76,7 @@ const setFree = h => h && h === H() && !busyAway(h) && !['dead', 'dying', 'retir
 if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || SET_WAIT) return; const h = H(); if (!h || h.setQ == null) return;
   if ((h.setShow || {})[h.setQ] || setCount(h, h.setQ) < 4) { delete h.setQ; return; } if (!setFree(h)) return;
   SET_WAIT = 1; popWhenFree(() => { SET_WAIT = 0; const z = h.setQ; if (z == null || !setFree(h) || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; h.setShow[z] = S.day; delete h.setQ; setFullShow(h, z); }); } catch (e) { SET_WAIT = 0; } }, 2500);
-// 他離開、換下一代：身上的套裝件收回事務所（套-7）
-// 套-7 補（開發者 12/15「要」）：鬧翻離開（挖角、切割、撕約、舉報、不告而別）而且誠實低的，六成會偷偷帶走身上一件（挑最好的那件），其他照樣收回
-const SET_BAD = /挖角|切割|鬧翻|撕毀合約|舉報|跟公會說了以後離開|再也沒有回來/;
-function setReturn(old){ if (!old || !old.gear) return 0; let n = 0, took = null;
-  const worn = SET_SLOTS.map(s => [s, old.gear[s]]).filter(([, it]) => setOf(it) != null);
-  if (worn.length && old.act === 'left' && SET_BAD.test(old.endWhy || '') && hx(old, 'H') < .35 && chance(.6)) { const [s, it] = worn.slice().sort((a, b) => b[1].c - a[1].c || fgLv(old, b[0]) - fgLv(old, a[0]))[0]; took = it; old.gear[s] = null;
-    (S.setGone = S.setGone || []).push({ it, who:old.name, gen:old.gen || S.gen, day:S.day, why:old.endWhy || '' }); }
-  worn.forEach(([s, it]) => { if (it === took) return; it.f = fgLv(old, s); if (!it.f) delete it.f; /* §E3-1：他離開時，那一格的＋幾寫在套裝件上，下一位穿上就接著用 */ setBoxAdd(it); old.gear[s] = null; n++; });
-  if (n && !offline) try { ev('', '套裝', old.act === 'dead' ? `${old.name}身上的 ${n} 件套裝收回事務所，下一位可以接著穿` : `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {}
-  if (took && !offline) { try { ev('bad', '套裝', `清點套裝櫃時發現少了${setName(took)}……${old.name}走的時候帶走了`); logLife(`${old.name}離開時帶走了事務所的${setName(took)}`); } catch (e) {}
-    const who = old.name; popWhenFree(() => setGoneShow(who, took)); }
-  return n; }
-// 少了一件的演出：套裝櫃打開，那一格的東西一閃一閃淡掉，只剩虛線框和問號
-function setGoneShow(who, it){ const h = H(), d = SET_D[it.set], B = setBox();
-  const cells = [...B.slice(0, 5).map(x => `<span class="tsgc">${gearImg(h, x.slot, x, 40)}</span>`), `<span class="tsgc tsgx">${gearImg(h, it.slot, it, 40)}<b>？</b></span>`].join('');
-  openPop(`<div class="tsgone"><div class="tsgbox">${cells}</div><div class="f16" style="margin-top:10px;text-align:center">清點套裝櫃的時候……<br><b>${esc(setName(it))}</b>不見了。</div>
-    <div class="f14 mu" style="text-align:center;margin-top:6px">最後穿著它的是${esc(who)}。他走的時候，沒有把它還回來。</div></div>`, '套裝・少了一件', IC('寶物', 2), true, 1); }
-(() => { if (typeof document === 'undefined' || document.getElementById('tsGoneCss')) return; const st = document.createElement('style'); st.id = 'tsGoneCss';
-  st.textContent = `#app .tsgone .tsgbox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;background:#7a5236;border:2px solid #3f2631;border-radius:6px;box-shadow:inset 0 0 0 2px #a8754e}
-#app .tsgone .tsgc{position:relative;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#fff8e8;border:2px solid #3f2631;border-radius:4px}
-#app .tsgone .tsgx{animation:tsGoneBox .01s 2.4s forwards} #app .tsgone .tsgx > span{animation:tsGone 2.4s steps(12) forwards}
-#app .tsgone .tsgx b{position:absolute;font-size:24px;color:#8a7a68;opacity:0;animation:tsQ .4s 2.4s forwards}
-@keyframes tsGone{0%,20%{opacity:1}30%{opacity:.2}40%{opacity:1}55%{opacity:.15}65%{opacity:.8}100%{opacity:0}}
-@keyframes tsGoneBox{to{background:transparent;border-style:dashed;border-color:#e8d8b8}} @keyframes tsQ{to{opacity:1}}`; document.head.appendChild(st); })();
-if (typeof nextGen === 'function') { const _ng = nextGen; nextGen = function(i){ try { setReturn(H()); const P = S.fgPend || [], k = P.filter(p => setOf(p.it) == null); if (k.length < P.length) { P.forEach(p => setBoxAdd(p.it)); if (k.length) S.fgPend = k; else delete S.fgPend; }   /* 打造好還沒選就換代的套裝件：收進套裝櫃，給下一代 */ } catch (e) { console.error(e); } return _ng.apply(this, arguments); }; }
+// §E3-倉（方絢 12/31）：套裝件穿上就綁定他、離開時帶走，不再收回事務所；鬧翻離開偷帶走一件和「少了一件」的演出一起拿掉（以前被偷走的紀錄 S.setGone 留著不動）
 
 // ---------- 鐵匠敲完：套裝件蓋章（草圖②）：火星變那套的顏色 → 東西浮起來、盾牌從上面蓋下去「叮」→ 套裝條滑出來一格一格亮 ----------
 function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const end = () => { if (done) return; done = true; clearTimeout(t1); B && B.removeEventListener('click', sk, true); if (st.isConnected) { cb(); return; } const w = () => { if ($('mission').classList.contains('on')) setTimeout(w, 800); else cb(); }; w(); };   // 被別的小窗蓋掉：等那個關了再出結果
@@ -111,7 +84,7 @@ function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const e
   const d = SET_D[z], g = gearOf(h), n = SET_SLOTS.filter(s => s === it.slot || (g[s] && g[s].set === z)).length;
   st.style.setProperty('--fg', d.c[1]); st.style.setProperty('--ts0', d.c[0]); st.style.setProperty('--ts2', d.c[2]); st.classList.remove('fgon', 'fgbig'); void st.offsetWidth; st.classList.add('tsfg');
   const fi = st.querySelector('.fgi'); if (fi) fi.insertAdjacentHTML('beforeend', `<span class="tsstamp">${setMark(z, 48)}</span><b class="tsding">叮</b>`);
-  const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1, g:Object.assign({}, g, { [it.slot]:it }) })}<div class="f14 mu" style="text-align:center">套裝件是事務所的，借他穿（穿上就 ${n} / 4）</div></div>`);
+  const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1, g:Object.assign({}, g, { [it.slot]:it }) })}<div class="f14 mu" style="text-align:center">套裝件・穿上就綁定他（穿上就 ${n} / 4）</div></div>`);
   const sk = e => { e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
   const t1 = setTimeout(end, 2300); }
 
@@ -153,4 +126,4 @@ function setFullShow(h, z){ if (!h || h !== H()) return;
 // ---------- 拍賣會偶爾一件套裝件（套-2） ----------
 const setLotZ = () => [...Array(7).keys()].filter(z => z <= topZ() && !setDun(z)).pop();   // 拍賣會賣哪一區的：開到最遠、還沒有副本的那區；沒有就不賣
 function setLot(h){ const z = setLotZ(), sl = pick(SET_SLOTS), it = mkItem(h, sl, z, chance(.3) ? 4 : 3); it.set = z;
-  return { k:'set', it, n:setName(it), d:`${ICOL[it.c].n}的套裝件（${ZONES[z].n}），標到放進事務所的套裝櫃`, base:ri(25, 45) * 100 }; }
+  return { k:'set', it, n:setName(it), d:`${ICOL[it.c].n}的套裝件（${ZONES[z].n}），標到放進倉庫`, base:ri(25, 45) * 100 }; }

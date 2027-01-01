@@ -19,7 +19,7 @@ const DUN_X = 1694, DUN_Y = 126;   // 洞在草原地圖上的位置
 //   w1:第一次下洞的週, bk:撤退 1／打贏 2，還沒按「回去」,
 //   t:今天的票、sp:特殊票券、op:{ 1、2:哪個月開的 }、gw:金錢副本贏了幾次、xw:經驗副本贏了幾次（只看級數，12/29 以前的 gz、hz 讀檔時換算掉，lv1＝換算過了；lv2＝12/31 級距拉大時歸零過了、lv2n＝歸零的那一句還沒說、lv2g＝那時取消的一趟要還的金錢鏢）、sw:掃蕩的紀錄、tp、pt:追趕上一代用的、xk:他知道第三個是經驗副本了（12/26 以前是材料副本，留在存檔的 mb、mt 不用了）、kl:{ k, d } 新副本的黃框（都在 duntix.js）、ow:哪個月提醒過欠薪
 //   run:{ k:哪個副本, P:建議戰力, a、w:金錢副本這趟的金額、第幾次, 經驗副本也一樣，a 是還沒乘加成的、xg:真的拿到的經驗、l0:下去時幾級, d:難度, r:第幾關, hp、pots:這關開始時, rs:血和藥水已經還他了, m:[第 1、2 關的怪], sh:[第 1、2 關有沒有碎片], it:頭目會掉的那件, g、s:撿到的金幣和碎片 }, seen:{ dodge、go:喊過了, sf:撿過碎片, dup:教過拆, sh3:碎片夠了的卡 }, s3:碎片第一次夠的週, sl:帶去套裝櫃的週 }
-//   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、套裝櫃、打贏過的難度都留著
+//   只記遊戲裡的週和月，不記畫面時間。下一代：洞、碎片、倉庫裡沒穿過的套裝件、打贏過的難度都留著
 const dun = () => S.dun || (S.dun = { best:-1, sh:0, seen:{}, lv1:1, lv2:1 });
 const dunOn = () => !!DUN_AD.on /* 播廣告 */ || typeof DGN !== 'undefined' && !!DGN.on || typeof STP !== 'undefined' && !!STP.on || typeof TVG !== 'undefined' && !!TVG.on /* §I2-10 酒館小遊戲 */;   // §故-2-3-演：故事線的整頁演出也一樣，時鐘停住、問題先等
 const dunQ = k => (S.queue || []).find(x => x.kind === 'dun' && (k == null || (x.dn || 0) === k)), dunQ1 = k => !!dunQ(k);
@@ -244,11 +244,11 @@ function dunHome(won){ dun().bk = 0; if (rfHome(won)) return; const h = H(), t =
 // ================= 鑑定、拆碎片、拼一件 =================
 function dunInfo(h, it){ const g = gearOf(h), D = dun(), sl = it.slot, w = g[sl], z = it.set, B = setBox(), at = s => g[s] && g[s].set === z ? g[s] : B.find(x => x.set === z && x.slot === s), old = dunMk() === it ? null : at(sl), have = SET_SLOTS.filter(at), box = !!old && old !== w, cmp = box ? old : w;
   const pw = x => fgTry(h, sl, x, () => power(h));
-  const d = pw(it) - pw(cmp); return { own:old, box, have, n:have.filter(s => s !== sl).length, dp:Math.abs(d) < .005 ? 0 : d, tut:!!old && !D.seen.dup, back:w && w.set == null ? recycleP(w) : 0 }; }
-function dunTake(h, it, I, i){ const D = dun(), W = it.set === 1 ? wdS() : D, B = setBox(), mk = W.mk === it, put = () => { const o = equipItem(h, it, it.slot); setAfterEquip(h, it); return o; };
+  const d = pw(it) - pw(cmp); return { own:old, box, have, n:have.filter(s => s !== sl).length, dp:Math.abs(d) < .005 ? 0 : d, tut:!!old && !D.seen.dup, back:0 }; }
+function dunTake(h, it, I, i){ const D = dun(), W = it.set === 1 ? wdS() : D, mk = W.mk === it;   // §E3-倉（方絢 12/31）：鑑定、拼出來的一律先進倉庫；「給他穿」＝標著等他回村換（gearware.js），舊的那時才放回倉庫
   if (mk) W.mk = null; else D.bags = dunBags().filter(x => x !== it);
-  if (I.own) { D.seen.dup = 1; if (i === 1) { if ((I.own.f || 0) > (it.f || 0)) it.f = I.own.f; /* 舊的拆掉，它帶著的＋幾留給這件 */ if (I.box) { B.splice(B.indexOf(I.own), 1); setBoxAdd(it); } else put(); } dunShard(1, it.set === 1 ? 3 : 0); }
-  else if (i === 0) { const o = put(); if (o) { if (o.set != null) setBoxAdd(o); else { const g = recycleP(o); S.gold += g; finAdd('recycle', g); } } } else setBoxAdd(it);
+  if (I.own) { D.seen.dup = 1; if (i === 1) { if ((I.own.f || 0) > (it.f || 0)) it.f = I.own.f; /* 舊的拆掉，它帶著的＋幾留給這件 */ if (I.box) { const e = I.own.eq; gqDel(I.own); gqAdd(it, { nw:1 }); if (e && !gqNo(h, it)) { it.eq = 1; delete it.nw; } /* 舊的那件正等他換：換這件等 */ } else { equipItem(h, it, it.slot); it.bd = [h.gen || S.gen || 1, h.name]; setAfterEquip(h, it); } /* 身上那件同一格同一套的直接換掉（舊的拆成碎片） */ } dunShard(1, it.set === 1 ? 3 : 0); }
+  else { gqAdd(it, { nw:1 }); if (i === 0 && !gqNo(h, it) && !(gearOf(h)[it.slot] && scrN(gearOf(h)[it.slot]) > 0) /* 身上那件貼過卷軸：先放倉庫，到倉庫按「給他穿」才會問搬不搬 */) { S.gwBindSeen = 1;   /* 這張卡上寫了「穿上就綁定他」，等於問過 */ gqBox().forEach(x => { if (x !== it && x.eq && x.slot === it.slot) delete x.eq; }); it.eq = 1; delete it.nw; } }
   ev('good', '套裝', `${mk ? '拼出' : '鑑定出'}一件${ICOL[it.c].n}的${setName(it)}${I.own ? '（重複的拆成 1 個碎片）' : ''}`); save(); }
 // 裝備頁：碎片那一格（撿過碎片才出現）
 const dunShN = z => z === 1 ? '蛛絲碎片' : '守田人碎片';

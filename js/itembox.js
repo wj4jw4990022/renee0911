@@ -2,7 +2,7 @@
 // 勇者經紀人 · itembox.js：點一樣物品（素材、卷軸、石頭、藥水、寶物、裝備、商店的貨）→ 旁邊浮出小框寫作用，不跳整頁（方絢 12/27「點一下浮出小框框顯示作用，不用整頁」）
 //   還是用 openPop 那一層（時間停住、✕、點旁邊關掉都一樣），只是縮成小框、貼著被點的那一樣。內容各自寫在 loot.js、ware.js、scroll5.js、cards.js、office9.js、pages7.js
 'use strict';
-const ITB_B = /^(mt_s_|po_c_|gs_|hg_[st]_|sh_(pot_|gift_|s\d$|day_|b[xd]$))/, ITB_O = /^(tre_|shp_|trepick$)/;   // 哪些格子算「一樣物品」
+const ITB_B = /^(mt_s_|po_c_|gs_|hg_s_|sh_(pot_|gift_|s\d$|day_|b[xd]$))/, ITB_O = /^(tre_|shp_)/;   // 哪些格子算「一樣物品」
 let ITA = null, ITB_MO = 0, ITB_DN = 0, ITB_SIG = '';   // ITA＝剛剛點的是哪一格（只記代號：頁面重畫後格子會換新的）；ITB_MO＝「更多」開著；ITB_DN＝這次開在下面還是上面（開「更多」不換邊）；ITB_SIG＝上次排好的位置
 const itIs = b => !!b && (ITB_B.test(b.dataset.b || '') || ITB_O.test(b.dataset.of || '')), itSel = b => b.dataset.b ? `[data-b="${b.dataset.b}"]` : `[data-of="${b.dataset.of}"]`;
 const itAll = s => [...document.querySelectorAll('#sheet ' + s)], itOn = () => $('mission').classList.contains('itb');

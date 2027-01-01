@@ -128,7 +128,8 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (document.querySelector('#mission.on #mBox :is([data-ckm="back"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「排進排程」沒框到
   { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡
     if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
-    if (document.querySelector('#mission.on #mBox [data-sm="go"], #mission.on #mBox [data-sm="gift"]:not([disabled])') && ok(8)) return ok(8); }
+    if (document.querySelector('#mission.on #mBox [data-sm="go"], #mission.on #mBox [data-sm="gift"]:not([disabled])') && ok(8)) return ok(8);
+    if (document.querySelector('#mission.on :is(#lootKeep, #gwEq, #gwB1)') && ok(10)) return ok(10); }   // §E3-倉：第一件做好 → 收進倉庫 → 到倉庫給他穿（gearware.js 第 10 步），按鈕都在小卡裡
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (S.tut.fk && S.tut.fk.k === 'gath' && document.querySelector('#mission.on #mBox [data-of="safeok_0"]')) { const f = t1FS(); if (f) return f; }   // §H9-2-1：請採集工的小窗
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
@@ -183,7 +184,7 @@ function tutDraw(){
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
-  const ORD = [1, 2, 3, 6, 8, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 9 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.filter(n => tutHas('d', n) || tutHas('k', n)).length + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
+  const ORD = [1, 2, 3, 6, 8, 10, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 10 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.filter(n => tutHas('d', n) || tutHas('k', n)).length + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
   const pz = typeof t.n !== 'number', dots = pz ? '' : Array.from({ length:TUT_N }, (_, i) => `<i class="${i < tn ? 'on' : ''}"></i>`).join('');
   if (t.line) { B.innerHTML = `<span class="tutp">${pimg(H())}</span><b class="tutn">${esc(H().name)}</b><div class="tutt">${esc(line)}</div><div class="tutf"><span></span><button class="smb tutok" data-t1ok="1">知道了 ›</button></div>`; B.querySelector('[data-t1ok]').onclick = () => t1LineOk(); return; }   // v22.62：一次一句，按了才繼續
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>

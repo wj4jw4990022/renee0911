@@ -63,10 +63,10 @@ function mvDo(h, sl, cur, it){ const P = mvPlan(h, sl, cur, it), x0 = it.x; matT
   cur.x = cur.x.map(e => [e[0], e[1] - scrRec(e).reduce((a, p) => a + p, 0) * scrMul(e[0])]); cur.su = 0; delete cur.sx; delete cur.sn; return P.x.map((e, i) => [e[0], x0[i][1], e[1]]).filter(([, a, b]) => a !== b); }
 // 要換掉貼過卷軸的那件，先問：搬過去再換／直接換／先不換。eq＝真的換上、later＝新的那件先收著
 function keepAsk(h, sl, cur, it, eq, later){ if (cur.wp) { later(); washPick(sl); return; } const kn = sdHas('xmove') || stN('xmove') > 0, can = (it.x || []).length > 0, P = can ? mvPlan(h, sl, cur, it) : null, set = cur.set != null;
-  openPop(`${smBub(`身上這件貼過卷軸。直接換的話，卷軸加的不會跟過去。`)}
+  openPop(`${smBub(`身上這件貼過卷軸。直接換的話，卷軸加的會留在舊的那件上。`)}
     <div class="fgcmp s5wp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span>${(cur.x || []).map(e => `<span>${lineT(e)}</span>`).join('')}</div><div class="ye"><b>新的</b><span>${esc(itemName(h, it))}</span>${can ? it.x.map(e => `<span>${lineT(e)}</span>`).join('') : '<span class="mu">沒有附帶能力</span>'}</div></div>
     ${kn ? `<button class="smb" id="kaM" ${can && P.any ? '' : 'disabled'}>${!can ? '普通裝備搬不過去' : !P.any ? scrGot(cur) || cur.sx ? '新的那件放不下了' : '以前貼的，分不出加了多少，搬不過去' : '搬過去再換'}</button>` : ''}
-    <div class="fgbt"><button class="smb fgg" id="kaL">先不換</button><button class="smb${kn ? ' fgg' : ''}" id="kaE">直接換</button></div><div class="smno">先不換：新的會先收著${set ? '' : '<br>直接換：舊的會回收'}</div>`, `換裝備・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
+    <div class="fgbt"><button class="smb fgg" id="kaL">先不換</button><button class="smb${kn ? ' fgg' : ''}" id="kaE">直接換</button></div><div class="smno">先不換：新的留在倉庫<br>直接換：舊的放回倉庫，卷軸留在舊的那件上</div>`, `換裝備・${smSlN(h, sl)}`, IC('鐵匠', 2), true, 1);
   $('popX').onclick = later; $('mission').onclick = null; $('kaL').onclick = later; $('kaE').onclick = () => eq(); if ($('kaM')) $('kaM').onclick = () => mvAsk(h, sl, cur, it, eq, later); }
 function mvAsk(h, sl, cur, it, eq, later){ const P = mvPlan(h, sl, cur, it), n = stN('xmove'), used = h.mvN || 0, full = used >= MV_MAX, o = SH5.xmove, rec = shRec(), q = { k:'xmove', rec, n:1, g:o.g, now:1 }, why = n || full ? '' : shWhy(q);
   openPop(`<div class="smh"><span>${matImgTag('xmove', 40)}</span><div><b>搬到新的這件</b><small>有 ${n} 顆轉移石・${esc(h.name)}還能用 ${Math.max(0, MV_MAX - used)} 顆</small></div></div>
