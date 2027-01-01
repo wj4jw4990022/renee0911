@@ -746,7 +746,7 @@ const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
 const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序
 const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === dk();
 const nightMonOn = z => z >= 0 && z <= NIGHT_ZMAX && (() => { const hr = hourOf(); return hr >= 19.5 && hr < 29.5; })();
-function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h) || gateHm(h) /* 剛打贏守門那天不再打 */) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
+function nightTry(h){ if (typeof quitHr === 'function' && (quitHr() > 17.5 || rvStage(h) >= 2)) return;   /* §夜-3：你設了收工時間就照那個時間，他不再自己晚上跑出去打；累到偷偷提早回家的也不去 */ if (h.nightTry === S.day || offline || errOn(h) || gateHm(h) /* 剛打贏守門那天不再打 */) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
   const camp = h.act === 'camp' && h.campOut && h.campZ != null && h.campZ <= NIGHT_ZMAX;   // v21.17（開發者 12/9「可以」）：在野外紮營的晚上也能去打
   if (!(['idle', 'home'].includes(h.act) && !h.campOut) && !camp || h.mission || h.bedDays > 0 || h.pkRun === dk() /* §D4-逃：今天才逃回來，晚上不去加班 */ || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7 || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) return;
   if (S.lz && S.lz.day === dk() && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）

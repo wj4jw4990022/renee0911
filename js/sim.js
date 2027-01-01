@@ -446,6 +446,7 @@ function dayStart(){
   if (twMorn(h, MS)) return;   // §K4-1a 照顧頁約好的特訓：早上出發（trainwk.js）
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
   if (retWait()) { if (h.campOut) goHome(); else setAct('rest'); return; }   // 在外面紮營的：先收營走回村子
+  if (typeof rvMorning === 'function') try { if (rvMorning(h)) return; } catch (e) { console.error(e); }   // §夜-3c 第三段：太累了罷工、擺爛或出走（每週早上看一次；排在修柵欄、約好的特訓、談退休後面，排程出發前面）
   if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
   if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4) && !qDunWait(1) /* §F3-序-洞：喝了還是不夠下副本、這週要留下來養，就不說「再出門」 */) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
@@ -1067,8 +1068,8 @@ const QH = {
   cut(i, d){ const h = H();
     const done = v => { const o = cutOf('board'); S.cut = v; S.cutNext = null; h.strikeDays = 0; delete h.strikeDef; if (h.act === 'strike') setAct('idle'); sys(`抽成改了：${cutTxt()}（你接的案子原本 ${o}%）`); };   // v21.28：談成馬上照新的算、寫進紀錄，他也不再是「罷工中」
     if (i === 0) { done(d.want); adj('trust', 15); adj('mood', 8); say('謝啦老闆，下一趟我就出門！'); keep('cut', 1); }
-    else if (i === 1) { if (chance(.55)) { done(d.mid != null ? d.mid : Math.max(10, S.cut - 5)); adj('trust', 5); say('……好吧，成交'); } else { adj('trust', -8); h.strikeDays = 1; say('那我再休一週，你自己想清楚'); } }
-    else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢'])); keep('cut', 0);
+    else if (i === 1) { if (chance(.55)) { done(d.mid != null ? d.mid : Math.max(10, S.cut - 5)); adj('trust', 5); say('……好吧，成交'); } else { adj('trust', -8); h.strikeDays = 1; delete h.strikeWhy; say('那我再休一週，你自己想清楚'); } }
+    else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); delete h.strikeWhy; say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢'])); keep('cut', 0);
            if (h.trust < 15 && chance(.4)) { ev('bad', '解約', `${h.name}把合約撕了`); die('和經紀人鬧翻，撕毀合約離開', 'left'); } } },
   gone(i){ const h = H(); if (i === 0) { h.letter = 1; adj('trust', 8); sys('你寫了一封長長的信'); } else if (i === 1) { if (S.gold >= 300) { S.gold -= 300; h.search = 1; sys('你派人四處打聽'); } else sys('錢不夠，派不了人'); } },
   debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say('下次想找人陪，我先找你。'); keep('debt', 1); } else { sys('你的錢也不夠'); adj('stress', 15); } }
@@ -1352,7 +1353,7 @@ function startTask(it){
 // 順序：⓪緊急的（魔王攻村、怪物潮、新秀挑戰、決鬥、徵召）①你按「排到最前面」的（最後按的最先）②他累了，排的休息先休；接著是帶你接的第一件森林委託 ③期限剩 1 個月內的（這個月或下個月截止），越快到期越先；沒期限、排超過 2 個月的也算這級 ④其他照接案先後 ⑤不累時，排的休息放最後
 // 第一件做不了（過期、在等你點頭、今天時間趕不上）就先做下一件；沒照接案順序時他說一句為什麼
 const Q_URG = 1;   // 方絢 12/22（第二階段試跑第 6 條）：3 → 1。談回來的案子期限全在 3 個月內，原本幾乎每件都插隊
-const qTired = h => h.sta < 45 || (h.burn || 0) > 60 || (h.bedDays || 0) > 0;
+const qTired = h => h.sta < 45 || (h.bedDays || 0) > 0;   // §夜-3c（方絢 1/1）：倦怠到 60 自己先排休的規則拿掉，要由經紀人看著讓他放假
 const qUrg = it => !!(it.urg || it.defW || it.defB || it.rookie || it.duel || it.ag === 'border');   // 緊急的（魔王攻村、怪物潮、新秀挑戰、決鬥、徵召、大事件答應的放假、他累到自己排的休假）一定最先
 const Q_OLD = 2;   // §F3-序 v23.09（第三階段重跑：「找回農夫掉的懷錶」排了 8 個月沒做；暫定，方絢還沒確認）：沒有期限的委託排超過幾個月，就跟「1 個月內到期」同一級；改成 99＝不管排多久
 const qOld = it => !it.until && !it.zg && it.kind !== 'rest' && it.kind !== 'gate' && it.kind !== 'dun' && it.qw != null && dk() - it.qw > Q_OLD * WK;
@@ -1734,6 +1735,7 @@ function resolveMission0(){
 function dayEnd(){
   const h = H(); sorryTick(h); whyLog(h);   /* §B5-3-1：從這週開始記是什麼事影響他的心情 */
   if (h.act === 'dying') return;
+  if (typeof otDayEnd === 'function') otDayEnd(h);   // §夜-3：換週時還沒收工的（關掉遊戲、重新整理），照設的時間把代價算完
   const was = twWas(h) /* §K4-1a */, ME = monEnd();   // v21.28：ME＝這一輪是這個月的最後一週。體力、壓力、心情、倦怠每週算；房租、開銷、薪水、每月事件、年紀只在月底算
   // 體力、壓力、心情
   // v17.94：體力改成照時數每小時加減（map.js `staRate`），這裡只算壓力、心情
@@ -2928,7 +2930,7 @@ function talkState(h, t){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   const msg = MSG_TALK.includes(t.k);
   if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
-  if (t.k === 'rest' && h.act === 'mission' && h.ot && h.ot.d === dk() && !h.ot.stop) return { off:1, t:'看排程的加班' };   // 檢查員 1：加班中叫他早點休息，嘴上答應人卻還在打 → 改成指去排程頁關加班
+  if (t.k === 'rest' && (h.act === 'mission' || h.act === 'hunt') && h.ot && h.ot.d === dk() && !h.ot.stop) return { off:1, t:'看排程的收工時間' };   // 檢查員 1：加班中叫他早點休息，嘴上答應人卻還在打 → 改成指去排程頁關加班
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && sorryNo(h)) return { off:1, t:'他不想聽' };
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
