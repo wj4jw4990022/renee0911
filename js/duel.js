@@ -26,9 +26,9 @@ function dlRun(h, s, F){ const dry = FS_DRY; FS_DRY = { g:1, r:1 };   // 神聖�
   try { return rdSim(h, s, [[F]], 1, 0, 0, { mp:maxMp(h) }); } finally { FS_DRY = dry; } }
 function dlMake(h, o){ if (!dlIs(o) || typeof rdSim !== 'function') return false;
   try { if (o.dm == null) { const r = dlRange(o); o.dm = Math.round(rand(r[0], r[1]) * 1000) / 1000; } const m = o.dm, T0 = DLD.T0; o.D = dlD(h, o);
-    const res = dlStrip(h, false, () => { const s = hStats(h), s0 = dlStrip(h, true, () => hStats(h)), A0 = s0.hp * TEMPO * .0004; let out = 0, inn = 0; const N = 36;   // 量對手用 s0（不含體力、健康的扣減），正式那場他用 s（含扣減）：累著去就真的比較難贏
-      for (let k = 0; k < N; k++) { const r = dlRun(h, s0, dlFoe(h, s0, 1e15, A0)); r.ev.forEach(e => { if (e.t > T0) return; if (e.k === 'h') out += e.d || 0; else if (e.k === 'm') { inn += e.d || 0; out += e.ref || 0; } }); }
-      const dps = out / N / T0, loss = inn / N / s0.hp / T0; if (!(dps > 0) || !(loss > 0)) return null;
+    const res = dlStrip(h, false, () => { const s = hStats(h), s0 = dlStrip(h, true, () => hStats(h)), A0 = s0.hp * TEMPO * .0004; let out = 0, inn = 0, tt = 0; const N = 36;   // 量對手用 s0（不含體力、健康的扣減），正式那場他用 s（含扣減）：累著去就真的比較難贏
+      for (let k = 0; k < N; k++) { const r = dlRun(h, s0, dlFoe(h, s0, s0.atk * 60, A0)); tt += Math.max(1, Math.min(T0, r.end || T0)); /* 試打的對手血不用太厚（打到倒就停，省得每場白算到 150 秒），照實際打了幾秒算 */ r.ev.forEach(e => { if (e.t > T0) return; if (e.k === 'h') out += e.d || 0; else if (e.k === 'm') { inn += e.d || 0; out += e.ref || 0; } }); }
+      const dps = out / tt, loss = inn / s0.hp / tt; if (!(dps > 0) || !(loss > 0)) return null;
       const F = dlFoe(h, s0, dps * T0 * m, A0 * m / (T0 * loss)), r = dlRun(h, s, F); return { r, max:F.max }; });
     if (!res) return false; const r = res.r, max = res.max, ev = []; let fh = max, hh = 1;
     r.ev.forEach((e, ei) => { const t = Math.round(e.t * 1000) + DLD.lead, nx = r.ev.slice(ei + 1).find(q => q.k === 'h' || q.k === 'm'), room = nx ? Math.max(0, (nx.t - e.t) * 1000 - 20) : 1e9;   // 連打的後幾下往後排，但不能排到下一筆（對手出手）後面，血條才不會倒著跳
@@ -85,8 +85,8 @@ function dlNums(now){ const h = S && S.hero && H(); if (!h || offline) return; c
   if (s && age >= 0 && age <= 1100 && typeof SKF !== 'undefined') { const box = SKF.tag(ctx, s.L, age / 1100, SX(p[0]), SY - 44 * z, 1.3, 360); SKBOX = box; SKBOX_T = performance.now(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; } }
 { const d0 = drawBuyLayer; drawBuyLayer = function(now){ try { dlNums(now); } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
 // 打完：對手爬起來（輸的話）、往右走出畫面，不會憑空消失
-{ const m0 = meetDraw; meetDraw = function(now){ m0.apply(this, arguments); const O = DL.out; if (!O) return; let a = now - O.t0; const up = O.lie ? 1100 : 500;
-    if (H().act === 'mission' && H().mission && H().mission.dl) { O.t0 = now; return; }   /* 還沒結算（時鐘停著）：鬥技場那邊還在畫他，離場從真的結算那一刻起算 */
+{ const m0 = meetDraw; meetDraw = function(now){ m0.apply(this, arguments); const O = DL.out; if (!O) return; if (!S || !S.hero || !H()) { DL.out = null; return; } if (!(G_MUL > 0) || S.paused || S.q) O.t0 += now - (O.lt || now); O.lt = now;   /* 時鐘停著（暫停、問題、小卡）：他也停在原地 */ let a = now - O.t0; const up = O.lie ? 1100 : 500;
+    if (H().act === 'mission' && H().mission && H().mission.dl) { O.t0 = now; O.lt = now; return; }   /* 還沒結算（時鐘停著）：鬥技場那邊還在畫他，離場從真的結算那一刻起算 */
     if (offline || a > up + 9000) { DL.out = null; return; } if (heroMap(H()) !== 'vil' || V.inside || (V.t || 0) !== O.t) return;   /* 鏡頭不在這一層：不畫，回來還在走 */
     if (a < up) { drawSprite(ctx, O.p, Math.round(O.x), O.y, !!O.lie, now, { moving:false, left:true, noEmo:true }); return; }
     const x = O.x + (a - up) * MEET_V; if (x > cam.x + 200 / cam.z + 20) { DL.out = null; return; } drawSprite(ctx, O.p, Math.round(x), O.y, false, now, { moving:true, left:false, noEmo:true }); }; }
