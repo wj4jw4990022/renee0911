@@ -12,9 +12,9 @@ const capBedOn = h => !!(h && h.capBed && h.act === 'bed'), capBedIn = h => capB
 const cbPayMe = () => { if (agHs()) return; const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); if (f > 0) ev('', '馬車', `你跟${H().name}一起走，你搭馬車付了 ${f} 金`); };
 { const s0 = staTick; staTick = function(h, hr){ try { if (S.cb && !offline && h === H()) { if (!cbOpen()) S.cb.me = 0; else if (!S.agOut) { if (cbFar(h)) { if (!S.cb.me) { S.cb.me = 1; if (S.cb.on !== dk()) cbPayMe(); } } else if (S.cb.me && h.x <= GX + 2) { S.cb.me = 0; cbPayMe(); } } cbHurtTick(h, hr); } if (h && h.capBaby && h === H() && !cbFar(h) && h.x <= GX + 2) { h.capBaby = 0; if (h.married && !h.child) kidBorn(h); }   /* 小孩出生：到家了才演、才寫 */ } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 { const c0 = catchUp; catchUp = function(){ const r = c0.apply(this, arguments); try { if (S.cb) S.cb.me = cbOpen() && cbFar(H()) && !(S.agOut && !S.agOut.cap) ? 1 : 0; } catch (e) {} return r; }; }
-// 一起趕路：你也要去的時候，畫面上兩個人；一個騎馬、一個搭車就一起到，約 1 小時
+// 一起趕路：你也要去的時候，畫面上兩個人；一個騎馬、一個搭車就一起到，照慢的那個算（馬車 15 分鐘；§I5-2 1/1 騎馬改 10 分鐘以後馬車比較慢）
 const cbGoes = d => cbOpen() && !S.agOut && (d === 'cap' ? !S.cb.me : !!S.cb.me) && !offline;
-{ const r0 = roadGo; roadGo = function(h, d){ const had = !!S.road, r = r0.apply(this, arguments), R = S.road; if (!had && R && cbGoes(d)) { R.me = agHs() ? 'horse' : 'coach'; if (R.m !== R.me) R.left = R.all = RIDE_H(R.m === 'horse' ? h : null) * DAY_SEC / 24; } return r; }; }
+{ const r0 = roadGo; roadGo = function(h, d){ const had = !!S.road, r = r0.apply(this, arguments), R = S.road; if (!had && R && cbGoes(d)) { R.me = agHs() ? 'horse' : 'coach'; if (R.m !== R.me) R.left = R.all = .25 * DAY_SEC / 24; } return r; }; }
 { const t0 = roadTry; roadTry = function(now){ const was = ROADV; t0.apply(this, arguments); if (ROADV && ROADV !== was && ROADV.who === 'h' && S.road && S.road.me) { ROADV.who = 'both'; ROADV.M = [S.road.m, S.road.me]; } }; }
 { const l0 = legTxt; legTxt = function(h){ const R = S.road; if (R && R.me && h === H() && !offline) return `你們一起${R.d === 'cap' ? '去王都' : '回村子'}，路上`; return l0.apply(this, arguments); }; }
 

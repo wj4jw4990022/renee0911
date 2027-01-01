@@ -2,7 +2,7 @@
 // 勇者經紀人 · horse.js：挑馬、取名字、馬拴在住處門口、去王都的趕路動畫（方絢 12/22「可以」，計畫：王都分部和買馬 第一段）
 //   ①六種毛色、六種鬃毛；你自己的馬、你送他的馬都由你挑顏色、取名字，最後一步才付錢；他存錢自己買的由他照個性挑，再問你叫什麼名字好
 //   ②不騎的時候馬拴在他住的地方門口（房子、旅館），你的馬拴在事務所旁邊；他走出門就上馬，回家才拴好。騎的、拴的、賽馬的都是同一匹
-//   ③村子 ↔ 王都：騎馬約 1 小時（感情 100 約 45 分鐘）、馬車 15 分鐘，路上換成 3～4 秒的趕路畫面；點一下跳過，時間和車費一樣只算一次
+//   ③村子 ↔ 王都：騎馬 10 分鐘（感情 100 約 8 分鐘；1/1 方絢選乙，原本 1 小時）、馬車 15 分鐘，路上換成 3～4 秒的趕路畫面；點一下跳過，時間和車費一樣只算一次
 'use strict';
 const HS_BODY = { '栗色':['#bd6c4a', '#eaa56c', '#763b36'], '黑色':['#565a72', '#8088a4', '#363a52'], '白色':['#eef0f4', '#ffffff', '#b4bccc'], '奶油色':['#eccb8c', '#fff0c4', '#b88c50'], '灰色':['#98a4b8', '#c8d2de', '#64708a'], '花斑色':['#f0e8dc', '#ffffff', '#b8a894'] };
 const HS_MANE = { '黑':['#262b44', '#4a5270'], '咖啡':['#5a3420', '#8a5a36'], '金':['#f2b83a', '#ffe68a'], '白':['#fffdf4', '#ffffff'], '紅':['#c83a32', '#f07a5a'], '紫':['#7a4ab0', '#b088dc'] };
@@ -103,7 +103,7 @@ agHorseBuy = function(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast
   hsPick({ title:'挑一匹馬', btn:'牽牠回家', cost:AG_HORSE_P, ok:lk => { S.gold -= AG_HORSE_P; finAdd('other', -AG_HORSE_P); S.agHorse = hsFix(Object.assign({ d:S.day }, lk));
     ev('good', '你的馬', `你在馬廄買了一匹${lk.coat}的馬，取名叫「${lk.name}」（${fmt(AG_HORSE_P)} 金），之後跑業務可以騎馬去`); hsLead(); save(); } }); };
 agHorseCard = function(){ const m = agHs();
-  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr">${m ? hsImg(m) : ''}<span class="f14">${m ? `「${esc(m.name)}」・${m.coat}<br>去王都約 1 小時，不用車費・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，去王都不用車費，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns au" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${gIC(AG_HORSE_P)}</button>`}</div></div>`; };
+  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr">${m ? hsImg(m) : ''}<span class="f14">${m ? `「${esc(m.name)}」・${m.coat}<br>去王都 10 分鐘，不用車費・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，去王都不用車費，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns au" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${gIC(AG_HORSE_P)}</button>`}</div></div>`; };
 // 你牽著牠從馬廄走回事務所（跟「陪完他走回事務所」同一套走法，馬跟在你後面）；你人在外面就請馬販牽回來
 const hsAgX = () => { const x = oydX0(); return x == null ? VD.office + 40 : x + (facLv('gym') ? OYD_W + 6 : 4); };
 function hsLead(){ const h = H(); if (offline || S.agOut || ME_F || heroMap(h) !== 'vil' || VD.stable == null) { toast(`馬販把「${agHs().name}」牽到事務所旁邊拴好了`); return; }
@@ -192,7 +192,8 @@ function hsBld(b, ix, F, gy, now){ const h = H(), hs = h.horse;
 // ---------- 去王都的路上：3～4 秒的趕路畫面 ----------
 // S.road＝他正在路上（left：還要幾秒遊戲時間；done：到了，下一步換過去）；ROADV＝正在演的畫面（不存檔）
 let ROADV = null;
-const RIDE_H = h => 1 / (h ? horseSpd(h) : 1), hsEnt = () => entryX('c');   // 騎馬約 1 小時，感情越好越快
+const RIDE_BASE = 10 / 60;   // §I5-2 方絢 1/1「買馬之後 騎馬的耗時比馬車快一點」、選乙：村口到王都騎馬 10 分鐘（原本 1 小時），馬車等車 15 分鐘不動
+const RIDE_H = h => RIDE_BASE / (h ? horseSpd(h) : 1), hsEnt = () => entryX('c');   // 騎馬 10 分鐘，感情越好越快（默契約 9 分、人馬一體約 8 分）
 const hsHold = () => !!ROADV || (typeof CBS !== 'undefined' && !!CBS);   // 趕路、分部開張（branch.js）演的時候時間停住
 const hsCross = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); return lo <= COACH_A() + 4 && hi >= hsEnt() - 10 ? hsEnt() - Math.max(lo, COACH_A()) : 0; };   // 這段路有沒有經過村口到王都城門；有就回那段多長
 const roadDur = () => S.speed >= 10 ? 1700 : S.speed > 1 ? 2800 : 3700;
@@ -201,7 +202,7 @@ const roadSee = () => !offline && !document.hidden && !S.paused && !S.q && !LFE 
 function roadGo(h, d){ if (offline) { S.road = null; return true; } const L = h.leg, R = S.road; if (R && R.d === d) { if (!R.done) return false; S.road = null; return true; }
   if (d === 'cap' && (V.lastRaw === 'vil' || (V.exiting && performance.now() < V.exiting))) return false;   // 畫面上還沒走到村口：先等他
   const hr = L.mode === 'horse' ? RIDE_H(h) : .25; S.road = { d, m:L.mode, left:hr * DAY_SEC / 24, all:hr * DAY_SEC / 24 }; return false; }
-// 換過去之後：剩下的路照真的速度重算（路上那 1 小時已經走掉了）
+// 換過去之後：剩下的路照真的速度重算（路上那段騎馬或等車的時間已經走掉了）
 function roadLand(h){ const L = h.leg; if (!L) return; const c = L.mode === 'coach' ? .25 : 0; L.enc = null; L.dist = Math.max(1, Math.hypot(h.tx - h.x, h.ty - h.y)); L.fromX = h.x;
   L.hours = Math.max(.05, legHours(h, L.mode, h.x, h.tx) - c + Math.abs(layY(h.ty) - layY(h.y)) * .5 * (hasP(h, 'compass') ? .6 : 1)); L.spd = L.dist / (L.hours * DAY_SEC / 24); L.eta = hourOf() + L.hours; L.etaH = null; if (!V.look) { cam.snap = 1; scnFade(); } }
 function roadTick(dt){ const R = S.road; if (!R) return; const h = H(); if (offline || !h || !h.leg || h.leg.mode !== R.m || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { S.road = null; return; }
@@ -258,9 +259,9 @@ function roadDraw(A, now){ fitCanvas(); pxClr(cv); const g = ctx, sc = cv.width 
   const fa = Math.max(0, 1 - A.c / 260, 1 - (A.dur - A.c) / 260); if (fa > 0) R(0, 0, W, HT, `rgba(18,22,31,${Math.min(1, fa)})`);
   g.setTransform(cv.width / 360, 0, 0, cv.width / 360, 0, 0); g.font = 'bold 13px Cubic11, sans-serif'; g.textAlign = 'center'; const tx = '點一下跳過', tw = g.measureText(tx).width + 16, ty = GY * 2 + 66; g.fillStyle = 'rgba(16,20,30,.7)'; g.fillRect(180 - tw / 2, ty - 15, tw, 21); g.fillStyle = '#fff6e8'; g.fillText(tx, 180, ty); g.textAlign = 'left'; }
 
-// ---------- 你去商會、貴族：有馬就騎馬（約 1 小時、不用車費） ----------
+// ---------- 你去商會、貴族：有馬就騎馬（10 分鐘、不用車費） ----------
 { const m0 = agModeOf; agModeOf = function(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.includes(BZSEL.m)) return BZSEL.m; return L.includes('horse') && AGW_FAR[k] ? 'horse' : m0(k); }; }
-{ const r0 = agRoute; agRoute = function(k, m, fx){ if (m !== 'horse' || AGW_FAR[k] !== 'cap') return r0(k, m, fx); const V0 = r0(k, 'coach', fx), rd = UPH.horse / UPH.walk;   // 照搭馬車那條路：村子裡和王都裡騎著走，中間那段換成騎馬 1 小時、從城門進去
-    const e = hsEnt(); return [{ ...V0[0], hr:V0[0].hr / rd }, { w:'coach', ride:1, x0:GX, x1:e, hr:1 }, ...capPath(k, e, UPH.walk * agSpdMul() * rd)]; }; }
+{ const r0 = agRoute; agRoute = function(k, m, fx){ if (m !== 'horse' || AGW_FAR[k] !== 'cap') return r0(k, m, fx); const V0 = r0(k, 'coach', fx), rd = UPH.horse / UPH.walk;   // 照搭馬車那條路：村子裡和王都裡騎著走，中間那段換成騎馬 10 分鐘（RIDE_BASE）、從城門進去
+    const e = hsEnt(); return [{ ...V0[0], hr:V0[0].hr / rd }, { w:'coach', ride:1, x0:GX, x1:e, hr:RIDE_H(null) }, ...capPath(k, e, UPH.walk * agSpdMul() * rd)]; }; }
 { const t0 = agPhaseTxt; agPhaseTxt = function(o){ if (o && o.m === 'horse') { const P = agPos(o); if (P && P.w === 'coach') return P.back ? '騎馬回村子' : '騎馬去王都'; if (P && P.back && P.w === 'wild' && AGW_FAR[o.k] === 'cap') return '騎馬出王都'; } return t0(o); }; }
 { const d0 = agWalkDraw; agWalkDraw = function(now){ return hsWith(agHs(), () => d0(now)); }; const c0 = agcMe; agcMe = function(g, P, now){ return hsWith(agHs(), () => c0(g, P, now)); }; }
