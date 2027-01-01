@@ -52,21 +52,24 @@ function wpWhy(h, T){ if (wpUrgent(h)) return 'rush'; if (bigWait(h)) return 'bi
 // 他要走了：vilGoal 外面包一層，演完之前先站在原地
 function wpGoal(h, g){
   if (h !== H() || offline) { if (offline) WR = null; return g; }
-  if (WR) { if (wpUrgent(h)) { say(wpLine('rush', h)); const W = WR; WR = null; WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir, surp:1 }; wpByed(W.n); return g; } return WR.g; }   // 道別到一半來了急事：不等
+  if (WR) { if (wpUrgent(h)) { say(wpLine('rush', h)); const W = WR; WR = null; wpGo(W.n, W.x + 16, W.y, W.dir, 1); wpByed(W.n); return g; } return WR.g; }   // 道別到一半來了急事：不等
   const T = wpTog(h); if (!T) return g;   // 道別過的那段聊天 lzAt 就不算（map.js lzByed），不會重演
   if (g && g[0] === T.g[0] && !g[1]) return g;   // 還在原地聊
   const y = V_WALK + VOFF[V.t || 0]; if (!tfSeen(V.x, y)) return g;   // 看不到：照舊直接走
   if (typeof llOn === 'function' && llOn()) llCut();   // §I2-3f：聊到一半的話題先收掉，道別照演
-  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther(1))) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
+  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther(1))) { WR_L = null; wpGo(T.n, V.x + 16, y, 1); wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
   const why = wpWhy(h, T), x = V.x, n = T.n, gx = g && VD[g[0]] != null ? VD[g[0]] : x - 1, dir = gx < x ? 1 : -1;   // 對方往他要走的反方向離開
   WR_L = null;
-  if (why === 'rush') { say(wpLine('rush', h)); WR_N = { n, x:x + 16, y, p:0, dir, surp:1 }; wpByed(n); return g; }
+  if (why === 'rush') { say(wpLine('rush', h)); wpGo(n, x + 16, y, dir, 1); wpByed(n); return g; }
   if (BUB.h === h) BUB.q = [];   // 他前面還沒講的閒聊先丟掉，道別那句不用排隊（檢查員 12/21）
-  WR = { k:T.k, n, g:T.g, x, y, p:0, real:0, why, L1:wpLine(why, h), L2:wpRe(n, T.k, h), dir, said:0 };
+  const mt = T.k === 'date' && ghEve(n) ? (why === 'late' || why === 'bath' || why === 'meal' && routineNow(h) === 'dn') && !CKB.sofa(h) ? 1 : ghShop(n) ? 3 : 2 : 0;   // §I7-15-1 伴侶：1＝一起走回家、2＝伴侶先回家等他（gohome.js）
+  WR = { k:T.k, n, g:T.g, x, y, p:0, real:0, why, mt, L1:mt === 1 ? ghL1() : wpLine(why, h), L2:mt === 1 ? GH_L2 : mt === 3 ? GH_L4 : mt ? GH_L3 : wpRe(n, T.k, h), dir, said:0 };
   return WR.g; }
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); try { return wpGoal(h, g); } catch (e) { console.error(e); WR = null; return g; } }; }
 // 時間往前走（暫停、選單、問題框開著時不走）
-function wpEnd(){ const W = WR; if (!W) return; WR = null; WR_L = null;   /* 道別完就忘掉「上一格還在一起」，不然馬上又道別一次（試跑 12/24） */ WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir };
+// 對方離開：伴侶晚上走回家（gohome.js），其他人往反方向走出畫面
+function wpGo(n, x, y, dir, surp){ if (ghGo(n, x, surp)) return; WR_N = { n, x, y, p:0, dir, surp:surp ? 1 : 0 }; }
+function wpEnd(ok){ const W = WR; if (!W) return; WR = null; WR_L = null;   /* 道別完就忘掉「上一格還在一起」，不然馬上又道別一次（試跑 12/24） */ if (ok && W.mt === 1) ghStart('walk', W.n, W.x + 16, V.t || 0); else wpGo(W.n, W.x + 16, W.y, W.dir);
   if (W.why !== 'order') wpByed(W.n); }   // 道別完那晚跟這位朋友的聊天就結束（22:00 照樣結算，map.js lzTick 看 S.lz 本身）
 function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_T || now)); WR_T = now; const h = S && H();
   if (h && !offline) wpBigTick(h);
@@ -80,7 +83,7 @@ function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_
   if (!WR.said && p >= 900) { WR.said = 1; say(WR.L1); }
   if (!WR.aff && p >= 2900) { WR.aff = 1; if (WR.why !== 'order') llByeAff(WR.n, WR.x + 16, WR.y); }   // §I7-12 道別時跳交情
   if (!WR.hop && p >= 2700) { WR.hop = 1; hopGo(); }
-  if (p >= 4300) wpEnd(); }
+  if (p >= 4300) wpEnd(1); }
 // 陪你吃喝那晚，陪完時有大事在等：走出酒館說一句，一起走回事務所（map.js bigLate、lzNow）
 function wpBigTick(h){ const z = S.lz; if (S.bigLate != null && (S.bigLate !== dk() || (typeof DR !== 'undefined' && DR) || !bigAny())) { if (S.bigLate !== dk() || !bigAny()) S.bigLate = null; }
   if (!z || z.day !== dk() || z.k !== 'boss' || !z.done) return;
@@ -118,13 +121,13 @@ function wpDraw(now){ const h = H(); if (!h || heroMap(h) !== 'vil') return;
 // 演的時候、走開的時候，原本站在他旁邊的朋友不另外畫；朋友那晚不再回到路上（map.js guestIds）
 { const l0 = lzGuest; lzGuest = function(now){ const h = H(); for (const k of ['chat', 'date']) if (lzAt(h, k)) { const n = npc(S.lz.id); if (n) WR_L = { k, n, g:LZ[k].g, lzk:S.lz.k, x:V.x, at:performance.now() }; }
     if (WR) return; return l0(now); }; }   // 道別過的那晚，回到原地也不再冒出來
-const wpGuest = () => { const a = []; if (WR) a.push(WR.n.id); if (WR_N) a.push(WR_N.n.id); const z = S.lz; if (z && z.day === dk() && z.id && lzByed(z)) a.push(z.id); return a; };   // 道別過的朋友這晚不再回到路上（跟 lzByed 同一個依據；你又叫他去找同一位就照常出現）
+const wpGuest = () => { const a = ghGuest(); if (WR) a.push(WR.n.id); if (WR_N) a.push(WR_N.n.id); const z = S.lz; if (z && z.day === dk() && z.id && lzByed(z)) a.push(z.id); return a; };   // 道別過的朋友這晚不再回到路上（跟 lzByed 同一個依據；你又叫他去找同一位就照常出現）
 // 聊天時輪到他開心，也跳兩下（lzGuest 的泡泡：朋友開心 → 他想到了 → 他開心）
 { let last = -1; setInterval(() => { try { const h = S && H(); if (!h || offline || WR || wpBusy() || (typeof llOn === 'function' && llOn()) || !lzAt(h, 'chat')) { last = -1; return; } const b = Math.floor(performance.now() / 1600) % 4; if (b !== last) { last = b; if (b === 3) hopGo(); } } catch (e) {} }, 200); }
 // 上面的狀態字：道別那幾秒寫在跟誰道別（ui.js，排在「在事務所門口」前面）
-const wrTxt = h => WR && h === H() ? `和${WR.n.name}道別` : '';
+const wrTxt = h => WR && h === H() ? WR.mt === 1 ? `和${WR.n.name}準備回家` : `和${WR.n.name}道別` : ghTxt(h);
 // 時鐘：演的時候停住（看得到才停）
 function wpSlowHook(){ if (typeof slowMul !== 'function' || !slowMul.tf2 || slowMul.wp) return; const s1 = slowMul;
-  slowMul = function(){ try { wpFrame(); } catch (e) { console.error(e); } const r = s1(); if (r === 0) return 0; if (WR && tfSeen(WR.x, WR.y)) return 0; return r; };
+  slowMul = function(){ try { wpFrame(); ghFrame(); } catch (e) { console.error(e); } const r = s1(); if (r === 0) return 0; if (WR && tfSeen(WR.x, WR.y) || ghStop()) return 0; return r; };
   Object.assign(slowMul, s1); slowMul.wp = 1; }   // 別的檔留下的記號（tf、tf2、trip、raid、lv…）全部帶著，免得它們包不上去
 setInterval(() => { try { wpSlowHook(); if (!S || !H()) return; wpFrame(); } catch (e) { console.error(e); } }, 1000);

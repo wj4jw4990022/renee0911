@@ -39,6 +39,7 @@ function bfList(h){ const L = [], n = dk(), pc = v => `+${Math.round(v * 100)}%`
   if (S.coach && S.coachUntil < 1e8) add('co', ['xp'], '前代來當教練', `經驗 ${pc(.2)}`, '打怪、委託、副本', bfW(Math.max(1, (S.coachUntil - 1) * WK + 1 - n)));   // sim.js dayEnd 每週結束看「到期月 > 這個月＋1」：最後一個月只有第 1 週有
   if (surgeIs()) add('su', ['xp', 'dr'], '魔物大潮', `經驗、掉寶 ${pc(SURGE_X - 1)}`, `打怪的金幣也一樣，怪也強 ${Math.round((SURGE_M - 1) * 100)}%`, bfW(Math.max(1, Math.min(S.surge * WK, S.surgeW || 1e9) - n)), { own:1 });
   if (kinAtk(h)) add('ru', ['at'], '團聚', `攻擊 +${kinAtk(h)}%`, '所有戰鬥', bfW(h.reun.t - n + 1), { own:1 });
+  else if (kinNext(h)) add('ru', ['at'], '團聚', `攻擊 +${kinNext(h)}%`, '所有戰鬥', { ms:1e15, next:1, s:'下週', l:'下週開始，三週' }, { own:1 });
   if (brdMul(h) > 1) add('bd', ['at'], '麵包', `攻擊 +${h.dqBr.v}%`, '平常打怪、一般委託', bfW(h.dqBr.w + h.dqBr.t - n), { own:1 });
   if ((h.sharp || 0) > S.day) add('sh', ['at'], '武器磨利了', `攻擊 ${pc(.03)}`, '所有戰鬥', bfW(h.sharp * WK - n));
   if ((h.tune || 0) > n) add('tu', ['at'], '裝備保養過', `攻擊 ${pc(.05)}`, '所有戰鬥', bfW(h.tune - n));
