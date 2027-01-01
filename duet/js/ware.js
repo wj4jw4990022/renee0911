@@ -1,10 +1,10 @@
 // §D3 §D3-1 §E2 §K4-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · ware.js：v19.7 倉庫的藥水、寶箱、商店（E2、D3、K4-4b 甲、K4-4c 甲、K4-4f 甲）
 'use strict';
-// ---------- 藥水小中大（D3）：血量、體力、魔力 × 小中大；小級商店買，小、中、大級都能用草藥 3 個＋工錢請診所做（v21.43 起小級也行；體力只有小級，方絢 12/26）；事務所的藥水櫃，給阿雷帶 ----------
+// ---------- 藥水小中大（D3）：血量、體力、魔力 × 小中大；小級商店買，小、中、大級都能用草藥＋工錢請診所做（幾個看 POT_HB）（v21.43 起小級也行；體力只有小級，方絢 12/26）；事務所的藥水櫃，給阿雷帶 ----------
 const PT = [['h', '血量', 'pots', 'potM', 'potL'], ['s', '體力', 'staPots', 'staM', 'staL'], ['m', '魔力', 'mpPots', 'mpM', 'mpL']], PSZ = ['小', '中', '大'];
 const PV = { h:[50, 150, 800], s:[30, 50, 80], m:[15, 40, 60] },   // 大瓶血量 800、魔力 60（方絢 12/26，原本 400、100）；v21.96（開發者 12/15 選乙「血量與魔力補的數量不要用幾成，改成數字」）：血、魔力改成固定數字（原本回 4／7／10 成、5／7.5／10 成）
-  PSHOP = { h:30, s:30, m:30 }, PFEE = [5, 50, 150];   // v21.99（開發者 12/15 選甲「藥水照回多少訂」）：小瓶 30；診所做中瓶工錢 20 → 50、大瓶 60 → 150（一樣 3 個草藥）   // v21.43（開發者 12/11 選甲）：小藥水也能用草藥做（工錢 5，暫定），離線種田的收成一開始就有用
+  PSHOP = { h:30, s:30, m:30 }, PFEE = [5, 50, 150];   // v21.99（開發者 12/15 選甲「藥水照回多少訂」）：小瓶 30；診所做中瓶工錢 20 → 50、大瓶 60 → 150   // v21.43（開發者 12/11 選甲）：小藥水也能用草藥做（工錢 5，暫定），離線種田的收成一開始就有用
 const potKey = (k, i) => 'pot_' + k + i, potName = (k, i) => `${PT.find(p => p[0] === k)[1]}藥水（${PSZ[i]}）`;
 const potOpen = i => i === 0 || (S && S.hero && S.hero.zonesSeen && (i === 1 ? S.hero.zonesSeen[2] : S.hero.zonesSeen[4]));   // 中＝荒地去過、大＝海岸去過
 const potMk = (k, i) => !!potOpen(i) && (i === 0 || k !== 's');   // 診所做不做：體力藥水只有小瓶（方絢 12/26）；以前做的中瓶、大瓶留著，用完就沒有了
@@ -20,10 +20,14 @@ const potBag = h => [h.pots || 0, h.potM || 0, h.potL || 0], potPick = (b, need)
 // 一次算好的打完，照喝掉的 [小, 中, 大] 扣
 function potSpend(h, ub){ if (!ub) return; const n = ub[0] + ub[1] + ub[2]; if (n && typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); ['pots', 'potM', 'potL'].forEach((f, i) => { if (ub[i]) h[f] = Math.max(0, (h[f] || 0) - ub[i]); }); }
 function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), i = potPick(potBag(h), (1 - h.hp) * M); const f = PT[0][2 + i]; h[f]--; const b0 = h.hp; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); if (typeof potNum === 'function' && h === H()) potNum('hp', Math.round((h.hp - b0) * M)); return true; }   /* v22.83：喝了跳紅字（野外、委託、偷襲都走這裡） */   // v21.96：少的血夠多才喝大瓶，不浪費
-const HERBS = i => Object.keys(S.mat || {}).filter(k => /^g\d_1$/.test(k) && S.mat[k] > 0 && (i < 2 || +k[1] >= 4));
-// 回傳用掉哪些草藥（演出用）；沒做成回傳 null
-function potBrew(k, i){ const used = []; const fee = Math.round(PFEE[i] * potDisc()); let need = 3; const hs = HERBS(i); if (hs.reduce((a, x) => a + S.mat[x], 0) < 3 || S.gold < fee || !potMk(k, i)) return null;
-  hs.forEach(x => { const u = Math.min(need, S.mat[x]); S.mat[x] -= u; need -= u; for (let j = 0; j < u; j++) used.push(x); if (!(S.mat[x] > 0)) delete S.mat[x]; }); S.gold -= fee; finAdd('svc', -fee, '診所做藥水'); /* 12/20（開發者「依建議」）：不是在商店買的工錢、跑腿費記「工錢、跑腿」 */ potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + 1; save(); return used; }
+// §D3-草（方絢 1/1「高區草藥用的個數比較少」，逐題定）：做一瓶要幾個草藥，[小, 中, 大] 各照草原～魔王城；0＝不能做。一瓶只用同一區的，不混放
+const POT_HB = [[3, 2, 1, 1, 1, 1, 1], [6, 5, 3, 2, 1, 1, 1], [0, 0, 0, 0, 6, 4, 3]];
+const herbKey = z => 'g' + z + '_1', herbHas = z => (S.mat || {})[herbKey(z)] || 0;
+const herbZs = i => [0, 1, 2, 3, 4, 5, 6].filter(z => POT_HB[i][z] > 0 && (zoneOpen(z) || herbHas(z) > 0));   // 做這個大小看得到哪幾區：開放了，或手上有
+const herbOk = (i, z) => POT_HB[i][z] > 0 && herbHas(z) >= POT_HB[i][z], herbNear = i => { const z = herbZs(i).find(x => herbOk(i, x)); return z === undefined ? -1 : z; };   // 夠做一瓶、最近的那一區；都不夠＝-1
+// z＝用哪一區的草藥；回傳用掉哪些草藥（演出用）；沒做成回傳 null
+function potBrew(k, i, z){ const fee = Math.round(PFEE[i] * potDisc()), need = POT_HB[i][z], hk = herbKey(z); if (!herbOk(i, z) || S.gold < fee || !potMk(k, i)) return null;
+  S.mat[hk] -= need; if (!(S.mat[hk] > 0)) delete S.mat[hk]; S.gold -= fee; finAdd('svc', -fee, '診所做藥水'); /* 12/20（開發者「依建議」）：不是在商店買的工錢、跑腿費記「工錢、跑腿」 */ potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + 1; save(); return Array(need).fill(hk); }
 // v21.81（開發者 12/13「可以，改」，草圖_藥水頁簡化）：一種藥水一行；做藥水點了才出來；沒開放的大小不顯示；價錢跟商店一樣
 let PBREW = 0;
 const shopPotP = k => Math.round(PSHOP[k] * potDisc()), potAll = (h, k) => [0, 1, 2].reduce((a, i) => a + carry(h, k, i), 0);
@@ -31,24 +35,29 @@ function potRow(h, k, n){ const c = potAll(h, k), bx = [0, 1, 2].map(i => potBox
   const box = tot ? `・櫃子 ${big ? bx.map((x, i) => x ? PSZ[i] + x : '').filter(Boolean).join(' ') : tot + ' 瓶'}` : '';
   const bt = k === 'm' && typeof skMinCost === 'function' && !skMinCost(h) ? '<button class="pb ns ptg" disabled>他用不到</button>' : `<button class="pb ns ptg${S.gold < p ? ' dim' : ''}" data-b="sh_pot_${k}0">買 ${gIC(p)}</button>`;   // 買了放進櫃子，他自己來拿（方絢 12/27「藥水不能由玩家給勇者」）
   return `<div class="ptr"><button class="ptd" data-b="po_c_${k}_0"><span class="pti">${matImgTag(potKey(k, 0), 32)}</span><span class="ptm">${n}藥水<small>身上 ${c}/${POT_MAX}${box}</small></span></button>${bt}</div>`; }
-const herbN = i => HERBS(i).reduce((a, x) => a + S.mat[x], 0);
-function potView(h){ return PT.map(([k, n]) => potRow(h, k, n)).join('') + (typeof gpPayRow === 'function' ? gpPayRow() : '') + `<button class="ptr ptb" data-b="po_mk"><span class="pti">${matImgTag('g0_1', 32)}</span><span class="ptm">做藥水<small>草藥 ${herbN(0)} 個</small></span><b><i class="arr"></i></b></button>`; }
+const herbAll = () => [0, 1, 2, 3, 4, 5, 6].reduce((a, z) => a + herbHas(z), 0);   // 倉庫全部的草藥（只拿來寫字，夠不夠做看 herbOk）
+function potView(h){ return PT.map(([k, n]) => potRow(h, k, n)).join('') + (typeof gpPayRow === 'function' ? gpPayRow() : '') + `<button class="ptr ptb" data-b="po_mk"><span class="pti">${matImgTag('g0_1', 32)}</span><span class="ptm">做藥水<small>草藥 ${herbAll()} 個${herbAll() && herbNear(0) < 0 ? '，還不夠做一瓶' : ''}</small></span><b><i class="arr"></i></b></button>`; }
 const potSizes = (sel, at, L = [0, 1, 2].filter(i => potOpen(i))) => L.length > 1 ? `<div class="pts">${L.map(i => `<button class="${sel === i ? 'on' : ''}" ${at}="${i}">${PSZ[i]}瓶</button>`).join('')}</div>` : '';
 // 方絢 12/28「按鈕只要做一個 要可以選擇數量」：先點一種藥水，再用 －／＋ 選瓶數，最下面只有一顆「做 N 瓶」；草藥或錢不夠就加不上去
-let PSEL = 'h', PNUM = 1;
-function potMake(){ if (!potOpen(PBREW)) PBREW = 0; const i = PBREW, n = herbN(i), fee = Math.round(PFEE[i] * potDisc()), L = PT.filter(([k]) => potMk(k, i)); if (!L.some(([k]) => k === PSEL)) PSEL = L.length ? L[0][0] : 'h';
-  const mx = Math.min(Math.floor(n / 3), fee > 0 ? Math.floor(S.gold / fee) : 99, 20), no = n < 3 ? '草藥不夠，要 3 個' : S.gold < fee ? '事務所的錢不夠付工錢' : ''; PNUM = clamp(PNUM, 1, Math.max(1, mx));
-  openPop(potSizes(i, 'data-pz') + L.map(([k, nm]) => `<button class="ptr ptsel${k === PSEL ? ' on' : ''}" data-ps="${k}"><span class="pti">${matImgTag(potKey(k, i), 32)}</span><span class="ptm">${nm}藥水（${PSZ[i]}）<small>一瓶：草藥 3 個＋工錢 ${gIC(fee)}</small></span></button>`).join('')
-    + `<div class="ptq"><button class="pb ns" data-pq="-1" ${PNUM <= 1 ? 'disabled' : ''}>－</button><b>${PNUM} 瓶</b><button class="pb ns" data-pq="1" ${PNUM >= mx ? 'disabled' : ''}>＋</button></div>
-    <div class="ptf">${no || `要草藥 ${PNUM * 3} 個（有 ${n} 個）・工錢 ${gIC(fee * PNUM)}`}${i ? '<br>體力藥水只有小瓶' : ''}</div>
+// §D3-草 再選用哪一區的草藥（PHZ）。keep＝同一頁裡重畫、做完回來：留著剛才選的，不夠了才換；沒有 keep＝從外面打開：重新幫他選最近夠用的
+let PSEL = 'h', PNUM = 1, PHZ = -1;
+function potMake(keep){ if (!potOpen(PBREW)) { PBREW = 0; keep = 0; } if (!keep) { PHZ = -1; PNUM = 1; } const i = PBREW, fee = Math.round(PFEE[i] * potDisc()), L = PT.filter(([k]) => potMk(k, i)), Z = herbZs(i); if (!L.some(([k]) => k === PSEL)) PSEL = L.length ? L[0][0] : 'h';
+  if (!(PHZ >= 0 && herbOk(i, PHZ))) { PHZ = herbNear(i); PNUM = 1; } const ok = PHZ >= 0, z = ok ? PHZ : Z.length ? Z[0] : i === 2 ? 4 : 0, need = POT_HB[i][z], n = herbHas(z);
+  const mx = ok ? Math.min(Math.floor(n / need), fee > 0 ? Math.floor(S.gold / fee) : 99, 20) : 0, no = !ok ? '草藥不夠，還做不了一瓶' : S.gold < fee ? '事務所的錢不夠付工錢' : ''; PNUM = clamp(PNUM, 1, Math.max(1, mx));
+  openPop(potSizes(i, 'data-pz') + `<div class="phk" style="--n:${L.length}">${L.map(([k, nm]) => `<button class="${k === PSEL ? 'on' : ''}" data-ps="${k}">${matImgTag(potKey(k, i), 32)}<span>${nm}<b>+${PV[k][i]}</b></span></button>`).join('')}</div>`
+    + `<div class="phh">用哪一區的草藥 <span data-tipup="1"${TIPA('問號', '用哪一區的草藥', '越遠的草藥越有效，做一瓶用得越少。一瓶只用同一區的草藥，不能混著放。' + (potOpen(2) ? '大瓶要用海岸以後的草藥。' : '') + (i ? '體力藥水只有小瓶。' : ''))}>${IC('問號', 2)}</span></div>
+    <div class="phg">${Z.map(x => `<button class="${ok && x === z ? 'on' : ''}" data-ph="${x}" ${herbOk(i, x) ? '' : 'disabled'}><span>${matImgTag(herbKey(x), 24)}${ZONES[x].n}</span><b>要 ${POT_HB[i][x]} 個</b><small>有 ${herbHas(x)} 個</small></button>`).join('')}</div>
+    <div class="ptq"><button class="pb ns" data-pq="-1" ${PNUM <= 1 ? 'disabled' : ''}>－</button><b>${PNUM} 瓶</b><button class="pb ns" data-pq="1" ${PNUM >= mx ? 'disabled' : ''}>＋</button></div>
+    <div class="ptf">${no || `要${GATH_N[z][1]} ${PNUM * need} 個・工錢 ${gIC(fee * PNUM)}`}</div>
     <button class="smb ptgo" data-pgo="1" ${no ? 'disabled' : ''}>做 ${PNUM} 瓶</button>`, '做藥水', '醫務室', true);
   $('popOk').style.display = 'none'; const B = $('mBox');
-  B.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => { PBREW = +b.dataset.pz; PNUM = 1; potMake(); });
-  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { PSEL = b.dataset.ps; potMake(); });
-  B.querySelectorAll('[data-pq]').forEach(b => b.onclick = () => { PNUM += +b.dataset.pq; potMake(); });
-  B.querySelectorAll('[data-pgo]').forEach(b => b.onclick = () => potBrewGo(PSEL, PBREW, PNUM)); }
+  B.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => { PBREW = +b.dataset.pz; potMake(); });
+  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { PSEL = b.dataset.ps; potMake(1); });
+  B.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { PHZ = +b.dataset.ph; PNUM = 1; potMake(1); });
+  B.querySelectorAll('[data-pq]').forEach(b => b.onclick = () => { PNUM += +b.dataset.pq; potMake(1); });
+  B.querySelectorAll('[data-pgo]').forEach(b => b.onclick = () => potBrewGo(PSEL, PBREW, PNUM, PHZ)); }
 // 按「做 N 瓶」：扣好草藥和工錢，再演做藥水（craftfx.js），藥水飛進櫃子
-function potBrewGo(k, i, cnt = 1){ let u = null, made = 0; for (let j = 0; j < cnt; j++) { const x = potBrew(k, i); if (!x) break; made++; if (!u) u = x; } if (!made) return; PNUM = 1; if (offline || typeof potAnim !== 'function') { potMake(); renderAll(); return; } potAnim(k, i, u, made); setTimeout(renderAll, 2950); /* 藥水飛進櫃子那一刻，後面那頁才跟著變 */ }
+function potBrewGo(k, i, cnt, z){ let u = null, made = 0; for (let j = 0; j < cnt; j++) { const x = potBrew(k, i, z); if (!x) break; made++; if (!u) u = x; } if (!made) return; PNUM = 1; if (offline || typeof potAnim !== 'function') { potMake(1); renderAll(); return; } potAnim(k, i, u, made); setTimeout(renderAll, 2950); /* 藥水飛進櫃子那一刻，後面那頁才跟著變 */ }
 function potCard(k, i){ const h = H(), L = [0, 1, 2].filter(j => potOpen(j) && k !== 's' || potMk(k, j) && k === 's' || potBox()[potKey(k, j)] > 0 || carry(h, k, j) > 0); if (!L.includes(i)) i = 0; const n = potBox()[potKey(k, i)] || 0;   /* 體力的中瓶、大瓶：手上還有才看得到；血量、魔力還做不出來的大小，櫃子或身上有（銀箱、金箱開到，§E2-5）也看得到 */
   itShow(() => openPop(itHead(matImgTag(potKey(k, i), 40), potName(k, i), `櫃子 ${n} 瓶・${esc(h.name)}身上 ${potAll(h, k)}/${POT_MAX}`) + potSizes(i, 'data-pz', L)
     + itUse(`${{ h:'血量', s:'體力', m:'魔力' }[k]} +${PV[k][i]}`), potName(k, i), '照顧', true, 1));
