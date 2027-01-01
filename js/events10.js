@@ -18,7 +18,7 @@ const tourCtx = () => { const n = npc('rival'), rv = n && n.alive ? n : null; re
 function tourAsk(){ const fee = tourFee(); bigPre(9, tourCtx(), () => tourRegPop(fee), 2); }
 function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(), want = tWants(h), no = tHates(h);
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';
-  const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}</small></div></div>`;
+  const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}・${x.me ? jobName(h) : tdClsN(tdFill(x))} Lv${x.me ? h.lv : x.lv}<br>戰力 ${pwN(x.me ? tdMe() : tdP(x, tdMe()))}</small></div></div>`;   /* §名-2-打：報名單寫職業、等級、戰力 */
   e10Pop(`<div class="tbh">${AB_LINE ? `<div class="pb ns">${esc(AB_LINE)}</div>` : `<span class="pb ns">${pimg(h)}</span><div class="pb ns">${AB_SAY ? esc(AB_SAY) + '<br>' : ''}${line}</div>`}</div>
     <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
     <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
@@ -173,7 +173,7 @@ function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk(
   if (P.st === 0 && dk() >= P.at && !defWeek() /* §D6-5：怪物潮那週先守村，下週再談 */ && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
   if (P.st === 2 && dk() >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
-    else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }
+    else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r, cls:h.cls /* §名-2-打：前任在大會用他本來的職業 */ }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }
 function poachPop(){ const h = H(), P = S.poach, W = POACH_WHY[P.k];
   e10Pop(`${pSay(h, `老闆，${P.r}來找我了。他們說可以給我${W[2]}。……其實我在意的是${W[0]}。`)}<div class="f14 mu bzc">你要怎麼回？他會考慮 1～3 週</div>
     <div class="bzbt pch"><button class="pb" data-pc="cond">開條件留他</button><button class="pb" data-pc="heart">打感情牌</button><button class="pb" data-pc="ok">尊重他的決定</button></div>`, '挖角', '對手');
@@ -263,7 +263,7 @@ function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.dela
   if (dk() < T.due) return;
   if (dk() > T.due || hr >= 13) { T.due = null; return; }   // 那天早上沒空開（下午才輪到）：重排
   if (!tourHome(h) || tourBusy() || hr < (T.nx ? 8 : 6.5)) return;
-  T.delayed = 0; T.due = null; T.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
+  T.delayed = 0; T.due = null; T.wait = 1; ask('tStrat', tdQ0(), ['開打'], {}, 1); }
 setInterval(() => { try { if (!S || offline || OFFP || performance.now() < 8000 || !lifeOk(H())) return;
   if (S.tourMs && !S.tourRep && !document.querySelector('#mission.on, #pop.on')) { S.msgs.push(...S.tourMs); S.tourMs = null; if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80); renderFeed(true); save(); }   // 年底自己比完的：結果看完才寫進訊息列
   if (S.tourRep && !S.agOut) { if (tourBusy() || MTURN) return; const r = S.tourRep; S.tourRep = null; if (r.nw) news('good', r.nw); if (r.my && r.my.length) tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); save(); return; }

@@ -67,17 +67,17 @@ function arOthers(g, x0, x1, y, now, c = now){ const L = arList(c, AR_P, false),
 
 // ================= 王都大競技場那格（capnew.js）：武鬥大會、大競技場特訓 =================
 // 火花塵土放在自己的一包（大地圖那包不能混在一起）
-function arPanel(g, t, now, A){ const M = A.mm, h = H(), y = 92, foe = A.foe || 'foe_viking', T0 = 900, c = t - T0, end = M ? A.ti - 2300 - T0 : 1e15, q = c - end, win = !!M && !!M.win, far = RANGED(h);
+function arPanel(g, t, now, A){ const M = A.mm, h = H(), y = 92, foe = A.foe || 'foe_viking', T0 = 900, c = t - T0, FL = M && M.fl && typeof tdPanel === 'function' ? M.fl : null /* §名-2-打：這一場真的打的過程（tourduel.js） */, PP = FL ? 1e12 : AR_P, end = FL ? FL.T : M ? A.ti - 2300 - T0 : 1e15, q = c - end, win = !!M && !!M.win, far = RANGED(h);
   if (M && M.no) { arOthers(g, 70, 96, y, now, t); cS(g, h, 20, 98, now, { expr:'normal' }); return; }   // 輸掉了：在場邊看別人比
-  const L = arList(c, AR_P, false, end - 250), gap = c < 0 ? 1 : c > end - 700 ? 0 : arGap(c, AR_P, end), w = cbK(t, 0, 900), hx = far ? 20 + 38 * w : t < 900 ? 20 + 45 * w : 79 - 14 * gap, fx = 104 + 4 * gap; if (M) { if (win) L.hit.push({ t:end, crit:1, i:0 }); else L.took.push({ t:end, x:{ crit:1 } }); }   // 最後一下：照早就算好的輸贏
+  const L = FL ? tdList(FL, c) : arList(c, AR_P, false, end - 250), gap = c < 0 ? 1 : c > end - 700 ? 0 : arGap(c, PP, end), w = cbK(t, 0, 900), hx = far ? 20 + 38 * w : t < 900 ? 20 + 45 * w : 79 - 14 * gap, fx = 104 + 4 * gap; if (M && !FL) { if (win) L.hit.push({ t:end, crit:1, i:0 }); else L.took.push({ t:end, x:{ crit:1 } }); }   // 最後一下：照早就算好的輸贏（真的打的那種，最後一下就在紀錄裡）
   if (!A.fx) A.fx = { P:[], sh:null, d:0 }; const P0 = FGT.P, s0 = FGT.sh; FGT.P = A.fx.P; FGT.sh = A.fx.sh;
-  try { arFx('pan', L, c, hx, fx, y, now, { dash:far ? 0 : AR_P }); if (M && q >= 120 && !A.fx.d) { A.fx.d = 1; ffDust(win ? fx + 14 : hx - 12, y + 1, 14, now, 1.4); ffShake(3, now); }
+  try { arFx('pan', L, c, hx, fx, y, now, { dash:far ? 0 : PP }); if (M && q >= 120 && !A.fx.d) { A.fx.d = 1; ffDust(win ? fx + 14 : hx - 12, y + 1, 14, now, 1.4); ffShake(3, now); }
     const s = FGT.sh, k = s ? s.a - (now - s.t) / 95 : 0; g.save(); g.translate(k > 0 ? Math.round(Math.sin((now - s.t) / 17 + 1.2) * k * .7) : 0, 0);
     const fall = (d, x, f) => { const e = ffK(q, 380); g.save(); g.translate(x + d * 16 * ffOut2(e), y + 2 - Math.sin(Math.PI * e) * 9); g.rotate(d * Math.PI / 2 * ffOut2(e)); f(); g.restore(); };   // 被打飛，倒在沙地上
     if (M && q >= 0 && win) fall(1, fx, () => cP(g, foe, 0, 0, true)); else if (M && q >= 420) cP(g, foe, fx, y, true, cHop(now, 2) * 2); else arPerson(g, foe, fx, y, L, c, hx, 1, far ? 24 : 0);
     if (M && q >= 0 && !win) fall(-1, hx, () => cS(g, h, 0, 0, now, { expr:'sad' })); else if (M && q >= 420) cS(g, h, hx, y - cHop(now, 1) * 2, now); else if (t < 900) cS(g, h, hx, y, now, { moving:true, expr:'serious' });
-    else { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(Math.round(hx), y + 1, 8, 2.4, 0, 0, 7); g.fill(); if (!far && arDash(c, AR_P) && gap > 0 && ffBits()) { g.fillStyle = 'rgba(255,255,255,.7)'; [[-13, 14], [-8, 20], [-3, 12]].forEach(([b, n]) => g.fillRect(Math.round(hx - 8 - n), y + b, n, 1)); } arHero(g, h, hx, y, L, c, fx, now); }
-    ffDrawBits(now, g); g.restore();
+    else { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(Math.round(hx), y + 1, 8, 2.4, 0, 0, 7); g.fill(); if (!far && arDash(c, PP) && gap > 0 && ffBits()) { g.fillStyle = 'rgba(255,255,255,.7)'; [[-13, 14], [-8, 20], [-3, 12]].forEach(([b, n]) => g.fillRect(Math.round(hx - 8 - n), y + b, n, 1)); } arHero(g, h, hx, y, L, c, fx, now); }
+    ffDrawBits(now, g); g.restore(); if (FL) tdPanel(g, c, M, hx, fx, y);
   } finally { A.fx.P = FGT.P.filter(p => now - p.t0 < p.l); A.fx.sh = FGT.sh; FGT.P = P0; FGT.sh = s0; } }
 
 // ================= 紮營夜襲（§A3-4 野-3；wild.js campRaid 擲到才來） =================
