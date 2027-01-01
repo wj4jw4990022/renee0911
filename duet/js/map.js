@@ -2943,7 +2943,7 @@ function pickMode(h, fromX, toX){
 function legHours(h, mode, fromX, toX){
   const wc = wideCut(fromX, toX), dist = Math.abs(toX - fromX) - capCut(fromX, toX) - wc;   // §A2-5：王都加寬後，走一趟的時間照原本   // §A2-寬：野外加寬多出來的路也不算
   if (mode === 'tele') return .3;
-  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX) - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
+  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX) - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都 10 分鐘（1/1 改，horse.js RIDE_BASE）（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg0 = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A())), seg = seg0 - (seg0 > 0 ? wideCut(Math.max(lo, COACH_A()), Math.min(hi, COACH_B())) : 0);
     return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
   return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
@@ -2957,7 +2957,7 @@ function startLeg(h){
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
   if (leg.big && !offline && !h.hw && h.pkRun !== dk() /* §D4-逃：逃回來的路上不遇到別人 */ && !(h.dlv && (h.dlv.pet || h.dlv.k === 'rescue')) /* §F4-找、§演-7：牽著牛、羊、帶著人走的時候，路上不遇到旅人、傭兵、怪（怪就站在路上） */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人、怪 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
-  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = Math.max(1, dist - c - (wc - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()))) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
+  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = Math.max(1, dist - c - (wc - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()))) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上騎馬那段（10 分鐘，RIDE_H）由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
 const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0) + v; };

@@ -12,9 +12,9 @@ const capBedOn = h => !!(h && h.capBed && h.act === 'bed'), capBedIn = h => capB
 const cbPayMe = () => { if (agHs()) return; const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); if (f > 0) ev('', '馬車', `你跟${H().name}一起走，你搭馬車付了 ${f} 金`); };
 { const s0 = staTick; staTick = function(h, hr){ try { if (S.cb && !offline && h === H()) { if (!cbOpen()) S.cb.me = 0; else if (!S.agOut) { if (cbFar(h)) { if (!S.cb.me) { S.cb.me = 1; if (S.cb.on !== dk()) cbPayMe(); } } else if (S.cb.me && h.x <= GX + 2) { S.cb.me = 0; cbPayMe(); } } cbHurtTick(h, hr); } if (h && h.capBaby && h === H() && !cbFar(h) && h.x <= GX + 2) { h.capBaby = 0; if (h.married && !h.child) kidBorn(h); }   /* 小孩出生：到家了才演、才寫 */ } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 { const c0 = catchUp; catchUp = function(){ const r = c0.apply(this, arguments); try { if (S.cb) S.cb.me = cbOpen() && cbFar(H()) && !(S.agOut && !S.agOut.cap) ? 1 : 0; } catch (e) {} return r; }; }
-// 一起趕路：你也要去的時候，畫面上兩個人；一個騎馬、一個搭車就一起到，約 1 小時
+// 一起趕路：你也要去的時候，畫面上兩個人；一個騎馬、一個搭車就一起到，照慢的那個算（馬車 15 分鐘；§I5-2 1/1 騎馬改 10 分鐘以後馬車比較慢）
 const cbGoes = d => cbOpen() && !S.agOut && (d === 'cap' ? !S.cb.me : !!S.cb.me) && !offline;
-{ const r0 = roadGo; roadGo = function(h, d){ const had = !!S.road, r = r0.apply(this, arguments), R = S.road; if (!had && R && cbGoes(d)) { R.me = agHs() ? 'horse' : 'coach'; if (R.m !== R.me) R.left = R.all = RIDE_H(R.m === 'horse' ? h : null) * DAY_SEC / 24; } return r; }; }
+{ const r0 = roadGo; roadGo = function(h, d){ const had = !!S.road, r = r0.apply(this, arguments), R = S.road; if (!had && R && cbGoes(d)) { R.me = agHs() ? 'horse' : 'coach'; if (R.m !== R.me) R.left = R.all = .25 * DAY_SEC / 24; } return r; }; }
 { const t0 = roadTry; roadTry = function(now){ const was = ROADV; t0.apply(this, arguments); if (ROADV && ROADV !== was && ROADV.who === 'h' && S.road && S.road.me) { ROADV.who = 'both'; ROADV.M = [S.road.m, S.road.me]; } }; }
 { const l0 = legTxt; legTxt = function(h){ const R = S.road; if (R && R.me && h === H() && !offline) return `你們一起${R.d === 'cap' ? '去王都' : '回村子'}，路上`; return l0.apply(this, arguments); }; }
 
@@ -39,7 +39,7 @@ const agCap = () => S && S.agOut && S.agOut.cap != null ? !!S.agOut.cap : cbMe()
   const r0 = agRoute; agRoute = function(k, m, fx){ if (!agCap()) return r0.apply(this, arguments); const sp = agSpdMul(), rd = m === 'horse' ? UPH.horse / UPH.walk : 1, v = UPH.walk * sp * rd, x0 = cbDoorX(), L = [];
     if (AGW_FAR[k] === 'cap') return capPath(k, x0, v);
     const wild = (a, b) => L.push({ w:'wild', x0:a, x1:b, hr:Math.max(0, Math.abs(b - a) - capCut(a, b) - wideCut(a, b) /* §A2-寬 */) / v }), dx = agDestX(k), st = m === 'horse' ? hsEnt() : CAPCOACH();
-    if (AGW_FAR[k] === 'out' && dx > CAP.x1) { if (m === 'horse') wild(x0, dx); else { wild(x0, st); L.push({ w:'coach', x0:st, x1:dx - 24, hr:.25 }); wild(dx - 24, dx); } return L; }
+    if (AGW_FAR[k] === 'out' && dx > CAP.x1) { if (m === 'horse') { L.push({ w:'coach', ride:1, x0:x0, x1:dx, hr:RIDE_H(null) });   /* 據點在王都東邊：從分部門口直接接趕路畫面，不繞去西城門（檢查員 1/1） */ /* §業-路 1/1：從分部騎馬去更遠的據點也固定 10 分鐘，換成趕路畫面 */ } else { wild(x0, st); L.push({ w:'coach', x0:st, x1:dx - 24, hr:.25 }); wild(dx - 24, dx); } return L; }
     wild(x0, st); L.push({ w:'coach', x0:st, x1:AGW_FAR[k] ? ZONES[1].rect0[0] + 4 : GX, hr:m === 'horse' ? RIDE_H(null) : .25 }); if (AGW_FAR[k]) wild(ZONES[1].rect0[0] + 4, dx); else L.push({ w:'vil', x0:GX, x1:dx, hr:Math.abs(dx - GX) / (AGW_VIL * sp * rd) }); return L; };
   const g0 = bizGo; bizGo = function(k){ const cap = cbMe() ? 1 : 0, was = S.agOut; const r = g0.apply(this, arguments), o = S.agOut; if (o && o !== was) { o.cap = cap; if (cap && o.go) o.go = agGoHr(o.k, o.m) / 24; } return r; };
   const c0 = classGo; classGo = function(){ if (cbMe()) { toast('上課的地方在村裡，回村再去'); return; } return c0.apply(this, arguments); };
