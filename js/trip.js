@@ -134,13 +134,13 @@ setInterval(() => { try { trPend(); } catch (e) { console.error(e); } }, 1000);
 
 // ---------- 鏡頭：他在走的那段跟著他（原本人不在就拉遠看整個村子） ----------
 { const w0 = worldCam; worldCam = function(h, hm, now){ const T = TRIP;
-  if (!T && h === H() && trNoteOn() && V.pan == null && !(typeof vlkOn === 'function' && vlkOn(h)) && VD.home != null) { CAMLOCK = true; V.cx = null; return [VD.home, V_WALK + VOFF[VT.home || 0], Math.max(360 / 160, SH / (VH - VTOP))]; }
+  if (!T && h === H() && trNoteOn() && V.pan == null && !(typeof vlkOn === 'function' && vlkOn(h)) && VD.home != null) { CAMLOCK = true; V.cx = null; return camAt(VD.home, V_WALK + VOFF[VT.home || 0], Math.max(CAMZ, SH / (VH - VTOP))); }
   if (!T || h !== H() || !heroHidden(h) || (V.pan != null) || (typeof vlkOn === 'function' && vlkOn(h))) return w0(h, hm, now);
   CAMLOCK = true; V.cx = null;   // 鏡頭鎖在他身上（原本人不在時會放開）
-  if (T.ph === 'out' && T.st === 'drive' || T.ph === 'in' && T.st === 'coach') return [T.cx, V_WALK, Math.max(360 / 160, SH / (VH - VTOP))];
-  if (hm === 'vil') { const p = villagePos(h); return [p[0], p[1], Math.max(360 / 160, SH / (VH - VTOP))]; }
-  if (T.st === 'away') return [T.ax, T.ay, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];
-  return [h.x, h.y, Math.max(360 / 160, SH / (VH + 3 * DH + 40))]; }; }
+  if (T.ph === 'out' && T.st === 'drive' || T.ph === 'in' && T.st === 'coach') return camAt(T.cx, V_WALK, Math.max(CAMZ, SH / (VH - VTOP)));
+  if (hm === 'vil') { const p = villagePos(h); return camAt(p[0], p[1], Math.max(CAMZ, SH / (VH - VTOP))); }
+  if (T.st === 'away') return camAt(T.ax, T.ay, Math.max(CAMZ, SH / (VH + 3 * DH + 40)));
+  return camAt(h.x, h.y, Math.max(CAMZ, SH / (VH + 3 * DH + 40))); }; }
 // 屋裡那一格：他在走的時候不開
 { const c0 = pipCtx; pipCtx = function(h){ if ((TRIP && h === H() && heroHidden(h)) || (h === H() && trTourOn(h)) || (h === H() && trNoteOn())) return null;   // 出走留了紙條：不開「不知道去了哪裡」那格，畫面停在他家門口
  return c0(h); }; }

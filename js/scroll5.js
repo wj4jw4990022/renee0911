@@ -101,14 +101,14 @@ function shFly(k, n, gem){ if (offline || typeof pref !== 'undefined' && !pref.f
 
 // ---------- 商店「買東西 › 強化卷軸」 ----------
 let SH_SAY = '';   // 店主現在說的（同一次停在這一頁都不變）：'a' 介紹、'b' 剛買到第一張
-const shIn5 = () => typeof CK !== 'undefined' && CK.last === 'gear/shop' && CK.step['gear/shop'] === '強化卷軸';
-const scrShop = () => { CK.last = 'gear/shop'; CK.step['gear/shop'] = '強化卷軸'; openSheet('gear', 'shop'); };   // 介紹卡的「去看看」：直接打開這一頁
+const shIn5 = () => sheetT === 'gear' && SS('shop') && shFull();   // 商店那頁、卷軸擺出來了（§K總-18：不再分種類）
+const scrShop = () => { openSheet('gear', 'shop'); setTimeout(() => { const B = $('shB'), e = B && B.querySelector('.scrhd'); if (e) B.scrollTop += (e.getBoundingClientRect().top - B.getBoundingClientRect().top) / (UIZ || 1) - 6; }, 60); };   // 介紹卡的「去看看」、強化小窗的「去商店看看」：打開商店，直接停在卷軸那一段
 function shTalk(){ if (!shIn5()) SH_SAY = ''; else if (!SH_SAY && !scn().a && !noTut()) { scn().a = 1; SH_SAY = 'a'; }
   return SH_SAY === 'a' ? '貼在裝備上，能力會變強。' : SH_SAY === 'b' ? '拿去給鐵匠貼。' : '今天要買什麼呀？'; }
-const shGoBtn = () => SH_SAY === 'b' ? `<button class="pb au s5go" data-b="sh_gosm">去找鐵匠 ›</button>` : '';
+const shGoBtn = () => SH_SAY === 'b' ? pgRo('data-b="sh_gosm"', IC('鐵匠', 3), '去找鐵匠', '把剛買的卷軸貼上去', pgAr, 'yel') : '';
 // 一種一行：成功率、價錢；買滿、買不起的也照樣看得到（點進去小卡寫為什麼）
-function scrRow(t){ const k = 's' + t, o = SH5[k], gem = o.g != null, full = shLeft(k) <= 0, noG = gem && !GEM.on(), poor = !full && !noG && (gem ? GEM.have() < o.g : S.gold < o.p);
-  return `<button class="pb ns shc2 s5r${full || poor || noG ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${SCR_N[t]}</small><i>${`成功率 ${scrOdds(t)}・${poor ? `<em>還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}</em>` : `加 ${Math.round(SCR_V[t] * 100)}%`}`}</i></span><b>${noG ? '打魔王拿' : full ? '賣完了' : gem ? gemIC(o.g) : gIC(fmt(o.p))}</b></button>`; }
+function scrRow(t){ const k = 's' + t, o = SH5[k], gem = o.g != null, left = shLeft(k), full = left <= 0, noG = gem && !GEM.on(), poor = !full && !noG && (gem ? GEM.have() < o.g : S.gold < o.p), n = (S.mat || {})[k] || 0;
+  return pgLn(`data-b="sh_${k}"`, { c:full || noG ? 'dkNo' : '', pic:matImgTag(k, 32), n:SCR_N[t], s:`成功率 ${scrOdds(t)}・加 ${Math.round(SCR_V[t] * 100)}%${n ? `・有 ${n} 張` : ''}`, r:noG ? '' : gem ? gemIC(o.g) : gIC(fmt(o.p)), tg:noG ? pgTg('打魔王拿', 'n') : full ? pgTg('賣完了', 'n') : poor ? pgTg(`還差 ${gem ? `${o.g - GEM.have()} 顆` : `${fmt(o.p - S.gold)} 金`}`, 'r') : left < 99 ? pgTg(`今天剩 ${left} 張`, 'n') : '' }); }
 function scrBuy(k){ const t = +k[1], o = SH5[k], gem = o.g != null, rec = shRec(); let bub = ''; if (t && !scn().r && !noTut()) { scn().r = 1; bub = '可能會失敗，但裝備不會壞。'; }
   const h = H(), room = SLOTS7.some(sl => scrRoom(h, sl));
   s5Card({ k, rec, bub, law:gem, [gem ? 'g1' : 'p1']:gem ? o.g : o.p, L:[matUse(k), ...(room ? [] : ['<span class="cr">現在沒有地方可以貼</span>'])],

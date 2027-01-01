@@ -267,10 +267,10 @@ if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid 
 
 // ---------- 鏡頭、左上那格 ----------
 { const w0 = worldCam; worldCam = function(h, hm, now){ const R = VRAID; if (!R || h !== H() || V.pan != null) return w0(h, hm, now);
-  CAMLOCK = true; V.cx = null; const z = Math.max(360 / 160, SH / (VH - VTOP)), y = V_WALK + VOFF[0];
-  if (R.ph === 'run') return [Math.max(R.x, RD_HX() - 60), y, z];
-  if (R.ph === 'hide') return [R.x, y, z];
-  return [VD.gate + (R.ph === 'alarm' ? 14 : 0), y, z]; }; }
+  CAMLOCK = true; V.cx = null; const z = Math.max(CAMZ, SH / (VH - VTOP)), y = V_WALK + VOFF[0];
+  if (R.ph === 'run') return camAt(Math.max(R.x, RD_HX() - 60), y, z);
+  if (R.ph === 'hide') return camAt(R.x, y, z);
+  return camAt(VD.gate + (R.ph === 'alarm' ? 14 : 0), y, z); }; }
 { const c0 = pipCtx; pipCtx = function(h){ if (VRAID && h === H()) return null; return c0(h); }; }   // 演的時候不開屋裡那格（會蓋住整個畫面）
 { const l0 = legTxt; legTxt = function(h){ const R = VRAID; if (R && h === H() && R.ph !== 'alarm') {
   if (R.ph === 'hide') return '躲在屋裡，從窗戶偷看'; if (R.ph === 'run') return '聽到村口的聲音，衝了出去'; if (R.ph === 'win') return '守住了村子'; if (R.ph === 'down') return '被魔物打倒了';

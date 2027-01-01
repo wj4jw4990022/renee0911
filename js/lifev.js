@@ -94,7 +94,7 @@ setInterval(() => { try { if (S && S.cf && !offline && !cfWait()) cfDone(); lfeP
 
 // ---------- 鏡頭、左上那格 ----------
 { const w0 = worldCam; worldCam = function(h, hm, now){ const L = LFE; if (!L || h !== H() || V.pan != null) return w0(h, hm, now);
-  CAMLOCK = true; V.cx = null; return [L.X, L.Y - 6, Math.max(360 / 160, SH / (VH - VTOP)) * 1.35]; }; }   // 比平常近一點，看得到表情
+  CAMLOCK = true; V.cx = null; return [L.X, L.Y - 6, Math.max(CAMZ, SH / (VH - VTOP)) * 1.35]; }; }   // 比平常近一點，看得到表情
 { const c0 = pipCtx; pipCtx = function(h){ if (LFE && h === H()) return null; return c0(h); }; }
 { const l0 = legTxt; legTxt = function(h){ const L = LFE; if (L && h === H()) { const D = LFED[L.k]; return typeof D.leg === 'function' ? D.leg(L) : D.leg; } return l0(h); }; }
 

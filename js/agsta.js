@@ -44,7 +44,7 @@ const AST_TIP = `出門找人，每一趟用 1 格，最多存 ${AST_NUM.max} �
 const astTx = () => { const A = ast(); return A.n >= AST_NUM.max ? '全滿' : `再 ${astLeft()} 分鐘補 1 格`; };
 const astIn = () => { const A = ast(); return `<span class="astp${performance.now() - AST_FX < 1500 ? ' fill' : ''}">${Array.from({ length:AST_NUM.max }, (_, i) => IC('閃電', 1.5, i >= A.n)).join('')}</span><span class="astt"><b>你的體力 ${A.n}／${AST_NUM.max}</b><small>${astTx()}</small></span><span class="hq"${TIPA('問號', '你的體力', AST_TIP)}>${IC('問號', 2)}</span>`; };
 const astRow = () => !S.ast ? (bzNb() || fnwAt('biz') ? (AST_IN = 1, '') : '') /* 這次打開會先教「業務還能做更多」：體力等下次打開 */ : `<div class="pb ns ofc astr">${astIn()}</div>${astBuyBtn()}`;   // 業務頁最上面那一行
-const astGoTx = a => { const A = ast(); return A && A.n > 0 ? `<div class="f14 mu bznt astg">出發後，你的體力剩 ${A.n - 1} 格</div>` : ''; };   // 出發按鈕上面那一行
+const astGoTx = () => { const A = ast(); return A && A.n > 0 ? `<span class="astg">你的體力剩 ${A.n - 1} 格</span>` : ''; };   // 出發按鈕上面價錢那一格
 
 // ---------- 第一次打開業務頁：兩頁介紹 ----------
 let AST_IN = 0;   // 這次打開業務頁已經看過別的介紹：一次只講一樣，下次再打開才講這張

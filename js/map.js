@@ -3,13 +3,15 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 地圖 =================
-// §K-順-7 畫面畫小一級再放大（方絢 12/30「放進試玩版，先修好兩個小差別」）：大地圖和副本的畫布畫小張（大地圖寬 480 點；副本一格圖 2 點），讓瀏覽器放大，手機每一格要送上螢幕的點：大地圖約剩四成、副本約六分之一；像素圖放大後看起來一樣
+// §K-順-7 畫面畫小一級再放大（方絢 12/30「放進試玩版，先修好兩個小差別」）：大地圖和副本的畫布畫小張（大地圖寬 540 點；副本一格圖 2 點），讓瀏覽器放大，手機每一格要送上螢幕的點：大地圖約剩四成、副本約六分之一；像素圖放大後看起來一樣
 //   pxText：字不能跟著變粗，所以在畫布上面再疊一張透明畫布（照原本的細度），原本寫在畫布上的字（fillText、strokeText）改寫到那一張
 //   先後照舊：字寫完以後才畫的東西（圖、色塊：例如晚上的暗色、走到字前面的人）如果蓋到字，也在那一張上把字照樣擦掉那麼多，所以晚上字會跟著暗、被擋住的字不會露出來
 //   色塊（fillRect）蓋到字：完全不透明的直接把字擦掉；半透明的在字上照樣塗同一個顏色（source-atop），晚上的暗色、夕陽色塗出來跟原本一樣；圖（drawImage）蓋到字：照圖的形狀把字擦掉
 //   裁切（clip）裡面畫的不管（所以用裁切畫、又蓋滿整個畫面的場景，開頭要自己 pxClr，像 pipScene）：原本就有用裁切讓燈光、雨不蓋到名字和對話的（scene.js sceKeep），字層不知道裁切的形狀，寧可不動
-//   PXS＝大地圖一格畫幾點（4/3＝畫布寬 480：平常鏡頭 2.25 倍剛好是整 3 倍，人和房子跟原本一樣大；設 1 會被四捨五入成 2 倍，人會小一圈）、PXD＝副本最多畫幾點；設 0 就回到原本的畫法
-const PXS = 4 / 3, PXD = 2;
+//   PXS＝大地圖一格畫幾點（1.5＝畫布寬 540：平常鏡頭 2 倍剛好是整 3 倍。CAMZ × PXS 一定要是 3：人是照整數倍畫的，不是 3 的話小孩、特寫、演出裡的人會突然變大變小）、PXD＝副本最多畫幾點；設 0 就回到原本的畫法
+const PXS = 1.5, PXD = 2;
+// §K2-5 鏡頭（方絢 1/2 選「甲：多看 1 成，往下一點」）：CAMZ＝平常的遠近，左右看得到 180 格（原本 160）；CAMY＝他的腳在畫面多高（原本 .5）；特寫照舊是 CAMZ 的 1.35 倍，一起遠一點。camAt＝平常的鏡頭，他的腳放在 CAMY 那麼高；特寫不用 camAt，照舊放中間
+const CAMZ = 360 / 180, CAMY = .57, camAt = (x, y, z) => Object.assign([x, y, z], { lo:1 });
 function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'); o.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; o.setAttribute('aria-hidden', 'true'); c.insertAdjacentElement('afterend', o); c._px = o; o.tx = [];
   const PR = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'textAlign', 'textBaseline', 'globalAlpha'], FT = g.fillText, ST = g.strokeText, DI = g.drawImage, FR = g.fillRect, MT = g.measureText, SV = g.save, RS = g.restore, CL = g.clip; let cd = 0; const cs = []; o.rs = () => { cd = 0; cs.length = 0; };
   g.save = function(){ SV.call(g); cs.push(cd); }; g.restore = function(){ RS.call(g); if (cs.length) cd = cs.pop(); }; g.clip = function(...a){ CL.apply(g, a); cd = 1; };
@@ -1194,13 +1196,13 @@ function drawMap(now){ pxClr(cv);
   fitCanvas(); BLD_LIT.length = 0; ffTick(now);
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); eliteTick2(now, dt); bubbleTick(now);
-  const [txH, ty0, tzB] = camTarget(h, view, hm), tx = txH + (hm === 'vil' || V.look || V.pan != null || GWIN ? 0 : FGT.off) /* §D1-5：鏡頭跟著畫出來的他 */, tz = tzB * (CAMLOCK && !V.look ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
+  const CT = camTarget(h, view, hm), [txH, ty0, tzB] = CT, tx = txH + (hm === 'vil' || V.look || V.pan != null || GWIN ? 0 : FGT.off) /* §D1-5：鏡頭跟著畫出來的他 */, tz = tzB * (CAMLOCK && !V.look ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), lo = CT.lo ? SH * (CAMY - .5) / (tz || 1) : 0 /* §K2-5：鏡頭往上移這麼多，他的腳就在 CAMY 高 */, ty = ty0 - lo + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
   { const side = sceneOf(tx, V.look && (V.look.me || V.look.cap) ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look)[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved) && !gwFree()) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
-  cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.lo = (cam.lo || 0) + (lo - (cam.lo || 0)) * k;   /* lo：村子的遠山、月亮照扣掉這段的高度擺，不跟著鏡頭往上跑（scene.js） */
   if (FGT.cd) { if (hm !== 'vil' && !V.look && V.pan == null && !GWIN) cam.x += FGT.cd; FGT.cd = 0; }
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const SCN_ = sceneOf(tx, V.look && (V.look.me || V.look.cap) ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look), sVil = SCN_[2] === 'v';   /* 看場景，不看鏡頭多靠左：草原最左邊的地底會被當成村子，下面鋪成一整塊草地 */ const MW = WW, MY0 = sVil ? VTOP : 0, MH = sVil ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const SCN_ = sceneOf(tx, V.look && (V.look.me || V.look.cap) ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look), sVil = SCN_[2] === 'v';   /* 看場景，不看鏡頭多靠左：草原最左邊的地底會被當成村子，下面鋪成一整塊草地 */ const MW = WW, MY0 = sVil ? VTOP : CT.lo ? Math.min(0, RY1 - 8 - lo - SH / 2 / cam.z) /* §K2-5：手指拖著看野外，地面一樣停在 CAMY 高 */ : 0, MH = sVil ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (gwFree()) { /* §D1-5-開路：畫面從這一區一路移到下一區 */ } else if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = !V.look && SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
@@ -2745,7 +2747,7 @@ function tourApply(pl){
 // 天空、雲、兩層遠山（整條路共用，視差）
 function drawSky(now){
   const hw = 180 / cam.z, L = cam.x - hw - 10, R = cam.x + hw + 10;
-  ctx.fillStyle = '#a8d8f0'; ctx.fillRect(L, 0, R - L, VH); ctx.fillStyle = '#c4e4f4'; ctx.fillRect(L, 50, R - L, 50);
+  ctx.fillStyle = '#a8d8f0'; ctx.fillRect(L, -400 /* §K2-5：看得比較高 */, R - L, VH + 400); ctx.fillStyle = '#c4e4f4'; ctx.fillRect(L, 50, R - L, 50);
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   for (let i = 0; i < 26; i++) { const u = ((i * 173 + now / 900) % (WW * .3 + 260)) - 130 + cam.x * .7, y = 10 + (i * 37) % 34; if (u < L - 30 || u > R) continue; ctx.fillRect(Math.round(u), y, 22, 5); ctx.fillRect(Math.round(u) + 5, y - 3, 12, 3); }
   [[.72, 'far'], [.45, 'near']].forEach(([f, k]) => ctx.drawImage(vilHills(k), cam.x * f - 200, 0, WW * (1 - f) + 400, 110));
@@ -2875,8 +2877,8 @@ function drawWild(now){
     // v17.44：還沒開放：Kenney 木柵欄兩排擋路、紅叉木牌、盔甲守衛；柵欄後面漸層變暗
     if (typeof gwBlock === 'function') gwSeam(z, x0), gwBlock(z, x0, x1, now);   // §D1-5-開路：剛打贏守門，把擋路的撤掉
     if (!open) { const FX = x0 + 4, gr = ctx.createLinearGradient(FX - 2, 0, FX + 12, 0);
-      gr.addColorStop(0, 'rgba(10,12,20,0)'); gr.addColorStop(1, 'rgba(10,12,20,.45)'); ctx.fillStyle = gr; ctx.fillRect(FX - 2, 0, 14, VH);
-      ctx.fillStyle = 'rgba(10,12,20,.45)'; ctx.fillRect(FX + 12, 0, x1 + 14 - FX - 12, VH);
+      gr.addColorStop(0, 'rgba(10,12,20,0)'); gr.addColorStop(1, 'rgba(10,12,20,.45)'); ctx.fillStyle = gr; ctx.fillRect(FX - 2, -400, 14, VH + 400);
+      ctx.fillStyle = 'rgba(10,12,20,.45)'; ctx.fillRect(FX + 12, -400, x1 + 14 - FX - 12, VH + 400);
       if (ART.wild && ART.wild.fcol) { const sp = (n, x, b) => { const cv = rideCanvas(n, 'wild'); ctx.drawImage(cv, Math.round(x), Math.round(b) - cv.height); };
         sp('fcol', FX - 6, V_ROAD_B + 6); sp('fcol', FX + 2, V_ROAD_B + 2); sp('xsign', FX - 30, V_ROAD - 1); sp('guard', FX - 28, 146); }
       nameTag(ctx, Z.n, FX + 2, 89, 'npc'); }
@@ -2903,7 +2905,7 @@ function drawWorldMini(now){
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
   { const g = typeof gwCam === 'function' ? gwCam(h, now) : null; if (g) { CAMLOCK = true; V.cx = null; return g; } }   // v22.48：打倒守門的勝利畫面，鏡頭先拉近、再看出口
-  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if ((V.look.me || V.look.cap) && b.x > GX + 1.5) return [b.x + b.w / 2, b.y ?? 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
+  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if ((V.look.me || V.look.cap) && b.x > GX + 1.5) return camAt(b.x + b.w / 2, b.y ?? 137, Math.max(CAMZ, SH / (VH + 3 * DH + 40)));   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return camAt(b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(CAMZ, SH / (VH - VTOP))); } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)) && !campSleep(h) /* 在帳篷裡睡：鏡頭留在營地（原本跳回村子的事務所，看不到帳篷，夜襲來了才從村子移過去） */);   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
@@ -2911,8 +2913,8 @@ function worldCam(h, hm, now){
   // v19.54（開發者 12/6 10:51 依推薦）：鏡頭一直把勇者放在左右正中間（拿掉原本快出畫面才跟的做法），慢半拍跟上
   V.cx = null; CAMLOCK = !panning && !gone;
   // v19.3（12/4 12:07）：村子裡畫面放大、鏡頭上下也跟著他（看得到約 160 寬）；野外照舊（第 5 批改）
-  if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] : !panning && h.x <= GX + 1.5 ? h.y : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];   // v22.38：他已經算在野外、人還站在村口（剛要出村），鏡頭照他站的高度，不跳到上一層
-  return [x, !gone && !panning && hm !== 'vil' ? h.y - (inCap(h.x) ? 12 : 0) /* 王都的路比較低，鏡頭高度照舊 */ : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
+  if (x < VW + 40 && !gone) return camAt(x, vp && !panning ? vp[1] : !panning && h.x <= GX + 1.5 ? h.y : V_BASE + VOFF[1], Math.max(CAMZ, SH / (VH - VTOP)));   // v22.38：他已經算在野外、人還站在村口（剛要出村），鏡頭照他站的高度，不跳到上一層
+  const z1 = Math.max(CAMZ, SH / (VH + 3 * DH + 40)); return gone ? [x, VH / 2, z1] /* 他不在：看整片，不用放低 */ : camAt(x, !panning && hm !== 'vil' ? h.y - (inCap(h.x) ? 12 : 0) /* 王都的路比較低，鏡頭高度照舊 */ : VH / 2, z1);   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
 }
 // 舊存檔：寶箱、精英怪、迷路旅人不在新的路上的話，重新放到該區的路上
 function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = ZONES[o.z].rect; if (!(o.x >= R[0] && o.x <= R[2] && o.y >= R[1] - 2 && o.y <= R[3] + 2)) { o.x = rand(R[0] + 14, R[2] - 14); o.y = rand(R[1] + 6, R[3] - 4); } };
@@ -3138,7 +3140,7 @@ function bubbleTick(now){ turnTick(now); const h = H(); if (!h) return;
     if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
-  if (turnHush() || bqStayVis() || window.hidOpening && hidOpening() /* 有人冒「！」等你點：別的話先等 */) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
+  if (turnHush() || RES && RES.mini && now - RES.t < 4200 /* §G2-日：收工的牌子掛在他頭上，跟「委託完成」一樣，他的話先收著，牌子收掉再說 */ || bqStayVis() || window.hidOpening && hidOpening() /* 有人冒「！」等你點：別的話先等 */) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
   // §K0-1-1 v23.07（Duet v23.06 第 1 局：錢卡開著，他頭上還一句一句講）：小卡開著時他頭上的話先收起來、後面的停住；卡關掉隔 1.5 秒，從被收起來那句重講
   if (document.querySelector('#mission.on')) { if (BUB.cur && !BUB.cur.pin) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } BUB.hold = now; return; }
   if (BUB.hold && now - BUB.hold < 1500 && now >= BUB.hold) return;

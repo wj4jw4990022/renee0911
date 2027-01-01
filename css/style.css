@@ -4127,3 +4127,57 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #mBox .np0 .mcPayW { margin:0; padding-top:9px; }
 #app #mBox .np0 .pgnm { padding:8px 12px 0; font-size:12px; line-height:16px; color:#8a6e52; }
 #app #mBox .np0 .mcPayW.fly { padding-top:26px; } #app #mBox .np0 .mcPayN { top:12px; }   /* 金幣落在他的頭像上，+N 冒在頭上面 */
+/* ===== §K總-18（方絢 1/1 23:59「可以」）：打造、加工、強化、洗鍊、轉移、倉庫其他頁、商店、業務同一種排法（js/npop.js） ===== */
+#app #shB .pg0 .pgca .hd > span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#app #shB .pg0 .pgca .hd > span > small{font-size:12px!important;line-height:16px}
+#app #shB .pg0 .pgca .hd .gstw img,#app #shB .pg0 .pgca .hd > img{max-width:40px;max-height:40px}
+#app #shB .pg0 .pgca .ft.r{background:#fbdcd3;border-color:#e39a8a}#app #shB .pg0 .pgca .ft.r>b{color:#a3201a}
+#app #shB .pg0 .pgca .ft .mi{display:inline-flex;align-items:center;gap:2px;font-weight:800}#app #shB .pg0 .pgca .ft .ms{display:flex;gap:8px}#app #shB .pg0 .pgca .ft .mi img{width:20px;height:20px}
+#app #shB .pg0 .pgkp{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#fdf3cf}#app #shB .pg0 .pgkp .prf{width:40px;height:40px;margin:0;flex:none}#app #shB .pg0 .pgkp>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}#app #shB .pg0 .pgkp b{font-size:14px!important;line-height:20px}#app #shB .pg0 .pgkp em{font-style:normal;font-weight:800;text-align:right}
+#app :is(#shB .pg0,#mBox .np0) .pgt3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app :is(#shB .pg0,#mBox .np0) .pgt3>button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 0;overflow:hidden;text-align:center;font:inherit;color:#3f2631;background:#fff;border:3px solid #3f2631;border-radius:8px;box-shadow:0 4px 0 #a8949a;margin:0;min-height:44px;width:auto}
+#app :is(#shB .pg0,#mBox .np0) .pgt3>button>b{font-size:14px!important;line-height:20px}#app :is(#shB .pg0,#mBox .np0) .pgt3>button>u{margin-top:4px;width:100%;box-sizing:content-box;padding:4px;text-decoration:none;font-weight:800;font-size:14px;line-height:20px;background:#f8c844;border-top:2px solid #e0bc55;display:flex;justify-content:center}
+#app #mBox .np0 .pgt3>button{padding-bottom:7px}#app :is(#shB .pg0,#mBox .np0) .pgt3>button.on{background:#fdeba8}#app :is(#shB .pg0,#mBox .np0) .pgt3>button:disabled{background:#efe4c8;border-color:#b8a581;box-shadow:0 4px 0 #cbbfae;color:#8a7a66}#app :is(#shB .pg0,#mBox .np0) .pgt3>button.dim>u{background:#e4dac2;border-color:#c9b792}
+#app #shB .pg0 .pgpo{display:flex;align-items:center;gap:10px;padding:8px 10px}#app #shB .pg0 .pgpo>button.in{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;box-shadow:none;padding:0}#app #shB .pg0 .pgpo .in>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}#app #shB .pg0 .pgpo .in b{font-size:16px!important;line-height:20px}#app #shB .pg0 .pgpo .ln{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:6px}#app #shB .pg0 .pgpo .ln small:last-child{color:#3f2631;font-weight:800}
+#app #shB .pg0 .pgpo>button.go,#app #shB .pg0 .pgro>button{flex:none;min-height:44px;padding:2px 10px;font-weight:800;text-align:center;background:#f8c844}
+#app #shB .pg0 .pgbz{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;min-height:62px}#app #shB .pg0 .pgbz .pc{flex:none;width:40px;display:flex;justify-content:center}#app #shB .pg0 .pgbz>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}#app #shB .pg0 .pgbz .t{display:flex;justify-content:space-between;align-items:center;gap:6px}#app #shB .pg0 .pgbz .t b{font-size:16px!important;line-height:20px}
+#app #shB .pg0 .pgbz.off{background:#efe4c8;border-color:#b8a581;box-shadow:0 4px 0 #cbbfae}#app #shB .pg0 .pgbz.off .pc{opacity:.5}
+#app #shB .pg0 .npbr.f u{background:#63b35a}#app #shB .pg0 .pgbz .br{display:flex;align-items:center;gap:8px}#app #shB .pg0 .pgbz .br .npbr{flex:1;height:10px}#app #shB .pg0 .pgbz .br small{flex:none}
+#app #mBox .np0 .npbr.f u{background:#63b35a}#app #mBox .np0 .pgcm{display:grid;grid-template-columns:44px minmax(0,1fr) 14px minmax(0,1fr);gap:6px 8px;padding:9px 12px;align-items:center}#app #mBox .np0 .pgcm b{font-size:14px;font-weight:800}#app #mBox .np0 .pgcm b.k{color:#8a6e52}
+#app #mBox .np0 .pgih{display:flex;align-items:center;gap:12px;padding:10px 12px}#app #mBox .np0 .pgih>i{flex:none;width:60px;height:60px;display:flex;align-items:center;justify-content:center;background:#f4ead2;border:3px solid #3f2631;border-radius:8px;box-sizing:border-box}#app #mBox .np0 .pgih>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#app #mBox .np0 .pgih b{font-size:18px;line-height:24px}#app #mBox .np0 .pgih .pgtg{align-self:flex-start}
+#app #mBox .np0 .s3h{padding:8px 12px 0;margin:0}#app #mBox .np0 .npcd .smm{padding:8px 12px 10px;margin:0}#app #mBox .np0 .npcd .s3b{margin:6px 12px 10px;padding:0;border:0;background:none;box-shadow:none}#app #mBox .np0 .npcd .s3o{padding:8px 12px 0;margin:0}#app #mBox .np0 .npcd .s3bar{margin:6px 12px 10px}#app #mBox .np0 .npcd .smno{margin:0;padding:0 12px 10px;text-align:left}
+#app #mBox .np0 .npbt button{width:auto}
+#app #mBox .np0 .pgcn{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px}#app #mBox .np0 .pgcn button{width:52px;min-height:44px;font-size:18px;font-weight:800;background:#fff;border:3px solid #3f2631;border-radius:8px;box-shadow:0 3px 0 #a8949a;margin:0;padding:0;color:#3f2631}#app #mBox .np0 .pgcn button:disabled{background:#efe4c8;border-color:#b8a581;color:#a8947c;box-shadow:none}#app #mBox .np0 .pgcn b{font-size:18px}
+#app #mBox .np0 .pgsg{display:flex;gap:8px}#app #mBox .np0 .pgsg button{flex:1;min-height:44px;font:inherit;font-weight:800;color:#3f2631;background:#fff;border:3px solid #3f2631;border-radius:8px;box-shadow:0 3px 0 #a8949a;margin:0;padding:2px}#app #mBox .np0 .pgsg button.on{background:#b9d4f5}
+#app #mBox .np0 .pgscs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:8px 8px 10px}#app #mBox .np0 .pgscs button{display:flex;flex-direction:column;align-items:center;padding:5px 0;background:#f4ead2;border:2px solid #dcc9a0;border-radius:6px;box-shadow:none;margin:0;font:inherit;color:#3f2631;min-width:0}#app #mBox .np0 .pgscs button.on{background:#fdeba8;border-color:#3f2631}#app #mBox .np0 .pgscs b{font-size:14px;line-height:18px}
+#app #shB .pg0 .pggd.v b{font-size:12px!important;line-height:16px}#app #shB .pg0 .pggd>*>img{max-width:40px;max-height:40px}#app #shB .pg0 .vsh{margin:0;text-align:left}
+#app :is(#shB .pg0,#mBox .np0) .pgtm{display:flex;align-items:center;gap:10px;padding:9px 12px}#app :is(#shB .pg0,#mBox .np0) .pgtm b{font-size:16px!important}
+#app #shB .pg0 .pgca .ft{margin-top:auto}#app #shB .pg0 .pgca .hd .gstw,#app #shB .pg0 .pgca .hd>span:first-child:not(:last-child){flex:0 0 44px}
+#app #shB .pg0 .vsi{background:none!important;border:0;box-shadow:none;text-align:center;align-items:center}
+#app #mBox .np0 .s3h small.ok{color:#2f7a3a}#app #mBox .np0 .s3h small.no{color:#b8201a}
+#app #mBox .np0 .pgt3.h4{grid-template-columns:repeat(var(--c,4),minmax(0,1fr))}#app #shB .pg0 .pgln>span>b{text-wrap:balance}
+#app #mBox .np0 .pgvz{padding:0;overflow:hidden}#app #mBox .np0 .pgvz canvas{display:block;width:100%;height:auto;border:0;border-bottom:3px solid #3f2631;border-radius:0;margin:0;box-shadow:none}#app #mBox .np0 .pgvz .gssay{margin:0;border:0;background:none;box-shadow:none;padding:8px 12px;text-align:left}
+#app #shB .pg0 .pgn3.c2{grid-template-columns:repeat(2,minmax(0,1fr))}#app #shB .pg0 .pgn3.c2 i{flex-direction:row;align-items:center;justify-content:space-between}#app #mBox .np0 .ozg{margin:0}
+#app #mBox .np0 .npbt.pin{box-shadow:0 20px 0 #fff6e0}#app #mBox .np0 .pgt3 .pr{margin-top:3px;font-weight:800}
+#app #mBox .np0 .pgw2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app #mBox .np0 .pgw2>div{display:flex;flex-direction:column;gap:5px;padding:9px 10px;background:#fff;border:3px solid #3f2631;border-radius:8px;box-shadow:0 4px 0 #a8949a}#app #mBox .np0 .pgw2>div.on{background:#f0f8e4}
+#app #mBox .np0 .pgw2 b{font-size:14px;line-height:20px;font-weight:800}#app #mBox .np0 .pgw2 b.h{font-size:16px;text-align:center;border-bottom:2px solid #e2d2ae;padding-bottom:4px}#app #mBox .np0 .pgw2 em{font-style:normal;margin-top:auto;padding-top:5px;border-top:2px solid #e2d2ae;font-weight:800}#app #mBox .np0 .pgw2 span{display:flex;align-items:center;gap:4px;font-weight:800}
+#app #mBox .np0 .pgty{padding:8px 12px}#app #mBox .np0 .pgty+.pgty{border-top:2px solid #e2d2ae}#app #mBox .np0 .pgty b{display:block;font-size:14px}
+#app #mBox .np0 .npbt button small{display:block;color:inherit}
+#app #mBox .np0 .fgak{margin:0}
+#app :is(#shB .pg0, #mBox .np0) .il { display:inline-flex; align-items:center; gap:5px; } #app #shB .pg0 .nw { white-space:nowrap; } #app #shB .pg0 .pgsm { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+#app #shB .pg0 .pgln u.up { color:#2f7a3a; } #app #shB .pg0 .pgln u.dn { color:#b8201a; } #app #shB .pg0 .pgln.ck .pgpc { width:56px; height:56px; } #app #shB .pg0 b.cr { color:#b8201a; } #app #shB .pg0 b.r { color:#b8201a; }
+#app #shB .pg0 .pgcp > .ky { flex:none; display:flex; align-items:center; gap:6px; } #app #shB .pg0 .pgca .hd .of5sm { flex:none; }
+#app #shB .pg0 .pggd.n { grid-template-columns:repeat(4, minmax(0, 1fr)); } #app #shB .pg0 .pggd.n > div { aspect-ratio:auto; flex-direction:column; gap:1px; padding:5px 2px 4px; background:#fff; } #app #shB .pg0 .pggd.n b { position:static; text-shadow:none; }
+#app #shB .pg0 .pggd.v > i { font-style:normal; font-weight:800; color:#a8947c; }
+#app :is(#shB .pg0, #mBox .np0) .npbr:has(u.x) { display:flex; } #app :is(#shB .pg0, #mBox .np0) .npbr.f u.x { background:#a9d977; }
+#app #shB .pg0 .pgbz .ear { display:flex; align-items:center; gap:4px; color:#2f6a24; font-weight:800; } #app #shB .pg0 .pgbz .pgtg { display:inline-flex; align-items:center; gap:3px; }
+#app :is(#shB .pg0, #mBox .np0) .pgq { display:flex; align-items:center; gap:6px; } #app #mBox .np0 .nphd em { font-style:normal; font-size:14px; }
+#app #mBox .np0 .bzrv { display:flex; flex-direction:column; gap:10px; margin:0; padding:0; background:none; border:0; border-image:none; box-shadow:none; } #app #mBox .np0 .npbt.one.in { padding:0 12px 10px; }
+#app #mBox .np0 .pgro:disabled { opacity:1; filter:none; } #app #mBox .np0 .pgt3 small.cg { color:#2f7a3a; } #app #mBox .np0 .npbt button.g8pu { background:#3a1a5c; color:#fff; border-color:#7a3cc8; } #app #mBox .np0 .npbt button.g8pu:disabled { background:#e4dac2; color:#8a7a66; border-color:#a8947c; }
+#app #mBox .np0 .pgcm + .pgnt { border-top:2px solid #e2d2ae; } #app #mBox .np0 .tslt { padding:8px 12px; margin:0; } #app #mBox .np0 .npcd .pgih { border:0; } #app #mBox .np0 .pgih + .nppw { border-top:2px solid #e2d2ae; }
+#app #shB .pg0 .cbi { image-rendering:pixelated; max-height:40px; width:auto; }
+/* 內容捲過標題時，標題上緣那 1 格不要露出底下的字（§K總-18） */
+#app #mission:not(.itb) #mBox:has(.np0) > .mh { box-shadow:0 -6px 0 #fff6e0; }
+#app #mBox .np0 .npbt button.g8sure { background:#fbdcd8; }   /* 再按一次才算的按鈕要變紅 */
+#app #mBox .np0 .npbt button.g8pu:disabled { background:#e4dac2 !important; color:#8a7a66 !important; border-color:#a8947c; }
+#app #shB .pg0 .pgpo > .go[data-poor] { background:#e4dac2; color:#8a7a66; border-color:#a8947c; box-shadow:0 4px 0 #cbbfae; }   /* 錢不夠：變灰但點得開，小窗寫還差多少 */

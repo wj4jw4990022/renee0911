@@ -95,15 +95,13 @@ setInterval(() => { try { if (typeof S !== 'undefined' && S && !S.treAll) S.treA
   ev('good', '寶物', `寶物改成放在事務所就全部有效，不用再挑 3 個給他帶；每個寶物的效果調成原本的三分之二${add.length ? `。以前打倒過的守門補送寶物：${add.join('、')}` : ''}`); save(); renderAll(); } catch (e) { console.error(e); } }, 2000);
 function vaultLeave(h){ h.charms = []; treOwn().forEach(k => { const e = vault()[k]; e.gen = (e.gen || 0) + 1; });   // 這件寶物陪過幾位勇者（原本記「帶過的人」）
   if (vault().rack) S.rep = clamp(S.rep + 2 * vault().rack.lv, 0, 100); vaultAdd('rack', true); }
-function vaultView(h){ const V = vault(), ks = Object.keys(TREASURES), got = ks.filter(k => V[k]).length;
-  const tic = k => treIc(k, 2.25, !V[k]);
-  const cell = k => `<button class="pb ns vtc${V[k] ? '' : ' no'}" data-of="tre_${k}" ${V[k] ? '' : 'disabled'}>${V[k] ? tic(k) : '<b class="mu">？</b>'}${V[k] ? `<span class="pb ns vtl">${V[k].lv} 級</span>` : ''}</button>`;
-  const sk = Object.keys(SHOPT), show = sk.filter(k => V[k]).slice(0, Math.min(5, S.office.guest || 0));
+// §K總-18：先看全部加起來，再看寶物和鎮店之寶
+function vaultView(h){ const V = vault(), ks = Object.keys(TREASURES), got = ks.filter(k => V[k]).length, sk = Object.keys(SHOPT), show = sk.filter(k => V[k]).slice(0, Math.min(5, S.office.guest || 0));
   const sum = treSum(), sp = ks.filter(k => V[k] && !TRE_FX.some(f => TREASURES[k][f[0]]));   // 沒有 % 的（指南針、豎琴）各寫一行
-  return `<div class="pb ns ofc vsum"><div class="vsmh">${IC('寶物', 2)}<div><b class="f16">全部寶物加起來</b><small>每一位勇者都受用</small></div><span class="hq"${TIPA('問號', '事務所的寶物', '放在事務所就有效，不用給他帶，換了勇者也一樣。重複拿到會升級，每升一級多兩成，最高 5 級。')}>${IC('問號', 2)}</span></div>
-      ${sum.length || sp.length ? `<div class="vsmg">${sum.map(x => `<span class="vsmc">${IC(TRE_FIC[x[2]], 1)}<i>${x[0]}</i><b>${x[1]}</b></span>`).join('')}${sp.map(k => `<span class="vsmc w">${treIc(k, 1)}<i>${esc(TREASURES[k].n)}：${esc(TREASURES[k].d)}</i></span>`).join('')}</div>` : '<small class="mu">還沒有寶物</small>'}</div>
-    <div class="pb ns ofc vtw2"><div class="f14 mu bzc">寶物・${got}／${ks.length} 種</div><div class="vtg">${ks.map(cell).join('')}</div></div>
-    <div class="pb ns vsh"><div class="f14 bzc">鎮店之寶</div><div class="vshg">${sk.map(k => `<button class="vsi" data-of="shp_${k}" ${V[k] ? '' : 'disabled'}><span class="pb ns">${V[k] ? treIc(k, 2) : '<b>？</b>'}</span><small>${V[k] ? `${show.includes(k) ? '<i>展示中</i>' : ''}<b>${SHOPT[k][0]}</b><b>${V[k].lv} 級</b>` : '？？？'}</small></button>`).join('')}</div></div>`; }
+  return pgW(`<div class="pghd"><b class="pgq">寶物的效果<span class="hq"${TIPA('問號', '事務所的寶物', '放在事務所就有效，不用給他帶，換了勇者也一樣。重複拿到會升級，每升一級多兩成，最高 5 級。')}>${IC('問號', 2)}</span></b><small>每一位勇者都受用</small></div>`
+    + npCd((sum.length ? pgN3(sum.map(x => [TRE_FIC[x[2]], x[0], x[1]])).replace('"pgn3"', '"pgn3 c2"') : '') + sp.map(k => `<div class="pgtm">${treIc(k, 1)}<span>${esc(TREASURES[k].n)}：${esc(TREASURES[k].d)}</span></div>`).join('') + (sum.length || sp.length ? '' : '<div class="pgem">還沒有寶物</div>'))
+    + pgHd('寶物', `<b>${got}／${ks.length} 種</b>`) + `<div class="pggd v">${ks.map(k => V[k] ? `<button data-of="tre_${k}">${treIc(k, 2.25)}<b>${V[k].lv} 級</b></button>` : '<i>？</i>').join('')}</div>`
+    + pgHd('鎮店之寶', `<b>${sk.filter(k => V[k]).length}／${sk.length} 種</b>`) + `<div class="pb ns vsh"><div class="vshg">${sk.map(k => `<button class="vsi" data-of="shp_${k}" ${V[k] ? '' : 'disabled'}><span class="pb ns">${V[k] ? treIc(k, 2) : '<b>？</b>'}</span><small>${V[k] ? `${show.includes(k) ? '<i>展示中</i>' : ''}<b>${SHOPT[k][0]}</b><b>${V[k].lv} 級</b>` : '？？？'}</small></button>`).join('')}</div></div>`); }
 // 怎麼來（照實際的來源寫；強敵、精英怪不會直接掉寶物）
 const treFrom = k => { const z = TREASURES[k].z; return z >= 9 ? '打倒魔王' : z < 0 ? '金寶箱偶爾開到、商隊、拍賣會' : z === 6 ? `${ZONES[z].n}的金寶箱、商隊、拍賣會` : `第一次打倒${ZONES[z].n}的守門、金寶箱、商隊、拍賣會`; };   // 檢查員 1/1：照每個給寶物的入口寫（vaultFind、gateTre、carbig.js、events10.js）
 function trePop(k){ const e = vault()[k], T0 = TREASURES[k]; if (!e || !T0) return; const old = (e.who || []).length, gen = (e.gen || 0) + old;

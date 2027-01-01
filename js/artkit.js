@@ -121,6 +121,8 @@ const akThink = kind => akArt('think_' + kind, 14, 14, r => { r(1, 0, 12, 10, '#
 // 米色底、粗框、帶缺角的牌子；標題有深色邊
 function akSign(x, y, w, h){ const O = 3; ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(x + 4, y + 4, w, h); ctx.fillStyle = AK_OL; ctx.fillRect(x + O, y, w - 2 * O, h); ctx.fillRect(x, y + O, w, h - 2 * O); ctx.fillStyle = '#fbf0d4'; ctx.fillRect(x + O, y + O, w - 2 * O, h - 2 * O); ctx.fillStyle = '#e8d2a0'; ctx.fillRect(x + O, y + h - O - 3, w - 2 * O, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + O, y + O, w - 2 * O, 2);
   ctx.fillStyle = '#c8902e'; [[x + 7, y + 7], [x + w - 10, y + 7], [x + 7, y + h - 11], [x + w - 10, y + h - 11]].forEach(([a, b]) => ctx.fillRect(a, b, 3, 3)); }   // 四角的釘子
+// §K2-5 §G2-日 §D1-5-開路（方絢 1/2）：左上小窗底下的高度（地圖畫面座標），掛下來的牌子從這裡開始，不被小窗蓋住
+function akTop(){ try { const r = cv.getBoundingClientRect(), q = $('tcol').getBoundingClientRect(); if (q.height && r.width) return Math.round((q.bottom - r.top) * 360 / r.width + 8); } catch (e) {} return 150; }
 function akTitle(t, cx, y, px, col){ ctx.font = px + 'px Cubic11, sans-serif'; const x = cx - ctx.measureText(t).width / 2; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = AK_OL; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
 
 // 第 20～23 條：演出裡手上的東西

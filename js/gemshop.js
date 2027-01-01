@@ -59,7 +59,7 @@ function gemFly(n){ const c = $('gemC'); if (!c || c.hidden || offline || (typeo
   for (let i = 0; i < k; i++) { const e = document.createElement('img'); e.src = MAT_IMG.gem5; e.className = 'gemfl'; e.alt = ''; e.style.cssText = `left:${x0 + (i % 4 - 1.5) * 26}px;top:${y0 + (i > 3 ? 24 : 0)}px;--dx:${x1 - x0 - (i % 4 - 1.5) * 26}px;--dy:${y1 - y0 - (i > 3 ? 24 : 0)}px;animation-delay:${i * 70}ms`; document.body.appendChild(e); setTimeout(() => e.remove(), 1100 + i * 70); }
   if (typeof SFX === 'function') try { SFX('coin'); } catch (e) {} setTimeout(() => { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }, 850); }
 
-// ---------- 第一次在商店點開「強化卷軸」：介紹鑽石 ----------
+// ---------- 第一次在商店看到強化卷軸：介紹鑽石（§K總-18：不分種類以後，打開商店約兩秒就跳；商隊、鑽石頁、石頭都要等這張看過才開，不能改成用點的） ----------
 let GS_HOLD = 0;   // 看完「強化卷軸」那張、按去看看過來的：這次先不跳鑽石，離開這頁再點開才講
 let GS_IN = 0, GS_AT = 0;   // GS_AT＝什麼時候點進卷軸那一頁：先看得到店主那句，兩秒後才跳
 function gsIntro(){ const G = gsG(); if (!G || G.i || GS_IN || offline || OFFP) return; if (!(sheetT === 'gear' && SS('shop') && shIn5())) { GS_AT = 0; if (GS_HOLD && !sheetT && gsFree() && performance.now() - GS_HOLD > 3000) GS_HOLD = 0; return; } if (GS_HOLD || !gsFree()) { GS_AT = 0; return; } if (!GS_AT) GS_AT = performance.now(); if (!noTut() && performance.now() - GS_AT < 1800) return; gsIntroGo(); }
@@ -76,15 +76,16 @@ GEM.intro = (cb, noGo) => gsIntroGo(cb, noGo); GEM.fly = n => gemFly(n);
 const GS = { at:'' };   // at：'' 第一層、'p' 買鑽石、'm' 月卡
 const ntd = n => `${fmt(n)} 元`;
 const gsTop = t => `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${shFace()}</span><b class="f14">${esc(shName())}：「${t}」</b><small class="s5h">${gemIC(GEM.have())}<br>測試用</small></div>`;
-const gsRow = (id, ic, n, d, tag, off) => `<button class="pb ns shc2 s5r${off ? ' dim' : ''}" data-b="sh_gs_${id}">${ic}<span class="s5n"><small>${n}</small><i>${d}</i></span><b>${tag}</b></button>`;
+
 const gsBack = (k, n) => `<div class="ckhd"><button class="pb ns ckbk" data-b="sh_gs_"><b><i class="arl"></i> 回上一步</b></button><span class="pb ns ckt">${gsIc(k, 22)}<b>${n}</b></span></div>`;
 function gemView(){ const G = gsG(); if (!G) return ''; const M = mcOf(), L = mcLeft();
   if (GS.at === 'p') return gsBack('gems', '買鑽石') + gsTop('要哪一包？') + `<div class="gspk">${GS_NUM.pack.map(([p, n], i) => `<button class="pb ns${i ? '' : ' hot'}" data-b="sh_gs_p${i}">${i === 1 ? matImgTag('gem5', 40) : `<span class="gsst">${Array.from({ length:p >= 990 ? 3 : p >= 690 ? 2 : 1 }, () => gsIc('gems', 36)).join('')}</span>`}<b>${n} 顆</b><i>${ntd(p)}</i></button>`).join('')}</div>`;
   if (GS.at === 'm') return gsBack('mc', '月卡') + gsTop('每天打開遊戲就領得到。') + ['s', 'b'].map(k => { const C = GS_NUM.mc[k], on = M && M.k === k, no = M && !on;
     return `<button class="pb ns gsmc${on ? ' on' : no ? ' dim' : ''}" data-b="sh_gs_m${k}"><span class="gsmh">${gsIc('mc', 36)}<span class="s5n"><small>${C.n}</small><i>${on ? `還有 ${L} 天` : no ? `${GS_NUM.mc[M.k].n}用完才能換` : `用 ${GS_NUM.mcD} 天，不會自動續`}</i></span><b>${on ? '用著' : ntd(C.p)}</b></span>
       <span class="gsli"><i>${matImgTag('gem5', 18)}買了先給 ${C.now} 顆</i><i>${matImgTag('gem5', 18)}每天 ${C.day} 顆</i><i>${IC('經驗', 1)}經驗多一成</i>${(C.wk || []).map(([x, n]) => `<i>${matImgTag(x, 18)}每週${matName(x).replace('強化', '')} ×${n}</i>`).join('')}</span></button>`; }).join('');
-  return gsTop('要補一點鑽石嗎？') + `<div class="dsl">${gsRow('p', gsIc('gems'), '買鑽石', '挑一包', '<i class="arr"></i>')}${gsRow('m', gsIc('mc'), '月卡', M ? `${GS_NUM.mc[M.k].n}，還有 ${L} 天` : '每天領鑽石，經驗多一成', '<i class="arr"></i>')}${gsRow('s', gsIc('st'), '新手禮包', `鑽石 ${GS_NUM.starter[1]} 顆，一人一次`, G.st ? '買過了' : ntd(GS_NUM.starter[0]), G.st)}${gsRow('n', gsIc('na'), '去廣告', '付一次，以後不用看廣告', G.na ? '買過了' : ntd(GS_NUM.noad), G.na)}</div>
-    <button class="gsrs" data-b="sh_gs_r">換手機了？<u>恢復買過的東西</u></button>`; }
+  const rw = (id, ic, n, d, t, off) => pgRo(`data-b="sh_gs_${id}"`, gsIc(ic, 36), n, d, t, off ? 'off' : ''), rt = (off, p) => off ? pgTg('買過了', 'n') : `<u>${ntd(p)}</u>`;   // §K總-18（買鑽石、月卡那兩頁不動）
+  return pgW(pgKp(shFace(), esc(shName()), '要補一點鑽石嗎？', gemIC(GEM.have())) + rw('p', 'gems', '買鑽石', '挑一包', pgAr) + rw('m', 'mc', '月卡', M ? `${GS_NUM.mc[M.k].n}，還有 ${L} 天` : '每天領鑽石，經驗多一成', pgAr) + rw('s', 'st', '新手禮包', `鑽石 ${GS_NUM.starter[1]} 顆，一人一次`, rt(G.st, GS_NUM.starter[0]), G.st) + rw('n', 'na', '去廣告', '付一次，以後不用看廣告', rt(G.na, GS_NUM.noad), G.na)
+    + pgRo('data-b="sh_gs_r"', IC('設定', 2), '換手機了？', '恢復買過的東西', pgAr) + npNt('測試用，按了直接給，不會真的付錢')); }
 function gsBtn(a){ const G = gsG(); if (!G) return; if (a === '' || a === 'p' || a === 'm') { GS.at = a; renderSheet(); $('shB').scrollTop = 0; return; }
   if (a === 'r') { const B = gsBuys(); if (B.na && !G.na) { G.na = 1; save(); toast('去廣告回來了'); renderAll(); } else toast('沒有要恢復的東西'); return; }
   if (a[0] === 'p') { const [p, n] = GS_NUM.pack[+a[1]]; gsBuy('gems', `鑽石 ${n} 顆`, p, [`馬上拿到 <b>${n}</b> 顆鑽石`], () => gsAdd(n)); return; }
@@ -110,7 +111,7 @@ function bxhUse(){ if (bxhWhy()) return false; S.gt.bxh--; const r = shRec(); r.
 const bxhAdOk = () => bstShop() && typeof adCan === 'function' && adCan() && dsh().rd !== shNow();   // 加成券介紹的那天先不出，隔天才有
 async function bxhAd(){ if (bxhAdOk() && adN('xh') >= 1) { toast('今天領過了，明天早上 6 點再來'); return; } if (!bxhAdOk()) return; const ok = await adRun(); if (!ok || adN('xh') >= 1) return; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx;
   S.gt = S.gt || {}; S.gt.bxh = (S.gt.bxh || 0) + 1; adRec().xh = 1; save(); if (typeof shFly === 'function') shFly('bxh', 1, 2); toast(`拿到 1 張${BXH.n}，在倉庫的票券頁`); if (sheetT) renderSheet(); }
-const bxhCard = () => { if (!bxhAdOk()) return ''; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const got = adN('xh') >= 1; return `<button class="pb ns shc2 s5r${got ? ' dim' : ''}" data-b="sh_gs_xa">${matImgTag('bxh', 32)}<span class="s5n"><small>${BXH.n}</small><i>${got ? '明天再來' : `${adWord('看廣告拿 1 張', '直接領 1 張')}・今天 1 次`}</i></span><b>${got ? '領過了' : DUN_AD.free() || adTest() ? '領' : '看廣告'}</b></button>`; };
+const bxhCard = () => { if (!bxhAdOk()) return ''; if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const got = adN('xh') >= 1; return pgLn('data-b="sh_gs_xa"', { c:got ? 'dkNo' : '', pic:matImgTag('bxh', 32), n:BXH.n, s:got ? '明天再來' : `${adWord('看廣告拿 1 張', '直接領 1 張')}・今天 1 次`, tg:pgTg(got ? '領過了' : DUN_AD.free() || adTest() ? '領' : '看廣告', got ? 'n' : 'y') }); };
 const bstMin = k => Math.max(1, Math.ceil(bstOf(k) / 6e4));
 // 經驗多幾成（sim.js gainExp）：月卡和經驗券加在一起；離線那段只算月卡
 const gemXp = () => 1 + (GEM.on() && mcLeft() > 0 ? GS_NUM.mc[S.gem.mc.k].xp : 0) + (bstOn('bx') ? GS_NUM.bst.bx.add : 0);
@@ -140,24 +141,24 @@ function bstChip(){ ['bx', 'bd'].forEach(k => { if (!(bstOf(k) > 0)) return; con
 
 // ---------- 商店「買東西 › 加成券」 ----------
 const BST_D = { bx:'經驗多五成，用 1 小時', bd:'打怪多掉五成，用 1 小時' };
-const bstShop = () => GEM.open() && !!dsh().st.bst, shInB = () => typeof CK !== 'undefined' && CK.last === 'gear/shop' && CK.step['gear/shop'] === '加成券';
+const bstShop = () => GEM.open() && !!dsh().st.bst;
 DS_STEP.push(['bst', 'bx', '加成券', ['商店多了加成券，用鑽石買。', '經驗券：經驗多五成。掉寶券：打怪多掉五成。各用 1 小時。'], () => S.day >= DS_OLD && GEM.open() && zoneOpen(2)]);   // 跟別的新東西排同一隊（dayshop.js dsTick）
 // 第一次儲值的隔天（手機早上 6 點）就輪到加成券，不用排在商隊那幾樣後面（方絢 12/25 選）；荒地還沒開就等荒地開；沒儲值的照原本的順序
 const gsPaid = () => { const G = S && S.gem; if (!G) return null; return G.p0 != null ? G.p0 : G.st || G.mc ? 0 : null; }, gsPaid1 = () => { const G = gsG(); if (G && G.p0 == null) G.p0 = gsPaid() ?? shDay(); };   // p0＝第一次買鑽石、月卡、新手禮包的那天；舊的測試存檔買過的當作早就買了
 const bstEarly = () => { const p = gsPaid(); return p != null && shNow() > p; };
 { const d0 = dsDue; dsDue = function(){ const x = DS_STEP.find(y => y[0] === 'bst'); return x && !dsh().st.bst && bstEarly() && GEM.open() && zoneOpen(2) /* 儲值過的不用等第 6 個月 */ ? x : d0(); }; }
-const bstShopV = () => !bstShop() ? '' : `<div class="shh2">加成券</div><div class="shg">${['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return `<button class="pb ns shc2 s5r${full || poor ? ' dim' : ''}" data-b="sh_${k}">${matImgTag(k, 32)}<span class="s5n"><small>${GS_NUM.bst[k].n}</small><i>${poor ? `<em>還差 ${o.g - GEM.have()} 顆</em>` : BST_D[k]}</i></span><b>${full ? '賣完了' : gemIC(o.g)}</b></button>`; }).join('')}${bxhCard()}</div>`;
+const bstShopV = () => !bstShop() ? '' : pgHd('加成券', '<small>買了放倉庫的票券頁</small>') + ['bx', 'bd'].map(k => { const o = SH5[k], full = shLeft(k) <= 0, poor = !full && GEM.have() < o.g; return pgLn(`data-b="sh_${k}"`, { c:full ? 'dkNo' : '', pic:matImgTag(k, 32), n:GS_NUM.bst[k].n, s:BST_D[k], r:full ? '' : gemIC(o.g), tg:full ? pgTg('賣完了', 'n') : poor ? pgTg(`還差 ${o.g - GEM.have()} 顆`, 'r') : '' }); }).join('') + bxhCard();
 const BST_L = { bx:'經驗多五成', bd:'打怪掉的素材和寶箱多五成' };
 function bstBuy(k){ const B = GS_NUM.bst[k], o = SH5[k], rec = shRec(), lf = shLeft(k, rec);
   s5Card({ k, nm:B.n, rec, g1:o.g, L:[`${BST_L[k]}，用 ${B.min} 分鐘`] }); }
 
 // ---------- 倉庫「票券」頁 ----------
 const spN = () => (S && S.dun && S.dun.sp) || 0, tktOn = () => !!S && (!!S.gt || spN() > 0);
-function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="pb ns shc2 s5r ${cl}">${matImgTag(k, 32)}<span class="s5n"><small>${n}</small><i>${d}</i></span>${bt}</div>`, B = (id, t, off, au) => `<button class="pb gsgo${au ? ' au' : ''}" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`;
-  if (spN() > 0) R.push(row('tk', `特殊票券 ×${spN()}`, '副本的券用完，還能多打', typeof dunQk === 'function' && dunQk() ? B('d', '去副本 ›') : ''));
-  ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) R.push(row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, '', 'gson')); else if (n) R.push(row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w, 1))); });
-  if (gtN('bxh') > 0) { if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const w = bxhWhy(); R.push(row('bxh', `${BXH.n} ×${gtN('bxh')}`, w || `經驗多五成，用 ${BXH.min} 分鐘`, B('xh', '用 1 張', !!w, 1))); }   // §K4-券-廣
-  return R.length ? `<div class="dsl">${R.join('')}</div>` : '<div class="pb ns ofc mnote wk">現在沒有票券</div>'; }
+function tktView(){ const R = [], B = (id, t, off) => `<button class="go" data-b="sh_gs_${id}" ${off ? 'disabled' : ''}>${t}</button>`, row = (k, n, d, r, c) => R.push(pgRo('', matImgTag(k, 32), n, d, r, c));   // §K總-18
+  if (spN() > 0) row('tk', `特殊票券 ×${spN()}`, '副本的券用完，還能多打', typeof dunQk === 'function' && dunQk() ? B('d', '去副本') : '');
+  ['bx', 'bd'].forEach(k => { const n = gtN(k), on = bstOf(k) > 0, w = bstWhy(k), nm = GS_NUM.bst[k].n; if (on) row(k, `${nm}${n ? ` ×${n}` : ''}`, `<span data-bstl="${k}">用著，還有 ${bstMin(k)} 分鐘</span>`, pgTg('用著', 'g'), 'on'); else if (n) row(k, `${nm} ×${n}`, w || BST_D[k], B('u' + k, '用 1 張', !!w)); });
+  if (gtN('bxh') > 0) { if (!MAT_IMG.bxh) MAT_IMG.bxh = MAT_IMG.bx; const w = bxhWhy(); row('bxh', `${BXH.n} ×${gtN('bxh')}`, w || `經驗多五成，用 ${BXH.min} 分鐘`, B('xh', '用 1 張', !!w)); }   // §K4-券-廣
+  return pgW(R.join('') || '<div class="npcd pgem">現在沒有票券</div>'); }
 
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------
 let GS_TK = { id:null, L:[] };   // 正在看的那件勾了哪幾種
