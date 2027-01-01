@@ -155,7 +155,7 @@ function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'hf') { if (b === 'pw') { if (mbK === 'hero') { if (sheetOk('hero', 'gear')) openSheet('hero', 'gear'); else statsPop(h); return true; }   /* §K4-1：狀態的「戰力」點了到裝備頁；裝備還沒開先看九種能力的小窗 */ hfIn = { k:b, tab:sub.hero }; $('sheet').querySelector('.sb') && ($('sheet').querySelector('.sb').scrollTop = 0); renderSheet(); return true; } if (b === 'why') { whyGo(); return true; } if (b === 'back') { hfIn = null; renderSheet(); return true; } if (b === 'ttl') { m10Title(); return true; }   /* §K4-1：直接換稱號 */ sub.hero = b; renderSheet(); return true; }
   if (a === 'hg') { if (b === 's') { if (!gearOf(h)[c] && typeof CRAFT_SLOTS !== 'undefined') { const sl = c === 'acc2' ? 'acc' : c; if (CRAFT_SLOTS.includes(sl) && (sl !== 'sub' || subOf(h))) { SM.tab = 'make'; SM.sl = sl; smReset(); { const z = hgZ(h, c); if (z >= 0) SM.z = z; } openSheet('gear', 'smith'); smithMakePop(); } return true; } gearPop(c); return true; }   /* v22.11（快速跳轉 ⑤）：空格子直接去打造那一件 */ if (b === 'vault') { openSheet('office', 'vault'); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }
   if (a === 'hp') { if (b === 'n') { pplPop(h, k.slice(5)); return true; } if (b === 'all') { sub.hero = 'pplall'; renderSheet(); return true; } }
-  if (a === 'pm') { if (b === 'all') { PROMALL = !PROMALL; renderSheet(); return true; } if (b === 'v') { promPop(+c); return true; } }
+  if (a === 'pm') { if (b === 'v') { promPop(+c); return true; } }
   if (a === 'al') { if (b === 'v') { albPop(h, +c); return true; } ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
   return false; }
 // §B-戰力：這幾頁的戰力和九種能力都寫平常的（夜貓子晚上、早上的加減不算進來，combat.js dayPw）

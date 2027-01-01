@@ -8,7 +8,7 @@ const FAC_IC = { intel:'情報站', dorm:'休息', gym:'訓練室', lounge:'酒�
 const facLv = k => S.build && S.build.k === k ? S.build.was : S.office[k] || 0;
 const buildDays = to => to <= 1 ? 1 : to === 2 ? 2 : 3;
 const facLock = k => officeMax(k) ? '' : k === 'dorm' ? '第 4 級開放' : '第 5 級開放';   // v21.49（開發者 12/12 選甲）：徒弟的房間第 4、7、11 級各開一級
-// v22.16：設施頁的剖面圖、診所捐錢在 js/office5.js（facView）
+// §K4-3（方絢 1/1）：設施、人手、收支、名聲四頁的畫面在 js/menu10.js；每間房間的畫法、診所捐錢在 js/office5.js；這裡是小卡和按鈕
 const facTop = k => facSix(k) ? 6 : OFFICE[k].max || 5;   // §H3-6：還沒到條件的，照舊寫最高 5 級
 function facPop(k){ const l = facLv(k), O = OFFICE[k], mx = officeMax(k), c = officeCost(k, l), bd = S.build && S.build.k === k, lk = facLock(k);
   const nx = l < mx && l < facTop(k), busy = S.build && !bd;

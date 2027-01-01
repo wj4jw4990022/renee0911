@@ -136,8 +136,7 @@ TUT.push(
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
   { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && !isAsleep() /* v23.09（第二輪第 12 條）：睡著時不出黃框 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
-      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
-        const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
+      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。']; return [null, '']; }   // §K4-2b（方絢 1/1）：排程頁一打開就是 12 格
       if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '我有點累，幫我排一週休假？']; } },

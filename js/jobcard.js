@@ -106,5 +106,4 @@ function jcChip(n){ const h = H(), q = SB[n]; if (!h || !q || S.q) return;   /* 
   $('mBox').dataset.pt = 'purple'; $('jcAll').onclick = () => { const i = h.br ? jcMoves(h.br).indexOf(n) : -1; closeMission(); openSheet('hero', 'skill'); m10Sk(i); }; }   // §K4-1-招（方絢 1/1）：看全部招式到「招式」頁
 
 // 狀態那排舊的按鈕名字
-{ const p0 = pageBtn; pageBtn = function(k){ if (k === 'hf_sk') { openSheet('hero', 'skill'); return true; } return p0.apply(this, arguments); }; }
 if (typeof window !== 'undefined') Object.assign(window, { jcOpen, jcTap, jcChip });

@@ -41,11 +41,6 @@ const lgAt = (h, z) => { const g = LZ[z.k] && LZ[z.k].g; return !!g && !lzByed(z
     const s = LS, last = s && s.i === s.n - 1 && s.t > 900 && s.k > (s.n > 2 ? .3 : s.n > 1 && z.ls && z.ls.two ? .7 : s.n > 1 ? .3 /* §I2-3j 你陪他的那晚屋裡只分兩段：給的時間照舊，不提早 */ : .8) /* 只有一段：快做完才算 */ && !s.mute && [z.k, 'yvs', 'tav'].includes(s.g);
     if (!LL && a.s >= LG_MIN && (last || hr >= end - (LG_K[z.k] === 'fs' ? .5 : .3) /* 釣魚早一點給：採草那段演的時候時鐘幾乎停住（main.js slowMul），留一點時間讓他走回去 */)) lgGive(h, z, 1); return r; }; }
 { const s0 = lzSettle; lzSettle = function(h, z){ const a = z.lgA; if (!offline && a && a.k === z.k && a.s >= LG_MIN && a.hr >= a.end - .5) lgGive(h, z, 0); return s0(h, z); }; }   // 做到最後、只是剛才沒輪到的，補在這裡；提早走的不補
-// 勇者檔案：升級進度下面一行（pages7.js heroFileView），時間到就不見；較長的說明收在問號
-function lgRow(h){ return lgRowRd(h) + lgRow2(h, 'w', '散步', `走路快 ${Math.round(LG_NUM.wk * 100)}%`, '散步的好心情', `散步散得舒服，下週走路（村子裡、野外）快 ${Math.round(LG_NUM.wk * 100)}%，騎馬、坐車不算。`) + lgRow2(h, 'p', '祈禱', '比較容易撿到寶箱', '女神的祝福', `誠心祈禱之後，下週打怪掉寶箱的機會是平常的 ${1 + LG_NUM.pr} 倍。`); }
-const lgRow2 = (h, a, nm, tx, tt, tip) => lgSoon(h, a) ? `<button class="hfxl lgrow"${TIPA('問號', tt, tip)}><span>${nm}：${lgOn(h, a) ? '這週' : '下週'}${tx}</span>${IC('問號', 2)}</button>` : '';
-function lgRowRd(h){ const n = Math.min(lgLeft(h), LG_NUM.rdWk); if (!n) return ''; const p = Math.round(LG_NUM.rd * 100), on = dk() > h.lg.r0;
-  return `<button class="hfxl lgrow"${TIPA('問號', '讀書心得', `看完一本書，${lgWk()}在野外打怪拿到的經驗多 ${p}%。練習會直接拿到經驗，跟大家聊天會增加事務所名聲。`)}><span>讀書：${on ? '這週' : '下週'}打怪經驗 +${p}%${on && n > 1 ? `，剩 ${n} 週` : ''}</span>${IC('問號', 2)}</button>`; }
 
 // §I2-3i-釣 釣魚採到止血草的那一段（方絢 12/31 看草圖「定案」）：看到岸邊的草「！」→ 走過去 → 蹲下採（草晃、亮點）→ 站起來舉著、跳字 → 走回去接著釣。不存檔；演到一半他離開，字和訊息當場補上
 //   只有他一個人釣魚時演；你陪他釣魚的那晚照舊直接跳字（那晚的站位、收竿時機是另一套，duo.js）。時間照遊戲走：暫停、問問題、開選單時他也停著

@@ -40,7 +40,7 @@ const CKP = {
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
       t && { n:'事務所的寶物', ic:ckIc('寶物'), s:ckTx(t.querySelector('small')), tag:`${typeof treOwn === 'function' ? treOwn().length : 0} 種`, tc:1, tap:t },   // §E2-1（方絢 1/1）：全部有效，點了去寶物庫
       (w => w && { n:'套裝', ic:ckIc('防具'), s:ckSetSub(h), nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、碎片（沒穿的套裝件在倉庫「裝備」頁；原本只在舊的裝備頁，現在的裝備頁點不到） */
-      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a, t].filter(Boolean) }; },   /* §D2-看：那排按鈕在小卡頁是收起來的，1/1 方絢「招式 哪裡？」補一張小卡 */
+      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a, t].filter(Boolean) }; },   // 招式自己一頁了（§K4-1-招），這裡不再放
   'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
     const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
     // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
