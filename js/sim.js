@@ -447,6 +447,7 @@ function dayStart(){
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
   if (retWait()) { if (h.campOut) goHome(); else setAct('rest'); return; }   // 在外面紮營的：先收營走回村子
   if (typeof rvMorning === 'function') try { if (rvMorning(h)) return; } catch (e) { console.error(e); }   // §夜-3c 第三段：太累了罷工、擺爛或出走（每週早上看一次；排在修柵欄、約好的特訓、談退休後面，排程出發前面）
+  if (typeof allMorning === 'function' && allMorning(h)) return;   // §夜-3-5：24 小時不休息，整晚沒睡的早上在原地吃早餐接著打
   if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
   if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4) && !qDunWait(1) /* §F3-序-洞：喝了還是不夠下副本、這週要留下來養，就不說「再出門」 */) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
@@ -1779,7 +1780,7 @@ function dayEnd(){
   if (ME && careerK(h) > .85) h.health = clamp(h.health - .3, 0, 100);
   if (h.health <= 0 && !offline) { die('積勞成疾，病倒後再也沒有起來', 'dead'); return; }
   // 回村
-  if (was === 'hunt' || was === 'home') { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
+  if ((was === 'hunt' || was === 'home') && !(h.allDay && h.allDay.d === dk() + 1 && h.act === 'hunt') /* §夜-3-5：24 小時不休息撐過整晚，人留在原地（ot.js otDayEnd、allMorning） */) { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
   if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; h.postWake = dk() + 1; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
   if (was !== 'visit' && !h.jl) { heroShop(); if (typeof campBuy === 'function') campBuy(h); }   // §I2-5c（方絢 12/23「修」）：人在老家那幾週不逛街、不強化、不送禮、不完成心願，回來再做   // v21.05（野-5）：存夠了自己買帳篷

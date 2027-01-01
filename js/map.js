@@ -702,7 +702,7 @@ function routineNow(h){ try {
   if (inT(hr, 'dn') || (!lzBoss(h) && dnLate(h))) return bz || lzTavK(S.lz) ? 'dnT' : 'dn';   // v23.07：只有在酒館做的休閒才在酒館吃（原本找朋友聊天、約會也走去酒館吃，聊到一半被叫走）
   if (inT(hr, 'bath') && !bz && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
-function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && (h.mission || h.act === 'hunt')) return otMealPh(h) === 'gripe' ? '坐在路邊不想走' : `在${ZONES[h.mission ? h.mission.z : h.zone].n}生火吃晚餐`;   // v22.42
+function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && (h.mission || h.act === 'hunt')) return otMealPh(h) === 'gripe' ? '坐在路邊不想走' : `在${ZONES[h.mission ? h.mission.z : h.zone].n}生火吃${hourOf() < 12 ? '早餐' : '晚餐'}`;   // v22.42
   const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`; { const z = lzOn(h); if (r === 'dnT' && z && z.k === 'boss') return LZ.boss.txt(z); }   // v21.95：跟你約的那晚，上面寫「和老闆一起吃飯」
   return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
 // v18.24（11/30 21:45 開發者「讓吃飯有意義」）：每餐一次——早餐、晚餐體力 +3，午餐體力 +6，洗澡壓力 −3、心情 +2（離線也照時間算）
@@ -3187,7 +3187,8 @@ function staTick(h, hr, dt){ let r = staRate(h, hr); if (r < 0 && !offline) r *=
   if (r) adj('sta', r * dt / DAY_SEC * 24);
   if (h.staMin == null || h.sta < h.staMin) h.staMin = h.sta;   // v21.30（開發者 12/11「過勞依照體力值決定」）：記這一週體力最低掉到多少，週末結算倦怠用（dayEnd）
   if (h.sta <= 0 && r < 0 && h.faintDay !== dk()) staFaint(h); }
-function staFaint(h){ h.faintDay = dk(); h.wkFaint = 1;
+function staFaint(h){ if (typeof allOn === 'function' && allOn(h)) { allFaint(h); return; }   // §夜-3-5：24 小時不休息撐到昏倒＝被抬回村、躺一週
+  h.faintDay = dk(); h.wkFaint = 1;
   if (h.mission && h.act === 'mission') {   // v21.63：委託中累倒＝硬撐著做完，話和畫面要對得上（他人還在工作）；同一件委託只說一次。tired 2＝委託中累倒、1＝白天打怪打太累
     if (h.mission.tired !== 2) { h.mission.tired = 2; ev('warn', '累倒', `${h.name}累到站不穩，還是撐著做「${h.mission.ug ? '晚上的工作' : h.mission.n}」`); if (!offline) say(pickS(['……眼皮好重……再撐一下就好……', '不行了……腳不聽使喚……'])); }
     return; }
