@@ -2516,7 +2516,7 @@ function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().miss
     if (L0 && s.t === 'probe') return `線索 ${Math.min(3, L0.clue || 0)}/3`;
     if (L0 && s.t === 'search' && L0.done && skPet(H().mission)) return `牽${skOf(H().mission).nm}走回村子大門`;   // §F4-找
     if (L0 && s.t === 'search') return `${skGath(H().mission) ? '採到' : '找了'} ${s.found}/${s.pts.length} 處`;   // v22.23（新手試玩「全修」⑦）：翻找 0/4 看不懂，改「找了 0/4 處」
-    if (L0 && s.t === 'guard' && L0.crop != null) return `收成 ${Math.round(L0.crop)}%・打倒 ${s.kills}/${s.total}`;
+    if (L0 && s.t === 'guard' && L0.crop != null) return `${L0.w2 && typeof wvName === 'function' ? wvName(H().mission) : '收成'} ${Math.round(L0.crop)}%・打倒 ${s.kills}/${s.total}`;
     if (L0 && s.t === 'rescue') return L0.ph ? `帶人回去・打倒 ${s.kills}/${s.total}` : '去找被困的人'; }
   if (s.t === 'search') return `${skGath(H().mission) ? '採到' : '找了'} ${s.found}/${s.pts.length} 處`;   // §F4-找
   if (s.t === 'probe') return `找到 ${s.found}/${s.pts.length}`;
@@ -3927,7 +3927,7 @@ function stageMove(s, h, o, now, sdt, run){ if (dfOn(o)) { dfMove(s, h, o, now, 
     if (s.t === 'rescue' && !L.ph && !L.w) w = m.home;
     else if (s.t === 'guard' && !m.go) w = m.home + Math.sin(now / 1800 + m.ph) * 3;   // v21.99：守衛時還沒輪到的怪站在原地
     else if (cur && typeof otMealPh === 'function' && otMealPh(h)) w = m.home;   // v22.42：他坐下吃晚餐時，正要打的那隻退回原地，不湊過來
-    else if (cur && (dh < 70 || (scnRanged(h, o) && !scnRgWait(L) && dh < rgFar(h) + 40) || s.t === 'escort') && sameL && !(L.w && s.t === 'rescue' && !MOB_ON(s.z) && !m.bite && !(ex != null && Math.abs(m.x - ex) < 45) && !wqBlock(s, h, o, wqTo(s, h, o)))) { const rg = scnRanged(h, o); if (rg && scnRgWait(L)) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = RG_RUN; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
+    else if (cur && (dh < 70 || (scnRanged(h, o) && !scnRgWait(L) && dh < rgFar(h) + 40) || s.t === 'escort') && sameL && !(L.w && s.t === 'rescue' && !MOB_ON(s.z) && !m.bite && !(ex != null && Math.abs(m.x - ex) < 45) && !wqBlock(s, h, o, wqTo(s, h, o)))) { const rg = scnRanged(h, o); if (rg && scnRgWait(L) && !(L.w2 && m.go) /* §演-8：衝過來的那一波不等他先射（不然離射程外時，他、怪、篷車三邊互等） */) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = RG_RUN; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
     else if (L.w2 && m.go && ex != null) { w = ex + (m.x >= ex ? 1 : -1) * (12 + 9 * bite); if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }   // §演-8：這一波的每一隻都衝到篷車旁邊咬
     else if (m.fi === L.fi + 1 && dh < 55 && T == null && sameL) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
     else if (ex != null && Math.abs(m.x - ex) < 45 && !(L.w && bite)) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
@@ -3938,7 +3938,7 @@ function stageMove(s, h, o, now, sdt, run){ if (dfOn(o)) { dfMove(s, h, o, now, 
     w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
   if (L.endWait) { s.mobs.forEach(m => { m.bite = 0; }); return; }   /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */
   if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
-  if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg * (L.w2 ? 100 / (2.2 * WV.keep) * WV.per / Math.max(WV.per, L.goal || WV.per) : 1) /* §演-8：每週（10 隻）能被咬 45 秒 */); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(L.keep ? ['……沒守住', '來不及了，被牠們衝進去了'] : ['……農田被啃光了', '來不及了，作物都沒了'])); } }
+  if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg * (L.w2 ? 100 / (2.2 * WV.keep) * WV.per / Math.max(1, L.goal || WV.per) : 1) /* §演-8：每週（10 隻）能被咬 45 秒 */); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(L.keep ? ['……沒守住', '來不及了，被牠們衝進去了'] : ['……農田被啃光了', '來不及了，作物都沒了'])); } }
   else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * (L.w2 && s.t === 'escort' ? 100 / (2.2 * WV.cart) /* §演-8：整趟能被咬 90 秒 */ : L.w && s.t === 'escort' ? .8 : 1.3)); /* §演-7：路上一直有怪，篷車耐打一點；一次也只有一隻咬 */ s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）
 function stageRescue(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); if (L.w && L.ph) { s.phase = 1; if (!L.done) s.vic = null; return; }   /* §演-7：跟在後面的人由 follow.js 帶、畫 */ const dir = L.dir || 1, F = stageArr(s, o)[1], A = L.ax;

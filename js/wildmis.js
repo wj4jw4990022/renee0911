@@ -147,7 +147,7 @@ function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) retu
 // 一波的怪先從路上原本站著的挑，不夠的從野外那一頭跑進來。L.w2＝照新規則出發的；L.ez＝篷車走到哪一區；L.wn＝這一區來過幾波；L.wf＝有一波正在衝
 const WV = { per:10, sz:[3, 2, 3, 2], at:[.15, .35, .55, .75], gap:3000, cart:90, keep:45 };
 const WV_FROM = { '護送藥師進森林':0, '護送礦石車':2, '護送翻山的商隊':4 };   // 跨兩區的護送：從哪一區開頭出發（村子大門／王都城門那一頭）
-const wvType = o => { const t = o && o.z >= 0 && wqOk(o) ? scnType(o) : ''; return t === 'escort' || t === 'guard' ? t : ''; };
+const wvType = o => { const t = o && o.z >= 0 && wqOk(o) && o.ag !== 'border' /* 駐守邊境（徵召）照舊，方絢沒說要改 */ ? scnType(o) : ''; return t === 'escort' || t === 'guard' ? t : ''; };
 const wvOk = o => !!wvType(o) && (!o.lv || !!o.lv.w2);   // 還沒出發的、照新規則出發的
 const wvLegs = o => { const a = WV_FROM[o.n]; return scnType(o) === 'escort' && a != null && a !== o.z && !(o.cell || 0) ? [a, o.z] : [o.z]; };
 const wvName = o => { const n = o.n || ''; return o.lv && !o.lv.keep ? '收成' : /驛站/.test(n) ? '驛站' : /入口/.test(n) ? '入口' : /漁港/.test(n) ? '漁港' : /小屋/.test(n) ? '小屋' : /營地/.test(n) ? '營地' : /工人/.test(n) ? '工人' : '防線'; };
@@ -156,10 +156,10 @@ const wvRush = s => s.mobs.some(m => m.go && !m.kt && !m.fl);
 // 畫面擺好之後（map.js scnMake 最後叫）：護送的起點終點、守衛站哪裡
 function wvMake(s, o){ if (!wvOk(o)) return; const c0 = !(o.cell || 0);
   if (s.t === 'escort' && c0) { const G = wvLegs(o), zn = o.lv && o.lv.ez != null && G.includes(o.lv.ez) ? o.lv.ez : G[0], y = s.sy + 6; s.p0 = [ZONES[G[0]].rect0[0] + 66, y]; s.p1 = [ZONES[G[G.length - 1]].rect0[2] - 14, y]; if (zn !== s.z) wvZone(s, zn); }
-  if (s.t === 'guard' && !s.farm && c0 && s.z >= 1) { const F = OUTPOST[s.z] && BFRONT[OUTPOST[s.z]]; s.sx = s.R[0] + 4; if (F && !/工人/.test(o.n || '')) { s.cropX = ZONES[s.z].rect0[0] + 2 + F[0] / 2; s.cropY = F[1] + 8; } } }   // 站在安全區邊線（R[0]＝安全區後面）；血條畫在據點的房子上面
+  if (s.t === 'guard' && !s.farm && c0 && s.z >= 1) { const F = OUTPOST[s.z] && BFRONT[OUTPOST[s.z]]; s.sx = s.R[0] + 4; if (F && !s.prop && !/工人/.test(o.n || '')) { s.cropX = ZONES[s.z].rect0[0] + 2 + F[0] / 2; s.cropY = F[1] + 8; } } }   // 站在安全區邊線（R[0]＝安全區後面）；血條畫在據點的房子上面
 function wvZone(s, z){ const R = ZONES[z].rect0; s.z = s.mz = z; s.c = 0; s.dy = 0; s.R = [Math.max(R[0], safeEnd(z) + 34), WY0, R[2], WY1]; s.mob = zoneMon(z); }
 // 篷車走出上一區：換成下一區的怪（上一區剩下的留在原地）
-function wvNext(s, o, z, now){ const L = o.lv; wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; wvZone(s, z); L.ez = z; L.wn = 0; L.wf = 0; wqClean(o, z, 0); }
+function wvNext(s, o, z, now){ const L = o.lv; { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(s.z, 0); }   /* 上一區打倒的算進上一區的開路進度（combat.js lvEnd 同一套記法） */ wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; wvZone(s, z); L.ez = z; L.wn = 0; L.wf = 0; wqClean(o, z, 0); }
 // 放一隻新的在 x（淡入，跟 wqPlace 補怪同一套）
 function wvPut(s, o, x, now){ const L = o.lv, z = s.z, c = s.c || 0, m = wqMon(o, z, c), lone = !s.mobs.some(q => q.fi === L.fi) && L.q.length === L.fi + 1, fi = lone ? L.fi : L.q.length; L.q[fi] = m; if (lone) { L.mhp = m.hp; L.first = 1; }
   const b = { x, home:x, y:SCN_Y1 + (s.dy || 0), ph:Math.random() * 6, type:lvType(z, m.i), vx:0, fi, born:now }; s.mobs.push(b); return b; }
