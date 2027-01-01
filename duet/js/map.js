@@ -496,7 +496,7 @@ function meFollow(now){
   ME_F.at = at && !ME_MEET.go && dist < (LZ_W ? 3 : .5);
   ctx.save(); ctx.globalAlpha = Math.min(1, (now - ME_F.born) / 600);
   ME_F.lie = ME_F.at && lzLie(h); ME_F.crouch = ME_F.at && lzCrouch(h); ME_F.mv = step > .05;   // §I2-3c：跟他同一個判斷；左上那格（agwalk.js agcWhere）也讀這三個
-  const DP = ME_F.pose = typeof duMe === 'function' ? duMe(h) : null, bx = Math.round(ME_F.x + (DP ? DP.ox || 0 : 0)), by = Math.round(ME_F.y - (DP ? DP.up || 0 : 0));   // §I2-3k 你也有自己的動作（duo.js）
+  const DP = ME_F.pose = typeof duMe === 'function' ? duMe(h) : null, bx = Math.round(ME_F.x + (DP ? DP.ox || 0 : 0)), by = Math.round(ME_F.y - (DP ? DP.up || 0 : 0));   // §I2-3j 你也有自己的動作（duo.js）
   drawSprite(ctx, bossP(), bx, by, ME_F.lie, now, Object.assign({ moving:ME_F.mv, left:ME_F.left, crouch:ME_F.crouch, noEmo:true }, DP && DP.o)); if (DP && DP.prop) DP.prop(bx, by);
   ctx.restore();
 }
@@ -925,7 +925,7 @@ function drawVillage(now){
   // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他走路 50〔12/21〕、推人 30，會一路推著走；讓路的距離照他的速度放大），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
   if (hv != null && typeof DKB !== 'undefined') list.forEach(([n, p]) => { if (p.cl || !DKB.shy(n) || Math.abs(p.y + VOFF[p.t || 0] - hvy) > 14) return; const dx = p.x - hv; if (Math.abs(dx) < 46) { p.tx = hv + (dx >= 0 ? 1 : -1) * 64; p.w = 4; } });   // §惡-8 阿婆看到他會繞開
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
-  const meD = hv != null && ME_F && !ME_F.out && ME_F.at ? ME_F.x + (ME_F.pose ? ME_F.pose.ox || 0 : 0) - hv : 0, lim = dx => meD && Math.sign(dx || 1) === Math.sign(meD) ? Math.abs(meD) + 14 : 15;   // §I2-3k 你站在他旁邊的時候，村民也讓開你那一格
+  const meD = hv != null && ME_F && !ME_F.out && ME_F.at ? ME_F.x + (ME_F.pose ? ME_F.pose.ox || 0 : 0) - hv : 0, lim = dx => meD && Math.sign(dx || 1) === Math.sign(meD) ? Math.abs(meD) + 14 : 15;   // §I2-3j 你站在他旁邊的時候，村民也讓開你那一格
   if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv, Lm = lim(dx);
     if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 * VIL_K && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
     if (Math.abs(dx) < Lm && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
@@ -3393,7 +3393,7 @@ const PIP_DRAW = {
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯果汁
-    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else if (!(lzOn(h) && (S.lz.k === 'boss' || S.lz.with))) RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // §I2-3k 等你來的時候位子空著，不坐別的客人   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
+    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else if (!(lzOn(h) && (S.lz.k === 'boss' || S.lz.with))) RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // §I2-3j 等你來的時候位子空著，不坐別的客人   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
   bath(h, now, c){ HROOM.bath(h, now, c && c.ep ? c : 'bath'); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮

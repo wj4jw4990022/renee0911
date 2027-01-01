@@ -67,7 +67,7 @@ function of5Dorm(lv, W) { const n = OF5_NOW, hr = hourOf(); oRM(oNight() ? 'win_
 function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) return;
   if (lv >= 4) oRM('rug', 24, 54);
   const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0, aU = ck ? 'up' : 'diag', bar = W.me === 'bar' || W.hero === 'bar';   // 乾杯
-  const du = bar && OFX === ctx && typeof duBar === 'function' && lsRm('duo') ? duBar(h, n, { mx:12, my:34, hx:32, hy:34, ct:31, tx:22, lg:1 }) : null;   // §I2-3k 兩個人一段一段（duo.js）：人先畫，手上的東西等吧台畫完再畫
+  const du = bar && OFX === ctx && typeof duBar === 'function' && lsRm('duo') ? duBar(h, n, { mx:12, my:34, hx:32, hy:34, ct:31, tx:22, lg:1 }) : null;   // §I2-3j 兩個人一段一段（duo.js）：人先畫，手上的東西等吧台畫完再畫
   if (du) {} else if (bar) { if (W.me === 'bar') oSp(me, 12, 34, { expr:ck ? 'happy' : undefined, armF:aU }); if (W.hero === 'bar' && h) oSp(h, 32, 34, { left:true, expr:'happy', armF:aU }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）；§I2-3d 原本站太低，整個人被吧台蓋住
   oRM('counter', 2, 52);
   if (du) du(); else if (bar) { const [a, b] = flHandAt(aU); if (W.me === 'bar') { oCup(18, 25, ck ? 2 : 0); oR(12 + a - 1, 34 + b - 1, 2, 2, flSkin(me)); } if (W.hero === 'bar' && h) { oCup(23, 25, ck ? 2 : 0); oR(32 - a - 1, 34 + b - 1, 2, 2, flSkin(h)); } } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }

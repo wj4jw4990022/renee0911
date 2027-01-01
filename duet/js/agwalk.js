@@ -177,7 +177,7 @@ function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx
 function agcMe(g, P, now){ const x = Math.round(P.x), y = Math.round(P.y); g.save(); g.globalAlpha = P.a;
   if (!P.ride && !P.lie) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); g.fill(); }
   if (P.ride && ART.ride) { const f = Math.floor(now / 90) % 4; drawRideSpr(g, 'horse_run_' + f, x, y + 1, P.left, RIDE_AX); drawSprite(g, bossP(), x, y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left:P.left, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, x, y + 1, P.left); }
-  else { const q = P.pose; drawSprite(g, bossP(), x + Math.round(q ? q.ox || 0 : 0), y - Math.round(q ? q.up || 0 : 0), !!P.lie, now, Object.assign({ moving:P.mv, left:P.left, crouch:!!P.crouch, noEmo:true }, q && q.o, q && q.d ? (q.d < 0) === !!(q.o && q.o.left) ? { armF:q.a, armB:q.b } : { armF:q.b, armB:q.a } : null)); }   // §I2-3k 跟大畫面同一個動作
+  else { const q = P.pose; drawSprite(g, bossP(), x + Math.round(q ? q.ox || 0 : 0), y - Math.round(q ? q.up || 0 : 0), !!P.lie, now, Object.assign({ moving:P.mv, left:P.left, crouch:!!P.crouch, noEmo:true }, q && q.o, q && q.d ? (q.d < 0) === !!(q.o && q.o.left) ? { armF:q.a, armB:q.b } : { armF:q.b, armB:q.a } : null)); }   // §I2-3j 跟大畫面同一個動作
   g.restore(); }
 // 你現在在地圖上哪裡走（沒有在走就回 null）
 function agcWhere(){ const o = S && S.agOut;
