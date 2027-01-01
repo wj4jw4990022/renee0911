@@ -26,10 +26,10 @@ const gwEz = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // 鏡頭（map.js worldCam）：先拉近他和守門，再到最右邊、一路往右移到下一區，最後交還
 function gwCam(h, now){ const c = gwCam0(h, now); return c && [c[0], c[1], c[2] / (UZ || 1)]; }   // 你放大過畫面：這段照一般大小演，牌子和柵欄才不會在畫面外，演完回到你放的大小
 function gwCam0(h, now){ const p = gwP(now); if (!GWIN || p < 0) return null; const T = gwTm(), ph = gwPh(p); if (ph !== (GWIN.ph || 'fight')) { GWIN.ph = ph; cam.snap = 1; scnFade(); }   // 換地方：跟換場景一樣暗一下、直接跳過去
-  if (ph === 'back') return null; const z0 = Math.max(360 / 160, SH / (VH + 3 * DH + 40)); if (ph === 'fight') return [(h.x + GWIN.x) / 2, GWIN.y - 10, z0 * 1.25];
+  if (ph === 'back') return null; const z0 = Math.max(CAMZ, SH / (VH + 3 * DH + 40)); if (ph === 'fight') return [(h.x + GWIN.x) / 2, GWIN.y - 10, z0 * 1.25];
   cam.snap = 1; const n = GWIN.z + 1, R = ZONES[n].rect0, x0 = safeEnd(n) + 64;   // 這幾段鏡頭自己慢慢推
   if (ph === 'go') { const a = clamp((p - T.go) / (T.back - T.go), 0, 1); return [x0 + 50 * a, WROAD() - 12, z0 * (1.12 - .1 * gwEz(a))]; }
-  const q = gwEz((p - T.pan) / 2.4), A = ph === 'cap' ? [CAP.x1 - 66, CAPG[0] - 34, 360 / 160] : [R[0] - 22, GWIN.sy - 6, z0 * (1.2 + .08 * gwEz((p - T.gate) / 1.2))], B = [Math.min(x0 + 20, R[2] - 100), WROAD() - 12, z0 * 1.05]; return A.map((a, i) => a + (B[i] - a) * q); }
+  const q = gwEz((p - T.pan) / 2.4), A = ph === 'cap' ? [CAP.x1 - 66, CAPG[0] - 34, CAMZ] : [R[0] - 22, GWIN.sy - 6, z0 * (1.2 + .08 * gwEz((p - T.gate) / 1.2))], B = [Math.min(x0 + 20, R[2] - 100), WROAD() - 12, z0 * 1.05]; return A.map((a, i) => a + (B[i] - a) * q); }
 const gwPan = () => { const p = gwP(performance.now()); return !!GWIN && p >= 0 && ['gate', 'cap', 'go'].includes(gwPh(p)); };   // 鏡頭正看著別的地方
 const gwFree = () => { const p = gwP(performance.now()); return !!GWIN && p >= 0 && ['gate', 'cap'].includes(gwPh(p)) && (gwPh(p) === 'gate' || p > GW_CITY.pan); };   // 鏡頭要跨過兩區的交界：不停在場景邊上（map.js drawMap）
 // 小東西：寶箱、鑰匙（外框兩格粗）
@@ -93,14 +93,15 @@ function gwDraw(now, view){ if (!GWIN || ZONES[GWIN.z].map !== view) return; con
 function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; GW_ASK = performance.now() + 3600;   /* 他這句說完 */ const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n; if (typeof zoneNews === 'function') zoneNews(G.z);
   gladSay(G.z === 1 ? `${nx}，我來了！` : pickS(h && ['brave', 'hot'].includes(h.trait) ? [`${nx}，我來了！`, '路開了！走走走！'] : h && h.trait === 'careful' ? ['……路開了。先回去準備好再進去。', `${nx}……看起來不好惹。`] : [`過去了！老闆，${nx}我來了`, '守門被我打倒了！路開了！'])); }
 // 畫面上（螢幕座標，map.js drawResBanner 旁邊）：白閃、橫幅、跳過提示
+const gwTop = G => G.ty ?? (G.ty = akTop());   // 兩塊牌子掛在左上小窗正下方（方絢 1/2），這一場只量一次，不跟著小窗開關跳
 function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p < 0) return;
   if (p < .35) { ctx.fillStyle = `rgba(255,255,255,${.75 * (1 - p / .35)})`; ctx.fillRect(0, 0, 360, SH); }
-  if (p > .9 && p < 3.4) { const yb = Math.round(SH * .26), hb = 50, a = clamp((p - .9) / .25, 0, 1), b = clamp((p - 3.15) / .25, 0, 1), x0 = Math.round(360 * b), x1 = Math.round(360 * a);
+  if (p > .9 && p < 3.4) { const yb = Math.round(Math.max(SH * .26, gwTop(G) + 4)), hb = 50, a = clamp((p - .9) / .25, 0, 1), b = clamp((p - 3.15) / .25, 0, 1), x0 = Math.round(360 * b), x1 = Math.round(360 * a);
     if (x1 > x0) { ctx.save(); /* §K-順-7-補2：不裁切，牌子才蓋得掉後面的名字 */ ctx.translate(Math.round(-310 * (1 - a) + 310 * b), 0);   // §美-1 v23.09（第 13 條）：整條紅色平塗換成米色底、粗框的牌子，紅色標題（照樣從左邊滑進來、往右邊收走）
       akSign(62, yb - 4, 236, hb + 8); akTitle('打倒了！', 180, yb + 23, 21, '#e8483a');
       ctx.font = '12px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = `${ZONES[G.z].n}的守門　${GATE_N[G.z]}`; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, yb + 41); ctx.restore(); } }
   { const T = gwTm(), q = p - T.ttl + .35, L = T.back - T.ttl + .35; if (q > .35 && q < L) {   // 下一區的名字：從上面掉下來彈一下，換場景前收起來
-    const a = clamp((q - .35) / .3, 0, 1), b = clamp((q - L + .25) / .25, 0, 1), y = Math.round(SH * .2 - 90 * (1 - gwEz(a)) - 130 * gwEz(b) + (a >= 1 && q < .85 ? Math.sin((q - .65) / .2 * Math.PI) * 4 * (1 - (q - .65) / .2) : 0)), n = ZONES[Math.min(6, G.z + 1)].n;
+    const a = clamp((q - .35) / .3, 0, 1), b = clamp((q - L + .25) / .25, 0, 1), y0 = Math.max(SH * .2, gwTop(G)), y = Math.round(y0 - (y0 + 76) * (1 - gwEz(a)) - (y0 + 76) * gwEz(b) + (a >= 1 && q < .85 ? Math.sin((q - .65) / .2 * Math.PI) * 4 * (1 - (q - .65) / .2) : 0)), n = ZONES[Math.min(6, G.z + 1)].n;
     akSign(80, y, 200, 66); ctx.font = '12px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t = '新的地方'; ctx.fillText(t, 180 - ctx.measureText(t).width / 2, y + 17); akTitle(n, 180, y + 51, 28, GW_LOOKS[G.z + 1].ti); } }
   if (p > .4 && p < gwEnd() - .3) { ctx.font = '9px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(241,236,224,.75)'; const t = '點一下畫面跳過'; ctx.fillText(t, 352 - ctx.measureText(t).width, SH - 8); } }
 // 點一下畫面跳過（頓格那一下不算，免得打到最後一下時剛好在點）

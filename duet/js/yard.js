@@ -132,7 +132,7 @@ function ydLight(now){ if (!ydNt() || !ydN()) return; if (ydVis(2)) { flPx(YDX.g
 
 // ---------- 蓋好那天（約 10 秒）：工頭說好了 → 架子拆掉 → 煙散開、新東西亮出來 → 他跳一下 ----------
 const ydMid = i => { const [x, w] = ydSpot(i); return Math.round(x + w / 2); };
-function ydCam(L){ const [, , hh] = ydSpot(L.it.i), z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.1), B = houseBox(), top = B.top + 36, y = YDG.gy - Math.max(hh + 13, 58) - 11; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 跟事務所新房間揭幕同一套：橫幅整條看得到、人不被下面蓋住
+function ydCam(L){ const [, , hh] = ydSpot(L.it.i), z = Math.max(CAMZ, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.1), B = houseBox(), top = B.top + 36, y = YDG.gy - Math.max(hh + 13, 58) - 11; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 跟事務所新房間揭幕同一套：橫幅整條看得到、人不被下面蓋住
 LFED.yard = { x:it => ydMid(it.i), t:YDG.t, dur:() => 10400, leg:L => L.it.i === 0 ? '看新整理好的院子' : L.it.i === 6 ? '看新換的屋頂' : `看新蓋好的${YD[L.it.i].n}`, crowd:2, start:L => { L.endX = L.X; L.endT = YDG.t; },
   cam:(el, L) => { const uz = UZ || 1; if (flCalm) return [0, ydCam(L), 1 / uz]; const a = flIO(flK(el, 400, 2200)), b = flIO(flK(el, 1800, 3400)); return [0, -5 * a + (ydCam(L) + 5) * b, (1 + .1 * a) / uz]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, i = L.it.i, [x, w, hh] = ydSpot(i), gy = YDG.gy, me = lfeMe(), rv = el >= YD_RV + 700, H1 = hh + 6, dn = flK(el, 2300, 3700), O = { x, w, h:hh, gy }, sd = w / 2 + 14;

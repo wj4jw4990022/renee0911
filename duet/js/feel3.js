@@ -31,12 +31,18 @@ mimicDraw = function(e, dx, kind, now){ const h = H(), X = EL_MIM && EL_MIM.e ==
 
 // ---------- 二、收工橫幅（F4）：牌子從上面掉下來晃兩下，數字往上跑，金幣蹦出來；他伸個懶腰 ----------
 const f3Num = (n, k) => Math.round(n * k);
+// 牌子上的金幣（方絢 1/2「完成板子的黃點 要換成硬幣的圖示」）：用遊戲裡本來就有的「金幣」圖示；正中間在 cx、cy
+const f3Coin = (cx, cy, w, h) => { const I = buyImg('金幣'); if (!I) return; const s = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(I[0], Math.round(cx - w / 2), Math.round(cy - h / 2), w, h); ctx.imageSmoothingEnabled = s; };
+setTimeout(() => { try { buyImg('金幣'); } catch (e) {} }, 0);   // 先載好，第一張牌子就有
 drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D = 4200; if (q > D) { RES = null; return; }
     const w = 256, Q = resRows(RES), nr = Q.rows.length, bh = Math.max(66, 56 + nr * 17 + (Q.sum != null ? 23 : 0) + Q.notes.length * 15) /* 照有幾行加高 */, X = 180, out = flIO(flK(q, D - 420, D)), on = (b, yy) => yy < b.y + b.h + 10 && yy + bh > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
-    const top = SH * .84 - bh;   /* 不蓋到下面的狀態列 */
-    if (RES.y == null) { const p = heroScr(), u = 360 / (cv.clientWidth || 360), px = p ? p.x * u : -1, py = p ? p.y * u : -1, see = px > 0 && px < 360 && py > 60 && py < SH * .7;   /* 鏡頭在看別的地方：當成看不到他 */ RES.y = Math.min(top, see ? py + 66 /* 有血條時名字會往下移，留到名字下面 */ : SH * .3); }   // §G2-日：牌子一筆一行變高了，掛在他腳下（名字下面），不擋他、不擋他頭上的話，也不會被左上那張蓋住標題；看不到他時照原本掛在三成高
-    if (!RES.mv && hit(RES.y)) { const b = BUB_R.find(b => on(b, RES.y)); RES.mv = 1; RES.y = Math.min(top, b.y + b.h + 12); }   // 碰到別人的話就往下讓一次
-    const y = Math.round(RES.y), good = RES.ok || RES.mini, k = flO(flK(q, 520, 1500)), dn = flCalm ? 1 : flBack(flK(q, 0, 380)), sw = flCalm ? 0 : Math.sin(q / 115) * .045 * Math.exp(-q / 480), C = new Map();
+    // §G2-日（方絢 1/2）：掛在左上小窗正下方、他頭上。他正在問你問題（問題框也在那裡）時才掛到他腳下，不被問題框蓋住
+    const qb = S.q && $('qbox') && !$('qbox').hidden, top = SH * .84 - bh;   /* 不蓋到下面的狀態列 */
+    if (RES.y == null && !qb) RES.y = akTop() + 4;
+    if (qb && !RES.low) { const p = heroScr(), u = 360 / (cv.clientWidth || 360), px = p ? p.x * u : -1, py = p ? p.y * u : -1, see = px > 0 && px < 360 && py > 60 && py < SH * .7; RES.low = 1; RES.y = Math.min(top, see ? py + 66 /* 名字下面 */ : SH * .55); }
+    if (RES.low && !RES.mv && hit(RES.y)) { const b = BUB_R.find(b => on(b, RES.y)); RES.mv = 1; RES.y = Math.min(top, b.y + b.h + 12); }   // 碰到別人的話就往下讓一次
+    RES.at = RES.at == null || flCalm || Math.abs(RES.y - RES.at) < 1 ? RES.y : RES.at + (RES.y - RES.at) * .2;   /* 掛著的時候才跳出問題：慢慢放低，不是一下子換位置 */
+    const y = Math.round(RES.at), good = RES.ok || RES.mini, k = flO(flK(q, 520, 1500)), dn = flCalm ? 1 : flBack(flK(q, 0, 380)), sw = flCalm ? 0 : Math.sin(q / 115) * .045 * Math.exp(-q / 480), C = new Map();
     ctx.save(); ctx.translate(X, y - 30); ctx.rotate(sw); ctx.translate(-X, -(y - 30) - (1 - dn + out) * (y + bh + 18));   // 從畫面上面放下來、再拉上去，不用半透明（粗框疊在一起會變髒）
     [-84, 84].forEach(d => { const n = Math.ceil((y + 40) / 4); flPx(X + d - 2, y - 2 - n * 4, 5, n * 4, FL_C.k); for (let i = 1; i <= n; i++) flPx(X + d - 1, y - 1 - i * 4, 3, 2, i % 2 ? '#e2b679' : '#b47c48'); });   // 兩條繩子
     akSign(X - w / 2, y - 4, w, bh); [-84, 84].forEach(d => { flPx(X + d - 3, y - 6, 7, 6, FL_C.k); flPx(X + d - 1, y - 4, 3, 2, '#ffe68a'); });
@@ -45,12 +51,12 @@ drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D 
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const mid = (t, yy) => ctx.fillText(t, X - ctx.measureText(t).width / 2, yy);
     mid(RES.mini ? `${RES.n} · 打倒 ${f3Num(RES.kills, k)} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n, y + 34); ctx.fillStyle = '#7a5a48';
     // §G2-寫 一筆一行：左邊名字、右邊金額；兩筆以上畫一條虛線再寫一共賺；名聲、升級放最下面
-    let ly = y + 53; const row = (n, v) => { const num = typeof v === 'number', t = num ? fmt(f3Num(v, k)) : v; ctx.fillStyle = '#3f2631'; ctx.fillText(n, X - 107, ly); ctx.fillText(t, X + 107 - ctx.measureText(t).width, ly); if (num) { const cx = X + 38, cy = ly - 9; flPx(cx + 1, cy, 7, 9, FL_C.k); flPx(cx, cy + 1, 9, 7, FL_C.k); flPx(cx + 2, cy + 2, 5, 5, '#f7c94a'); flPx(cx + 3, cy + 3, 1, 3, '#fff3a0'); } ly += 17; };
+    let ly = y + 53; const row = (n, v) => { const num = typeof v === 'number', t = num ? fmt(f3Num(v, k)) : v; ctx.fillStyle = '#3f2631'; ctx.fillText(n, X - 107, ly); ctx.fillText(t, X + 107 - ctx.measureText(t).width, ly); if (num) f3Coin(X + 107 - ctx.measureText(fmt(v)).width /* 照最後的數字寬，數字往上跑時不會動 */ - 11, ly - 5, 14, 14); ly += 17; };
     ctx.font = '12px Cubic11, sans-serif'; Q.rows.forEach(r => row(r[0], r[1]));
     if (Q.sum != null) { for (let i = 0; i < 36; i++) flPx(X - 108 + i * 6, ly - 10, 4, 2, '#c9a877'); ly += 6; row('一共賺', Q.sum); }
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#7a5a48'; Q.notes.forEach(t => { mid(t, ly); ly += 15; });
     ctx.restore();
-    if (good && !flCalm) { FL.gr = 2; try { for (let i = 0; i < 14; i++) { const t = (q - 520 - flR(i) * 420) / 1000; if (t < 0 || t > 1.1) continue; const s = i % 2 ? 1 : -1, cx = X + s * (60 + t * (30 + flR(i + 9) * 60)), cy = y + 6 - t * (90 + flR(i + 3) * 60) + 190 * t * t, fl = Math.floor(q / 70 + i) % 3; flA(t > .8 ? (1.1 - t) / .3 : 1, () => { const cw = fl === 1 ? 2 : 6; flPx(cx - cw / 2 - 2, cy - 3, cw + 4, 6, FL_C.k); flPx(cx - cw / 2, cy - 5, cw, 10, FL_C.k); flPx(cx - cw / 2, cy - 3, cw, 6, '#f7c94a'); if (fl !== 1) flPx(cx - 2, cy - 2, 2, 2, '#fff3a0'); }); } } finally { FL.gr = 0; } }
+    if (good && !flCalm) { FL.gr = 2; try { for (let i = 0; i < 14; i++) { const t = (q - 520 - flR(i) * 420) / 1000; if (t < 0 || t > 1.1) continue; const s = i % 2 ? 1 : -1, cx = X + s * (60 + t * (30 + flR(i + 9) * 60)), cy = y + 6 - t * (90 + flR(i + 3) * 60) + 190 * t * t, fl = Math.floor(q / 70 + i) % 3; flA(t > .8 ? (1.1 - t) / .3 : 1, () => f3Coin(cx, cy, fl === 1 ? 6 : 14, 14)); } } finally { FL.gr = 0; } }
   } catch (e) { ctx.globalAlpha = 1; if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; } };
 // 收工的他：原地站著的話，兩手往上舉、閉眼伸個懶腰（一次，1.5 秒）
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (c === ctx && RES && (RES.ok || RES.mini) && S && h === S.hero && !lying && !LFE && !flCalm && !(opt && (opt.moving || opt.crouch || opt.atkT != null))) { const q = performance.now() - RES.t; if (q > 500 && q < 2100) { const u = Math.round(flTri(q, 500, 900, 1650, 2100) * 5); if (u > 1) { return d0(c, h, x, y - (u > 3 ? 1 : 0), lying, now, Object.assign({}, opt, { shut:1, armF:u, armB:u })); } } } return d0(c, h, x, y, lying, now, opt); }; }

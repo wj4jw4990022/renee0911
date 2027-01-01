@@ -133,7 +133,7 @@ const f5BanY = (O, hh) => O.gy - Math.max(hh + 13, 58), f5SayUp = hh => hh > 32 
 // 揭幕時鏡頭要往上移多少（村子往下），橫幅才會整條落在左上小卡、右上「跳過」的下面；照當下的小卡位置和鏡頭遠近算，手機高矮都對得上
 function f5BanCam(L){ const O = f5Of(); return O ? f5CamTo(L, f5BanY(O, f5Spot(L.it.f, O)[2]) - 11) : 0; }
 // 橫幅上緣在 y：鏡頭要移到哪，橫幅才會在左上小卡和「跳過」下面
-const f5CamZ = () => Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16);
+const f5CamZ = () => Math.max(CAMZ, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16);
 function f5CamTo(L, y, k = 1){ const z = f5CamZ() * k, B = houseBox(), top = B.top + 36; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 手機很矮時：先顧人的腳不被下面的訊息列蓋住
 LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math.round(x + w / 2); }, dur:() => 12500, leg:'看新蓋好的房間', crowd:3, start:L => { L.endX = L.X + 4; },
   calm:1, cam:(el, L) => { const uz = UZ || 1; /* 你放大過畫面：這段照一般大小演，橫幅和人才放得下，演完回到你放的大小 */ if (flCalm) return [0, f5BanCam(L), 1 / uz]; const a = flIO(flK(el, 800, 2600)), b = flIO(flK(el, 3000, 4600)); return [0, -5 * a + (f5BanCam(L) + 5) * b, (1 + .16 * a) / uz]; },   // 拉布之前就移好，停到最後（結尾本來就會變暗換場），橫幅收起來以前不會滑到小卡後面
