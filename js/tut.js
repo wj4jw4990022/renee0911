@@ -95,7 +95,7 @@ const TUT_SAY = [
   { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
   { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件帶回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
   { k:'meet',  any:1, c:() => !!$('tmenu') && typeof talkPg !== 'undefined' && talkPg === 1, t:'約我出去的話，是當天晚上收工才去喔。去了才算錢。' },
-  { k:'heart', any:1, c:h => (h.heartN || 0) >= 1, t:'……剛剛那種話，我不常說。你回的，我會記得。檔案的「心裡話」看得到我說過什麼。' },
+  { k:'heart', any:1, c:h => (h.heartN || 0) >= 1, t:'……剛剛那種話，我不常說。你回的，我會記得。「狀態」裡「個性」的「心裡話」看得到我說過什麼。' },
   // §A1-4 時間停住：離線種田沒有了，「你不在的時候，我去田裡打工」那句拿掉（方絢 12/31）
 ];
 const TUT_HI = { q:{ cheer:'老闆老闆！我可以問一個問題嗎！那麼多勇者，你為什麼選我？！', blunt:'欸。問你一件事。那麼多勇者，你幹嘛挑我？', shy:'……那個，老闆。我可以問……你為什麼會選我嗎？', warm:'老闆，有件事我一直想問。你為什麼選了我呢？' },

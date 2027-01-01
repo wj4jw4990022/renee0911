@@ -1324,11 +1324,11 @@ function mapClick(x, y){
     if (o.k === 'npc') { V.tagId = o.id; V.tagT = performance.now(); return openNpcPop(o.id); }   // v17.38：點到的村民顯示名牌
     ({ rift:() => rfPop(), bye:() => byeTalk(), byeT:() => byeAsk(o.i), guild:() => openSheet('quest', 'offer'), temple:() => openSheet('hero', 'care'), clinic:() => openSheet('hero', 'care'), smith:() => { if (!(typeof stvTap === 'function' && stvTap('smith'))) openSheet('gear', 'smith'); }, /* §故-2-3-演：鐵匠找你時先演 */ office:() => { if (!(typeof stvTap === 'function' && stvTap('office'))) openSheet('office', 'fac9'); } /* v22.12（開發者 12/15「可以」）：點事務所打開設施（原本打開錢） */,
        mayor:() => npc('mayor') && npc('mayor').alive ? openNpcPop('mayor') : toast('村長家'), tavern:() => npc('tao') && npc('tao').alive ? openNpcPop('tao') : toast('酒館'),
-       arena:() => openSheet('office', 'comp'), stage:() => vcOpen('stage'), inn:() => vcOpen('inn'), house:() => vcOpen('house', o.i),   /* v21.55：看現在有誰（js/vcard.js） */
+       arena:() => openSheet('office', 'fame'), stage:() => vcOpen('stage'), inn:() => vcOpen('inn'), house:() => vcOpen('house', o.i),   /* v21.55：看現在有誰（js/vcard.js） */
        gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
        stable:() => toast(S.oldH ? `「${S.oldH.name}」在這裡養老` : `馬一匹 ${HORSE_PRICE} 金。${h.horse ? `${h.name}的「${h.horse.name}」拴在住的地方門口` : `${h.name}存夠錢會自己來買`}`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
-       tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'), vb:() => vbTap(o.i), /* §村 村子建設 */
+       tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => { if (S.wall && S.wall.length) openSheet('office', 'gens'); else toast('歷代勇者紀念碑：還沒有刻上名字'); } /* §K4-1-紀（方絢 1/1）：點了直接看前幾位勇者 */, rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'), vb:() => vbTap(o.i), /* §村 村子建設 */
        telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? (famNoLove(h) ? '，和孩子一起住' : '，一家人住在這裡') : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }

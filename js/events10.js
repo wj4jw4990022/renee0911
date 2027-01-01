@@ -178,7 +178,7 @@ function poachPop(){ const h = H(), P = S.poach, W = POACH_WHY[P.k];
   e10Pop(`${pSay(h, `老闆，${P.r}來找我了。他們說可以給我${W[2]}。……其實我在意的是${W[0]}。`)}<div class="f14 mu bzc">你要怎麼回？他會考慮 1～3 週</div>
     <div class="bzbt pch"><button class="pb" data-pc="cond">開條件留他</button><button class="pb" data-pc="heart">打感情牌</button><button class="pb" data-pc="ok">尊重他的決定</button></div>`, '挖角', '對手');
   $('mBox').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { const v = b.dataset.pc;
-    if (v === 'cond') { e10Pop(`<div class="f14 mu bzc">答應的會記進約定本，做不到會更糟</div><div class="bzbt pch">${Object.keys(POACH_WHY).map(k => `<button class="pb" data-pk2="${k}">${POACH_WHY[k][2]}</button>`).join('')}</div>`, '開什麼條件', '說話');
+    if (v === 'cond') { e10Pop(`<div class="f14 mu bzc">答應的會記在排程，做不到會更糟</div><div class="bzbt pch">${Object.keys(POACH_WHY).map(k => `<button class="pb" data-pk2="${k}">${POACH_WHY[k][2]}</button>`).join('')}</div>`, '開什麼條件', '說話');
       $('mBox').querySelectorAll('[data-pk2]').forEach(c => c.onclick = () => { const k = c.dataset.pk2, hit = P.W.includes(k); poachEnd(chance(hit ? .8 : .25)); if (k !== 'money' && typeof promiseAdd === 'function') promiseAdd(POACH_WHY[k][2]); else if (k === 'money') { const g = 200 + h.lv * 20; S.gold -= g; finAdd('other', -g); h.wallet += g; } addMsg('me', `我答應你：${POACH_WHY[k][2]}`); }); return; }
     if (v === 'heart') { addMsg('me', S.day - (h.joined ?? h.born) < 12 ? '我們才剛開始，你真的要走嗎？' /* 89-28：來不到一年 */ : '這些年一起走過來，你真的要走嗎？'); poachEnd(chance(h.trust / 100 * .8 + Math.min(.3, (S.day - (h.joined ?? h.born)) / 12 * .03) + (hasT(h, 'loyal') ? .3 : 0))); return; }
     addMsg('me', '你自己決定吧，我都支持你'); adj('trust', 5); poachEnd(chance(h.trust / 140)); }); }

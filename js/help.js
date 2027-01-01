@@ -128,7 +128,7 @@ const PG_HELP = {
 };
 // 設定兩頁：原本那顆「怎麼玩」的內容（他的名字照代名詞）
 const helpSet = () => { const P = typeof pron === 'function' && H() ? pron(H()) : '他'; return [
-  ['說明書', '怎麼玩', `你是勇者的經紀人，不能直接操控${P}。設定方針、接委託、花錢、說話來影響${P}。${P}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。${menuSay() ? menuSay() + '，關掉就恢復。' : ''}`],
+  ['說明書', '怎麼玩', `你是勇者的經紀人，不能直接操控${P}。排行程、接委託、花錢、說話來影響${P}。${P}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。${menuSay() ? menuSay() + '，關掉就恢復。' : ''}`],
   ['信任', '信任與提示', `${P}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。信任越高，${P}越會在聊天、一起出去時跟你說心裡的事。`]]; };
 const helpKey = () => sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0] ? SUBS[sheetT][0][0] : ''));
 const helpOf = k => { const L = k.startsWith('set/') ? helpSet() : PG_HELP[k]; return L && L.filter(x => typeof x[2] !== 'function' || x[2]()).map(x => /^(送)?他/.test(x[1]) && typeof H === 'function' && S && S.hero && H() ? [x[0], x[1].replace(/^(送)?他/, '$1' + H().name), x[2]] : x);   /* §K總-12 第 17 項：標題寫名字 */ };   // 還沒有的東西（空字）不列

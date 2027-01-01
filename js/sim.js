@@ -2196,7 +2196,7 @@ function showSummary(a){
       else if (k === 'gu') { if (!guOk()) return show(); openPop(`${pSay(h, gu.text.replace(/^「|」$/g, ''))}<div class="awl"><button class="pb awr" data-gu="0"><div><b class="f16">好，回來吧</b><small>放棄這件，沒有報酬${esc(gvQuitTx(h.mission, 'lose'))}</small></div></button><button class="pb awr" data-gu="1"><div><b class="f16">再撐一下</b><small>${esc(h.name)}心情 −5</small></div></button></div>`, `${h.name}想放棄委託`, '驚嘆');
         $('mBox').querySelectorAll('[data-gu]').forEach(y => y.onclick = () => { const i = +y.dataset.gu, d = gu.data; gu = null; QH.giveup(i, d); save(); show(); }); }
       else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw tp">${IC('近況', 2)}<div><b>村子</b><div>${esc(n.t)}</div></div></div>`)]), '其他', '近況');
-      else if (k === 'alb') { if (!sheetOk('hero', 'album')) return; closeMission(); openSheet('hero', 'album'); return; }
+      else if (k === 'alb') { if (!sheetOk('hero', 'us')) return; closeMission(); openSheet('hero', 'us'); return; }
       else return;
       if ($('popOk')) $('popOk').onclick = $('popX').onclick = show; });
   };
@@ -2952,7 +2952,7 @@ function openTalkMenu(pg){
   const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodNow(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3${!nb && talkPg === 0 ? ' d8' : ''}">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
-  d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
+  d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'mind'); m10Go('heart'); });
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
   d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
   d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && st.t === '他在附近' ? supNear(H()) : TALK[i].k === 'supply' && st.t === '在路上' ? '補給已經在路上了' : st.t); return; } closeTalkMenu(); talk(i); });

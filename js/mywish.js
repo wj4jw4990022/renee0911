@@ -43,7 +43,7 @@ function wishHow(h, w){ if (!w) return ''; const k = wishKind(h, w), v = wishVar
     duel:() => mwHowDuel(h, w, v),
     lvup:() => `再升 ${w.t} 級就實現（已經升 ${p} 級）。`, honor:() => `再升 ${w.t} 級就實現（已經升 ${p} 級）。`,
     protect:() => `村口防衛戰打贏、魔物闖進村子時他打贏，或他親手救回一個村民，做到一樣就實現。`,
-    steady:() => `方針連續 10 個月不換就實現（已經 ${clamp(S.day - Math.max(w.from || 0, S.planSet || -99), 0, 10)} 個月）。`,
+    steady:() => `「沒排程時」連續 10 個月不換就實現（已經 ${clamp(S.day - Math.max(w.from || 0, S.planSet || -99), 0, 10)} 個月）。`,
     praise:() => `稱讚他 ${w.t} 次就實現（已經 ${p} 次）。`,
   }[k];
   return (T ? T() : '') + left; }

@@ -109,7 +109,7 @@ function mlDraw(g, M, a, now){ const OL = '#3f2631', R = (x, y, w, h, c) => { g.
 // 信箱什麼時候開（方絢 12/26：看資料的頁面不排隊）：跟經紀人那頁同一批帶過（featq.js PACE_B，第 2 個月第 1 週）；經紀人那頁已經開了的（舊存檔、選不用教的、第二代起）馬上補開、標「新」
 const mlPopOk = () => { const T = S.tut; return ((S.gen || 1) > 1 || S.day > 2 || S.day === 2 && wkOf() >= 1) && !(T && T.on && T.m1 && !T.wh && S.day <= 3); };   // 公告自己跳：第一位勇者的第 3 個月第 2 週起，「接下來會碰到的事」看過後；之前只亮紅點
 function mlOpenTick(){ if (offline || OFFP || S.needPick || S.q && dk() < 1 /* 開場在問要不要教 */) return; const M0 = S.mail; if (M0 && M0.mk && MLB_OK) { MLB_L.forEach(l => { if (l.pop && l.a <= M0.mk && mlVerOk(l.ver)) M0.p[l.id] = 1; }); delete M0.mk; save(); } const o = S.featOpen = S.featOpen || [], f = featRow('mail'), id = fid(f), M = mlS(); if (M.o) { if (!o.includes(id)) o.push(id); return; }
-  if (!o.includes(id)) { if (!featOn('me')) return; if (dk() < 1) o.push(id); else { featQuiet(f); ev('good', '新功能', '選單最上面多了信箱'); } }
+  if (!o.includes(id)) { if (!featOn('me')) return; if (dk() < 1) o.push(id); else { featQuiet(f); ev('good', '新功能', '選單的事務所那排多了信箱'); } }
   M.o = 1; delete M.bw; delete M.sk; M.mk = tNow(); /* 現在有的公告自己去看，不接著跳：等這次抓到信再記（上面） */ mlBadge(); menuBadge(); if (sheetT === 'menu') renderSheet(); save(); }
 const mlFree = () => !offline && !OFFP && !S.tourShow /* 武鬥大會兩場之間不插進來 */ && (typeof mtHold !== 'function' || !mtHold()) && performance.now() > 6000 && !S.needPick && !['dead', 'dying', 'retired', 'left'].includes(H().act) && cnFree() && !popHold() && !document.getElementById('opCv') && !document.querySelector('#pop.on') && zgFree(23);
 // §K2-13：現在有沒有公告等著自己跳（打卡卡看這個決定要不要先讓，最多讓 8 秒）

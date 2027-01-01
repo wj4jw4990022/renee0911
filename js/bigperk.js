@@ -105,7 +105,7 @@ function bpFix(h){ const bp = h.bp;
     if (h.house) own('house'); if (h.married || bpWidow(h)) own('wed'); if (h.child) own('kid');
     (h.dreams || []).forEach(k => { if (BP[k] && !(k === 'travel' && (h.tripFun || h.act === 'gone')) && !(h.bpD && h.bpD.k === k)) own(k); });
     if ((h.log || []).some(x => /^第 \d+ 年武鬥大會冠軍$/.test(x.t || ''))) own('champ');
-    if (n) ev('good', '大事特點', `補上了 ${n} 個大事特點（${h.name}以前完成的大事），到勇者檔案看`); bpSave(); return; }
+    if (n) ev('good', '大事特點', `補上了 ${n} 個大事特點（${h.name}以前完成的大事），到「狀態」的「個性」看`); bpSave(); return; }
   (h.dreams || []).forEach(k => { if (BP[k] && !bpE(h, k) && !(h.bpD && h.bpD.k === k) && !(k === 'travel' && (h.tripFun || h.act === 'gone' || TRIP))) bpGive(h, k); }); }   // 保險：做過、不在旅途上、卻沒有特點：補給他
 
 // ---------- §B4-大-3 存錢七件：他在村子、你也在才開口 ----------
