@@ -21,3 +21,19 @@ const npPw = (h, D, P, c, t) => { const M = Math.max(D, P, 1); return `<div clas
 let NPT = 0;
 function npDraw(){ const cv = document.querySelector('#mBox canvas[data-nprm]'); if (!cv || !$('mission').classList.contains('on')) return; cv.dataset.rm = cv.dataset.nprm; OF5_NOW = performance.now(); m10Room(cv, of5Who()); }
 setInterval(() => { try { if (typeof S !== 'undefined' && S && !document.hidden) npDraw(); } catch (e) { if (!NPT) { NPT = 1; console.error(e); } } }, 120);
+// ---------- §K總-17 整頁也用同一種排法（委託、出發前、裝備、倉庫、照顧、月結，方絢 1/1 23:19「可以」）。頁面外面包 pgW，樣式在 css 的 .pg0 ----------
+const pgW = html => `<div class="m10 pg0">${html}</div>`;
+// 小標題：左邊幾個字，右邊可以放按鈕
+const pgHd = (t, r = '') => `<div class="pghd"><b>${npT(t)}</b>${r}</div>`;
+// 小牌子：g 綠、y 黃、r 紅、b 藍、n 灰
+const pgTg = (t, c = 'n') => `<i class="pgtg ${c}">${t}</i>`;
+// 一件一張窄卡：圖、名字＋一行小字（誰、多久）、右邊錢和牌子
+const pgLn = (at, o) => { const t = at ? 'button' : 'div'; return `<${t} class="pgln${o.c ? ' ' + o.c : ''}" ${at}><i class="pgpc">${o.pic}</i><span><b>${o.n}</b>${o.s || o.w ? `<small>${o.w ? pimg(o.w) : ''}<span>${npT(o.s)}</span></small>` : ''}</span><em>${o.r ? `<u>${o.r}</u>` : ''}${o.tg ? `<u class="pgtgs">${o.tg}</u>` : ''}</em></${t}>`; };
+// 一整條：圖、一句話＋小字、右邊的字
+const pgRo = (at, ic, n, s, r = '', c = '') => `<${at ? 'button' : 'div'} class="npcd pgro${c ? ' ' + c : ''}" ${at}>${ic}<span><b>${n}</b>${s ? `<small>${s}</small>` : ''}</span>${r}</${at ? 'button' : 'div'}>`;
+// 誰說的一句話：頭像、名字、話
+const pgSy = (pic, n, t, at = '') => `<div class="pgsy" ${at}><i class="pgfc">${pic}</i><span>${n ? `<small>${n}</small>` : ''}${t}</span></div>`;
+// 三格一排：圖示、名稱、字
+const pgN3 = L => `<div class="pgn3">${L.map(([ic, n, v, c, at]) => `<${at ? 'span role="button"' : 'span'} class="${c || ''}" ${at || ''}>${ic ? IC(ic, 1) : ''}<i><small>${n}</small><b>${v}</b></i></span>`).join('')}</div>`;
+// 裝備頁的「套裝」點進來：湊了幾件、碎片
+function setPop(){ const h = H(), t = setPanel(h); if (!t) return; openPop(npW(`<div class="hsets">${t}</div>`), '套裝', '防具', true, 1); $('mBox').querySelectorAll('[data-b]').forEach(b => b.onclick = e => { e.stopPropagation(); buy(b.dataset.b); }); }

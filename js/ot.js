@@ -42,9 +42,11 @@ const otHuntFree = h => !inVil(h) && !h.target && !h.fighting && !h.leg && !h.ga
 function otMealDue(h){ if (offline || !h || h !== H() || h.act !== 'hunt' || h.gathering || inVil(h) || rvSitOn(h)) return false; const hr = hourOf(), b = h.bfast; if (b && b.d === dk() && b.m0 == null && hr >= 6 && hr < 9) return true;
   return otHunt(h) && !h.ot.m0 && otMealHr(h, hr); }
 // 晚餐的時間：18:00～21:00；離收工不到 0.7 小時就不坐下，回家再吃（不然生完火就走人）
-function otMealHr(h, hr){ return hr >= OT_MEAL[0] && hr < OT_MEAL_TO && hr <= h.ot.to - .7; }
+function otMealHr(h, hr){ return hr >= OT_MEAL[0] && otEat(h, hr, h.ot.to); }
+// 今天還會不會在外面吃：在家吃過的、太晚才出門的、收工前坐不下來的都不會（留下來那句話也看這個，不會半夜說「今天在外面吃」）
+const otEat = (h, hr, to) => hr < OT_MEAL_TO && Math.max(hr, OT_MEAL[0]) <= to - .7 && !(h.meals && h.meals.d === dk() && h.meals.dn);
 function otTick(h, hr){
-  if (offline || !h || H() !== h) return; if (EL_DOWN && EL_DOWN.all) { elDownOn(performance.now()); return; }   // §夜-3-5：昏倒在地上，躺完就擡回村
+  if (offline || !h || H() !== h) return; outCount(h, hr); if (EL_DOWN && EL_DOWN.all) { elDownOn(performance.now()); return; }   // §夜-3-5：昏倒在地上，躺完就擡回村
   { const b = h.bfast; if (b && b.d === dk() && b.m0 == null && hr >= 6 && hr < 9 && h.act === 'hunt' && otHuntFree(h)) { b.m0 = hr; adj('sta', 3); } }   // §夜-3-5：站到路面、手上沒在打才生火吃早餐
   rvSitTick(h, hr);   // §夜-3c 第一段：快收工時坐在路邊不想走
   if (!h.ot || h.ot.d !== dk()) {   // 17:30：要不要留下來
@@ -58,8 +60,9 @@ function otTick(h, hr){
     if (h.sta < 25 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { allAskOff(); adj('mood', -2); say(pickS(['體力見底了，藥水也沒了……今晚真的不行', '撐不住了，今天先回去']));
       ev('warn', '收工', `${h.name}體力見底、身上沒有體力藥水，今晚沒辦法${all ? '做整晚' : '做到 ' + quitTxt(to)}`); return; }
     h.ot = { d:dk(), to, n:0, p:0, m0:0, k:hunt ? 'hunt' : 'mis', all:all ? 1 : 0 }; if (!hunt && h.mission.td) h.mission.td.sh = 0;   /* §G2-日：收工牌子跳過才開始晚收工的，收工時再跳一次 */
-    say('還沒到收工時間……今天在外面吃，吃完繼續');   // 六種口氣在 ev_voice.js（方絢 1/1「可以」）
-    ev('warn', '收工', `${h.name}今晚留在${ZONES[hunt ? h.zone : h.mission.z].n}，${all ? (hunt ? '整晚不收工' : `做到${quitTxt(to)} 才收工${to < ALL_MIS ? '（路遠，要留時間回來）' : ''}`) : '做到 ' + quitTxt(to) + ' 才收工'}`); return; }
+    const gone = h.vilLn === dk(); delete h.vilLn;   /* §夜-3d：剛出村的，那一行已經寫過「做到幾點」 */
+    if (otEat(h, hr, to)) say('還沒到收工時間……今天在外面吃，吃完繼續'); else if (!gone) say('知道了，晚點收工'); else if (hr < OT_MEAL_TO && h.vilHm !== dk()) say('這邊做完了，還早，我出村去打怪');   // 六種口氣在 ev_voice.js（方絢 1/1「可以」）
+    if (!gone) ev('warn', '收工', `${h.name}今晚留在${ZONES[hunt ? h.zone : h.mission.z].n}，${all ? (hunt ? '整晚不收工' : `做到${quitTxt(to)} 才收工${to < ALL_MIS ? '（路遠，要留時間回來）' : ''}`) : '做到 ' + quitTxt(to) + ' 才收工'}`); return; }
   if (h.ot.stop) return; h.ot.hr = hr;   // 換週補算用：記到你最後看著的那一刻
   { const k = h.ot.k === 'hunt', to = h.ot.home && quitAll() ? ALL_MIS : !k && !h.mission ? Math.min(h.ot.to, quitTo(false)) : quitTo(k, h.mission); if (to !== h.ot.to) h.ot.to = Math.max(17.5, to); h.ot.all = quitAll() ? 1 : 0; }   // 你中途改了收工時間：當晚就照新的；往前拉到已經過了的鐘點＝當場收工（quitSet）
   if (allHunt(h)) { if (hr >= ALL_MIS && hr < ALL_MIS + .5) { const w = allWhy(h, dk() + 1); if (w) { h.ot.home = 1; h.ot.why = w; h.ot.to = ALL_MIS; } } }   // §夜-3-5：明早不能留在野外的，凌晨 4:00 就自己走回去；能留的不在這裡收工，撐到換週（otDayEnd）
@@ -72,9 +75,11 @@ function otTick(h, hr){
   } else {
     if (h.act !== 'mission' || !o || !otAble0(h, o)) { if (h.act === 'mission' && o && o.lv && (o.lv.done || o.lv.endWait)) return; otStop(h, 'done'); return; }   // 做完了、沒接到下一件就收工
     // 晚餐：18:00 以後、手上沒在打的時候坐下來
-    if (!h.ot.m0 && !elHold() /* §C2-5：跟精英怪打完再坐下 */ && otMealHr(h, hr) && o.lv && !wqLead(o) /* §演-7：牽著牛羊不生火 */ && scnType(o) !== 'guard' /* 檢查員：守田時坐下吃飯，別的怪會去啃田 */ && otFree(h)) meal(); }
+    if (!h.ot.m0 && !elHold() /* §C2-5：跟精英怪打完再坐下 */ && otMealHr(h, hr) && o.lv && !wqLead(o) /* §演-7：牽著牛羊不生火 */ && otGuardGap(o) && otFree(h)) meal(); }
   if (h.ot.m0 && !h.ot.ms && hr - h.ot.m0 >= .3) { h.ot.ms = 1; say(pickS(['吃飽再打！', '好香……再一口就好', '野外吃飯也不錯嘛'])); }
 }
+// 守田、守驛站：打完一波、下一波還沒來的空檔才坐下（方絢 1/1「全部照建議改」F）；吃飯時下一波會等（wildmis.js wvGuard）。舊的守法沒有分波，照舊回家補吃
+const otGuardGap = o => scnType(o) !== 'guard' || wvOk(o) && !!SCN && SCN.wN > 0 && !wvRush(SCN);
 // 手上沒在打：正在打的那隻不在旁邊
 function otFree(h){ const s = typeof SCN !== 'undefined' && SCN; if (!s || s.off || !s.mobs) return false; const L = h.mission.lv, g = typeof scnGap === 'function' ? scnGap(s) : 14;
   if (typeof skBusy === 'function' && skBusy()) return false;   // §F4-找：正在演翻到東西，演完才坐下吃
@@ -155,37 +160,79 @@ const dayAble = (h, it) => it.z >= 0 && !it.nite && !it.ug && !MSPOT[it.ag] && i
 // 開著加班、17:30 以前做完：不管幾點都接下一件（原本加班要等到 17:30 手上還有委託才開始，中午以後做完就回村）；謹慎型身體不好時不接，跟不肯加班一樣
 const otDay = (h, hr) => hr < 17.5 && otWant(h) && outOk(h);   // 方絢 1/1「都聽我的」：謹慎的人身體不好就不肯接的規則拿掉，改成個性決定幾時開始反抗（rvStage）
 // 做完牌子收掉後說的那句（main.js eveSay）：還要繼續做事，換掉「打完收工」「晚餐吃什麼」那些感想；過了 17:30 就不說（那時換說加班那句）
-function earlySay(L){ const k = VIL_TK; VIL_TK = null; S.evening = { day:dk(), hid:H().gen, lines:[...(k ? [k] : []), pickS(L)], at:hourOf(), early:1 }; }
-let VIL_TK = null;   // §夜-3d：村裡工作的感想，出村那句之前先說
-// 沒有下一件可以接、還不到 15:00：留在他現在站的那一區、那一層打怪到 17:30（照平常打怪收工）。你把「沒排程時」設成休息的，不多打
+// E.vil＝村裡工作的感想（vilOut 標的）：出村那句之前先說；只記在那段感想上，下一件做完就換掉，不會說兩次、也不會隔天才冒出來
+function earlySay(L){ const E = S.evening, k = E && E.vil && !E.early && E.day === dk() && (E.lines || []).length ? E.lines[0] : null; S.evening = { day:dk(), hid:H().gen, lines:[...(k ? [k] : []), pickS(L)], at:hourOf(), early:1 }; }
+// 沒有下一件可以接：留在他現在站的那一區、那一層接著打怪。收工 17:30 的，還不到 15:00 才打、打到 17:30；設了晚收工的，還能再打滿 2 小時就打到收工時間，17:30 以後做完的也一樣（方絢 1/1「全部照建議改」A）。你把「沒排程時」設成休息的，不多打
 // 不叫 startHunt：那個會重新挑一層、把怪重排、重抽要走去哪，他會先爬去別層才回來
-const EARLY_TO = 15;
+const EARLY_TO = 15, otOnDay = h => !!h.ot && h.ot.d === dk();
 // 人還在委託那一層（帶人送到大門、王都入口的，做完已經不在那裡，直接回村）
 const earlyAt = (h, z, c) => { const [x0, y0, x1, y1] = ZONES[z].rect0; return !inVil(h) && !h.leg && h.x >= x0 - 10 && h.x <= x1 + 10 && h.y >= y0 + c * DH - 24 && h.y <= y1 + c * DH + 24; };
-function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zoneOpen(o.z) || MSPOT[o.ag] || o.boss || o.boss2 || o.defW || hr < 7 || (h.lateWake === dk() && hr < 9) || (h.dlyHang === dk() && hr < 11) /* 這幾種早上還沒到出門時間，改成打怪會被拉回村口 */ || hr >= EARLY_TO || h.act !== 'idle' || h.mission || !outOk(h) || !(S.plan > 0) || S.weather === 'storm' || (h.goal === 'health' && h.sta < 55) || (typeof t1On === 'function' && t1On()) || (typeof cnHold === 'function' && cnHold(h))) return false;
+function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zoneOpen(o.z) || MSPOT[o.ag] || o.boss || o.boss2 || o.defW || hr < 7 || (h.lateWake === dk() && hr < 9) || (h.dlyHang === dk() && hr < 11) /* 這幾種早上還沒到出門時間，改成打怪會被拉回村口 */ || !(hr < EARLY_TO || otWant(h) && hr + VIL_MIN <= quitTo(true)) || hr >= 17.5 && (!otDays(h) /* 今晚已經收工、或不留下來 */ || vilRest()) /* 下一格排了休息 */ || gateHm(h) || h.act !== 'idle' || h.mission || !outOk(h) || !(S.plan > 0) || S.weather === 'storm' || (h.goal === 'health' && h.sta < 55) || (typeof t1On === 'function' && t1On()) || (typeof cnHold === 'function' && cnHold(h))) return false;
   const z = o.z, c = wqCell(o); if (c > cellOpen(z) || !earlyAt(h, z, c) || (typeof withPerson === 'function' && withPerson(o)) || danger(ratio(h, cellD(z, c))).i > 1) return false;
   if (h.gateGo != null) { S.gateCh = h.gateGo; h.gateGo = null; }   // 說好要去打守門的留到下次出門，這半天只打附近的怪
   h.act = 'hunt'; h.zone = z; h.cell = c; h.zonesSeen[z] = 1; cellMark(h, z, c); h.restStreak = 0; h.gateHome = null; h.gathering = false; h.gNext = 0; h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; h.huntGain = 0; h.huntKills = 0;
   h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z, e0:h.earnToday || 0 };   // 收工的牌子只寫多打的這一段
+  if (otDays(h)) { h.ot.k = 'hunt'; h.ot.to = quitTo(true); if (!o.story) S.evening = null;   /* 「下班了」那些感想不說 */   // 17:30 以後做完的：今晚從「做委託」改成「打怪」，代價接著算、不重來
+    ev('', '收工', `「${o.n}」做完了，${h.name}留在${ZONES[z].n}接著打怪，${quitAll() ? '整晚不收工' : '做到 ' + quitTxt(quitHr()) + ' 才收工'}`); return true; }
   if (!o.story) earlySay(['時間還早，我在附近再打一下', '還早嘛，順便多打幾隻再回去', '天還亮著，再打一會兒']); return true; }
 // ---------- 村子裡的工作做完（義賣、代言、見面會……）還早：出村接著做（方絢 1/1「下午做慈善義賣之後，就一直待在村子」，選「出村，能打滿 2 小時才去」） ----------　§夜-3d
 // 設了晚收工才有。先接下一件打得完的委託（otChain），沒有就去「沒排程時」那一區打怪（vilHunt）。扣掉走路，收工前打不滿 2 小時就留在村裡
-const VIL_MIN = 2, vilDone = h => h.vilJob === dk() && otWant(h) && outOk(h) && !(S.lz && S.lz.day === dk() && !S.lz.done /* 上夜班的人白天那件早就做完了 */ && !['sleep', 'nap'].includes(S.lz.k)) /* 今晚跟人約好了 */ && !(h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id || h.lzWant.vs)) && !(typeof vbEveIn === 'function' && vbEveIn()) && !(typeof defWeek === 'function' && defWeek()) && !(h.nightOrd && h.nightOrd.day === dk() && h.nightOrd.v < 0) /* 你叫他今晚早點回來 */;
+// 不是做完那一刻就走（方絢 1/1「全部照建議改」）：每一格看一次（vilWatch）。有大事、信要跟你談，或正在吃晚餐、買東西，就先做完再走；去不了的寫一行原因，那天就不再看
+// h.vilJob＝今天做完村裡的工作、還沒出門；vilGo＝今天出村了；vilOff＝今天留在村裡了；vilNo＝[日子, 原因] 今天一定不再出村；vilQ＝談完要先看看有沒有下一件委託；wkD＝今天做完過工作
+const VIL_MIN = 2, vilLate = h => h.vilJob === dk() && quitHr() > 17.5, vilDone = h => vilLate(h) && !vilStay(h) && !vilHold(h);
+// 做完一件（main.js）：試藥那天身體虛、夜班做完已經很晚，都不再出村（方絢 1/1，B、C）
+function vilMark(h, o){ h.wkD = dk(); const nt = nightJob(o) && (o.ug || MSPOT[o.ag]) /* 檯面下的也算 */; if (nt) h.vilNo = [dk(), '夜班做完了']; if (!nt && !MSPOT[o.ag]) return; if (o.ag === 'trial') h.vilNo = [dk(), '剛試完藥']; h.vilJob = dk(); delete h.vilOff; }
+// 送人、救人做完，人已經在大門口的（不在那一層，earlyHunt 不會接著打）：跟村裡工作做完一樣，回到村裡再看一次（方絢 1/1，A）
+function vilEsc(h, o, hr){ if (!o || !o.win || o.nite || o.boss || o.boss2 || o.defW || !(o.z >= 0) || MSPOT[o.ag] || h.act !== 'idle' || otOnDay(h) || !(typeof withPerson === 'function' && withPerson(o)) || vilRest()) return; h.vilJob = dk(); delete h.vilOff; }
+const vilRest = () => !!S.queue.length && S.queue[0].kind === 'rest' && !qRestLater(S.queue[0]);   // 下一格排了休息
+// 今晚跟人有約：自己一個人的休閒不算（出門時收掉）
+const vilMeet = h => { const z = S.lz, w = h.lzWant; return !!(h.date && h.date.day === dk() || z && z.day === dk() && !z.done && (z.with || z.id || z.vs || ['boss', 'eat', 'grave'].includes(z.k)) || w && w.day === dk() && (w.with || w.id || w.vs) || typeof vbEveIn === 'function' && vbEveIn()); };
+// 今天不出村的原因（空字串＝可以去）
+function vilStay(h){ if (h.vilNo && h.vilNo[0] === dk()) return h.vilNo[1]; if (otOnDay(h) ? h.ot.stop : h.otAsk === dk()) return '今天已經收工了';
+  if (rvStage(h) >= 2) return '太累了，不想再出門'; if (h.bedDays > 0 || h.hw || h.hp < .5) return '受傷了'; if (h.sta < 45 || h.goal === 'health' && h.sta < 55) return '體力不夠'; if (h.act === 'rest') return '今天先休息';
+  if (S.weather === 'storm') return '颱風天'; if (S.gatherDay === dk()) return '今天是採集日'; if (famGrief(h)) return '家裡有事'; if (vilMeet(h)) return '今天有約';
+  if (h.nightOrd && h.nightOrd.day === dk() && h.nightOrd.v < 0) return '你叫他早點休息'; if (typeof defWeek === 'function' && defWeek()) return '怪物潮要來了'; if (retWait()) return '有話要跟你談';
+  return outOk(h) ? '' : '今天還有別的事'; }
+const vilAskLz = b => !!b && !!b.q && ['lzJoin', 'lzTalk'].includes(b.q.key);   // 「要不要陪他去」：出門時跟休閒一起收掉
+// 先別走：等你談大事、拿信來、正在演別的、去拿東西買東西、吃晚餐
+function vilHold(h){ return !!(S.bq && !S.agOut && (S.bq.open || !vilAskLz(S.bq)) /* 頭上掛著問號在等你 */ || bigWait(h) || ltrWait(h) || typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h) || DR || LFE || errOn(h) || gjOn(h) || ['dn', 'dnT'].includes(routineNow(h))); }
+// 村外的委託現在能不能接（main.js qFits，中午以前的也看）：颱風天、採集日、還有話要談的時候不接
+const vilBar = (h, it) => !!h && !offline && vilLate(h) && it.z >= 0 && !MSPOT[it.ag] && !!(h.vilNo && h.vilNo[0] === dk() || S.weather === 'storm' || S.gatherDay === dk() || vilHold(h));
 const vilFit = (h, z, hr, hunt, o) => z >= 0 && hr + missionTGo(h, o || { z }) + VIL_MIN <= quitTo(hunt, o);
 // 去哪打：打零件的那一區 → 「下次去」的 → 沒排程時那一區（跟早上一樣，sim.js dayStart）；膽小、謹慎的不敢去就去他敢去的最深那一區
 function vilZone(h){ const P = S.pinCell && S.pinCell.mat && zoneOpen(S.pinCell.z) ? S.pinCell : null, N = !P && S.plan > 0 ? pinNx() : null; if (!(S.plan > 0)) return -1; let z = P ? P.z : N ? N.z : Math.min(S.plan - 1, topZ());
   if (z > 0 && ['timid', 'careful'].includes(h.trait) && !dareOK(h, z, 0) && !(dareSame(h, z, 0) && S.dare[z + '_0'].ok) /* 你勸過「去吧」的照去 */) z = Math.min(z, dareZone(h)); return z; }
 // 從村裡接了下一件委託出門的，17:30 以後也算晚收工（otTick）
-function vilWent(h){ if (h.vilJob === dk() && otWant(h) && h.act === 'mission' && h.mission && h.mission.z >= 0) vilOut(h); return true; }
-// 出門了：這一天的記號用掉（外面那件做完不會再說一次「出村」）；感想還沒說的留著先說
-function vilOut(h){ delete h.vilJob; h.vilGo = dk(); const E = S.evening; VIL_TK = null; if (!E || E.early || !(E.lines || []).length) return; if (hourOf() < 17.5) VIL_TK = E.lines[0]; else { S.evening = null; say(E.lines[0]); } }
-function vilHunt(h, o, hr){ if (!o || !MSPOT[o.ag] || o.ug || !vilDone(h) || h.act !== 'idle' || h.mission || S.weather === 'storm' || S.gatherDay === dk() /* 採集日不打怪 */ || (h.goal === 'health' && h.sta < 55) || (typeof t1On === 'function' && t1On()) || (typeof cnHold === 'function' && cnHold(h)) || qNoHunt()) return false; if (typeof pinTick === 'function') pinTick(h);   // 零件湊夠了就不去那一區
-  const z = vilZone(h); if (!(z >= 0) || !zoneOpen(z)) return false; if (z < 2 && cbOpen() && cbFar(h)) return false;
-  if (!vilFit(h, z, hr, true)) { if (hr >= 12) ev('', '收工', `村裡的工作做完了，扣掉走路，收工前打不滿 ${VIL_MIN} 小時，${h.name}今天留在村子`); return false; }
-  const g = S.gateCh; S.gateCh = null; startHunt(z); S.gateCh = g;   // 說好要去打守門的留到下次一早出門
-  if (h.act !== 'hunt' || !(h.zone >= 0)) return false; vilOut(h); h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone, e0:h.earnToday || 0 };   // 照做村裡工作的那天算，不當成打了一整天怪；收工的牌子只寫出村以後的
-  ev('', '收工', `村裡的工作做完了，${h.name}出村去${ZONES[h.zone].n}打怪，${quitAll() ? '整晚不收工' : '做到 ' + quitTxt(quitHr()) + ' 才收工'}`);
+function vilWent(h){ if (vilLate(h) && h.act === 'mission' && h.mission && h.mission.z >= 0 && !MSPOT[h.mission.ag]) vilOut(h); return true; }
+// 出門了：這一天的記號用掉（外面那件做完不會再說一次「出村」）；感想還沒說的留著先說；一個人的休閒收掉
+function vilOut(h){ delete h.vilJob; delete h.vilQ; h.vilGo = dk(); if (S.lz && S.lz.day === dk() && !S.lz.done) S.lz = null; if (vilAskLz(S.bq) && !offline) { S.bq = null; bqDraw(); } const E = S.evening; if (!E || E.early || E.day !== dk() || !(E.lines || []).length) return; if (hourOf() < 17.5) E.vil = 1; else { S.evening = null; say(E.lines[0]); } }
+// 今天留在村裡：寫一行原因，這一天不再看（你把收工時間往後拉會再看一次）
+function vilOffSay(h, why){ h.vilOff = dk(); delete h.vilQ; if (!why || h.vilWy && h.vilWy[0] === dk() && h.vilWy[1] === why) return; h.vilWy = [dk(), why]; ev('', '收工', `工作做完了，${h.name}今天留在村子（${why}）`); }
+// 你把收工時間往後拉（quitSet）：今天做完工作、人在村裡的，再看一次來不來得及出門（方絢 1/1，D）
+function vilAgain(h){ if (offline || !h || !(h.act === 'idle' && h.wkD === dk() || h.act === 'home') || h.mission || gateHm(h)) return; h.vilJob = h.vilQ = dk(); delete h.vilOff; }
+function vilWatch(h, hr){ if (offline || !h || h !== H() || !vilLate(h) || h.vilOff === dk() || h.mission || h.leg) return; if (!['idle', 'home', 'rest'].includes(h.act)) { h.vilOff = dk(); return; }
+  const out = heroMap(h) !== 'vil'; if (out && !(h.act === 'home' && h.vilQ === dk())) return;   // 做完工作走回來的路上：到了再看。打完怪正往回走、你把時間往後拉的：當場掉頭，不先走回村
+  if (typeof t1On === 'function' && t1On()) { h.vilOff = dk(); return; } if (typeof cnHold === 'function' && cnHold(h)) return;   // 要去比賽、領獎：忙完再看
+  const no = vilStay(h); if (no) { vilOffSay(h, no); return; } if (sleeping() || hr >= MEAL_T.bath[0]) { vilOffSay(h, '太晚了'); return; }
+  if (typeof pinTick === 'function') pinTick(h);   // 零件湊夠了就不去那一區
+  const far = x => x < 2 && cbOpen() && cbFar(h), z0 = vilZone(h), z = z0 >= 0 && zoneOpen(z0) && !far(z0) ? z0 : -1, fit = vilFit(h, z, hr, true);
+  if (!out && vilHold(h)) { h.vilQ = dk(); if (z >= 0 && !fit) vilOffSay(h, `扣掉走路，收工前打不滿 ${VIL_MIN} 小時`); return; }
+  if (vilRest()) { vilOffSay(h, '接下來排了休息'); return; }
+  if (h.vilQ === dk()) { delete h.vilQ; if (!out && S.queue.length && runQueue(hr)) { const o = h.mission, far2 = h.act === 'mission' && o && !MSPOT[o.ag]; vilWent(h); if (far2 && hr >= 12 && hr < 17.5) earlySay(['時間還早，接著做下一件！', '還早，下一件也去做一做', '好，換下一件！']); save(); renderAll(); return; } }
+  if (qDunWait() || qNoHunt()) { vilOffSay(h, S.dun && S.dun.evW === dk() ? '' /* 已經說過「今天先收工」 */ : '排程有事要做'); return; }
+  if (!(S.plan > 0)) { vilOffSay(h, '沒排程的時候你要他休息'); return; } if (z < 0) { vilOffSay(h, '現在沒有去得了的地方'); return; }
+  if (!fit) { vilOffSay(h, `扣掉走路，收工前打不滿 ${VIL_MIN} 小時`); return; }
+  vilHunt(h, z, hr, out); save(); renderAll(); }
+function vilHunt(h, z, hr, out){ const g = S.gateCh, hm = h.act === 'home', k = h.huntKills, n = h.huntGain; S.gateCh = null; startHunt(z); S.gateCh = g;   // 說好要去打守門的留到下次一早出門
+  if (h.act !== 'hunt' || !(h.zone >= 0)) { h.vilOff = dk(); return false; } vilOut(h); h.earlyD = dk(); S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone, e0:h.earnToday || 0 };   // 照做村裡工作的那天算，不當成打了一整天怪；收工的牌子只寫出村以後的
+  if (hm) { h.vilHm = dk(); h.huntKills = k; h.huntGain = n; }   // 白天本來就在打怪、收工後你才把時間往後拉的：照打了一整天怪算，白天打的也算進去
+  if (hr >= 17.5) h.vilLn = dk();   // 馬上就要開始晚收工（otTick），那邊不再寫一行
+  ev('', '收工', `${out ? '' : '工作做完了，'}${h.name}${out ? '掉頭回' : '出村去'}${ZONES[h.zone].n}打怪，${quitAll() ? '整晚不收工' : '做到 ' + quitTxt(quitHr()) + ' 才收工'}`);
   if (hr < 17.5) earlySay(['這邊做完了，還早，我出村去打怪']); return true; }   // 六種口氣在 ev_voice.js
+// 出村以後（或晚收工時）在村外待了幾小時：滿 4 小時，那一週就算有工作的一週（方絢 1/1，G；sim.js dayEnd）。走去、走回來的路不算
+const OUT_MIN = 4;
+function outCount(h, hr){ if (!h.outW || h.outW.d !== dk()) h.outW = { d:dk(), n:0, l:null }; const w = h.outW, on = (h.vilGo === dk() || h.earlyD === dk()) && ['hunt', 'mission'].includes(h.act) && !h.leg && heroMap(h) !== 'vil'; if (on && w.l != null) w.n += clamp(hr - w.l, 0, .5); w.l = on ? hr : null; }
+const outWk = h => !!h.outW && h.outW.d === dk() && h.outW.n >= OUT_MIN && (h.vilGo === dk() || h.earlyD === dk() && otOnDay(h));   // 收工 17:30、做完委託順便多打的照舊
 // ---------- 收工時間那一頁 ----------　§夜-3-1
 // 收工時間那一頁（排程 › 收工時間；草圖 `草圖/收工時間和疲累_0101/草圖_收工時間_滑桿和天色_第二版_0101.png`，方絢 1/1「不用箭頭」「可以」）：
 //   上面一塊畫面（天色照你拉的時間變）、可以滑的橫條（一小時一格，放開才算數）、四格代價；24 小時不休息是另外一個開關，免得滑到底不小心拉到
@@ -237,7 +284,7 @@ function qzDraw(){ const cv = $('qzS'); if (!cv) return; const now = Date.now();
 function quitSet(v){ v = QUIT_T.includes(+v) ? +v : 17.5; quitFix(); if ((+S.quit || 17.5) === v) return; S.quit = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話
   addMsg('me', v >= 30 ? '之後 24 小時不休息' : v > 17.5 ? `之後做到 ${quitTxt(v)} 再收工` : '之後照常 17:30 收工');   // 檢查員 9：跟旁邊的方針一樣，記成你說的話
   if (h && h.ot && h.ot.d === dk() && !h.ot.stop && hourOf() >= v) { otStop(h, 'off'); return; }
-  if (here) say(v > 17.5 ? '知道了，晚點收工' : '好，照常收工'); }
+  if (here) say(v > 17.5 ? '知道了，晚點收工' : '好，照常收工'); if (v > 17.5) vilAgain(h); }
 // ---------- 畫面 ----------
 let OTM_SCR = null;
 // v22.43 重畫成跟勇者同一套（開發者 12/16「檢查畫風」第 2 項）：柴堆、串肉、便當盒、踩熄的炭都用 haSpr 畫（外框兩格、角修圓、有亮暗面）

@@ -34,19 +34,6 @@ const CKP = {
   'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
       return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
-  'hero/gear': B => { const d = ckCh(B, '.gdoll'), t = ckCh(B, '.gtrv'), a = ckCh(B, '.hf4'); if (!d) return; const h = H(), on = d.querySelectorAll('.gcol button:not(.emp), .gcol [data-b^="hg_s_"]').length;
-    const sl = typeof gearOf === 'function' ? (g => SLOTS7.filter(s => g[s] && (s !== 'sub' || (typeof subOf === 'function' && subOf(h)))).length)(gearOf(h) || {}) : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
-    return { cards:[
-      { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
-      t && { n:'事務所的寶物', ic:ckIc('寶物'), s:ckTx(t.querySelector('small')), tag:`${typeof treOwn === 'function' ? treOwn().length : 0} 種`, tc:1, tap:t },   // §E2-1（方絢 1/1）：全部有效，點了去寶物庫
-      (w => w && { n:'套裝', ic:ckIc('防具'), s:ckSetSub(h), nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、碎片（沒穿的套裝件在倉庫「裝備」頁；原本只在舊的裝備頁，現在的裝備頁點不到） */
-      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a, t].filter(Boolean) }; },   // 招式自己一頁了（§K4-1-招），這裡不再放
-  'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
-    const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
-    // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
-    const r2 = ckCh(B, '.mrow2'), cap = r2 ? ckTx(r2.querySelector('.mbar b')) : '', full = /^(\d+)／(\d+)$/.test(cap) && +cap.split('／')[0] >= +cap.split('／')[1];
-    return { keep:[r2].filter(Boolean), hide:[cats, r2].filter(Boolean), cards:[...cats.children].map((b, i) => { const k = (b.dataset.b || '').replace('mt_c_', '');
-      return { n:ckTx(b), ic:k === 'scroll' && typeof matImgTag === 'function' ? `<span class="ckic">${matImgTag('s0', 40)}</span>` : ckIc(k === 'gath' ? '森林' /* v22.84（Duet 五局第 4 局：採集用了生病的紅十字） */ : k === 'elite' ? '危險' : k === 'common' || k === 'rare' ? '素材' : '寶物' /* §K總-12 第 18 項：寶箱圖只留「全部」 */), s:i === 0 && full ? '格子滿了，點進去擴充' : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
   // §E2-1（方絢 1/1）：寶物庫不再分三排小卡，一打開就是「全部寶物加起來」、14 格寶物、鎮店之寶（office9.js vaultView）
   'gear/shop': B => { const top = ckCh(B, '.shtop'), K = ckKids(B), out = []; let cur = null;
     K.forEach(el => { if (el.matches('.shh2')) { cur = { n:ckTx(el), nodes:[el] }; out.push(cur); } else if (cur && el.matches('.shg')) { cur.nodes.push(el); const L = [...el.querySelectorAll('button small')].map(ckTx);
@@ -60,8 +47,8 @@ const CKP = {
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
-  'hero/care':'.bzp, .cklk', 'hero/ledger':'.lgc', 'quest/hid':'.hidb' };
+const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
+  'hero/ledger':'.lgc', 'quest/hid':'.hidb' };
 function ckFloat(B, k, s0){ const fresh = CK.seen !== k; CK.seen = k; const sel = s0 || CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
 // ---------- 套上去：renderSheet 畫完之後 ----------
@@ -167,40 +154,42 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const etaEnd = qEndWk(h);   // v22.88（檢查員）：指定週的休假不把新委託推到後面
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
   const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : h.bedDays > 0 || h.act === 'bed' ? '' : '精神好', h.bedDays > 0 ? bedN(h) + '中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : ''].filter(Boolean).join('・');
-  const full = S.queue.length >= Q_MAX, goB = `<button class="smb" id="mGo" ${full ? 'disabled' : ''}>${IC('排程', 2)}${full ? '排程滿了' : '排進排程'}</button>`;
+  const full = S.queue.length >= Q_MAX;
   const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [],   /* v22.90（Duet v22.89 第 2 局：三件都選鐵牙，只有第一件去）：已經排了別件的同伴不能再選 */ cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
-  let html;
-  if (st === 0) { const raw = o.ag ? o.gold : (o.reward || 0), tot = misPay(o, raw), add = tot - raw, mine = Math.round(tot * pct / 100), dc = di < 0 ? '' : ['cg', 'co', 'cr'][di], pt = potTot(h), He = pron(h);
+  let html;   // §K總-17 排法在 js/npop.js
+  if (st === 0) { const raw = o.ag ? o.gold : (o.reward || 0), tot = misPay(o, raw), add = tot - raw, mine = Math.round(tot * pct / 100), dc = di < 0 ? '' : ['cg', 'gty', 'cr'][di], dw3 = di < 0 ? '不用打' : ['簡單', '普通', '困難'][di] /* 方絢 1/1「小卡改回照實寫」：魔王也照戰力寫，跟委託清單一樣 */, pt = potTot(h), He = pron(h);
     const itO = o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '';   /* §業-級-2：報酬是東西 */
     const tip = itO ? `這件不給錢，給 ${itO}。做完會有人送到事務所。月結時事務所照估價補 ${fmt(mine)} 金給${h.name}。` : o.ag ? `這件報酬 ${fmt(tot)} 金，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(mine)} 金（${pct}%）給${h.name}，事務所留 ${fmt(tot - mine)} 金${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${[earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, ''), typeof bpPayNote === 'function' ? bpPayNote(o) : ''].filter(Boolean).join('、')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;   /* §G2-寫：報酬只寫總數（v23.04），整格可以點（v22.84） */
-    const inf = nb ? [esc(mLoc)] : [`<i class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</i>`, esc(mLoc), left != null ? `<i class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</i>` : ''].filter(Boolean);
+    const inf = [esc(mLoc)].concat(nb ? [] : [`<span class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</span>`, left != null ? `<span class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 個月接</span>` : '']).filter(Boolean).join('・');
     const meTip = `現在${stt || '沒什麼不舒服'}，身上有 ${pt} 瓶藥水。${fd.i !== d.i ? `${He}自己覺得比實際${fd.i < d.i ? '簡單' : '難'}。` : ''}`;
-    const none = !comps.length && !cools.length && !busyC.length;
-    html = `<div class="dpc"><div class="dpt">${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}<div><b>${(o.bizK && o.gr != null) || o.sp || o.boss || o.boss2 ? grChip(o) + ' ' : ''}${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${inf.join('・')}</small></div></div>
-      ${(o.boss || o.boss2) && !o.defB ? (t => t ? `<div class="dpl co">${t}</div>` : '')(loseTip(h, (S.bossLose || {})[bossLoseK(o)], misShow(o), 1)) : ''}
-      ${o.nego && o.nego.ok ? `<div class="dpl cg">談成了！${esc(o.nego.t)}${o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '<small>報酬已經是這一區最高的了</small>' : o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83：舊進度談成的好處，做完為止 */}
-      ${gvBoard(o, nb) /* §F3-發 是誰拜託的；教學期間只寫名字 */ || (!nb && typeof misBoard === 'function' ? misBoard(o) /* v22.81：沒有個人在發的，照舊寫委託人的話（js/event_more.js） */ : '')}
-      <div class="dp2"><div><small>困難度</small><b class="${dc}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di] /* 方絢 1/1「小卡改回照實寫」：魔王也照戰力寫，跟委託清單一樣 */}</b></div><div class="dpg" data-tipup="2"${TIPA('金幣', '報酬', tip)}><small>報酬${add > 0 ? `<em class="cg">（含加成 +${fmt(add)}）</em>` : ''}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</small><b>${itO ? esc(itO) : IC('金幣', 2) + fmt(tot) + (o.itm && typeof rmItemTxt === 'function' ? '＋' + esc(rmItemTxt(o)) : '')}<u>›</u></b></div></div></div>
-    <div class="dpc dpm"${nb ? '' : ` data-tipup="2"${TIPA('體力', h.name, meTip)}`}><span class="dpf">${pimg(h)}</span><div><div class="dpn"><b>${esc(h.name)}</b><div class="mbub2">${esc(ckMisSay(h, o, d, fd, cn))}</div></div>
-      ${nb ? '' : `${o.D ? `<small>戰力 ${pwN(power(h))}${cn && compFights(cn) ? `＋${esc(cn.name)}` : ''}（建議 <i class="${dc}">${pwN(misShow(o))}</i>）</small>` : ''}<small>${[stt, o.D && !pt ? '<i class="cr">沒帶藥水</i>' : ''].filter(Boolean).join('・')}<u>›</u></small>`}</div></div>
-    ${nb ? '' : !showComp ? `<div class="dpc dpw"><b>這件${He}一個人去</b></div>`
-      : cn ? `<button class="dpc dpw on" data-ckm="who"><span class="dpf">${pimg(cn)}</span><span><b>${esc(cn.name)}一起去</b><small>${compFights(cn) ? `幫打 +${Math.round(cn.pw * 100)}%` : esc(compBuffTxt(cn))}・${compCost(cn) ? `傭金 ${fmt(compCost(cn))}` : '不用錢'}</small></span><u>換 ›</u></button>`
-      : none ? `<div class="dpc dpw"><span><b>${He}一個人去</b><small>交情到「朋友」以上的人，才願意陪著出任務</small></span></div>`
-      : `<button class="dpc dpw" data-ckm="who"><span><b>${He}一個人去</b>${di === 2 && comps.length ? '<small class="cr">找人幫忙比較穩</small>' : ''}${self ? `<small>${He}可能會自己找朋友一起去</small>` : ''}</span><u>找人一起去 ›</u></button>`}
-    ${typeof bstRow === 'function' && !nb ? bstRow(o) : ''}
-    ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
-    ${goB}`; }
-  else { const ok = o.D ? `建議 ${pwN(misShow(o))}，${d.i === 0 ? (bs ? '打得過，但不能大意' : '應該沒問題') : d.i === 1 ? (power(h) >= misShow(o) ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
-    html = `<div class="ckhd ckhdm"><button class="pb ns ckbk" data-ckm="back"><b><i class="arl"></i> 回上一步</b></button><span class="pb ns ckt"><b>帶誰一起去</b></span></div>
-    <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去${sel(!mComp)}</b><span></span></button>
-    ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small>${sel(mComp === n.id)}</b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}
-    ${cools.map(n => `<button class="sml bzac ckcp" disabled><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>剛陪過，在休息</small></b><span>再 ${compCdLeft(n)} 月</span></button>`).join('')}
-    ${busyC.map(n => `<button class="sml bzac ckcp" disabled><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>已經排了別件委託</small></b></button>`).join('')}
-    ${!comps.length && !cools.length && !busyC.length ? `<div class="smno">交情到「朋友」以上的人，才願意陪著出任務</div>` : ''}`; }
-  openPop(html, st ? '出發前' : `出發前：${[mSrc, String(typeTag(o) || '').replace(/[・·\s]+$/, '')].filter(Boolean).join('・')}`, IC('任務', 2), true, 1); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
+    const none = !comps.length && !cools.length && !busyC.length, gv = gvWho(o), T = !gv && !nb && typeof MIS_TXT === 'object' ? MIS_TXT[misKey(o)] : null, lose = (o.boss || o.boss2) && !o.defB ? loseTip(h, (S.bossLose || {})[bossLoseK(o)], misShow(o), 1) : '';
+    const nego = o.nego && o.nego.ok ? `談成了！${esc(o.nego.t)}${o.nego.r1 !== o.nego.r0 && misPay(o, o.nego.r1) === misPay(o, o.nego.r0) ? '。報酬已經是這一區最高的了' : o.nego.r1 !== o.nego.r0 ? `。報酬 ${fmt(misPay(o, o.nego.r0))} → ${fmt(misPay(o, o.nego.r1))}` : ''}` : '';   /* §F2 v22.83：舊進度談成的好處，做完為止 */
+    const plus = [di < 0 || nb ? `<b class="${dc}">${dw3}</b>` : '', gv && !nb && !gvNew() ? `${esc(gv.name)}的交情 +${o.gvA}` : '', o.ag && o.fame ? `名聲 +${o.fame}` : '', !itO && o.itm && typeof rmItemTxt === 'function' ? `＋${esc(rmItemTxt(o))}` : '', add > 0 ? `含加成 +${fmt(add)}` : '', gv && !nb && !gvNew() ? `打輸交情 −${GV_L.lose}` : ''].filter(Boolean);
+    html = npW(npCd(npHd(typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2), `${(o.bizK && o.gr != null) || o.sp || o.boss || o.boss2 ? grChip(o) : ''}${esc((o.n || '').replace(/^[^：]*：/, ''))}`, '', inf)
+        + (lose ? `<div class="pgnt co">${lose}</div>` : '') + (nego ? `<div class="pgnt cg">${nego}</div>` : '')
+        + (gv ? pgSy(pimg(gv), esc(gv.name) + (!nb && gv.title ? `・${esc(gv.title)}` : ''), `「${esc(gvSay(o))}」`) /* §F3-發 是誰拜託的 */ : T ? pgSy(IC('說話', 2), `委託人：${esc(T.c)}`, `「${esc(T.b)}」`) /* v22.81：沒有個人在發的，照舊寫委託人的話（js/event_more.js） */ : ''))
+      + npCd((o.D && !nb ? npPw(h, misShow(o), power(h), dc, dw3 + (cn && compFights(cn) ? `，有${esc(cn.name)}幫忙` : '')) : '')
+        + pgSy(pimg(h), nb ? esc(h.name) : [esc(h.name), stt, o.D ? pt ? `藥水 ${pt} 瓶` : '<span class="cr">沒帶藥水</span>' : ''].filter(Boolean).join('・'), `「${esc(ckMisSay(h, o, d, fd, cn))}」`, nb ? '' : `data-tipup="2"${TIPA('體力', h.name, meTip)}`))
+      + `<div class="npcd nppay" data-tipup="2"${TIPA('金幣', '報酬', tip)}><span>${IC(itO ? '素材' : '金幣', 2)}<b>${itO ? esc(itO) : fmt(tot)}</b>${IC('問號', 1)}</span><em>${plus.slice(0, 1).join('')}${plus.length > 1 ? `<small>${plus.slice(1).join('・')}</small>` : ''}</em></div>`
+      + (nb ? '' : !showComp ? pgRo('', pimg(h), `這件${He}一個人去`, '')
+        : cn ? pgRo('data-ckm="who"', pimg(cn), `${esc(cn.name)}一起去`, `${compFights(cn) ? `幫打 +${Math.round(cn.pw * 100)}%` : esc(compBuffTxt(cn))}・${compCost(cn) ? `傭金 ${fmt(compCost(cn))}` : '不用錢'}`, '<u>換 ›</u>')
+        : none ? pgRo('', IC('兩個人', 2), `${He}一個人去`, '交情到「朋友」以上的人，才願意陪著出任務')
+        : pgRo('data-ckm="who"', IC('兩個人', 2), `${He}一個人去`, [di === 2 && comps.length ? '<span class="cr">找人幫忙比較穩</span>' : '', self ? `${He}可能會自己找朋友一起去` : ''].filter(Boolean).join('<br>'), '<u>找人一起 ›</u>'))
+      + (typeof bstRow === 'function' && !nb ? bstRow(o) : '')
+      + (late ? `<div class="npnt"><b class="cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</b></div>` : '')
+      + `<div class="npbt pin"><button class="go" id="mGo" ${full ? 'disabled' : ''}>${full ? '排程滿了' : '排進排程'}</button><button id="mNo">先不要</button></div>`); }
+  else { const ok = o.D ? `建議 ${pwN(misShow(o))}，${d.i === 0 ? (bs ? '打得過，但不能大意' : '應該沒問題') : d.i === 1 ? (power(h) >= misShow(o) ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<span class="${['cg', 'gty', 'cr'][Math.min(2, d.i)]}">${ok}</span>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
+    const row = (at, n, s, r, on) => pgRo(at, pimg(n), esc(n.name), [s, sel(on)].filter(Boolean).join('<br>'), `<u>${r}</u>`, on ? 'on' : at ? '' : 'off');
+    html = npW(pgRo('data-cmp=""', pimg(h), `${esc(h.name)}一個人去`, sel(!mComp), '', !mComp ? 'on' : '')
+      + comps.map(n => row(`data-cmp="${n.id}"`, n, compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n)), compCost(n) ? `傭金 ${fmt(compCost(n))}` : '不用錢', mComp === n.id)).join('')
+      + cools.map(n => row('', n, '剛陪過，在休息', `再 ${compCdLeft(n)} 個月`)).join('') + busyC.map(n => row('', n, '已經排了別件委託', '')).join('')
+      + (!comps.length && !cools.length && !busyC.length ? npNt('交情到「朋友」以上的人，才願意陪著出任務') : '')
+      + '<div class="npbt one pin"><button data-ckm="back">回上一步</button></div>'); }
+  openPop(html, st ? '出發前：帶誰一起去' : `出發前：${[mSrc, String(typeTag(o) || '').replace(/[・·\s]+$/, '')].filter(Boolean).join('・')}`, IC('任務', 2), true, 1); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
   const M = $('mBox');
   M.querySelectorAll('[data-ckm]').forEach(b => b.onclick = e => { e.stopPropagation(); ckMis(o, b.dataset.ckm === 'who' ? 1 : 0); if (b.dataset.ckm === 'back') M.classList.add('ckbkL'); });
   M.querySelectorAll('[data-cmp]').forEach(b => b.onclick = e => { e.stopPropagation(); mComp = b.dataset.cmp || null; ckMis(o, 0); M.classList.add('ckbkL'); });   /* 選好就滑回出發前那張，那一格換成選的人 */
+  const no = $('mNo'); if (no) no.onclick = e => { e.stopPropagation(); closeMission(); };
   const g = $('mGo'); if (g) g.onclick = e => { e.stopPropagation(); CK.mis.o = null; if (typeof bstTake === 'function') bstTake(o); enqueue(o); };
   if (typeof bstRowBind === 'function') bstRowBind(M, o);
   M.classList.remove('ckmv', 'ckbkL'); void M.offsetWidth; M.classList.add('ckmv'); }

@@ -81,15 +81,12 @@ function gvSweep(){ if (!S || !H() || !S.npcs) return; gvLists().forEach(o => { 
 // 「變成朋友了」等道謝演完才說；沒演到的在這裡補一行紀錄
 function gvFr(e){ if (!e.fr || e.hide || e.fd) return; e.fd = 1; gvQuiet(() => ev('good', '朋友', `${H().name}和${e.nm}變成朋友了`)); }
 
-// ---------- 委託上寫的 ----------
+// ---------- 委託上寫的（委託頁、出發前怎麼排：pages7.js questListView、cards.js ckMis） ----------
 const gvNew = () => (S.gen || 1) === 1 && S.day < 1 && typeof paceTut === 'function' && paceTut();   // 有教學的第一個月：只寫名字，不寫交情
 const gvWho = o => { if (!gvEl(o)) return null; gvMark(o); return o.gv ? npc(o.gv) : null; };
 function gvSay(o){ const W = vsOwn(o); if (W) return W.sp[o.ag] || pick2(W.ask, o.id); if (o.post && !o.gvP && OP_SAY[gvKey(o)]) return OP_SAY[gvKey(o)]; const T = gvTxt(o); if (T && gvIsGm(o) && !gvBoss(o) && !o.gvP) return `${gvGmAsk(o)}${gvC(o, T)}說：『${T.b}』`; if (o.gvP) return `${o.gvP}之前交代的事，再麻煩你們了。`; if (T) return o.gvM ? T.b : `${gvC(o, T)}託我來拜託你們：『${T.b}』`; if (gvIsGm(o) && !gvBoss(o)) return gvGmAsk(o); return pick2(o.gv === 'merboss' ? GV_GD.ask : gvBoss(o) ? GV_ASK.boss : o.hard ? GV_ASK.h : GV_ASK.n, o.id); }
 const gvC = (o, T) => T.c === '村長' ? '海邊村子的村長' : `一位${T.c}`, pick2 = (L, k) => L[Math.abs(Math.round(+k || 0)) % L.length];   // 同一件每次打開都是同一句
 function gvThx(o){ const W = vsOwn(o); if (W) return pick(W.thx); if (o.post && !o.gvP && opN(o.post)) return pick(OPP[o.post].thx); const T = gvTxt(o); if (o.gvD) return `${o.gvP}要是知道了，一定會很高興。謝謝你。`; if (gvIsGm(o) && !gvBoss(o)) return pick(GV_GM.thx); if (o.gvP || !T) return pick(o.gv === 'merboss' ? GV_GD.thx : GV_THX); return o.gvM ? pick(typeof inqThanks === 'function' ? inqThanks(o, T.t) : T.t) : `謝謝你！${gvC(o, T)}要我跟你說：『${pick(typeof inqThanks === 'function' ? inqThanks(o, T.t) : T.t)}』`; }
-const gvRow = o => { const n = gvWho(o); return n ? `<small class="gvr"><i class="gvf">${pimg(n)}</i>${esc(n.name)}拜託的</small>` : ''; };   // 委託板上的一行
-function gvBoard(o, nb){ const n = gvWho(o); if (!n) return ''; const plus = nb || gvNew() ? '' : `<em>交情 完成 +${o.gvA}・打輸 −${GV_L.lose}</em>`;   // 出發前那張
-  return `<div class="gvb"><span class="gvbf">${pimg(n)}</span><div><div class="gvbn"><b>${esc(n.name)}</b><small>${esc(n.title || '')}</small>${plus}</div>${nb ? '<div>拜託你們的</div>' : `<div>「${esc(gvSay(o))}」</div>`}</div></div>`; }
 
 // 叫他回來之前先寫清楚會扣多少（sim.js 任務頁、life.js 點他叫撤退；他自己問要不要放棄的照打輸算：ui.js optBx、sim.js 回來報告）
 const gvQuitTx = (o, k = 'quit') => { const n = o && !o.gvNl && gvWho(o); return n && n.alive && !gvNew() ? `，和${n.name}的交情 −${GV_L[k]}` : ''; };

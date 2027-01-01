@@ -458,13 +458,13 @@ function matOrder(){ const L = []; for (let z = 0; z < 7; z++) { for (let t = 0;
 let MAT_CAT = 'all';
 const MCATS = [['all', '全部'], ['common', '常見'], ['rare', '少見'], ['gath', '採集'], ['elite', '精英魔王'], ['scroll', '卷軸石頭']];
 function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || (matKind(k) === 'stone' ? 'scroll' : matKind(k)) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
-  const cell = k => `<button class="pb ns mcl mcl2" data-b="mt_s_${k}" aria-label="${matName(k)}">${matImgTag(k, 32)}<b class="mcn">×${fmt(S.mat[k])}</b></button>`;   /* v22.84（開發者「道具與數量 不用名稱」＋參考圖）：格子只放圖示，×幾白字黑邊壓在左下角；名字點進去看 */   // v22.83（AI 試跑 v22.80 第 96、107 步：數量像紅點、圖示沒名字）：格子裡寫名字，數量改成「×5」不加框
-  const nEmpty = Math.max(0, Math.max(12, Math.ceil(ks.length / 4) * 4) - ks.length);   // v22.83：一排 4 格（寫得下名字）
+  const cell = k => `<button class="${/^r/.test(k) ? 'ra' : ''}" data-b="mt_s_${k}" aria-label="${matName(k)}">${matImgTag(k, 36)}<b>${fmt(S.mat[k])}</b></button>`;   /* v22.84（開發者「道具與數量 不用名稱」）：格子只放圖和數量；名字點進去看 */
+  const [pg, bar] = pager('mat', ks, 15), nE = ks.length ? Math.max(0, 15 - pg.length) : 0, full = all.length >= cap;   // §K總-17：一排 5 格，一頁 15 種
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
-  return `<div class="pb ns ofc mrow2 wk"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb ns mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充<small>${gIC(fmt(up))}</small></button>` : ''}</div>
-    <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb ns${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
-    <div class="pb ns ofc wk mgw"><div class="mgrid mgrid4">${(ks.length > 24 ? pager('mat', ks, 24)[0] : ks).map(cell).join('')}${ks.length > 24 ? '' : '<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${ks.length > 24 ? pager('mat', ks, 24)[1] : ''}${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回到村子就會放進來'}</div>` : ''}</div>
-    <div class="pb ns ofc mnote wk">點一格看它的作用${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回到村子就會放進來` : ''}</div>`; }
+  return pgW(`<div class="pgcp"><span><span><b class="${full ? 'r' : ''}">${full ? '格子滿了' : '倉庫格子'}</b><b>${all.length}／${cap}</b></span>${npBar(all.length / cap * 100, full ? 'cr' : '')}</span>${up ? `<button class="go" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ${gIC(fmt(up))}</button>` : ''}</div>
+    <div class="pgsg c3">${MCATS.map(([k, n]) => `<button class="${MAT_CAT === k ? 'on' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>`
+    + (ks.length ? `<div class="pggd">${pg.map(cell).join('')}${'<i></i>'.repeat(nE)}</div>${bar}` : `<div class="npcd pgem">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回到村子就會放進來'}</div>`)
+    + `<div class="npnt">${ks.length && !onBody ? '點一格看用處' : ''}${onBody ? npT(`${esc(h.name)}身上還帶著 ${onBody} 個，回村子就會放進來`) : ''}</div>`); }
 // §K總-15 點素材浮出的小框：名字、有幾個、一句作用；素材不能賣，只能丟棄（方絢 12/27）。卷軸、石頭只看作用，不能丟（貴，丟了拿不回來）
 const matToss = k => !matNoSell(k) && shFull();   // 做好第一件裝備以前先不能丟，免得把教學要用的材料丟掉
 function matCard(k){ let q = 1, sure = 0; const n = () => (S.mat || {})[k] || 0, ts = matToss(k);
@@ -488,7 +488,7 @@ function matBuy(c){ S.mat = S.mat || {};
     $('muYes').onclick = () => { if (S.gold < p) { toast('事務所的錢不夠'); return; } S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; ev('', '倉庫', `花了 ${fmt(p)} 金，倉庫擴充到 ${matCap()} 格`); toast(`素材倉庫擴充到 ${matCap()} 格`); closeMission(); renderAll(); };
     return; }
   else if (c.startsWith('s_')) { matCard(c.slice(2)); return; }
-  else if (c.startsWith('c_')) MAT_CAT = c.slice(2);
+  else if (c.startsWith('c_')) { MAT_CAT = c.slice(2); PG.mat = 0; }
   else if (c.startsWith('q_')) matReqGive(+c.slice(2));   // v18.48 素材委託
   renderAll(); if (typeof save === 'function') save(); }
 
@@ -501,13 +501,8 @@ function matReqRefresh(){ S.mreqDay = S.day; S.mreq = (S.mreq || []).filter(q =>
   for (let n = ri(1, 2); n > 0 && S.mreq.length < 3; n--) { const z = ri(0, Math.max(0, top)), t = wpick([.4, .35, .2, .05]), k = matKey(z, t), c = [ri(5, 10), ri(4, 8), ri(3, 5), ri(2, 3)][t];
     if (S.mreq.some(q => q.k === k)) continue;
     S.mreq.push({ id:S.day * 100 + n + Math.floor(Math.random() * 50), k, n:c, who:pick(MREQ_WHO), reward:Math.max(10, Math.round(matPrice(k) * c * 2.5 / 5) * 5), until:S.day + 3 }); } }
-function matReqView(h){ const L = (S.mreq || []).filter(q => q.until > S.day); if (!L.length) return '';
-  if (arguments[1]) return `<div class="pb ofc mrq2">${L.map(q => { const hv = matFree(q.k), ok = hv >= q.n, n = q.until - S.day;   // v21.10（開發者 12/9 草圖 I「可以，甲」）：圖示、名稱、有幾個/要幾個、交出＋報酬；快到期才寫紅字
-    return `<div class="mrqr">${matImgTag(q.k, 32)}<span class="nm">${matName(q.k)}${n <= 1 ? '<b class="cr mrqd">快到期</b>' : ''}</span><span class="ct ${ok ? 'cg' : 'cr'}">${hv}/${q.n}</span><button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'}>交出 +${gIC(fmt(mqRw(q)))}</button></div>`; }).join('')}</div>`;
-  return `<div class="pb ofc"><div class="ofr" style="gap:6px">${IC('素材', 2)}<b class="f16">素材委託</b><span class="rsp"></span><span class="f14 mu">倉庫有就直接交，不用出門</span></div>
-    ${L.map(q => { const hv = matFree(q.k), ok = hv >= q.n; return `<div class="ofr zr" style="gap:8px">${matImgTag(q.k, 40)}<div style="flex:1;min-width:0"><b class="f16">${esc(q.who)}想要${matName(q.k)} ×${q.n}</b>
-      <div class="f14"><b class="${ok ? 'cg' : 'cr'}">倉庫 ${hv}／${q.n}</b><span class="mu">・報酬 ${fmt(mqRw(q))} 金、名聲 +2・${dueTxt(q.until)}</span></div></div>
-      <button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'} style="min-width:64px;min-height:44px;font-size:16px">交出</button></div>`; }).join('')}</div>`; }
+function matReqView(h){ const L = (S.mreq || []).filter(q => q.until > S.day); if (!L.length) return '';   // v21.10（開發者 12/9 草圖 I「可以，甲」）：圖示、名稱、有幾個/要幾個、交出＋報酬；快到期才寫紅字
+  return pgHd(`素材委託 ${L.length} 件`) + `<div class="npcd mrq2">${L.map(q => { const hv = matFree(q.k), ok = hv >= q.n; return `<div class="pgrq">${matImgTag(q.k, 32)}<span><b>${matName(q.k)}</b><small class="${ok ? 'g' : 'r'}">有 ${hv}／要 ${q.n}${q.until - S.day <= 1 ? '・快到期' : ''}</small></span><button class="go" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'}>交出 ${gIC(fmt(mqRw(q)))}</button></div>`; }).join('')}</div>`; }
 function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q || matFree(q.k) < q.n) return;
   { const x = matNs(q.k); matTake(q.k, q.n); if (x) S.mns[q.k] = x; }   /* 交出去的是一般的那幾個 */ S.mreq = S.mreq.filter(x => x !== q); const rw = mqRw(q); S.gold += rw; finAdd('cut', rw); /* §A5-月 v23.04（方絢 12/21 選「併進委託報酬」，Duet v23.03 第 3 局：委託頁叫交出、月結卡叫賣素材）：素材委託算委託報酬 */ addFame(2); if (typeof affAdd === 'function') affAdd('guild', 1);
   ev('good', '素材委託', `把${matName(q.k)} ×${q.n}交給${q.who}，拿到 ${fmt(rw)} 金`); toast(`交出了！+${fmt(rw)} 金`); }

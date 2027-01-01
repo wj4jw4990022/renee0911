@@ -66,8 +66,7 @@ function mwState(h){ if (!mwIs(h)) return ''; const w = h.wish;
 const mwCardOn = h => mwState(h) === 'card' && !!mwRv() && !mwBusy() && !offline && !['dead', 'retired', 'left', 'dying', 'gone'].includes(h.act);
 // 委託頁多的那一張（pages7.js questOffers）；沒有報酬，不寫 +0 金
 function mwCard(h){ if (!mwCardOn(h)) return ''; const rv = mwRv();
-  return `<div class="sec2 f16 qbzh">${esc(h.name)}的心願・1 件</div><div class="qkg qkg3"><button class="pb ns qk qs2 qs3 qbz" data-mw="1"><div class="qsh2"><span class="qsi">${IC('心願', 2)}</span><div><b>${esc(mwName(rv))}</b><small>鬥技場・1 週・沒有報酬</small></div></div>
-      <div class="qsf qsf2"><b class="qkw2">排進排程</b><span class="qmy">・輸了隔 ${MWD.cool} 週才能再下</span></div></button></div>`; }
+  return pgHd(`${esc(h.name)}的心願 1 件`) + pgLn('data-mw="1"', { c:'yel', pic:IC('心願', 2), n:esc(mwName(rv)), s:`鬥技場・1 週・沒有報酬・輸了隔 ${MWD.cool} 週才能再下`, tg:pgTg('排進排程', 'y') }); }
 // 你按了那一張：排進排程。對手多強在這一刻才定，排程上看到的就是真的打的
 function mwQueue(){ const h = H(), rv = mwRv(); if (!mwCardOn(h) || !rv) return;
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }

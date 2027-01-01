@@ -93,8 +93,8 @@ QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
   if (id === 'train') { const c = careCoachC(h); if (i === 0 || i === 1) { if (carePay(c)) careQ('ctrain', { ask:1, me:i === 0 ? 1 : 0, paid:c }); } else adj('mood', -2); return; }
 };
 
-// ---------- 照顧頁（v22.33，開發者 12/16「照顧頁東西太亂了」→ 草圖「可以」「做進遊戲」）：跟業務頁一樣一件事一行小卡；點了跳第二張小卡寫你會看到什麼、會變怎樣，金黃按鈕在最下面 ----------
-//   做不了的（診所等級不夠、錢不夠、他不在）排到最下面「🔒 暫時做不了」；演出照舊（按下去還是你陪他走去、牽馬、扛箱子）
+// ---------- 照顧頁（§K總-17，方絢 1/1）：最上面他現在怎麼樣；一件事一張卡，下面那條寫按了做什麼、多少錢；做不了的變灰排後面、寫為什麼。點了跳第二張小卡寫你會看到什麼、會變怎樣 ----------
+//   演出照舊（按下去還是你陪他走去、牽馬、扛箱子）
 const CR = { sel:{} };
 function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不在` : '', poor = c => S.gold < c ? `還差 ${fmt(Math.ceil(c - S.gold))} 金` : '';
   const add = o => { o.done = o.done || ''; o.why = o.done ? '' : (o.why || poor(o.c)); L.push(o); };   // 已經排好的（錢付了）不算做不了
@@ -120,30 +120,28 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
     if (up) add({ k:'homeup', sec:1, ic:'休息', n:'住好一點', s:`幫${P}搬進${up.n.replace(/^租一間/, '')}（3 個月）`, c:up.p * 3, tag:'驚喜', d:`你幫${P}扛箱子搬家，事務所一次付三個月房租。到期${P}錢夠就自己續住，不夠就搬回去。`, fx:['信任 ＋', '心情 ＋'],
       opts:[['homeup', '幫他搬家', '那個週末一起扛箱子（有畫面）']], done:h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : '' }); }
   return L; }
-function careView(h){ const P = pron(h), L = careItems(h), ok = L.filter(x => !x.why), no = L.filter(x => x.why);
-  const row = x => `<button class="pb ns bzp${x.why ? ' off' : ''}" data-crc="${x.k}">${IC(x.ic, 3, !!x.why)}<span class="bzpn"><b>${esc(x.n)}</b><small>${esc(x.why || x.s)}</small></span>${x.why ? '' : `<span class="pb ns etag bzt ${x.done ? 'bzf2' : x.c ? 'bzpr' : 'bzf0'}">${x.done ? esc(x.done) : x.c ? gIC(x.c) : ''}</span>`}<i><i class="arr"></i></i></button>`;
-  const w = h.wallet || 0, allow = `<button class="pb ns bzp" data-crc="allow">${IC('金幣', 3)}<span class="bzpn"><b>零用錢</b><small>錢包 ${fmt(w)}\u00a0金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</small></span><span class="pb ns etag bzt bzf${S.allowAuto ? 2 : 0}">每月 ${ALLOW_M}・${S.allowAuto ? '開著' : '關著'}</span><i><i class="arr"></i></i></button>`;
-  const sec = i => ok.filter(x => x.sec === i).map(row).join('');
-  return `${sec(0) ? `<div class="csec">${esc(h.name)}的身體</div>${sec(0)}` : '' /* 沒有要處理的就不列標題 */}<div class="csec">送${esc(h.name)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">${IC('鎖', 1)} 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
+const careAllow = h => { const w = h.wallet || 0, done = careHas('callow') ? (lfeMe() ? '已經排好了' : '等你回村子') : ''; return { done, why:done ? '' : S.gold < 100 ? `還差 ${fmt(Math.ceil(100 - S.gold))} 金` : '', s:`錢包 ${fmt(w)}\u00a0金，${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}` }; };
+function careView(h){ const L = careItems(h), a = careAllow(h), X = m10Six(h); L.push({ k:'allow', ic:'金幣', n:'零用錢', s:a.s, c:100, done:a.done, why:a.why, opts:[['m', '多給']] });
+  const box = x => `<button class="npcd pgca${x.why ? ' off' : ''}" data-crc="${x.k}"><span class="hd">${IC(x.ic, 2, !!x.why)}<b>${esc(x.n)}</b></span><small>${npT(esc(x.s.replace(/・/g, '，')))}</small><span class="ft ${x.why ? '' : x.done ? 'y' : 'g'}"><b>${esc(x.why || x.done || x.opts[0][1])}</b>${x.why || x.done || !x.c ? '' : gIC(fmt(x.c))}</span></button>`;
+  return pgW(npCd(pgN3([0, 4, 5].map(i => X[i]).map(([ic, n, v, c, at]) => [ic, n, v, c, /data-tip/.test(at) ? at : ''])))
+    + `<div class="pgg2">${L.filter(x => !x.why).concat(L.filter(x => x.why)).map(box).join('')}</div>`
+    + pgRo('data-b="mauto"', IC('金幣', 2), `每月自動給 ${ALLOW_M} 金`, '錢不夠那個月就跳過', S.allowAuto ? pgTg('開著', 'g') : pgTg('關著'))); }
 // 第二張小卡
 function careCard(k){ const h = H(); if (!h) return;
-  if (k === 'allow') { const w = h.wallet || 0, done = careHas('callow'), poor = S.gold < 100;
-    openPop(`<div class="crw">${IC('金幣', 3)}<span>${esc(pron(h))}的錢包：${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</span></div>
-      <button class="sml bzgi${S.allowAuto ? ' on' : ''}" data-cra="mauto"><i>${S.allowAuto ? '✓' : ''}</i><b>每個月月初自動給 ${ALLOW_M}<small>事務所錢不夠那個月就跳過</small></b><span>${S.allowAuto ? '開著' : '關著'}</span></button>
-      <button class="smb" data-cra="m" ${done || poor ? 'disabled' : ''}>${done ? lfeMe() ? '已經排好了' : '等你回村子再拿給他' : poor ? '錢不夠' : `這個月多給 ${gIC('100')}・${lfeMe() ? '你走去拿給他' : '等你回村子再拿給他'}`}</button>`, `零用錢・給${H().name}的`, '金幣', true, 1);
+  if (k === 'allow') { const a = careAllow(h), me = lfeMe(), no = a.done || a.why;
+    openPop(npW(npCd(npHd(IC('金幣', 3), '零用錢', '', a.s) + npRw([['怎麼給', me ? '你走去拿給他' : '等你回村子再拿給他']])) + npPay(100, '這個月多給一次') + `<div class="npbt one"><button class="go" data-cra="m" ${no ? 'disabled' : ''}>${no || '多給 100 金'}</button></div>`), `零用錢・給${H().name}的`, '金幣', true, 1);
     careCardBind('allow'); return; }
   const x = careItems(h).find(i => i.k === k); if (!x) { closeMission(); renderAll(); return; }
   let sel = CR.sel[k]; if (!x.opts.some(o => o[0] === sel)) sel = CR.sel[k] = x.opts[0][0];
   const o = x.opts.find(q => q[0] === sel), no = x.done || x.why;
-  openPop(`<div class="crw">${IC(x.ic, 3)}<span>${esc(x.d)}</span></div><div class="crfx">${x.fx.map(f => `<span>${esc(f)}</span>`).join('')}</div>
-    ${x.opts.length > 1 ? x.opts.map(q => `<button class="sml bzac${q[0] === sel ? ' on' : ''}" data-cro="${q[0]}"><b>${esc(q[1])}<small>${esc(q[2])}</small></b><span>${fmt(x.c)} 金</span></button>`).join('') : ''}
-    <button class="smb" data-cra="${sel}" ${no ? 'disabled' : ''}>${no ? esc(no) : `${esc(o[1])} ${gIC(fmt(x.c))}`}</button>${x.opts.length === 1 && !no ? `<div class="crno" style="color:#6b452d">${esc(o[2])}</div>` : ''}`,
+  openPop(npW(npCd(npHd(IC(x.ic, 3), esc(x.n), '', esc(x.s)) + npRw([['內容', esc(x.d)], ['會變', x.fx.map(esc).join('、')]].concat(x.opts.length > 1 ? [] : [['怎麼去', esc(o[2])]])))
+    + (x.opts.length > 1 ? x.opts.map(q => pgRo(`data-cro="${q[0]}"`, `<i class="pgck">${q[0] === sel ? '✓' : ''}</i>`, esc(q[1]), esc(q[2]), '', q[0] === sel ? 'on' : '')).join('') : '')
+    + (x.c ? npPay(x.c, '從事務所出') : '') + `<div class="npbt one"><button class="go" data-cra="${sel}" ${no ? 'disabled' : ''}>${esc(no || o[1])}</button></div>`),
     `${x.n}・${x.tag || (x.sec ? `送${H().name}的` : `現在健康 ${Math.round(h.health)}`)}`, x.ic, true, 1);
   careCardBind(k); }
 function careCardBind(k){ const B = $('mBox');
   B.querySelectorAll('[data-cro]').forEach(b => b.onclick = e => { e.stopPropagation(); CR.sel[k] = b.dataset.cro; careCard(k); });
   B.querySelectorAll('[data-cra]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.cra;
-    if (a === 'mauto') { buy('mauto'); careCard('allow'); return; }
     buy(a); closeMission(); renderAll(); }); }
 function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if (S.gold < c) { toast('錢不夠'); return false; } S.gold -= c; return true; };   // 照顧頁按的：帳由 ui.js buy() 一起記
   if (k === 'd') { const c = careDocC(h); if (!careHurt(h) || careHas('cdoc') || (h.act !== 'bed' && !clinicOn())) return true;
