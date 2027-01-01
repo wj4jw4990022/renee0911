@@ -38,8 +38,8 @@ const DQ = [
   // v23.05（方絢 12/21「勇者吃完早餐了，才問能不能吃好一點的早餐」）：早上 7 點問時早餐（6:00～6:36）已經吃完了，改成前一晚收工後問「明天早餐」，隔天早上坐下吃那刻才算好處（`bfGoodTick`）
   { id:'meal', pm:1, c:h => hourOf() >= 15 && !(h.mission && (h.mission.stay || (typeof nightJob === 'function' && nightJob(h.mission)))), t:() => '明天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
     r:[h => { if (S.gold >= 20) { S.gold -= 20; finAdd('treat', -20); adj('trust', 1); h.bfGood = { d:dk() + 1, m:5 }; } }, h => { if ((h.wallet || 0) < 20) { adj('mood', -1); say(pickS(['……我翻了翻錢包。還是吃饅頭好了', '錢包說不行。……饅頭也不錯啦'])); return; } h.wallet -= 20; h.bfGood = { d:dk() + 1, m:3 }; }, h => { adj('mood', dw(h, 'eating') ? -4 : -1); }] },
-  { id:'trick', am:1, c:h => h.act === 'hunt' && h.lv >= 5, t:() => '我想試一招新的打法，可是怕會受傷……', o:['試試看', '小心為上'], def:0,   /* 方絢 12/23：「放手打」跟「試試看」一樣是去試，拿掉 */
-    r:[h => { gainExp(expNeed(h.lv) * .05); if (chance(.2)) injure('light', '試新招式時扭到'); }, h => { h.carefulNext = 1; adj('mood', -1); }] },
+  { id:'trick', am:1, c:h => h.act === 'hunt' && h.lv >= 5 && clinicOn() && !h.trk && h.gateGo == null && !h.campOut && !h.mission, t:() => '我想試一招新的打法，可是怕會受傷……', o:['試試看', '小心為上'], def:0,   /* 方絢 12/23：「放手打」跟「試試看」一樣是去試，拿掉 */   // §I2-3k（方絢 1/1）：你說試，只記下來，他走到鬥技場稻草人前真的揮了才算結果（25% 扭到、成功經驗 +10%，trick.js）；沒回答＝不試（QH.daily）
+    r:[h => { trkSet(h); }, h => { h.carefulNext = 1; adj('mood', -1); }] },
   { id:'help', am:1, c:h => !!dqFriend(h) && ['hunt', 'rest', 'idle'].includes(h.act), t:h => `${dqFriend(h).name}說家裡缺人手，我可以去幫忙一個早上嗎？`, o:['去吧', '工作要緊'], def:h => hx(h, 'A') > .55 ? 0 : 1,
     r:[h => { const n = dqFriend(h); if (n) affAdd(n.id, 4); adj('mood', 3); h.halfDay = dk(); h.lateStart = dk(); }, h => { if (hx(h, 'A') > .6) { adj('mood', -3); adj('trust', -1); } }] },
   { id:'home', am:1, c:h => famFar(h) && h.age < 26 && chance(.4), t:() => '昨晚夢到老家了……', o:['寫封信回去吧（10 金）', '多賺點錢寄回去', '振作點'], def:1,
@@ -112,10 +112,11 @@ const DQ = [
     r:[h => { const vs = S.npcs.filter(n => n.alive && n.role === 'villager'); if (vs.length) affAdd(pick(vs).id, 3); adj('mood', 2); }, h => { adj('mood', 3 + dw(h, 'eating') * 2); }] },
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
-const DQ_POST = ['zone', 'tired', 'trick', 'lucky', 'rival', 'rain'];   // §A3-4：在據點、營地醒來的早上，只問跟打怪有關的（剪頭髮、小孩發燒那些要在村子裡才問）
+const DQ_POST = ['zone', 'tired', 'lucky', 'rival', 'rain'];   /* §I2-3k：試新招要到村子的鬥技場試，據點、營地不問 */   // §A3-4：在據點、營地醒來的早上，只問跟打怪有關的（剪頭髮、小孩發燒那些要在村子裡才問）
 const DQ_GAP = 6 * WK;   // §I2-3：同一題隔半年（24 週）
 function dqAsk(h, slot){
   if (S.q || offline || cnTourDay() || h.bedDays > 0 || h.act === 'bed' || S.bqBed || (S.bq && S.bq.bk) /* 89-21：住院前那題還等著問，先不出新的 */) return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
+  if (slot === 'am' && h.trk) return false;   // §I2-3k：說好今天（或明天）出門前試新招，那個早上不再問別的小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問（方絢 12/23：原本寫 6，改成一格一週以後只剩 6 週）
   const pool = DQ.filter(q => q[slot] && !(q.id === 'meal' && slot === 'am' && hourOf() >= 9) && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());
@@ -131,6 +132,7 @@ function mealUnask(q){ const p = (q.data || {}).prev; S.dqLast = S.dqLast || {};
 const dqCanGo = h => { const z = S.lz; return !(h.date && h.date.day === dk()) && !(z && z.day === dk() && (z.done || z.with || z.k === 'boss')); };   // 今晚還改得了嗎（跟 bubq.js bqLzSwap 同一套）
 QH.daily = function(i, d){
   if (i < 0 && d && d.id === 'meal') return;   // 你按「（不說話）」：跟沒回一樣，不替你選、不扣錢、不講反應，算問過（方絢 12/21 選）；額度用完沒問成的在 qSkip 退回成沒問過
+  if (i < 0 && d && d.id === 'trick') return;   // §I2-3k（方絢 1/1）：試新招沒回答＝不試，不替你選、不加經驗、不受傷（bubq.js bqAuto 另外寫一行）
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   if (i >= 0 && !d.v) i = ({ pub:[0, 0, 2], pubY:[0, 0, 2], rain:[0, 2, 0], trick:[0, 1, 0] }[d.id] || [])[i] ?? i;   // 舊存檔還掛著的舊題目：選項換過，照舊按鈕上的意思算
@@ -140,7 +142,7 @@ QH.daily = function(i, d){
   const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || (pub || d.id === 'diceY') && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
   if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair' || d.id === 'diceY'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
-  if (typeof dqReact === 'function') dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
+  if (typeof dqReact === 'function' && !(d.id === 'trick' && yes && k === 0) /* §I2-3k：他自己回「我去稻草人那邊試」（trick.js trkSet），不再接共用那句 */) dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){
@@ -750,7 +752,7 @@ function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; 
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
-  if (kind === 'good' && (['精英怪', '守門', '傳說', '魔王再臨'].includes(tag) && text.startsWith(H().name + '打倒了') || ['精英怪', '守門'].includes(tag) && text.startsWith(H().name + '在') && /打倒了/.test(text) || tag === '防衛戰' && /擋住了怪物潮|大勝/.test(text) || tag === '守住了')) S.bigFt = S.day;   // 只認他自己真的打贏的那幾種；打輸、他沒出戰、只是預告也用同樣的標籤，不能只看標籤。§I2-3j 慶功那晚會把那一仗演給你看
+  if (kind === 'good' && (['精英怪', '守門', '傳說', '魔王再臨'].includes(tag) && text.startsWith(H().name + '打倒了') || ['精英怪', '守門'].includes(tag) && text.startsWith(H().name + '在') && /打倒了/.test(text) || tag === '防衛戰' && /擋住了怪物潮|大勝/.test(text) || tag === '守住了')) S.bigFt = S.day;   // 只認他自己真的打贏的那幾種；打輸、他沒出戰、只是預告也用同樣的標籤，不能只看標籤。§I2-3k 慶功那晚會把那一仗演給你看
   if (kind === 'bad') H().badDay = S.day;   // v17.103：拍拍肩看時機
   if (tag === '成就' && (pipIn() || (typeof isAsleep === 'function' && isAsleep()) || heroHidden(H()))) return;   // v21.38（錯 W）：成就是月初才結算的，那時他多半在家睡覺；畫面上不是他在現場就不拍，免得月結卡的照片跟那句話對不上
   if (kind === 'good' || kind === 'bad') shotTry(text.replace(/[「」]/g, ''), ['晉升', '魔王', '精英怪', '武鬥大會', '結婚', '求婚', '噩耗', '重傷', '防衛戰', '賽馬大會', '成就'].includes(tag) ? 3 : 1);

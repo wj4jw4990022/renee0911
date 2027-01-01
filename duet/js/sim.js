@@ -587,7 +587,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
-    ev('warn', '意外', `${why}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
+    ev('warn', '意外', `${why}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${typeof TRK_Q !== 'undefined' && TRK_Q ? '' /* §I2-3k：試新招扭到，不接「戰力不夠」那類原因 */ : hurtWhy(h)}`);
     { const said = typeof TA_HS !== 'undefined' && TA_HS != null && dk() - TA_HS <= 1; if (said) TA_HS = null; if (!offline && !said) say(L('hurtLight')); }   // §D4-4：性格那句取代喊痛
   } else {
     h.lastHeavy = S.day; yr().hurt++;

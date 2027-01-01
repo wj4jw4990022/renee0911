@@ -228,12 +228,12 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
   else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.inAt = V.homeAt = now; /* §E1-2-1 */ turnHome(h); /* §F4-序 */ V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
-  V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + (gpMornStay() || dareStay() || bqStayOn() ? 0 : dt) /* 在事務所門口問藥水錢、等小弟：不算 */; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
+  V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + (gpMornStay() || dareStay() || bqStayOn() || typeof trkOn === 'function' && trkOn(h) /* §I2-3k：走去鬥技場試新招（自己有 90 秒上限） */ ? 0 : dt) /* 在事務所門口問藥水錢、等小弟：不算 */; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
-  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? [gpMornGo(), 0] : V.x != null && dareMorn(h, now) ? ['office', 0] /* §D2-敢：膽小、謹慎的先來問你 */ : hsExitGoal(h)) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門；§I5：有馬的先到住的地方門口上馬，再騎去村口 */ : vilGoal(h), tx;
+  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? [gpMornGo(), 0] : V.x != null && dareMorn(h, now) ? ['office', 0] /* §D2-敢：膽小、謹慎的先來問你 */ : V.x != null && typeof trkMorn === 'function' && trkMorn(h, now) ? ['arena', 0] /* §I2-3k：說好試新招，先去鬥技場的稻草人前 */ : hsExitGoal(h)) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門；§I5：有馬的先到住的地方門口上馬，再騎去村口 */ : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
@@ -496,7 +496,7 @@ function meFollow(now){
   ME_F.at = at && !ME_MEET.go && dist < (LZ_W ? 3 : .5);
   ctx.save(); ctx.globalAlpha = Math.min(1, (now - ME_F.born) / 600);
   ME_F.lie = ME_F.at && lzLie(h); ME_F.crouch = ME_F.at && lzCrouch(h); ME_F.mv = step > .05;   // §I2-3c：跟他同一個判斷；左上那格（agwalk.js agcWhere）也讀這三個
-  const DP = ME_F.pose = typeof duMe === 'function' ? duMe(h) : null, bx = Math.round(ME_F.x + (DP ? DP.ox || 0 : 0)), by = Math.round(ME_F.y - (DP ? DP.up || 0 : 0));   // §I2-3j 你也有自己的動作（duo.js）
+  const DP = ME_F.pose = typeof duMe === 'function' ? duMe(h) : null, bx = Math.round(ME_F.x + (DP ? DP.ox || 0 : 0)), by = Math.round(ME_F.y - (DP ? DP.up || 0 : 0));   // §I2-3k 你也有自己的動作（duo.js）
   drawSprite(ctx, bossP(), bx, by, ME_F.lie, now, Object.assign({ moving:ME_F.mv, left:ME_F.left, crouch:ME_F.crouch, noEmo:true }, DP && DP.o)); if (DP && DP.prop) DP.prop(bx, by);
   ctx.restore();
 }
@@ -875,7 +875,7 @@ function drawVillage(now){
       if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else vilHits.push({ r:b.r, k:b.k, i:b.i }); if ((b.k === 'smith' || b.k === 'office') && typeof stvMark === 'function') { stvMark(ix, iy, F[0], now, b.k); if (b.k === 'smith') stvHiFrame(ix, iy, F[0], F[1], now); } }); if (t === 1 && typeof ydDraw === 'function') ydDraw(ctx, now);   /* §錢-5 他家的院子 */   // v21.55：民宅也點得到
     });
   if (bm !== 'day') { ctx.fillStyle = bm === 'late' ? 'rgba(16,18,48,.45)' : 'rgba(30,30,70,.28)'; ctx.fillRect(cam.x - hw - 40, VTOP - 200, hw * 2 + 80, VH - VTOP + 660); }   // v19.3：晚上整個村子暗一點（正面建築圖沒有夜間版）
-  drawVilShow(now); ctx.save(); ctx.translate(0, VOFF[VT.arena]); drawTourShow(now); if (H().act === 'train' || lzAt(H(), 'train')) arenaShow(now, 'train'); ctx.restore(); if (H().act === 'strike' || H().act === 'side') plazaShow(now, H().act); drawVilGuests(now); drawEpisode(now);
+  drawVilShow(now); ctx.save(); ctx.translate(0, VOFF[VT.arena]); drawTourShow(now); if (H().act === 'train' || lzAt(H(), 'train')) arenaShow(now, 'train'); if (typeof trkShow === 'function') trkShow(now); /* §I2-3k 試新招的稻草人 */ ctx.restore(); if (H().act === 'strike' || H().act === 'side') plazaShow(now, H().act); drawVilGuests(now); drawEpisode(now);
   // v19.3：左端的河、橋、小山拿掉（三層村子的左邊是菜園和墓園）
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
   const WORK = { pupil:'arena', tavern:'tavern', smith:'smith', guild:'guild', gmaster:'guild', merboss:'station', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
@@ -925,7 +925,7 @@ function drawVillage(now){
   // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他走路 50〔12/21〕、推人 30，會一路推著走；讓路的距離照他的速度放大），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
   if (hv != null && typeof DKB !== 'undefined') list.forEach(([n, p]) => { if (p.cl || !DKB.shy(n) || Math.abs(p.y + VOFF[p.t || 0] - hvy) > 14) return; const dx = p.x - hv; if (Math.abs(dx) < 46) { p.tx = hv + (dx >= 0 ? 1 : -1) * 64; p.w = 4; } });   // §惡-8 阿婆看到他會繞開
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
-  const meD = hv != null && ME_F && !ME_F.out && ME_F.at ? ME_F.x + (ME_F.pose ? ME_F.pose.ox || 0 : 0) - hv : 0, lim = dx => meD && Math.sign(dx || 1) === Math.sign(meD) ? Math.abs(meD) + 14 : 15;   // §I2-3j 你站在他旁邊的時候，村民也讓開你那一格
+  const meD = hv != null && ME_F && !ME_F.out && ME_F.at ? ME_F.x + (ME_F.pose ? ME_F.pose.ox || 0 : 0) - hv : 0, lim = dx => meD && Math.sign(dx || 1) === Math.sign(meD) ? Math.abs(meD) + 14 : 15;   // §I2-3k 你站在他旁邊的時候，村民也讓開你那一格
   if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv, Lm = lim(dx);
     if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 * VIL_K && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
     if (Math.abs(dx) < Lm && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
@@ -3393,7 +3393,7 @@ const PIP_DRAW = {
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯果汁
-    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else if (!(lzOn(h) && (S.lz.k === 'boss' || S.lz.with))) RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // §I2-3j 等你來的時候位子空著，不坐別的客人   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
+    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else if (!(lzOn(h) && (S.lz.k === 'boss' || S.lz.with))) RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // §I2-3k 等你來的時候位子空著，不坐別的客人   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
   bath(h, now, c){ HROOM.bath(h, now, c && c.ep ? c : 'bath'); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮

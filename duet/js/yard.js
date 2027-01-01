@@ -43,7 +43,7 @@ function ydFin(h, quiet){ const y = h && h.yard, b = y && y.b; if (!b) return; c
 function ydWeek(h){ const b = ydB(h); if (offline && b && dk() + 1 >= b.at + YD_WK) ydFin(h, 1); }
 const ydGone = h => !h || ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 // 早上他人在村子、沒受傷、沒別的事
-const ydCan = h => !ydGone(h) && !stkOn(h) /* 罷工中 */ && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done) && !ydUp() /* 在塔上、泡湯 */ && !llOn() && !WR && !sitOn(h) && !lzAt(h, 'chat') && !lzAt(h, 'date') /* 跟人聊到一半、道別、顧小孩、約會 */ && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
+const ydCan = h => !ydGone(h) && !stkOn(h) /* 罷工中 */ && !LFE && flCan1(h) && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h) && !S.q && !S.bq && !S.dlyP && !lfeDue() && !h.wedGo && !h.wedOn /* 說好要結婚、婚禮還沒辦 */ && !(GPM && !GPM.done || trkOn() /* §I2-3k */) && !ydUp() /* 在塔上、泡湯 */ && !llOn() && !WR && !sitOn(h) && !lzAt(h, 'chat') && !lzAt(h, 'date') /* 跟人聊到一半、道別、顧小孩、約會 */ && !popHold() /* 月結卡、頒獎剛關掉那幾秒 */ && !retWait() /* 退休那題還排著 */;
 let YD_SAID = null;   // 說了要蓋，等那句話看完才扣錢
 function ydTick(){ if (!S || offline) { YD_SAID = null; return; } const h = H(); if (!h || ydGone(h)) { YD_SAID = null; return; } const now = performance.now(), hr = hourOf();
   if (YD_SAID) { const t = saveTarget(h); if (YD_SAID.h !== h.gen || !t || t.k !== 'yard' || t.i !== YD_SAID.i || h.wallet < t.t || ydB(h) || h.bedDays > 0 || h.hw || famGrief(h) || retWait() || heroHidden(h) || stkNow(h)) { YD_SAID = null; return; }   // 說完到付錢之間出了事：這次不蓋，改天再說
@@ -189,7 +189,7 @@ function ydFront(now){ const h = S && H(); if (!h || !ydN()) return; const { gy 
     if (p > .4 && p < 1) flBurst(x, YD_WAT, (p - .4) * 650, 0, 12, ['#9fe8ee', '#ffffff', '#5fc8d8'], 5, 26, 400);
     if (p >= 1) { const ty = YD_WAT - 13; lfeArt(x - 5, ty, [[0, 0, 10, 3, '#ffffff'], [0, 2, 10, 1, '#d8cfe6'], [2, 0, 1, 3, '#ff8fa8']]); if (now % 6000 < 2300) flNotes(x + 10, ty - 2, now % 6000, 0, 2, 6); }   // 頭上放一條毛巾，舒服到哼歌
     ydSteam(now + 700, 4); }
-  const yA = k === 'ytea' && lsOn() ? LS.act : '', yT = yA ? LS.t : 0;   // §I2-3j 你陪他喝茶：你倒茶 → 一起喝 → 喝完放下杯子伸懶腰（duo.js）
+  const yA = k === 'ytea' && lsOn() ? LS.act : '', yT = yA ? LS.t : 0;   // §I2-3k 你陪他喝茶：你倒茶 → 一起喝 → 喝完放下杯子伸懶腰（duo.js）
   if (yA === 'yend' && yT > 1800 && p >= 1) [9, 16].forEach(d => lfeArt(x + d, y0 - 6, [[0, 0, 4, 3, '#ffffff'], [0, 2, 4, 1, '#d8cfe6']]));
   else if (k === 'ytea' && p >= 1 && lzMeHere(h)) { const t = now % 5200, sip = t > 1200 && t < 3000, u = Math.round(4 * Math.sin(flK(t, 1200, 3000) * Math.PI)), cup = (cx, cy) => lfeArt(cx, cy, [[0, 0, 4, 3, '#ffffff'], [0, 2, 4, 1, '#d8cfe6'], [4, 0, 1, 2, '#ffffff']]), y = y0 - 7;
     const cu = u > 1 ? 'cheek' : 'out', [hx, hy] = flHandAt(cu), X = Math.round(x + hx - 3), Yc = Math.round(y + hy - 3); flArm(h, 1, cu); cup(X, Yc); flGrip(h, x, y, cu); for (let i = 0; i < 2; i++) { const s = ((now / 1500) + i / 2) % 1; flA(.7 * (1 - s), () => flPx(X + 1 + i * 2, Yc - 4 - s * 7, 1, 2, '#ffffff')); } if (!sip && t > 3300 && t < 4900) emoAt('開心', x, y - 22, now);
