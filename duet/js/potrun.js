@@ -48,7 +48,7 @@ function prState(h){ const r = S.potRun;
   if (!prAway(h)) return { off:1, t:'他在村子裡，會自己去櫃子拿' };   // 玩家不能直接給他（方絢 12/27）
   if (S.potRunDay === dk()) return { off:1, t:'今天送過了，明天才能再送' };
   const m = prMode(h); return { mode:m, t:m === 'far' ? `驛站送到據點，${hourOf() >= 15 ? '明天' : '今天'}晚上拿到` : `約 ${prHrTxt(prHr(h))} 送到` }; }
-const prHr = h => Math.abs((h.x || GX) - GX) / (UPH.walk * WILD_K * 1.6) + .15;   // 跑腿的用跑的，比勇者走路快六成（12/21 勇者走路 50，跟著乘 WILD_K）
+const prHr = h => Math.max(0, Math.abs((h.x || GX) - GX) - wideCut(GX, h.x || GX) /* §A2-寬 */) / (UPH.walk * WILD_K * 1.6) + .15;   // 跑腿的用跑的，比勇者走路快六成（12/21 勇者走路 50，跟著乘 WILD_K）
 const prHrTxt = hr => hr < .75 ? '半小時' : `${Math.max(1, Math.round(hr * 2) / 2)} 小時`;
 // 正在打魔王、守門：不能用小怪算「還能打幾隻」，改說血剩多少會撤退（跟 combat.js 真的用的撤退線同一條）
 function prBig(h){ const o = h.act === 'mission' && h.mission; if (o && (o.boss || o.boss2 || o.rv)) return [o.boss2 ? BOSS2.n : BOSS.n, typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:1, mine:1, big:1 })];

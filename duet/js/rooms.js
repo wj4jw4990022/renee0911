@@ -92,9 +92,9 @@ function rmSun(x, y){ if (rNight() || !clearSky()) return; ctx.fillStyle = 'rgba
 const rmHob = h => Object.keys(h.hob || {}).some(k => h.hob[k] > 0 && HOB_ART[k]);
 // 小屋牆上的向日葵布：擺了嗜好品就不掛（同一面牆）
 function rmCot(h){ rmBack('cot'); if (rmHob(h)) return; hO(28, 13, 9, 9, '#8fb478'); pR(31, 15, 3, 5, '#f7c94a'); pR(30, 16, 5, 3, '#f7c94a'); pR(32, 17, 1, 1, '#8a5236'); }
-function rmSingle(h){ rmBack('single'); if (!rmHob(h)) rmBooks();
+function rmSingle(h, now){ rmBack('single'); if (!rmHob(h)) rmBooks();
   pR(30, 50, 32, 3, FINK); pR(31, 49, 30, 4, FINK); pR(31, 50, 30, 2, '#c8503f'); for (let x = 33; x < 60; x += 4) pR(x, 50, 2, 1, '#f7c94a');   // 地毯
-  RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); pR(56, 36, 16, 1, '#c98a5a'); hO(58, 40, 2, 6, '#7a4a32'); hO(68, 40, 2, 6, '#7a4a32');
+  if (!dbBed(h, now)) RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); pR(56, 36, 16, 1, '#c98a5a'); hO(58, 40, 2, 6, '#7a4a32'); hO(68, 40, 2, 6, '#7a4a32');
   pR(61, 27, 7, 8, FINK); pR(62, 26, 5, 6, FINK); pR(62, 28, 5, 3, '#f7c94a'); pR(62, 28, 5, 1, '#fff3a0'); pR(64, 32, 1, 3, '#c98a5a'); rmSun(74, 28); }
 // ---- 晚上的燈光：整間暗下來，燈的四周亮（一圈一圈，不用平滑漸層）；放在人和東西畫完之後、字和泡泡之前 ----
 // a＝暗多少、w＝燈的暖色多少、L＝[燈的 x, y, 照多遠]

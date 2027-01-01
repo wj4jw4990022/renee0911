@@ -110,10 +110,10 @@ function gvPaid(o){ try { const n = gvWho(o), h = H(); if (!n || !n.alive || !h)
 // 沒做完：交情當下就扣；沒受傷的話，那個人一樣在村口等，說一句、跳出扣了多少（sim.js 打輸那段、tmQuitDone）
 //   P：打輸結算前先記的（誰發的、那時多熟、誰陪著去）；mute：有人沒救回來、被別人救走，只寫紀錄，不出來說
 const gvPre = o => { const n = o && o.gvNl ? null : gvWho(o); return n ? { id:n.id, aff:n.aff, comp:o.comp || null } : null; };
-function gvFail(o, k, P = gvPre(o), mute){ try { const n = P && npc(P.id), h = H(); if (!n || !n.alive || n.gone || !h) return;   // 他自己跟著去、沒能回來：不扣也不說
+function gvFail(o, k, P = gvPre(o), mute, one){ try { const n = P && npc(P.id), h = H(); if (!n || !n.alive || n.gone || !h) return;   // 他自己跟著去、沒能回來：不扣也不說
   const g = h.gen || S.gen, b = n.aff; n.aff = clamp(Math.min(b, P.aff - GV_L[k]), 0, 100); const v = Math.round(n.aff - b), hide = gvNew();   // 陪去受傷已經扣過的不再扣一次
   const Q = S.gvQ = S.gvQ || [], e = Q.find(x => x.id === n.id && x.g === g); if (e && e.fr) { if (n.aff >= 50) gvFr(e); else n.frG = 0; e.fr = 0; } else if (e && e.p && n.aff < 50) n.frG = 0;
-  const line = () => gvQuiet(() => ev('warn', '交情', `沒幫上${n.name}的忙${hide || !v ? '' : `，交情 −${-v}`}`)); if (offline) { line(); return; } setTimeout(line, 0);
+  const line = () => gvQuiet(() => ev('warn', '交情', `沒幫上${n.name}的忙${hide || !v ? '' : `，交情 −${-v}`}`)); if (one) evtAdd(hide || !v ? `沒幫上${n.name}的忙` : `跟${n.name}交情 −${-v}`); /* §D4-2f：接在受傷、失敗那一條後面 */ else if (offline) line(); else setTimeout(line, 0); if (offline) return;
   if (n.role === 'post' || vsRole(n)) { if (!mute) opPush(n, { v, lose:1, t:pick(GV_OWN[n.role][k]), hide:hide ? 1 : 0 }); return; }
   const cd = P.comp && npc(P.comp); if (mute || P.comp === n.id || cd && !cd.alive || gvIll(n) || heroMapRaw(h) === 'vil' /* 他已經在村子裡：不用等他走進來 */) return;
   const x = { id:n.id, nm:n.name, v:v + (e && e.lose ? e.v : 0), fr:0, t:pick((GV_OWN[n.role] || GV_SAD)[k]), wk:dk(), g, hide:hide ? 1 : 0, q:0, lose:1, p:e ? e.lose ? e.p : e : null };   // 前面那件的道謝先收著：說的話和數字只照最後一件

@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01011159') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01011159') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01011704') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01011704') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -1508,12 +1508,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ql .qgo { margin-top:4px; padding:3px 14px; background:#f0b429; border:3px solid #3f2631; border-radius:6px; font-size:14px; box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #app .sb .ql .qkw { position:absolute; top:-8px; right:8px; }
 /* v19.28 武鬥大會對戰表照 K4-6a 合併：中間畫樹狀連線、獎盃在正中間 */
-:is(#mission, #mIn) .tbr { grid-template-columns:1fr 64px 1fr; gap:0; align-items:stretch; }
+:is(#mission, #mIn) .tbr { grid-template-columns:1fr 40px 1fr; gap:0; align-items:stretch; }
 :is(#mission, #mIn) .tbm { position:relative; align-self:stretch; display:block; }
 :is(#mission, #mIn) .tbm .tbl { position:absolute; inset:0; width:100%; height:100%; }
 :is(#mission, #mIn) .tbm .tbl path { fill:none; stroke:#3f2631; stroke-width:3; vector-effect:non-scaling-stroke; }
 :is(#mission, #mIn) .tbm .tbt { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; padding:3px; background:#fff8c8; border:3px solid #3f2631; border-radius:6px; }
-:is(#mission, #mIn) .tbc .tbk { height:44px; box-sizing:border-box; }
+:is(#mission, #mIn) .tbc .tbk { height:62px; box-sizing:border-box; gap:4px; padding:2px 4px; } :is(#mission, #mIn) .tbc .tbk img.pimg { width:26px; height:26px; flex:none; } :is(#mission, #mIn) .tbc .tbk > div { min-width:0; } :is(#mission, #mIn) .tbc .tbk b { font-size:13px; line-height:1.2; white-space:nowrap; } :is(#mission, #mIn) .tbc .tbk small { line-height:1.25; white-space:nowrap; }
 /* v19.30 紀錄照定案草圖 07-03：上面「紀錄」藍色小標籤＋關閉鈕、分頁在第二排；對話有時段分隔線、你說的靠右；動態和信一件一個白框（左小圖示、左上藍色時間牌） */
 #app .chh { flex-wrap:wrap; row-gap:8px; }
 #app.chatx .chh::before { content:'紀錄'; order:0; padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:#3f6ea0; color:#fff; font-size:16px; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
@@ -3124,7 +3124,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* 做藥水 */
 #app .cfp .cff { position:absolute; left:50%; bottom:12px; width:66px; height:78px; margin-left:-33px; image-rendering:pixelated; transform-origin:50% 100%; }
 #app .cfp.cfboil .cff { animation:cfWob .3s steps(2) infinite; } @keyframes cfWob { 0%{transform:rotate(-3deg)} 100%{transform:rotate(3deg)} }
-#app .cfp .cfh { position:absolute; left:50%; top:-34px; margin-left:calc(var(--hx) - 13px); opacity:0; animation:cfDrop .55s ease-in forwards; }
+#app .cfx.cfdone .cfh { display:none; } #app .cfp .cfh { position:absolute; left:50%; top:-34px; margin-left:calc(var(--hx) - 13px); opacity:0; animation:cfDrop .55s ease-in forwards; }
 @keyframes cfDrop { 0%{opacity:1; transform:translate(0,0) rotate(0)} 80%{opacity:1; transform:translate(calc(var(--hx) * -1), 78px) rotate(200deg) scale(.7)} 100%{opacity:0; transform:translate(calc(var(--hx) * -1), 88px) rotate(240deg) scale(.4)} }
 #app .cfp .cfbb i { position:absolute; left:50%; bottom:46px; width:6px; height:6px; margin-left:calc(var(--bx) - 3px); background:var(--pl); box-shadow:0 0 0 2px #3f2631; opacity:0; }
 #app .cfp.cfboil .cfbb i { animation:cfBub .7s ease-out infinite; } @keyframes cfBub { 0%{opacity:0; transform:translateY(0)} 20%{opacity:1} 100%{opacity:0; transform:translateY(-44px)} }
@@ -3847,9 +3847,13 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .sml.bzac > span { flex:none; white-space:nowrap; text-align:right; }
 #tipbox .tbt { border-collapse:collapse; margin:6px 0 4px; font-size:14px; } #tipbox .tbt th, #tipbox .tbt td { padding:2px 10px; text-align:right; white-space:nowrap; border-bottom:1px solid rgba(63,38,49,.25); } #tipbox .tbt th:first-child, #tipbox .tbt td:first-child { text-align:left; } #tipbox .tbt th { font-weight:bold; }
 /* 做藥水：先選一種、選瓶數、一顆按鈕（方絢 12/28） */
-#mBox .ptsel { width:100%; text-align:left; background:#fff; } #mBox .ptsel.on { background:#b9d4f5; }
 #mBox .ptq { display:flex; align-items:center; justify-content:center; gap:14px; margin:10px 0 6px; } #mBox .ptq b { min-width:64px; text-align:center; font-size:18px; } #mBox .ptq button { width:48px; min-height:44px; margin:0; font-size:20px; }
 #mBox .ptgo { width:100%; margin-top:8px; }
+/* §D3-草 做藥水頁：藥水排一排，七區草藥四格一排，矮的手機也看得到「做 N 瓶」 */
+#mBox .phk { display:grid; grid-template-columns:repeat(var(--n), 1fr); gap:6px; margin:0 0 10px; } #mBox .phk button { display:flex; align-items:center; justify-content:center; gap:6px; width:auto; min-width:0; min-height:54px; margin:0; padding:4px 2px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; color:#3f2631; font-size:16px; line-height:1.25; } #mBox .phk button.on { background:#b9d4f5; } #mBox .phk span { text-align:left; } #mBox .phk b { display:block; }
+#mBox .phh { display:flex; align-items:center; gap:6px; margin:2px 0 6px; font-weight:700; color:#3f2631; }
+#mBox .phg { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px 6px; } #mBox .phg button { display:flex; flex-direction:column; align-items:center; width:auto; min-width:0; margin:0; padding:3px 2px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; color:#3f2631; font-size:14px; line-height:1.3; }
+#mBox .phg span { display:flex; align-items:center; gap:2px; white-space:nowrap; } #mBox .phg b { font-size:16px; } #mBox .phg small { font-size:14px; color:inherit; } #mBox .phg button.on { background:#b9d4f5; } #mBox .phg button:disabled { background:#e8dcc4; color:#8a7460; opacity:1; } #mBox .phg button:disabled img { opacity:.5; }
 
 /* §K4-店-刷（方絢 12/28）：商隊「換一批貨」 */
 #app .dsrf { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:44px; margin-top:8px; padding:6px 12px; background:#fde8cf; } #app .dsrf b { font-size:16px; } #app .dsrf small { display:flex; align-items:center; gap:6px; font-size:14px; color:#6b452d; } #app .dsrf.dim { opacity:1; background:#e8dcc4; color:#6b4e33; }
@@ -3942,3 +3946,18 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .vsmc.w { grid-column:1 / -1; }
 #app .sb .gtrv { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; padding:8px 10px; margin-bottom:12px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; font-family:inherit; color:#3f2631; }
 #app .sb .gtrv > span { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .gtrv b { font-weight:normal; font-size:16px; } #app .sb .gtrv small { font-size:13px; color:#6b452d; }
+
+/* §夜-3 收工時間拉桿（排程頁，方絢 1/1）：11 格可以點；on＝已經拉過的那一段，cur＝現在停的那一格 */
+#app .sch2 .qzw { margin-top:10px; } #app .sch2 .qzh { display:flex; align-items:center; justify-content:space-between; } #app .sch2 .qzh > b:first-child { font-size:14px; }
+#app .sch2 .qzb { border:3px solid var(--ol); background:var(--qc); padding:2px 10px; font-size:16px; }
+#app .sch2 .qzr { display:flex; margin:8px 6px 0; height:44px; } #app .sch2 .qzk { flex:1; min-width:0; position:relative; border:0; background:none; padding:0; height:44px; filter:none; }
+#app .sch2 .qzk::before { content:''; position:absolute; left:0; right:0; top:16px; height:6px; border-top:3px solid var(--ol); border-bottom:3px solid var(--ol); background:#fff; }
+#app .sch2 .qzk.on::before { background:var(--qc); } #app .sch2 .qzk.cur::before { background:linear-gradient(90deg, var(--qc) 50%, #fff 50%); }
+#app .sch2 .qzk:first-child::before { left:50%; border-left:3px solid var(--ol); } #app .sch2 .qzk:last-child::before { right:50%; border-right:3px solid var(--ol); }
+#app .sch2 .qzk::after { content:''; position:absolute; left:50%; top:13px; width:3px; height:18px; margin-left:-1px; background:var(--ol); }
+#app .sch2 .qzk.cur::after { top:6px; width:20px; height:32px; margin-left:-10px; box-sizing:border-box; border:3px solid var(--ol); background:#ffd84d; box-shadow:3px 3px 0 var(--shd); }
+#app .sch2 .qzl { display:flex; margin:0 6px 6px; height:16px; font-size:11px; color:#6b5560; } #app .sch2 .qzl span { flex:1; min-width:0; text-align:center; white-space:nowrap; display:flex; justify-content:center; overflow:visible; }
+#app .sch2 .qzi { border:3px solid var(--ol); background:#fff8e6; padding:8px 10px; font-size:14px; line-height:1.7; } #app .sch2 .qzp { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+#app .sch2 .qzp i { display:inline-block; width:12px; height:12px; margin-right:2px; border:2px solid var(--ol); background:#fff8e6; box-sizing:border-box; vertical-align:-1px; }
+
+#app .sch2 .qzk.all { margin-left:22px; } #app .sch2 .qzk.all::before { left:50%; right:50%; } #app .sch2 .qzk:nth-last-child(2)::before { right:50%; border-right:3px solid var(--ol); } #app .sch2 .qzl span.all { margin-left:22px; white-space:nowrap; }   /* §夜-3-5：24 小時那一格自己一個，跟前面隔開 */

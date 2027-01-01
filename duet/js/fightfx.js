@@ -116,6 +116,7 @@ const FF_TINT = new WeakMap();
 function ffTint(c, h, cv){ if (!FGT.tint || (c !== ctx && c !== FGT.tg) || !S || h !== S.hero && h !== FGT.who /* 過招的對手也會閃白 */) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
   const n = o[k] = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; const g = n.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .7; g.fillStyle = k === 1 ? '#ffffff' : '#ff4a4a'; g.fillRect(0, 0, n.width, n.height); return n; }
 // 畫他之前：把他畫在「衝到怪面前」的位置；畫完（ffRest）放回真正的位置
+// §D1-5-6 衝到怪面前那一格記下來（FGT.arr），main.js simulate 馬上出第一下
 function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000), e = FGT.eng, o0 = FGT.off, rv = 110 * clamp(S.speed || 1, 1, 3) * dt; FGT.pt = now; FGT.cd = 0;
   const v = h.x - (FGT.hx ?? h.x); FGT.hx = h.x;
   const ok = h.act === 'hunt' && !(TA && TA.t >= 0) && !RANGED(h) && Math.abs(h.ty - h.y) < 3 && Math.abs(h.tx - h.x) < 170, D = h.tx - h.x;
@@ -124,7 +125,7 @@ function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000
   if (S.paused || ((!G_MUL || (TA && TA.t < 0)) && !(on && now - e.t < 400))) { FGT.h = h; FGT.x0 = h.x; h.x += FGT.off; return; }   // 暫停、跳問題、數字還在飄：站在原地不動（一下就打倒、接著演別的：先把衝過去那一步走完，不隔空打倒）
   if (on) { if (e.miss == null) { e.miss = D - FGT.off; if (Math.abs(e.miss) > 12) ffDust(h.x + FGT.off, h.y + 1, 6, now); }
     const k = ffOut2(ffK(now - e.t, 120)); FGT.off = D - e.miss * (1 - k); if (k < 1 && Math.abs(e.miss) > 12) ffLines(h, Math.sign(e.miss)); }
-  else { FGT.eng = null; if (run) FGT.off += clamp(D - FGT.off, -rv, rv);
+  else { FGT.eng = null; if (run) { FGT.off += clamp(D - FGT.off, -rv, rv); if (Math.abs(D - FGT.off) < 1 && (h.target.fresh || h.target.gp != null /* §D1-5-6-群：成群的怪被接手時 fresh 是 0，也算 */) && FGT.arrM !== h.target) FGT.arr = FGT.arrM = h.target; }   /* §D1-5-6（方絢 1/1「應該衝過去就開打了」）：衝到怪面前那一刻記下來，main.js 馬上出第一下，不等下一拍；一隻只記一次 */
     else { const o = FGT.off, sg = Math.sign(o); FGT.off -= sg * Math.min(Math.abs(o), v * sg > 0 ? Math.min(v * sg, rv) * .6 : v ? rv * .45 : rv); } }   // 不打了：同方向就走慢一點等真正的位置跟上，反方向跑快一點，站著就自己走回去
   { const d = FGT.off - o0; FGT.cd = Math.abs(d) > 5 ? d * .85 : 0; }   // 一下子衝很遠：鏡頭跟著一起過去，他才不會衝出畫面
   FGT.h = h; FGT.x0 = h.x; h.x += FGT.off; }

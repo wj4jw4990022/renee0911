@@ -1,8 +1,25 @@
-// §A2 §A2-2 §A2-3 §A2-4 §任-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §A2 §A2-寬 §A2-2 §A2-3 §A2-4 §任-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
-const VINEX = (z, c) => { const R = ZONES[z].rect0; { const b = !z ? R[0] + 432 : R[2] - 130; return c % 2 ? b - 44 : b; }   /* v21.05（開發者 12/9 走太久選乙＋「繩索不要一直線的下來，稍微的交錯」）：繩子都在同一側，單數層往左錯開 44；下面舊的左右交錯不再用 */ if (!z && !c) return R[0] + 432; if (!c && [1, 2, 4, 5].includes(z)) return R[2] - 130;   /* v19.72：有出口的路線，往下的藤蔓讓給出口 */ return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
+const VINE_GAP = 120, VINE_GAP0 = 44, RUN_K = 80 / 120;   // §A2-寬：上下兩條藤蔓錯開幾格、原本幾格；跑向 120 格外的怪那段時鐘放慢幾倍（原本怪離他 80）
+// §A2-寬（方絢 1/1 選甲）：野外走路時時鐘要放慢幾倍（1＝不放慢）。他照樣用 50 走，只有時鐘慢，多出來的路剛好不多花遊戲時間
+//   兩條藤蔓中間橫走：44/120；草原打怪、討伐委託跑向下一隻：80/120；其他照那一區加寬的比例（安全區右邊那段 舊長÷新長，map.js wideK；安全區裡不放慢）
+//   站著、爬藤蔓、坐車、傳送、路上停下來講話、站定打一群怪、受傷喘氣時不算
+//   他的腳步是跟著遊戲時鐘算的，時鐘放慢幾倍、腳步就除回幾倍（main.js simulate），畫面上才一樣是 50
+function wideSlow(h, now){
+  if (!h || offline || heroMap(h) !== 'wild' || heroHidden(h) || (S.road && !S.road.done)) return 1;
+  const L = h.leg; if (L && (L.stop > now || L.mode === 'tele' || (L.mode === 'coach' && h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2))) return 1;
+  if (Math.hypot(h.tx - h.x, h.ty - h.y) <= 1 || (typeof pkHold === 'function' && pkHold(h)) || (h.hw && hwPause(now))) return 1;
+  const w = h._wayX, gx = w != null ? w : h.tx; if (Math.abs(gx - h.x) <= 1.5) return 1;
+  const z = routeOf(h.x); if (z < 0) return 1; const c = layY(h.y);
+  if (w != null && c >= 1 && c <= 2) { const a = VINEX(z, c - 1), b = VINEX(z, c); if ((Math.abs(w - a) < 2 || Math.abs(w - b) < 2) && h.x >= Math.min(a, b) - 2 && h.x <= Math.max(a, b) + 2) return VINE_GAP0 / VINE_GAP; }
+  const k = h.x < wideLead(z) ? 1 : wideK(z);
+  if (!z && h.act === 'hunt' && h.target && h.target.fresh) return Math.min(RUN_K, k);
+  if (h.act === 'mission' && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'slay' && SCN.tg && !SCN.tg.kt) return Math.min(RUN_K, k);
+  return k; }
+const wideNow = () => { const h = typeof H === 'function' && S && H(); return h ? wideSlow(h, performance.now()) : 1; };   // §A2-寬：現在時鐘被放慢幾倍；跟著時鐘動的怪、篷車，腳步也要除回去，畫面上才不會變慢動作
+const VINEX = (z, c) => { const R = ZONES[z].rect0; { const b = !z ? R[2] - 198 : R[2] - 130; return c % 2 ? b - VINE_GAP : b; }   /* §A2-寬（方絢 1/1 選「錯開 120 格」）：上下兩條左右錯開 120（原本 44）；草原那條跟著加寬往右挪，離右邊一樣遠 */ };   // 12/9「繩索不要一直線的下來，稍微的交錯」：繩子都在同一側，單數層往左錯開；草原往下的藤蔓在草藥田和岔路中間
 const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改成一個走道；大門、房屋、農田要在道路後方」）：第一層的道路上緣（道路 128～146，他和怪走在 134～144），後面的東西底部都貼這條線
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
@@ -39,7 +56,7 @@ const exitX = (p, k) => (p === 'c' ? CAP.x1 : ZONES[KZ[p]].rect0[2]) - 14;   // 
 const signX = p => (p === 'c' ? CAP.x1 : ZONES[KZ[p]].rect0[2]) - 2;
 const entX = k => entryX(k);
 const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PARENT[c]); c = PARENT[c]; } return a; };
-const CAPFARE = k => Math.max(40, Math.round(120 * (ZONES[KZ[k]].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
+const CAPFARE = k => Math.max(40, Math.round(120 * wideOld(ZONES[KZ[k]].rect0[0]) / wideOld(ZONES[1].rect0[0]) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 // §A2-5 12/26（方絢截圖「勇者位置有誤」）：王都的石板路比野外的路低一點，站野外的高度會浮在房子牆上。在王都裡一律站石板路中間（capital.js capY），出了王都再站回野外的路
 // §A2-5-界（方絢 1/1 截圖「勇者卡在這邊一直沒走過去」）：王都兩頭各有一小段，原本王都和野外（森林最右、荒地最左）都算自己的：
@@ -50,6 +67,8 @@ function capStand(h){ if (inCap(h.x)) h.y = capY(0); if (inCap(h.tx)) h.ty = cap
 function wallKeep(h){ if (!h || h.tx == null || layY(h.ty) < 1) return; let best = null, bd = 1e9;
   for (const Z of ZONES) { const R = Z.rect0; if (!R) continue; const a = R[0] + 4, b = R[2] - 4; if (h.tx >= a && h.tx <= b) return; const x = h.tx < a ? a : b, d = Math.abs(h.tx - x); if (d < bd) { bd = d; best = x; } }
   if (best != null) h.tx = best; }
+// §A2-5-界-1（方絢 1/1 選「修，退到森林邊就停」）：打怪要站的位置（弓手、法師往後退也是）不超出怪那一區的左右兩邊，退到邊就站定繼續打。原本在森林最右邊會一路退到王都大街上
+const edgeX = (z, x) => { const R = ZONES[z] && ZONES[z].rect0; return R ? clamp(x, R[0] + 6, R[2] - 6) : x; };
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y), c0 = inCap(h.x); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx; if (inCap(nx)) h.y = capY(0); else if (c0) h.y = clamp(h.y, WY0, WY1);
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
@@ -87,7 +106,7 @@ function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.ra
 function pickCell(h, z){ const top = cellOpen(z); let c = dareCell(h, z), pk = 0; delete h.pkPeek;   // §D2-敢（方絢 12/31）：照個性的成數，挑他敢去的最深那層（dare.js）
   if (S.cellNew && S.cellNew[z] != null && hasT(h, 'curious')) { const n = S.cellNew[z]; S.cellNew[z] = null; if (n > c && !dareNo(h, z, n)) pk = darePeek(h, z, n); }
   if (!pk && hasT(h, 'curious')) { if (c < top) darePeek(h, z, c + 1); else if (z < topZ() && z === dareZone(h)) darePeek(h, z + 1, 0); }   // 不夠的層：先去看一眼就回來
-  const pin = S.pinCell; if (pin && pin.z === z && (pin.day >= dk() - 1 || pin.mat /* §E3-10：叫他去打零件，忙完那次還算數 */) && pin.c <= top) {   // 你指定的：聽你的，只有膽小、謹慎的先問你
+  const mt = S.pinCell, nx = pinNx(), pin = pinNowOn(z) || (mt && mt.z === z && (mt.day >= dk() - 1 || mt.mat /* §E3-10：叫他去打零件，忙完那次還算數 */) ? mt : null) || (nx && nx.z === z && S.gateCh !== z && !(mt && mt.mat) ? nx : null) /* §K4-5a-次：現在就去的 → 打零件 → 下次去的 */; if (pin && pin.c <= top) {   // 你指定的：聽你的，只有膽小、謹慎的先問你
     if (dareCmd(h, z, pin.c, 1)) { c = pin.c; delete h.pkPeek; } else if (!offline && !h.dareQ && !(pin.no === dk())) pin.no = dk(), pin.mat = 0, dareTell(h, z, pin.c), say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
 // v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）
@@ -158,15 +177,15 @@ function gatePop(z){ const h = H(), D = gateD(z), P = powerN(h), r = P / D, cl =
     if (ok && !offline && h.act !== 'hunt') say(pickS([`好，排進去了，輪到就去打${GATE_N[z]}`, `${GATE_N[z]}是吧……排好了，到時候我去`, '守門排進行程了，我會先準備好'])); renderAll(); }; }
 // v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
-  const D = ZONES[z].D * CELL_D[3] * sgD(), P = powerN(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying', pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
+  const D = ZONES[z].D * CELL_D[3] * sgD(), P = powerN(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying', pin = [S.pinNow && S.pinNow.day === dk() ? S.pinNow : null, pinNx()].some(p => p && p.z === z && p.c === 3);
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, eUntil(e) - dk()) + 1} 週</small></div>
     <div class="pb ofc mtb"><div><span>這隻的建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : h.act === 'bed' ? '在' + bedN(h) : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, zoneMon(z), 13, MFLY.has(zoneMon(z) + 'e') ? 28 : 24 /* 飄著的加王冠會頂到框 */, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}
-  $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); if (typeof taCut === 'function') taCut(); /* §D4-4 */ S.pinCell = { z, c:3, day:dk() }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); if (h.dareQ) { if (!V.exiting) dareAsk(h); } else say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
+  $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); if (typeof taCut === 'function') taCut(); /* §D4-4 */ if (h.act === 'hunt') { S.pinNow = { z, c:3, day:dk(), g:S.gen || 1 }; S.pinNext = null; if (h.zone !== z) startHunt(z); if (h.dareQ) { if (!V.exiting) dareAsk(h); } else say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else pinNextSet(z, 3, `好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; if (typeof taCut === 'function') taCut(); /* §D4-4：性格動作演到一半先照算，他改說「下次」 */ S.gateCh = z;
-  if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); delete h.dareQ; /* 去打守門不問敢不敢去那一層 */ gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
+  if (h.act === 'hunt') { /* §K4-5a-次：現在就去打，不記成「下次去第 4 層」（gateAim 會帶他過去） */ if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); delete h.dareQ; /* 去打守門不問敢不敢去那一層 */ gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
   else say(`好，下次出門打怪先去打${ZONES[z].n}的守門`); renderAll(); }
 function gateAim(h, z){ if (h.zone !== z) return; if (typeof ambOff === 'function') mons.filter(m => m.amb).forEach(ambOff);   /* §D4-3：去打守門時，剛才偷襲的那隻離開，不跟著圍上來 */ h.ambHold = 0; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
@@ -274,7 +293,7 @@ QH.gateAsk = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
 // 舊存檔、新遊戲：照守門制重算（開發者 12/9 任-1b 乙）——只有草原開著；草原第 4 層已經打夠的，出口直接出現守門；正在別區的勇者回事務所；別區的委託拿掉
 function gateMig(){ if (!S || S.gateV) return; S.gateV = 1; S.gateWon = {}; S.gateUp = {}; S.gateCh = null;
   if (cellOpen(0) >= 3 && cellLeft(0, 3) <= 0) S.gateUp[0] = 1;
-  const h = S.hero; if (h) { h.gateGo = null; if (S.pinCell && S.pinCell.z > 0) S.pinCell = null;
+  const h = S.hero; if (h) { h.gateGo = null; if (S.pinCell && S.pinCell.z > 0) S.pinCell = null; S.pinNext = S.pinNow = null;
     if ((h.act === 'hunt' && h.zone > 0) || (h.act === 'mission' && h.mission && h.mission.z > 0)) { h.mission = null; goHome(); h.x = GX; h.y = GY; } }
   const ok = o => !o || o.z == null || o.z <= 0; S.offers = (S.offers || []).filter(ok); S.queue = (S.queue || []).filter(ok); S.agTasks = (S.agTasks || []).filter(ok);
   if (S.mt) { S.mt.mim = null; S.mt.chests = (S.mt.chests || []).filter(c => c.z <= 0); if (S.mt.elite && S.mt.elite.z > 0) S.mt.elite = null; if (S.mt.lost && S.mt.lost.z > 0) S.mt.lost = null; }
@@ -564,7 +583,7 @@ function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
 const CAMP_FOOD = 20, TENT_P = 300;
 const CR_WIN = ['想偷襲？門都沒有', '呼……可以繼續睡了'];   // 打贏說的（演的時候在帳篷外說；沒演就結清時說）
 let RAID = null;   // 夜襲的畫面（不存檔；arenafx.js crTick）
-function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12 - (z && c % 2 ? 44 : 0) /* 森林以後的第 2、4 層繩子太靠右：營地往左挪到往下那條繩子旁，夜襲的怪才不會切在畫面邊 */, WY1 + c * DH - 3]; }
+function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12 - (z && c % 2 ? VINE_GAP : 0) /* 森林以後的第 2、4 層繩子太靠右：營地往左挪到往下那條繩子旁，夜襲的怪才不會切在畫面邊 */, WY1 + c * DH - 3]; }
 function campEnd(h){ h.campOut = 0; h.campN = 0; h.campZ = null; RAID = null; }
 const campSleep = h => h.act === 'camp' && (hourOf() >= 21 || hourOf() < 6.5) && !RAID;
 const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' || hourOf() < 7.5);
@@ -572,6 +591,7 @@ const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' 
 function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (S.tour && S.tour.delayed && !S.agOut) return false;   // §名-2：大會在等，收工就回村
   if (vbEveIn()) return false;   // §村-3：今晚要去故事館坐
+  if (h.ot && h.ot.d === dk() && h.ot.home) return false;   // §夜-3-5：明天有事才在凌晨 4 點收工的，不紮營
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
@@ -589,7 +609,7 @@ function campStart(h){ const z = h.zone, c = h.cell || 0, [x, y] = campXY(z, c);
 function campMorning(h){
   if (offline) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; return false; }   // 你不在的時候他收營回家過日子
   const z = h.campZ; if (!(z >= 0) || !zoneOpen(z)) { campEnd(h); goHome(); return true; }
-  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || vbEveIn() /* §村-3 */ || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */ || qNowAny() || (S.plan && S.plan !== z + 1 && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
+  if (h.hp < .5 || h.sta < 35 || (S.tour && S.tour.delayed && !S.agOut) /* §名-2 */ || vbEveIn() /* §村-3 */ || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */ || qNowAny() || (S.plan && pinNx() && !(S.pinCell && S.pinCell.mat) && pinNx().z !== z) /* §K4-5a-次：叫他下次去別區 → 收營 */ || (S.plan && S.plan !== z + 1 && !(pinNx() && pinNx().z === z) && !(S.pinCell && S.pinCell.mat && S.pinCell.z === z) /* 叫他在這一區打零件，還沒夠就不收營 */) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
     campEnd(h); if (S.queue.length && runQueue()) return true;
     goHome(); say(pickS(h.hp < .5 ? ['傷還沒好，先回村子', '撐不住了，收營回去'] : h.sta < 35 ? ['睡不太好……今天回去', '帳篷睡久了腰好痠，回去了'] : ['收營，回村子囉', '好，我回去'])); return true; }
   if ([S.q, ...(S.qq || [])].some(q => q && q.key === 'campFetch')) return true;   // 還在問要不要派人去接，先待在營地
@@ -671,11 +691,11 @@ function cellCard(mode, keep){ const h = H(); if (!keep) MAPZ = null;   /* 不�
     cellGo(z, c); });
   { const dx = $('mBox').querySelector('[data-dx]'); if (dx) dx.onclick = () => dexCard(z); }
   $('popX').onclick = () => { MAPZ = null; $('mBox').classList.remove('gosheet'); closeMission(); }; }
-function cellGo(z, c){ const h = H(); if (h.act === 'hunt' && pkCmd(h)) {   /* 出任務時照舊只記「下次去」，不能叫他丟下委託 */ S.pinCell = { z, c, day:dk() }; closeMission(); MAPZ = null; say('後面有怪在追！先甩掉再說'); renderAll(); return; }   // §D4-逃
+function cellGo(z, c){ const h = H(); if (h.act === 'hunt' && pkCmd(h)) {   /* 出任務時照舊只記「下次去」，不能叫他丟下委託 */ closeMission(); MAPZ = null; if (pinNextSet(z, c)) say('後面有怪在追！先甩掉再說'); renderAll(); return; }   // §D4-逃
   { if (typeof taCut === 'function') taCut();   // §D4-4：性格動作演到一半先照算，他改說「下次」
-    S.pinCell = { z, c, day:dk() }; closeMission(); MAPZ = null;
-    if (h.act === 'hunt') { startHunt(z); if (h.dareQ) { if (!V.exiting) dareAsk(h); } else say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
-    else say(`好，下次去${CELL_N[z][c]}`); renderAll(); } }
+    closeMission(); MAPZ = null;
+    if (h.act === 'hunt') { S.pinNow = { z, c, day:dk(), g:S.gen || 1 }; S.pinNext = null; startHunt(z); if (h.dareQ) { if (!V.exiting) dareAsk(h); } else say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
+    else pinNextSet(z, c, `好，下次去${CELL_N[z][c]}`); renderAll(); } }   // §K4-5a-次：不在打怪就記成「下次打怪去」，排程頁看得到、可以取消
 // v19.25（K4-5a 小地圖與怪物圖鑑）：怪的小圖、一層的小卡、圖鑑、一種怪的小卡
 const MONPIC = {};
 function monPic(z, j, el, px = 40){ const key = 'z' + z + (el ? 'e' : 'acbd'[j]), k2 = key + px; if (!MONPIC[k2]) { try { const cv = monCanvas(ART.mon[key] ? key : 'z0a', 'pic', 0); MONPIC[k2] = cv.toDataURL(); } catch (e) { MONPIC[k2] = ''; } }
@@ -729,7 +749,7 @@ const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
 const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序
 const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === dk();
 const nightMonOn = z => z >= 0 && z <= NIGHT_ZMAX && (() => { const hr = hourOf(); return hr >= 19.5 && hr < 29.5; })();
-function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h) || gateHm(h) /* 剛打贏守門那天不再打 */) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
+function nightTry(h){ if (typeof quitHr === 'function' && (quitHr() > 17.5 || rvStage(h) >= 2)) return;   /* §夜-3：你設了收工時間就照那個時間，他不再自己晚上跑出去打；累到偷偷提早回家的也不去 */ if (h.nightTry === S.day || offline || errOn(h) || gateHm(h) /* 剛打贏守門那天不再打 */) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
   const camp = h.act === 'camp' && h.campOut && h.campZ != null && h.campZ <= NIGHT_ZMAX;   // v21.17（開發者 12/9「可以」）：在野外紮營的晚上也能去打
   if (!(['idle', 'home'].includes(h.act) && !h.campOut) && !camp || h.mission || h.bedDays > 0 || h.pkRun === dk() /* §D4-逃：今天才逃回來，晚上不去加班 */ || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7 || qNoHunt() /* §F3-序-洞：排進副本的那週、留下來養的那週不打怪 */) return;
   if (S.lz && S.lz.day === dk() && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）
