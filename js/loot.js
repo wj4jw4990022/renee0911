@@ -105,14 +105,14 @@ const MP_SLEEP = .10, MP_AWAKE = .03, HP_SLEEP = .08, HP_REST = .04, HP_AWAKE = 
 const STA_POT_PRICE = 30, MP_POT_PRICE = 30,   /* v21.99（開發者 12/15）：小瓶都 30 */ STA_POT_V = 30, MP_POT_V = 15, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE（v21.82 起三種都跟商店價一樣 20／20／25，開發者 12/13）、回 4 成；身上各最多 POT_MAX 瓶
 // 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
 function mpDrink(h, MX){ const c = skMinCost(h), f = ['mpPots', 'mpM', 'mpL'].findIndex(k => (h[k] || 0) > 0); if (!c || f < 0 || (h.mpv ?? MX) >= c) return false; h[['mpPots', 'mpM', 'mpL'][f]]--; if (typeof statPot === 'function') statPot('puM'); const m0 = h.mpv || 0; h.mpv = Math.min(MX, m0 + PV.m[f]); if (typeof potNum === 'function' && h === H()) potNum('mp', Math.round(h.mpv - m0)); return true; }   /* v22.83：喝了跳藍字 */   // v21.96：固定數字（ware.js PV）   // v19.7：小中大
-function staDrink(h){ const f = ['staPots', 'staM', 'staL'].findIndex(k => (h[k] || 0) > 0); if (f < 0 || h.sta >= (typeof otOn === 'function' && otOn(h) && otRash(h) ? 30 : 20)) return false; h[['staPots', 'staM', 'staL'][f]]--; if (typeof statPot === 'function') statPot('puS'); adj('sta', [30, 50, 80][f]); if (typeof potHurt === 'function') potHurt(h, [30, 50, 80][f]); return true; }   // v22.42：加班時拚命型 30 就喝；喝了傷身（ot.js potHurt）
+function staDrink(h){ const f = ['staPots', 'staM', 'staL'].findIndex(k => (h[k] || 0) > 0); if (f < 0 || h.sta >= (typeof otOn === 'function' && (otOn(h) || otHunt(h)) && otRash(h) ? 30 : 20)) return false; h[['staPots', 'staM', 'staL'][f]]--; if (typeof statPot === 'function') statPot('puS'); adj('sta', [30, 50, 80][f]); if (typeof potHurt === 'function') potHurt(h, [30, 50, 80][f]); return true; }   // v22.42：加班時拚命型 30 就喝；喝了傷身（ot.js potHurt）
 // 每一格：血量、魔力照時間慢慢回（main.js simulate；離線補跑也一樣）
 function hpMpTick(h, hr, dt){
   if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act)) return;
   const hrs = dt / DAY_SEC * 24, sl = typeof staSleep === 'function' && staSleep(h, hr), M = maxMp(h);
   h.mpv = Math.min(M, (h.mpv ?? M) + M * (sl ? MP_SLEEP : MP_AWAKE) * hrs);
   if (h.hp >= 1) return;
-  const ph = h.act === 'mission' && typeof mPhase === 'function' ? mPhase(h) : null, fight = (h.act === 'hunt' && hr >= 7 && hr < 17.5) || ['work', 'nwork', 'slot'].includes(ph);
+  const ph = h.act === 'mission' && typeof mPhase === 'function' ? mPhase(h) : null, fight = (h.act === 'hunt' && hr >= 7 && (hr < 17.5 || (typeof otHunt === 'function' && otHunt(h)))) || ['work', 'nwork', 'slot'].includes(ph);
   if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
   const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || postIn(h) || (!offline && typeof V !== 'undefined' && V.inside === 'home' && !(h.act === 'home' && hr >= 7 && hr < 17.5 && !(typeof gateHm === 'function' && gateHm(h))) /* §A3-12（方絢 12/31）：提早回村進屋休息的，血量不多回；打贏守門那天、晚上在家照舊 */);
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }

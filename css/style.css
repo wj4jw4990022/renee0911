@@ -3942,3 +3942,16 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .vsmc.w { grid-column:1 / -1; }
 #app .sb .gtrv { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; padding:8px 10px; margin-bottom:12px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; font-family:inherit; color:#3f2631; }
 #app .sb .gtrv > span { flex:1; min-width:0; display:flex; flex-direction:column; } #app .sb .gtrv b { font-weight:normal; font-size:16px; } #app .sb .gtrv small { font-size:13px; color:#6b452d; }
+
+/* §夜-3 收工時間拉桿（排程頁，方絢 1/1）：11 格可以點；on＝已經拉過的那一段，cur＝現在停的那一格 */
+#app .sch2 .qzw { margin-top:10px; } #app .sch2 .qzh { display:flex; align-items:center; justify-content:space-between; } #app .sch2 .qzh > b:first-child { font-size:14px; }
+#app .sch2 .qzb { border:3px solid var(--ol); background:var(--qc); padding:2px 10px; font-size:16px; }
+#app .sch2 .qzr { display:flex; margin:8px 6px 0; height:44px; } #app .sch2 .qzk { flex:1; min-width:0; position:relative; border:0; background:none; padding:0; height:44px; filter:none; }
+#app .sch2 .qzk::before { content:''; position:absolute; left:0; right:0; top:16px; height:6px; border-top:3px solid var(--ol); border-bottom:3px solid var(--ol); background:#fff; }
+#app .sch2 .qzk.on::before { background:var(--qc); } #app .sch2 .qzk.cur::before { background:linear-gradient(90deg, var(--qc) 50%, #fff 50%); }
+#app .sch2 .qzk:first-child::before { left:50%; border-left:3px solid var(--ol); } #app .sch2 .qzk:last-child::before { right:50%; border-right:3px solid var(--ol); }
+#app .sch2 .qzk::after { content:''; position:absolute; left:50%; top:13px; width:3px; height:18px; margin-left:-1px; background:var(--ol); }
+#app .sch2 .qzk.cur::after { top:6px; width:20px; height:32px; margin-left:-10px; box-sizing:border-box; border:3px solid var(--ol); background:#ffd84d; box-shadow:3px 3px 0 var(--shd); }
+#app .sch2 .qzl { display:flex; margin:0 6px 6px; height:16px; font-size:11px; color:#6b5560; } #app .sch2 .qzl span { flex:1; min-width:0; text-align:center; white-space:nowrap; display:flex; justify-content:center; overflow:visible; }
+#app .sch2 .qzi { border:3px solid var(--ol); background:#fff8e6; padding:8px 10px; font-size:14px; line-height:1.7; } #app .sch2 .qzp { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+#app .sch2 .qzp i { display:inline-block; width:12px; height:12px; margin-right:2px; border:2px solid var(--ol); background:#fff8e6; box-sizing:border-box; vertical-align:-1px; }
