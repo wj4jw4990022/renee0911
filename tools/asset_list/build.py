@@ -186,7 +186,6 @@ def verdict(o, meas):
     if g == 'wild' and o.get('fill', 0) > .75: return '背景', '地面、天空這類一整塊的底圖，沒有外框'
     if g == 'code' and not o.get('real'): return '看程式', '程式畫的時候才上色，外框照程式'
     if g == 'misc': return '背景', '只借屋頂、招牌、地基'
-    if k == 'z0e': return '新', '人工看過：粗邊 2 格，只有王冠兩側 1 格，程式會誤量成細邊'
     if meas == '粗邊 2 格': return '新', ''
     if meas == '整張不透明': return '背景', ''
     return '舊', meas
@@ -199,7 +198,6 @@ rows_by_g = {}
 for o in A:
     if o['g'] == 'code' and o['k'] == 'R' and o['src'].startswith('ui.js'): continue   # 跟 ui+ 的小地圖同一張
     im = img_of(o); m, r1, r2 = outline(im)
-    if o['k'] == 'z0e': m = '粗邊 2 格（只有王冠兩側 1 格）'   # 人工看過，程式會誤量
     o['fill'] = sum(im.getchannel('A').histogram()[128:]) / max(1, im.width * im.height)
     v, why = verdict(o, m)
     us = users(o)

@@ -63,6 +63,6 @@ for (const f of fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')
   out.forEach(o => { try {
     if (['mat', 'k6'].includes(o.g) && c.matName) o.n = c.matName(o.k);
     if (o.g === 'tre' && TR[o.k]) o.n = TR[o.k].n;
-    if (o.g === 'mon') { const m = o.k.match(/^z(\d)([a-e])$/); if (m) o.n = m[2] === 'e' ? EN[+m[1]] : MN[+m[1]]['acbd'.indexOf(m[2])]; else o.n = { abyss: '深淵魔王', boneking: '骸骨魔王' }[o.k]; }
+    if (o.g === 'mon') { const m = o.k.match(/^z(\d)([a-eg])$/); if (m) o.n = m[2] === 'g' ? (lit(data, /const GATE_N = (\[.*?\]);/s) || [])[+m[1]] + '（守門）' : m[2] === 'e' ? EN[+m[1]] : MN[+m[1]]['acbd'.indexOf(m[2])]; else o.n = { abyss: '深淵魔王', boneking: '骸骨魔王' }[o.k]; }
   } catch (e) {} }); }
 process.stdout.write(JSON.stringify(out));
