@@ -1,4 +1,4 @@
-// §演-7　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §演-7 §演-8　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · wildmis.js：委託打野外本來就在的怪（方絢 12/23「怪物一直都存在著，只是因為委託而去打」「正常應該是沿路清怪，帶小孩安全到達村莊口」，看過順序表選「照順序表全部改」）
 // 原本任務那層的怪是照委託份量排好的一隊（每週 4 隻），出完就不補，打完整條路是空的；救人打完那隊就算成功。
 // 現在 L.w＝1 的委託：路上一直有怪（6 隻，打掉一隻、過一下在離他遠的地方補一隻），委託只決定去哪、做什麼、什麼時候算完成：
@@ -17,13 +17,13 @@ function wqAt(o, m){ if (!m || o.defW /* 怪物潮：怪是別區的，但人站
 // ---------- 路上會碰到幾隻（出發前估要多久、估成功率、離線算輸贏用；線上照真的碰到幾隻） ----------
 const WQ_ROAD = { escort:7, search:7, probe:8 };
 // 回傳 [[區, 層, 幾隻]…]
-function wqRoad(o){ const t = scnType(o), c = o.cell || 0, z = o.z; if (t !== 'rescue') return [[z, c, WQ_ROAD[t] || 5]];
+function wqRoad(o){ const t = scnType(o), c = o.cell || 0, z = o.z; if (t === 'escort' && wvOk(o)) return wvLegs(o).map(q => [q, q === z ? c : 0, WV.per]);   /* §演-8：每穿過一區 10 隻 */ if (t !== 'rescue') return [[z, c, WQ_ROAD[t] || 5]];
   const R = [[z, c, 7]]; if (c) R.push([z, 0, 4]);
   for (let k = Object.keys(KZ).find(q => KZ[q] === z); PARENT[k] && PARENT[k] !== 'c'; ) { k = PARENT[k]; R.push([KZ[k], 0, 4]); }   // 回大門要穿過的每一區（村子、王都前面那幾區）：各走過第 1 層
   return R; }
 // 真的在哪一層做：草原的農田在第 1 層（田在那裡，map.js scnMake 也畫在那裡），其他照委託寫的
 const wqCell = o => o.z === 0 && (o.ag === 'harvest' || /田|農/.test(o.n || '')) ? 0 : o.cell || 0;
-const wqN = o => !wqOk(o) || wqCount(o) ? (o.nk || clamp(o.days || 1, 1, 6) * 4) : wqRoad(o).reduce((a, r) => a + r[2], 0);
+const wqN = o => !wqOk(o) || wqCount(o) ? (o.nk || clamp(o.days || 1, 1, 6) * (scnType(o) === 'guard' && wvOk(o) ? WV.per : 4) /* §演-8：守衛每週 10 隻 */) : wqRoad(o).reduce((a, r) => a + r[2], 0);
 
 // ---------- 做一隻怪的資料：照那層會出的怪抽 ----------
 const wqMix = c => { const mix = CELL_MIX[clamp(c, 0, 3)]; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; return t; };
@@ -35,10 +35,12 @@ function wqMon(o, z, c, i){ const L = o.lv, home = z === o.z && c === (o.cell ||
   if (oi >= 0) { if (i === oi) L.tn = (L.tn || 0) + 1; else { L.ex = (L.ex || 0) + 1; if (L.goal && scnType(o) === 'slay') m.ext = 1; } }   // ext＝寫明討伐哪種怪的，不算數的那幾種（守衛的來什麼算什麼）
   return m; }
 // 開打（combat.js lvInit 叫）
-function wqInit(h, o){ const L = o.lv = { w:1, q:[], fi:0, mhp:1, kills:0, n:0, first:1, sg:surgeIs() ? 1 : 0 }, t = scnType(o); L.goal = wqCount(o) ? wqN(o) : 0; L.total = L.goal; L.base = o.nk || clamp(o.days || 1, 1, 6) * 4;
-  L.q.push(wqMon(o, o.z, wqCell(o))); L.mhp = L.q[0].hp;
+function wqInit(h, o){ const L = o.lv = { w:1, q:[], fi:0, mhp:1, kills:0, n:0, first:1, sg:surgeIs() ? 1 : 0 }, t = scnType(o); if (wvType(o)) L.w2 = 1;   /* §演-8：照新規則出發的（更新前已經出發的沒有這個記號，照舊做完） */ L.goal = wqCount(o) ? wqN(o) : 0; L.total = L.goal; L.base = o.nk || clamp(o.days || 1, 1, 6) * 4;
+  if (L.w2 && t === 'escort') L.ez = wvLegs(o)[0];   /* 篷車現在走到哪一區 */
+  L.q.push(wqMon(o, L.ez != null ? L.ez : o.z, wqCell(o))); L.mhp = L.q[0].hp;
   if (t === 'probe') L.truth = chance(.5) ? 'mon' : 'none';
   if (t === 'guard' && (o.ag === 'harvest' || /田|農/.test(o.n || ''))) L.crop = 100;
+  else if (t === 'guard' && L.w2) { L.crop = 100; L.keep = 1; }   /* §演-8：每種守衛守的東西都有血條；keep＝不是麥田，報酬不照剩多少打折 */
   if (t === 'rescue' || t === 'escort') L.vhp = 100; }
 // 該打的都打完了沒（還有別的事沒做完看 scnNeedMore）
 const wqClr = L => L.goal ? L.kills >= L.goal : !(L.truth === 'mon' && !L.hk);
@@ -80,10 +82,10 @@ const WQ_FILL = { goal:1500, road:40000, few:20000 };   // 補一隻要隔多久
 const wqWide = s => { const S = stgSlots(s); return H().mission && H().mission.lv.goal ? 1 : clamp(240 / Math.max(1, S[S.length - 1][1] - S[0][0]), 1, 2); };   // 能站怪的路很短的層（森林入口只有 120 格）：隔更久才補，不然怪擠在他旁邊，東西一直找不了
 function wqPlace(s, h, o, now, gm, run){ const L = o.lv, z = s.z, c = s.c || 0; stageLay(s, h, o); if (L.done) return; if (L.plan) { s.mobs = []; s.built = 0; }
   const put = (x, m, born, y, ph) => { const lone = !s.mobs.some(q => q.fi === L.fi) && L.q.length === L.fi + 1, fi = lone ? L.fi : L.q.length; L.q[fi] = m; if (lone) { L.mhp = m.hp; L.first = 1; } const b = { x, home:x, y, ph, type:m.hid ? lvType(z, m.i) : lvType(z, m.i), vx:0, fi }; if (born) b.born = now; s.mobs.push(b); return b; };
-  if (!s.built) { s.mobs = []; wqClean(o, z, c); s.built = 1; s.spT = s.spA = now; L.tn = L.ex = 0;
+  if (!s.built) { s.mobs = []; wqClean(o, z, c); s.built = 1; s.spT = s.spA = now; L.tn = L.ex = 0; if (L.wf) { L.wf = 0; L.wn = Math.max(0, (L.wn || 0) - 1); }   /* §演-8：衝到一半的那一波（重新整理、住小屋、離線回來）回原位，等一下重新衝 */
     wqTake(s, now).forEach(e => put(clamp(e.x, s.R[0] + 8, s.R[2] - 8), wqMon(o, z, c, wqTypeI(e.type)), 0, e.y, e.ph)); if (L.hidOn && !L.hk) L.hidOn = 0; }
   if (s.t === 'probe' && L.truth === 'mon' && (L.clue || 0) >= 3 && !L.hidOn && !L.hk) { const i = wqTier(z, 3), m = wqMon(o, z, c, i); delete m.ext; m.hid = 1; m.nm = '躲在暗處的' + MON2[z][i][0]; L.hidOn = 1; put(stageArr(s, o)[1], m, 1, SCN_Y1 + (s.dy || 0), 2); }   // 調查：躲著的那隻查滿 3 個線索才在最裡面現身
-  if (s.t === 'guard') stageWave(s, h, o, now, gm, run);
+  if (s.t === 'guard') (L.w2 ? wvGuard : stageWave)(s, h, o, now, gm, run);
   const live = s.mobs.filter(m => !m.kt && !m.fl), wt = (now - (s.spT || 0)) * gm / wqWide(s); if (!run || L.endWait || L.gate || wt < (L.goal ? WQ_FILL.goal : !live.length ? WQ_FILL.few : WQ_FILL.road)) return;
   const none = L.goal > 0 && s.t === 'slay' && live.every(m => (L.q[m.fi] || {}).ext); if (live.filter(m => !(L.q[m.fi] || {}).hid).length >= MON_N + (none ? 2 : 0)) return;   // 路上全是別種的：多站一隻要討伐的那種
   const SL = stgSlots(s), oi = none ? MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0])) : -1, busy = i => live.some(m => m.home >= SL[i][0] - 9 && m.home <= SL[i][1] + 9); let cand = SL.map((r, i) => i).filter(i => none || !busy(i)); if (!L.goal && now - (s.spA || 0) < WQ_FILL.road * wqWide(s) / gm) { const to = wqTo(s, h, o), r = s.t === 'escort' && s.cart ? s.cart[0] : h.x; if (to != null) cand = cand.filter(i => { const x = (SL[i][0] + SL[i][1]) / 2; return !((x - r) * (to - r) > 0 && Math.abs(x - r) < Math.abs(to - r) + 20); }); }   // 他正要走過去的那一段，隔久一點才再冒一隻；走過的後面先補（回程又會遇到）
@@ -132,7 +134,52 @@ function wqPlan(o){ const L = o.lv, A = []; if (L.goal) { let n = Math.max(1, L.
 // ---------- 進度的字、做到幾成 ----------
 function wqFrac(h){ const o = h.mission, L = o.lv, t = scnType(o), n = (L.sp || []).length, d = (L.sp || []).filter(p => p.d).length; if (L.goal) return clamp(L.kills / L.goal, 0, 1); if (L.done && o.win !== 0) return 1;   /* 失敗的停在原本的進度，不然畫面會演他倒下 */ if (t === 'escort') return L.ef || 0; if (t === 'probe') return clamp((L.clue || 0) / 3, 0, .95);
   if (t === 'rescue') return L.ph ? .6 : 0; return L.ph ? .8 : n ? d / n : 0; }
-function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) return ''; if (L.goal) return (L.crop != null ? `收成 ${Math.round(L.crop)}%・` : '') + `打倒 ${Math.min(L.kills, L.goal)}/${L.goal}`;
+function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) return ''; if (L.goal) return (L.crop != null ? `${wvName(o)} ${Math.round(L.crop)}%・` : '') + `打倒 ${Math.min(L.kills, L.goal)}/${L.goal}`;
   if (L.ph) return h.dlv && h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}回大門` : dlvDestOf(o.z) === 'vil' ? '帶他回大門' : '帶他回王都';
   if (t === 'rescue') return '正在找人'; if (t === 'escort') return `走了 ${Math.round((L.ef || 0) * 100)}%`; if (t === 'probe') return `查了 ${Math.min(3, L.clue || 0)}/3 處`;
   const P = L.sp || []; return P.length ? `${typeof skGath === 'function' && skGath(o) ? '採了' : '找了'} ${P.filter(p => p.d).length}/${P.length} 處` : ''; }
+
+// ---------- §演-8 護送、守衛：怪主動衝過來（方絢 1/1「護送任務現在太簡單了」「怪物沒有持續往守衛處移動」「委託時看不到這種節奏與打擊感」，一題一題選的；改動日誌 專案資料夾 `改動日誌/護送和守衛_怪主動衝過來_0101.md`） ----------
+// 護送：每穿過一區 4 波（3、2、3、2 隻＝10 隻），篷車走到那一區野外路段的 15%、35%、55%、75% 各來一波，衝向篷車；這一波打完篷車才走。篷車整趟被咬 90 秒壞掉，幾隻咬就扣幾倍。
+//   村子公會、王都商會給的三件跨兩區（WV_FROM）：篷車一路從上一區開頭走到這一區盡頭，走出上一區時換成這一區的怪。
+// 守衛：他站定後一波 2～3 隻衝向守的東西，打完一波隔 3 秒下一波；每週 10 隻；守的東西每週能被咬 45 秒，幾隻咬就扣幾倍。
+//   據點旁邊的守衛（第 1 層）站在安全區邊線，怪進不了安全區，衝到邊線就算在咬。
+// 一波的怪先從路上原本站著的挑，不夠的從野外那一頭跑進來。L.w2＝照新規則出發的；L.ez＝篷車走到哪一區；L.wn＝這一區來過幾波；L.wf＝有一波正在衝
+const WV = { per:10, sz:[3, 2, 3, 2], at:[.15, .35, .55, .75], gap:3000, cart:90, keep:45 };
+const WV_FROM = { '護送藥師進森林':0, '護送礦石車':2, '護送翻山的商隊':4 };   // 跨兩區的護送：從哪一區開頭出發（村子大門／王都城門那一頭）
+const wvType = o => { const t = o && o.z >= 0 && wqOk(o) ? scnType(o) : ''; return t === 'escort' || t === 'guard' ? t : ''; };
+const wvOk = o => !!wvType(o) && (!o.lv || !!o.lv.w2);   // 還沒出發的、照新規則出發的
+const wvLegs = o => { const a = WV_FROM[o.n]; return scnType(o) === 'escort' && a != null && a !== o.z && !(o.cell || 0) ? [a, o.z] : [o.z]; };
+const wvName = o => { const n = o.n || ''; return o.lv && !o.lv.keep ? '收成' : /驛站/.test(n) ? '驛站' : /入口/.test(n) ? '入口' : /漁港/.test(n) ? '漁港' : /小屋/.test(n) ? '小屋' : /營地/.test(n) ? '營地' : /工人/.test(n) ? '工人' : '防線'; };
+const wvSpd = (s, L, m) => MON_SPD[(MON2[s.z][(L.q[m.fi] || {}).i] || [])[0]] || 40;   // 衝過來的速度＝野外追人的速度
+const wvRush = s => s.mobs.some(m => m.go && !m.kt && !m.fl);
+// 畫面擺好之後（map.js scnMake 最後叫）：護送的起點終點、守衛站哪裡
+function wvMake(s, o){ if (!wvOk(o)) return; const c0 = !(o.cell || 0);
+  if (s.t === 'escort' && c0) { const G = wvLegs(o), zn = o.lv && o.lv.ez != null && G.includes(o.lv.ez) ? o.lv.ez : G[0], y = s.sy + 6; s.p0 = [ZONES[G[0]].rect0[0] + 66, y]; s.p1 = [ZONES[G[G.length - 1]].rect0[2] - 14, y]; if (zn !== s.z) wvZone(s, zn); }
+  if (s.t === 'guard' && !s.farm && c0 && s.z >= 1) { const F = OUTPOST[s.z] && BFRONT[OUTPOST[s.z]]; s.sx = s.R[0] + 4; if (F && !/工人/.test(o.n || '')) { s.cropX = ZONES[s.z].rect0[0] + 2 + F[0] / 2; s.cropY = F[1] + 8; } } }   // 站在安全區邊線（R[0]＝安全區後面）；血條畫在據點的房子上面
+function wvZone(s, z){ const R = ZONES[z].rect0; s.z = s.mz = z; s.c = 0; s.dy = 0; s.R = [Math.max(R[0], safeEnd(z) + 34), WY0, R[2], WY1]; s.mob = zoneMon(z); }
+// 篷車走出上一區：換成下一區的怪（上一區剩下的留在原地）
+function wvNext(s, o, z, now){ const L = o.lv; wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; wvZone(s, z); L.ez = z; L.wn = 0; L.wf = 0; wqClean(o, z, 0); }
+// 放一隻新的在 x（淡入，跟 wqPlace 補怪同一套）
+function wvPut(s, o, x, now){ const L = o.lv, z = s.z, c = s.c || 0, m = wqMon(o, z, c), lone = !s.mobs.some(q => q.fi === L.fi) && L.q.length === L.fi + 1, fi = lone ? L.fi : L.q.length; L.q[fi] = m; if (lone) { L.mhp = m.hp; L.first = 1; }
+  const b = { x, home:x, y:SCN_Y1 + (s.dy || 0), ph:Math.random() * 6, type:lvType(z, m.i), vx:0, fi, born:now }; s.mobs.push(b); return b; }
+// 來一波 n 隻：離 tx 最近、站著的先衝；不夠的從 far 那一頭跑進來
+function wvSend(s, o, now, n, tx, far){ const L = o.lv, idle = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null && !m.go && !(m.born && now - m.born < 900) && !(L.q[m.fi] || {}).hid).sort((a, b) => Math.abs(a.x - tx) - Math.abs(b.x - tx)).slice(0, n), d = far >= tx ? 1 : -1;
+  for (let k = idle.length, j = 0; k < n; k++, j++) idle.push(wvPut(s, o, clamp(far - d * j * 16, s.R[0] + 8, s.R[2] - 8), now));
+  idle.forEach((m, i) => { m.go = 1; m.lureT = now + i * 140; }); L.wf = 1; }
+// 守衛：他守的位置、怪衝到哪裡算在咬
+const wvPost = (s, L) => s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0);
+function wvGuard(s, h, o, now, gm, run){ const L = o.lv; if (elHold() || (typeof otMealPh === 'function' && otMealPh(h))) run = false; if (!run || L.done || L.endWait) return; const post = wvPost(s, L);
+  if (!s.wN && (Math.abs(h.x - post) > 40 || Math.abs(h.y - (s.sy + 4)) > 14)) return;   // 他站定了第一波才來
+  if (wvRush(s)) { s.wvT = 0; return; } L.wf = 0;
+  if (!s.wvT) { s.wvT = now + (s.wN ? WV.gap : 700) / gm; return; } if (now < s.wvT) return;   // 打完一波隔 3 秒
+  const left = L.goal - L.kills; if (left <= 0) return; const far = s.R[2] - post >= post - s.R[0] ? s.R[2] - 10 : s.R[0] + 10;
+  wvSend(s, o, now, Math.min(left, WV.sz[(s.wN || 0) % WV.sz.length]), post, far); s.wN = (s.wN || 0) + 1; s.wvT = 0; }
+// 護送：篷車走到定點來一波；走出上一區換區（map.js scnTick 叫，篷車位置算好之後）
+function wvCart(s, h, o, now, gm, run){ const L = o.lv; if (!L.w2 || !s.cart || s.back || L.done || L.endWait) return; const G = wvLegs(o), cx = s.cart[0];
+  if (wvRush(s)) return; L.wf = 0; if (!run || elHold() || (typeof otMealPh === 'function' && otMealPh(h))) return;
+  if (G.length > 1 && s.z === G[0] && cx > ZONES[G[0]].rect0[2]) { wvNext(s, o, G[1], now); return; }
+  const k = L.wn || 0, f = (cx + 42 - s.R[0]) / Math.max(1, s.R[2] - 14 - s.R[0]); if (k >= WV.at.length || f < WV.at[k] || Math.abs(h.x - (cx + 42)) > 130 || Math.abs(h.y - (s.sy + 4)) > 14) return;
+  wvSend(s, o, now, WV.sz[k], cx + 22, Math.min(s.R[2] - 8, cx + 210)); L.wn = k + 1; }
+// 出門時先走去哪（main.js 叫）：跨區的護送先走到篷車等他的地方
+function wvGo(o){ if (!wvOk(o) || scnType(o) !== 'escort' || (o.cell || 0)) return null; const G = wvLegs(o), L = o.lv; return [L && L.cx != null ? L.cx + 42 : ZONES[G[0]].rect0[0] + 108, WY1 - 3]; }

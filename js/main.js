@@ -265,7 +265,7 @@ function simulate(dt){
       const m = h.mission, sp0 = MSPOT[m.ag], ph = mPhase(h);
       if (['prep', 'back', 'home', 'free', 'nout'].includes(ph)) { h.tx = GX; h.ty = GY; }   // v17.7：在村子／收工回村
       else if (ph === 'go' && m.defW) { h.tx = dfX(); h.ty = WY1 - 3; }   /* §D6-4：直接走到柵欄前面，不走過頭 */
-      else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect; h.tx = (R[0] + R[2]) / 2; h.ty = (R[1] + R[3]) / 2; }   // 往任務地點走
+      else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect, g = typeof wvGo === 'function' ? wvGo(m) : null; /* §演-8：護送先走到篷車等他的地方 */ h.tx = g ? g[0] : (R[0] + R[2]) / 2; h.ty = g ? g[1] : (R[1] + R[3]) / 2; }   // 往任務地點走
       else if (ph === 'camp') { const T = typeof mcTent === 'function' && mcTent(h), c = T ? [T.x - 9, T.y - 1] : campPos(m.z);   /* v22.48：帳篷搭在收工的地方 */ h.tx = c[0] + 9; h.ty = c[1] + 1; }
       else if (sp0) { h.tx = GX; h.ty = GY; }   // v18.7：村子裡的事務所任務，勇者在村子畫面裡走（V），世界座標留在村口；原本走向舊座標，狀態一直寫「走路回村子，預計 1:24 到」
       else if (m.z >= 0 && typeof msnGoal === 'function' && msnGoal(h)) { const g = msnGoal(h); h.tx = g[0]; h.ty = g[1]; }   // v22.06：碰到迷路的旅人先帶上   // v22.05：救到人＝帶他走到大門；看到寶箱＝先過去撿
