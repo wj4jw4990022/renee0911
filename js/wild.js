@@ -18,6 +18,7 @@ function wideSlow(h, now){
   if (!z && h.act === 'hunt' && h.target && h.target.fresh) return Math.min(RUN_K, k);
   if (h.act === 'mission' && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'slay' && SCN.tg && !SCN.tg.kt) return Math.min(RUN_K, k);
   return k; }
+const wideNow = () => { const h = typeof H === 'function' && S && H(); return h ? wideSlow(h, performance.now()) : 1; };   // §A2-寬：現在時鐘被放慢幾倍；跟著時鐘動的怪、篷車，腳步也要除回去，畫面上才不會變慢動作
 const VINEX = (z, c) => { const R = ZONES[z].rect0; { const b = !z ? R[2] - 198 : R[2] - 130; return c % 2 ? b - VINE_GAP : b; }   /* §A2-寬（方絢 1/1 選「錯開 120 格」）：上下兩條左右錯開 120（原本 44）；草原那條跟著加寬往右挪，離右邊一樣遠 */ };   // 12/9「繩索不要一直線的下來，稍微的交錯」：繩子都在同一側，單數層往左錯開；草原往下的藤蔓在草藥田和岔路中間
 const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改成一個走道；大門、房屋、農田要在道路後方」）：第一層的道路上緣（道路 128～146，他和怪走在 134～144），後面的東西底部都貼這條線
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);

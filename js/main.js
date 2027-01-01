@@ -94,6 +94,8 @@ function migrate(o){
     [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });
     [h.dlv, h.dlv2, o.mt && o.mt.lost].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });
     mvMis(h.mission); mvMis(h.offMis && h.offMis.o); delete o.pk;   /* 成群的怪照新地圖重排 */
+    if (h.campOut && h.campZ >= 0 && typeof campXY === 'function') { const nx = campXY(h.campZ, h.campC || 0)[0], at = h.campX != null && Math.abs(h.x - h.campX) < 24; if (at) h.x = h.tx = nx; h.campX = nx; }   /* 正在外面紮營：帳篷照新的藤蔓位置擺，不壓在藤蔓上 */
+    if (h.x > GX + 1.5 && routeOf(h.x) >= 0) { const c = layY(h.y), y0 = WY0 + c * DH, y1 = WY1 + c * DH; if (h.y < y0 || h.y > y1) { h.y = clamp(h.y, y0, y1); h.ty = clamp(h.ty, WY0 + layY(h.ty) * DH, WY1 + layY(h.ty) * DH); } }   /* 存檔時正爬在藤蔓上：藤蔓挪了，先站回路面 */
     h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 72; }
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
@@ -379,9 +381,7 @@ function slowMul(){
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
     if (lzNow(h) && S.lz.k === 'boss' && !S.lz.done && heroMap(h) === 'vil') return SLOW_MUL;   // §I2-7 v23.04（方絢 12/21 選「只有你約的那頓放慢」，Duet v23.03 第 1、4 局：約吃飯一下就過了）：跟你約的那晚，進了酒館也放慢，看得到一起吃
     if (lzNow(h) && !S.lz.dm && heroMap(h) === 'vil' && !V.inside) return SLOW_MUL;   // v18.8：夜間任務白天的休閒不放慢（原本整個白天 1/3 速）   // 收工後的休閒（人在外面時）
-    const wk = typeof wideSlow === 'function' ? wideSlow(h, now) : 1;   // §A2-寬：野外加寬後，走路時時鐘放慢，多出來的路不多花遊戲時間
-    { const L = h.leg; if (L && L.big && L.spd > 0 && !(L.stop > now) && (L.mode === 'walk' || (L.mode === 'coach' && !(h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2)))) { const cap = 34 * WILD_K * 1.2 * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */; if (L.spd > cap) return Math.max(.15, cap / L.spd) * wk; } }   // v20.74（開發者 12/7「去王都、回村子不要像跑步一樣快步走，走路速度跟野外一樣，頂多快一點」）：走路的那段最快是野外的 1.2 倍，時間跟著放慢（到的鐘點不變）（12/15 野外走路變快 1.2 倍，這裡跟著用新的野外速度）
-    if (wk < 1) return wk;
+    { const L = h.leg; if (L && L.big && L.spd > 0 && !(L.stop > now) && (L.mode === 'walk' || (L.mode === 'coach' && !(h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2)))) { const cap = 34 * WILD_K * 1.2 * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */; if (L.spd > cap) return Math.max(.15, cap / L.spd); } }   // v20.74（開發者 12/7「去王都、回村子不要像跑步一樣快步走，走路速度跟野外一樣，頂多快一點」）：走路的那段最快是野外的 1.2 倍，時間跟著放慢（到的鐘點不變）（12/15 野外走路變快 1.2 倍，這裡跟著用新的野外速度）
   } catch (e) {}
   return 1;
 }
@@ -414,7 +414,8 @@ function frame(now){
   const busy = typeof dunOn === 'function' && dunOn() /* §F3-洞 整頁演出時遊戲時鐘停住 */ || !!document.getElementById('opCv') /* §K總-11 開場動畫蓋著時遊戲先停住 */ || $('mission').classList.contains('on') || $('end').classList.contains('on') || $('dying').classList.contains('on') || $('evp').classList.contains('on');
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
   const n = (mk < 1 || gateLive() || defLive() /* §D6-3 */ || typeof dunLive === 'function' && dunLive() /* §F3-洞 */ ? 1 : S.speed) * (isAsleep() ? 3 : 1);   /* v22.52（法師試跑：×10 時打守門一下就過去，沒看到）：打守門、勝利畫面演完前照 ×1 跑 */ G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
-  const sm = Math.min(slowMul(), gdStay() || opStay() /* §F3-發-據 路過據點聽他說 */ ? 0 : Infinity /* §F3-發-金 你在車站聽金老闆說話；平常要回無限大，回 1 會把躺床、特訓的快轉壓掉 */, bqSlow(), typeof llSlow === 'function' ? llSlow() : Infinity /* §I7-12 路上停下來聊天 */);   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
+  const sm0 = Math.min(slowMul(), gdStay() || opStay() /* §F3-發-據 路過據點聽他說 */ ? 0 : Infinity /* §F3-發-金 你在車站聽金老闆說話；平常要回無限大，回 1 會把躺床、特訓的快轉壓掉 */, bqSlow(), typeof llSlow === 'function' ? llSlow() : Infinity /* §I7-12 路上停下來聊天 */);   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
+  const sm = sm0 * (sm0 > 0 && sm0 < Infinity && !offline && S && H() && typeof wideSlow === 'function' ? wideSlow(H(), performance.now()) : 1);   // §A2-寬（方絢 1/1 選甲）：野外加寬後，他在野外走路時時鐘放慢（不管前面哪一條回的都再乘），多出來的路不多花遊戲時間；腳步在 simulate 除回去
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
   } catch (e) { frameErr(e); try { const h = H(); if (h && h.act === 'mission' && !h.mission) goHome(); } catch (x) { frameErr(x); } }   // 結算到一半跳錯、手上已經沒有委託：回村，不呆站

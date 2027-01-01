@@ -3957,7 +3957,7 @@ function stageMove(s, h, o, now, sdt, run){ if (dfOn(o)) { dfMove(s, h, o, now, 
     else if (L.w && s.z > 0 && sameL && dh < PK_SEE && (pkHost(s.z, s.c || 0) || !L.first) && !(typeof otMealPh === 'function' && otMealPh(h))) { SD[sd]++; w = hx + sd * (gap + 13 * SD[sd]); sp = MON_SPD[(MON2[s.z][(L.q[m.fi] || {}).i] || [])[0]] || 40; }   // §D1-2：旁邊的也圍上來，貼到身邊才打得到
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
     if (L.w2 && m.go) sp = Math.max(sp, wvSpd(s, L, m));   // §演-8：衝過來的用野外追人的速度
-    w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
+    w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv / wideNow() /* §A2-寬 */); });
   if (L.endWait) { s.mobs.forEach(m => { m.bite = 0; }); return; }   /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */
   if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg * (L.w2 ? 100 / (2.2 * WV.keep) * WV.per / Math.max(1, L.goal || WV.per) : 1) /* §演-8：每週（10 隻）能被咬 45 秒 */); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(L.keep ? ['……沒守住', '來不及了，被牠們衝進去了'] : ['……農田被啃光了', '來不及了，作物都沒了'])); } }
@@ -4014,14 +4014,14 @@ function scnTick(dt, now){
       const L = o.lv, P0 = s.p0[0], P1 = s.p1[0]; if (!s.cart) s.cart = [L.cx != null ? clamp(L.cx, P0, P1) : P0 + (P1 - P0) * clamp(f, 0, 1), s.p0[1]];
       if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
       const lead = s.fav ? 16 : 42, room = escWaitOn(s, h) ? 1e9 : h.x - lead - s.cart[0], ahead = alive.some(m => m.x > s.cart[0] - 10 && m.x < s.cart[0] + lead + 50 && Math.abs(m.y - s.sy) < 14), fight = alive.some(m => Math.abs(m.x - hx) < gap + 40), v = clamp((P1 - P0) / 26, 6, 16);   // 沒有怪擋路時，大約半天走完全程（護送時間到也不收工，main.js L.ot）
-      s.cartWant = !L.done && !fight && !ahead && s.cart[0] < P1 - .5 && !(L.w2 && wvRush(s)) /* §演-8：這一波打完才走 */; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] = Math.min(P1, s.cart[0] + Math.min(room, v * sdt));
+      s.cartWant = !L.done && !fight && !ahead && s.cart[0] < P1 - .5 && !(L.w2 && wvRush(s)) /* §演-8：這一波打完才走 */; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] = Math.min(P1, s.cart[0] + Math.min(room, v * sdt / wideNow() /* §A2-寬 */));
       L.cx = s.cart[0]; L.ef = clamp((s.cart[0] - P0) / Math.max(1, P1 - P0), 0, 1); s.stall = 0; s.arrived = s.cart[0] >= P1 - 1; wvCart(s, h, o, now, gm, run);   /* §演-8 */
       if (s.arrived && !L.done && o.win !== 0) lvEnd(o, true); } }
     else if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
       const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
       if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
       const dx = tx - s.cart[0], room = escWaitOn(s, h) ? 1e9 : h.x - (s.fav ? 16 : 42) - s.cart[0], fight = alive.some(m => Math.abs(m.x - hx) < gap + 40);   // 怪走到勇者面前（開打）才停
-      s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
+      s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt / wideNow() /* §A2-寬 */);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
       s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; } }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue' && o.lv) {   // v18.32 開發者：當場打的救援：先把看守的怪全部打完，才帶人質慢慢走回入口；失敗時人質死掉
