@@ -61,12 +61,13 @@ const CKP = {
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
 const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
-  'hero/care':'.bzp, .cklk', 'hero/ledger':'.lgc', 'quest/hid':'.hidb',
-  'hero/life':'.m10 > *', 'hero/us':'.m10 > *', 'hero/score':'.m10 > *', 'hero/state':'.m10 > *', 'hero/mind':'.ckr', 'hero/skill':'.m10 > *', 'quest/sch':'.m10 > *', 'office/fac9':'.fcc', 'office/asst':'.m10 > *', 'office/money':'.m10 > *', 'office/fame':'.m10 > *' };   // §K4 新的頁也一張接一張浮上來
-function ckFloat(B, k){ const fresh = CK.seen !== k; CK.seen = k; const sel = CK_FLOAT[k]; if (!fresh || !sel) return;
+  'hero/care':'.bzp, .cklk', 'hero/ledger':'.lgc', 'quest/hid':'.hidb' };
+function ckFloat(B, k, s0){ const fresh = CK.seen !== k; CK.seen = k; const sel = s0 || CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
 // ---------- 套上去：renderSheet 畫完之後 ----------
 function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.classList.contains('on')) return;
+  if (B.querySelector(':scope > .m10')) { const k = ckKey(), s = m10T();   // §K4 新的頁：自己排好了，只要浮上來；換頁照樣記，別頁才不會停在上次的裡層
+    if (k !== CK.last) { delete CK.step[k]; CK.last = k; CK.dir = 1; } B.classList.remove('ckst', 'ckback'); ckFloat(B, k + (s ? '/' + s.k + (s.a ?? '') : ''), k === 'office/fac9' ? '.fcg > *' : '.m10 > *:not(.ckl), .m10 > .ckl > *'); return; }
   if (B.querySelector(':scope > .ckhd, .ckl.ckg')) return;   // 已經套過（同一份畫面又叫一次）
   const k = ckKey(); if (k !== CK.last) { delete CK.step[k]; CK.last = k; CK.dir = 1; }
   B.classList.remove('ckst', 'ckback');

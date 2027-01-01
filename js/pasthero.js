@@ -40,11 +40,11 @@ function phEnd(h, rg, happy){ phShot(h); const w = phOf(h); if (!w || w.big) ret
   const X = S.exHero; if (h.act === 'left' && X && X.n === h.name && /挖角/.test(h.endWhy || '')) { w.toN = X.r; phAft(w, `去了${X.r}`); } save(); }
 
 // ---------- 離開以後 ----------
-function phAft(w, t, k){ if (!w) return; const A = w.aft = w.aft || []; if (A.length && A[A.length - 1].t === t) return; A.push(Object.assign({ d:S.day, t }, k ? { k } : {}));
+function phAft(w, t, k, d){ if (!w) return; const A = w.aft = w.aft || []; if (A.length && A[A.length - 1].t === t) return; A.push(Object.assign({ d:d ?? S.day, t }, k ? { k } : {}));
   if (A.length > PH_AFT) { const V = A.filter(x => x.k === 'vis'); if (V.length > 2) w.aft = A.filter(x => x.k !== 'vis' || x === V[0] || x === V[V.length - 1]); } while (w.aft.length > PH_AFT) w.aft.splice(1, 1); }
 const phVis = (e, y) => phAft(phW(elvGen(e)), `回來坐坐，第 ${y} 年`, 'vis');
 // 過世：先寫有沒有見到最後一面，再寫過世；遺產那一句由 elderWill 接著記
-function phDie(e, w){ w.died = Math.floor(e.age); phAft(w, e.met ? '你趕上了最後一面' : '沒有見到最後一面'); phAft(w, '在村子裡過世'); }
+function phDie(e, w){ w.died = Math.floor(e.age); phAft(w, e.met ? '你趕上了最後一面' : '沒有見到最後一面', 0, e.diedAt); phAft(w, '在村子裡過世', 0, e.diedAt); }   // 下個月才補記，日期寫他真的過世那個月
 
 // ---------- 鎖住 6 張照片 ----------
 const PH_PR = [/魔王/, /守門/, /冠軍/, /最佳勇者/, /結婚|婚禮/, /出生|孩子/, /救/, /過世|離世/];

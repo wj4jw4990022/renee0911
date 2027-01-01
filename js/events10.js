@@ -218,7 +218,7 @@ function exHeroLetter(){ const X = S.exHero; if (!X || !X.n) return; if (X.m == 
 // 遺產（J4）：有家人留給家人；沒家人又很信任你 → 給事務所、給徒弟、或捐孤兒院
 function elderWill(e, w, h){ const fam = (e.mate && npc(e.mate) && npc(e.mate).alive) || e.kids, amt = 200 + ((w && w.lv) || 10) * 25, pupil = h && h.master === e.name;
   ev('', '前代的信', `${e.name}留了一封信給你：「${pick(['如果你看到這封信，代表我終於不用早起了。謝謝你，這些年。', '我這一生最好的決定，是那天簽了約。第二好的是今天早上那碗粥。', '不要哭。要哭也等我的名字刻好再哭，不然刻字的人會看錯。'])}」`);
-  const wl = t => phAft(w, t); if (fam) { wl('遺產留給了家人'); ev('', '前代', `${e.name}的遺產留給了家人${pupil ? `，武器留給了徒弟${h.name}` : '，武器放在紀念碑前'}`); return; }
+  const wl = t => phAft(w, t, 0, e.diedAt); if (fam) { wl('遺產留給了家人'); ev('', '前代', `${e.name}的遺產留給了家人${pupil ? `，武器留給了徒弟${h.name}` : '，武器放在紀念碑前'}`); return; }
   if ((e.trust0 ?? 50) < 60) { wl('遺產捐給了神殿'); ev('', '前代', `${e.name}的遺產照他的意思捐給了神殿，武器放在紀念碑前`); return; }
   if (pupil) { wl(`遺產留給了徒弟${h.name}`); h.wallet += amt; ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金和武器都留給了徒弟${h.name}`); return; }
   if (chance(.5)) { wl('遺產留給了事務所'); S.gold += amt; finEv(amt, '前代留下的遺產'); ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金留給了事務所，說「拿去給下一個傻瓜買藥水」`); }
