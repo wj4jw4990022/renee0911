@@ -9,10 +9,10 @@ function fixHero(h){
   if (!h.desK) { const km = (typeof S !== 'undefined' && S ? S.day : 0) - (h.born || 0); h.desK = [0, 1].map(i => km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? 1 : 0); }   // v19.34：舊存檔已經露出的照算
   if (!h.wv) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
   if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
-  if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
+  if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG_OLD71[i] /* §A2-寬：那時候的寬度 */; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
-  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
+  if (h.wv === 70) { const e = CAP.x0 - (WSEG[0][2] - WSEG_OLD71[0]) - (WSEG[1][2] - WSEG_OLD71[1]) + 494 /* §A2-寬：那時候王都的位置 */, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
   if (h.x != null && h.tx != null) { if (typeof wallKeep === 'function') wallKeep(h); /* §A2-5-界：先收牆再擺王都高度 */ capStand(h); }   // §A2-5 12/26：舊存檔停在王都的，一打開就站到石板路上
   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
@@ -88,6 +88,15 @@ function migrate(o){
       [h.dlv, h.dlv2, o.mt && o.mt.lost, o.raidMark].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });   // 12/16（村子重排變寬）：正帶著走的人、魔物闖村留下的壞攤子也跟著挪
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
+  if (h.wv === 71) {   // §A2-寬（方絢 1/1）：野外每一區加寬，舊存檔的位置跟著挪：每一區靠左的（大門、據點、安全區）不動，再往右的跟著右邊一起挪
+    const mv = x => { if (x == null || x <= GX + 1.5) return x; let o0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const [t, z, nw] = WSEG[i], ow = WSEG_OLD71[i], n0 = t === 'z' ? ZONES[z].rect0[0] : CAP.x0; if (x < o0 + ow + 14 || i === WSEG.length - 1) { const d = x - o0; return n0 + (t === 'z' && d > wideLead(z) - n0 ? d + nw - ow : d); } o0 += ow + 14; } return x; };
+    const mvMis = m => { if (!m) return; const L = m.lv; if (L) { ['cx', 'ax', 'vx'].forEach(k => { if (L[k] != null) L[k] = mv(L[k]); }); (L.sp || []).forEach(p => { if (p && p.x != null) p.x = mv(p.x); }); if (Array.isArray(L.mx)) L.mx = L.mx.map(mv);   /* 演到一半的怪也跟著挪 */ } if (m.tent && m.tent.x != null) m.tent.x = mv(m.tent.x); };
+    [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });
+    [h.dlv, h.dlv2, o.mt && o.mt.lost].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });
+    mvMis(h.mission); mvMis(h.offMis && h.offMis.o); delete o.pk;   /* 成群的怪照新地圖重排 */
+    if (h.campOut && h.campZ >= 0 && typeof campXY === 'function') { const nx = campXY(h.campZ, h.campC || 0)[0], at = h.campX != null && Math.abs(h.x - h.campX) < 24; if (at) h.x = h.tx = nx; h.campX = nx; }   /* 正在外面紮營：帳篷照新的藤蔓位置擺，不壓在藤蔓上 */
+    if (h.x > GX + 1.5 && routeOf(h.x) >= 0) { const c = layY(h.y), y0 = WY0 + c * DH, y1 = WY1 + c * DH; if (h.y < y0 || h.y > y1) { h.y = clamp(h.y, y0, y1); h.ty = clamp(h.ty, WY0 + layY(h.ty) * DH, WY1 + layY(h.ty) * DH); } }   /* 存檔時正爬在藤蔓上：藤蔓挪了，先站回路面 */
+    h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 72; }
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
   scrOld(o);   // §E1-5a：舊卷軸換成五種的寫法（scroll5.js）
@@ -119,7 +128,7 @@ const GAME_VER = '21.28';
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
-function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 71;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
+function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 72;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
   if (noSave) return; S.vw = [VW, GX]; if (OFFP) S.lastSave = OFFP.base;   /* 還有一段沒補算：離開的時間先不動，這時重開也補得回來 */ else { S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); } S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
@@ -251,7 +260,7 @@ function simulate(dt){
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
-    else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
+    else if (d > 1) { const L = h.leg, s2 = (L ? Math.max(sp, L.spd * dt) : sp) / (typeof wideSlow === 'function' ? wideSlow(h, performance.now()) : 1) /* §A2-寬：野外走路時時鐘放慢幾倍，腳步就除回幾倍，畫面上一樣快 */, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
       h._wayX = w ? w[0] : null;   // v21.95（開發者 12/15 錄影「勇者是倒退走路的」）：中途先走去藤蔓、出口時，記下現在真正走向哪裡，畫他時臉朝這邊
       if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else if (!L && hm !== 'vil' && Math.abs(dy) > 1 && Math.abs(dx) > 1) { if (dy > 0) h.y += Math.sign(dy) * Math.min(Math.abs(dy), s2); else h.x += Math.sign(dx) * Math.min(Math.abs(dx), s2); }   // v20.37（開發者「從據點走出來，斜斜的走到目的地」）：野外先走下路面再橫著走；回據點先橫著走到門口再上去
       else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
@@ -317,7 +326,19 @@ function simulate(dt){
   gateHomeTick(h, hr);
   if (h.act === 'hunt' && hr >= 17.5 && !pkBusy() /* §C1-群：手上這一群先打完 */ && !GWIN /* 勝利畫面演完再收工 */ && !(typeof dunWinWait === 'function' && dunWinWait(h)) /* §F3-洞：打贏草原守門那天，坑洞開完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk'); if (!offline && EL_DOWN) eliteUp(); if (H() !== h || h.act !== 'hunt') return; if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
-  if (!offline && typeof FGT !== 'undefined' && FGT.arr) { const a = FGT.arr, g = H(); FGT.arr = null; if (g.act === 'hunt' && g.fighting && g.target === a && a.fresh && stepAcc < STp) stepAcc = STp; }   // §D1-5-6（方絢 1/1 選「到了就打，後面跟著提早」）：他衝到怪面前了，這一格就出第一下（原本要等下一拍，最多空等約 0.35 秒）；之後的拍子從這一下重新算
+  // §D1-5-6 衝到怪面前就出第一下（下面這段；方絢 1/1 選「到了就打，後面跟著提早」）：他衝到怪面前了，這一格就出第一下（原本要等下一拍）；之後的拍子從這一下重新算
+  if (!offline && typeof FGT !== 'undefined' && FGT.arr) { const a = FGT.arr, g = H(); FGT.arr = null;
+    if (g.act === 'hunt' && g.fighting && g.target === a) {
+      if (a.gp == null) { if (a.fresh && stepAcc < STp) stepAcc = STp; }
+      else {   // §D1-5-6-群（方絢 1/1「補 但不試跑」；只讀程式推算）：森林以後成群的怪，要他真正的位置走到打得到的地方才出手（pack.js pkReach），畫面上他早就衝到了、真正的位置還在後面慢慢走，所以站在怪旁邊等（最長約 2.8 秒）。
+        // 畫面上衝到的那一刻，真正的位置直接跟上畫面（畫在哪裡不變，不會跳），這一格就出第一下；還不能跟上（路過、逃跑、跛腳、位置對不上）就先不記，下一格再看
+        const off = FGT.off, can = pkOwn(g) && !g.fl && !g.hw && !g.pkf && Math.abs(off) < 170 && Math.abs(g.ty - g.y) < 3 && Math.abs(g.x + off - g.tx) < 6;
+        const run = can ? mons.filter(m => m.gp != null && m.ps === 2 && m !== a) : [];   // 先記下「原本就在追」的怪，再叫醒；剛被叫醒的上一格還畫在原位，不能跟著挪（會瞬間閃到他身邊）
+        if (can && pkHost(a.z, a.c || 0) && a.ps !== 1 && a.ps !== 2 && !PK_Q0) pkWake(a, a.ps === 0 ? 1 : 0);   // 會主動打人的層：他衝到面前，那一群當場發現他（冒「！」、第一次的教學照跳），不用等真正的位置走進 60 格
+        if (can) {
+          run.forEach(m => { m.x += off; });   // 旁邊在追的怪原本就跟著畫出來的他站（pack.js 畫的時候加 FGT.off），一起跟上才不會往回閃
+          g.x = g.tx; FGT.off = 0; FGT.hx = g.x; if (typeof PK_X !== 'undefined') PK_X = g.x;   /* pack.js 量他走多快：這一下不算 */ if (stepAcc < STp) stepAcc = STp; }
+        else FGT.arrM = null; } } }
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || pkBusy() /* 天黑在路上被追也打得還手 */ || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; MTURN = !offline && monEnd() ? mtCard() ? 2 : 1 : 0; try { try { dayEnd(); } catch (e) { if (offline) throw e; frameErr(e); }   /* §Z8-1：換週算到一半跳錯：照樣往下一週走，不把同一週（薪酬、房租）再算一次 */ if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
@@ -405,7 +426,8 @@ function frame(now){
   const busy = typeof dunOn === 'function' && dunOn() /* §F3-洞 整頁演出時遊戲時鐘停住 */ || !!document.getElementById('opCv') /* §K總-11 開場動畫蓋著時遊戲先停住 */ || $('mission').classList.contains('on') || $('end').classList.contains('on') || $('dying').classList.contains('on') || $('evp').classList.contains('on');
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
   const n = (mk < 1 || gateLive() || defLive() /* §D6-3 */ || typeof dunLive === 'function' && dunLive() /* §F3-洞 */ ? 1 : S.speed) * (isAsleep() ? 3 : 1);   /* v22.52（法師試跑：×10 時打守門一下就過去，沒看到）：打守門、勝利畫面演完前照 ×1 跑 */ G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
-  const sm = Math.min(slowMul(), gdStay() || opStay() /* §F3-發-據 路過據點聽他說 */ ? 0 : Infinity /* §F3-發-金 你在車站聽金老闆說話；平常要回無限大，回 1 會把躺床、特訓的快轉壓掉 */, bqSlow(), typeof llSlow === 'function' ? llSlow() : Infinity /* §I7-12 路上停下來聊天 */);   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
+  const sm0 = Math.min(slowMul(), gdStay() || opStay() /* §F3-發-據 路過據點聽他說 */ ? 0 : Infinity /* §F3-發-金 你在車站聽金老闆說話；平常要回無限大，回 1 會把躺床、特訓的快轉壓掉 */, bqSlow(), typeof llSlow === 'function' ? llSlow() : Infinity /* §I7-12 路上停下來聊天 */);   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
+  const sm = sm0 * (sm0 > 0 && sm0 < Infinity && !offline && S && H() && typeof wideSlow === 'function' ? wideSlow(H(), performance.now()) : 1);   // §A2-寬（方絢 1/1 選甲）：野外加寬後，他在野外走路時時鐘放慢（不管前面哪一條回的都再乘），多出來的路不多花遊戲時間；腳步在 simulate 除回去
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
   } catch (e) { frameErr(e); try { const h = H(); if (h && h.act === 'mission' && !h.mission) goHome(); } catch (x) { frameErr(x); } }   // 結算到一半跳錯、手上已經沒有委託：回村，不呆站
