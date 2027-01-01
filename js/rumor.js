@@ -57,9 +57,9 @@ function rmNo(k){ if (rmAff(k) < rmGate(k)) return '還聽不到風聲，先把�
 function rmTop(k, a = rmAff(k)){ if (a < rmGate(k) || rmNo(k)) return -1; const L = rmKinds(k); if (!L.length) return -1; const n = (GR_MIX.find(r => a < r[0] && (r[0] < 999 || rankOf() >= 4)) || GR_MIX[GR_MIX.length - 2])[1].length - 1, g = Math.min(n, rmCap()), has = L.map(q => q[1]).filter(x => x <= g); return has.length ? Math.max(...has) : Math.min(...L.map(q => q[1])); }
 function rmNext(k){ const a = rmAff(k), t = rmTop(k); for (const th of [rmGate(k), 30, 40, 50, 60, 70]) { if (th <= a) continue; const save = bzS(k).a; bzS(k).a = save + (th - a); const t2 = rmTop(k); bzS(k).a = save; if (t2 > t) return [th - a, t2]; } return null; }
 // 小卡上的交情條：畫真的交情，情報站多的那 10 用另一個顏色接在後面
-function rmBar(k){ const b = bzS(k), a = Math.round(b.a), x = rmAff(k) - b.a, t = rmTop(k), nx = rmNext(k), no = rmNo(k);
-  const tx = t < 0 ? (no || '還聽不到風聲') : `最高聽得到 ${GR[t]} 級`, more = nx ? `再 ${Math.ceil(nx[0])} 點交情，聽得到 ${GR[nx[1]]} 級` : '';
-  return `<div class="pb ns rmbar"><div><b>交情 ${a}${x ? `<em>＋${x}</em>` : ''}</b><span class="hq"${TIPA('問號', '交情', '交情越高，越容易聽到高等級的案子。聊聊、請吃飯、幫忙都會漲；案子做成也會漲，搞砸會掉。')}>${IC('問號', 2)}</span></div><span class="pbar rmpb"><i style="width:${clamp(a, 0, 100)}%"></i>${x ? `<u style="left:${clamp(a, 0, 100)}%;width:${clamp(x, 0, 100 - a)}%"></u>` : ''}</span><small>${tx}${more ? `・${more}` : ''}</small></div>`; }
+const rmPb = k => { const a = clamp(Math.round(bzS(k).a), 0, 100), x = clamp(rmAff(k) - bzS(k).a, 0, 100 - a); return `<span class="npbr f"><u style="width:${a}%"></u>${x ? `<u class="x" style="width:${x}%"></u>` : ''}</span>`; };
+function rmBar(k, ic){ const a = Math.round(bzS(k).a), x = rmAff(k) - bzS(k).a, t = rmTop(k), nx = rmNext(k), no = rmNo(k), tx = t < 0 ? (no || '還聽不到風聲') : `最高聽得到 ${GR[t]} 級`;
+  return npHd(ic, `交情 ${a}${x ? `<em class="cg">＋${x}</em>` : ''}<span class="hq"${TIPA('問號', '交情', '交情越高，越容易聽到高等級的案子。聊聊、請吃飯、幫忙都會漲；案子做成也會漲，搞砸會掉。')}>${IC('問號', 2)}</span>`, rmPb(k), `${tx}${nx ? `・再 ${Math.ceil(nx[0])} 點有 ${GR[nx[1]]} 級` : ''}`); }
 // 業務頁每一家那一行下面的小字；小卡上「上次聽到的」
 function rmLine(k){ if (k === 'out') { const L = rmAll().filter(x => x[0] === 'out'); if (!L.length) return ''; return L.length > 1 ? `${ZONES[L[0][1]].n}等 ${L.length} 區有風聲` : `有風聲：${rmTxt(k, L[0][2], 1).replace(/^有風聲$/, `${ZONES[L[0][1]].n}好像有事`)}`; } const R = rmGet(k); return R ? (rmEye() ? `有風聲：${rmTxt(k, R, 1)}` : '有風聲') : ''; }
 // ---------- 聽到風聲：抽一級、抽一類、定下給錢還是給東西 ----------
