@@ -687,7 +687,9 @@ function dayOutTired(h, o){ if (offline) return;
 const MEAL_T = { bf:[6, 6.6], lunch:[12, 12.6], dn:[18, 18.7], bath:[21.9, 22.5] };
 const inT = (hr, k) => hr >= MEAL_T[k][0] && hr < MEAL_T[k][1];
 const TAV_LZ = ['drink', 'chat', 'tchat', 'date'];
-const dnLate = h => { const hr = hourOf(); return !!(errDay(h) && h.err.end) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7); };   // 下班先去買東西那天，晚餐延後
+// §夜-3-2（方絢 1/1「全部照建議改」）：18:00 以後還在村外、沒吃到晚餐的，回到家補吃一頓（0.7 小時；21:48 以後才到家的直接洗澡睡覺）。h.noDn＝哪一天，meals.dnAt＝幾點坐下
+const dnHome = (h, hr) => { if (h.noDn !== dk()) return false; const m = h.meals && h.meals.d === dk() ? h.meals : {}; return m.dn ? m.dnAt != null && hr >= m.dnAt && hr < m.dnAt + .7 : hr >= 18 && hr < 21.8; };
+const dnLate = h => { const hr = hourOf(); return dnHome(h, hr) || !!(errDay(h) && h.err.end) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7); };   // 下班先去買東西那天，晚餐延後
 function routineNow(h){ try {
   if (!h || offline || h !== H() || typeof rfDay === 'function' && rfDay(h) /* §F3-洞-裂 */ || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
   if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h)) || (typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
@@ -711,11 +713,12 @@ function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && (h.
 const MEAL_FX = { bf:h => adj('sta', 3), lunch:h => { adj('sta', 6); if (typeof maxMp === 'function') { const M = maxMp(h); h.mpv = Math.min(M, (h.mpv ?? M) + M * .2); } } /* v18.25：午餐也回 2 成魔力 */, dn:h => adj('sta', 3), dnT:h => adj('sta', 3), bath:h => { adj('stress', -3); adj('mood', 2); } };
 function mealTick(h){ if (!h || h !== H()) return; const hr = hourOf();
   let k = offline ? null : routineNow(h);
+  if (!offline && hr >= 18 && hr < 21.8 && h.noDn !== dk() && heroMap(h) !== 'vil' && !(h.meals && h.meals.d === dk() && h.meals.dn)) h.noDn = dk();   // 到了晚餐時間人還在外面（dnHome）
   if (offline && !['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) {
     const work = h.act === 'mission' && h.mission && !(typeof isFight === 'function' && isFight(h.mission)) && ['work', 'slot', 'nout', 'nwork'].includes(mPhase(h));   // v21.32（清單 122）：離線停在要打的委託上＝沒在工作，照常吃飯洗澡
     if (inT(hr, 'lunch') && h.act === 'hunt') k = 'lunch'; else if (!work && inT(hr, 'bf')) k = 'bf'; else if (!work && inT(hr, 'dn')) k = 'dn'; else if (!work && inT(hr, 'bath') && h.act !== 'drink') k = 'bath'; }
   if (!k) return; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() })   /* v21.47：吃飯洗澡的效果每週各一次（原本一個月一次） */, kk = k === 'dnT' ? 'dn' : k;
-  if (m[kk]) return; m[kk] = 1; MEAL_FX[k](h); }
+  if (m[kk]) return; m[kk] = 1; if (kk === 'dn') m.dnAt = hr; MEAL_FX[k](h); }
 // 午餐開始時說一句（一天一次）
 function lunchSay(h){ if (h.lunchD === dk()) return; h.lunchD = dk(); if (chance(.6)) say(voLine('lunch', { b:pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯']) })); }
 // 便當（世界座標，勇者腳邊）
@@ -3593,7 +3596,7 @@ const MEAL_FS = {
 // 從他坐下那一刻算（跑腿晚回家、晚上 9 點才吃也從頭吃起）；只記在記憶體、不存檔
 let MEAL_AT = null;
 function mealProg(h, bf){ const T = MEAL_T[bf ? 'bf' : 'dn'], hr = hourOf(), key = dk() + (bf ? 'b' : 'd'), t0 = T[0] + (!bf && h.house ? .25 : 0);   // 買了房子的晚餐先煮到 18:15 才坐下
-  if (!MEAL_AT || MEAL_AT.key !== key || hr < MEAL_AT.hr) MEAL_AT = { key, hr:hr > T[1] ? hr : Math.min(hr, t0) };   // 照時間吃的從開飯算；過了飯點才開始（跑腿晚回家）從現在算
+  if (!MEAL_AT || MEAL_AT.key !== key || hr < MEAL_AT.hr) MEAL_AT = { key, hr:hr > T[1] || !bf && h.noDn === dk() /* 晚回家補吃的 */ ? hr : Math.min(hr, t0) };   // 照時間吃的從開飯算；過了飯點才開始（跑腿晚回家）從現在算
   return clamp((hr - MEAL_AT.hr) / (T[1] - T[0]), 0, 1); }
 // x＝他站的位置（桌子在他前面）；yb＝地板
 function rMeal(h, now, x, yb, bf, wx, drink){   // drink：酒館多一杯（'juice'），休息那拍舉起來喝

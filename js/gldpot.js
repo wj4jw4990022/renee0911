@@ -95,10 +95,12 @@ const gpBig = h => !!h.mission && isFight(h.mission) && nightJob(h.mission) /* �
 let GPM = null;   // 這次出門的進度（不存檔）：a 走到櫃子前、t 拿了、done 不用去或拿完了
 const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done && !GPM.s && !GPM.q;   // 正站在櫃子前拿（map.js boxOn）
 // §D3-3b 早上一瓶紅的都沒有（養傷那幾天沒去商店）、錢又夠：先走去商店買了再出門（第一階段重跑，12/22）。GPM.s＝去商店、GPM.sa 站到店門口、GPM.sb 買好了
-const gpMorn0 = h => !gpRun() && (h.act === 'hunt' || h.act === 'mission' && !!h.mission && isFight(h.mission)) && !hwOn(h) && hourOf() < 12 && gpHave(h, 'h') === 0;   // 要出門打怪，身上一瓶紅的都沒有
+// §夜-3d（方絢 1/1「全部照建議改」）：村裡的工作做完才出村的，不管幾點都先補藥水（體力藥水也算）：櫃子有就去拿，還缺就去商店買；21:30 以後商店關了就不去
+const gpVil = h => h.vilGo === dk() && heroMap(h) === 'vil' && hourOf() < 21.5 && !gpRun() && !hwOn(h), gpVilBuy = h => gpVil(h) && !(errDay(h) && h.err.done && !h.err.no) && potWant(h).n > 0;
+const gpMorn0 = h => !gpRun() && (h.act === 'hunt' || h.act === 'mission' && !!h.mission && isFight(h.mission)) && !hwOn(h) && (hourOf() < 12 || gpVil(h)) && gpHave(h, 'h') === 0;   // 要出門打怪，身上一瓶紅的都沒有
 // §D3-3b 方絢 12/31：藥水不到 3 瓶，謹慎的先去買；膽小、冷靜的當天第二趟出門才先買；急躁的不買就走
 const gpLow = h => !gpRun() && h.act === 'hunt' && h.gateGo == null && !hwOn(h) && hourOf() < 17 && gpHave(h, 'h') < GP_NEED && (hasT(h, 'careful') || h.trD === dk() && (hasT(h, 'timid') || hasT(h, 'calm')));
-const gpMornNeed = h => gpLow(h) && !!S.gpS3 && potWant(h).L.some(x => x.k === 'pots') || !hasT(h, 'rash') && gpMorn0(h) && ((S.gen || 1) !== 1 || !S.gp || !!S.gpS3 || !!S.agOut /* §H9-1a：你不在，問不了，買得起幾瓶先買幾瓶 */ || gpCan(h) >= GP_NEED || famHold(h) || famQuiet(h)) /* 第 3 個月那句還沒講、又買不夠 3 瓶：先開口問（gpMornAsk） */ && potWant(h).L.some(x => x.k === 'pots');
+const gpMornNeed = h => gpVilBuy(h) || gpLow(h) && !!S.gpS3 && potWant(h).L.some(x => x.k === 'pots') || !hasT(h, 'rash') && gpMorn0(h) && ((S.gen || 1) !== 1 || !S.gp || !!S.gpS3 || !!S.agOut /* §H9-1a：你不在，問不了，買得起幾瓶先買幾瓶 */ || gpCan(h) >= GP_NEED || famHold(h) || famQuiet(h)) /* 第 3 個月那句還沒講、又買不夠 3 瓶：先開口問（gpMornAsk） */ && potWant(h).L.some(x => x.k === 'pots');
 // §D3-3b 早上一瓶紅的都沒有、又買不起：不空手出門，先到事務所門口開口問藥水錢（第一階段重跑，12/22；跟傍晚同一題、一個月一次）。答應了小弟馬上送來，他等著拿了再出門
 const gpMornAsk = h => gpMorn0(h) && (S.gen || 1) === 1 && S.day >= 2 && !!S.gp && S.gpAskM !== S.day && !S.agOut && !famHold(h) && !famQuiet(h) && (S.gpS3 ? !potWant(h).L.some(x => x.k === 'pots') : gpCan(h) < GP_NEED);
 const gpMornStay = () => !!GPM && !GPM.done && !!(GPM.q || GPM.w) && Math.abs(V.x - VD.office) < 4;   // 在事務所門口問你、等小弟送來：時鐘放慢（main.js）
@@ -124,7 +126,7 @@ function gpMornBuy(h, now){
 function gpMorn(h, now){ const rt = GPM && GPM.n ? now - GPM.n : 0; if (GPM) GPM.n = now;
   if (gpMornShop() && (S.paused || S.q)) { GPM.sa += rt; if (GPM.sb) GPM.sb += rt; return true; }
   if (gpMornAt() && (S.paused || S.q)) { GPM.a += rt; if (BOX_FX) ['a', 't0', 'cl', 'end'].forEach(k => { if (BOX_FX[k]) BOX_FX[k] += rt; }); return true; }   // 暫停、有小卡、他在問你：等一下再演，不在卡片後面演完
-  if (!GPM) { const B = !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], rm = B.some(x => x.k !== 'staPots') /* 只差體力藥水不特地繞去 */, go = rm && (gpBig(h) || ((S.gen || 1) > 1 ? gpHave(h, 'h') === 0 && B.some(x => x.k === 'pots') /* 第二代起：身上一瓶紅的都沒有才先去櫃子 */ : gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots'))));   // 公會不送了、你關掉以後，櫃子剩的也拿；接的是打怪的案子、要打守門：櫃子有就先帶滿再去（方絢 12/27：你不能直接給他了）
+  if (!GPM) { const B = !gpPend() && !hwOn(h) && (hourOf() < 12 || gpVil(h)) ? potWant(h).B : [], rm = gpVil(h) ? B.length > 0 : B.some(x => x.k !== 'staPots') /* 只差體力藥水不特地繞去 */, go = rm && (gpVil(h) || gpBig(h) || ((S.gen || 1) > 1 ? gpHave(h, 'h') === 0 && B.some(x => x.k === 'pots') /* 第二代起：身上一瓶紅的都沒有才先去櫃子 */ : gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots'))));   // 公會不送了、你關掉以後，櫃子剩的也拿；接的是打怪的案子、要打守門：櫃子有就先帶滿再去（方絢 12/27：你不能直接給他了）
     GPM = go ? {} : gpMornNeed(h) ? { s:1 } : !gpPend() && gpMornAsk(h) ? { q:1 } : { done:1 }; GPM.n = now; }
   if (GPM.q && !GPM.asked && S.agOut) GPM = potWant(h).L.some(x => x.k === 'pots') ? { s:1, n:now } : { done:1 };   // §H9-1a：要去問你藥水錢，你剛好出門：不去門口等，買得起就去商店，買不起就直接出發
   if (GPM.done) return false; if (GPM.s) return gpMornBuy(h, now);
