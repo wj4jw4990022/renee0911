@@ -156,7 +156,7 @@ async function sTree(end){ reset(); scene = 'field'; webT = T; cam.x = 178; cam.
   await choose('森林的老樹露出一個樹洞。', [{ t:'好，準備一下', c:'au' }]); clearBub(); hero.lean = 0; close(); end(); }
 
 // ================= 洞口：選難度、走進洞；從打到一半的那一關接著打 =================
-async function sRun(again){ const d0 = dun(), h = H(); tkK = d0.run ? d0.run.k || 0 : d0.gk || 0; const K = tkK, rf = isRf(K); reset(); holeOpen = true; if (rf) RFB.make(K);
+async function sRun(again){ const d0 = dun(), h = H(); let ask = 0;   /* §F3-洞-問：重開後要先補問「過關後那一題」 */ tkK = d0.run ? d0.run.k || 0 : d0.gk || 0; const K = tkK, rf = isRf(K); reset(); holeOpen = true; if (rf) RFB.make(K);
   if (!d0.run) { hero.x = 176; agent.x = 156; cam.x = 190; cam.y = 30; look(190, 34); if (again) await sRest(again, rstM);
     if (!dtkN(K) && !(d0.gsp && dtkSp(K))) { if (!dtkSp(K)) { await choose(`今天的${DUN_TNM[K]}用完了。`, [{ t:homeN(), c:'au' }]); return sBye(); }   // 平常不會走到這裡（沒票排不進來）
       if (await choose(`${DUN_TNM[K]}用完了。要用 1 張特殊票券嗎？`, [{ t:'用 1 張', s:`還有 ${d0.sp} 張`, c:'au' }, { t:'先不要' }], 2)) return sBye(); d0.gsp = 1; }
@@ -168,12 +168,15 @@ async function sRun(again){ const d0 = dun(), h = H(); tkK = d0.run ? d0.run.k |
       if (!swOf(K, i)) break; const j = await choose(tip('打贏過的可以掃蕩，不用你再喊。', `${DUN_N[i]}打贏過了。要自己打，還是掃蕩？`), [{ t:'自己打', c:'au' }, { t:'掃蕩' }, { t:'重選' }], 3); if (j < 2) { sw = j; break; } }
     if (sw) { clearBub(); const g = dunSweep(i, K); return g ? sSweep(K, g) : sBye(); }
     clearBub(); if (!dunBegin(i, K)) return sBye(); begin(); loots(); tkt(1); say(`他自己下去打，你在${holeN(K)}口當軍師。`); btn([{ t:'他往下爬…', off:1 }]); bub(agent, K === 1 ? '把金幣拿回來！' : K === 2 ? '把那些晶石敲下來！' : ['小心點喔！', '這次的怪比較痛，小心！', '不行就上來，別硬撐！'][i], 1700); await wait(500); hero.armed = 1; tween(900, k => fog[0] = 1 - k); follow(hero, -4); agent.dir = 1; await climb(hero, SX[0], FL[0]); await wait(200); }
-  else { begin(); loots(); agent.x = 156; hero.armed = 1; const r = run.room; for (let k = 0; k <= r; k++) fog[k] = 0; hero.x = SX[r]; hero.y = FL[r]; cam.x = hero.x; cam.y = hero.y - 4; follow(hero, -4); if (r === 2) mkBoss(); bub(hero, '繼續！', 1200); await wait(900); }
-  while (run.room < 2) { const r = run.room; if (!mobs.length) spawn(r); say(r ? KD[K].r2 : '第 1 關：他自己打，你看著就好。'); btn([{ t:'他正在打…', off:1 }]); bub(hero, r ? KD[K].s2 : any(['有怪！我來！', '這裡交給我！']), 1500); await wait(800);
-    if (!await fight(mobs.slice())) return sFlee(1); hero.emo = ['開心', T + 1500]; sync(); const lv0 = H().lv, g = dunRoom(r); if (H().lv > lv0) lvShow(H().lv); loot.gold += g.g; loot.sh += g.sh; loots();
-    if (g.first) bub(hero, K === 3 ? '這片蛛絲會發亮。先收著。' : '撿到亮亮的碎片。這個先收著。', 2600);
+  else { begin(); loots(); agent.x = 156; hero.armed = 1; ask = d0.run.ak && run.room > 0 ? 1 : 0;   /* §F3-洞-問（方絢 1/1「回到同一題再問一次」）：上次停在過關後那一題沒選就關掉 → 站回剛打完那一關（沒有怪、不再給一次錢），再問同一題 */
+    if (ask) run.room--; const r = run.room; for (let k = 0; k <= r; k++) fog[k] = 0; hero.x = SX[r]; hero.y = FL[r]; cam.x = hero.x; cam.y = hero.y - 4; follow(hero, -4); if (r === 2) mkBoss(); bub(hero, '繼續！', 1200); await wait(900); }
+  while (run.room < 2) { const r = run.room; if (!ask) { if (!mobs.length) spawn(r); say(r ? KD[K].r2 : '第 1 關：他自己打，你看著就好。'); btn([{ t:'他正在打…', off:1 }]); bub(hero, r ? KD[K].s2 : any(['有怪！我來！', '這裡交給我！']), 1500); await wait(800);
+    if (!await fight(mobs.slice())) return sFlee(1); hero.emo = ['開心', T + 1500]; sync(); dun().run.ak = 1;   /* 「正在問你」跟這一關的結果同一次存檔（dunRoom 裡的 dunSnap）；掃蕩不走這裡，不會記 */ const lv0 = H().lv, g = dunRoom(r); if (H().lv > lv0) lvShow(H().lv); loot.gold += g.g; loot.sh += g.sh; loots();
+    if (g.first) bub(hero, K === 3 ? '這片蛛絲會發亮。先收著。' : '撿到亮亮的碎片。這個先收著。', 2600); } else { say(`第 ${r + 1} 關已經打完了。`); btn([{ t:'他在等你說…', off:1 }]); }
+    ask = 0;
     const n = potTot(h), full = hero.hp >= hero.max, c = await choose(`第 ${r + 1} 關過了！他的血剩 ${hero.hp}／${hero.max}。`, [{ t:'喝藥水再走', s:n ? full ? '血是滿的' : `還有 ${n} 瓶` : '喝完了', off:!n || full, c:!full && n && low() < .7 ? 'au' : '' }, { t:'直接衝', s:'藥水省下來', c:full || !n || low() >= .7 ? 'au' : '' }, { t:'先撤退', s:K === 2 ? '拿到的經驗都算數' : '撿到的都帶走' }], 3);
-    if (c === 2) return sFlee(0); if (c === 0) { btn([{ t:'他在喝藥水…', off:1 }]); await drink(); sync(); dunSnap(); }
+    if (c === 2) return sFlee(0); if (c === 0) { btn([{ t:'他在喝藥水…', off:1 }]); await drink(); sync(); if (dun().run) delete dun().run.ak; dunSnap(); }   /* 喝完才收記號：喝到一半關掉，重開還是回到這一題，藥水沒少 */
+    else if (dun().run) { delete dun().run.ak; save(); }
     if (r === 0) { say(K === 2 ? '他抓著繩子，爬到下面那座島。' : '他從牆邊的洞再往下爬。'); btn([{ t:'往第 2 關…', off:1 }]); spawn(1); tween(900, k => fog[1] = 1 - k); await climb(hero, SX[1], FL[1]); }
     else { btn([{ t:'往最底下…', off:1 }]); say(KD[K].dn); mkBoss(); tween(900, k => fog[2] = 1 - k); await climb(hero, SX[2], FL[2]); } run.room = r + 1; }
   return sBoss(); }

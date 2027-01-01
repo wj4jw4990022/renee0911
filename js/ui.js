@@ -729,8 +729,6 @@ const HINT = {
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],
   raid:(d, h) => { const r = power(h) * sgD() / zD1(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
-  tStrat:(d, h) => [['比較不容易受傷', '一般打法', '比較容易贏，也容易重傷'], ['戰力 ×0.9，輸了兩成會受傷', '戰力 ×1，輸了四成會受傷', '戰力 ×1.15，輸了七成會受傷、更容易重傷']],
-  tAdv:(d, h) => HINT.tStrat(d, h),
 };
 let evShown = null;
 // v17.76 大事件的大圖：全身 Q 版（16×16 放大 3 倍）放左下，表情泡泡（放大 2 倍）放右上（不蓋臉），整張用 CSS 放大
@@ -912,7 +910,14 @@ function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gat
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
 let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => pkBusy() /* §C1-群：正在打一群、正在逃 */ || (typeof cinWaitPop === 'function' && cinWaitPop()) /* §K2-13：打卡卡正等著跳，別的卡先讓它 */ || (typeof CW_A !== 'undefined' && !!CW_A) /* §K4-店-看：夥計正在遞東西，別的卡片先等（carwant.js） */ || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
-function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
+// §K0-1-打（方絢 1/1「等他打完才跳」）：他正在打、正在逃、委託現場在演，新功能卡和「接下來會碰到的事」的卡先等；打完、身邊沒有怪，再隔現實 3 秒才放行。
+// 只看當下，不存記號（重開不會卡住）；FEAT_FT 只在這次開著的頁面用，不存檔
+let FEAT_FT = 0;
+function featFight(){ const h = S && H(); if (!h) return false; let on = false;
+  try { on = h.act === 'hunt' && !!(h.fl || h.target && h.fighting && (h.target.gate || Math.abs(h.target.x - h.x) < (RANGED(h) ? rgFar(h) + 30 : 70) /* 弓手、法師站得遠 */) /* 挑好下一隻、還在走過去的路上不算 */ || (typeof pkCh === 'function' && pkCh().length)) || h.act === 'mission' && typeof scnOn === 'function' && !!scnOn(h); } catch (e) { on = false; }
+  const now = performance.now(); if (on) { FEAT_FT = now; return true; } return FEAT_FT > 0 && now - FEAT_FT < 3000; }
+setInterval(() => { if (S && !offline) featFight(); }, 400);   // 一直記著「最後一次在打」的時間，3 秒才準
+function featTick(){ if (!S || !S.featNew || offline || featFight() || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
   if (H() && H().hw || carryOn() || bagFxOn()) return;   // §E1-2-1：受傷走回來、被擡回來的路上，哪一張新功能卡都先等，到診所再說
   if (S.day >= 2 && (S.featQ !== 2 /* 舊存檔先補開 */ || S.featHd === dk() /* 剛補開、剛離線回來：這週不跳，週末直接開 */)) return;   // §K0-1-3
@@ -1317,7 +1322,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
   B.querySelectorAll('[data-scp]').forEach(b => b.onclick = () => { SCHP += +b.dataset.scp; renderSheet(); });   // v22.35：排程翻頁
-  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop()); B.querySelectorAll('[data-skw]').forEach(b => b.onclick = () => skwPop());   // §D2-本-方
+  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop()); B.querySelectorAll('[data-skw]').forEach(b => b.onclick = () => skwPop()); pinNextBind(B);   // §D2-本-方
   B.querySelectorAll('[data-rvlog]').forEach(b => b.onclick = () => openPop(`<div class="nwl pop" style="max-height:55vh;overflow:auto">${(S.rvLog || []).slice().reverse().map(x => `<div>${IC('對手', 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${ym(x.d)}</small></div>`).join('')}</div>`, '對手動向紀錄', '對手'));   // v21.10   // v21.10：點月份跳小窗
   B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
   function qDo0(q, i){ const h = H(); qSel = null;

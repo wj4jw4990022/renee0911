@@ -158,7 +158,7 @@ let vilHits = [];
 // §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
 let huntWake = h => h && h.noBf === dk() ? 0 : Math.max(7, typeof CKB !== 'undefined' && CKB.wake ? CKB.wake(h) : 0);   // §惡-7-1：早上要修橋、有事要演的那天晚一點出門
 function heroMapRaw(h){
-  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ ? 'vil' : ZONES[h.zone].map;
+  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ && !(h.allDay && h.allDay.d >= dk()) /* §夜-3-5：整晚沒回村，換週那一瞬間也算在野外 */ ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
   if (h.act === 'mission' && h.mission) { if (MSPOT[h.mission.ag] || h.mission.ug) return 'vil'; const z = h.mission.z;
     const ph = mPhase(h); if (ph === 'prep') return 'vil'; if (ph === 'home') return inVil(h) ? 'vil' : 'wild';   // v17.13：還在回村的路上就照實際位置
@@ -702,7 +702,7 @@ function routineNow(h){ try {
   if (inT(hr, 'dn') || (!lzBoss(h) && dnLate(h))) return bz || lzTavK(S.lz) ? 'dnT' : 'dn';   // v23.07：只有在酒館做的休閒才在酒館吃（原本找朋友聊天、約會也走去酒館吃，聊到一半被叫走）
   if (inT(hr, 'bath') && !bz && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
-function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && (h.mission || h.act === 'hunt')) return otMealPh(h) === 'gripe' ? '坐在路邊不想走' : `在${ZONES[h.mission ? h.mission.z : h.zone].n}生火吃晚餐`;   // v22.42
+function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && (h.mission || h.act === 'hunt')) return otMealPh(h) === 'gripe' ? '坐在路邊不想走' : `在${ZONES[h.mission ? h.mission.z : h.zone].n}生火吃${hourOf() < 12 ? '早餐' : '晚餐'}`;   // v22.42
   const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`; { const z = lzOn(h); if (r === 'dnT' && z && z.k === 'boss') return LZ.boss.txt(z); }   // v21.95：跟你約的那晚，上面寫「和老闆一起吃飯」
   return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
 // v18.24（11/30 21:45 開發者「讓吃飯有意義」）：每餐一次——早餐、晚餐體力 +3，午餐體力 +6，洗澡壓力 −3、心情 +2（離線也照時間算）
@@ -2538,19 +2538,7 @@ function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().miss
   return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : '打倒'} ${s.kills}/${s.total}`; }   // v18.35（12/1 14:39 開發者）：沒點名哪種怪的任務寫「打倒」，打哪一種都算（原本寫區域代表怪，像「野豬」）
 // ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----　§名-2
 const TRN = ['八強', '四強', '決賽'];
-// v19.19（H6、12/3 定「每場開打前可叮嚀三種打法」）：三場改成一場一場算；第二、三場開打前停下來問怎麼打，聽不聽看個性和信任
-function tourPlan(st){
-  const h = H(), P = power(h), P0 = powerS(h);   // 對手照沒有家人好處時的戰力排（kin.js）
-  const ppl = [{ n:h.name, me:1, P }];
-  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
-  const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
-  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P0 * rand(.55, 1.15) });
-  const pl = { st, my:[], log:[], place:0, hurt:null, champ:null, done:0, P, rnd:S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })) : ppl.sort(() => Math.random() - .5) };
-  tourCalc(pl); return pl; }
-const tourPref = h => hasT(h, 'brave') || hasT(h, 'hot') || dw(h, 'status') ? 2 : hasT(h, 'careful') || dw(h, 'tranquility') ? 0 : 1;
-function tourRoll(pl, mm){ const st = mm.st, m = [.9, 1, 1.15][st]; mm.win = chance(clamp(.5 + (pl.P * m - mm.P) / (pl.P * m + mm.P) * 1.8, .05, .95));
-  mm.hurt = mm.win ? (chance([0, .05, .15][st]) ? ['light', '比賽時挨了幾下重擊'] : null) : (chance([.2, .4, .7][st]) ? [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${TRN[mm.r]}被${mm.n}打傷`] : null);
-  pl.rnd[mm.idx] = mm.win ? mm.me : mm.o; }
+// §名-2 §名-2-打：三場一場一場算；每場開打前停下來給你看對手（職業、等級、戰力），按「開打」才演。輪到他的那一場怎麼打、對手多強：tourduel.js（tourPlan、tourRoll）
 function tourCalc(pl){ const r = pl.done; if (r >= 3) return; const next = [];
   for (let i = 0; i < pl.rnd.length; i += 2) { const a = pl.rnd[i], b = pl.rnd[i + 1];
     if (a.me || b.me) { const o = a.me ? b : a, mm = { r, n:o.n, ag:o.ag || '', P:o.P, st:pl.st, idx:next.length, me:a.me ? a : b, o }; next.push(null); pl.my.push(mm); }
@@ -2573,8 +2561,8 @@ function tourTick(hr){ const T = S.tourShow; if (!T) return;
   if (T.day !== dk() || offline) { tourApply(T.pl); return; } if (T.cap === 1) return;   // 一場一場演：capnew.js
   while (T.cap !== 2 && T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
-  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
-    if (mm && !S.agOut && T.cap !== 2) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[k]}要對上${mm.ag ? mm.ag + '的' : ''}${mm.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k }, 1); } }
+  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先給你看對手
+    if (mm && !S.agOut && T.cap !== 2) { T.pz = 1; S.paused = true; ask('tAdv', tdQ(k, mm), ['開打'], { k }, 1); } }
   if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (hr >= T.start + 7) { tourApply(T.pl); save(); renderAll(); } }
 function tourTxt(){ const T = S.tourShow, k = tourRound(), hr = hourOf(), mm = T.pl.my[k];
@@ -3187,7 +3175,8 @@ function staTick(h, hr, dt){ let r = staRate(h, hr); if (r < 0 && !offline) r *=
   if (r) adj('sta', r * dt / DAY_SEC * 24);
   if (h.staMin == null || h.sta < h.staMin) h.staMin = h.sta;   // v21.30（開發者 12/11「過勞依照體力值決定」）：記這一週體力最低掉到多少，週末結算倦怠用（dayEnd）
   if (h.sta <= 0 && r < 0 && h.faintDay !== dk()) staFaint(h); }
-function staFaint(h){ h.faintDay = dk(); h.wkFaint = 1;
+function staFaint(h){ if (typeof allOn === 'function' && allOn(h)) { allFaint(h); return; }   // §夜-3-5：24 小時不休息撐到昏倒＝被抬回村、躺一週
+  h.faintDay = dk(); h.wkFaint = 1;
   if (h.mission && h.act === 'mission') {   // v21.63：委託中累倒＝硬撐著做完，話和畫面要對得上（他人還在工作）；同一件委託只說一次。tired 2＝委託中累倒、1＝白天打怪打太累
     if (h.mission.tired !== 2) { h.mission.tired = 2; ev('warn', '累倒', `${h.name}累到站不穩，還是撐著做「${h.mission.ug ? '晚上的工作' : h.mission.n}」`); if (!offline) say(pickS(['……眼皮好重……再撐一下就好……', '不行了……腳不聽使喚……'])); }
     return; }

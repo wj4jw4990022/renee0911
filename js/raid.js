@@ -82,7 +82,7 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
     ev.push(e);
     if (poison.length) { const pz = poison.shift(); if (st.imm > 0) st.imm--; else hp -= pz; }
     hp = Math.min(1, hp + sbEnd(h, K, STEP / aspNow));
-    e.hp = hp; T = t + used / aspNow * STEP; return after(); };
+    e.hp = hp; e.mpv = MPX > 0 ? mp / MPX : 0; /* §名-2-打：藍條用，只多記 */ T = t + used / aspNow * STEP; return after(); };
   for (let g = 0; g < 6000; g++) {
     const left = foes.filter(f => f.hp > 0); if (!left.length) break;
     let L = front(T); if (!L.length) { T = Math.min(...left.map(f => f.arr)); continue; }
