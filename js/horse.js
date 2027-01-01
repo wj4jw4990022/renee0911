@@ -264,7 +264,7 @@ function roadDraw(A, now){ fitCanvas(); pxClr(cv); const g = ctx, sc = cv.width 
 
 // ---------- 你去商會、貴族：有馬就騎馬（10 分鐘、不用車費） ----------
 { const m0 = agModeOf; agModeOf = function(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.includes(BZSEL.m)) return BZSEL.m; return L.includes('horse') && AGW_FAR[k] ? 'horse' : m0(k); }; }
-{ const r0 = agRoute; agRoute = function(k, m, fx){ if (m === 'horse' && AGW_FAR[k] === 'out') { const V = r0(k, m, fx); return [V[0], { w:'coach', ride:1, x0:GX, x1:agDestX(k), hr:RIDE_H(null) }]; }   /* §業-路 1/1（方絢「改，換成趕路畫面」）：你騎馬去據點也固定 10 分鐘，野外那段換成趕路畫面（原本照距離一步一步騎，森林約 1 個半小時） */
+{ const r0 = agRoute; agRoute = function(k, m, fx){ if (m === 'horse' && AGW_FAR[k] === 'out') { const V = r0(k, m, fx); return [V[0], { w:'coach', ride:1, x0:GX, x1:agDestX(k), hr:RIDE_H(null), xh:V[1].hr /* 照距離騎要多久：只拿來算速度經驗（agwalk.js bizReturn） */ }]; }   /* §業-路 1/1（方絢「改，換成趕路畫面」）：你騎馬去據點也固定 10 分鐘，野外那段換成趕路畫面（原本照距離一步一步騎，森林約 1 個半小時） */
     if (m !== 'horse' || AGW_FAR[k] !== 'cap') return r0(k, m, fx); const V0 = r0(k, 'coach', fx), rd = UPH.horse / UPH.walk;   // 照搭馬車那條路：村子裡和王都裡騎著走，中間那段換成騎馬 10 分鐘（RIDE_BASE）、從城門進去
     const e = hsEnt(); return [{ ...V0[0], hr:V0[0].hr / rd }, { w:'coach', ride:1, x0:GX, x1:e, hr:RIDE_H(null) }, ...capPath(k, e, UPH.walk * agSpdMul() * rd)]; }; }
 { const t0 = agPhaseTxt; agPhaseTxt = function(o){ if (o && o.m === 'horse') { const P = agPos(o); if (P && P.w === 'coach') return P.back ? '騎馬回村子' : AGW_FAR[o.k] === 'out' ? '騎馬去據點' : '騎馬去王都'; if (P && P.back && P.w === 'wild' && AGW_FAR[o.k] === 'cap') return '騎馬出王都'; } return t0(o); }; }
