@@ -27,7 +27,7 @@ function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 =
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
 const FORKK = { f:.92 }, FORK_N = { f:'森林' };   // v19.72（開發者 16:32 改地圖連法）：草原只能去森林，岔路只剩「往森林」一條、在最右端
-function wGroup(x){ if (x <= ZONES[0].rect0[2] + 14) return 'g'; if (x <= ZONES[1].rect0[2] + 14) return 'f'; if (x <= CAP.x1 + 14) return 'c'; if (x <= ZONES[2].rect0[2] + 14) return 'w';
+function wGroup(x){ if (x <= ZONES[0].rect0[2] + 14) return 'g'; if (x <= ZONES[1].rect0[2] + 14) return 'f'; if (x < ZONES[2].rect0[0] - 8) return 'c';   /* §A2-5-界：王都和荒地交界那一小段算荒地（跟 routeOf 同一條線），不再兩邊都算 */ if (x <= ZONES[2].rect0[2] + 14) return 'w';
   for (let z = 3; z < ZONES.length; z++) if (x <= ZONES[z].rect0[2] + 14) return 'm' + z; return 'm' + (ZONES.length - 1); }   // v19.70：礦坑、海岸、雪山、魔王城（m3～m6）要從王都坐馬車去
 const entM = k => ZONES[+k.slice(1)].rect0[0] + 4;
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
@@ -42,8 +42,14 @@ const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PA
 const CAPFARE = k => Math.max(40, Math.round(120 * (ZONES[KZ[k]].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 // §A2-5 12/26（方絢截圖「勇者位置有誤」）：王都的石板路比野外的路低一點，站野外的高度會浮在房子牆上。在王都裡一律站石板路中間（capital.js capY），出了王都再站回野外的路
-const inCap = x => x >= CAP.x0 - 8 && x <= CAP.x1 + 14, laneY = h => inCap(h.x) ? capY(0) : clamp(h.y, WY0, WY1);
+// §A2-5-界（方絢 1/1 截圖「勇者卡在這邊一直沒走過去」）：王都兩頭各有一小段，原本王都和野外（森林最右、荒地最左）都算自己的：
+//   王都把他擺到石板路、野外又要他先站回野外的路，兩邊每一格互相搶，他就原地不動。那一小段改成只算野外（routeOf 有算到的就不是王都）
+const inCap = x => x >= CAP.x0 - 8 && x <= CAP.x1 + 14 && routeOf(x) < 0, laneY = h => inCap(h.x) ? capY(0) : clamp(h.y, WY0, WY1);
 function capStand(h){ if (inCap(h.x)) h.y = capY(0); if (inCap(h.tx)) h.ty = capY(0); }
+// §A2-5-界：地底（第 2～4 層）要站的位置不能超出那一區左右的牆。原本打牆邊的怪，要站的位置會落到牆外（王都底下、隔壁區），他就爬出去、走到王都站著
+function wallKeep(h){ if (!h || h.tx == null || layY(h.ty) < 1) return; let best = null, bd = 1e9;
+  for (const Z of ZONES) { const R = Z.rect0; if (!R) continue; const a = R[0] + 4, b = R[2] - 4; if (h.tx >= a && h.tx <= b) return; const x = h.tx < a ? a : b, d = Math.abs(h.tx - x); if (d < bd) { bd = d; best = x; } }
+  if (best != null) h.tx = best; }
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y), c0 = inCap(h.x); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx; if (inCap(nx)) h.y = capY(0); else if (c0) h.y = clamp(h.y, WY0, WY1);
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
