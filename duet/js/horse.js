@@ -157,7 +157,7 @@ function hsVilTick(h, raw){ const hs = h && h.horse; if (!hs || offline) return;
   if (hs.out && !hsCan(h)) hs.out = 0;
   if (V.x == null) return;   // 剛進村、剛打開遊戲，還沒站好位置：下一格再看（原本這裡會讓馬先不見）
   const at = (V.t || 0) === (VT.home || 0) && !V.st && Math.abs(V.x - VD.home) < 4;
-  if (V.exiting) { if (!hs.out && at && !V.pk && hsWant(h)) hs.out = 1; return; }   // 走出門就上馬
+  if (V.exiting) { if (!hs.out && at && !V.pk && hsWant(h) && !(typeof trkOn === 'function' && trkOn(h)) /* §I2-3k：先走去鬥技場試新招，試完回來才上馬 */) hs.out = 1; return; }   // 走出門就上馬
   if (hs.out && (V.inside === 'home' || V.pk === 'home' || h.act === 'bed' || sleeping() || heroHidden(h) || (at && (vilGoal(h) || [])[0] === 'home') || (!V.st && (V.t || 0) === (VT.home || 0) && ['ygaz', 'yshop', 'yspring', 'ytower'].includes((vilGoal(h) || [])[0]) /* §錢-5：去自己家院子，馬先拴在門口 */))) hs.out = 0; }   // 到家拴好
 const hsExitGoal = h => hsWant(h) && !h.horse.out ? ['home', 0] : ['gate', 0];   // 出村子前先回住的地方牽馬
 const hsMount = h => !!(h && h.horse && h.horse.out && !CH && !V.pk && !V.inside && (V.mv || V.st) && h.act !== 'dying' && !LFE && hsCan(h));

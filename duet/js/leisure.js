@@ -6,7 +6,7 @@
 const LS_BLK = 1.5, LS_OLD = 3;   // 在家一段多久（遊戲小時）、同一句隔幾週才再說
 const LS_LIST = {
   walk:['walk', 'wsit', 'walk', 'wsplash', 'walk', 'wstretch'], pray:['pkneel', 'pcandle', 'pcandle', 'pcandle', 'pbow'], horse:['hbrush', 'hcarrot', 'hpet', 'hbrush', 'hshine'], shop:['shat', 'sscarf', 'shat', 'sbag'],
-  kids:['ktag', 'kstory', 'kjump', 'ktag', 'kbye'], guild:['gboard', 'gtalk', 'gshow', 'gtalk', 'gbye'], train:['tswing', 'twater', 'tpush', 'tlast'], stars:['st0', 'st1', 'st2', 'st3'], ytrain:['yswing', 'ystep', 'ywater', 'ycalm', 'ylast'], yvs:['yspar', 'yrest', 'yspar', 'ybow'], yshop:['msaw', 'mham', 'msand', 'mpaint', 'mdone'], read:['ropen', 'rlaugh', 'rnod', 'rend'], tavl:['tfirst', 'tchin', 'tmore', 'tchin'], tav:['tfirst', 'tnut', 'tmore', 'tchin', 'tgo'], fish:['fcast', 'fwait', 'flate'], ytea:['ypour', 'ysip', 'yend'] /* §I2-3j 釣魚、喝茶：你陪他去才分段 */ };
+  kids:['ktag', 'kstory', 'kjump', 'ktag', 'kbye'], guild:['gboard', 'gtalk', 'gshow', 'gtalk', 'gbye'], train:['tswing', 'twater', 'tpush', 'tlast'], stars:['st0', 'st1', 'st2', 'st3'], ytrain:['yswing', 'ystep', 'ywater', 'ycalm', 'ylast'], yvs:['yspar', 'yrest', 'yspar', 'ybow'], yshop:['msaw', 'mham', 'msand', 'mpaint', 'mdone'], read:['ropen', 'rlaugh', 'rnod', 'rend'], tavl:['tfirst', 'tchin', 'tmore', 'tchin'], tav:['tfirst', 'tnut', 'tmore', 'tchin', 'tgo'], fish:['fcast', 'fwait', 'flate'], ytea:['ypour', 'ysip', 'yend'] /* §I2-3k 釣魚、喝茶：你陪他去才分段 */ };
 const LS_LOUD = ['ystep', 'wsplash', 'kjump', 'gshow', 'tnut', 'rlaugh', 'ktag', 'hshine'];   // 心情很差的時候不演這幾段
 let LS = null, LS_T0 = 0, LS_CD = null;   // LS：正在演的那段（不存檔，回來照時鐘重算）；LS_CD：他走開以後慢慢淡掉的蠟燭
 const lsLow = h => h.mood < 35 || h.act === 'drink' || famGrief(h);
@@ -25,7 +25,7 @@ function lsHome(h, hr){ const z = lzOn(h), k = h.house ? 'own' : rentK(h) || 'co
   return hr < 12 && !no ? [b[0], ...lsMix(b.slice(1), dk() * 11)] : lsMix(b, dk() * 11 + (hr < 12 ? 1 : hr < 18 ? 2 : 3)); }
 function lsWhere(h){ if (!h || offline || heroMap(h) !== 'vil' || V.x == null) return null; const hr = hourOf(), z = lzOn(h), inn = PIP.shown && PIPF.c && PIPF.out == null ? PIPF.c.k : null;
   if (V.inside === 'home' && inn === 'home') { const p = hr < 12 ? 6 : hr < 18 ? 12 : 18, L = lsHome(h, hr), i = Math.floor((hr - p) / LS_BLK), a = p + i * LS_BLK; return { g:'home', rm:'home', L, i:((i % L.length) + L.length) % L.length, a, b:a + LS_BLK, id:p + L.join() }; }
-  const lz = (k, g, e, o) => { if (!z || z.with && !(z.ls && z.ls.k === k) && !duHere(h, o)) return null; /* §I2-3j 你陪他：等你走到才從第一段開始 */ let s = z.ls; if (!s || s.k !== k || !(s.a <= hr)) { const c = h.ydc; s = z.ls = { k, a:hr, two:o && o.wm && duWith(h) ? 1 : 0, half:k === 'yshop' && !!c && c.p > 0 && c.p < 1 ? 1 : undefined }; }   /* 中間去吃晚餐：回來接到當時該演的那一段；改做別的從頭算 */ return lsCut(h, g, s.a, e, hr, s.two ? Object.assign({ two:1 }, o) : o, s.half); };
+  const lz = (k, g, e, o) => { if (!z || z.with && !(z.ls && z.ls.k === k) && !duHere(h, o)) return null; /* §I2-3k 你陪他：等你走到才從第一段開始 */ let s = z.ls; if (!s || s.k !== k || !(s.a <= hr)) { const c = h.ydc; s = z.ls = { k, a:hr, two:o && o.wm && duWith(h) ? 1 : 0, half:k === 'yshop' && !!c && c.p > 0 && c.p < 1 ? 1 : undefined }; }   /* 中間去吃晚餐：回來接到當時該演的那一段；改做別的從頭算 */ return lsCut(h, g, s.a, e, hr, s.two ? Object.assign({ two:1 }, o) : o, s.half); };
   if (V.inside === 'home' && inn === 'read' && z && z.k === 'read') return lz('read', 'read', z.dm ? lzEndH(z) : 21.9, { rm:'read', wm:1 });
   if (V.inside === 'tavern' && inn === 'tavern') { if (z && (z.party || z.g5 || !LL_TAV.includes(z.k)) || typeof g5DishOn === 'function' && g5DishOn(h) || h.treat || h.wash) return null;
     if (h.act === 'drink') return lsCut(h, 'tavl', Math.min(hr, 19), 22.5, hr, { rm:'tav', mute:1 });   // 心情差去喝悶果汁、喝到睡著的那晚：只喝、只聽，不說笑、不說要回家
@@ -34,10 +34,10 @@ function lsWhere(h){ if (!h || offline || heroMap(h) !== 'vil' || V.x == null) r
   if (z.k === 'yshop') return lzAt(h, 'yshop') ? lz('yshop', 'yshop', e) : null;
   if (z.k === 'ytrain') { if (!lzAt(h, 'ytrain')) return null; return lz('ytrain', oydWho().sp ? 'yvs' : 'ytrain', e); }
   if (z.k === 'walk') return LZ_W ? lz('walk', 'walk', e) : null;
-  if (z.with && ['fish', 'ytea'].includes(z.k)) return lzAt(h, z.k) ? lz(z.k, z.k, e) : null;   // §I2-3j
+  if (z.with && ['fish', 'ytea'].includes(z.k)) return lzAt(h, z.k) ? lz(z.k, z.k, e) : null;   // §I2-3k
   return ['pray', 'horse', 'shop', 'kids', 'guild', 'train', 'stars'].includes(z.k) && lzAt(h, z.k) ? lz(z.k, z.k, e) : null; }
 // 從 a 點到 e 點平均切成幾段，現在在第幾段
-function lsCut(h, g, a, e, hr, o, half){ let L = LS_LIST[g]; const wet = llWet(); if (g === 'walk') L = S.weather === 'snow' ? ['walk', 'wcold', 'walk', 'wcold', 'wstretch'] : wet ? ['walk', 'wrain', 'walk', 'wrain'] : llWinter() ? L.map(x => x === 'wsplash' ? 'wcold' : x) : L; if (lsLow(h)) L = L.filter(x => !LS_LOUD.includes(x)); if (o && o.two && L.length > 2) L = duTwo(L);   /* §I2-3j 屋裡時間走得快：你陪他時只分兩段，兩個人的話才說得完 */
+function lsCut(h, g, a, e, hr, o, half){ let L = LS_LIST[g]; const wet = llWet(); if (g === 'walk') L = S.weather === 'snow' ? ['walk', 'wcold', 'walk', 'wcold', 'wstretch'] : wet ? ['walk', 'wrain', 'walk', 'wrain'] : llWinter() ? L.map(x => x === 'wsplash' ? 'wcold' : x) : L; if (lsLow(h)) L = L.filter(x => !LS_LOUD.includes(x)); if (o && o.two && L.length > 2) L = duTwo(L);   /* §I2-3k 屋裡時間走得快：你陪他時只分兩段，兩個人的話才說得完 */
   const fit = Math.max(1, Math.floor((e - a) / (o && o.rm ? .94 : .5))); if (g === 'yshop') L = wet ? ['mham', 'msand', 'mham'].slice(0, fit) /* 下雷陣雨不上漆 */ : half ? [['mpaint'], ['mpaint', 'mdone'], ['mham', 'mpaint', 'mdone']][Math.min(3, fit) - 1] /* 上次漆到一半：接著漆，不從鋸木板重來 */ : fit >= 5 ? L : [['mham'], ['mpaint', 'mdone'], ['mham', 'mpaint', 'mdone'], ['msaw', 'mham', 'mpaint', 'mdone']][fit - 1]; else if (fit < L.length) L = fit === 1 ? L.slice(0, 1) : [...L.slice(0, fit - 1), L[L.length - 1]];   // 時間不夠（很晚才開始）就少演幾段，每段都看得完、話說得完；最後那段留著
   const n = L.length, w = Math.max(.05, (e - a) / n), i = clamp(Math.floor((hr - a) / w), 0, n - 1); return Object.assign({ g, L, i, a:a + i * w, b:a + (i + 1) * w, id:a, p:clamp((hr - a) / (e - a), 0, 1) }, o); }
 

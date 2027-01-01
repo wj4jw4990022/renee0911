@@ -43,7 +43,8 @@ function bqAuto(q, log){
   if (h.lzWant && h.lzWant !== w0) h.lzWant.own = 1;   // 你沒回、他自己決定的：算他自己挑的（map.js lzTick 家裡出事會改散步）
   if (q.key === 'daily') bqLzSwap(q);
   if (!log || (q.data && q.data.id === 'stage')) return;   // v21.54：換階段那題沒點，他自己嘀咕一句就好，不寫「沒等到你」
-  if (q.key === 'daily') sysSee(pk ? `（${h.name}沒等到你，就當你說了「${pk}」）` : `（${h.name}沒等到你，自己決定了）`);   // v21.51：寫出他決定了什麼（選項是你的口氣，所以寫成「就當你說了」）
+  if (q.key === 'daily' && (q.data || {}).id === 'trick') sysSee(`（${h.name}沒等到你，今天先不試新招）`);   // §I2-3k：沒回答＝不試
+  else if (q.key === 'daily') sysSee(pk ? `（${h.name}沒等到你，就當你說了「${pk}」）` : `（${h.name}沒等到你，自己決定了）`);   // v21.51：寫出他決定了什麼（選項是你的口氣，所以寫成「就當你說了」）
   else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); const dw = typeof lzDnWait === 'function' && lzDnWait(h); sysSee(m ? `（${h.name}${dw ? '吃完晚餐會' : ''}自己${m[1].replace(/^吃完晚餐要/, '')}${dw ? '' : '了'}）` : `（${h.name}自己去了）`); }   /* v23.07：還在家吃晚餐的寫「吃完晚餐會自己去…」 */
 }
 // 傍晚的小事晚一點才回（或他自己決定）：休閒已經開始了，就把今晚要做的換成剛說好的那件
@@ -106,6 +107,7 @@ function bqStay(dt){ const b = S.bq, h = H(); if (S.q && S.q.bub) { BQ_ST.at = p
 function bqHide(sc){ const h = H(); if (S.agOut && !sc /* 演出照演（tufa2.js tfBusy）：不然道別停住時間等你、你又等時間走才回得來，整個卡死（第 4、5 階段礦坑重跑抓到） */) return true;   // §H9-1a v23.14（細跑第 15 條，方絢 12/23 選「不冒，等老闆回來才冒」）：你不在村子
   { const b = S.bq; if (bqAm(b)) { const T = bqStOf(b); if (!T.sh && T.all < 15 && heroMap(h) === 'vil' && (BUB.cur || BUB.q.length)) return true; } }   // 早上：他說完話，「？」才冒
   if (tripBack()) return true;   // §I2-5c：從老家走回來、話還沒說完，先不冒
+  if (typeof trkOn === 'function' && trkOn(h)) return true;   // §I2-3k：走去鬥技場、正在試新招，別的「？」先不冒
   if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
   if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
