@@ -75,7 +75,7 @@ function ambUI(){
     const left = h.x < m.x, k2 = 1 + p, ax = m.x, ay = m.y + 4, f = Math.floor(performance.now() / 90) % 4;
     ctx.fillStyle = '#d9c7a0'; for (let i = 1; i <= 3; i++) { const dx = (left ? 1 : -1) * (8 + i * 9) * k2, b = (Math.floor(performance.now() / 120) + i) % 3; ctx.fillRect(Math.round(ax + dx), ay - 3 - b * 2, 3, 3); }   // 塵土
     ctx.save(); ctx.translate(ax, ay); ctx.scale(k2, k2); ctx.translate(-ax, -ay); drawMonster(ctx, zoneMon(m.z), ax, ay, 'idle', f, false, left, m.ph); ctx.restore();
-    if (p > .3) nameTag(ctx, monOf(m.z, m).nm, ax, ay - 18 * k2 - 4, 'mon');
+    if (p > .3) nameTag(ctx, monOf(m.z, m).nm, ax, ay - (18 + monTallOf(m)) * k2 - 4, 'mon');
     if (el) el.hidden = true; return; }
   const on = m && m.amb && m.amb.ph === 'fight' && h.act === 'hunt' && h.zone === m.z && heroMap(h) === 'wild';
   if (!on) { if (el) el.hidden = true; return; }

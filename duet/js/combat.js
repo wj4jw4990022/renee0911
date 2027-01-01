@@ -268,7 +268,7 @@ function huntRound(h){ const Z = ZONES[h.zone], r = ratio(h, Z.D);
   let m = h.target, M = m.gate ? gateM(m.z) : m.roam ? eliteM(m.z, m.mimic ? m : null) : monOf(h.zone, m); const s = tempoS(hStats(h)); if (!m.gate) s.atk *= brdMul(h);   // v22.46：守門照一般打怪那套打（wild.js gateStep）
   if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
-  const pk = m.gp != null, fx = { t:performance.now(), tg:m, rd:PKRD, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
+  const pk = m.gp != null, fx = { t:performance.now(), tg:m, rd:PKRD, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0, tall:offline ? 0 : monTallOf(m) /* §C1-6 先記好：打倒那一下牠馬上換成另一種 */ }], skill:null }; if (!offline) HFX = fx;
   // ---- 技能狀態 ----
   if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; }
   const K = sbOf(h), br = s.br, j = s.job, asp = sbAsp(h, s, K); K.ex = 0;   // §D2-本：這場架的冷卻、怒氣、持續（skillbook.js）
@@ -384,7 +384,7 @@ function tagUp(fx, i, box, x, y, w){ const U = fx.nup = fx.nup || {}; if (U[i] =
 let SIDEB = [];
 // §D1-5-5（方絢 1/1「使用群攻技能 被扣血的怪也要顯示血量」，看草圖說「可以」）：被範圍技能掃到的怪頭上也出現同樣的血條，跟著數字掉；約 2 秒沒再被打到就收掉（血還是少的，下次被打到再出現）；
 // 他轉過來打這隻時，交給原本那條血條（從剩下的血開始）。只管畫面，時間用 performance.now()，不存檔。
-function sideReg(fx, m, f0, mmax, fly){ if (offline || !m || !(mmax > 0)) return null; let e = SIDEB.find(q => q.m === m && !q.dead); if (!e) { e = { m, x:m.x, y:m.y, f0:clamp(f0, 0, 1), mmax, hs:[], fly:!!fly, big:m.amb ? 2 : m.gate || m.hd ? GATE_K : 1 }; SIDEB.push(e); if (SIDEB.length > 8) SIDEB.shift(); } e.hs.push({ fx, i:fx.hits.length }); return e; }
+function sideReg(fx, m, f0, mmax, fly){ if (offline || !m || !(mmax > 0)) return null; let e = SIDEB.find(q => q.m === m && !q.dead); if (!e) { e = { m, x:m.x, y:m.y, f0:clamp(f0, 0, 1), mmax, hs:[], fly:!!fly, big:m.amb ? 2 : m.gate || m.hd ? GATE_K : 1, tall:monTallOf(m) }; SIDEB.push(e); if (SIDEB.length > 8) SIDEB.shift(); } e.hs.push({ fx, i:fx.hits.length }); return e; }
 // §D1-5-5 畫：每一格叫一次（drawHuntFx 裡）
 function drawSideBars(now){ if (!SIDEB.length) return; const z = cam.z, tg = HFX && HFX.tg;
   SIDEB = SIDEB.filter(e => { let shown = 0, recent = 0, last = -1, wait = 0; e.hs.forEach(q => { const x = q.fx.hits[q.i], t = q.fx.t + (fxTm(q.fx)[q.i] ?? 120); if (!x) return; if (now < t) { wait = 1; return; } shown += x.d || 0; if (now - t < 500) recent += (x.d || 0) * (1 - (now - t) / 500); if (t > last) last = t; });
@@ -392,7 +392,7 @@ function drawSideBars(now){ if (!SIDEB.length) return; const z = cam.z, tg = HFX
     if (now - last > (e.dead ? 650 : 2000)) return false;
     if (!e.dead) { if (e.m === tg && !(HFX.hits || []).some(x => x.aoe && x.m === e.m)) return false;   // 他轉過來打這隻了：交給原本那條
       if (e.m.kt || e.m.fl) e.dead = 1; else if (Math.abs(e.m.x - e.x) > 40) return false; /* 換成新的一隻了 */ else { e.x = e.m.x; e.y = e.m.y; } }
-    const mx = 180 + (e.x - cam.x) * z, my = SH / 2 + (e.y - cam.y) * z, frac = e.dead && !wait ? 0 : clamp(e.f0 - shown / e.mmax, 0, 1), w = 16 * z * .8, bx = mx - w / 2, big = e.big || 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (e.fly ? FLY_UP * big : 0)) * z;   // 高度跟 drawHuntFx 那條同一個算法
+    const mx = 180 + (e.x - cam.x) * z, my = SH / 2 + (e.y - cam.y) * z, frac = e.dead && !wait ? 0 : clamp(e.f0 - shown / e.mmax, 0, 1), w = 16 * z * .8, bx = mx - w / 2, big = e.big || 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (e.tall || 0) * big + (e.fly ? FLY_UP * big : 0)) * z;   // 高度跟 drawHuntFx 那條同一個算法
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + recent / e.mmax, 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); return true; }); }
@@ -409,7 +409,7 @@ function drawHuntFx(now){
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return; if (g.m && BOSSART.has(g.m.type)) return;   /* §C3 魔王頭上已經有一條長血條，肚子上不再畫小的 */
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * (g.m && g.m.roam ? 1.6 /* §C2-5 精英怪的血條長一倍 */ : .8), bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.mimic) return false; if (g.m && g.m.roam) return MFLY.has(zoneMon(g.m.z) + 'e'); if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (g.m && g.m.mimic ? 13 /* 蓋子張開 */ : g.m && g.m.roam ? 3 : 0) /* 王冠 */ + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * (g.m && g.m.roam ? 1.6 /* §C2-5 精英怪的血條長一倍 */ : .8), bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && g.m.mimic) return false; if (g.m && g.m.roam) return MFLY.has(zoneMon(g.m.z) + 'e'); if (g.m && g.m.gate) return MFLY.has(lvType(g.m.z, topI(g.m.z)));   /* 守門：照畫出來的那一種 */ if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, big = g.m && g.m.amb ? 2 : g.m && (g.m.gate || g.m.hd) ? GATE_K : 1, tall = g.tall ?? (g.tall = monTallOf(g.m)) /* §C1-6 比較高的怪（稻草人）：血條往上；一般打怪在開打那一下就記好 */, by = my - (14 * (big > 1 ? big * 1.05 : 1) + tall * big + (g.m && g.m.mimic ? 13 /* 蓋子張開 */ : g.m && g.m.roam ? 3 : 0) /* 王冠 */ + (fly ? FLY_UP * big : 0)) * z;   /* 會飛的：照牠真的飛多高往上移（原本多移一倍，守門的血條跑到上面那一層） */   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
     if (g.m && g.m.gate) GBAR = { y:by - 15 * z /* 牌子的上緣 */, x:g.x, z:g.m.z, at:performance.now() };
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);

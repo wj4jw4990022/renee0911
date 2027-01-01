@@ -49,9 +49,9 @@ function g5Play(T){ if (V.inside) V.inside = null; T.y = V_WALK + VOFF[T.t || 0]
 const g5Mine = () => !!LFE && LFE.k === 'g5';
 const g5VilOk = (h, inOk) => !(typeof CPA !== 'undefined' && CPA) /* 他正在點頭、伸懶腰跟你說話：說完再走（stay.js） */ && !famGrief(h) /* 家裡來信出事那段時間不演（§I2-5b） */ && dlyVilOk(h, inOk) && !S.bq && !lfeDue() && !bigAny() && !S.dlyP && !document.querySelector('#mission.on, #evp.on, #end.on, #dying.on, #thea') && !uiOpen();
 const G5_GI = {};   // 稻草人大王的黑影（從守門那張圖變來的）
-function g5Giant(c, eye){ const k = c + (eye ? 1 : 0); if (G5_GI[k]) return G5_GI[k]; const m = monCanvas(monKey(lvType(0, 3), 0, true), 'idle', 0); if (!m || !m.width) return null;
+function g5Giant(c, eye){ const k = c + (eye ? 1 : 0); if (G5_GI[k]) return G5_GI[k]; const m = monCanvas(gateType(0), 'idle', 0); if (!m || !m.width) return null;
   const a = document.createElement('canvas'); a.width = m.width; a.height = m.height; const g = a.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = c; g.fillRect(0, 0, a.width, a.height); g.globalCompositeOperation = 'source-over';
-  if (eye) { const x = a.width >> 1; g.fillStyle = '#ffd75e'; g.fillRect(x - 3, a.height - 10, 1, 2); g.fillRect(x + 2, a.height - 10, 1, 2); } return (G5_GI[k] = a); }
+  if (eye) { const x = a.width >> 1; g.fillStyle = '#ffd75e'; g.fillRect(x - 2, a.height - 12, 2, 1); g.fillRect(x - 1, a.height - 11, 1, 1); g.fillRect(x + 2, a.height - 12, 2, 1); g.fillRect(x + 2, a.height - 11, 1, 1); }   /* §C1-6 跟南瓜頭的眼睛同一個位置 */ return (G5_GI[k] = a); }
 // 說的話：跟平常頭上的泡泡同一種（白底粗框），等夜色和前景都畫好才畫，不會變灰、不會被擋住
 const G5_BUB = [];
 const g5H = t => byeNm(heroSay(t));   // 他說的話照個性換（§I7-8 lines_more.js）；村民、老葛、你說的不經過這裡

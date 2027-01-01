@@ -170,7 +170,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = powerN(h), r = P / D, cl =
     + npNt(pkHost(z, 3) && !going ? `路上會遇到一群一群的怪，那一層建議 ${pwN(cellD(z, 3))}` : '', (t => t ? `<span class="co">${t}</span>` : '')(loseTip(h, (S.gateLose || {})[z], D)), q ? `已經排進排程（第 ${qi + 1} 個），${qi ? '輪到那週' : '下週'}${esc(h.name)}就去` : going ? `${esc(h.name)}正在過去` : S.gateCh === z ? `${esc(h.name)}下次出門打怪會先去${full ? '' : '，也可以排進排程'}` : '', away && !wait ? `${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : h.act === 'bed' ? '在' + bedN(h) : '在養傷'}，排進去等${pron(h)}空下來再去` : '')
     + `${tipN}<div class="npbt"><button class="go${tipN ? ' gtfl' : ''}" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button id="gtNo">先不要</button></div>`), `${ZONES[z].n}的守門`, '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
-  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, topI(z)), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}   // 跟地圖上站的同一隻
+  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, gateType(z), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}   // 跟地圖上站的同一隻
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); const ch = S.gateCh, gy = S.gateYes; if (S.gateCh === z) { S.gateCh = null; S.gateYes = 0; }   /* 舊的「下次出門先去」改成照排程去 */
     const ok = gateQAdd(z, 'you'); if (!ok && ch === z && S.gateCh == null) { S.gateCh = ch; S.gateYes = gy; }
     if (ok && tipN && typeof gateTipDone === 'function' && gateTipDone(z, gateQ(z))) { renderAll(); return; }   // v22.51：提示過的那次，他回「我帶上藥水」、排程那格閃
