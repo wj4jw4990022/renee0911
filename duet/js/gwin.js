@@ -96,7 +96,7 @@ function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; GW_ASK =
 function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p < 0) return;
   if (p < .35) { ctx.fillStyle = `rgba(255,255,255,${.75 * (1 - p / .35)})`; ctx.fillRect(0, 0, 360, SH); }
   if (p > .9 && p < 3.4) { const yb = Math.round(SH * .26), hb = 50, a = clamp((p - .9) / .25, 0, 1), b = clamp((p - 3.15) / .25, 0, 1), x0 = Math.round(360 * b), x1 = Math.round(360 * a);
-    if (x1 > x0) { ctx.save(); ctx.beginPath(); ctx.rect(0, yb - 10, 360, hb + 30); ctx.clip(); ctx.translate(Math.round(-310 * (1 - a) + 310 * b), 0);   // §美-1 v23.09（第 13 條）：整條紅色平塗換成米色底、粗框的牌子，紅色標題（照樣從左邊滑進來、往右邊收走）
+    if (x1 > x0) { ctx.save(); /* §K-順-7-補2：不裁切，牌子才蓋得掉後面的名字 */ ctx.translate(Math.round(-310 * (1 - a) + 310 * b), 0);   // §美-1 v23.09（第 13 條）：整條紅色平塗換成米色底、粗框的牌子，紅色標題（照樣從左邊滑進來、往右邊收走）
       akSign(62, yb - 4, 236, hb + 8); akTitle('打倒了！', 180, yb + 23, 21, '#e8483a');
       ctx.font = '12px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = `${ZONES[G.z].n}的守門　${GATE_N[G.z]}`; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, yb + 41); ctx.restore(); } }
   { const T = gwTm(), q = p - T.ttl + .35, L = T.back - T.ttl + .35; if (q > .35 && q < L) {   // 下一區的名字：從上面掉下來彈一下，換場景前收起來

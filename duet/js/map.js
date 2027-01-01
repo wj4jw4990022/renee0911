@@ -6,8 +6,8 @@
 // §K-順-7 畫面畫小一級再放大（方絢 12/30「放進試玩版，先修好兩個小差別」）：大地圖和副本的畫布畫小張（大地圖寬 480 點；副本一格圖 2 點），讓瀏覽器放大，手機每一格要送上螢幕的點：大地圖約剩四成、副本約六分之一；像素圖放大後看起來一樣
 //   pxText：字不能跟著變粗，所以在畫布上面再疊一張透明畫布（照原本的細度），原本寫在畫布上的字（fillText、strokeText）改寫到那一張
 //   先後照舊：字寫完以後才畫的東西（圖、色塊：例如晚上的暗色、走到字前面的人）如果蓋到字，也在那一張上把字照樣擦掉那麼多，所以晚上字會跟著暗、被擋住的字不會露出來
-//   色塊（fillRect）蓋到字：在字上照樣塗同一個顏色（source-atop），晚上的暗色、夕陽色塗出來跟原本一樣；圖（drawImage）蓋到字：照圖的形狀把字擦掉
-//   裁切（clip）裡面畫的不管：原本就有用裁切讓燈光、雨不蓋到名字和對話的（scene.js sceKeep），字層不知道裁切的形狀，寧可不動
+//   色塊（fillRect）蓋到字：完全不透明的直接把字擦掉；半透明的在字上照樣塗同一個顏色（source-atop），晚上的暗色、夕陽色塗出來跟原本一樣；圖（drawImage）蓋到字：照圖的形狀把字擦掉
+//   裁切（clip）裡面畫的不管（所以用裁切畫、又蓋滿整個畫面的場景，開頭要自己 pxClr，像 pipScene）：原本就有用裁切讓燈光、雨不蓋到名字和對話的（scene.js sceKeep），字層不知道裁切的形狀，寧可不動
 //   PXS＝大地圖一格畫幾點（4/3＝畫布寬 480：平常鏡頭 2.25 倍剛好是整 3 倍，人和房子跟原本一樣大；設 1 會被四捨五入成 2 倍，人會小一圈）、PXD＝副本最多畫幾點；設 0 就回到原本的畫法
 const PXS = 4 / 3, PXD = 2;
 function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'); o.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; o.setAttribute('aria-hidden', 'true'); c.insertAdjacentElement('afterend', o); c._px = o; o.tx = [];
@@ -27,7 +27,7 @@ function pxText(c, g){ const o = document.createElement('canvas'), og = o.getCon
   const over = () => o.tx.length && !cd && (g.globalCompositeOperation === 'source-over' || g.globalCompositeOperation === 'multiply');
   g.fillText = rep('fillText'); g.strokeText = rep('strokeText');
   g.drawImage = function(im, ...a){ DI.call(g, im, ...a); if (!over() || !im) return; const n = a.length, m = g.getTransform(), r = n === 2 ? box(m, a[0], a[1], im.width, im.height) : n === 4 ? box(m, a[0], a[1], a[2], a[3]) : box(m, a[4], a[5], a[6], a[7]); wipe(m, r, () => og.drawImage(im, ...a), 'destination-out'); };
-  g.fillRect = function(x, y, w, h){ FR.call(g, x, y, w, h); if (!over()) return; const m = g.getTransform(); wipe(m, box(m, x, y, w, h), () => { og.fillStyle = g.fillStyle; og.fillRect(x, y, w, h); }, 'source-atop'); };
+  g.fillRect = function(x, y, w, h){ FR.call(g, x, y, w, h); if (!over()) return; const m = g.getTransform(); wipe(m, box(m, x, y, w, h), () => { og.fillStyle = g.fillStyle; og.fillRect(x, y, w, h); }, g.globalAlpha === 1 && /^#/.test(g.fillStyle) ? 'destination-out' : 'source-atop'); };   // §K-順-7-補2：完全不透明的色塊直接把字擦掉（只塗同一個顏色的話，字邊會留一圈淡淡的印子）；半透明的照樣塗在字上
   return o; }
 function pxSize(c, w, h){ const o = c._px; if (o && (o.width !== w || o.height !== h)) { o.width = w; o.height = h; } }
 function pxRs(c){ if (c._px) c._px.rs(); }   // 畫布改大小、重設時：瀏覽器會把 save 和裁切清掉，我們記的那份也歸零
@@ -3700,7 +3700,7 @@ function pipShellScene(h, now, c, o, t0, bot){
     if (wmOn()) drawSprite(ctx, bossP(), hx0 + (at(cur) < HCAM.from ? 16 : -16), SHELL_RY + 1 + 47, false, now, { moving:true, left:at(cur) < HCAM.from, noEmo:true });   // 你跟在後面
     drawSprite(ctx, h, hx0, SHELL_RY + 1 + 47, false, now, { moving:true, left:at(cur) < HCAM.from, noEmo:true }); ctx.restore(); }
   ctx.restore(); return true; }
-function pipScene(h, now, c, a){
+function pipScene(h, now, c, a){ pxClr(cv);   // §K-順-7-補2（方絢 1/1「他回老家 但還是出現「出租小屋」」）：屋裡蓋滿整個畫面，後面村子的門牌、名字、泡泡先整張清掉（房間是裁切著畫的，pxText 不會幫忙擦）；屋裡自己的字在這之後才寫
   { const o = shellOf(h, c); if (o) { const { top, bot } = houseBox(); if (pipShellScene(h, now, c, o, top, bot)) return; } }
   const { top:t0, bot } = houseBox(), k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
   ctx.save(); ctx.fillStyle = '#1a1424'; ctx.fillRect(0, 0, 360, SH);
