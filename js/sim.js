@@ -1225,9 +1225,8 @@ function refreshOffers(){
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
   const NAMES = Q_NAMES;
   // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
-  // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
-  // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、檯面下的案子照舊另外出，不算在比例裡
-  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = powerS(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
+  // §F1-1（方絢 1/1「太多」，選「公會最多 3 件，小屋各 1 件」）：一批 3 件＝2 件打得過、1 件有點危險；出困難委託時換掉 1 件打得過的；跟櫃台是朋友不再多 1 件（報酬多一成照舊）。魔王、公會聽來的、第一件森林委託另外出
+  const nAll = 3, nSafe = nAll - 1, nHi = 1, P = powerS(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
   const rk = guildRk();
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
@@ -1236,7 +1235,7 @@ function refreshOffers(){
   for (let i = 0; i < nSafe; i++) { const [z, c] = boardCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
   for (let i = 0; i < nHi; i++) { const [z, c] = boardCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
-  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc); S.offers.push(hardOffer(z, c, S.day * 10 + 3.5, rk)); } }   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
+  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = S.offers.map(o => o.tier === 'safe' && !o.biz && !o.vg).lastIndexOf(true); if (k >= 0) S.offers.splice(k, 1);   /* §F1-1：算在 3 件裡，換掉 1 件打得過的 */ S.offers.push(hardOffer(z, c, S.day * 10 + 3.5, rk)); } }   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, xD:BOSS2.xD, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
