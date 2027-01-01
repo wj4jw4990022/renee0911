@@ -193,9 +193,10 @@ const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英
 // v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), rgFar = h => h && h.cls === 'mage' ? 59 : 79, RG_RUN = 60;   // §C1-群（方絢 12/31）：射程弓手 100、法師 80（跟怪面對面本來就隔 21，這裡寫多出來的）；RG_RUN＝被射了衝過來多快
 const monWalk = h => rgFar(h) / RG_RUN;   // 衝到面前要幾秒
+// §D1-5-5 §D1-5-6 挑下一隻：被掃過的血留著、清掉「衝到了」的記號
 function pickTarget(h){
   h.target = mons.filter(m => m.z === h.zone && m.ps !== 5 && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null;
-  if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); h.target.mhp = M.hp; h.target.mmax = M.hp; h.target.fresh = 1; if (h.target.mMet && typeof h.target.mAcc === 'number') h.mAcc = h.target.mAcc; else h.target.mMet = 0;   /* v22.39：怪物出手的計時從這隻重算；v22.46（檢查員）：已經圍在旁邊打的那隻接著用牠自己的計時，不會剛打完又馬上打 */
+  if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); if (!(h.target.swp && h.target.mmax === M.hp && h.target.mhp > 0 && h.target.mhp < M.hp)) { h.target.mhp = M.hp; h.target.mmax = M.hp; }   /* §D1-5-5（方絢 1/1 選「留著，從剩下的血開始打」）：被範圍技能掃過的那隻（m.swp），血照剩下的算（原本一律補滿） */ h.target.fresh = 1; if (typeof FGT !== 'undefined') FGT.arrM = null;   /* §D1-5-6 */ if (h.target.mMet && typeof h.target.mAcc === 'number') h.mAcc = h.target.mAcc; else h.target.mMet = 0;   /* v22.39：怪物出手的計時從這隻重算；v22.46（檢查員）：已經圍在旁邊打的那隻接著用牠自己的計時，不會剛打完又馬上打 */
     if (RANGED(h) && !offline && Math.abs(h.target.x - h.x) < monHalf(zoneMon(h.zone)) + 13 + 10) h.target.fresh = 0; }   // v20.43（開發者「弓手、法師：怪已經走到面前，攻擊後怪又後退」）：已經貼在面前的那隻直接打，不再退開拉距離、也不算先手
   h.fighting = true;
 }
@@ -280,8 +281,8 @@ function huntRound(h){ const Z = ZONES[h.zone], r = ratio(h, Z.D);
   h.frozen = Math.max(0, (h.frozen || 0) - 1); h.mpv -= T.mp; SKW.turn(fx, T, K, m); if (K.on['淨化光圈'] > 0) h.poison = null;
   if (T.self) { h.hp = Math.max(.01, h.hp - T.self); sbHurt(h, s, K); fx.took.push({ d:Math.max(1, Math.round(T.self * s.hp)), self:1 }); }
   if (T.heal) { const v = Math.min(1 - h.hp, T.heal); h.hp += v; fx.heal = Math.round(v * s.hp); }
-  const sideHit = (o, d, x, at) => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; } o.mhp -= d; let ex = 0; if (x && sbKill(x, o.mhp, o.mmax)) { o.mhp = 0; ex = 1; } fx.hits.push(Object.assign({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1, m:o, k:x ? x.k : '', ex }, at));
-    if (o.mhp <= 0) { gone.add(o); monKilled(h, o, MO, r, fx, true); } };
+  const sideHit = (o, d, x, at) => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; } const sb = sideReg(fx, o, o.mhp / o.mmax, o.mmax, (() => { try { return MFLY.has(lvType(o.z, MO.i)); } catch (e) { return false; } })()); o.swp = 1;   /* §D1-5-5：被掃到的也有血條、掉的血留著 */ o.mhp -= d; let ex = 0; if (x && sbKill(x, o.mhp, o.mmax)) { o.mhp = 0; ex = 1; } fx.hits.push(Object.assign({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1, m:o, k:x ? x.k : '', ex }, at));
+    if (o.mhp <= 0) { if (sb) { sb.dead = 1; sb.x = o.x; sb.y = o.y; } gone.add(o); monKilled(h, o, MO, r, fx, true); } };
   let k = 0, dead = false;
   // v18.2（21:30 開發者：打到旁邊的怪很不自然）：打倒就停，沒揮完的換成時間——下一次交手提早開始（h.credit），收入照模擬
   const killChain = () => { if (m.mhp > 0 || dead) return; dead = true; fx.seg[0].dead = 1; h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; if (m.gate) gateWin(h, m, fx); else if (m.roam) eliteWin(h, m, fx); else monKilled(h, m, M, r, fx); };
@@ -379,9 +380,25 @@ const gateDir = fx => { const T = fx.tg; return T && T.gate ? (T.x < H().x ? -1 
 let SKBOX = null, SKBOX_T = 0;   // 招式牌現在佔的地方（map.js drawFx：「+N 金」停在牌子下面）
 // §D2-畫 打出去的數字會撞到招式牌的：從牌子上面冒（一開始就決定，飄到一半不會跳）。box＝牌子佔的地方，y＝數字冒出來的高度，w＝字寬的一半
 function tagUp(fx, i, box, x, y, w){ const U = fx.nup = fx.nup || {}; if (U[i] == null) U[i] = box && x + w > box[0] && x - w < box[2] && y + 6 > box[1] && y - RISE - 20 < box[3] ? Math.max(0, y - box[1] + 18) : 0; return U[i]; }
+let SIDEB = [];
+// §D1-5-5（方絢 1/1「使用群攻技能 被扣血的怪也要顯示血量」，看草圖說「可以」）：被範圍技能掃到的怪頭上也出現同樣的血條，跟著數字掉；約 2 秒沒再被打到就收掉（血還是少的，下次被打到再出現）；
+// 他轉過來打這隻時，交給原本那條血條（從剩下的血開始）。只管畫面，時間用 performance.now()，不存檔。
+function sideReg(fx, m, f0, mmax, fly){ if (offline || !m || !(mmax > 0)) return null; let e = SIDEB.find(q => q.m === m && !q.dead); if (!e) { e = { m, x:m.x, y:m.y, f0:clamp(f0, 0, 1), mmax, hs:[], fly:!!fly, big:m.amb ? 2 : m.gate || m.hd ? GATE_K : 1 }; SIDEB.push(e); if (SIDEB.length > 8) SIDEB.shift(); } e.hs.push({ fx, i:fx.hits.length }); return e; }
+// §D1-5-5 畫：每一格叫一次（drawHuntFx 裡）
+function drawSideBars(now){ if (!SIDEB.length) return; const z = cam.z, tg = HFX && HFX.tg;
+  SIDEB = SIDEB.filter(e => { let shown = 0, recent = 0, last = -1, wait = 0; e.hs.forEach(q => { const x = q.fx.hits[q.i], t = q.fx.t + (fxTm(q.fx)[q.i] ?? 120); if (!x) return; if (now < t) { wait = 1; return; } shown += x.d || 0; if (now - t < 500) recent += (x.d || 0) * (1 - (now - t) / 500); if (t > last) last = t; });
+    if (last < 0) return !!wait && now - e.hs[0].fx.t < 5000;   // 數字還沒跳出來：先等
+    if (now - last > (e.dead ? 650 : 2000)) return false;
+    if (!e.dead) { if (e.m === tg && !(HFX.hits || []).some(x => x.aoe && x.m === e.m)) return false;   // 他轉過來打這隻了：交給原本那條
+      if (e.m.kt || e.m.fl) e.dead = 1; else if (Math.abs(e.m.x - e.x) > 40) return false; /* 換成新的一隻了 */ else { e.x = e.m.x; e.y = e.m.y; } }
+    const mx = 180 + (e.x - cam.x) * z, my = SH / 2 + (e.y - cam.y) * z, frac = e.dead && !wait ? 0 : clamp(e.f0 - shown / e.mmax, 0, 1), w = 16 * z * .8, bx = mx - w / 2, big = e.big || 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (e.fly ? FLY_UP * big : 0)) * z;   // 高度跟 drawHuntFx 那條同一個算法
+    ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + recent / e.mmax, 0, 1), 4);
+    ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); return true; }); }
 function drawHuntFx(now){
   const h = H(), fx = HFX; if (!fx || !(h.act === 'hunt' || fx.rd || (h.act === 'mission' && fx.mis)) || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
+  drawSideBars(now);   // §D1-5-5
   const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120; if (age < 0 || age > Math.max(2600, tEnd + 2000)) return;
   const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z];
   const fast = (S.speed || 1) >= 3 && !defLive() && !gateLive() /* §D6-3；打守門、精英怪也照 1 倍跑 */, segs = fx.seg || [], hx_hy = S2(h.x, h.y), hx = hx_hy[0], hy = hx_hy[1];
@@ -683,7 +700,7 @@ function mStep(){
   if (T.self) { h.hp = Math.max(.01, h.hp - T.self); sbHurt(h, s, K); fx.took.push({ d:Math.max(1, Math.round(T.self * s.hp)), self:1 }); }
   if (T.heal) { const v = Math.min(1 - h.hp, T.heal); h.hp += v; fx.heal = Math.round(v * s.hp); }
   const P = [mob.x, mob.y], thk = thkNew(cur); let k = 0;
-  const sideHit = (m2, d, x, at) => { const q2 = L.q[m2.fi]; q2.pre = Math.min(q2.hp, (q2.pre || 0) + d); let ex = 0; if (x && sbKill(x, q2.hp - q2.pre, q2.hp)) { q2.pre = q2.hp; ex = 1; } fx.hits.push(Object.assign({ d:Math.max(1, Math.round(d)), p:[m2.x, m2.y], aoe:1, q:1, m:m2, k:x ? x.k : '', ex }, at)); };
+  const sideHit = (m2, d, x, at) => { const q2 = L.q[m2.fi]; sideReg(fx, m2, 1 - (q2.pre || 0) / q2.hp, q2.hp, MFLY.has(m2.type));   /* §D1-5-5 */ q2.pre = Math.min(q2.hp, (q2.pre || 0) + d); let ex = 0; if (x && sbKill(x, q2.hp - q2.pre, q2.hp)) { q2.pre = q2.hp; ex = 1; } fx.hits.push(Object.assign({ d:Math.max(1, Math.round(d)), p:[m2.x, m2.y], aoe:1, q:1, m:m2, k:x ? x.k : '', ex }, at)); };
   while (L.mhp > 0 && k < sw) { const x = T.hits[k++], v = sbVal(h, s, K, x, cur, mob);
     if (v.miss) fx.hits.push({ miss:1, p:P, q:k > 1 ? 1 : 0, k:x.k }); else { let ex = 0; const w = thk(v.d); L.mhp -= w; if (sbKill(x, L.mhp, cur.hp)) { L.mhp = 0; ex = 1; } fx.hits.push({ d:Math.max(1, Math.round(w)), crit:v.crit, p:P, q:k > 1 ? 1 : 0, cmb:x.cmb, k:x.k, ex, thk:w < v.d * .6 ? 1 : 0 });
       if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= v.d * .03 * (s.tk || 1) / s.hp; } }
