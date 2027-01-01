@@ -908,15 +908,8 @@ const QH = {
       if (tHates(h) && !heeds()) { say(pickS(['我真的不想去……就當我任性一次', '報名費我還你，我不要上台'])); adj('trust', -2); return; }
       S.gold -= c; S.tour = { y:curY() }; adj('mood', tWants(h) ? 8 : tHates(h) ? -6 : 2); say(tWants(h) ? pickS(['好耶！我會拿冠軍回來', '我要開始特訓了！']) : pickS(['好吧，我盡量', '……既然報了就好好打'])); return; }
     if (tWants(h)) { if (i < 0 && S.autonomy === 'free' && h.wallet >= d.fee) { h.wallet -= d.fee; S.tour = { y:curY() }; say('你沒回，我就自己報名了！'); return; } adj('mood', -8); say(L('tSad')); } },
-  tStrat(i){ const h = H(); let st = i < 0 ? (h.trait === 'brave' || dw(h, 'status') ? 2 : h.trait === 'careful' ? 0 : 1) : i;
-    if (i === 2 && (h.trait === 'careful' || dw(h, 'tranquility')) && !heeds()) { st = 1; say('不惜代價……我做不到，我會全力打，但不拚命'); }
-    if (i === 0 && (h.trait === 'brave' || h.trait === 'hot') && !heeds()) { st = 2; say('穩穩打？那多無聊！'); }
-    if (S.tour) tourStart(st); },
-  tAdv(i, d){ const h = H(), T = S.tourShow, pf = tourPref(h); if (T) { T.pz = 0; S.paused = false; } if (!T || !T.pl.rnd) return;   // v19.19：每場開打前的叮嚀
-    const mm = T.pl.my.find(x => x.r === d.k); if (!mm) return; let st = i < 0 ? pf : i;
-    if (i >= 0 && i !== pf && !heeds()) { st = pf; say(pf === 2 ? '穩穩打？那多無聊！這場我要贏得漂亮' : pf === 0 ? '不惜代價……我做不到，我會好好打，但不拚命' : '我照自己的節奏打就好'); }
-    else if (i >= 0) say(pickS(['好，照你說的', '知道了，交給我', '嗯……我試試看']));
-    if (st !== mm.st) { mm.st = st; tourRoll(T.pl, mm); } T.pl.st = st; },
+  tStrat(i){ const h = H(); if (!S.tour) return; if (h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}還在${bedN(h)}，只好棄權`); if (!offline) say(L('tSad')); return; }   /* 「晚點再回答」之後才病倒、受傷的：棄權，跟月底、年底同一套 */ tourStart(1); },   // §名-2-打（方絢 1/1「拿掉，直接開打」）：三種打法拿掉，看完對手就開打；沒回也照樣開打
+  tAdv(i, d){ const T = S.tourShow; if (T) { T.pz = 0; S.paused = false; } },   // 每場前的對手介紹：按了就演這一場（這一場出發時已經算好，不重算）
   favor(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     let yes = i === 0 || (i === 2 || i < 0) && chance(.35 + hx(h, 'A') * .4 + dw(h, 'idealism') * .3 + (n.aff >= 50 ? .2 : 0));
     if (i === 1 && (hx(h, 'A') > .7 || dw(h, 'idealism')) && !heeds()) { yes = true; say(`${n.name}都開口了，我不能不幫`); }
@@ -2008,7 +2001,7 @@ function seasonTick(){
     if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在' + bedN(h) : '在外地趕不上'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
     else if (S.tour.waitMe && S.agOut) { S.tour.delayed = 1; ev('warn', '武鬥大會', `武鬥大會等你回來才開打`); }   // v19.11：等我回來才開打
     else if (offline) runTour(1);
-    else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
+    else { S.tour.wait = 1; ask('tStrat', tdQ0(), ['開打'], {}, 1); }   /* §名-2-打：第一場的對手介紹，按「開打」（或沒回）就出發 */
   }
   if (mo === 11 && S.tour && S.tour.y === curY() && (S.tour.delayed || S.tour.wait)) {   // wait：最後一週才問怎麼打、還沒回答就換年
     const tq = q => q && q.key === 'tStrat'; if (tq(S.q)) S.q = null; S.qq = (S.qq || []).filter(q => !tq(q));
@@ -2028,27 +2021,9 @@ function tourPop(y, log, place, champ, fame){
 }
 function runTour(st){
   const h = H(), P = power(h), P0 = powerS(h), y = curY(), T0 = S.tour, late = !offline && (!!MTURN || !!S.agOut /* 你出門：結果收著，回來看重播 */), on = !offline && !late, ms0 = late ? new Set(S.msgs) : null; S.tour = null;   // late：年底換月時自己比完的，結果先收著，等你看完重播才寫進訊息列
-  const ppl = [{ n:h.name, me:1, P }];
-  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
-  const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
-  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P0 * rand(.55, 1.15) });
-  let round = T0 && T0.ppl && typeof tourPpl === 'function' ? T0.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [], my = [];
-  const RN = ['八強', '四強', '決賽'], m = [.9, 1, 1.15][st];
-  for (let r = 0; r < 3; r++) {
-    const next = [];
-    for (let i = 0; i < round.length; i += 2) {
-      const a = round[i], b = round[i + 1];
-      if (a.me || b.me) {
-        const o = a.me ? b : a, win = chance(clamp(.5 + (P * m - o.P) / (P * m + o.P) * 1.8, .05, .95));
-        log.push(`${RN[r]}：對上${o.ag ? o.ag + '的' : ''}${o.n}——${win ? '<b class="dg g">勝</b>' : '<b class="dg r">敗</b>'}`); my.push({ r, n:o.n, ag:o.ag || '', win });
-        if (win) { next.push(a.me ? a : b); place = r + 1; if (on && r < 2) say(o.ag ? pickS([`贏了${o.n}！${o.ag}的人臉都綠了`, `終於贏了${o.n}一次`]) : L('tWin')); if (!hurt && chance([0, .05, .15][st])) hurt = ['light', '比賽時挨了幾下重擊']; }
-        else { next.push(o); out = true; if (on) say(L('tLose')); if (chance([.2, .4, .7][st])) hurt = [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${RN[r]}被${o.n}打傷`]; }
-      } else next.push(chance(a.P / (a.P + b.P)) ? a : b);
-    }
-    round = next;
-  }
-  const champ = round[0];
-  if (hurt) { if (h.mission) misPark(h); /* §名-2：手上的委託先放著，好了再接著做 */ injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); parkSay(); }
+  // §名-2-打：跟一場一場演的那條用同一套（map.js tourCalc／tourFin、tourduel.js tourPlan／tourRoll）：真的打、輸了沒有代價；原本這裡自己擲骰子、擲受傷的那一份拿掉
+  const pl = tourPlan(1, T0); tourFin(pl); const place = pl.place, log = pl.log, champ = pl.champ, my = pl.my.map(x => ({ r:x.r, n:x.n, ag:x.ag || '', win:!!x.win }));
+  if (on) pl.my.forEach(x => { if (x.win && x.r < 2) say(x.ag ? pickS([`贏了${x.n}！${x.ag}的人臉都綠了`, `終於贏了${x.n}一次`]) : L('tWin')); else if (!x.win) say(L('tLose')); });
   const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`);   /* §B4-3-做（方絢 12/30）：武鬥大會冠軍不算「保護村子裡的人」 */
