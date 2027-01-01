@@ -1157,7 +1157,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   { const b = $('bStats'); if (b) b.onclick = () => { if (typeof lagOpen === 'function') lagOpen(); }; const t = B.querySelector('[data-lsw]'); if (t) t.onclick = () => { lswOpen(!LSW.ui); renderSheet(); }; }   // §K-順-8、§K-順-8-1
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPlan(+b.dataset.p));
-  B.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => { if (typeof quitSet === 'function') quitSet(+b.dataset.qt); renderAll(); });   // §夜-3：排程頁收工時間拉桿
+  if (typeof qzBind === 'function') qzBind(B);   // §夜-3-1：收工時間的滑桿、24 小時開關
   B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.lifeT = b.dataset.lt; renderSheet(); });
   if (typeof lifeBind === 'function') lifeBind(B);
   B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { sub.hero = b.dataset.ps; B.scrollTop = 0; renderSheet(); });
