@@ -22,7 +22,7 @@ function rnHero(h){ if (!h || offline || !f9Wet()) return 'no'; if (TRIP) return
   if (LFE) return ['date', 'sendoff'].includes(rnScn()) || LFE.k === 'retire' ? 'umb' : 'cape';
   if (CH) return 'no'; if (hwOn(h) || h.horse && h.horse.out && !LZ_W) return 'cape';
   if (rnHs(h)) return 'cape'; if (V.exiting && !V.st && !V.pk && (V.t || 0) === 0 && V.x != null && hsExitGoal(h)[0] === 'gate' && Math.abs(V.x - VD.gate) < 24) return 'cape';
-  if (arenaMode(h) || CKB.atBr() || CKB.atSw() || twAt(h)) return 'cape';
+  if (arenaMode(h) || CKB.atBr() || CKB.atSw() || twAt(h) || typeof trkStay === 'function' && trkStay() /* §I2-3k */) return 'cape';
   const z = lzOn(h); if (z && !V.mv && !V.st && lzAt(h, z.k)) { if (RN_ROOF.includes(z.k)) return 'no'; if (z.k === 'shop') return 'down'; if (!RN_FREE.includes(z.k) && !LZ[z.k].g[1]) return 'cape'; }   // g[1]＝要進屋的，走到門口還是撐著
   return 'umb'; }
 function rnMe(){ if (!S || offline || !f9Wet()) return 'no'; const o = S.agOut, P = o && agPos(); if (P) return P.w === 'in' ? 'no' : P.ride ? 'cape' : 'umb'; if (LFE) return RN.h.m === 'umb' ? 'umb' : RN.h.m === 'no' ? 'no' : 'cape';

@@ -92,7 +92,7 @@ const rwSendOn = h => { const P = rwP('sendoff'); return !offline && !!P && !P.a
 const rwCrowd = () => S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, 6);   // 跟 lfeStart 挑的同一批
 const rwBusy = () => { const s = SCN; SCN = null; try { return lfeBusy(); } finally { SCN = s; } };   // 出委託那天，野外那段的演出早就排好了（SCN），人還在村子裡不算在演
 function rwSendTick(h, P){ if (h.act !== 'mission') { S.dlyP = null; return; }
-  if (!V.exiting || V.x == null || V.st || V.pk || V.inside || (V.t || 0) !== 0 || V.x < rwSendX() || hsExitGoal(h)[0] !== 'gate' || (GPM && !GPM.done)) return;
+  if (!V.exiting || V.x == null || V.st || V.pk || V.inside || (V.t || 0) !== 0 || V.x < rwSendX() || hsExitGoal(h)[0] !== 'gate' || (GPM && !GPM.done || trkOn() /* §I2-3k */)) return;
   if (V.x > VD.gate - 60) { P.arr = 1; dlyFlush(); if (S) S.dlySend = 0; return; }   // 你在看別的地方：村民照樣送他出門
   if (V.look || LFE || !lfeRun() || rwBusy() || bqStayOn() || bagFxOn()) return;
   P.arr = 1; const T = { k:'sendoff', D:DLYD.sendoff, pre:P, p:0, fired:0 }; T.D.mkV(T, h); T.dx0 = V.x - T.x; dlyStartV(T, h); }

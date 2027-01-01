@@ -238,7 +238,7 @@ function f9Year(h, t, html){ if (offline || !h) return false; S.f9Yr = { hid:h.g
 function f9YrDone(){ const Y = S.f9Yr; if (!Y) return; Y.done = 1; if (offline || F9_YQ) return; F9_YQ = true; MC_W = 1;   /* 89-21：年終卡等著跳，住院先不快轉 */
   popWhenFree(() => { F9_YQ = false; MC_W = 0; if (S.f9Yr !== Y) return; S.f9Yr = null; const h = H(); if (h && h.gen === Y.hid) yearCard(Y.t, Y.html); save(); }); }
 function f9YrTick(h){ const Y = S.f9Yr; if (!Y || LFE && LFE.k === 'f9year') return; if (h.gen !== Y.hid) { S.f9Yr = null; return; } if (Y.done || dk() > Y.at + 1 || hourOf() >= 10 || !f9YrOk(h)) return f9YrDone();
-  if (performance.now() - F9_YT > 300 && !(AW_ON || S.awM) /* 年度大賞頒完獎才放 */ && !LFE && !(GPM && !GPM.done) && !(S.lfeQ || []).some(x => x.k === 'first') && (!h.leg || !V.exiting) && flCan1(h)) { flOut(); lfeStart({ k:'f9year', at:dk(), hid:h.gen }, 0); } }
+  if (performance.now() - F9_YT > 300 && !(AW_ON || S.awM) /* 年度大賞頒完獎才放 */ && !LFE && !(GPM && !GPM.done || trkOn() /* §I2-3k */) && !(S.lfeQ || []).some(x => x.k === 'first') && (!h.leg || !V.exiting) && flCan1(h)) { flOut(); lfeStart({ k:'f9year', at:dk(), hid:h.gen }, 0); } }
 { const t0 = lfeTick; lfeTick = function(){ try { f9Tick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 const F9_VK = ['x', 'y', 't', 'st', 'inside', 'pk', 'p', 'fa', 'wander', 'exiting', 'mv', 'left'];
 { const s0 = lfeStart; lfeStart = function(it){ const v = it && it.k === 'f9news' ? Object.fromEntries(F9_VK.map(k => [k, V[k]])) : null, r = s0.apply(this, arguments); if (v && LFE) LFE.f9V = v; return r; }; }   // 號外是你收報紙，他不一定在旁邊：演完他還在原本的地方
