@@ -586,8 +586,9 @@ function simMission(h, o){ defReady(h, o);
     for (let d = 0; d < 2; d++) { r = fightSim(h, s, foes, 13, hp, pots, rtLine(h, { boss:1, mine:1, big:1 })); if (r.cleared) return { ok:1, ...r }; if (r.nd || r.light || r.heavy || r.rt) break; foes[0].hp *= r.left; hp = Math.min(1, r.hp + .5); pots = r.pots; }
     return { ok:0, ...r };
   }
-  const z = o.z >= 0 ? misMZ(o) : 2, k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, road = o.z >= 0 && wqOk(o) && !wqCount(o) && !(o.lv && !o.lv.w) /* §演-7：趕路、找東西的照路上大約會碰到幾隻 */, days = road ? wqN(o) / 4 : o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), q = [];   /* v22.53：夜裡的委託照 o.nk */   // v22.46：跟 lvInit 一樣，怪就是那層原本的
+  const z = o.z >= 0 ? misMZ(o) : 2, k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, road = o.z >= 0 && wqOk(o) && !wqCount(o) && !(o.lv && !o.lv.w) /* §演-7：趕路、找東西的照路上大約會碰到幾隻 */, gN = o.z >= 0 && scnType(o) === 'guard' && wvOk(o) ? wqN(o) : 0 /* §演-8：守衛每週 10 隻，出發前估的跟當場打的同一個數 */, days = road ? wqN(o) / 4 : gN ? gN / 4 : o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), q = [];   /* v22.53：夜裡的委託照 o.nk */   // v22.46：跟 lvInit 一樣，怪就是那層原本的
   if (road) wqRoad(o).forEach(([rz, rc, n]) => { for (let i = 0; i < n; i++) q.push(Object.assign(zRand(rz), { cell:rc })); });
+  else if (gN) for (let i = 0; i < gN; i++) q.push(Object.assign(zRand(z), { cell:wqCell(o) }));
   else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));
   else for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(Object.assign(o.defW ? defMon(z) : zRand(z), { cell:wqOk(o) ? wqCell(o) : o.cell || 0 })); }   // v22.39：帶著委託那一層（怪物出手秒數）   // v19.0：任務頭目拿掉（C4）
   q.forEach(m => { m.hp *= k; m.atk *= (1 + (k - 1) / 2) * (wqOk(o) ? HUNT_HURT : 1); });   // §D1-2（方絢 12/31）：委託的怪跟野外一樣痛
@@ -650,7 +651,7 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && re
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
   if (o.boss || o.boss2) { const K = S.bossLose = S.bossLose || {}, k = bossLoseK(o); if (ok) delete K[k]; else if (!o.defB && !(res && res.why === 'quit')) K[k] = { d:dk(), p:o.pw0 || powerN(H()), n:o.pt0, pv:o.pv0, run:o.potIn ? 1 : 0 }; }   // §C2-輸：在村口打贏復活的魔王也算打贏
-  L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
+  L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !L.keep /* §演-8 */ && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok && L.w) wqLost(H(), o);   // §演-7：帶到一半失敗
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
 // v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
@@ -658,7 +659,7 @@ function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 
   const gap = D && pw < D ? `戰力 ${pwN(powerN(h))}，建議 ${pwN(misShow(o))}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
   if (r.why === 'road') return `路上被${r.foe || '一群怪'}追，沒走到就撤回來了`;   // §D4-逃
-  if (r.why === 'crop') return '農田的收成被怪物啃光了';   // v21.05
+  if (r.why === 'crop') return o.lv && o.lv.keep ? `沒守住，${wvName(o)}被怪物衝進去了` /* §演-8 */ : '農田的收成被怪物啃光了';   // v21.05
   if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
   if (r.why === 'time') return `時間到了還沒${n ? '打' : '做'}完（${[prog, gap].filter(Boolean).join('，')}）`;
   return `打${r.foe ? r.foe : '到一半'}時血${r.why === 'hp' && !r.light && !r.heavy ? '不多了' : `剩不到${o.boss || o.boss2 ? '兩成' : '兩成五'}`}（${[prog, gap].filter(Boolean).join('，')}）`; }
