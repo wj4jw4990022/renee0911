@@ -3348,10 +3348,11 @@ function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && ser
   { const avg = h.st && h.st.days ? h.st.moodSum / h.st.days : 60; m += avg >= 65 ? 4 : avg < 45 ? -6 : 0; if ((h.burn || 0) > 70) m -= 4; }   // 心情和壓力
   m += h.trust >= 75 ? 6 : h.trust >= 55 ? 2 : h.trust < 35 ? -6 : 0;   // 信任和陪伴
   if (famRing(h)) m -= 4; if (h.child) m -= 4;   // 戀愛結婚
-  return Math.max(clamp(Math.round(m), 72, 120), h.tenMin || 0) + (h.retStay || 0) + (h.tenX || 0); }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
+  return Math.max(clamp(Math.round(m), 72, 120), h.tenMin || 0) + (h.retStay || 0) + (h.tenX || 0) - (h.quitW ? h.quitW.cut || 0 : 0) /* §I2-3l：把你的重話當真，提早退休 */; }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
 function careerK(h){ try { return clamp(servedMo(h) / Math.max(1, tenureMo(h)), 0, 1.3); } catch (e) { return 0; } }
 // 他為什麼想退：用他自己發生過的事，只講最重要的一兩個
 function retireWhy(h){ const L = [];
+  if (h.quitW) L.push([10, h.quitW.g ? '你那次問我想做什麼，我一直在想' : '你那次叫我別做了，我一直記得', '你那次說的話，我想了很久', '你那次說的話，我又想起來了']);   // §I2-3l：排最前面，才看得懂為什麼
   if (hasP(h, 'lame')) L.push([9, '這條腿，下雨天就痛', '這條腿撐不了幾年了', '腿越來越不聽話了']);
   else if (hasP(h, 'scar') || hasP(h, 'side')) L.push([7, '舊傷最近常常痛', '身上的舊傷越來越常痛', '昨天舊傷又痛到半夜']);
   if (kidHere(h)) L.push([8, kidBaby(h) ? `${h.child.name}都會叫人了，我卻常常不在` : `${h.child.name}都長這麼大了，我卻常常不在`, `我想多陪陪${h.child.name}`, `${h.child.name}問我什麼時候可以每天回家`]);
@@ -3362,8 +3363,8 @@ function retireWhy(h){ const L = [];
   if (h.goal === 'shop') L.push([4, '店面我看好了，就差我這個老闆', '我想去開我的店了', '我又去看了一次那間店面']);
   L.push([1, '我想趁還走得動，去做點別的事', '我想趁還走得動的時候停下來', '以前一下就倒的怪，現在要兩下了']);
   return L.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => ({ hint:x[1], why:x[2], again:x[3] })); }
-function retireHint(h){ if (h.retHint) return false; h.retHint = S.day + 1; h.retNext = S.day + ri(3, 4); const W = retireWhy(h)[0];
-  ev('warn', '退休', `${h.name}第一次提起退休的事`); logLife('第一次跟經紀人提起退休'); if (!offline) say(`老闆……${W.hint}。我在想，再做一年左右，就差不多了`); return true; }
+function retireHint(h){ if (h.retHint) return false; if (qwSoon(h)) return false;   /* §I2-3l：當場那句還沒說、或才說過，至少隔一個月再提 */ h.retHint = S.day + 1; h.retNext = S.day + ri(3, 4); const W = retireWhy(h)[0];
+  ev('warn', '退休', `${h.name}${h.quitW ? '又' : '第一次'}提起退休的事`); logLife(h.quitW ? '正式跟經紀人說想退休' : '第一次跟經紀人提起退休'); if (!offline) say(`老闆……${W.hint}。我在想，再做一年左右，就差不多了`); return true; }
 // 每個月月底看一次（dayEnd）。回傳 true＝他已經退休了
 // §J5-1
 function retireTick(h){ if (!h || h.jl || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;

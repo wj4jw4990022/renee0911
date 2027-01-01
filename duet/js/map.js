@@ -253,6 +253,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
+  if (typeof qwOn === 'function' && qwOn()) { V.mv = false; return; }   // §I2-3l：停在原地低頭說話
   if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? [gpMornGo(), 0] : V.x != null && dareMorn(h, now) ? ['office', 0] /* §D2-敢：膽小、謹慎的先來問你 */ : V.x != null && typeof trkMorn === 'function' && trkMorn(h, now) ? ['arena', 0] /* §I2-3k：說好試新招，先去鬥技場的稻草人前 */ : hsExitGoal(h)) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門；§I5：有馬的先到住的地方門口上馬，再騎去村口 */ : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來

@@ -371,6 +371,7 @@ function slowMul(){
     { const g = typeof cwSlow === 'function' ? cwSlow() : null; if (g != null) return g; }   // §K4-店-看：他站在商隊前面等你、夥計遞東西那幾秒（carwant.js）   // §D4-5：受重傷後的回憶演的時候時鐘停住
     if (typeof meetHold === 'function' && meetHold()) return 0;   // v20.85：記者、新人來找他說話時，他停下來
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
+    if (qwOn()) return .05;   // §I2-3l：他停下來低頭說「想退休」，時鐘幾乎停住
     if (h.act === 'train') return (twOn(h) ? twHold(h) ? 0 : 1 /* §K4-1a 照顧頁的特訓：看他好好練一天，不快轉 */ : TRAIN_FAST) * vs;
     if ((h.act === 'bed' && !h.hw) || heroHidden(h)) return (typeof tripOn === 'function' && tripOn() ? 1 /* §F3-洞-先問：他在分部等你回答，不快轉 */ : typeof MC_W !== 'undefined' && MC_W ? 1 /* 89-21：月結卡等著跳，先照平常速度走 */ : bsWalking() ? 1 /* §D4-2d 你正走去看他、走回來：不快轉，看得到你走 */ : FIXED_FAST) * vs;   /* §D4-2 12/20：受傷正在走回來，不快轉（走完進了診所才快轉） */   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (mimOpen() || EL_DOWN || (elOn('mis') && !eliteNear(h))) return SLOW_MUL;   // 寶箱怪露出真面目、被精英怪打倒在地、委託中精英怪衝過來

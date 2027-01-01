@@ -89,7 +89,7 @@ const DQ = [
   { id:'book', pm:1, c:h => hx(h, 'O') > .55, t:() => '聽說書店來了新書，晚上想去看', o:['去吧', '早點睡'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; gainExp(expNeed(h.lv) * .02); }, h => { h.lzWant = { day:dk(), k:'sleep' }; }] },
   { id:'doubt', pm:1, heart:1, c:h => (h.burn || 0) > 60 || h.stress > 70, t:() => '有時候會想，我是不是不適合當勇者……', o:['你做得很好', '下個月休息吧', '那就別做了啊'], def:1,
-    r:[h => { adj('mood', 4); adj('trust', 3); adj('stress', -5); }, h => { h.restAsk = S.day + 1; adj('stress', -3); adj('trust', 2); }, h => { adj('trust', -6); adj('mood', -8); if (chance(.15)) h.wantRetire = 1; }] },
+    r:[h => { adj('mood', 4); adj('trust', 3); adj('stress', -5); }, h => { h.restAsk = S.day + 1; adj('stress', -3); adj('trust', 2); }, h => { adj('trust', -6); adj('mood', -8); qwRoll(h); /* §I2-3l：15% 他當真、開始想退休（quitword.js） */ }] },
   { id:'thanks', pm:1, c:h => h.trust >= 75 && chance(.4), t:() => '謝謝你一直照顧我', o:['應該的', '你也辛苦了', '那就多賺點錢吧'], def:0,
     r:[h => { adj('trust', 1); }, h => { adj('mood', 3); adj('trust', 2); }, h => { adj('mood', -3); adj('trust', -1); }] },
   // ---- 收工後（v17.104 補） ----　§I2-3
@@ -141,8 +141,10 @@ QH.daily = function(i, d){
   if (i >= 0 && i < 2 && (d.id === 'pub' || d.id === 'pubY' || d.id === 'diceY') && !dqCanGo(h)) { say(S.lz && S.lz.day === dk() && S.lz.k === 'sleep' ? '……我好像太累了，今晚先睡，下次再去' : '啊，我今晚已經有別的事了，下次再去'); return; }   // 檢查員 12/23：泡泡掛著時今晚已經定了，不能答應了卻沒去
   const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || (pub || d.id === 'diceY') && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
   if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair' || d.id === 'diceY'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
+  const qw0 = d.id === 'doubt' && qwOld(h);
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
-  if (typeof dqReact === 'function' && !(d.id === 'trick' && yes && k === 0) /* §I2-3k：他自己回「我去稻草人那邊試」（trick.js trkSet），不再接共用那句 */) dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
+  if (d.id === 'doubt' && yes && k === 2) qwReact(h, qw0);   // §I2-3l：這題回重話有自己的反應（quitword.js），不接共用那句
+  else if (typeof dqReact === 'function' && !(d.id === 'trick' && yes && k === 0) /* §I2-3k：他自己回「我去稻草人那邊試」（trick.js trkSet），不再接共用那句 */) dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){
