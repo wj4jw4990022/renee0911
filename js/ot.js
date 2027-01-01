@@ -15,6 +15,8 @@ const QUIT_T = [17.5, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30];   // 30＝24 
 const quitVis = () => !!S && typeof featOn === 'function' && featOn('otx') && (S.day >= 2 || (S.gen || 1) > 1);   // 第 3 個月才有（選「不用教」的也一樣：保護期內不能無上限地衝）
 function quitFix(){ if (!S || S.quitV) return; S.quitV = 1; const on = !!S.otAll || !!(S.otWk && S.otWk.some(k => k >= dk())); delete S.otAll; delete S.otWk; if (S.quit == null) S.quit = 17.5;
   if (on && !(typeof tNew === 'function' && tNew())) ev('', '收工時間', '加班開關改成排程頁的「收工時間」：現在打怪也照這個時間收工，做得越晚他越累。你之前開著加班，先幫你停在 17:30，要他做晚一點請到排程頁自己拉'); }   // 舊存檔：不直接變成凌晨 2:00（現在打怪也算、又有新的代價）
+// 換下一代（sim.js 換勇者那裡叫；方絢 1/1 選「回到 17:30」）：新人先照平常時間收工，要他做晚一點再自己拉
+function quitNew(n){ quitFix(); const late = +S.quit > 17.5; S.quit = 17.5; if (late) ev('', '收工時間', `換成${n.name}了，收工時間先回到 17:30，要${pron(n)}做晚一點請到排程頁再拉一次`); }
 const quitHr = () => { if (!S) return 17.5; quitFix(); return quitVis() && QUIT_T.includes(+S.quit) ? +S.quit : 17.5; };
 // 今晚實際做到幾點：24 小時不休息時，打怪一路到換週（30）；委託不跨過早上 6:00，做到凌晨 4:00 走回村吃早餐、7:00 再出發
 const ALL_MIS = 28, quitAll = () => quitHr() >= 30;
