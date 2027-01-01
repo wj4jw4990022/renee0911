@@ -34,7 +34,7 @@ const f3Num = (n, k) => Math.round(n * k);
 drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D = 4200; if (q > D) { RES = null; return; }
     const w = 256, Q = resRows(RES), nr = Q.rows.length, bh = Math.max(66, 56 + nr * 17 + (Q.sum != null ? 23 : 0) + Q.notes.length * 15) /* 照有幾行加高 */, X = 180, out = flIO(flK(q, D - 420, D)), on = (b, yy) => yy < b.y + b.h + 10 && yy + bh > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
     const top = SH * .84 - bh;   /* 不蓋到下面的狀態列 */
-    if (RES.y == null) { const p = heroScr(), u = 360 / (cv.clientWidth || 360); RES.y = Math.min(top, p ? p.y * u + 46 : SH * .3); }   // §G2-日：牌子一筆一行變高了，掛在他腳下（名字下面），不擋他、不擋他頭上的話，也不會被左上那張蓋住標題；看不到他時照原本掛在三成高
+    if (RES.y == null) { const p = heroScr(), u = 360 / (cv.clientWidth || 360), px = p ? p.x * u : -1, py = p ? p.y * u : -1, see = px > 0 && px < 360 && py > 60 && py < SH * .7;   /* 鏡頭在看別的地方：當成看不到他 */ RES.y = Math.min(top, see ? py + 66 /* 有血條時名字會往下移，留到名字下面 */ : SH * .3); }   // §G2-日：牌子一筆一行變高了，掛在他腳下（名字下面），不擋他、不擋他頭上的話，也不會被左上那張蓋住標題；看不到他時照原本掛在三成高
     if (!RES.mv && hit(RES.y)) { const b = BUB_R.find(b => on(b, RES.y)); RES.mv = 1; RES.y = Math.min(top, b.y + b.h + 12); }   // 碰到別人的話就往下讓一次
     const y = Math.round(RES.y), good = RES.ok || RES.mini, k = flO(flK(q, 520, 1500)), dn = flCalm ? 1 : flBack(flK(q, 0, 380)), sw = flCalm ? 0 : Math.sin(q / 115) * .045 * Math.exp(-q / 480), C = new Map();
     ctx.save(); ctx.translate(X, y - 30); ctx.rotate(sw); ctx.translate(-X, -(y - 30) - (1 - dn + out) * (y + bh + 18));   // 從畫面上面放下來、再拉上去，不用半透明（粗框疊在一起會變髒）
