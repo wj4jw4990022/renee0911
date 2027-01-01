@@ -41,7 +41,7 @@ function tav(){ const T = S.tav || (S.tav = { tut:{}, pl:[] }), h = H(), g = (h 
 const tvLv = k => Math.min(3, tav()[k].n);   // 難度：0～3
 let TVAT = 0;
 // 今晚已經有安排了（請客、洗碗、套圈圈、說好去酒館）：每日小事、要不要陪他、比腕力都讓路（grass5.js g5Hold）
-const tvNight = h => !!h && !(h.bedDays > 0) && !!(h.treat && !h.treat.st && h.treat.wk === dk() || h.wash && h.wash.wk === dk() || h.ring && h.ring.wk === dk() || S.tav && S.tav.go && S.tav.go.wk === dk());
+const tvNight = h => !!h && !(h.bedDays > 0) && !!(tvBook(h) /* §A3-10-約 */ || h.treat && !h.treat.st && h.treat.wk === dk() || h.wash && h.wash.wk === dk() || h.ring && h.ring.wk === dk() || S.tav && S.tav.go && S.tav.go.wk === dk());
 function tvUndo(T){ T.go = null; T.m = null; }   // 說好了卻沒去成：不算這個月玩過
 
 // ---------- 什麼時候輪到、輪到哪一個 ----------
@@ -54,7 +54,7 @@ function tvDue(h){ const T = tav(); if (stkOn(h) /* 他在罷工：不邀你去�
   if (S.featWk === dk() || S.featHd === dk() || S.clinWk === dk() || S.lfeWk === dk()) return false;   // 這週有新東西：跳過
   if ((S.gen || 1) === 1 && (g5Hold() || g5().arm === dk() || g5().eve === dk())) return false;   // 比腕力、打亮武器那些先
   if (typeof CKB !== 'undefined' && CKB.eve() || S.ckEw === dk() || S.vb && S.vb.eve && S.vb.eve.at === dk()) return false;   // §惡-7：今晚他有事要跟你說、這週剛說完；§村-3：今晚要去故事館坐。不邀
-  return !!tvNext() && !!tvTao() && !!tvChen() && !(h.date && h.date.day === dk()) && !S.agOut && !g5Nite(h) && !famGrief(h) && !(h.bedDays > 0) && h.hp > .4 && !h.treat && !h.wash && !h.ring && !(h.lzWant && h.lzWant.day === dk() && h.lzWant.k === 'sleep') && !(S.lz && S.lz.day === dk() && (S.lz.bye || S.lz.k === 'sleep')); }
+  return !!tvNext() && !tvBook(h) && !!tvTao() && !!tvChen() && !(h.date && h.date.day === dk()) && !S.agOut && !g5Nite(h) && !famGrief(h) && !(h.bedDays > 0) && h.hp > .4 && !h.treat && !h.wash && !h.ring && !(h.lzWant && h.lzWant.day === dk() && h.lzWant.k === 'sleep') && !(S.lz && S.lz.day === dk() && (S.lz.bye || S.lz.k === 'sleep')); }
 function tvAsk(h){ const hr = hourOf(); if (hr < TVN.from || hr >= TVN.to || S.bq || S.q || !tvDue(h) || g5LzBusy() || popBusy() || typeof tutCur !== 'undefined' && !!tutCur || !g5Tav(() => g5Home(h, TVN.from))) return;
   const k = tvNext(), T = tav(); T.aw = dk(); T.ak = T.ak && T.ak[0] === S.day ? [S.day, T.ak[1] + 1] : [S.day, 1];
   S.bq = { q:{ key:'tavgo', text:g5H(k === 'cup' ? `${tvTao().name}忙不過來，要不要一起去幫忙？` : '今晚酒館比端盤子，我想參加！'), opts:[k === 'cup' ? '走，一起' : '走，我幫你', '你自己去', '今晚先休息'], data:{ k }, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }

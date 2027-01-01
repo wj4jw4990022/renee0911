@@ -19,7 +19,7 @@ const lfeInVil = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };
 // 排著、現在就該演的（廣場晚會要等晚上、他身體好了才演，還沒到時不擋別的事）
 const lfeDue = () => !!S && (S.lfeQ || []).some(x => (x.k !== 'meet' && !(x.hr > 24) /* 大事四段現在還不能演的（feel4.js 記 99） */) || (x.k === 'meet' && hourOf() >= x.hr - .5 && hourOf() < 23.5 && !meetLate(x, H())));
-const meetLate = (x, h) => { const n = npc(x.id); return h.hw || h.bedDays > 0 || famGrief(h) || (n && (n.sick || 0) > dk()) || (S.lz && S.lz.day === dk() && S.lz.with && !S.lz.done); };   // 他受傷、家裡剛出事、對方生病、他正陪著你：改天晚上
+const meetLate = (x, h) => { const n = npc(x.id); return h.hw || h.bedDays > 0 || famGrief(h) || (n && (n.sick || 0) > dk()) || (S.lz && S.lz.day === dk() && S.lz.with && !S.lz.done) || tvBook(h) /* §A3-10-約 */; };   // 他受傷、家裡剛出事、對方生病、他正陪著你：改天晚上
 const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWith(f(n)) : t.includes(f(n))));
 
 // ---------- 什麼時候演：照遊戲原本寫進訊息的那一行（ev）來接，不動原本的算法 ----------
@@ -60,7 +60,7 @@ function lfePend(){ if (!S || LFE) return; const h = H(); if (!h) return;
   if (S.lfeA) { S.lfeA = 0; if (!heroHidden(h)) h.alpha = 1; }   // 演到一半重新整理：讓他出來
   if (!S.lfeQ || !S.lfeQ.length) return; S.lfeQ = S.lfeQ.filter(x => lfeOk(x, h)); if (!S.lfeQ.length) return;
   if (!lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() /* §E1-2-1：頭上正在跳進倉庫的東西，跳完再演 */) return; const hr = hourOf();
-  const it = S.lfeQ.find((x, i) => !(x.k === 'meet' && meetLate(x, h)) && !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
+  const it = S.lfeQ.find((x, i) => !(arTwo(h) && x.k !== 'grave' && dk() < x.at + (LFE_TTL[x.k] ?? 2)) /* §A3-10-約 對打完再演；最後一週的照演，不會過期 */ && !(x.k === 'meet' && meetLate(x, h)) && !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
   if (it) lfeStart(it, 0); }
 let LFE_CU = 0;   // 離線回來、正要補算：這時收掉的演出
 function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeSheet(); if (typeof closeHMenu === 'function') closeHMenu(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); }   /* 選單、待辦、紀錄先收起來 */ const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;

@@ -198,7 +198,7 @@ const g5Star = (x, y, big) => { x = Math.round(x); y = Math.round(y); if (big) {
 const g5Tao = () => { const n = npc('tao'); return n && n.alive ? n : null; };
 let G5A = null, G5GO = 0;   // 只在這個頁面：比腕力演到哪、說好要去了還沒出發
 const g5ArmP = h => clamp(.45 + (h.trait === 'hot' ? .1 : 0) + Math.min(.15, h.lv * .005), 0, 1);   // 跟平常他自己去比一樣（map.js lzSettle）
-const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k === 'boss');
+const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k === 'boss') || tvBook(H()) /* §A3-10-約：只看這兩種，不看整個 tvNight，不然請客那晚會被自己擋住 */;
 // 他在外面走、或傍晚已經回到家裡（出門走過去）
 // 他已經坐在酒館裡：比腕力就在這裡，照樣可以開口、可以演
 const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; try { return f(); } finally { V.inside = 'tavern'; } };
@@ -316,7 +316,7 @@ function g5After(h){ const G = g5(), hr = hourOf(); if (offline || (S.gen || 1) 
 // 今晚輪到他演一段（傳聞、比腕力、想吃的、打亮武器）：傍晚的「要不要一起」「今天的小事」先不冒泡泡，免得每次都被擠掉
 function g5Hold(){ try { const h = H(), hr = hourOf(); if (hr >= 15 && hr < 22 && tvNight(h)) return true; /* §I2-10：今晚要請客、洗碗、套圈圈、去酒館比賽 */ if (!g5G1() || !g5Kid() || hr < 15 || hr >= 21 || h.act === 'mission' && heroMapRaw(h) !== 'vil') return false; return g5On() && g5RumorDue() || g5UpDue(h) || g5ArmDue(h) || g5DishDue(h); } catch (e) { return false; } }
 { const j0 = lzJoinAsk; lzJoinAsk = function(){ if (g5Hold()) return; return j0.apply(this, arguments); };
-  const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { if (data && data.id === 'diceY') { if (typeof dqUnseen === 'function') dqUnseen({ key, data }); return; } /* 套圈圈要演一段：那晚有別的就不問 */ bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
+  const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && (g5Hold() || hourOf() >= 12 && tvBook(H()))) { if (data && data.id === 'diceY' || tvBook(H()) /* §A3-10-約 約好了：不問，也不替他決定 */) { if (typeof dqUnseen === 'function') dqUnseen({ key, data }); return; } /* 套圈圈要演一段：那晚有別的就不問 */ bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
 
 // 輪到演的那晚，他打完怪就回村，不在外面紮營
 { const c0 = campWant; campWant = function(h){ if (h === H() && g5Hold()) return false; return c0.apply(this, arguments); }; }

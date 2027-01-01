@@ -175,7 +175,7 @@ const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); retu
 // 這件事要去哪棟、要不要進屋
 // v21.10（開發者 12/9 截圖「顯示在酒館可是卻在事務所前面」）：有大事要談、他在事務所門口等你——走路和上面的字都看這一個
 const lzByed = z => !!z && !!z.bye2 && z.bye2 === z.k + '|' + (z.id || '');   // §I7-15 v23.07：跟這位朋友的這段聊天已經道別過（換成跟你吃飯、你改了今晚行程就不算，檢查員 12/21）
-const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && !lzByed(z) && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
+const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && !lzByed(z) && (!!z.with || z.k === 'boss' || !!z.vs || z.k === 'eat' /* §A3-10-約 約了人過招、在朋友家吃飯：結束再談 */ || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
 const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15 v23.07：陪你吃喝那晚陪完才說有事，一起走回事務所（wrap.js wpBigTick），這晚 22:30 前都可以談
 const bigWant = h => { try { const hr = hourOf(); return !(typeof rfDay === 'function' && rfDay(h)) /* §F3-洞-裂 去裂縫那天傍晚再談 */ && typeof DR !== 'undefined' && !DR && bigNext(h) >= 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && h.act !== 'hunt' /* 宿醉賴床那天要出門打怪，大事開不了（drama.js bigTick），不去門口白等 */ && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };   // 他有大事想當面談（不管你在不在）
 const bigWait = h => !(S && S.agOut) && bigWant(h);   // §H9-1a（方絢 12/22 選「三件都改」）：你出門時他不去門口站著等，照常過日子，你回來他再來（原本從早上 8 點站到晚上 9 點半，像卡住）
@@ -954,7 +954,8 @@ function drawVillage(now){
     const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= Lm && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
     if (passing) { p.ty = farLane(); return; }
     const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < Lm) p.tx = hv + (dx >= 0 ? 1 : -1) * (Lm + 1); } });
-  let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
+  arAside(list);   // §A3-10-約
+  let near = null, nd = 30; if (hv != null && !arTwo(h, 1)) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && !gmStay() && !gdStay() /* §F3-發-金 等金老闆說完 */ && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; rxTick(list, hv, hvy);   /* §K總-10-12 旁邊的人照個性反應 */ } catch (e) { console.error(e); }   // v20.55：NPC 會說話
   gdCrates(now);   // §F3-發-金 驛馬車站門口的貨箱
@@ -2619,7 +2620,7 @@ function arenaShow(now, kind){
       arenaCrowd(now, cx, [[F, [-90, -76, -62, -48, -34, -20, 20, 34, 48, 62, 76, 90]]]); return; }
     if (!am) return;
     if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); { const dv = arDuelP(h); if (dv) arenaGuest(now, dv, y); else arenaFoe(now, 'foe_viking', y); }   /* §B4-3-戰：決鬥時對面畫對手本人 */ arenaCrowd(now, cx, [[F, VT.arena ? [-60, -46, -34, 6, 20, 34, 48, 62] /* 不擋到他的名字 */ : [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
-    if (kind === 'train' && S.lz && S.lz.vs && lzAt(h, 'train')) { arenaGuest(now, vcP(S.lz.vs), y); return; }   // v21.55：跟旅館的客人過招，不打稻草人
+    if (kind === 'train' && S.lz && S.lz.vs && lzAt(h, 'train')) { arenaGuest(now, arVs(h), y); return; }   // v21.55：跟旅館的客人過招，不打稻草人
     if (kind === 'train' || kind === 'coach') { const A = arVil(h, now, am), good = arDummy(hx + A.foe, y, am.fight ? A.L : { hit:[], took:[] }, A.c);   // 稻草人（arenafx.js）
       if (kind === 'coach') { [44, 58, 72].forEach((dx, i) => { const x = hx + dx, sw = Math.floor(now / 500 + i) % 2;   // v17.90：新人在稻草人另一邊拿木劍跟著揮
           rPerson('cw' + (i + 1), x, y + 4, true, null, sw); pR2(x - 7, y - 13 - sw * 2, 2, 8, '#d6aa6e'); pR2(x - 7, y - 5 - sw * 2, 2, 2, '#763b36'); });

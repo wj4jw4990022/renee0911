@@ -52,7 +52,7 @@ function otTick(h, hr){
     if (hr < 17.5 || hr >= to || h.otAsk === dk() || to <= 17.5 || (h.vilGo !== dk() /* §夜-3d：村裡的工作做完剛出村的，還在村口也算留下來 */ && (hr >= 22 || heroMap(h) === 'vil' || inVil(h)))) return;   // 檢查員：人已經回到村子就不拉回野外
     if (hunt ? !otHuntOk(h) : !otAble(h)) return; h.otAsk = dk();
     if (rvStage(h) >= 2) { h.rvHome = dk(); allAskOff(); ev('warn', '收工', `${h.name}沒有照你說的${all ? '做整晚' : '做到 ' + quitTxt(to)}，17:30 就自己收工了（${pron(h)}很累了，讓${pron(h)}放幾週假會好一點）`); return; }   // §夜-3c 第二段：偷偷提早回家，他不開口
-    if (h.date && h.date.day === dk() || (h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id))) { allAskOff(); say('今晚跟人約好了，先收工喔'); return; }   // 檢查員：約好今晚出去的不留下來（答應過今晚陪你、找朋友的也算）
+    if (h.date && h.date.day === dk() || (h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id || h.lzWant.vs))) { allAskOff(); say('今晚跟人約好了，先收工喔'); return; }   // 檢查員：約好今晚出去的不留下來（答應過今晚陪你、找朋友的也算）
     if (h.hp < .5) { allAskOff(); say('傷成這樣，今晚先回去'); ev('warn', '收工', `${h.name}受傷了（血不到一半），今晚沒有${all ? '做整晚' : '做到 ' + quitTxt(to)}`); return; }   // 順序表二：受傷血不到一半不留
     if (famGrief(h) || retWait() || h.capUrg === dk() || (typeof dunHold === 'function' && dunHold()) || (typeof defWeek === 'function' && defWeek())) { allAskOff(); return; }   // 家裡出事、等你談退休、今晚有急事、怪物潮那週：照常收工，不多說
     if (h.sta < 25 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { allAskOff(); adj('mood', -2); say(pickS(['體力見底了，藥水也沒了……今晚真的不行', '撐不住了，今天先回去']));
@@ -170,7 +170,7 @@ function earlyHunt(h, o, hr){ if (!o || !o.win || o.nite || !(o.z >= 0) || !zone
   if (!o.story) earlySay(['時間還早，我在附近再打一下', '還早嘛，順便多打幾隻再回去', '天還亮著，再打一會兒']); return true; }
 // ---------- 村子裡的工作做完（義賣、代言、見面會……）還早：出村接著做（方絢 1/1「下午做慈善義賣之後，就一直待在村子」，選「出村，能打滿 2 小時才去」） ----------　§夜-3d
 // 設了晚收工才有。先接下一件打得完的委託（otChain），沒有就去「沒排程時」那一區打怪（vilHunt）。扣掉走路，收工前打不滿 2 小時就留在村裡
-const VIL_MIN = 2, vilDone = h => h.vilJob === dk() && otWant(h) && outOk(h) && !(S.lz && S.lz.day === dk() && !S.lz.done /* 上夜班的人白天那件早就做完了 */ && !['sleep', 'nap'].includes(S.lz.k)) /* 今晚跟人約好了 */ && !(h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id)) && !(typeof vbEveIn === 'function' && vbEveIn()) && !(typeof defWeek === 'function' && defWeek()) && !(h.nightOrd && h.nightOrd.day === dk() && h.nightOrd.v < 0) /* 你叫他今晚早點回來 */;
+const VIL_MIN = 2, vilDone = h => h.vilJob === dk() && otWant(h) && outOk(h) && !(S.lz && S.lz.day === dk() && !S.lz.done /* 上夜班的人白天那件早就做完了 */ && !['sleep', 'nap'].includes(S.lz.k)) /* 今晚跟人約好了 */ && !(h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id || h.lzWant.vs)) && !(typeof vbEveIn === 'function' && vbEveIn()) && !(typeof defWeek === 'function' && defWeek()) && !(h.nightOrd && h.nightOrd.day === dk() && h.nightOrd.v < 0) /* 你叫他今晚早點回來 */;
 const vilFit = (h, z, hr, hunt, o) => z >= 0 && hr + missionTGo(h, o || { z }) + VIL_MIN <= quitTo(hunt, o);
 // 去哪打：打零件的那一區 → 「下次去」的 → 沒排程時那一區（跟早上一樣，sim.js dayStart）；膽小、謹慎的不敢去就去他敢去的最深那一區
 function vilZone(h){ const P = S.pinCell && S.pinCell.mat && zoneOpen(S.pinCell.z) ? S.pinCell : null, N = !P && S.plan > 0 ? pinNx() : null; if (!(S.plan > 0)) return -1; let z = P ? P.z : N ? N.z : Math.min(S.plan - 1, topZ());

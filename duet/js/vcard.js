@@ -26,8 +26,12 @@ const vcFill = t => String(t).replace(/\{h\}/g, H().name);
 const vcSleepT = () => { const x = hourOf(); return x >= 22.5 || x < 6.5; };
 const vcDay = () => { const x = hourOf(); return x >= 9 && x < 18; };
 const vcWet = () => ['rain', 'storm', 'snow'].includes(S.weather);
+// §A3-10-約 今晚已經約了過招、去朋友家吃飯（早上約的先記在 lzWant，傍晚才變成 S.lz，兩個都要看）：別的事都讓路（I2-10h）
+const tvBook = h => { const ok = x => !!x && x.day === dk() && !x.done && (!!x.vs || x.k === 'eat'); return !!h && (ok(h.lzWant) || ok(S.lz)); };
+// 今晚已經有別的安排（比腕力、酒館幫忙、請客、洗碗、套圈圈、他有話要說、故事館）：不能再約
+const vcFull = h => tvNight(h) || G5GO === dk() || !!(S.lz && S.lz.day === dk() && !S.lz.done && S.lz.g5) || CKB.eve() || vbEveIn();
 // 今晚收工後能不能約他：他會真的走過去（借 map.js LZ 休閒），22 點結束才有結果
-function vcTonight(){ const h = H(), z = S.lz && S.lz.day === dk() ? S.lz : null; try { return !!h && !S.agOut && hourOf() < 20.5 && ['idle', 'home', 'rest', 'hunt'].includes(h.act) && !h.campOut && !(h.bedDays > 0) && !(h.date && h.date.day === dk()) && !(h.lzWant && h.lzWant.day === dk()) && !bigAny() && !(S.bq) && tourRound() < 0 && !(z && (z.done || z.with || z.dm || z.k === 'boss' || z.k === 'date')); } catch (e) { return false; } }
+function vcTonight(){ const h = H(), z = S.lz && S.lz.day === dk() ? S.lz : null; try { return !!h && !S.agOut && hourOf() < 20.5 && ['idle', 'home', 'rest', 'hunt'].includes(h.act) && !h.campOut && !(h.bedDays > 0) && !(h.date && h.date.day === dk()) && !(h.lzWant && h.lzWant.day === dk()) && !bigAny() && !(S.bq) && !vcFull(h) && !(h.act === 'hunt' && h.ot && h.ot.d === dk()) /* 已經留在外面加班：今晚不回來了 */ && tourRound() < 0 && !(z && (z.done || z.with || z.dm || z.k === 'boss' || z.k === 'date')); } catch (e) { return false; } }
 function vcGo(o){ const h = H(), w = { day:dk(), asked:1, ...o }; if (S.lz && S.lz.day === dk() && !S.lz.done) { S.lz = { ...w }; } else h.lzWant = w; }
 const vcSlot = i => VSLOTS.find(b => b.k === 'house' && b.i === i) || VSLOTS.find(b => b.k === 'house');
 function vcEatDoor(){ const b = vcSlot(S.lz ? S.lz.hs : 0); VD.house = b.door; VT.house = b.t; return ['house', 1]; }
