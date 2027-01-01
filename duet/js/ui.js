@@ -74,7 +74,7 @@ function showTip(el){
   bx.classList.toggle('wd', el.dataset.tipup === '2'); bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
   const x = clamp(cx - w / 2, 8, app.width - w - 8); let below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去
-  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .dpl'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) { if (b + h + 4 < r.top - app.top) bx.style.top = b / UIZ + 'px'; else { below = true; bx.style.top = (r.bottom - app.top + 10) / UIZ + 'px'; } } } }   // 中間放不下：改放到這一格下面，不蓋住自己
+  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .pgnt'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) { if (b + h + 4 < r.top - app.top) bx.style.top = b / UIZ + 'px'; else { below = true; bx.style.top = (r.bottom - app.top + 10) / UIZ + 'px'; } } } }   // 中間放不下：改放到這一格下面，不蓋住自己
    /* 89-25：不蓋住「談成了」那行 */
   bx.classList.toggle('up', !below); bx.querySelector('.tar').style.left = clamp(cx - x, 12, w - 12) / UIZ + 'px';
 }
@@ -124,8 +124,8 @@ function renderAlerts(){
   if (S.gold < 0) a.push(['r', `事務所的錢不夠 ${fmt(S.gold)}`, 'office', 'main']);
   if (typeof payAll === 'function' && typeof DKR !== 'undefined') { const n = payNeed(), ow = Math.round((S.pay && S.pay.g === S.gen && S.pay.owe) || 0), gp = DKR.gap(); if (monEnd() && gp > 0 && !h.jl) a.push(['r', `月底會差 ${fmt(gp)} 金`, 'pay', '', '金幣']); else if (ow > 0 && !['dead', 'retired', 'left'].includes(h.act)) a.push(['r', `還欠${h.name}薪酬 ${fmt(ow)}，${bedM(h) ? '養好傷再補' : h.jl ? '等他回來再補' : `還差 ${fmt(Math.max(1, Math.ceil(ow + upkeep() - S.gold)))} 金就補得上`}`, 'pay', '', '金幣']); }   /* 89-7：欠著就一直留一條，補完才不見 */   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
   if (typeof DKB !== 'undefined' && DKB.canSee(h) && !S.agOut) a.push(['', `這週可以去看${h.name}`, 'jail', '']);   // §惡-8
-  const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
-  if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
+  const dueA = S.agTasks.filter(o => o.until - S.day <= 2).length, due = dueA + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
+  if (due) a.push(['r', `${due} 個任務快到期`, 'quest', dueA || !sheetOk('quest', 'sch') ? 'due' : 'sch']);   // §K總-17：委託頁不列接好的了，只有排好的快到期就開排程頁
   if (typeof stvWait === 'function') stvList().forEach(k => a.push(['', `${stvWho(k)}有事找你`, stvAt(k) === 'office' ? 'stvO' : 'stv', '', stvWho(k) === h.name ? '說話' : k === 'mer' ? '商隊' : k === 'under' ? '情報站' : k === 'out' ? '月亮' : k === 'noble' ? '金牌' : k === 'guild' ? '任務' : '鐵匠'])); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
   { const M = typeof CKB !== 'undefined' && CKB.miss && CKB.miss(h); if (M) a.push(['', `${M.who}還有話想跟你說`, 'ckm', '', '說話']); }   // §惡-7-7
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
@@ -1014,7 +1014,7 @@ try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (
 // 方絢 12/26「有些比較大，有些比較小，不能統一大小嗎」：選單每一頁都一樣高（＝sheetMax 算出來的最高），東西多的在裡面滑；「相關」那排貼在最下面（style.css §K總-13）
 function fixH(){ const sh = $('sheet'); sh.style.minHeight = ''; sh.style.height = sh.style.maxHeight || ''; }
 let archArm = false;
-function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; m10Reset(); if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ if (typeof DS !== 'undefined') DS = null;   /* §K4-店：關掉再打開才會換成今天的貨 */ if (typeof carBack === 'function') carBack(); mbK = null; NAVB = []; NAVK = 0; m10Reset(); if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
@@ -1061,7 +1061,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   if (sheetT === 'menu') $('shS').innerHTML = '';
   relRow();
   if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = !m10S() && T.filter(tabOn).length > 1 ? T.map((x, i) => { const [t, s, n, , sb2] = x; return !tabOn(x) ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && (sb2 || [x]).some(y => SS(y[1])) ? 'on' : ''}">${n}${(sb2 || [x]).some(y => fnwPg(y[0], y[1]) || pgNew(y[0], y[1])) ? '<i class="tnw">新</i>' : ''}${s === 'hid' && !(sheetT === 'quest' && SS('hid')) && typeof hidNew === 'function' && hidNew() ? '<i class="tnw">新</i>' : ''}${s === 'q' && t === 'quest' && (S.bizBack || []).length ? `<i class="tnw">${S.bizBack.length}</i>` : ''}${s === 'day' && !SS('day') && cvNew() ? '<i class="tnw">新</i>' : ''}${s === 'gw' && t === 'gear' && typeof gqBetterN === 'function' && gqBetterN(H()) ? `<i class="tnw">${gqBetterN(H())}</i>` : ''}${s === 'chest' && t === 'gear' && chestOpenN() ? `<i class="tnw">${chestOpenN()}</i>` : ''}</button>`; }).join('') : '';   // v20.23：選單按鈕自己的分支
-    $('shS').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const [t, s] = tabGo(T[+b.dataset.mt]); m10Reset(); if (typeof hfIn !== 'undefined') hfIn = null; sheetT = t; sub[t] = s; B.scrollTop = 0; renderSheet(); }); }
+    $('shS').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const [t, s] = tabGo(T[+b.dataset.mt]); m10Reset(); sheetT = t; sub[t] = s; B.scrollTop = 0; renderSheet(); }); }
   // §K1-併：第二排（名聲｜對手、相簿｜約定本｜回憶）
   { const e2 = $('shS2'), cur = mbK && MB[mbK].tabs.find(x => x[4] && x[4].some(y => y[0] === sheetT && SS(y[1]))), L2 = cur ? cur[4].filter(y => pgOn(y[0], y[1])) : []; e2.hidden = L2.length < 2;
     e2.innerHTML = e2.hidden ? '' : L2.map(([t, s, n]) => `<button role="tab" data-m2="${s}" class="${SS(s) ? 'g' : ''}">${n}${!SS(s) && fnwPg(t, s) ? '<i class="tnw">新</i>' : ''}</button>`).join('');
@@ -1150,7 +1150,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}${li('設定', '卡頓測試', tgl(!!(typeof LSW !== 'undefined' && LSW.ui), 'data-lsw'), '畫面左邊會寫現在一秒幾格，點它有四個開關，變慢時一個一個按。每個 12 秒後自己恢復')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01012330</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01012333</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st; if (typeof m10Bind === 'function') m10Bind(B);
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白

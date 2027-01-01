@@ -162,8 +162,8 @@ function tktView(){ const R = [], row = (k, n, d, bt, cl = '') => `<div class="p
 // ---------- 出發前：帶一張券（cards.js ckMis） ----------
 let GS_TK = { id:null, L:[] };   // 正在看的那件勾了哪幾種
 const bstPick = o => { if (GS_TK.id !== o.id) GS_TK = { id:o.id, L:[] }; const q = k => (S.queue || []).filter(x => x !== o && (x.bst || []).includes(k)).length; return ['bx', 'bd'].filter(k => gtN(k) > q(k) + (((H().mission || {}).bst || []).includes(k) ? 1 : 0)); };
-const bstRow = o => bstPick(o).map(k => { const on = GS_TK.L.includes(k); return `<button class="dpc dpw gstk${on ? ' on' : ''}" data-gtk="${k}">${matImgTag(k, 28)}<span><b>帶 1 張${GS_NUM.bst[k].n}</b><small>${bstUsed(k) >= GS_NUM.bst[k].use ? '今天用過了，明天以後出門才會用' : '他開始做才算時間'}</small></span><u>${on ? '✓' : ''}</u></button>`; }).join('');
-function bstRowBind(M, o){ M.querySelectorAll('[data-gtk]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.gtk, i = GS_TK.L.indexOf(k); if (i < 0) GS_TK.L.push(k); else GS_TK.L.splice(i, 1); const on = i < 0; b.classList.toggle('on', on); b.querySelector('u').textContent = on ? '✓' : ''; }); }
+const bstRow = o => bstPick(o).map(k => { const on = GS_TK.L.includes(k); return pgRo(`data-gtk="${k}"`, matImgTag(k, 28), `帶 1 張${GS_NUM.bst[k].n}`, bstUsed(k) >= GS_NUM.bst[k].use ? '今天用過了，明天以後出門才會用' : '他開始做才算時間', `<u class="pgtg ${on ? 'g' : 'n'}">${on ? '帶著' : '沒帶'}</u>`, on ? 'on' : ''); }).join('');
+function bstRowBind(M, o){ M.querySelectorAll('[data-gtk]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.gtk, i = GS_TK.L.indexOf(k); if (i < 0) GS_TK.L.push(k); else GS_TK.L.splice(i, 1); const on = i < 0; b.classList.toggle('on', on); const u = b.querySelector('u'); u.textContent = on ? '帶著' : '沒帶'; u.className = 'pgtg ' + (on ? 'g' : 'n'); }); }
 const bstTake = o => { const L = GS_TK.id === o.id ? GS_TK.L.filter(k => bstPick(o).includes(k)) : []; if (L.length) o.bst = L; else delete o.bst; GS_TK = { id:null, L:[] }; };
 
 // 商店、票券頁的按鈕都從 shopBuy 進來（cards.js shBuy5 之前先問這裡）
