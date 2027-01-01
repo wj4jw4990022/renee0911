@@ -40,12 +40,12 @@ function otTick(h, hr){
     if (hunt ? !otHuntOk(h) : !otAble(h)) return; h.otAsk = dk();
     if (rvStage(h) >= 2) { h.rvHome = dk(); ev('warn', '收工', `${h.name}沒有照你說的做到 ${quitTxt(to)}，17:30 就自己收工了（${pron(h)}很累了，讓${pron(h)}放幾週假會好一點）`); return; }   // §夜-3c 第二段：偷偷提早回家，他不開口
     if (h.date && h.date.day === dk() || (h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id))) { say('今晚跟人約好了，先收工喔'); return; }   // 檢查員：約好今晚出去的不留下來（答應過今晚陪你、找朋友的也算）
-    if (h.hp < .5) { say(pickS(['傷成這樣，今晚先回去', '……血流太多了，今天到這裡'])); ev('warn', '收工', `${h.name}受傷了（血不到一半），今晚沒有做到 ${quitTxt(to)}`); return; }   // 順序表二：受傷血不到一半不留
+    if (h.hp < .5) { say('傷成這樣，今晚先回去'); ev('warn', '收工', `${h.name}受傷了（血不到一半），今晚沒有做到 ${quitTxt(to)}`); return; }   // 順序表二：受傷血不到一半不留
     if (famGrief(h) || retWait() || h.capUrg === dk() || (typeof dunHold === 'function' && dunHold()) || (typeof defWeek === 'function' && defWeek())) return;   // 家裡出事、等你談退休、今晚有急事、怪物潮那週：照常收工，不多說
     if (h.sta < 25 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { adj('mood', -2); say(pickS(['體力見底了，藥水也沒了……今晚真的不行', '撐不住了，今天先回去']));
       ev('warn', '收工', `${h.name}體力見底、身上沒有體力藥水，今晚沒辦法做到 ${quitTxt(to)}`); return; }
     h.ot = { d:dk(), to, n:0, p:0, m0:0, k:hunt ? 'hunt' : 'mis' }; if (!hunt && h.mission.td) h.mission.td.sh = 0;   /* §G2-日：收工牌子跳過才開始晚收工的，收工時再跳一次 */
-    say(pickS(otRash(h) ? ['還早得很！吃個飯接著打', '還沒到收工時間，藥水拿來！', '今天不打完不回去'] : ['還沒到收工時間……今天在外面吃，吃完繼續', `說好做到 ${quitTxt(to)}，先生火吃飯`, '吃完飯再拚一下']));
+    say('還沒到收工時間……今天在外面吃，吃完繼續');   // 六種口氣在 ev_voice.js（方絢 1/1「可以」）
     ev('warn', '收工', `${h.name}今晚留在${ZONES[hunt ? h.zone : h.mission.z].n}，做到 ${quitTxt(to)} 才收工`); return; }
   if (h.ot.stop) return; h.ot.hr = hr;   // 換週補算用：記到你最後看著的那一刻
   { const to = quitHr(); if (to !== h.ot.to) h.ot.to = Math.max(17.5, to); }   // 你中途改了拉桿：當晚就照新的；往前拉到已經過了的鐘點＝當場收工（quitSet）
@@ -82,7 +82,7 @@ function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o 
   const L = [n ? `做完 ${n} 件委託` : '', p ? `喝了 ${p} 瓶體力藥水` : ''].filter(Boolean).join('、');
   ev(why === 'sick' ? 'bad' : why === 'cut' ? 'warn' : 'good', '收工', `${h.name}${why === 'tired' ? '撐不住了，' : ''}做到 ${clock24(hr)} ${why === 'cut' ? '就中斷了' : '收工'}${L ? '，' + L : ''}`);
   if (why === 'sick' || why === 'cut') return;
-  say(pickS(why === 'tired' ? ['……真的撐不住了，收工', '眼睛快睜不開了……今天到這裡'] : why === 'done' ? ['今晚的份做完了，回去睡覺', '收工！好睏……'] : why === 'off' ? ['好，今晚就到這裡', '可以收工了？那我回去囉'] : hr >= 24 ? ['半夜了……今天到這裡', '天快亮了，先回去睡'] : ['時間到了，今天到這裡', '收工，回去睡覺']));
+  say(pickS(why === 'tired' ? ['……真的撐不住了，收工', '眼睛快睜不開了……今天到這裡'] : why === 'done' ? ['今晚的份做完了，回去睡覺', '收工！好睏……'] : why === 'off' ? ['好，今晚就到這裡', '可以收工了？那我回去囉'] : hr >= 24 ? ['半夜了……今天到這裡'] : ['時間到了，今天到這裡']));
   if (hunt) return;   // 打怪的：接下來照平常打怪收工那一段走（main.js：住小屋、紮營或回村）
   if (h.act === 'mission' && o && mKind(o) === 'commute' && !o.stay && ((o.z >= 1 && OUTPOST[o.z]) || (typeof mcFar === 'function' && mcFar(h, o))) && typeof stayTick === 'function' && o.lv && !o.lv.done) { h.otPitch = 1; stayTick(h, 18); h.otPitch = 0; }   // 有獵人小屋的地方住小屋，不半夜走回村
 }
@@ -121,7 +121,7 @@ function quitRow(h){ if (!quitVis()) return ''; const v = quitHr(), i = Math.max
 function quitSet(v){ v = QUIT_T.includes(+v) ? +v : 17.5; quitFix(); if ((+S.quit || 17.5) === v) return; S.quit = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話
   addMsg('me', v > 17.5 ? `之後做到 ${quitTxt(v)} 再收工` : '之後照常 17:30 收工');   // 檢查員 9：跟旁邊的方針一樣，記成你說的話
   if (h && h.ot && h.ot.d === dk() && !h.ot.stop && hourOf() >= v) { otStop(h, 'off'); return; }
-  if (here) say(v > 17.5 ? (otRash(h) ? pickS(['好啊，多打一點！', '藥水多帶幾瓶就好']) : pickS([`好，做到 ${quitTxt(v)}`, '知道了，晚點收工'])) : pickS(['好，照常收工', '知道了，17:30 收工'])); }
+  if (here) say(v > 17.5 ? '知道了，晚點收工' : '好，照常收工'); }
 // ---------- 畫面 ----------
 let OTM_SCR = null;
 // v22.43 重畫成跟勇者同一套（開發者 12/16「檢查畫風」第 2 項）：柴堆、串肉、便當盒、踩熄的炭都用 haSpr 畫（外框兩格、角修圓、有亮暗面）
@@ -192,7 +192,7 @@ function rvSitTick(h, hr){ if (h.rvSit && h.rvSit.d !== dk()) delete h.rvSit; if
   if (hr < end - RV_SIT || hr >= end - .05) return;
   if (hunt ? !(h.zone >= 0 && otHuntFree(h) && !h.dlv && !h.dlv2 && !gateHm(h)) : !(otAble0(h, mis) && mis.lv && !mis.lv.done && !mis.lv.endWait && !wqLead(mis) && scnType(mis) !== 'guard' && !elHold() && mPhase(h) === 'work' && otFree(h))) return;   // 守田、牽著牛羊、打精英怪、帶著旅人時不坐下
   h.rvSit = { d:dk(), t:hr, to:end }; h.rvSitD = dk(); adj('mood', -2);
-  say(pickS(st >= 3 ? ['……我不想動了', '老闆……我真的不行了', '腳不是我的了……'] : st >= 2 ? ['……好想回家', '再這樣下去，我會撐不住', '……腳好重，眼睛也好重'] : ['……腳好重', '讓我坐一下……', '唉……今天好長']));
+  say(st >= 3 ? '……我不想動了' : st >= 2 ? '……好想回家' : '……腳好重');
   ev('warn', '累了', `${h.name}坐在路邊不想走（${pron(h)}很累了，讓${pron(h)}放幾週假會好一點）`); }
 const rvSitOn = h => { const s = h && h.rvSit; if (!s || s.d !== dk() || offline || h.target || h.fighting) return false; const hr = hourOf(); return hr >= s.t && hr < s.to && (h.act === 'hunt' || h.act === 'mission') && heroMap(h) !== 'vil'; };
 // ---------- 第三段：罷工或出走；冷靜的人到抱怨那條線先來談 ----------
@@ -220,15 +220,15 @@ function rvMorning(h){ if (h && h.strikeWhy && !(h.strikeDays > 0)) delete h.str
     ask('gone', '（桌上留了一張紙條：「對不起，我撐不下去了。」要怎麼辦？）', ['寫信給' + pron(h), '花 300 金派人去找', '放手，讓' + pron(h) + '靜一靜'], {}, h.goneDays); return true; }
   if (h.trait === 'loyal' && (h.trust ?? 50) >= 50) {   // 忠誠、信任夠：不走，但躺著不動
     h.slackDays = ri(1, 3); setAct('slack'); ev('warn', '擺爛', `${h.name}起不來了，接下來 ${h.slackDays + 1} 週打算整天躺著（${why}）`);
-    say(pickS(['老闆……對不起，我今天起不來', '我沒有要走。只是……真的動不了了'])); logLife('累到起不了床，躺了好幾週'); return true; }
+    say('老闆……對不起，我今天起不來'); logLife('累到起不了床，躺了好幾週'); return true; }
   h.strikeDays = ri(1, 2) - 1; h.strikeWhy = 'tired'; setAct('strike');
   ev('warn', '罷工', `${h.name}坐在事務所門口，說這${h.strikeDays ? ' 2 週' : '一週'}不出門（${why}）`);
-  say(pickS(['我不是鐵打的。這幾天我不出門。', '今天不出門。你排什麼我都不去。', '先讓我喘口氣，不然我真的會倒下。'])); logLife('太累了，坐在事務所門口罷工'); return true; }
+  say('我不是鐵打的。這幾天我不出門。'); logLife('太累了，坐在事務所門口罷工'); return true; }
 if (typeof QH !== 'undefined') QH.rvTalk = i => { const h = H(); if (!h || ['dead', 'retired', 'left', 'dying', 'gone'].includes(h.act)) return;
-  if (i !== 0) { say(pickS(['……好。', '好。那我自己看著辦。'])); return; }
+  if (i !== 0) { say('好。那我自己看著辦。'); return; }
   if (!['idle', 'home', 'rest', 'hunt', 'mission'].includes(h.act) || h.campOut || h.dlv || h.dlv2) { h.rvRest = 1; say('謝謝。手上的事做完我就休息。'); return; }   // 檢查員：回答得晚，他已經在紮營、住小屋、特訓：不硬改狀態，下個早上再休
   if (h.act === 'mission' && h.mission) { const o = h.mission; if (o.boss || o.boss2 || o.story || o.defW || (typeof withPerson === 'function' && withPerson(o))) { say('這件做完我就休息。謝謝。'); h.rvRest = 1; return; } misPark(h); }
-  if (!(inVil(h) || heroMap(h) === 'vil')) goHome(); setAct('rest'); say(pickS(['謝謝。我會好好睡一覺。', '好。這一週我什麼都不想。'])); };
+  if (!(inVil(h) || heroMap(h) === 'vil')) goHome(); setAct('rest'); say('謝謝。我會好好睡一覺。'); };
 // ---------- 疲累的樣子四段（草圖 `草圖/收工時間和疲累_0101/草圖_疲累的樣子_四段.png`，方絢 1/1「可以」）----------　§夜-3e
 // 跟反抗的段數同一條線：1 有點累（黑眼圈、頭上一滴汗）2 很累（眼睛半閉、站著冒 Zz）3 快撐不住（臉色發灰、頭上烏雲、走路腳後有拖痕）。只畫玩家的勇者；躺著、蹲著不畫臉上的
 const rvLook = h => h && S && h === S.hero && !offline ? rvStage(h) : 0;
