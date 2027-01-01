@@ -168,8 +168,8 @@ const grdInj = (h, inj) => { if (h.grdSv) { h.grdSv = 0; if (inj === 'heavy') re
 const nightMis = h => !!(h && h.act === 'mission' && h.mission && h.mission.nite === 1);   // 排怪物隊伍的時候可能還是白天，所以只看是不是夜怪委託
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
-  const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), nt = nf && zi <= NIGHT_ZMAX ? 1.15 : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1, sm = sgM(), sx = sgX();   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍；sm、sx：魔物大潮（§I4-4-潮）
-  const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt * sm, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * sm * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng * sx, exp:r[8] * MON_HPX * BAL_KX * sx, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
+  const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), lf = !nf && !offline && zi <= NIGHT_ZMAX && hourOf() >= 19.5 && typeof otHunt === 'function' && (otHunt(H()) || otOn(H())) /* §夜-3-2（方絢 1/1 選「怪變強，經驗多一點」）：晚收工 19:30 以後草原、森林、荒地的怪＝夜行怪，強度 1.15 倍、經驗 1.15 倍，錢和素材照白天 */, nt = (nf || lf) && zi <= NIGHT_ZMAX ? 1.15 : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1, sm = sgM(), sx = sgX();   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍；sm、sx：魔物大潮（§I4-4-潮）
+  const o = { nm:(ng > 1 || lf) && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt * sm, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * sm * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng * sx, exp:r[8] * MON_HPX * BAL_KX * sx * (lf ? 1.15 : 1), ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
 // 招式的數字、說明、「這一下放什麼」都在 skillbook.js（§D2-本）
 
@@ -245,6 +245,7 @@ function step2(){
   eliteTidy(); if (h.target && h.target.elite && !h.target.roam) { h.target = null; h.fighting = false; } if (mimOpen()) return;   // §E2 箱子露出真面目以後才開打
   if (h.target && h.target.gate && (offline || h.target.z !== h.zone)) { h.target = null; h.fighting = false; h.gateGo = null; }   // v22.46：離線不打守門（沒打下來，下次血回滿）
   if (typeof lostStep === 'function' && lostStep(h)) return;   // v22.05（開發者 12/15 選「帶到大門再回去打怪」）：看到迷路的旅人先走過去，帶他走到大門
+  if (!h.target && !h.leg && !(typeof wildWay === 'function' && wildWay(h)) && typeof otMealPh === 'function' && otMealPh(h)) { h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §夜-3：晚收工在野外生火吃晚餐、快收工時坐在路邊，坐著不打
   if (!h.target && !h.leg && !(typeof wildWay === 'function' && wildWay(h)) && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; h.tx = h.x; h.ty = h.y; lunchSay(h); return; }   /* 檢查員 v23.04：在爬藤、坐車、騎馬的路上不坐下 */   // §動-村-7 v23.04（Duet v23.03 第 2、4 局：寫在吃午餐，畫面卻還在走、拿劍站著）：午餐時間就地坐下吃便當，不再走過去
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);

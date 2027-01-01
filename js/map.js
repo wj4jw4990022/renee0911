@@ -702,7 +702,7 @@ function routineNow(h){ try {
   if (inT(hr, 'dn') || (!lzBoss(h) && dnLate(h))) return bz || lzTavK(S.lz) ? 'dnT' : 'dn';   // v23.07：只有在酒館做的休閒才在酒館吃（原本找朋友聊天、約會也走去酒館吃，聊到一半被叫走）
   if (inT(hr, 'bath') && !bz && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
-function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && h.mission) return `在${ZONES[h.mission.z].n}生火吃晚餐`;   // v22.42
+function routineTxt(h){ if (typeof otMealPh === 'function' && otMealPh(h) && (h.mission || h.act === 'hunt')) return otMealPh(h) === 'gripe' ? '坐在路邊不想走' : `在${ZONES[h.mission ? h.mission.z : h.zone].n}生火吃晚餐`;   // v22.42
   const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`; { const z = lzOn(h); if (r === 'dnT' && z && z.k === 'boss') return LZ.boss.txt(z); }   // v21.95：跟你約的那晚，上面寫「和老闆一起吃飯」
   return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
 // v18.24（11/30 21:45 開發者「讓吃飯有意義」）：每餐一次——早餐、晚餐體力 +3，午餐體力 +6，洗澡壓力 −3、心情 +2（離線也照時間算）
@@ -1227,7 +1227,7 @@ function drawMap(now){ pxClr(cv);
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
       if (view === 'vil' && !lying && f6Hero(h, Math.round(hx0), Math.round(hy0), now, am)) {}   // §H0-細：試刀、抓小偷的動作（feel6.js）
-      else if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr, armF:pm.arm }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
+      else if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr, armF:pm.arm, crouch:!!pm.crouch }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
       else if (view !== 'vil' && RAID && h.act === 'camp') crHero(h, Math.round(hx0), Math.round(hy0), now);   // 紮營夜襲（arenafx.js）
       else if (am && am.fight && am.kind !== 'smith') arDrawHero(h, Math.round(hx0), Math.round(hy0), now, am);   // §D1-5-2 鬥技場、特訓（arenafx.js）
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // 鐵匠鋪試刀：踏步揮擊
@@ -1924,14 +1924,14 @@ function drawSprite(c, h, x, y, lying, now, opt){
     fx.hits.forEach((x, i) => { const t0 = fx.t + fxTm(fx)[i] - 130; if (now >= t0 && now < t0 + HIT_GAP) { const L = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp] || FR.sword; kind = 'attack'; f = L[Math.min(L.length - 1, Math.floor((now - t0) / HIT_GAP * L.length))]; } else if (now >= t0 + HIT_GAP && now < t0 + 300) { const L = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp] || FR.sword; kind = 'attack'; f = L[L.length - 1]; } }); }   /* §D1-5：砍完收在那個姿勢一下 */
   else if (!opt && heroFx(h, now) && !heroFx(h, now).charge && Math.max(0, now - heroFx(h, now).t) < 600) { const t0 = heroFx(h, now).t; kind = 'attack'; f = Math.min(5, Math.floor(Math.max(0, now - t0) / 100)); }   // v17.35：每回合揮一次
   else if (!(h.act === 'hunt' && HFX && HFX.hits && now - HFX.t < 3000) && (h.act === 'hunt' || (h.act === 'mission' && h.mission && !MSPOT[h.mission.ag] && !(SCN && !SCN.off))) && h.flash > 0) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
-  else if (opt ? opt.crouch : heroCrouch(h, now) || (h === H() && routineNow(h) === 'lunch') || (h === H() && typeof otMealPh === 'function' && ['light', 'roast', 'eat'].includes(otMealPh(h))) /* v22.42：加班吃晚餐蹲坐 */ || (h === H() && h.act === 'hunt' && h.gSpot && h.gSpot.t)) kind = 'crouch';   /* v20.67：採集蹲下 */   // v18.22：午餐坐下
+  else if (opt ? opt.crouch : heroCrouch(h, now) || (h === H() && routineNow(h) === 'lunch') || (h === H() && typeof otMealPh === 'function' && ['light', 'roast', 'eat', 'gripe'].includes(otMealPh(h))) /* v22.42：吃晚餐蹲坐；§夜-3c：坐在路邊不想走 */ || (h === H() && h.act === 'hunt' && h.gSpot && h.gSpot.t)) kind = 'crouch';   /* v20.67：採集蹲下 */   // v18.22：午餐坐下
   else if (moving) { kind = 'walk'; f = Math.floor(now / 140) % 4; }
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
   if (typeof FL !== 'undefined') { FL.lf = !!left; if (S && h === S.hero) { FL.hlf = !!left; FL.ha = ['idle', 'walk'].includes(kind) && (opt ? !!opt.armed : true) && !!myWpn(h); } }   // hlf、ha：他朝哪邊、手上有沒有武器； 最後真的朝哪邊（feel.js 舉手看這個決定換哪一隻）
   const tw = twinH(h) && (opt ? opt.tw && opt.armed : foe || h.fighting || HFX && (h.act === 'hunt' || HFX.mis || HFX.rd) && now >= HFX.t && now - HFX.t < 2600);   // §D2-雙刀：打怪時、剛打完那兩秒半
-  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (tw ? 3 : opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
+  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, typeof rvFace === 'function' ? rvFace(h, expr) : expr /* §夜-3e：快撐不住時臉色發灰 */, ['idle', 'walk'].includes(kind) && (tw ? 3 : opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算
@@ -1939,6 +1939,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   if (RN.cur) rnDraw(c, h, 0, sx, sy, p, left, kind === 'walk', now, x, y);   // §I4-10-雨-1
   if (left) { c.translate(sx, 0); c.scale(-1, 1); c.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); c.setTransform(1, 0, 0, 1, 0, 0); }
   else c.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
+  if (!lying && typeof rvDraw === 'function') try { rvDraw(c, h, cv, sx, sy, p, left, kind, now); } catch (e) {}   // §夜-3e：疲累的樣子（黑眼圈、汗、Zz、烏雲）
   if (RN.cur) { rnDraw(c, h, 1, sx, sy, p, left, kind === 'walk', now, x, y); if (c === ctx && S && h === S.hero && (RN.cur.u > .5 || RN.cur.leaf) && HERO_TOP) HERO_TOP.up = Math.max(HERO_TOP.up, HERO_SCR.y - sy + 27 * p); }   // 傘、葉子；頭上的「？」抬到傘上面
   if (limp && h.hw.k === 'heavy' && typeof haSpr === 'function') { const CR = hwCrutch(), dr = left ? -1 : 1, st = kind === 'walk' && f % 2 ? 1 : 0;   // 樹枝撐在前面那隻手，走路時跟著往前點一下地
     c.drawImage(CR, sx + dr * (6 + st) * p - 3 * p, sy - dip * p - 14 * p, CR.width * p, CR.height * p); }
@@ -2636,6 +2637,7 @@ function plazaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == nu
   return h.act === 'mission' && h.mission && ['endorse', 'variety', 'meet', 'charity'].includes(h.mission.ag) && mPhase(h) === 'slot' ? h.mission.ag : null; }
 // 勇者的姿勢：代言每 1.2 秒換一個（右、左、比讚）；綜藝每 2 秒轉圈＋跳；見粉絲面向右，握手、遞簽名
 function plazaPose(h, now){ const k = plazaMode(h); if (!k) return null;
+  if (k === 'strike' && h.strikeWhy === 'tired' && typeof rvSign === 'function') return { left:false, expr:'down', crouch:1, hand:(x, y) => rvSign(x, y, now) };   // §夜-3c：太累了罷工——坐在事務所門口，旁邊一塊牌子「今天不出門」
   if (k === 'strike') return { left:false, expr:'angry', hop:Math.floor(now / 500) % 2, arm:now % 1000 < 500 ? 'up' : 'diag', hand:(x, y) => { const cv = rideCanvas('placard', 'room'), up = now % 1000 < 500; y -= up ? 0 : 1; ctx.drawImage(cv, x - 6, y - 37 - (up ? 2 : 0)); flGrip(h, x, y, up ? 'up' : 'diag');   // 舉抗議牌一上一下、跺腳、頭上生氣
     if (Math.floor(now / 1500) % 2 === 0) emoAt('生氣', x - 10, y - 16, now % 1500); } };
   if (k === 'side' || k === 'charity') return { left:false, hop:5, hand:(x, y) => { const cv = rideCanvas('stall', 'room'); ctx.drawImage(cv, x - Math.floor(cv.width / 2), y + 4 - cv.height); } };   // 站在攤子後面露出上半身
@@ -2929,7 +2931,7 @@ function pickMode(h, fromX, toX){
 function legHours(h, mode, fromX, toX){
   const wc = wideCut(fromX, toX), dist = Math.abs(toX - fromX) - capCut(fromX, toX) - wc;   // §A2-5：王都加寬後，走一趟的時間照原本   // §A2-寬：野外加寬多出來的路也不算
   if (mode === 'tele') return .3;
-  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX) - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
+  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX) - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都 10 分鐘（1/1 改，horse.js RIDE_BASE）（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg0 = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A())), seg = seg0 - (seg0 > 0 ? wideCut(Math.max(lo, COACH_A()), Math.min(hi, COACH_B())) : 0);
     return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
   return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
@@ -2943,7 +2945,7 @@ function startLeg(h){
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
   if (leg.big && !offline && !h.hw && h.pkRun !== dk() /* §D4-逃：逃回來的路上不遇到別人 */ && !(h.dlv && (h.dlv.pet || h.dlv.k === 'rescue')) /* §F4-找、§演-7：牽著牛、羊、帶著人走的時候，路上不遇到旅人、傭兵、怪（怪就站在路上） */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人、怪 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
-  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = Math.max(1, dist - c - (wc - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()))) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
+  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = Math.max(1, dist - c - (wc - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()))) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上騎馬那段（10 分鐘，RIDE_H）由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
 const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0) + v; };
@@ -3151,7 +3153,7 @@ function staRate(h, hr){ const a = h.act;
   if (typeof mcIn === 'function' && mcIn(h)) return 3 * MC_STA * slpK(h);   // v22.48：委託紮營，帳篷睡體力只回 7 成   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3 * slpK(h);   // v21.35：很久沒休假，睡一覺補回的體力變少（fatK）
   if (['rest', 'bed', 'slack', 'strike'].includes(a) || a === 'home' && gateHm(h) && V.inside === 'home' /* 打贏守門提早回來休息 */) return 2.5;
-  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
+  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) || (typeof otHunt === 'function' && otHunt(h)) /* §夜-3：晚收工照樣花體力 */ ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;
@@ -3185,6 +3187,7 @@ function staFaint(h){ h.faintDay = dk(); h.wkFaint = 1;
 function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || h.leg) return false;
   if (['idle', 'rest', 'home'].includes(h.act) && typeof inVil === 'function' && !inVil(h)) return false;   // v21.99 檢查員：深夜收工還在野外走回來，不算睡著、不快轉
   if (!offline && heroMapRaw(h) === 'vil' && V.x != null && !V.inside) return false;   // v17.93：人還在村子路上走，就還沒睡，不加速
+  if (h.ot && h.ot.d === dk() && !offline && ((h.act === 'post' && typeof postIn === 'function' && !postIn(h)) || (h.act === 'camp' && typeof campAt === 'function' && !campAt(h)))) return false;   // §夜-3（檢查員）：打怪晚收工後走去小屋、帳篷的路上不算睡著、不快轉
   if (sleeping()) return true;
   if (h.act === 'mission' && mPhase(h) === 'camp' && h.mission.z >= 1 && OUTPOST[h.mission.z] && typeof postIn === 'function' && !postIn(h)) return false;   // v22.42（檢查員）：加班收工走去小屋的路上不算睡著、不快轉
   if (h.act === 'mission') { const ph = mPhase(h); return ph === 'camp' || ph === 'home' || ph === 'prep' || (ph === 'free' && !(h.mission.ug && hr < 24)); }
