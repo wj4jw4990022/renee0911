@@ -71,7 +71,7 @@ function pkTick(dt){ if (!S || offline) return; pkBoot(); const h = H(); if (!h)
   const st = pkSt(); for (const key in st) { const q = st[key], on = !!PKP && q.z === PKP.z && q.c === PKP.c, lo = q.c ? ZONES[q.z].rect0[0] + 8 : safeEnd(q.z) + 8, hi = ZONES[q.z].rect0[2] - 8;
     if (scnRow(q.z) === q.c) continue;
     if (on) q.L.forEach(m => { if (!mons.includes(m)) mons.push(m); });
-    if (on && reach) pkSlots(h, q.L.filter(m => m.ps === 2), stand);
+    if (on && reach) pkSlots(h, q.L.filter(m => m.ps === 2), stand, lo, hi);
     q.L.slice().forEach(m => { if (m.bg > 0) m.bg -= dt; if (!on && m.ss) sbFoeTick([m], dt); const dx = h.x - m.x, ad = Math.abs(dx), stuck = sbStuck(m);
       if (m.ps === 0) { if (on && reach && pkHost(q.z, q.c) && ad < PK_SEE) pkWake(m, 1); return; }
       if (m.ps === 1) { if (!on || !reach) return pkCalm(m, on ? .6 : PK_GIVE); if ((m.pt -= dt) <= 0) { m.ps = 2; m.ct = 0; } return; }
@@ -91,8 +91,11 @@ function pkTick(dt){ if (!S || offline) return; pkBoot(); const h = H(); if (!h)
     if (!on && !Object.keys(q.R).length && q.L.every(m => m.ps === 0)) delete st[key]; }
   pkHero(h, dt, now); darePeekTick(h, dt); dareOut(h); if (h.act === 'hunt' && PKP) h.trD = dk(); }   // trD：今天出過門（第二趟出門前先看藥水夠不夠，gldpot.js）
 // 站定打的時候，怪在他左右一隻一隻排開（每隻隔 13 格）；一邊太多就分一隻去另一邊。正在打的那隻排最前面
-function pkSlots(h, L, stand){ if (!stand) { L.forEach(m => m.sd = 0); return; } L.forEach(m => { if (!m.sd) m.sd = m.x >= h.x ? 1 : -1; }); const by = s => L.filter(m => m.sd === s).sort((a, b) => (b === h.target) - (a === h.target) || Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
-  const A = by(1), B = by(-1); if (L.length > 2 && Math.abs(A.length - B.length) > 1) { const F = A.length > B.length ? A : B, m = F[F.length - 1]; if (m !== h.target) m.sd = -m.sd; }
+// §C1-群-邊（方絢 1/1 選「修」）：在路的最邊邊被圍時，那一側站不下的（超出路 lo～hi）改去另一側接著排，一起打他；原本會疊在他身上、整場不咬。手上正在打的那隻，他自己會退開讓出位置，不用換（路上站定打的時候他不動，就一起換）
+function pkSlots(h, L, stand, lo, hi){ if (!stand) { L.forEach(m => m.sd = 0); return; } L.forEach(m => { if (!m.sd) m.sd = m.x >= h.x ? 1 : -1; }); const by = s => L.filter(m => m.sd === s).sort((a, b) => (b === h.target) - (a === h.target) || Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+  const fit = (s, m, i) => { const x = h.x + s * (pkGap(m) + 13 * i); return x >= lo - 5 && x <= hi + 5; };   // 5：差 6 格以內就算貼到（下面 m.tch）
+  [1, -1].forEach(s => { for (let Q = by(s), i = Q.length - 1; i >= 0; i--) { const m = Q[i]; if (!fit(s, m, i) && (m !== h.target || h.pkf) && fit(-s, m, by(-s).length)) m.sd = -s; } });
+  const A = by(1), B = by(-1); if (L.length > 2 && Math.abs(A.length - B.length) > 1) { const F = A.length > B.length ? A : B, m = F[F.length - 1]; if (m !== h.target && fit(-m.sd, m, Math.min(A.length, B.length))) m.sd = -m.sd; }
   [1, -1].forEach(s => by(s).forEach((m, i) => { m.sl = pkGap(m) + 13 * i; })); }
 // 他還在走的時候被追上
 function pkTouch(h, m){ if (!h.fl && !h.hw && h.pkRun !== dk()) { if (pkOwn(h)) { pkTake(h, m); h.fighting = true; } else { h.pkf = 1; pkTake(h, m); } return; }   // 站定還手
