@@ -2470,7 +2470,7 @@ function drawResBanner(){ }   // 畫法在 feel3.js（收工橫幅）
 function resRows(R){ const rows = [], notes = [];
   if (R.md) notes.push(R.ok ? '打贏了！' : `輸了${R.hurt ? ' · 受傷了' : ''}`);
   else if (R.mini) { rows.push([R.mis ? '路上打怪' : '打怪', R.earn]); if (R.mis) rows.push(['委託報酬', '做完才有']); }
-  else { if (R.ok) rows.push(['委託報酬', R.it ? R.it : R.gold]); if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
+  else { if (R.ok && (R.it || R.gold > 0)) rows.push(['委託報酬', R.it ? R.it : R.gold]);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
     const n = [R.fame ? `名聲 ${R.fame > 0 ? '+' : ''}${R.fame}` : '', !R.ok && R.hurt ? '受傷了' : ''].filter(Boolean).join(' · '); if (n) notes.push(n); else if (!R.ok) notes.push('名聲沒有變'); if (R.ok && R.lv) notes.push(`${R.hn}升到 Lv${R.lvN}`); }
   const nums = rows.filter(r => typeof r[1] === 'number'); return { rows, sum:rows.length > 1 && !R.it && nums.length ? nums.reduce((a, r) => a + r[1], 0) : null, notes }; }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
@@ -3760,7 +3760,7 @@ function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk() || (
   RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:Math.max(0, (h.earnToday || 0) - (S.huntDay.e0 || 0))};  }
 // §G2-寫 委託還沒做完的那天（方絢 1/1）：收工時也跳一張，寫今天路上打怪賺多少；加班的等加班收工才跳（mPhase 加班中是 work）
 function misBanner(h, hr){ const o = h.mission, T = o && o.td; if (offline || h.act !== 'mission' || !T || T.sh || T.d !== dk() || !(T.g > 0) || S.q || RES || o.lv && (o.lv.done || o.lv.endWait) || typeof turnBusy === 'function' && turnBusy()) return;
-  if (!o.nite && hr < 17.6 /* 剛到 17:30，先等他決定要不要加班 */ || !['back', 'home', 'camp'].includes(mPhase(h)) || h.fighting) return;
+  if (hr < (o.nite ? mWin(o)[1] : 17.6) /* 剛到 17:30，先等他決定要不要加班；夜裡的委託白天也算在營地，要過了它自己的收工時間 */ || typeof pkBusy === 'function' && pkBusy() || elOn('mis') || EL_DOWN || !['back', 'home', 'camp'].includes(mPhase(h)) || h.fighting) return;
   T.sh = 1; RES = { t:performance.now(), mini:1, mis:1, ok:true, n:'委託做到一半', kills:T.n, earn:T.g }; }
 
 // ================= v17.6：任務演出 =================　§F4 §演-根

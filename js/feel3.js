@@ -33,7 +33,9 @@ mimicDraw = function(e, dx, kind, now){ const h = H(), X = EL_MIM && EL_MIM.e ==
 const f3Num = (n, k) => Math.round(n * k);
 drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D = 4200; if (q > D) { RES = null; return; }
     const w = 256, Q = resRows(RES), nr = Q.rows.length, bh = Math.max(66, 56 + nr * 17 + (Q.sum != null ? 23 : 0) + Q.notes.length * 15) /* 照有幾行加高 */, X = 180, out = flIO(flK(q, D - 420, D)), on = (b, yy) => yy < b.y + b.h + 10 && yy + bh > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
-    if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - bh - 12 >= 96 ? b.y - bh - 12 : b.y + b.h + 44; RES.y = y0; }   // 不蓋住他頭上的話（照原本）
+    const top = SH * .84 - bh;   /* 不蓋到下面的狀態列 */
+    if (RES.y == null) { const p = heroScr(), u = 360 / (cv.clientWidth || 360); RES.y = Math.min(top, p ? p.y * u + 46 : SH * .3); }   // §G2-日：牌子一筆一行變高了，掛在他腳下（名字下面），不擋他、不擋他頭上的話，也不會被左上那張蓋住標題；看不到他時照原本掛在三成高
+    if (!RES.mv && hit(RES.y)) { const b = BUB_R.find(b => on(b, RES.y)); RES.mv = 1; RES.y = Math.min(top, b.y + b.h + 12); }   // 碰到別人的話就往下讓一次
     const y = Math.round(RES.y), good = RES.ok || RES.mini, k = flO(flK(q, 520, 1500)), dn = flCalm ? 1 : flBack(flK(q, 0, 380)), sw = flCalm ? 0 : Math.sin(q / 115) * .045 * Math.exp(-q / 480), C = new Map();
     ctx.save(); ctx.translate(X, y - 30); ctx.rotate(sw); ctx.translate(-X, -(y - 30) - (1 - dn + out) * (y + bh + 18));   // 從畫面上面放下來、再拉上去，不用半透明（粗框疊在一起會變髒）
     [-84, 84].forEach(d => { const n = Math.ceil((y + 40) / 4); flPx(X + d - 2, y - 2 - n * 4, 5, n * 4, FL_C.k); for (let i = 1; i <= n; i++) flPx(X + d - 1, y - 1 - i * 4, 3, 2, i % 2 ? '#e2b679' : '#b47c48'); });   // 兩條繩子

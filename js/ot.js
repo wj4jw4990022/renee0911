@@ -28,7 +28,7 @@ function otTick(h, hr){
       ev('warn', '加班', `${h.name}說身體不太對，今晚不加班（健康 ${Math.round(h.health ?? 100)}）`); return; }
     if (h.sta < 25 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { adj('mood', -2); say(pickS(['體力見底了，藥水也沒了……今晚真的不行', '撐不住了，今天先回去']));
       ev('warn', '加班', `${h.name}體力見底、身上沒有體力藥水，今晚沒辦法加班`); return; }
-    h.ot = { d:dk(), to:OT_END, n:0, p:0, m0:0 };
+    h.ot = { d:dk(), to:OT_END, n:0, p:0, m0:0 }; if (h.mission.td) h.mission.td.sh = 0;   /* §G2-日：收工牌子跳過才打開加班的，加班收工再跳一次 */
     say(pickS(otRash(h) ? ['還早得很！吃個飯接著打', '加班就加班，藥水拿來！', '今天不打完不回去'] : ['收工時間到了……今天在外面吃，吃完繼續', '今晚加班，先生火吃飯', '還沒打完，吃完飯再拚一下']));
     ev('warn', '加班', `${h.name}今晚留在${ZONES[h.mission.z].n}加班趕委託`); return; }
   const o = h.mission;
