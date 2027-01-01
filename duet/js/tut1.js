@@ -35,7 +35,7 @@ QH.t1Ask = function(i){ const h = H(); if (!S.tut) return; const go = h && h.act
   if (go) { h.noBf = dk(); startHunt(0); } if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
 // §新-1 v23.06（第一階段檢查 12/21 第 4 條）：關掉教學的入口（開場選「不用，我很熟了」、教學框 ✕「整個教學都關掉」、設定頁開關）都走這裡：教學關掉、選單全開、布告欄換一般的；新手保護照留到第 2 個月底（t1Safe 看 S.tut.safe）
 function t1Off(){ if (!S.tut) return; const nb = (S.gen || 1) === 1 && S.day < 2; S.tut.on = 0; S.tut.m1 = 0; if (nb) S.tut.safe = 1; S.tut.line = null; S.tut.lq = []; S.tut.fk = null;
-  if (nb) { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? [8, 9, 26, 10, 6, 27 /* 收支、名聲、人際、上課、回憶、信箱也一起開 */, ...FEAT_V3] : []).forEach(x => { if (!o.includes(x)) o.push(x); }); S.shFull = 1; /* 商店的卷軸、素材丟棄 */ }   /* 選單一開始全開：只在前兩個月（第二輪第 4 條：第 3 個月起按 ✕ 只關教學，小功能照原本的卡一張一張開） */
+  if (nb) { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? [8, 9, 26, 10, 27 /* 收支、名聲、人際、上課、信箱也一起開 */, ...FEAT_V3] : []).forEach(x => { if (!o.includes(x)) o.push(x); }); S.shFull = 1; /* 商店的卷軸、素材丟棄 */ }   /* 選單一開始全開：只在前兩個月（第二輪第 4 條：第 3 個月起按 ✕ 只關教學，小功能照原本的卡一張一張開） */
   tutCur = null; if (nb && S.day < 1 /* v23.09（第二輪第 14 條）：第 2 個月關教學不重抽，那 2 件好打的留著 */ && !(S.queue || []).length) refreshOffers();   /* 布告欄換回一般的（檢查員 10） */ }
 function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !tutHas('d', 1) || S.q || offline || S.day > 0) return;   // 舊存檔（答完草原那題、還沒問過）補問；新局在 pickHero 就問了
   S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
@@ -136,8 +136,7 @@ TUT.push(
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
   { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && !isAsleep() /* v23.09（第二輪第 12 條）：睡著時不出黃框 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
-      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
-        const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
+      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。']; return [null, '']; }   // §K4-2b（方絢 1/1）：排程頁一打開就是 12 格
       if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '我有點累，幫我排一週休假？']; } },

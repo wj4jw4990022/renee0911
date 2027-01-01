@@ -8,7 +8,7 @@ const FAC_IC = { intel:'情報站', dorm:'休息', gym:'訓練室', lounge:'酒�
 const facLv = k => S.build && S.build.k === k ? S.build.was : S.office[k] || 0;
 const buildDays = to => to <= 1 ? 1 : to === 2 ? 2 : 3;
 const facLock = k => officeMax(k) ? '' : k === 'dorm' ? '第 4 級開放' : '第 5 級開放';   // v21.49（開發者 12/12 選甲）：徒弟的房間第 4、7、11 級各開一級
-// v22.16：設施頁的剖面圖、診所捐錢在 js/office5.js（facView）
+// §K4-3（方絢 1/1）：設施、人手、收支、名聲四頁的畫面在 js/menu10.js；每間房間的畫法、診所捐錢在 js/office5.js；這裡是小卡和按鈕
 const facTop = k => facSix(k) ? 6 : OFFICE[k].max || 5;   // §H3-6：還沒到條件的，照舊寫最高 5 級
 function facPop(k){ const l = facLv(k), O = OFFICE[k], mx = officeMax(k), c = officeCost(k, l), bd = S.build && S.build.k === k, lk = facLock(k);
   const nx = l < mx && l < facTop(k), busy = S.build && !bd;
@@ -33,10 +33,6 @@ function outAdd(z, v){ z = +z; if (!(z >= 1 && z <= 6)) return; outA(z); S.outA[
 const safeCap = z => +z === 0 ? 3 : OUT_LV.filter(t => outA(z) >= t).length;
 const safeMax = z => Math.min(S.safe[z].lv, safeCap(z));
 const asWage = () => Object.keys(S.safe || {}).reduce((a, z) => a + S.safe[z].w * safeWage(z), 0);   // 採集工薪水
-// v21.49（開發者 12/12 選丙，草圖確認）：助理頁改成「人手」——上面安全點的採集工、下面徒弟
-function crewView(){ const safe = Object.keys(S.safe || {}).map(z => { const s = S.safe[z]; return `<button class="pb ns asl2 assr" data-of="safe_${z}"><span>${esc(CELL_N[z][0])}</span><b>採集工 ${s.w}/${safeMax(z)} 人・每週 ${s.w} 草藥・兩週 ${s.w} 礦 ›</b></button>`; }).join('');
-  return `<div class="pb ns ofc asw asw2"><div class="ash2"><span class="f14 mu">採集工</span><button class="pb ns" data-of="safenew">＋ 開設</button></div>${safe || '<small class="mu asn">還沒有：請一位，每週幫你去採素材</small>'}</div>
-    <div class="pb ns ofc asw asw2"><div class="ash2"><span class="f14 mu">徒弟</span></div>${typeof pupilCard === 'function' ? pupilCard() : ''}</div>`; }
 function wagePay(){ const w = asWage(); if (!w) return; S.gold -= w; finAdd('wage', -w); }
 // 採集工、安全點（H9 新工作）
 const SAFE_COST = [300, 900, 1600, 2500, 3600, 5000, 6800];
@@ -123,12 +119,6 @@ function rkNeed(i){ const n = S.agDone || 0, need = AG_GATE[i], L = [[S.fame >= 
   if (examLv(i)) { const h = H(), ok = (S.exam || 0) >= i, q = !!(h.mission && h.mission.exam) || !!(h.offMis && h.offMis.o.exam);   // v22.46：考核改成開通新的一層／一區就算過
     L.push([ok, '通過升格考核', ok ? '通過了' : q ? '考核中' : rankOk(i) ? '等開路' : '還沒', ok || q ? '' : rankOk(i) ? '下次開通新的一層或新的一區就算過' : '上面幾樣夠了之後，下次開通新的一層或新的一區就算過']); }
   return L; }
-// v21.02（一頁放完甲）：口碑收成一塊、拿掉三家名聲（同業排名分頁已有）、名聲夠了但沒考過時說清楚
-function fameView(){ const r = rankOf(), nx = RANKS[r + 1], f = Math.floor(S.fame), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? 0 : rp >= 55 ? 1 : rp >= 35 ? 2 : rp >= 15 ? 3 : 4;
-  const got = S.ach || {};
-  return `<button class="pb ns ofc fmlv fmc" data-of="ladder"><span class="pb ns fmn"><small>第</small><b>${r + 1} 級</b></span><div><b class="f18">${esc(RANKS[r][1])}</b>${nx ? `<span class="fmb"><i style="width:${clamp((f - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100, 0, 100)}%"></i><em>名聲 ${fmt(f)}／${fmt(nx[0])}${f >= nx[0] ? ' ✓' : ''}</em></span>${f >= nx[0] ? `<small class="fmex">名聲夠了・還差${(rkNeed(r + 1).find(x => !x[0]) || [0, '下個月升級'])[1].replace('做完事務所任務', ` ${AG_GATE[r + 1] - (S.agDone || 0)} 件事務所任務`)} ›</small>` : `<small>下一級「${esc(nx[1])}」 ›</small>` /* v22.66（12/18 討論決定 10）：開什麼點進去看（原本超出卡片） */}` : '<small>已經是最高等級</small>'}</div></button>
-    <div class="pb ns ofc fmc fmc2"><div class="fmh"><span class="mu">口碑</span><b>${['良心事務所', '風評不錯', '有些負評', '血汗事務所', '沒人想來'][seg]}</b><small class="mu">看你怎麼對${esc(H().name)}</small></div><div class="fmr">${[0, 1, 2, 3, 4].map(i => `<i class="${i === seg ? 'on' : ''}"></i>`).join('')}</div><div class="fmr fmt">${['良心', '風評不錯', '有些負評', '血汗', '沒人想來'].map(t => `<small>${t}</small>`).join('')}</div></div>
-    <div class="pb ns ofc fmc"><button class="f14 mu bzc fmah" data-of="ach">事務所的成就 ${Object.keys(got).length}／${ACH.length}　全部 ›</button><div class="fmag">${ACH.slice(0, 12).map(a => `<span class="pb ns${got[a.k] ? '' : ' off'}" title="${esc(a.n)}">${IC(got[a.k] ? '金牌' : '問號', 2, !got[a.k])}</span>`).join('')}</div></div>`; }
 // v21.86（開發者 12/14，草圖「事務所等級小卡」）：只列現在、下一級（條件和進度）、再下一個會開東西的；不用考核的等級不寫考核；全部 15 級點了才列
 function ladderPop(all){ const r = rankOf(), nx = r + 1, bk = '<button class="sml" data-of="ladder"><b><i class="arl"></i> 回上一頁</b></button>';
   if (all) { ofPop(`<div class="rkall">${RANKS.map(([f, n], i) => `<div class="pb ns fml${i <= r ? ' on' : ''}"><span class="pb ns">${i + 1}</span><div><b>${esc(n)}${i === r ? '　← 現在' : ''}</b><small>名聲 ${fmt(f)}${i > r && rkOpen(i) ? `・會開 ${rkOpen(i)}` : ''}</small></div></div>`).join('')}</div>${bk}`, '全部等級', '名聲'); return; }
@@ -140,35 +130,12 @@ function achPop(){ const got = S.ach || {}; ofPop(`<div class="pb ofc mtb">${ACH
 // ================= 收支（K4-3e 甲） =================
 // §A5-月 87-15（開發者 12/20）：帳目表每一行底下掛明細（現在只有鐵匠記：每筆強化、打造、加工各多少）
 const finRows = (c, dt, ks) => ks.flatMap(k => [[FIN_N[k] || k, '', c[k]], ...(['smith', 'evi', 'evo'].includes(k) ? dt || [] : []).filter(x => x.k === k && Math.round(x.v)).map(x => [`・${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}`, '', x.v, 1])]);
-function moneyView(){ const y = Math.floor(S.day / 12), H0 = (S.finH || []).filter(x => Math.floor(x.d / 12) === y), cur = Object.assign({}, S.finM || {}), net0 = Object.values(cur).reduce((a, v) => a + v, 0), oth = Math.round(S.gold - (S.finG0 ?? S.gold) - net0); if (oth) cur.other = (cur.other || 0) + oth;   /* v21.26（試玩報告）：對話裡花的錢月底才補進「其他」，這個月的帳先算進來，月初的數字才對 */ const net = Math.round(net0 + oth);
-  const io = c => [Object.values(c || {}).filter(v => v > 0).reduce((a, v) => a + v, 0), -Object.values(c || {}).filter(v => v < 0).reduce((a, v) => a + v, 0)];
-  const bars = Array.from({ length:12 }, (_, m) => { const e = H0.find(x => x.d % 12 === m), c = e ? e.c : m === S.day % 12 ? cur : null; return c ? io(c) : null; }), mx = Math.max(1, ...bars.filter(Boolean).flat());
-  const ins = Object.keys(cur).filter(k => cur[k] > 0), outs = Object.keys(cur).filter(k => cur[k] < 0);
-  const pn = typeof payAll === 'function' ? payAll() : 0, pbad = pn > 0 && payCan() < payNeed(), pd = Math.round(S.healOwe || 0), ph = Math.round((S.pay && S.pay.held) || 0);   // §G2-薪 v22.86（開發者 12/20 選「放在錢頁最上面」）：這個月要發的勇者薪酬，錢不夠變紅；配他的頭像（開發者 12/20）
-  return `<div class="pb ns ofc mnc0 mnPay"><span class="mnPf">${H() ? pimg(H()) : IC('金幣', 2)}</span><b>勇者薪酬未結${H() && H().payback > 0 ? `<small class="mnPb">月底先扣還借款，還欠 ${fmt(H().payback)}</small>` : ''}${ph > 0 ? `<small class="mnPb">躺床時記著的 ${fmt(ph)}，好了再發</small>` : ''}</b><b class="f18 ${pbad ? 'cr' : ''}">${gIC(fmt(pn))}</b></div>
-    ${pd > 0 ? `<div class="pb ns ofc mnc0 mnPay mnHeal"><span class="mnPf mnHi">${IC('生病', 2)}</span><b>欠神官 ${fmt(pd)} 金<small class="mnPb">這個月還 ${fmt(healPart(pd))}，每月還一成</small></b><button class="pb au" data-of="healall" ${S.gold >= pd ? '' : 'disabled'}>一次還清</button></div>` : ''}
-    ${H() ? `<div class="pb ns ofc mnc0 mnCut"><div class="mnCh">${IC('金幣', 2)}<b class="f16" id="cutT">事務所留 ${cutOf('board')}%・勇者薪酬 ${100 - cutOf('board')}%${S.cutNext != null && S.cutNext !== S.cut ? `<small class="mu">（下個月起留 ${cutOf('board', S.cutNext)}%）</small>` : ''}</b></div><div class="f14 mu">${esc(H().name)}：「${S.cut <= 15 ? '佛心來的' : S.cut <= 25 ? '很公道' : S.cut <= 35 ? '還算合理' : S.cut <= 40 ? '有點多……' : '這是剝削'}」</div><input type="range" min="10" max="50" step="5" value="${S.cutNext ?? S.cut}" id="cutR" aria-label="抽成：往左少抽、往右多抽"><div class="f12 mu" id="cutD">${cutTxt(S.cutNext ?? S.cut)}</div></div>` : ''}   <!-- §G2 v22.90（試玩 12/20「事務所頁找不到抽成那格」）：抽成那格搬到錢頁，薪酬下面 -->
-    <div class="pb ns ofc mny mnc0"><span>${IC('金幣', 4)}</span><div><small>事務所的錢</small><b class="f22">${gIC(fmt(S.gold))}</b></div><div><small>這個月</small><b class="f22 ${net >= 0 ? 'cg' : 'cr'}">${net >= 0 ? '+' : ''}${fmt(net)}</b></div></div>
-    <div class="pb ns ofc mnc0 mnw"><div class="f14 mu bzc">第 ${y + 1} 年</div><div class="mnc">${bars.map((b, m) => `<button class="mnb${m === S.day % 12 ? ' now' : ''}" data-of="mrep_${m}" ${b ? '' : 'disabled'}><span><i class="g" style="height:${b ? b[0] / mx * 100 : 0}%"></i><i class="r" style="height:${b ? b[1] / mx * 100 : 0}%"></i></span><small>${m + 1}</small></button>`).join('')}</div></div>
-    <div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(S.day % 12)}的帳`, S.gold - net, finRows(cur, S.finD, [...ins, ...outs]), S.gold, '現在有')}</div>
-    <div class="hf4 two mnbt"><button class="pb ns" data-of="mbook"><b>報告本</b><small>每個月的帳 ›</small></button><button class="pb ns" data-of="ysum"><b>年度總結</b><small>${(S.yearRep || []).length ? `第 ${S.yearRep[S.yearRep.length - 1].y + 1} 年的` : '還沒有'} ›</small></button></div>
-    <div class="hf4 mnbt"><button class="pb ns" data-mcag="1"><b>上個月的月結卡</b><small>${S.mcData ? ym(S.mcData.m) : '還沒有'} ›</small></button></div>`; }   // v21.28：月結卡在這裡也看得到
-function mrepPop(m){ const y = Math.floor(S.day / 12), e = (S.finH || []).find(x => Math.floor(x.d / 12) === y && x.d % 12 === m), c = e ? e.c : (() => { const c0 = Object.assign({}, S.finM || {}), o = Math.round(S.gold - (S.finG0 ?? S.gold) - Object.values(c0).reduce((x, v) => x + v, 0)); if (o) c0.other = (c0.other || 0) + o; return c0; })();
+function mrepPop(m, y0){ const y = y0 == null ? Math.floor(S.day / 12) : y0, e = (S.finH || []).find(x => Math.floor(x.d / 12) === y && x.d % 12 === m), c = e ? e.c : (() => { const c0 = Object.assign({}, S.finM || {}), o = Math.round(S.gold - (S.finG0 ?? S.gold) - Object.values(c0).reduce((x, v) => x + v, 0)); if (o) c0.other = (c0.other || 0) + o; return c0; })();
   const ins = Object.keys(c).filter(k => c[k] > 0), outs = Object.keys(c).filter(k => c[k] < 0), I = ins.reduce((s, k) => s + c[k], 0), O = -outs.reduce((s, k) => s + c[k], 0);
   const tip = '';
   const E = e ? e.g : S.gold;   // v21.21（開發者 12/10「經紀人的帳目表也換一下」）：月報改成帳目表
   ofPop(`<div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(m)}的帳`, E - I + O, finRows(c, e ? e.dt : S.finD, [...ins, ...outs]), E, e ? '月底剩' : '現在有')}</div>${tip ? `<div class="pb ns bzeye">${tip}</div>` : ''}`, `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m]} ${m + 1} 月的月報`, '金幣'); }
-function bookPop(){ const L = (S.finH || []).slice(-12).reverse(); ofPop(L.map(x => { const c = x.c || {}, I = Object.values(c).filter(v => v > 0).reduce((a, v) => a + v, 0), O = -Object.values(c).filter(v => v < 0).reduce((a, v) => a + v, 0); return `<button class="pb ns bzpo" data-of="mrep_${x.d % 12}"><div><b>第 ${Math.floor(x.d / 12) + 1} 年 ${x.d % 12 + 1} 月</b><small>進 ${fmt(Math.round(I))}　出 ${fmt(Math.round(O))}　月底剩 ${fmt(x.g)}</small></div></button>`; }).join('') || '<div class="f14 mu bzc">還沒有紀錄</div>', '報告本', '說明書'); }
 function ysumPop(){ const e = (S.yearRep || []).slice(-1)[0]; ofPop(e ? `<div class="pb ofc mtb"><div><span>進來</span><b>${gIC(fmt(e.inc))}</b></div><div><span>出去</span><b>${gIC(fmt(e.out))}</b></div><div><span>年底剩</span><b>${gIC(fmt(e.g))}</b></div><div><span>勇者</span><b>Lv ${e.lv}</b></div></div>` : '<div class="f14 mu bzc">每年年底會整理一年的帳</div>', e ? `第 ${e.y + 1} 年的總結` : '年度總結', '說明書'); }
-// ================= 歷代（K4-3f 甲） =================
-function gensView(h){ const W = [...(S.wall || [])].reverse(), yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1;
-  const frame = (w, cur) => `<button class="pb ns gnf${cur ? ' now' : ''}" data-of="${cur ? 'gcur' : 'gw_' + w.gen}"><span class="pb ns gnt">第 ${w.gen} 代</span><span class="gnp">${cur ? pimg(h) : w.face ? `<img class="pimg" src="${w.face}" alt="">` : IC('歷代', 3)}</span><div><b class="f18">${esc(w.name)}</b>${cur ? `<small>第 ${Math.floor((h.joined ?? h.born) / 12) + 1} 年起・現在</small><small>合作第 ${yrs} 年</small>` : `<small>第 ${Math.floor((w.from ?? 0) / 12) + 1}～${Math.floor((w.to ?? 0) / 12) + 1} 年・${esc(w.end)}</small><small>Lv${w.lv}</small>${w.tag && typeof DKB !== 'undefined' ? DKB.tag(w.tag) : ''}`}</div></button>`;
-  return `<div class="pb ns gnx f14 mu">下一代：還沒決定</div><div class="gnl">${frame({ gen:h.gen, name:h.name }, 1)}${W.map(w => frame(w)).join('')}</div>
-    <button class="pb ns ofc gnm" data-of="mon"><b>村子後方的紀念碑</b><small>刻了 ${W.length} 個名字・送走 ${W.length} 位勇者</small><small>去看 ›</small></button>`; }
-function lifePop(g){ const w = (S.wall || []).find(x => x.gen === +g); if (!w) return; const yrs = Math.max(1, Math.round(((w.to ?? 0) - (w.from ?? 0)) / 12));
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${w.face ? `<img class="pimg" src="${w.face}" alt="">` : IC('歷代', 3)}</span><div><b class="f16">第 ${w.gen} 代・跟你合作 ${yrs} 年</b><small class="${w.happy >= 70 ? 'cg' : w.happy >= 40 ? '' : 'cr'}">${w.happy >= 70 ? '這一生過得很幸福' : w.happy >= 40 ? '這一生過得還可以' : '這一生過得不太好'}</small>${w.tag && typeof DKB !== 'undefined' ? DKB.tag(w.tag) : ''}</div></div>
-    <div class="pb ofc gnlog">${(w.log || []).map(x => `<div><i></i><span>${x.d != null ? ym(x.d) : ''}</span><b>${esc(x.t)}</b></div>`).join('') || `<div><i></i><b>${esc(w.why || '')}</b></div>`}</div>
-    <div class="pb ns bzeye">最後：${esc(w.why || w.end)}</div><div class="bzbt"><button class="pb" data-of="no">關掉</button></div>`, `${esc(w.name)}的一生`, '歷代'); }
 // ================= 按鈕、每天 =================
 function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'no') { closeMission(); return; }
@@ -179,10 +146,8 @@ function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'tre') { trePop(p[1]); return; }
   if (p[0] === 'shp') { const k = p[1], e = vault()[k]; itShow(() => ofPop(itHead(treIc(k, 2), SHOPT[k][0], `鎮店之寶・${e.lv} 級`) + itUse(SHOPT[k][1]) + itMore([e.lv < 5 && `再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級`, `怎麼來：${SHOPT[k][2]}`]), SHOPT[k][0], '金牌')); return; }
   if (p[0] === 'ladder') { ladderPop(p[1] === 'all'); return; } if (p[0] === 'ach') { achPop(); return; }
-  if (p[0] === 'mrep') { mrepPop(+p[1]); return; } if (p[0] === 'mbook') { bookPop(); return; } if (p[0] === 'healall') { healAll(); return; } if (p[0] === 'ysum') { ysumPop(); return; }
-  if (p[0] === 'gw') { lifePop(p[1]); return; } if (p[0] === 'gcur') { openSheet('hero', 'state'); return; }
-  if (p[0] === 'mon') { closeSheet(); toast('紀念碑在村子上層的山丘'); return; } }
-function officeView(h){ if (SS('fac9')) return facView(); if (SS('asst')) return crewView(); if (SS('vault')) return vaultView(h); if (SS('fame')) return fameView(); if (SS('money')) return moneyView(); if (SS('gens')) return gensView(h); return ''; }
+  if (p[0] === 'mrep') { mrepPop(+p[1], p[2] == null ? null : +p[2]); return; } if (p[0] === 'healall') { healAll(); return; } if (p[0] === 'ysum') { ysumPop(); return; }
+  if (p[0] === 'mon') { openSheet('office', 'gens'); return; } }
 function ofBind(B){ B.querySelectorAll('[data-of]').forEach(b => b.onclick = () => ofBtn(b.dataset.of)); }
 function officeTick(){ if (!S || !H()) return; if (typeof supTick === 'function') supTick(H());   // v21.49：送補給晚上送到
   if (S.ofWk !== dk()) { S.ofWk = dk(); facTick();   /* v21.47：施工、徵人照週算，每週看一次 */

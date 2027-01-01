@@ -103,8 +103,7 @@ if (typeof setInterval === 'function') setInterval(jcNewTick, 3000);
 function jcChip(n){ const h = H(), q = SB[n]; if (!h || !q || S.q) return;   /* 他正在問你話：不開，免得蓋住問題框 */ const K = h.sb || {}, cd = K.cd && K.cd[n] || 0, mo = n === '神聖守護' ? h.grdMo === S.day : n === '復活' ? h.revMo === S.day : false;
   const w = mo ? '這個月用過了' : q.no ? '一直都有，不用放' : cd > 0 ? `還要等 ${Math.ceil(cd)} 秒` : q.rg && (K.rage || 0) < q.rg ? `怒氣還差 ${Math.ceil(q.rg - (K.rage || 0))} 才能放` : q.mp && !isRage(h) && (h.mpv ?? maxMp(h)) < q.mp ? `魔力不夠（要 ${q.mp}）` : '現在可以放';
   openPop(`<div class="jc"><div class="pb ns jcdt"><div class="jcdh"><img src="${skIconUrl(n)}" alt=""><b>${n}</b><span class="rsp"></span><b class="jcq"${TIPA('問號', n, jcNum(n))}>${IC('問號', 2)}</b></div><p>${JC_ONE[n] || esc(q.d)}</p><p class="jcw">${w}</p></div><button class="pb jcgo2" id="jcAll"><b>看全部招式 ›</b></button></div>`, `招式・${h.name}`, '戰力', 0, 1);
-  $('mBox').dataset.pt = 'purple'; $('jcAll').onclick = () => { const i = h.br ? jcMoves(h.br).indexOf(n) : -1; jcOpen({ mode:'mine', sel:i }); }; }
+  $('mBox').dataset.pt = 'purple'; $('jcAll').onclick = () => { const i = h.br ? jcMoves(h.br).indexOf(n) : -1; closeMission(); openSheet('hero', 'skill'); m10Sk(i); }; }   // §K4-1-招（方絢 1/1）：看全部招式到「招式」頁
 
-// 裝備頁「招式」那顆
-{ const p0 = pageBtn; pageBtn = function(k){ if (k === 'hf_sk') { jcOpen({ mode:'mine' }); return true; } return p0.apply(this, arguments); }; }
+// 狀態那排舊的按鈕名字
 if (typeof window !== 'undefined') Object.assign(window, { jcOpen, jcTap, jcChip });

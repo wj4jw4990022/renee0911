@@ -73,7 +73,6 @@ const SV_SAY = [['終於。我早就想走了', '錢我收下了。就這樣吧'
 function svGo(h){ h.svSay = pickS(SV_SAY[h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0]); h.svTr = h.trust;
   if (!GEM.pay(SV_NUM.gem)) { svPop(); return; }
   SV_TK++; closeSheet(); closeMission(); h.svBad = svBad(h) ? 1 : 0; die(SV_END, 'left'); }   // die 裡面就存檔：扣鑽石和他離開是同一刻
-{ const v0 = heroFileView; heroFileView = function(h){ const r = v0.apply(this, arguments); return svOn() && !hfOn() ? `${r}<button class="svgo" data-b="hf_sever">換一位勇者 ›</button>` : r; }; }
 { const p0 = pageBtn; pageBtn = function(k){ if (k === 'hf_sever') { svPop(); return true; } return p0.apply(this, arguments); }; }
 
 // ---------- 告別（事務所門口）：你把遣散費交給他 → 他說一句 → 還沒發的薪酬 → 鞠躬 → 進去拿行李 → 走幾步回頭看招牌 → 走遠 ----------

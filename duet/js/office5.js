@@ -109,46 +109,6 @@ function of5Yard(lv, W, w, hh) { const n = OF5_NOW, h = H(), gy = hh - 8;
 // 施工中：鷹架＋工人敲
 function of5Build(w, hh) { const n = OF5_NOW; oR(0, 0, w, hh, 'rgba(60,40,30,.35)'); for (let i = 6; i < w; i += 22) oHo(i, 4, 2, hh - 8, '#bd6c4a'); oHo(4, hh / 2 - 6, w - 8, 2, '#bd6c4a');
   oSp(oArm(oVP('工人', '#e09a50', 'm', 35)), w / 2, hh - 7, { left:false, atkT:oSwing(500) }); if ((n % 500) < 120) { oR(w / 2 + 10, hh - 26, 2, 2, '#f7c94a'); oR(w / 2 + 13, hh - 24, 2, 2, '#f7c94a'); } }   // 敲出火花
-const of5Lock = (x, y) => { const lx = x + 45, ly = y + 24; oR(lx + 2, ly - 6, 6, 2, OF5_O); oR(lx + 1, ly - 5, 2, 6, OF5_O); oR(lx + 7, ly - 5, 2, 6, OF5_O); oR(lx, ly, 10, 9, OF5_O); oR(lx + 1, ly + 1, 8, 7, '#f8c844'); oR(lx + 4, ly + 3, 2, 3, OF5_O); };
-function of5Plate(x, y, t, lv, mx, sub) { OFX.font = '7px ' + of5Font(); OFX.textBaseline = 'middle'; const tw = Math.ceil(OFX.measureText(t).width), sw = sub ? Math.ceil(OFX.measureText(sub).width) + 4 : 0, ww = tw + (sub ? sw : mx * 5 + 3) + 6;
-  oR(x, y, ww, 11, OF5_O); oR(x + 1, y + 1, ww - 2, 9, '#fff6e5'); OFX.fillStyle = OF5_O; OFX.fillText(t, x + 3, y + 6);
-  if (sub) { OFX.fillStyle = '#8a5a3c'; OFX.fillText(sub, x + 6 + tw, y + 6); } else for (let i = 0; i < mx; i++) { const cx = x + tw + 6 + i * 5; oR(cx, y + 3, 4, 5, OF5_O); oR(cx + 1, y + 4, 2, 3, i < lv ? '#f8c844' : '#fff6e5'); } }
-// ---------- 整棟（版面同草圖：352×214） ----------
-const OF5_W = 352, OF5_H = 214, OF5_OX = 8, OF5_OY = 4;
-const OF5_RECT = () => { const ox = OF5_OX, oy = OF5_OY; return { intel:[ox + 19, oy + 70, 100, 54], dorm:[ox + 129, oy + 70, 100, 54], lounge:[ox + 19, oy + 135, 100, 54], guest:[ox + 129, oy + 135, 100, 54], gym:[ox + 246, oy + 66, 96, 125] }; };
-function of5House(){ const ox = OF5_OX, oy = OF5_OY, RT = OF5_RECT(), Wh = of5Who(), nt = oNight();
-  oR(0, 0, OF5_W, OF5_H, nt ? '#26304f' : '#cfe8f4');
-  if (nt && !(typeof vcWet === 'function' && vcWet())) for (let i = 0; i < 14; i++) { const sx = (i * 53) % OF5_W, sy = (i * 29) % 60 + 2; if ((Math.floor(OF5_NOW / 700) + i) % 5) oR(sx, sy, 1, 1, '#fff6c0'); }   // 晚上星星閃
-  const im = OF5_ORIG_IMG; if (im.complete && im.naturalWidth) { OFX.drawImage(im, 0, 0, 250, 132, ox, oy, 250, 132); OFX.drawImage(im, 0, 190, 250, 79, ox, oy + 126, 250, 79); }   // 屋頂＋第一排、第三排＋地基
-  oR(ox + 16, oy + 133, 218, 59, '#8a5434'); oR(ox + 120, oy + 133, 8, 59, '#b07848'); oR(ox + 121, oy + 133, 1, 59, OF5_O); oR(ox + 126, oy + 133, 1, 59, OF5_O);
-  oR(ox + 16, oy + 67, 218, 61, '#8a5434'); oR(ox + 120, oy + 67, 8, 61, '#b07848'); oR(ox + 121, oy + 67, 1, 61, OF5_O); oR(ox + 126, oy + 67, 1, 61, OF5_O);
-  const lk = k => !!facLock(k), BG = { intel:'my_office', dorm:'bg_rent', lounge:'bg_tavern', guest:'bg_private' }, D = { intel:of5Intel, dorm:of5Dorm, lounge:of5Lounge, guest:of5Guest };
-  Object.keys(BG).forEach(k => { const [x, y, w, h] = RT[k], L = facLv(k), L2 = lk(k);
-    OFX.save(); OFX.translate(x, y); OFX.beginPath(); OFX.rect(0, 0, w, h); OFX.clip(); oRM(BG[k], 0, h);
-    try { if (!L2) D[k](L, Wh); } catch (e) { console.error(e); }
-    if (L2) { OFX.fillStyle = 'rgba(25,15,20,.55)'; OFX.fillRect(0, 0, w, h); } if (S.build && S.build.k === k) of5Build(w, h);
-    OFX.restore(); if (L2) of5Lock(x, y);
-    oR(x - 1, y - 1, w + 2, 1, OF5_O); oR(x - 1, y + h, w + 2, 1, OF5_O); oR(x - 1, y - 1, 1, h + 2, OF5_O); oR(x + w, y - 1, 1, h + 2, OF5_O); });
-  { const [x, y, w, h] = RT.gym; OFX.save(); OFX.translate(x, y); OFX.beginPath(); OFX.rect(0, 0, w, h); OFX.clip(); oR(0, 0, w, h, nt ? '#26304f' : '#cfe8f4');
-    try { of5Yard(facLv('gym'), Wh, w, h); } catch (e) { console.error(e); } if (S.build && S.build.k === 'gym') of5Build(w, h); OFX.restore(); }
-  oR(ox + 236, oy + 188, 110, 6, '#9aa8b8'); oR(ox + 236, oy + 188, 110, 1, OF5_O);
-  { OFX.font = '8px ' + of5Font(); OFX.textBaseline = 'middle'; const t = `${agName()}事務所・第 ${rankOf() + 1} 級`, tw = Math.ceil(OFX.measureText(t).width) + 12, x = ox + 125 - tw / 2;   // 招牌：蓋掉原圖上的舊字
-    oR(ox + 72, oy + 47, 106, 19, OF5_O); oR(ox + 73, oy + 48, 104, 17, '#f8c844'); oR(x, oy + 51, tw, 13, OF5_O); oR(x + 1, oy + 52, tw - 2, 11, '#f8c844'); OFX.fillStyle = OF5_O; OFX.fillText(t, x + 6, oy + 58); }
-  Object.keys(RT).forEach(k => { const [x, y] = RT[k], L = facLv(k), b = S.build && S.build.k === k;
-    of5Plate(x + 2, k === 'gym' ? y + RT.gym[3] - 13 : y + 2, OFFICE[k].n, L, Math.max(OFFICE[k].max || 3, officeMax(k)), lk(k) ? facLock(k).replace(/ /g, '') : b ? '施工中' : L ? '' : '還沒蓋'); }); }
-// ---------- 動畫：設施頁開著才畫（大約 12 格／秒） ----------
-let OF5_LAST = 0;
-function of5Loop(now){ requestAnimationFrame(of5Loop); const cv = document.getElementById('of5cv'); if (!cv || !cv.isConnected || !S || now - OF5_LAST < 80) return; OF5_LAST = now; OF5_NOW = now;
-  const k = cv.width / OF5_W; OFX = cv.getContext('2d'); OFX.setTransform(k, 0, 0, k, 0, 0); OFX.imageSmoothingEnabled = false; try { of5House(); } catch (e) { console.error(e); } }
-requestAnimationFrame(of5Loop);
-function of5Click(e){ const cv = e.currentTarget, r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * OF5_W, y = (e.clientY - r.top) / r.height * OF5_H, RT = OF5_RECT();
-  for (const k in RT) { const [a, b, w, h] = RT[k]; if (x >= a && x < a + w && y >= b && y < b + h) { facPop(k); return; } } }
-// 設施頁（取代 office9.js 原本貼圖那版）
-function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 12/21 選「事務所頁寫 10」，Duet v23.03 第 3 局：這裡寫 0、月結卡扣 10）：跟月結卡扣的同一個數字
-  setTimeout(() => { const cv = document.getElementById('of5cv'); if (cv) cv.onclick = of5Click; }, 0);
-  return `<div class="of5hs"><canvas id="of5cv" width="${OF5_W * 3}" height="${OF5_H * 3}" aria-label="事務所剖面圖，點一間看效果"></canvas></div>
-    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・Lv ${cl}</b><small>${cl ? clWr(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢給診所：他受傷躺得少、看病便宜'}</small></span><i><i class="arr"></i></i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
-    <div class="pb ns ofc f14 bzc offt">每月維護、開銷 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 // §G2-薪 第 4、5 階段細跑第 5 條（方絢 12/23 看過順序表）：花下去以後剩的不夠月底發薪酬，小卡多一行紅字；照樣能按，不擋
 const payShort = c => { const n = payNeed(); if (DKR.lock()) return `<div class="f14 cr bzc" style="color:#b03a30">${esc(DKR.lockTxt())}</div>`;   /* §G2-缺 */ return n > 0 && S.gold >= c && S.gold - c < n + upkeep() /* 月結先留每月開銷再發薪（payCan） */ ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };

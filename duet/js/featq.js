@@ -24,8 +24,8 @@ const PACE = {
   care:{ from:2, late:2 }, tlk:{ from:4, hit:() => H().lastMeal != null && dk() > H().lastMeal, late:5 },
   comp:{ from:3, late:3 }, otx:{ from:6, hit:owNow /* 正在做的這件一週打不完：排程馬上用得到 */, late:8, need:() => featOn('sch') }, bzx:{ from:5, hit:() => (PC().bz || 0) >= 2, late:6, need:() => featOn('biz') }, smx:{ from:4, late:4, need:() => featOn('craft') && !firstGear() /* 教學帶著做的第一件先做完；一直沒做的第 3 個月直接有 */ },
   mail:{ from:4, late:4, need:() => paceDue('me') /* 跟經紀人同一批；經紀人那頁先開了的，mailbox.js 馬上補開 */ },
-  cls:{ from:4, late:4, need:() => featOn('me') || paceDue('me') /* 跟經紀人同一頁講 */ }, why:{ from:8, late:8, need:() => featOn('hero') }, mem:{ from:8, late:8, need:() => featOn('hero') } };
-const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls', 'mail'], PACE_Q = ['why', 'mem', 'equip', 'otx'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
+  cls:{ from:4, late:4, need:() => featOn('me') || paceDue('me') /* 跟經紀人同一頁講 */ }, why:{ from:8, late:8, need:() => featOn('hero') } };
+const PACE_A = ['hero', 'sch'], PACE_B = ['fin', 'fame', 'ppl', 'me', 'cls', 'mail'], PACE_Q = ['why', 'equip', 'otx'];   // 第一批、第二批；PACE_Q＝第 3 個月起直接有、不跳卡
 const PACE_ORD = ['craft', 'care', 'ware', 'fac', 'gath', 'skw', 'otx'];
 // 打開那一頁才教的（方絢 12/26「教學卡要跟他接下來要做的事對應」）：不自己跳，也不擋別的；時間到了以後，玩家打開那一頁的那一刻才跳，最晚那週以前佔這週的空位。comp 在「出發前」跳（compFirst）
 const PACE_TAP = { smx:'craft', tlk:'tlk', bzx:'biz' };
@@ -74,8 +74,8 @@ const firstGear = () => paceTut() && (S.gen || 1) === 1 && S.day < 2 && !tutHas(
 // ================= §K0-1-3 沒輪到的直接開、標「新」 =================
 // S.featNw：[直接開了、還沒介紹的]（數字＝FEAT 的號碼、'z:case' 這種＝森林那條）；S.featOff：這次離線直接開了幾樣（回來的小卡寫一行）；S.featHd：剛補開、剛離線回來的那週，不再跳一般的介紹卡；S.featQ：舊存檔補開過了（2＝照新的先後補過）
 // 在哪一頁介紹（MB 的按鈕）；tlk 在他的互動選單。FNW_SB＝要到那顆按鈕裡的哪幾頁才介紹（沒列的＝打開按鈕就介紹）
-const FNW_AT = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', mem:'hero', comp:'q', smx:'craft', bzx:'biz', otx:'sch', skw:'sch', why:'hero', up:'craft' }, FNW_Z = { case:'q', camp:'hero', safe:'office', rv:'office', mer:'biz' };
-const FNW_SB = { fin:['money'], fame:['fame', 'comp'], fac:['fac9', 'asst'], rv:['comp'], safe:['asst'], mem:['album', 'promise', 'mem'], why:['state'], camp:['state'] };
+const FNW_AT = { cls:'me', rv:'office', fin:'office', fame:'office', fac:'office', comp:'q', smx:'craft', bzx:'biz', otx:'sch', skw:'skill', why:'hero', up:'craft' }, FNW_Z = { case:'q', camp:'hero', safe:'office', rv:'office', mer:'biz' };
+const FNW_SB = { fin:['money'], fame:['fame'], fac:['fac9', 'asst'], rv:['fame'], safe:['asst'], why:['state'], camp:['state'] };
 // 原本要帶你去按、沒有翻頁介紹的三樣
 const FNW_PG = { craft:['可以請鐵匠打一件裝備了。', '材料要他打怪帶回來。原料夠的話，打造時會順手加工。'], biz:['你也可以自己出門，去公會找人聊聊。', '案子是聊出來的。聊著聊著，就會聽到誰需要幫忙。'], fac:['事務所可以蓋房間，讓事務所變強。', '錢夠了就能蓋。'] };
 const FNW_OFF = 3;   // 一次離線最多直接開幾樣
@@ -90,7 +90,7 @@ const fnwTx = () => fnwAny() ? '選單有新東西' : '「互動」有新東西'
 const fnwAdd = x => { (S.featNw = S.featNw || []).push(x); if (offline) S.featOff = (S.featOff || 0) + 1; };
 function featQuiet(f){ const o = S.featOpen = S.featOpen || [], id = fid(f); if (o.includes(id)) return; o.push(id); fnwAdd(id); }
 function zgQuiet(k, D){ const Z = zg(), L = ZG_L[k]; Z.o[k] = 1; Z.last = D; if (L.go) L.go(); fnwAdd('z:' + k); }
-const PACE_ALL = ['shop', ...PACE_A, ...PACE_B, 'biz', 'equip', 'craft', 'care', 'ware', 'fac', 'comp', 'smx', 'tlk', 'bzx', 'otx', 'skw', 'why', 'mem'];
+const PACE_ALL = ['shop', ...PACE_A, ...PACE_B, 'biz', 'equip', 'craft', 'care', 'ware', 'fac', 'comp', 'smx', 'tlk', 'bzx', 'otx', 'skw', 'why'];
 
 // 舊存檔補開：照新的先後，最晚那週已經過了的一次全開（整局一次）；案件簿聽到傳聞就算
 const FEAT_BY = { up:36, rv:40, book:0 };

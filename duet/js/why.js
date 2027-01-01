@@ -98,7 +98,7 @@ function whyGo(){ const h = H(), x = h && featOn('why') && whyPick(h), D = x && 
 
 // 排程：直接翻到「接下來 12 週」，箭頭指最近一個空的週（只指第一次）
 let WHY_ARW = null;
-function whySch(){ const h = H(); if (typeof CK !== 'undefined') { CK.last = 'quest/sch'; CK.step['quest/sch'] = '接下來 12 週'; }
+function whySch(){ const h = H();
   openSheet('quest', 'sch'); if (S.whyAr || S.queue.length >= Q_MAX) return;
   const i = schedCells(h, 0).findIndex((c, j) => j > 0 && c.i == null && !c.t); if (i < 0) return;   // 這週已經過一半了，從下週找起
   S.whyAr = 1; WHY_ARW = dk() + i; renderSheet(); }

@@ -33,7 +33,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, m10v:1 /* §K1：不是更新前的舊存檔 */, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -1084,7 +1084,7 @@ const QH = {
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i, d){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls), first = !h.job, j0 = h.job || 0; d = d || {}; let own = false;   // v18：第一次轉職選哪條路（每個職業兩條，Lv10），Lv20、30、40 再往上轉（JOB_LV）
     if (!h.job) { own = d.v2 ? bs.includes(d.pick) : i >= 0 && i < bs.length;   /* §B1-卡-問：新題把選的路帶在 d.pick（不靠第幾顆按鈕）；更新前留在存檔裡的舊題（按鈕是兩條路的名字）照舊照第幾顆算 */ h.br = own ? (d.v2 ? d.pick : bs[i]) : autoBranch(h); if (own) adj('trust', 4); delete h.brWant; }
-    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ if (first && own && d.v2 && h.job === 1) delete h.skNew; else h.skNew = { j:h.job, w:dk(), p:j0 };   /* p＝轉職前是第幾次：用招那一列只在第一次開（p < 2）時等這張卡 */   /* §B1-卡-新：神殿演完跳「學會新招」（jobcard.js jcNewTick）；自己在卡上選的第一次轉職剛看過，不跳 */ rageMark(h);   /* §D3：身上的魔力藥水，下班回到村子走到櫃子前才放回去（wallet.js errTick） */ adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
+    h.job++; if (h.jobRe) { delete h.jobRe; h.job = Math.max(1, SB_LV_JOB(h.lv)); } /* §B1-舊：槍兵重選，直接補到該有的次數 */ if (first && own && d.v2 && h.job === 1) delete h.skNew; else h.skNew = { j:h.job, w:dk(), p:j0 }; h.skN = h.job; /* §K4-1-招：招式頁那一格掛「新」，點過才消 */   /* p＝轉職前是第幾次：用招那一列只在第一次開（p < 2）時等這張卡 */   /* §B1-卡-新：神殿演完跳「學會新招」（jobcard.js jcNewTick）；自己在卡上選的第一次轉職剛看過，不跳 */ rageMark(h);   /* §D3：身上的魔力藥水，下班回到村子走到櫃子前才放回去（wallet.js errTick） */ adj('mood', 20); if (h.job < JOB_MAX && h.lv >= JOB_LV[h.job + 1]) h.jobN = 1;   /* 在經驗副本一次跨過兩次轉職：這題演完再問下一次（dungeon.js dunTick） */
     const jT = `${h.name}成為「${jobName(h)}」`, jW = !offline && typeof jobShow === 'function' && jobShow(h); if (!jW) ev('good', '轉職', jT); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) { flSayLater('jobup', l, jW ? jT : null); if (!offline) say(first ? (own ? `好，那我走${BRANCH[h.br].n[0]}這條路。我找時間去神殿！` : `那我自己選……我想走${BRANCH[h.br].n[0]}這條路。`) : '好，我找時間去神殿，等我好消息！'); /* §B1-卡-問：神殿那段晚點才演，當下先回一句（你才知道他選了哪條；對話頁收尾也不會把問題再唸一遍） */ } else say(l); },   // §C2-4-演：排了神殿那段，「成為○○」和這句都等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
@@ -2196,7 +2196,7 @@ function showSummary(a){
       else if (k === 'gu') { if (!guOk()) return show(); openPop(`${pSay(h, gu.text.replace(/^「|」$/g, ''))}<div class="awl"><button class="pb awr" data-gu="0"><div><b class="f16">好，回來吧</b><small>放棄這件，沒有報酬${esc(gvQuitTx(h.mission, 'lose'))}</small></div></button><button class="pb awr" data-gu="1"><div><b class="f16">再撐一下</b><small>${esc(h.name)}心情 −5</small></div></button></div>`, `${h.name}想放棄委託`, '驚嘆');
         $('mBox').querySelectorAll('[data-gu]').forEach(y => y.onclick = () => { const i = +y.dataset.gu, d = gu.data; gu = null; QH.giveup(i, d); save(); show(); }); }
       else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw tp">${IC('近況', 2)}<div><b>村子</b><div>${esc(n.t)}</div></div></div>`)]), '其他', '近況');
-      else if (k === 'alb') { if (!sheetOk('hero', 'album')) return; closeMission(); openSheet('hero', 'album'); return; }
+      else if (k === 'alb') { if (!sheetOk('hero', 'us')) return; closeMission(); openSheet('hero', 'us'); return; }
       else return;
       if ($('popOk')) $('popOk').onclick = $('popX').onclick = show; });
   };
@@ -2255,19 +2255,6 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
     ev('bad', '王國徵召', `王國的定期徵召令到了：${h.name}必須去邊境駐守`);
     ask('draft2', '老闆……這次是王國的定期徵召，不能花錢免役。', [`讓${pron(H())}去`, '抗命，不去'], {}, 2);
   }
-}
-function dutyCard(h){
-  const out = [], mo = S.day % 12, left = 11 - mo + 1;
-  if (false) { const done = yr().mis, need = quotaNeed(), ok = done >= need, risk = !ok && left <= 3;
-    out.push(`<div class="duty ${ok ? 'ok' : risk ? 'risk' : ''}"><div class="row"><b>公會年度配額</b><span class="${ok ? 'dg g' : risk ? 'dg r' : 'k'}" style="font-size:12px">${ok ? '已達標' : `年底結算 · 剩 ${left} 個月`}</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>完成委託 ${done} / ${need}</span><span class="k" style="font-size:12px">沒達標：扣名聲、罰款</span></div><div class="xbar" style="margin-top:4px"><i style="width:${clamp(done / need * 100, 3, 100)}%;background:${ok ? 'var(--green)' : risk ? 'var(--red)' : 'var(--gold)'}"></i></div></div>`); }
-  const c = S.contract;
-  if (c) { const l2 = c.until - S.day, ok = c.done >= c.need, risk = !ok && l2 <= 3;
-    out.push(`<div class="duty ${ok ? 'ok' : risk ? 'risk' : ''}"><div class="row"><b>${esc(c.who)}代言合約</b><span class="${ok ? 'dg g' : risk ? 'dg r' : 'k'}" style="font-size:12px">${ok ? '已完成' : `剩 ${l2} 個月`}</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>代言／綜藝／見面會 ${c.done} / ${c.need}</span><span class="k" style="font-size:12px">違約賠 ${fmt(c.pen)}</span></div><div class="xbar" style="margin-top:4px"><i style="width:${clamp(c.done / c.need * 100, 3, 100)}%;background:${ok ? 'var(--green)' : risk ? 'var(--red)' : 'var(--gold)'}"></i></div></div>`); }
-  const ex = S.agTasks.find(t => t.exam) || S.queue.find(t => t.exam);
-  if (ex) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${dueTxt(ex.until)}</span></div><div style="font-size:12px;margin-top:4px">${esc(ex.n.replace('升格考核：', ''))}${S.queue.includes(ex) ? ' · <span class="dg g">已排進排程</span>' : ' · <button class="lnk" data-go="take">去接任務 ›</button>'}</div></div>`);
-  else if (typeof examDue === 'function' && examDue()) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">條件都到了</span></div><div style="font-size:12px;margin-top:4px">下次開通新的一層或新的一區就算考過</div></div>`);   // v22.46
-  const mc = tmCard(h);   // v18.52：正在做（限時／不限時、叫回來）
-  return (mc ? `<div class="sec" style="margin-top:2px">正在做</div>${mc}` : '') + (out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '');
 }
 function npcFavor(){
   const h = H(), c = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'merc', 'fan'].includes(n.role) && n.aff >= 25 && !((n.sick || 0) > dk()) && !n.owe);
@@ -2952,7 +2939,7 @@ function openTalkMenu(pg){
   const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodNow(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3${!nb && talkPg === 0 ? ' d8' : ''}">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
-  d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
+  d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'mind'); m10Go('heart'); });
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
   d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
   d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && st.t === '他在附近' ? supNear(H()) : TALK[i].k === 'supply' && st.t === '在路上' ? '補給已經在路上了' : st.t); return; } closeTalkMenu(); talk(i); });
@@ -3084,6 +3071,7 @@ function openEnd(){
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
   if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ tag:h.tag ? { ok:h.tag.ok, self:h.tag.self } : undefined, happy, goal:h.goal /* §村-3 故事館放什麼 */, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, act:h.act, c:h.cls /* §B8-7 他的職業（lw_dad.js 回憶裡說自己的武器） */, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  if (typeof phEnd === 'function') phEnd(h, rg, happy);   // §I2-9：挑 20 件大事、存家人和遺憾（pasthero.js）；已經存過就不再做
   const c0 = S.cands, cands = c0 ? c0.map(newTr) : makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands; if (!c0) save();   // 抽好的人馬上存：關掉重開還是同一批，不能重抽
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
