@@ -28,7 +28,7 @@ function tfDuel(h){ const L = h.duelLater; if (!L) return; if (S.day - L.d > 1) 
 { const m0 = memText; memText = function(m){ if (m && m.k === 'moonDrink') return pick([`上次在${m.at || '據點'}跟${m.n}${m.y ? '一起吃的宵夜' : '喝的那一杯'}，聊得好開心`, `${m.n}說下次換${m.f ? '她' : '他'}請客，我記著喔`]); return m0(m); }; }
 
 // ============ ③王都和據點：你跑業務 ============
-// 出門那一刻決定這一趟會不會碰到事（搭馬車：驛馬車壞在半路；去王都：商會的人請喝茶；走路或騎馬：路上受傷的冒險者）
+// 出門那一刻決定這一趟會不會碰到事（搭馬車：驛馬車壞在半路；去王都：商會的人請喝茶；走路：路上受傷的冒險者（騎馬那段是趕路畫面，不碰））
 { const g0 = bizGo; bizGo = function(k, a, g){ const was = S.agOut; g0(k, a, g); const o = S.agOut;
     if (!o || o === was || o.host || o.k === 'class' || !AGW_FAR[o.k] || !chance(TF_P)) return;
     const L = []; if (o.m === 'coach') L.push('coach'); else if (o.m !== 'horse') L.push('hurt'); /* §I5-2 12/22：騎馬去王都，野外那段是趕路畫面，路邊沒有人可以碰；§業-路 1/1：騎馬去據點也一樣 */ if (AGW_FAR[o.k] === 'cap') L.push('tea');

@@ -85,7 +85,7 @@ function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || !(BIZ[o.k
   return null; }
 // ---------- 地圖上畫你 ----------
 function agWalkDraw(now){ const P = agPos(); if (!P || offline) return;
-  if (V.look && V.look.me && !V.look.pit) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me && !V.look.pit) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 13 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
+  if (V.look && V.look.me && !V.look.pit) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? P.L[P.i].x0 /* 從村子出發就是村口；從分部出發是分部那頭（檢查員 1/1） */ : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me && !V.look.pit) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 13 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
   gdWave(P, now);   // §F3-發-金
   if (P.w === 'in' || P.w === 'coach') return;
   const y = P.w === 'vil' ? V_WALK : Math.round(P.y ?? 141), x = Math.round(P.x), hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
@@ -99,7 +99,7 @@ let AGW_TAG = null;
 { const t0 = drawThings; drawThings = function(now, view){ AGW_TAG = null; t0(now, view); try { agWalkDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const f0 = drawVilFront; drawVilFront = function(now){ f0(now); if (AGW_TAG) { ctx.save(); ctx.globalAlpha = AGW_TAG[2]; nameTag(ctx, agName(), AGW_TAG[0], AGW_TAG[1], 'friend'); ctx.restore(); } }; }   // 名牌畫在池塘、路燈前面，不被擋住
 // 鏡頭跟著你：點左上你那格（你在路上時）；走進建築、上了馬車就停在那裡；回來了自動回勇者身上
-function agFollow(){ const P = agPos(); if (!P) return false; const x = P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : P.x;
+function agFollow(){ const P = agPos(); if (!P) return false; const x = P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? P.L[P.i].x0 /* 從村子出發就是村口；從分部出發是分部那頭（檢查員 1/1） */ : P.L[P.i].x1) : P.x;
   closeMission(); if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; if (typeof scnFade === 'function') scnFade();
   V.look = { b:{ x:x - 1, w:2, t:0 }, hn:H().name, gen:S.gen, me:1 }; return true; }
 { const tc = $('tcard'), c0 = tc.onclick; tc.onclick = e => { if (S && S.agOut && S.agOut.go && !(V.look && V.look.me) && agFollow()) return; return c0(e); }; }   // 第二次點才打開經紀人資料

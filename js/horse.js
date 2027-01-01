@@ -103,7 +103,7 @@ agHorseBuy = function(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast
   hsPick({ title:'挑一匹馬', btn:'牽牠回家', cost:AG_HORSE_P, ok:lk => { S.gold -= AG_HORSE_P; finAdd('other', -AG_HORSE_P); S.agHorse = hsFix(Object.assign({ d:S.day }, lk));
     ev('good', '你的馬', `你在馬廄買了一匹${lk.coat}的馬，取名叫「${lk.name}」（${fmt(AG_HORSE_P)} 金），之後跑業務可以騎馬去`); hsLead(); save(); } }); };
 agHorseCard = function(){ const m = agHs();
-  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr">${m ? hsImg(m) : ''}<span class="f14">${m ? `「${esc(m.name)}」・${m.coat}<br>去王都 10 分鐘，不用車費・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，去王都不用車費，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns au" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${gIC(AG_HORSE_P)}</button>`}</div></div>`; };
+  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr">${m ? hsImg(m) : ''}<span class="f14">${m ? `「${esc(m.name)}」・${m.coat}<br>去王都、據點 10 分鐘，不用車費・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，去王都不用車費，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns au" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${gIC(AG_HORSE_P)}</button>`}</div></div>`; };
 // 你牽著牠從馬廄走回事務所（跟「陪完他走回事務所」同一套走法，馬跟在你後面）；你人在外面就請馬販牽回來
 const hsAgX = () => { const x = oydX0(); return x == null ? VD.office + 40 : x + (facLv('gym') ? OYD_W + 6 : 4); };
 function hsLead(){ const h = H(); if (offline || S.agOut || ME_F || heroMap(h) !== 'vil' || VD.stable == null) { toast(`馬販把「${agHs().name}」牽到事務所旁邊拴好了`); return; }
@@ -211,7 +211,7 @@ function roadTick(dt){ const R = S.road; if (!R) return; const h = H(); if (offl
 function roadTry(now){ if (ROADV || !S || !H() || !roadSee()) return; const R = S.road;
   if (R && !R.done && R.v) { roadRun(() => !!S.road); return; }   // 演過（被打斷、關掉重開）：不重演，剩下的路直接算掉
   if (R && !R.done && !V.look) { R.v = 1; ROADV = { who:'h', d:R.d, m:R.m, c:0, dur:Math.max(1200, roadDur() * R.left / R.all), lt:now }; return; }
-  const o = S.agOut; if (V.look && V.look.me && o && o.m && o.tf !== 'coach') { const P = agPos(); if (P && P.w === 'coach' && P.p < .5 && o.rv !== (P.back ? 2 : 1) && (AGW_FAR[o.k] === 'cap' || (AGW_FAR[o.k] === 'out' && o.m === 'horse'))) { o.rv = P.back ? 2 : 1; ROADV = { who:'me', d:P.back ? 'vil' : 'cap', m:o.m, c:0, dur:roadDur(), lt:now, ...(AGW_FAR[o.k] === 'out' ? rdOut(o, P.back) : {}) }; } } }
+  const o = S.agOut; if (V.look && V.look.me && o && o.m && o.tf !== 'coach') { const P = agPos(); if (P && P.w === 'coach' && (P.back ? 1 - P.p : P.p) < .5 /* 回程的進度是倒著數的（檢查員 1/1） */ && o.rv !== (P.back ? 2 : 1) && (AGW_FAR[o.k] === 'cap' || (AGW_FAR[o.k] === 'out' && o.m === 'horse'))) { o.rv = P.back ? 2 : 1; ROADV = { who:'me', d:P.back ? 'vil' : 'cap', m:o.m, c:0, dur:roadDur(), lt:now, ...(AGW_FAR[o.k] === 'out' ? rdOut(o, P.back) : {}) }; } } }
 // §業-路 1/1：你騎馬去據點的趕路畫面演哪一段（oz＝景色照哪一區；pa→pb＝從畫面的哪裡騎到哪裡，0 村口、.5 森林／王都旁、1 到了）
 //   從村子出發：0→1；從王都分部出發（both.js）：去森林據點＝王都那張倒著演到森林（1→.5），更遠的＝從王都旁邊騎到那一區（.5→1）；回程倒過來
 function rdOut(o, back){ const z = o.oz || 1, cap = typeof agCap === 'function' && agCap(), [oz, a, b] = !cap ? [z, 0, 1] : z === 1 ? [0, 1, .5] : [z, .5, 1]; return { oz, out:1, pa:back ? b : a, pb:back ? a : b }; }
@@ -258,7 +258,7 @@ function roadDraw(A, now){ fitCanvas(); pxClr(cv); const g = ctx, sc = cv.width 
   if (wet) { const n = wx === 'storm' ? 90 : 60, v = wx === 'storm' ? 2.6 : 3.4; R(0, 0, W, HT, wx === 'storm' ? 'rgba(20,30,50,.26)' : 'rgba(40,60,90,.13)'); for (let i = 0; i < n; i++) { const y = (i * 83 + now / v) % (HT + 10) - 8, x = ((i * 47 - y * .5 * dir - sx * .5) % 200 + 200) % 200 - 10; R(x, y, 1, 3, 'rgba(210,228,255,.6)'); R(x - dir, y + 3, 1, 3, 'rgba(210,228,255,.6)'); } }   // 雨斜斜往後飄（他往前衝）
   if (snow) for (let i = 0; i < 46; i++) { const y = (i * 37 + now / 22) % HT, x = ((i * 61 + Math.sin(now / 700 + i) * 6 - dir * now / 14) % 190 + 190) % 190 - 5; R(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, 'rgba(255,255,255,.92)'); }
   const hr = hourOf() % 24; if (hr >= 18.5 || hr < 6) R(0, 0, W, HT, `rgba(20,24,60,${hr >= 23 || hr < 6 ? .42 : hr >= 20 ? .32 : .16})`);
-  if (hr >= 18.5 || hr < 6) { const c = capLitOf('castle', CA.castle(1), CA.castle(1).width, CA.castle(1).height); if (c) g.drawImage(c, Math.round(284 - sx * .4), hz + 3 - c.height); }   // 王都的窗戶晚上亮著
+  if ((hr >= 18.5 || hr < 6) && oz !== 1) { const c = capLitOf('castle', CA.castle(1), CA.castle(1).width, CA.castle(1).height), cx = oz ? 236 - sx * .66 : 284 - sx * .4; if (c && cx < W + 40 && cx > -260) g.drawImage(c, Math.round(cx), hz + 3 - c.height); }   /* 窗戶燈跟白天那張城堡同一個位置（檢查員 1/1：去森林據點不畫，不然半空中一排燈） */   // 王都的窗戶晚上亮著
   const fa = Math.max(0, 1 - A.c / 260, 1 - (A.dur - A.c) / 260); if (fa > 0) R(0, 0, W, HT, `rgba(18,22,31,${Math.min(1, fa)})`);
   g.setTransform(cv.width / 360, 0, 0, cv.width / 360, 0, 0); g.font = 'bold 13px Cubic11, sans-serif'; g.textAlign = 'center'; const tx = '點一下跳過', tw = g.measureText(tx).width + 16, ty = GY * 2 + 66; g.fillStyle = 'rgba(16,20,30,.7)'; g.fillRect(180 - tw / 2, ty - 15, tw, 21); g.fillStyle = '#fff6e8'; g.fillText(tx, 180, ty); g.textAlign = 'left'; }
 
