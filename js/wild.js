@@ -589,6 +589,7 @@ const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' 
 function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (S.tour && S.tour.delayed && !S.agOut) return false;   // §名-2：大會在等，收工就回村
   if (vbEveIn()) return false;   // §村-3：今晚要去故事館坐
+  if (h.ot && h.ot.d === dk() && h.ot.home) return false;   // §夜-3-5：明天有事才在凌晨 4 點收工的，不紮營
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
