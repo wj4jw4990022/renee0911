@@ -235,9 +235,9 @@ function promiseTick(){ const h = H(); if (!S.prom) return;
 function promPop(i){ const h = H(), p = (S.prom || [])[i]; if (!p) return; const left = p.until - S.day, live = !p.st || p.st === 3;
   const due = p.st === 1 ? '做到了' : p.st === 2 ? '沒做到' : p.st === 3 ? '一直記著' : `${left <= 0 ? '這個月到期' : `剩 ${left} 個月`}（${ym(p.until)}前）`;
   const feel = p.st === 1 ? `${h.name}一直記得` : p.st === 2 ? `${h.name}有點失望` : left <= 1 ? `${h.name}最近提了一次` : `${h.name}很期待`;
-  openPop(`<div class="mtb pmm">${[['什麼時候答應', [ym(p.d), bigOld(p.src)].filter(Boolean).join('・')], ['你說的', `「${p.say || p.t}」`], ['期限', due], [h.name, feel]].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
-    <div class="f14 pmn">做到了${esc(h.name)}會記很久；沒做到比一開始拒絕更傷${live && !p.st ? `<br>「這次沒辦法，下次一定」可以延一次（還能用 ${p.ext ? 0 : 1} 次）` : ''}</div>
-    ${live ? `<div class="bzbt pmb"><button class="pb au" id="pmGo">去安排</button><button class="pb" id="pmExt" ${p.st || p.ext ? 'disabled' : ''}>這次沒辦法…</button></div>` : ''}`, `約定：${p.t}`, '約定');
+  openPop(npW(npCd(npRw([['答應時', esc([ym(p.d), bigOld(p.src)].filter(Boolean).join('・'))], ['你說的', `<b>「${esc(p.say || p.t)}」</b>`], ['期限', esc(due)], [esc(h.name), esc(feel)]]))   /* §K總-16 */
+    + npNt(`做到了${esc(h.name)}會記很久；沒做到比一開始拒絕更傷`, live && !p.st ? `「這次沒辦法，下次一定」可以延一次（還能用 ${p.ext ? 0 : 1} 次）` : '')
+    + (live ? `<div class="npbt"><button class="go" id="pmGo">去安排</button><button id="pmExt" ${p.st || p.ext ? 'disabled' : ''}>這次沒辦法…</button></div>` : '')), `約定：${p.t}`, '約定');
   { const ok = $('popOk'); if (live && ok) ok.remove(); }
   const g = $('pmGo'); if (g) g.onclick = () => { closeMission(); if (p.k === 'company') { closeSheet(); if (typeof openCmd === 'function') openCmd(); toast(`選「陪${h.name}去…」，或從「互動」約${pron(h)}出去`); } else { closeSheet(); openSheet('quest', 'sch'); } };
   const x = $('pmExt'); if (x) x.onclick = () => { if (p.st || p.ext) return; p.until += 2; p.ext = 1; adj('mood', -2); say(pickS(['……好吧，下次一定喔', '沒關係啦，你很忙嘛', '那說好了，下次不能再延'])); promPop(i); renderAll(); }; }

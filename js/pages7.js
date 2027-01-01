@@ -41,9 +41,10 @@ const MET_TXT = { pupil:'事務所的徒弟', guild:'在公會接案時認識', 
 function pplPop(h, id){ const n = npc(id); if (!n || !n.alive) return; const [c] = affWord(n), lv = [['mu', '認識'], ['cb', '朋友'], ['cg', '好朋友'], ['cp', '摯友']], sick = (n.sick || 0) > dk();
   const fc = typeof compFights === 'function' && compFights(n), team = n.dark || n.role === 'rival' || n.role === 'post' || vsRole(n) ? '不會一起去' : fc ? `會幫打（+${Math.round((n.pw || 0) * 100)}%）` : '會幫忙（照職業加一項能力）';
   const rec = sick ? '生病了' : n.gvD != null && n.gvG === (h.gen || S.gen) ? `${S.day - n.gvD < 1 ? '這個月' : `${S.day - n.gvD} 個月前`}${h.name}幫他完成委託` : '最近沒什麼往來';
-  openPop(`<div class="pph"><span class="ppa">${pimg(n)}</span><div class="ppi"><small>${esc([n.title].filter(Boolean).join('・'))}</small><div class="ppl4">${c === 'cr' ? '<span class="pb ns etag cr on">勁敵</span>' : lv.map(([k, t]) => `<span class="pb ns etag ${k}${k === c ? ' on' : ''}">${t}</span>`).join('')}</div></div></div>
-    <div class="mtb ppm">${[['怎麼認識', MET_TXT[n.role] || '在村子裡認識'], ['最近', rec], ['一起出任務', team], ['現在', sick ? `生病中，再 ${n.sick - dk()} 週` : n.role === 'post' ? `在${OUTPOST_N[n.z]}` : n.role === 'nbearl' ? '在王都' : n.role === 'ugrat' ? '晚上在酒館旁邊' : '在村子裡']].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>${gvCard(n)}
-    ${albList(h).length ? '<div class="bzbt ppb" style="grid-template-columns:1fr"><button class="pb" id="ppAlb">看一起的照片</button></div>' : '' /* §K1（方絢 1/1）：還沒有照片就不放 */}`, n.name, '人際');
+  const gv = gvCard(n);   // §K總-16 排法在 js/npop.js
+  openPop(npW(npCd(npHd(pimg(n), esc(n.name), `<span class="ppl4">${c === 'cr' ? '<span class="pb ns etag cr on">勁敵</span>' : lv.map(([k, t]) => `<span class="pb ns etag ${k}${k === c ? ' on' : ''}">${t}</span>`).join('')}</span>`, esc(n.title || '')))
+    + npCd(npRw([['怎麼認識', esc(MET_TXT[n.role] || '在村子裡認識')], ['最近', esc(rec)], ['出任務', esc(team)], ['現在', esc(sick ? `生病中，再 ${n.sick - dk()} 週` : n.role === 'post' ? `在${OUTPOST_N[n.z]}` : n.role === 'nbearl' ? '在王都' : n.role === 'ugrat' ? '晚上在酒館旁邊' : '在村子裡')]]))
+    + (gv ? npCd(gv, 'npgv') : '') + (albList(h).length ? '<div class="npbt one"><button id="ppAlb">看一起的照片</button></div>' : '' /* §K1（方絢 1/1）：還沒有照片就不放 */)), n.name, '人際');
   { const ok = $('popOk'); if (ok) ok.remove(); } gvBind($('mBox'), closeMission); const ab = $('ppAlb'); if (ab) ab.onclick = () => { closeMission(); openSheet('hero', 'us'); }; }
 // ---------- 勇者 → 相簿：像翻真的相簿，一頁 6 張 ----------
 let ALBP = null;
@@ -55,9 +56,8 @@ function albumView(h){ const L = albList(h), pages = Math.max(1, Math.ceil(L.len
     <div class="alnav"><button class="pb ns" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}><i class="arl"></i></button><div><b>第 ${ALBP + 1} 頁 / 共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb ns" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}><i class="arr"></i></button></div>`; }
 // v19.94 定案草圖 03-04 中：點一張放大（什麼時候、在哪、那時幾歲；跟勇者聊這件事、下一張）
 function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d = p.d || 0;
-  openPop(`<div class="alpi">${p.img ? `<img src="${p.img}" alt="">` : pimg(h)}</div>
-    <div class="mtb alpm">${[['什麼時候', `${albWhen(d)} ${d % 12 + 1} 月`], p.z ? ['在哪', p.z] : null, p.talk ? ['後來', `${h.name}跟你聊過這件事`] : null].filter(Boolean).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
-    <div class="bzbt alpb"><button class="pb au" id="alTalk" ${p.talk ? 'disabled' : ''}>跟${esc(h.name)}聊這件事</button><button class="pb" id="alNext">${i < L.length - 1 ? '下一張 ›' : '回第一張 ›'}</button></div>`, p.t || '照片', '相簿');
+  openPop(npW(npCd(`<div class="npph">${p.img ? `<img src="${p.img}" alt="">` : pimg(h)}</div>` + npRw([['什麼時候', `${albWhen(d)} ${d % 12 + 1} 月`], p.z ? ['在哪', esc(p.z)] : null, p.talk ? ['後來', `${esc(h.name)}跟你聊過這件事`] : null]))   /* §K總-16 */
+    + `<div class="npbt"><button class="go" id="alTalk" ${p.talk ? 'disabled' : ''}>跟${esc(h.name)}聊這件事</button><button id="alNext">${i < L.length - 1 ? '下一張 ›' : '回第一張 ›'}</button></div>`), p.t || '照片', '相簿');
   { const ok = $('popOk'); if (ok) ok.remove(); }
   $('alNext').onclick = () => albPop(h, i < L.length - 1 ? i + 1 : 0);
   const tk = $('alTalk'); if (tk) tk.onclick = () => { p.talk = S.day; if (typeof albSave === 'function') albSave(); if (typeof adj === 'function') adj('mood', 2); if (typeof say === 'function') say(pickS([`「${p.t || '那時候'}」啊……好懷念`, '那時候真的好拚', '你還記得喔？我也記得', '下次也要一起拍'])); albPop(h, i); }; }

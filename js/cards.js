@@ -131,11 +131,8 @@ classView = function(){ agS(); const o = S.agOut, K = typeof AG_K4 !== 'undefine
     + '';   /* v22.33：「上課只算到 6 級」搬進右上「？」 */ };
 classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv, 0], need = agXpNeed(lv), pc = lv >= 10 ? 100 : Math.min(99, Math.floor((A[1] || 0) / need * 100));
   const g = typeof agGoHr === 'function' ? agGoHr('cls:' + k, 'walk') : 0, where = { ren:'酒館', yan:'神殿', spd:'驛站' }[k] || '上課的地方', away = bzAway(), dis = away || S.gold < c || lv >= 7;
-  openPop(`<div class="pb ofc mtb"><div><span>現在</span><b>${AGN[k]} ${lv} 級・這一級 ${pc}%</b></div><div><span>上限</span><b>上課只算到 6 級</b></div></div>
-    <div class="f14 mu bzsec">去哪上</div><button class="sml bzac on"><b>${AG_CLASS[k]}<small>${AGN[k]}經驗 +4 成</small></b><span>24 小時<br>${fmt(c)} 金</span></button>
-    <div class="f14 mu bznt">從事務所走去${where}，路上${typeof hrTxt === 'function' ? hrTxt(g) : '不到 1 小時'}；上課這段時間你不在事務所</div>
-    <button class="sml" data-bz="no"><b><i class="arl"></i> 回上一步</b></button>
-    <button class="smb" data-bz="clsgo_${k}" ${dis ? 'disabled' : ''}>${lv >= 7 ? '6 級以上只能實際去做' : away ? '你現在不在事務所' : S.gold < c ? `錢不夠，要 ${gIC(fmt(c))}` : `${typeof agWithH === 'function' && agWithH() ? `陪完${esc(H().name)}再去上課` : '去上課'} ${gIC(fmt(c))}`}</button>`, `學${AGN[k]}`, IC(CK_CLSIC[k] || '說話', 2), true, 1);
+  openPop(npW(npCd(npHd(ckIc(CK_CLSIC[k] || '說話'), `${AGN[k]} ${lv} 級`, npBar(pc), `這一級 ${pc}%・上課只算到 6 級`) + npEf('去哪上', `${AG_CLASS[k]}：${AGN[k]}經驗 +4 成`, 1) + npRw([['路上', `從事務所走去${where}，${typeof hrTxt === 'function' ? hrTxt(g) : '不到 1 小時'}；上課這段時間你不在事務所`]]))
+    + npPay(c, '上課 24 小時') + `<div class="npbt"><button class="go" data-bz="clsgo_${k}" ${dis ? 'disabled' : ''}>${lv >= 7 ? '6 級以上只能實際去做' : away ? '你現在不在事務所' : S.gold < c ? '錢不夠' : `${typeof agWithH === 'function' && agWithH() ? `陪完${esc(H().name)}再去上課` : '去上課'}`}</button><button data-bz="no">回上一步</button></div>`), `學${AGN[k]}`, IC(CK_CLSIC[k] || '說話', 2), true, 1);   // §K總-16 排法在 js/npop.js
   bzPopB(); };
 // ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
 heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
