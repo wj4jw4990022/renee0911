@@ -65,7 +65,7 @@ function wqHold(s, now){ const hx = H() ? H().x : 0, c = s.c || 0, L = s.mobs.fi
 // 委託做完，「他在哪一層」變回第 1 層：平常那幾隻接到那一層原本擺著的怪的位置，不整排換掉
 function wqLive(z, now){ if (z > 0 || !zoneOpen(z)) return; const c = cellOf(z); if (!wqHeld(z, c)) WQH.push({ z, c, t:now, L:AMB_ROW[c].map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 1, type:'z' + z + ambKey(z, k), ph:i + c * 3, left:Math.cos(now / 2400 + i * 1.7 + c + z) < 0 })) }); wqMons(z, c); WQH = WQH.filter(w => w.z !== z || w.c !== c); }
 // 平常會打的那幾隻（mons）站到同樣的位置、變成同樣的種類，接著給他平常打怪用
-function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.wl = !!e.left; m.born = 0; m.mMet = 0; }); }
+function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.wl = !!e.left; m.born = 0; m.mMet = 0; m.mhp = null; m.sd = 0; m.rg = null;   /* §D1-5-5、§C1-4：換成委託留下的那隻＝新的一隻 */ }); }
 const wqHeld = (z, c) => WQH.find(w => w.z === z && w.c === c);
 // 其他層原地晃的怪（map.js ambMons 叫）：有留下來的就畫留下來的
 function wqHoldDraw(z, c, now, view){ const w = wqHeld(z, c); if (!w) return false; const y = WY1 + c * DH, [a, b, t, u] = view;
@@ -87,8 +87,10 @@ function wqPlace(s, h, o, now, gm, run){ const L = o.lv, z = s.z, c = s.c || 0; 
   const live = s.mobs.filter(m => !m.kt && !m.fl), wt = (now - (s.spT || 0)) * gm / wqWide(s); if (!run || L.endWait || L.gate || wt < (L.goal ? WQ_FILL.goal : !live.length ? WQ_FILL.few : WQ_FILL.road)) return;
   const none = L.goal > 0 && s.t === 'slay' && live.every(m => (L.q[m.fi] || {}).ext); if (live.filter(m => !(L.q[m.fi] || {}).hid).length >= MON_N + (none ? 2 : 0)) return;   // 路上全是別種的：多站一隻要討伐的那種
   const SL = stgSlots(s), oi = none ? MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0])) : -1, busy = i => live.some(m => m.home >= SL[i][0] - 9 && m.home <= SL[i][1] + 9); let cand = SL.map((r, i) => i).filter(i => none || !busy(i)); if (!L.goal && now - (s.spA || 0) < WQ_FILL.road * wqWide(s) / gm) { const to = wqTo(s, h, o), r = s.t === 'escort' && s.cart ? s.cart[0] : h.x; if (to != null) cand = cand.filter(i => { const x = (SL[i][0] + SL[i][1]) / 2; return !((x - r) * (to - r) > 0 && Math.abs(x - r) < Math.abs(to - r) + 20); }); }   // 他正要走過去的那一段，隔久一點才再冒一隻；走過的後面先補（回程又會遇到）
-  for (const i of cand.sort(() => Math.random() - .5)) for (let k = 0; k < 12; k++) { const x = rand(SL[i][0], SL[i][1]); if (Math.abs(x - h.x) < (k < 8 ? 80 : 40) && Math.abs(h.y - (s.sy + 4)) <= 14) continue;
-    if (!L.goal) { const to = wqTo(s, h, o); if (to == null || (x - h.x) * (to - h.x) > 0) s.spA = now; } put(x, wqMon(o, z, c, oi >= 0 ? oi : null), 1, SCN_Y1 + (s.dy || 0), Math.random() * 6); s.spT = now; return; } }
+  // §演-7-討（方絢 1/1 選 120）：討伐委託補的怪離他至少 RESPAWN_D（120），不再退到 40；每個空格都放不下（路太短）就放在離他最遠的那個空格的最遠那一頭。其他委託照舊（80，窄的層退到 40）
+  const slay = s.t === 'slay', same = Math.abs(h.y - (s.sy + 4)) <= 14, add = x => { if (!L.goal) { const to = wqTo(s, h, o); if (to == null || (x - h.x) * (to - h.x) > 0) s.spA = now; } put(x, wqMon(o, z, c, oi >= 0 ? oi : null), 1, SCN_Y1 + (s.dy || 0), Math.random() * 6); s.spT = now; };
+  for (const i of cand.sort(() => Math.random() - .5)) for (let k = 0; k < 12; k++) { const x = rand(SL[i][0], SL[i][1]); if (same && Math.abs(x - h.x) < (slay ? RESPAWN_D : k < 8 ? 80 : 40)) continue; add(x); return; }
+  if (slay && cand.length) { const E = cand.map(i => Math.abs(SL[i][0] - h.x) > Math.abs(SL[i][1] - h.x) ? SL[i][0] : SL[i][1]).sort((p, q) => Math.abs(q - h.x) - Math.abs(p - h.x)); add(E[0]); } }
 // 他現在要去的地方（這一層裡）
 function wqTo(s, h, o){ const L = o.lv; if (s.t === 'escort') return s.p1 ? s.p1[0] : null; if (L.ph) return (s.c || 0) ? VINEX(s.z, s.c - 1) : ZONES[s.z].rect0[0]; if (s.t === 'rescue') return s.vic ? s.vic[0] : null; const p = (L.sp || []).find(q => !q.d); return p ? p.x : null; }
 // 打倒一隻之後 L.fi 指到下一筆；路上剛好一隻都沒有就先放一筆等著補
