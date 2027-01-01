@@ -1217,13 +1217,14 @@ function drawMap(now){ pxClr(cv);
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
       const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(EL_DOWN && performance.now() > EL_DOWN.t) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying || view === 'vil' && vCarry()) { subX = hx0 - Math.round(hx0); subY = hy0 - Math.round(hy0); hx0 -= subX; hy0 -= subY; ctx.translate(subX, subY); }   // §K-順-2（方絢 12/27「野外還是會頓頓的」）：鏡頭是滑的、他是一格一格的，走路時他會前後抖 → 他和腳下的光圈、血條、名字照整格畫好，再一起補上差的那一點，跟鏡頭一樣滑
-      if (!lying && !(view === 'vil' && typeof ydUp === 'function' && ydUp())) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
+      const tdx = lying ? 0 : tfDx(now);   // §I4-9-跟（方絢 1/1「跟著他一起跑」）：演出裡他跑開、晃動時，腳下光圈、血條、名字、說話泡泡、點他的位置都跟著
+      if (!lying && !(view === 'vil' && typeof ydUp === 'function' && ydUp())) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0 + tdx, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0 + tdx, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
       if (view === 'vil' && vMeet()) drawCarryEmpty(now, Math.round(hy0)); else if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
       RIDE_FRONT = null; RIDE_HA = 1; SUBP = [subX, subY]; const ride = view === 'vil' ? (lying ? 0 : hsVilRide(now, h, Math.round(hx0), Math.round(hy0))) : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
       SUBP = [0, 0];
       ctx.globalAlpha = h.alpha * vfa * RIDE_HA;
       const ydL = view === 'vil' && !lying && typeof ydLift === 'function' ? ydLift() : 0;   // §錢-5
-      { const t = ctx.getTransform(), Y = Math.round(hy0) - 8 - ydL; HERO_SCR = { x:t.a * Math.round(hx0 - (ydL ? 6 : 0)) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
+      { const t = ctx.getTransform(), Y = Math.round(hy0) - 8 - ydL; HERO_SCR = { x:t.a * Math.round(hx0 + tdx - (ydL ? 6 : 0)) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
       if (view === 'vil' && !lying && f6Hero(h, Math.round(hx0), Math.round(hy0), now, am)) {}   // §H0-細：試刀、抓小偷的動作（feel6.js）
@@ -1245,11 +1246,12 @@ function drawMap(now){ pxClr(cv);
             else { const c = h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.fillStyle = c; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } }
           else if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
           if (d > 0) ctx.arc(cx, cy, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); else ctx.arc(cx, cy, 9, Math.PI + 1.3 - 2.4 * Math.min(1, k * 1.6), Math.PI + 1.3); ctx.stroke(); } } }
+      hx0 += tdx;   // 他本人已經畫好（位移在 tufa2.js 的 drawSprite 裡加過），下面的血條、名字、泡泡跟上
       if (h.act === 'hunt' && !(typeof hmPose === 'function' && hmPose())) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // 血條等怪物打到才掉
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
           mpBar(h, hx0, hy0); }   // v18.6：魔力條
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0); if (view === 'wild') { ctx.translate(-subX, -subY); dfSay(now); ctx.translate(subX, subY); } /* §D6-4 */
-      if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag] && view !== 'vil' && ride !== 'hide' && !lying) drawComp(h, npc(h.mission.comp), hx0, hy0, now);   // v18.57：夥伴改成他自己的 Kenney 小人（原本紫色方塊）
+      if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag] && view !== 'vil' && ride !== 'hide' && !lying) drawComp(h, npc(h.mission.comp), hx0 - (CP_LAG = tdx ? clamp(tdx, -12, 12) : Math.abs(CP_LAG) < .5 ? 0 : CP_LAG * .9), hy0, now);   /* §I4-9-跟：他跑開時同伴跟在後面；他只是晃一下，同伴不跟著晃；他停下來，同伴慢慢跟上 */   // v18.57：夥伴改成他自己的 Kenney 小人（原本紫色方塊）
       ctx.globalAlpha = 1;
       if (view !== 'vil' && routineNow(h) === 'lunch' && !(typeof hmShown === 'function' && hmShown())) drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (view !== 'vil' && typeof otMealPh === 'function') { const ph = otMealPh(h); if (ph) drawOtMeal(hx0 + 5, hy0, now, ph); else if (POT_FX) drawPotSip(h, hx0, hy0, now); }   // v22.42：加班生火吃晚餐、喝體力藥水
@@ -2457,6 +2459,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   return { prep:'準備出門（07:00 出發）', go:o.myDuel ? `去鬥技場，${o.n}` /* §B4-3-戰 */ : `出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，${goV(h)}${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
+let CP_LAG = 0;   // §I4-9-跟 同伴落後他幾格（不存檔）
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
 const PXP = {};

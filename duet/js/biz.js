@@ -258,7 +258,7 @@ function bizTick(){ if (!S || !H()) return;
       else if ((S.office.intel || 0) >= 1 && chance(.02 + .01 * facEf('intel'))) { S.ugKnow = 1; ev('warn', '門路', '情報站打聽到：晚上酒館後面有人在接不乾淨的案子'); }   // v22.10（開發者 12/15「依建議」）：助理去酒館打聽改由情報站，有蓋就有機會，越高越容易
       else if (!offline && h && hx(h, 'H') < .35 && h.wallet < 100 && chance(.03) && !$('mission').classList.contains('on')) bzPop(`${pSay(h, '老闆，我認識一些人……錢很好賺，就是不太乾淨。要我幫你牽線嗎？')}<div class="bzbt"><button class="pb" data-bz="ugk_n">當作沒聽到</button><button class="pb au" data-bz="ugk_y">先知道也好</button></div>`, '門路', '問號'); } } }
 // 案子做完（map.js resolveMission 呼叫）
-function bizAfter(h, o, win){ if (o.ag && vsBiz(o) && !(o.res && o.res.why === 'quit')) win ? gvPaid(o) : gvFail(o, 'lose');   /* §F3-發-貴、地：晚宴、守夜；要打的在 sim.js 已經算過 */ const b = bzS(o.bizK || 'guild'), nm = (o.n || '').replace(/^[^：]*：/, '');
+function bizAfter(h, o, win){ if (o.ag && vsBiz(o) && !(o.res && o.res.why === 'quit')) win ? gvPaid(o) : o.gvF || gvFail(o, 'lose');   /* §F3-發-貴、地：晚宴、守夜；要打的在 sim.js 已經算過 */ const b = bzS(o.bizK || 'guild'), nm = (o.n || '').replace(/^[^：]*：/, '');
   if (win && typeof vaultAdd === 'function') { if (grOf(o) >= 5) vaultAdd({ noble:'elf', mer:'mscale', under:'crystal' }[o.bizK] || '', true); if (o.bizK === 'noble') vaultAdd('medal', true); }
   if (o.bizK === 'out' && typeof outAdd === 'function') outAdd(o.z, win ? GR_NUM.up[grOf(o)] : -GR_NUM.dn[grOf(o)]);   // 採集工分地區（12/15）：據點的案子只加減那一區的交情
   if (win && o.itm) { try { rmGive(h, o); } catch (er) { console.error(er); } }   /* §業-級：報酬給東西 */

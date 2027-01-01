@@ -75,6 +75,9 @@ const EV_SHORT = [
   [/^倉庫的素材格子滿了/, () => '倉庫素材格子滿了'],
   [/^(.+?)看到(.+?)，但身上已經背了 \d+ 個，帶不走/, (m, h, x) => `${x}帶不走：背包滿了`],
   [/^(.+?)已經很久沒有好好休假/, (m, h) => `${h}太久沒休假，累壞了`],
+  [/^(「.+?」)撐到天亮，但亡靈太多.*，受了輕傷，要休息到 ?(\d+ 月第 \d+ 週)結束/, (m, a, w) => `${a}撐到天亮，輕傷，休息到 ${w}`],   // §D4-2f
+  [/^((?:執行)?「.+?」(?:失敗|時失手)).*?，受了輕傷，要休息到 ?(\d+ 月第 \d+ 週)結束(?:（.*?）)?$/, (m, a, w) => `${a}，輕傷，休息到 ${w}`],   // §D4-2f
+  [/^(「.+?」|執行.*?「.+?」)?(.*?)，重傷臥床，要躺到 ?(\d+ 月第 \d+ 週)結束/, (m, a, b, w) => `${a ? a.replace(/^執行(?:事務所任務)?/, '') + (/拖回|救了回來/.test(b) ? '失敗，被路人救回' : '失敗') : b}，重傷，躺到 ${w}`],
   [/受了輕傷，要休息到 ?(\d+ 月第 \d+ 週)結束/, (m, w) => `受了輕傷，休息到 ${w}`],
   [/^(.+?)在岔路口走錯，跑到(.+?)去了/, (m, h, z) => `${h}走錯路到${z}`],
   [/^回程的驛馬車壞在半路，要晚半天才回得到村子（車費退一半，([\d,]+) 金）/, (m, g) => `驛馬車壞了：晚半天、退 ${g} 金`],
@@ -88,7 +91,8 @@ const EV_SHORT = [
   [/^有記者(一直跟在他後面|整晚守在旅館外面)/, () => '記者在盯他'],
   [/^(.+?)臥底被抓包/, () => '臥底被抓包，上報了'],
 ];
-function evShort(tag, t, kind){ t = String(t || ''); for (const [re, f] of EV_SHORT) { const m = t.match(re); if (m) { const s = typeof f === 'function' ? (m.length === 1 ? f(m[0], t) : f(...m)) : f; if (s) return s; } }
+const EV_TAIL = /。((?:幸好有路過|人質沒能|沒能?幫上|跟[^，。]+交情 −).*)$/;   // §D4-2f：接在後面的人質、交情，短句也要留著
+function evShort(tag, t, kind){ t = String(t || ''); const tl = t.match(EV_TAIL); if (tl) return `${evShort(tag, t.slice(0, tl.index), kind)}，${tl[1]}`; for (const [re, f] of EV_SHORT) { const m = t.match(re); if (m) { const s = typeof f === 'function' ? (m.length === 1 ? f(m[0], t) : f(...m)) : f; if (s) return s; } }
   if (/bad|warn/.test(kind || '')) return t;   // 檢查員：壞事、提醒沒對上規則就不動，原因和數字不能少
   const s = t.replace(/（[^（）\d]*）/g, '').replace(/[，、；]$/, '');   // 都沒對上：沒有數字的括號補充說明點開再看
   return s.length >= 4 ? s : t; }

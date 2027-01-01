@@ -96,6 +96,9 @@ function tf2Frame(){ const h = H(), now = performance.now(), dt = Math.min(100, 
   if (TS && p > TS.dur) tfSceneEnd(true); }   // 自然結束：沒跑到的結果也補跑（演出長度會跟著鏡頭放大倍數變）
 const tfSceneHold = () => !!TS && (!!TS.stop /* 隱藏事件的開場：鏡頭移開也停著等你 */ || tfSeen(TS.x, TS.y));
 function tfSceneDraw(now, vil){ if (!TS || TS.vil !== vil || !TS.draw) return; try { TS.draw(TS.p, now); } catch (e) { if (!scnErr++) console.error(e); } }
+// 演出裡他本人現在往旁邊移了多少（map.js 畫腳下光圈、血條、名字時用）
+const tfDx = now => { try { if (!TS || TS.free) return 0; const E = typeof F8 !== 'undefined' && !F7 && F8[TS.k];
+  return (TS.pose && (TS.pose(TS.p, now) || {}).dx || 0) + (E && E.hero && (f8Try(E.hero, TS.p, TS, now) || {}).dx || 0); /* feel8.js 另外加的那一段也算 */ } catch (e) { return 0; } };
 // 他本人的動作（蹲下、揮劍、拿東西、抖一下）：包在 drawSprite 上，只改畫面上的他
 { const d0 = drawSprite; drawSprite = function(c, p, x, y, lying, now, opt){
     if (c !== ctx || !S || p !== H()) return d0(c, p, x, y, lying, now, opt);
