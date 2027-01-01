@@ -446,8 +446,8 @@ function dayStart(){
   if (twMorn(h, MS)) return;   // §K4-1a 照顧頁約好的特訓：早上出發（trainwk.js）
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
   if (retWait()) { if (h.campOut) goHome(); else setAct('rest'); return; }   // 在外面紮營的：先收營走回村子
-  if (typeof rvMorning === 'function') try { if (rvMorning(h)) return; } catch (e) { console.error(e); }   // §夜-3c 第三段：太累了罷工、擺爛或出走（每週早上看一次；排在修柵欄、約好的特訓、談退休後面，排程出發前面）
   if (typeof allMorning === 'function' && allMorning(h)) return;   // §夜-3-5：24 小時不休息，整晚沒睡的早上在原地吃早餐接著打
+  if (typeof rvMorning === 'function') try { if (rvMorning(h)) return; } catch (e) { console.error(e); }   // §夜-3c 第三段：太累了罷工、擺爛或出走（每週早上看一次；排在修柵欄、約好的特訓、談退休後面，排程出發前面）
   if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
   if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4) && !qDunWait(1) /* §F3-序-洞：喝了還是不夠下副本、這週要留下來養，就不說「再出門」 */) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
@@ -1557,6 +1557,7 @@ function taskWhy(h, it){
 // §F3 §F3-1
 function heroPlan(){
   const h = H(), pol = S.autonomy || 'ask';
+  if (h.allDay && h.allDay.d === dk() + 1) return;   // §夜-3-5：整晚留在野外接著打，不自己排休假、不自己接案
   if (busyAway(h) || S.q || h.bedDays > 0 || ['dead', 'retired', 'left'].includes(h.act) || (typeof tNew === 'function' && tNew())) return;   /* v22.58：新手第一個月不自己接案、不自己排休假（第 3 週教你排） */   // v18.19：臥床時不來問要不要接委託
   // 累了：自己排休
   if (h.sta < 35 && pol !== 'mine' && !S.queue.some(it => it.kind === 'rest' && !qRestLater(it)) && S.queue.length < Q_MAX) {   // v22.88：遠週排的休假不算
