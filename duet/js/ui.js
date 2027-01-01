@@ -94,6 +94,7 @@ const EV_G = { 事務所任務:'事務所', 今晚的委託:'今晚委託', 打�
 const goV = h => h && h.leg && (h.leg.mode === 'horse' || h.leg.mode === 'coach' && h.horse) ? '騎馬去' : '走去';
 function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], hr = hourOf();
   const nh = typeof nightHunting === 'function' && nightHunting(h);   // v21.17：夜裡加班
+  if (typeof otHunt === 'function' && otHunt(h)) return `在${Z.n}打怪（還沒收工）`;   // §夜-3：你設了晚收工
   if (hr >= 17.5 && !nh) return '收工回家';
   if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `${goV(h)}${Z.n}${nh ? '加班' : ''}`;
   if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `${goV(h)}${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
@@ -217,7 +218,7 @@ function renderTop(){
   setT($('hname'), h.name);
   setT($('hsub'), `Lv${h.lv}`);
   let at0 = (LFE && legTxt(h) ? legTxt(h) /* 村子裡正在演的那一段：寫他在做的事，不寫演之前在哪 */ : tourRound() >= 0 ? tourTxt() : typeof wrTxt === 'function' && wrTxt(h) ? wrTxt(h) /* §I7-15 v23.07：道別那幾秒 */ : typeof owTxt === 'function' && owTxt(h) ? owTxt(h) /* §H9-1a：來找你，你剛出門 */ : typeof cwTxt === 'function' && cwTxt(h) ? cwTxt(h) /* §K4-店-看：站在商隊前面看東西（carwant.js） */ : vMeet() ? '受了重傷，等人擡擔架來接' : typeof gpMornTxt === 'function' && gpMornTxt() ? gpMornTxt() : typeof trkTxt === 'function' && trkTxt() ? trkTxt() /* §I2-3k */ : vCarry() ? (bedPlace(h) === 'home' ? '受了傷，被擡回家' : '受了傷，被擡去診所') : typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h) && offDoor() ? '在事務所門口，有事想跟你說' : typeof bigAt === 'function' && bigAt(h) ? '在事務所門口，有事想跟你說' : typeof ltrAt === 'function' && ltrAt(h) ? '在事務所門口，有信想請你寄' : hwOn(h) && !V.inside && (h.hw.k === 'sick' || heroMap(h) !== 'vil') ? ACT_TXT(h) /* §D4-2e：受傷、生病走回來的路上寫他怎麼了 */ : legTxt(h) ? legTxt(h) : vWalkTxt(h) ? vWalkTxt(h) : errOn(h) ? (errGoal(h) === 'office' ? '在事務所拿藥水' : '在商店買東西') : gjOn(h) ? gjTxt(h) : routineTxt(h) ? routineTxt(h) : lzTxt(h) ? lzTxt(h) : mPhase(h) && mPhase(h) !== 'work' && mPhase(h) !== 'slot' ? mTxt(h) : sleeping() ? (h.act === 'drink' ? (youth(h) ? '吃太飽，在酒館的椅子上睡著了' : '喝醉了，在酒館趴著睡') : '在家睡覺') : hourOf() >= 18.5 && ['idle', 'home'].includes(h.act) ? '晚上在村子裡放鬆' : ACT_TXT(h));
-  if (typeof otOn === 'function' && otOn(h) && !otMealPh(h)) at0 += '（加班中）';   // v22.42
+  if (typeof otOn === 'function' && otOn(h) && !otMealPh(h)) at0 += '（還沒收工）';   // v22.42；§夜-3 改叫收工時間
   if (['idle', 'rest', 'home', 'slack', 'drink', 'train', 'strike', 'side'].includes(h.act) && heroMap(h) !== 'vil' && !legTxt(h) && tourRound() < 0 && !(typeof cwTxt === 'function' && cwTxt(h)) /* §K4-店-看 */) at0 = '回村子的路上';   // v18.10：收工後人還在野外，不寫「在村子裡閒晃」「在家休息」
   if (mPhase(h) === 'work' && SCN && !SCN.off) { const c = scnCnt(); if (c && !at0.includes(c)) at0 += ' · ' + c; }   // v18.53：任務那行已經有進度就不再加   // v17.9：進度數字
   { const z = h.act === 'hunt' && h.zone >= 0 ? h.zone : -1, m = h.act === 'mission' && h.mission ? h.mission : null, at = at0; let extra = '';
@@ -879,7 +880,7 @@ FEAT.push({ id:20, k:['smx', 'mreq'], ic:'素材堆', t:'素材還能怎麼用',
 //   v22.70（12/19 選「教學期間只留要做的那件」）：打造頁的加工、捐錢、加好料，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:21, k:['tlk'], ic:'聊天心', t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:22, k:['bzx'], t:'業務還能做更多', d:'帶禮、怎麼去、村民', p:'', pg:['出門時可以多帶一份禮，交情多漲一點。', '也可以選怎麼去：走路、搭車。', '村民那邊也能去找他們聊聊了。'] });   // v22.70（12/19 選「兩段都只留要按的」）：業務的應酬、免費幫忙、帶禮、怎麼去、村民，教學結束後一週開一樣（翻頁卡）
-FEAT.push({ id:23, k:['otx'], ic:'夜晚', t:'可以叫他加班', d:'委託打不完，留在野外做', p:'', pg:['排程頁多了「加班」開關。', '開著時，委託打不完他會留在野外，做到半夜。', '體力不夠他會喝體力藥水，喝多了會傷身。'] });   // §夜-3 v23.07（方絢 12/21「用一個按鈕設定是否開啟加班」）：新手前兩個月不出現，之後一週開一樣（翻頁卡）
+FEAT.push({ id:23, k:['otx'], ic:'夜晚', t:'可以決定幾點收工', d:'排程頁的收工時間', p:'', pg:['排程頁多了「收工時間」，拉到幾點，他就做到幾點。', '做晚一點賺得多，可是他會越來越累。', '太累了他會抱怨、偷偷提早回家，最後罷工。記得讓他放假。'] });   // §夜-3 v23.07（方絢 12/21「用一個按鈕設定是否開啟加班」）：新手前兩個月不出現，之後一週開一樣（翻頁卡）
 FEAT.push({ id:25, k:['why'], ic:'心情', get t(){ return `${typeof S !== 'undefined' && S && S.hero && H() ? H().name : '他'}的心情為什麼這樣`; } /* §K總-12 第 17 項：寫名字 */, d:'狀態裡多了一行原因', p:'', pg:['「狀態」裡，他的心情下面多了一行，寫是什麼原因。', '有「›」的，點下去就帶你去能幫他的地方。'] });   // §B5-3-1（方絢 12/22「可以」）：新手前兩個月不出現，排在「互動還有很多」後面，一週開一樣（翻頁卡）
 // §E3-2（方絢 12/22「其他可以」）：「強化」第 7 個月才開，他傍晚說「老葛說，可以幫我把武器打亮！」才跳卡（grass5.js g5Up）；那個月一直碰不到他，第 10 個月照一般新功能卡開
 FEAT.push({ id:24, m:9, k:['up'], ic:'強化劍', t:'強化', d:'讓身上的裝備更強', p:'', pg:['「強化」讓他身上的裝備更強。', '只要花錢，一定成功。換了裝備，+幾 也會留著。', '在選單的「打造」裡，按「強化」。'] });
@@ -1290,14 +1291,14 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01011513</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01011520</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白
   { const b = $('bStats'); if (b) b.onclick = () => { if (typeof lagOpen === 'function') lagOpen(); }; }   // §K-順-8
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPlan(+b.dataset.p));
-  B.querySelectorAll('[data-ota]').forEach(b => b.onclick = () => { if (typeof otSet === 'function') otSet(+b.dataset.ota); renderAll(); });   // §夜-3 v23.07：排程頁加班開關
+  B.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => { if (typeof quitSet === 'function') quitSet(+b.dataset.qt); renderAll(); });   // §夜-3：排程頁收工時間拉桿
   B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.lifeT = b.dataset.lt; renderSheet(); });
   if (typeof lifeBind === 'function') lifeBind(B);
   B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { sub.hero = b.dataset.ps; B.scrollTop = 0; renderSheet(); });
