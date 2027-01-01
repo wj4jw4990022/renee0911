@@ -78,7 +78,7 @@ function cnDraw(now){ const A = CBS, h = H(), t = A.c, a = A.tw, b = A.tw + A.ti
 let CNIT = null;
 function cnItem(x, y, it, now){ if (!CNIT || CNIT.it !== it) { const im = new Image(); im.src = itURL(H(), slotFor(H(), it), it); CNIT = { it, im }; } const c = ICOL[it.c].c; ctx.save(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + now / 900, r = 13 + (i % 2) * 3; ctx.fillStyle = i % 2 ? '#fff6e8' : c; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } ctx.imageSmoothingEnabled = false; if (CNIT.im.complete) ctx.drawImage(CNIT.im, Math.round(x - 9), Math.round(y - 9), 18, 18); ctx.restore(); }
 // 點一下跳過；武鬥大會真的打的那場（十幾二十秒）要點兩下，怕誤點就少看一場（§名-2-打）
-function cnSkip(){ const A = CBS; if (!(A && A.k === 'new' && A.c > 300)) return; const n = performance.now(); if (A.mm && A.mm.fl && !(A.skT && n - A.skT < 2500)) { A.skT = n; return; } cbNext(); }
+function cnSkip(){ const A = CBS; if (!(A && A.k === 'new' && A.c > 300)) return; const n = performance.now(); if (A.mm && A.mm.fl && A.c < A.tw) { A.c = A.tw; return; } /* 還在走去競技場：只跳過走路 */ if (A.mm && A.mm.fl && A.c < A.tw + A.ti && !(A.skT && n - A.skT < 2500)) { A.skT = n; return; } cbNext(); }
 cv.addEventListener('click', e => { if (!(CBS && CBS.k === 'new')) return; e.stopImmediatePropagation(); cnSkip(); }, true);
 setInterval(() => { try { const A = CBS; if (A && A.k === 'new' && !S.paused && performance.now() - A.t0 > A.dur * 3 + 8000) cbNext(); if (CNS && !(A && A.k === 'new')) cnPanelOff(); } catch (e) { console.error(e); } }, 800);   // 萬一沒畫到，也不要把時間卡住
 { const p0 = pipCtx; pipCtx = function(){ return CBS && CBS.k === 'new' ? null : p0.apply(this, arguments); }; }
