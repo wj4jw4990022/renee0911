@@ -76,7 +76,7 @@ function cwOk(h){ try {
   if (h.mission && (mPhase(h) !== 'back' || h.mission.comp || nightJob(h.mission))) return false; if (h.qGo === dk()) return false;   // 晚上要上工
   if (h.leg && (h.leg.mode !== 'walk' || (h.leg.enc && !h.leg.done2) || h.leg.stop > performance.now())) return false;   // 坐車、騎馬、傳送不停；路上正碰到人也不停
   if (h.tx > GX + 1.5 || heroMap(h) !== 'wild' || layY(h.y) !== 0) return false;   // 要是正走回村子、走在地面那條路上
-  if (lzBoss(h) || lzTwo() || (h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id)) || (S.lz && S.lz.day === dk() && !S.lz.done)) return false;   // 今晚你約了他、他跟朋友有約
+  if (lzBoss(h) || lzTwo() || (h.lzWant && h.lzWant.day === dk() && (h.lzWant.with || h.lzWant.id || h.lzWant.vs)) || (S.lz && S.lz.day === dk() && !S.lz.done)) return false;   // 今晚你約了他、他跟朋友有約
   if (bigNext(h) >= 0 || CKB.night()) return false;   // 今晚他有事要說（他人還在野外，不能用 bigWant、CKB.eve：那兩個要人在村子才算）
   const k = cwPick(h); return !!k && (S.gold || 0) >= cwP(k);   // 事務所的錢不夠就不停（不會問一個你答應不了的）
 } catch (e) { console.error(e); return false; } }

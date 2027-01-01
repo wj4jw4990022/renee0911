@@ -191,7 +191,7 @@ const HID_WAIT = { gamble:() => !(S.tav && S.tav.tut && S.tav.tut.dish) ? '酒�
   letter:() => !inSea(2, 3, 4) ? '要等春天，春天再提' : '', bell:() => !inSea(11, 0, 1) ? '要等冬天，冬天再提' : '',
   oldsword:() => nAff('smith') < 30 ? '跟鐵匠再熟一點再提' : '', debt:() => nAff('merc') < 25 ? '跟傭兵再熟一點再提' : '' };
 const hidWait = id => { try { const d = hidS()[id] || {}; if (S.hidM === S.day) return '這個月已經遇過一件了，下個月再提'; if (S.hidNo === dk()) return '他剛剛才錯過，下週再提'; if (d.kw != null && d.kw >= dk()) return '剛聽說，下週再提'; return HID_WAIT[id] ? HID_WAIT[id]() : ''; } catch (e) { return ''; } };
-function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && !hidWait(id)); }
+function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && !tvNight(H()) /* §A3-10-約 */ && !hidWait(id)); }
 function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = dk();
   if (lzCost(h, { k:T[0] }) > (h.wallet || 0)) say('我也想……可是錢包空空的。等我有錢再說。');   // v21.88：去不了就先講，不要答應了又反悔
   else if (heeds()) { h.lzWant = { day:dk(), k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }

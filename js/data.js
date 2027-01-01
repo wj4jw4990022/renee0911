@@ -40,9 +40,9 @@ const TEV = [
       if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
   { k:'robbed', at:[16, 16.2], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
     fire:h => { DLYD.robbed.apply({ k:'robbed', D:DLYD.robbed, pre:{} }, h); } },   // §I4-9-路：下午先排著，傍晚他真的用走的回村子、走到草叢前才發生（onway.js）；這一行只有排程出錯時才會走到：照他的個性自己決定、只寫訊息（規則在 daily.js RB）
-  { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
+  { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h) && !tvBook(h) /* §A3-10-約 */,
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${typeof dlyDry !== 'function' || dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); } },
-  { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩
+  { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h) && !tvBook(h) /* §A3-10-約 在過招、在朋友家吃飯，不會同時在酒館 */,   // v22.01：少年改成下面的顧小孩
     fire:h => { h.drankTonight = 1; const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) affAdd(pick(al).id, 6); adj('mood', 4); adj('stress', -4);
       ev('good', '酒館之夜', youth(h) ? `${h.name}在酒館聽大人講冒險故事，聽到很晚` : `${h.name}在酒館跟大家喝到很晚`);   /* v21.50 少年：鬧事換成玩過頭（revealScandal 會換） */ if (hx(h, 'E') > .6 && chance(.25) && !h.pendingSc) revealScandal('drunk'); } },
   { k:'insomnia', at:[23, 23.6], cond:h => h.stress > 70 && !busyAway(h),

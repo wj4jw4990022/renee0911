@@ -42,7 +42,12 @@ function arFx(k, L, c, hx, fx, y, now, o = {}){ const a = AR.at[k]; AR.at[k] = c
 
 // ================= 村子的鬥技場：決鬥、新秀挑戰、特訓、帶新人；後院自己練、跟人對練也用（office5.js） =================
 const arFight = h => { const am = arenaMode(h); return am && am.fight && am.kind !== 'smith' ? am : null; };
-const arVs = h => S.lz && S.lz.vs && lzAt(h, 'train') ? vcP(S.lz.vs) : null;   // 跟旅館的客人過招
+const arVs = h => S.lz && S.lz.vs && lzAt(h, 'train') ? Object.assign(vcP(S.lz.vs), { cls:'warrior' }) : null;   // 跟旅館的客人過招；補上職業才有劍（大畫面、左上小窗同一個人，方絢 1/1「外地勇者空手」）
+// §A3-10-約 他正在跟人面對面打（過招、決鬥、新秀挑戰、武鬥大會；yard＝後院對練也算）：別人先不跑來找他、旁邊的人不插話
+const arTwo = (h, yard) => { try { const am = h && !offline && arFight(h); return !!am && (am.kind === 'arena' || am.kind === 'tour' || !!arVs(h) || !!yard && !!arYVs(h)); } catch (e) { return false; } };
+// 站在鬥技場打鬥範圍裡的村民往兩邊退（map.js 每格叫）；正在走路、爬樓梯、回家的不動
+function arAside(list){ const h = H(); if (!arTwo(h) || tourRound() >= 0) return; const a = V.x - 34, b = V.x + 62, T = V.t || 0;
+  list.forEach(([n, p], i) => { if (p.cl || (p.t || 0) !== T || Math.abs(p.tx - p.x) >= 2 || p.x < a - 40 || p.x > b + 40) return; p.w = Math.max(p.w || 0, 4); if (p.x > a && p.x < b) { p.tx = p.x - a < b - p.x ? a - 4 - i % 3 * 8 : b + 4 + i % 3 * 8; } }); }
 const arYVs = h => lzAt(h, 'ytrain') && typeof oydWho === 'function' ? oydWho().sp || null : null;   // 後院跟人對練
 // 自己的時間軸：時鐘有走才往前（暫停、問你問題時停在那一下）；新的一場（中間斷了半秒以上、換了打法）從「各退開」開始
 function arClock(now, key){ const d = now - (AR.lt ?? -1e9); if (d > 500 || AR.key !== key) { AR.c = 0; AR.go = 0; AR.at.vil = null; } else if (d <= 0) return AR.c; /* 同一格裡再問一次 */ else if (!AR.go && !lzMeHere(H())) AR.c = 0;   /* 你陪他來練：等你走到他旁邊才開打，不從兩個人中間穿過去（§I2-3c） */ else if (G_MUL > 0 && !S.paused) AR.c += Math.min(100, d); if (AR.c > 0) AR.go = 1; AR.lt = now; AR.key = key; return AR.c; }

@@ -39,9 +39,10 @@ function bqAuto(q, log){
   if (!log || !q.vis) dqUnseen(q);   // q.vis：「？」真的在畫面上冒出來過
   let pk = ''; if (q.key === 'daily') try { const d = DQ.find(x => x.id === (q.data || {}).id), k0 = d && (typeof d.def === 'function' ? d.def(h) : d.def), k = d && d.id === 'rain' && !q.data.v && k0 === 2 ? 1 : k0; /* 舊存檔的下雨題：休息在第二個 */ pk = String(q.opts[k] || '').replace(/（.*?）$/, ''); } catch (e) {}   // 他自己會選的那個（先看好，選完狀態會變）
   if (log && q.key === 'daily') qLog(q);   // 問的那句也補進訊息列，才知道他決定的是哪件事
-  const w0 = h.lzWant; TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
-  if (h.lzWant && h.lzWant !== w0) h.lzWant.own = 1;   // 你沒回、他自己決定的：算他自己挑的（map.js lzTick 家裡出事會改散步）
-  if (q.key === 'daily') bqLzSwap(q);
+  const w0 = h.lzWant, bk = tvBook(h); TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
+  if (bk) { if (h.lzWant !== w0) { h.lzWant = w0; pk = ''; } }   // §A3-10-約：你沒回的小事，不換掉約好的過招、吃飯
+  else if (h.lzWant && h.lzWant !== w0) h.lzWant.own = 1;   // 你沒回、他自己決定的：算他自己挑的（map.js lzTick 家裡出事會改散步）
+  if (q.key === 'daily' && !bk) bqLzSwap(q);
   if (!log || (q.data && q.data.id === 'stage')) return;   // v21.54：換階段那題沒點，他自己嘀咕一句就好，不寫「沒等到你」
   if (q.key === 'daily' && (q.data || {}).id === 'trick') sysSee(`（${h.name}沒等到你，今天先不試新招）`);   // §I2-3k：沒回答＝不試
   else if (q.key === 'daily') sysSee(pk ? `（${h.name}沒等到你，就當你說了「${pk}」）` : `（${h.name}沒等到你，自己決定了）`);   // v21.51：寫出他決定了什麼（選項是你的口氣，所以寫成「就當你說了」）
