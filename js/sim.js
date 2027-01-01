@@ -583,8 +583,15 @@ const clinicOn = () => !S || S.day >= 1, bedPlace = h => h && h.act === 'bed' &&
 function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
   if (h.act === 'mission' && !h.mission) { if (typeof inVil === 'function' && !inVil(h)) goHome(); else setAct('rest'); }   // 檢查員：委託失敗時原本靠受傷改狀態，這裡自己收尾（不然一直卡在「出任務」）
   else if (h.act !== 'mission' && h.act !== 'bed' && !(typeof inVil === 'function' && inVil(h))) goHome();
-  if (why) ev('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/一跛一跛/g, '').replace(/圍攻$/, '圍攻，先退了下來')}${potTot(h) > 0 ? '，還好藥水帶得夠，沒受傷' : '，藥水用完了，趕緊退開，沒受傷'}`);   /* v23.09 檢查員 D：出門不再補滿，身上 0 瓶時不說藥水帶得夠 */   // 檢查員：失敗、撤退要寫一行原因
+  if (why) evtEv('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/一跛一跛/g, '').replace(/圍攻$/, '圍攻，先退了下來')}${potTot(h) > 0 ? '，還好藥水帶得夠，沒受傷' : '，藥水用完了，趕緊退開，沒受傷'}`);   /* v23.09 檢查員 D：出門不再補滿，身上 0 瓶時不說藥水帶得夠 */   // 檢查員：失敗、撤退要寫一行原因
   if (!offline && h.m1Say !== dk()) { h.m1Say = dk(); const q0 = SAYQ; SAYQ = null; /* 委託結算時也當場說，不留到晚上 */ TALKN++; try { say(m1Line(h)); } finally { TALKN--; SAYQ = q0; } } }
+// ---------- 同一次受傷的紀錄合成一條（方絢 1/1「合成一條」） ----------　§D4-2f
+// HNOTE：還沒寫出去、要接在受傷那一條裡的字（不存檔）。a＝接在原因後面（怎麼被救回來的）、t＝接在最後面（人質、交情）、bad＝要用壞事的顏色
+let HNOTE = null;
+const evtAdd = (x, bad) => { HNOTE = HNOTE || { t:[] }; HNOTE.t.push(x); if (bad) HNOTE.bad = 1; }, evtA = w => HNOTE && HNOTE.a ? /(倒下|打倒)$/.test(w || '') ? HNOTE.a.replace(/^倒下/, '') : HNOTE.a : '';   // 原因已經寫「倒下」「打倒」就不再寫一次
+const evtQuiet = f => typeof gvQuiet === 'function' ? gvQuiet(f) : f();   // 字裡有村民的名字：不要叫他跑過來
+function evtEv(k, g, t){ const E = HNOTE; HNOTE = null; if (E && E.t.length) evtQuiet(() => ev(E.bad ? 'bad' : k, E.bad && /^(委託失敗|撤退)$/.test(g) ? '救援失敗' : g, `${t}。${E.t.join('，')}`)); else ev(k, g, t); }
+function evtEnd(pre){ const E = HNOTE; HNOTE = null; if (E && E.t.length) evtQuiet(() => ev(E.bad ? 'bad' : 'warn', E.bad ? '救援失敗' : '委託失敗', `${pre ? pre + '。' : ''}${E.t.join('，')}`)); }   // 沒有受傷那一條可以接（第一個月不受傷、他沒撐過去）：自己寫一條
 function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[(H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
@@ -593,7 +600,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
-    ev('warn', '意外', `${why}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${typeof TRK_Q !== 'undefined' && TRK_Q ? '' /* §I2-3k：試新招扭到，不接「戰力不夠」那類原因 */ : hurtWhy(h)}`);
+    evtEv('warn', '意外', `${why}${evtA(why)}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${typeof TRK_Q !== 'undefined' && TRK_Q ? '' /* §I2-3k：試新招扭到，不接「戰力不夠」那類原因 */ : hurtWhy(h)}`);
     { const said = typeof TA_HS !== 'undefined' && TA_HS != null && dk() - TA_HS <= 1; if (said) TA_HS = null; if (!offline && !said) say(L('hurtLight')); }   // §D4-4：性格那句取代喊痛
   } else {
     h.lastHeavy = S.day; yr().hurt++;
@@ -603,13 +610,13 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
     if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
     if (hasP(h, 'scar') && !hasP(h, 'lame')) {
       h.perks.push('lame');
-      ev('bad', '殘疾', `${why}${/舊傷/.test(why) ? '' : '，舊傷再次重創'}，${h.name}的腳從此跛了（戰力 -15%，可以靠輔具減輕）`);
+      evtEv('bad', '殘疾', `${why}${evtA(why)}${/舊傷/.test(why) ? '' : '，舊傷再次重創'}，${h.name}的腳從此跛了（戰力 -15%，可以靠輔具減輕）`);
       logLife(`${why}${/舊傷/.test(why) ? '' : '，舊傷復發'}，從此跛腳`);   /* v23.14：原因就是舊傷復發時不講兩次 */ adj('mood', -20); adj('stress', 15);
       if (offline) say('醫生說我的腳…以後都好不了了'); else { h.lameSay = 1; say(hurtOw()); }   // §A2-5-1 庚（方絢 12/23「修」）：醫生還沒看過，先只喊痛；醫生看完才說這句（both.js lameTick）
     } else {
       if (!hasP(h, 'scar')) h.perks.push('scar');
       h.visitDue = S.day + 1;
-      ev('bad', '重傷', `${why}，重傷臥床，要躺到${bedEnd(h.bedDays)}結束${clW > 0 ? `（你捐過診所，少躺 ${clW} 週）` : ''}${hurtWhy(h)}`);
+      evtEv('bad', '重傷', `${why}${evtA(why)}，重傷臥床，要躺到${bedEnd(h.bedDays)}結束${clW > 0 ? `（你捐過診所，少躺 ${clW} 週）` : ''}${hurtWhy(h)}`);
       logLife(`${why}，重傷臥床`);
       if (offline) say(L('hurtHeavy')); else { h.lameSay = h.lameSay || 2; say(hurtOw()); }   // 躺在床上才會說的那些話，等躺好再說
     }
@@ -660,9 +667,10 @@ function nearDeath(why, z){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   const h = H(); if (z != null && z >= 0) remember('nearDeath', { z });
   if (offline) { injure('heavy', why); const h2 = H(); h2.health = clamp(h2.health - 30, 1, 100); return; }   // v17.96：離線不會死，但是重傷＋健康 -30
   if (chance((typeof stT === 'function' && stT('out', 0) ? .15 : 0) + .35 + friendsN() * .05 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + (isFr('priest') ? .1 : 0))) {
-    ev('warn', '被救回', `${h.name}${why}倒下，被路過的冒險者拖回村子`); if (typeof bigQueue === 'function') { S.bigQ = (S.bigQ || []).filter(x => x.no !== 1); bigQueue(2, { force:1 }); }
-    injure('heavy', why); return;
+    (HNOTE = HNOTE || { t:[] }).a = '倒下，被路過的冒險者拖回村子';   /* §D4-2f：接在下面「重傷」那一條，不另外寫 */ if (typeof bigQueue === 'function') { S.bigQ = (S.bigQ || []).filter(x => x.no !== 1); bigQueue(2, { force:1 }); }
+    injure('heavy', why); if (HNOTE) { if (HNOTE.t.length) delete HNOTE.a; else HNOTE = null; } return;
   }
+  h.dyT = HNOTE; HNOTE = null;   // §D4-2f：倒數選完才知道傷勢，交情那些先留著
   h.dyingWhy = why; h.dyingZ = z; h.act = 'dying'; S.paused = true; dyingLeft = 15; h.dyingLeft = 15;
   logLife(`${why}，倒下了`);
   openDying();
@@ -712,12 +720,12 @@ function healCard(add, then){ const o = Math.round(S.healOwe), p = npc('priest')
   if ($('popOk')) $('popOk').style.display = ''; const t = setInterval(() => { if (!$('mission').classList.contains('on')) { clearInterval(t); then(); } }, 150); }
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
-  const h = H(); S.paused = false;
+  const h = H(); S.paused = false; HNOTE = h.dyT || null; delete h.dyT;
   if (k === 1) { const HP = healPlan(); if (!healFree()) h.healD = [...(h.healD || []).filter(d => d > S.day - 12), S.day];
     const sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
-  else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + clinicHelp())) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
-  else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
-  renderAll();
+  else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + clinicHelp())) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; (HNOTE = HNOTE || { t:[] }).a = '倒下，大喊求救，被路過的冒險者救了回來'; injure('heavy', h.dyingWhy); if (HNOTE) delete HNOTE.a; }
+  else { if (HNOTE) HNOTE.t = HNOTE.t.map(x => x.replace(/，[^，]*很自責$/, '')); evtEnd(h.dyingWhy);   /* 先寫委託失敗，再寫他過世（過世那裡會存檔） */ const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
+  evtEnd(h.dyingWhy); renderAll();
 }
 function die(why, kind){
   const h = H(); h.act = kind; h.endWhy = why; logLife(why);
@@ -1483,10 +1491,11 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
   if (o.ag === 'bouncer') { if (chance(.4)) { if (hx(h, 'A') > .5) { repAdd(1, '勸走醉漢', true); adj('mood', 2); g(`「${o.n}」：有醉漢鬧事，${h.name}好好勸他回家了`); } else { adj('stress', 4); addFame(2); g(`「${o.n}」：有醉漢鬧事，${h.name}直接把他丟出門外`); } } else g(`「${o.n}」結束，今晚酒館很平靜`); }
   if (o.ag === 'graveWatch') { const r = power(h) / Math.max(1, zD1(Math.min(2, topZ())));
     if (chance(clamp(.35 + r * .4, .3, .95))) { addFame(4); g(`「${o.n}」：半夜亡靈爬出來，${h.name}全部打回去了`); if (!offline) say(pickS(['骨頭會動……我會做惡夢', '天亮了……終於'])); }
-    else { injure('light', '守墓園時被亡靈抓傷'); adj('stress', 6); g(`「${o.n}」：亡靈太多，${h.name}撐到天亮但受了傷`); } }
+    else { injure('light', `「${o.n}」撐到天亮，但亡靈太多，${h.name}被抓傷`); adj('stress', 6); }   /* §D4-2f：做完和受傷寫成一條 */ }
 }
 // 抓到小偷（夜間巡邏或白天突發）
 function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj('mood', 6); ev('good', '抓小偷', `${h.name}抓到了偷錢的小偷，村民都在稱讚`); if (!quiet && !offline) gladSay(pickS(['抓到了！錢還給你', '別想從我眼前溜走！'])); }
+const agNote = o => { if (!o.cap && !o.gvF && typeof vsBiz === 'function' && vsBiz(o)) { o.gvF = 1; gvFail(o, 'lose', undefined, 0, 1); } };   // §D4-2f：跑業務帶回來的打輸，交情先扣、字接在受傷那一條（biz.js bizAfter 不再扣一次）
 function resolveAg(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1;
   if (o.ag === 'spy') { h.x = GX; h.y = GY; h.leg = null; h.tx = GX; h.ty = GY; setAct('idle'); return; }   // v22.46：「臥底對手事務所」拿掉；舊存檔正在臥底的，直接回來、沒事發生
@@ -1516,11 +1525,11 @@ function resolveAg(){
     if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { rkEv(`通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過；之後開通新的一層或新的一區就算過`); }   // v22.46
     if (o.ag !== 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); if (d.i === 2) logLife(`完成九死一生的事務所任務「${o.n}」`); say(d.i === 2 ? L('agWinHard') : L('agWin')); }
-    else { remember('used', { n:o.n }); compAfter(o, false, d.i);
+    else { remember('used', { n:o.n }); compAfter(o, false, d.i); agNote(o);
       const R0 = o.res;   // v18：照真的打的結果
       if (R0 ? R0.nd && o.ag !== 'arena' : chance((o.ag === 'arena' ? [0, .05, .25] : [.04, .15, .38])[d.i] * (o.comp ? .6 : 1))) { h.dyingAg = 1; nearDeath(`執行事務所任務「${o.n}」時倒下`, 2); return; }
-      if (R0 && !R0.light && !R0.heavy && !R0.nd) { ev('warn', '事務所任務', `「${o.n}」沒完成：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
-      h.act = 'idle'; injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); return; }
+      if (R0 && !R0.light && !R0.heavy && !R0.nd) { evtEv('warn', '事務所任務', `「${o.n}」沒完成：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
+      h.act = 'idle'; injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); evtEnd(`「${o.n}」失敗`); return; }
   }
   setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20：不累就不用休一整個月
 }
@@ -1682,7 +1691,7 @@ function startMission(o){
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
   renderAll();
 }
-function resolveMission0(){
+function resolveMission0(){ HNOTE = null;
   { const h0 = H(), o0 = h0.mission; if (o0 && o0.res && o0.res.why === 'quit') { tmQuitDone(h0, o0); return; }
     if (o0) { if (o0.z >= 0 && o0.cell != null) cellMark(h0, o0.z, o0.cell); if (typeof mKind === 'function' && mKind(o0) === 'night') nightMark(h0); } }   // v19.34（B4-4）   // v18.52：叫回來／勇者放棄
   if (H().mission && H().mission.ag) { resolveAg(); return; }
@@ -1713,19 +1722,20 @@ function resolveMission0(){
     const isResc = !!o.rescue || (typeof scnType === 'function' && scnType(o) === 'rescue');
     if (isResc && o.saved == null) o.saved = chance(.5);
     if (isResc && o.saved) {   // v18.32 開發者：有路過的人幫忙救走：人活著，勇者有點洩氣
-      ev('warn', '路人相助', `「${o.n}」${h.name}沒能把人救出來，幸好有路過的冒險者出手，把人救走了`); adj('mood', -6 * loseMood(h)); adj('stress', 5); if (!offline) say(pickS(['……還好有人路過', '被別人搶先救走了，我在幹嘛……']));
+      evtAdd('幸好有路過的冒險者把人救走了'); adj('mood', -6 * loseMood(h)); adj('stress', 5); if (!offline) say(pickS(['……還好有人路過', '被別人搶先救走了，我在幹嘛……']));
     } else if (isResc) {
       if (o.rescue) npcDies(npc(o.rescue), `沒能被救出來`);
     }
     if (isResc && !o.saved) {   // v18.32 開發者：沒救成功人會死，勇者沮喪、壓力大
-      if (!o.rescue) ev('bad', '救援失敗', `「${o.n}」沒能把人救出來，人質沒能活下來……${h.name}很自責`);
+      if (!o.rescue) evtAdd(`人質沒能活下來，${h.name}很自責`, 1);
       adj('mood', -15); adj('stress', 15); whyMis(0, 30); logLife(`沒能救出「${o.n}」的人質`); if (!offline) say(pickS(['……是我太弱了', '如果我再強一點，那個人就不會死了', '我救不了他……']));
     }
-    if (o.favor) favorDone(o, false);
-    gvFail(o, 'lose', gvP, isResc);   // §F3-發 打輸扣發的人的交情（有人沒救回來的只寫紀錄）
+    if (o.favor) favorDone(o, false, 1);
+    gvFail(o, 'lose', gvP, isResc, 1);   // §F3-發 打輸扣發的人的交情（有人沒救回來的只寫紀錄）
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
-    else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
+    else if (R0 && !R0.light && !R0.heavy) { evtEv('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
     else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
+    evtEnd(`「${o.n}」失敗`);
   }
 }
 
@@ -2269,14 +2279,14 @@ function npcFavor(){
   const w = k === 'escort' ? [`護送${thp(n)}去鄰村`, '護送'] : [`去${ZONES[z].n}採一種藥草`, '採藥草'];
   ask('favor', `${n.title}${n.name}拜託我${w[0]}，沒有報酬，但${thp(n)}會很感激。可以排進去嗎？`, ['排進去吧', '婉拒', '你自己決定'], { id:n.id, z, w:w[1] }, 2);
 }
-function favorDone(o, ok){
+function favorDone(o, ok, one){
   const h = H(), n = npc(o.favor); if (!n || !n.alive) return;
   if (ok) { affAdd(n.id, 15); adj('mood', 6);
     const g = n.role === 'priest' ? '一瓶祝福過的藥水' : n.shop ? `${n.shop}的招待券` : n.role === 'smith' ? '一塊好磨刀石' : '親手做的便當';
     if (n.role === 'priest' || chance(.4)) potGot(h, 'pots', 1);
     ev('good', '人情', `${h.name}幫了${n.name}的忙，${thp(n)}送了${g}當謝禮`); remember('helped', { n:n.name });
     if (!offline) say(pickS([`${n.name}一直跟我道謝，有點不好意思`, `幫${n.name}一個忙，心情真好`])); }
-  else { affAdd(n.id, -4); if (/護送/.test(o.n) && chance(.3)) n.sick = dk() + ri(2, 5); ev('warn', '人情', `${h.name}沒能幫上${n.name}的忙`); }
+  else { affAdd(n.id, -4); if (/護送/.test(o.n) && chance(.3)) n.sick = dk() + ri(2, 5); if (one) evtAdd(`沒能幫上${n.name}的忙`); /* §D4-2f */ else ev('warn', '人情', `${h.name}沒能幫上${n.name}的忙`); }
 }
 function kidBorn(h){ const sex = chance(.5) ? 'm' : 'f', p = npc(h.partner);
   h.child = { name:freeName(), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
