@@ -158,7 +158,7 @@ DKB.look = now => EY && now - EY < 1500;
 // ================= 有些村民的委託寫「想找別人」（公會的照常，不會少） =================
 const NOH = ['搬新家，要找人搬箱子', '找人照顧小雞', '倉庫要修門', '找人陪爺爺散步', '送一籃蛋去隔壁村', '菜園的籬笆倒了'];
 DKB.noHim = h => { if (!h || !h.tag || h.tag.ok || h.jl) return ''; const L = [0, 1].slice(0, 1 + S.day % 2).map(i => { const v = S.npcs.filter(n => n.alive && !n.gone && !n.far && n.role === 'villager'), n = v.length ? v[(S.day * 7 + i * 3) % v.length] : null; return [NOH[(S.day * 5 + i * 2) % NOH.length], n ? n.name : '村民']; });
-  return L.map(([t, w]) => `<div class="pb ns qk qs4 dkNo"><div class="q4h"><span class="qsi">${IC('任務', 2)}</span><div><b>${esc(t)}</b><small>${esc(w)}貼的</small></div><b class="q4ok">想找別人</b></div></div>`).join(''); };
+  return L.map(([t, w]) => pgLn('', { c:'dkNo', pic:IC('任務', 2), n:esc(t), s:`${esc(w)}貼的`, tg:pgTg('想找別人', 'r') })).join(''); };
 // ================= 稱號 =================
 DKB.tag = (t, cls = '') => t ? `<span class="dkRow"><span class="pb ns dkTag ${cls}">${TAG}</span>${t.ok || t.self ? `<small class="dkOk">${t.ok ? t.self ? '自己說出來，後來也改了' : '後來他改了' : '他自己說出來的'}</small>` : ''}</span>` : '';
 DKB.endW = t => t.ok ? '大家後來記得的，是他幫過誰' : t.self ? '他做錯過，也自己說了出來' : '到最後，還是有人那樣叫他';

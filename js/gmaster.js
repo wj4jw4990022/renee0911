@@ -96,7 +96,7 @@ function gmSwap(ad){ const no = gmNames(), rk = guildRk(), out = [], ids = new S
 function gmAdState(){ const n = S && S.gm && S.gm.met && H() ? gmN() : null; if (!n || !n.alive || typeof adCan !== 'function' || !adCan() || adN('bd') >= 1 || S.gm.mw === dk() || gmBan()) return null; const hr = hourOf();
   if (gvIll(n) || hr < 8 || hr >= 19 || gmAway('gmaster') || S.agOut || S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id) || !gmList().length) return null; return [1, DUN_AD.free() ? '直接換一批' : adTest() ? '換一批' : '看廣告換一批']; }
 function gmAdAsk(){ const s = gmAdState(); if (!s) { renderSheet(); return; } const L = gmList(), n = gmN(); GM_ST = L.map(o => o.id).join();
-  openPop(`<div class="gmq"><span class="gvbf">${pimg(n)}</span><div class="gmsy">「這批不合適？我看看還有哪些。」</div><button class="gvq"${TIPA('問號', '換一批委託', '簡單的換簡單的，危險的換危險的。換來的報酬不一定比較高。接好的、限時的、跑業務帶回來的、魔王都不會換。一天一次。')} aria-label="怎麼換">${IC('問號', 2)}</button></div>
+  openPop(`<div class="gmq"><span class="gvbf">${pimg(n)}</span><div class="gmsy">「這批不合適？我看看還有哪些。」</div><button class="gvq"${TIPA('問號', '換一批委託', '簡單的換簡單的，危險的換危險的。換來的報酬不一定比較高。排好的、限時的、跑業務帶回來的、魔王都不會換。一天一次。')} aria-label="怎麼換">${IC('問號', 2)}</button></div>
     <div class="psec f16 mu"><b>會換掉這 ${L.length} 件</b></div><div class="gmls">${L.map(o => `<div>${qIcon(o)}<span>${esc((o.n || '').replace(/^[^：]*：/, ''))}</span></div>`).join('')}</div>
     <div class="gmbt"><button class="pb" id="gmNo"><b>先不要</b></button><button class="pb au" id="gmGo"><b>${DUN_AD.free() || adTest() ? '換' : '看廣告換'}</b></button></div>${adTest() ? '<div class="smno">測試用的，先不播廣告</div>' : ''}`, '換一批委託', '任務', true, true);
   $('gmNo').onclick = closeMission; $('gmGo').onclick = async () => { const b = $('gmGo'); if (!gmAdState()) { closeMission(); renderSheet(); return; } if (gmList().map(o => o.id).join() !== GM_ST) { toast('公會板剛剛變了，再看一次'); gmAdAsk(); return; }
@@ -108,16 +108,16 @@ function gmAdAsk(){ const s = gmAdState(); if (!s) { renderSheet(); return; } co
 function gmState(){ const n = S && S.gm && H() ? gmN() : null; if (!n) return null; const fr = n.aff >= 50, hr = hourOf(); if (!fr && !(n.frG === (H().gen || S.gen))) return null;   /* 這位勇者跟他當過朋友才列 */
   if (!n.alive) return [0, '公會長的位子空著']; if (gmBan()) return [0, '停權中不能換']; if (S.gm.sw === S.day) return [0, '下個月再換']; if (!fr) return [0, '再熟一點才能換']; if (gvIll(n)) return [0, `${n.name}生病了`];
   if (hr < 8 || hr >= 19) return [0, '公會早上 8 點開']; if (gmAway('gmaster')) return [0, `${n.name}在事務所等你`]; if (S.agOut) return [0, '你回來再換']; if (S.byeV && S.byeV.id === n.id || GVP && GVP.L.some(e => e.id === n.id)) return [0, `${n.name}在忙`]; return gmList().length ? [1, `請${n.name}換一批`] : [0, '沒有能換的']; }
-const gmHead = show => { const b = gmState(), a = gmAdState(); return show || b || a ? `<div class="gmhd"><div class="sec2 f16 qbzh">公會板</div><span class="gmsws">${a ? `<button class="pb gmsw" id="gmAd"><b>${esc(a[1])}</b></button>` : ''}${b ? `<button class="pb${b[0] ? ' au' : ''} gmsw" id="gmSw"${b[0] ? '' : ' disabled'}>${b[0] ? IC('任務', 2) : ''}<b>${esc(b[1])}</b></button>` : ''}</span></div>` : ''; };
-const gmNew = o => GM_NEW.has(o.id) ? '<span class="qkw gmnw">新</span>' : '';
-// 上面還有接好的、帶回來的案子：把公會板捲到看得到的地方
+const gmHead = n => { const b = gmState(), a = gmAdState(); return `<div class="pghd gmhd"><b>${npT(`公會板 ${n} 件`)}</b><span class="pgbs">${a ? `<button id="gmAd">${esc(a[1])}</button>` : ''}${b ? `<button class="${b[0] ? 'go' : ''}" id="gmSw"${b[0] ? '' : ' disabled'}>${esc(b[1])}</button>` : ''}</span></div>`; };
+const gmNew = o => GM_NEW.has(o.id) ? pgTg('新', 'b') : '';
+// 上面還有帶回來的案子：把公會板捲到看得到的地方
 function gmSee(){ requestAnimationFrame(() => { const e = document.querySelector('#app .gmhd'); let b = e && e.parentElement; while (b && !(b.scrollHeight > b.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(b).overflowY))) b = b.parentElement; if (b) b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 6; }); }
 function gmBind(B){ const b = B.querySelector('#gmSw'); if (b) b.onclick = gmAsk; const a = B.querySelector('#gmAd'); if (a) a.onclick = gmAdAsk; }
 
 // ---------- 小卡：問一次 → 公會裡，他把舊的撕下來、釘上新的 ----------
 let GM_ST = '';
 function gmAsk(){ const s = gmState(); if (!s || !s[0]) { if (s) toast(s[1]); renderSheet(); return; } const L = gmList(), n = gmN(); GM_ST = L.map(o => o.id).join();
-  openPop(`<div class="gmq"><span class="gvbf">${pimg(n)}</span><div class="gmsy">「這批不合適？我看看還有哪些。」</div><button class="gvq"${TIPA('問號', '換一批委託', '簡單的換簡單的，危險的換危險的。換來的報酬不一定比較高。接好的、跑業務帶回來的、魔王都不會換。一個月一次。')} aria-label="怎麼換">${IC('問號', 2)}</button></div>
+  openPop(`<div class="gmq"><span class="gvbf">${pimg(n)}</span><div class="gmsy">「這批不合適？我看看還有哪些。」</div><button class="gvq"${TIPA('問號', '換一批委託', '簡單的換簡單的，危險的換危險的。換來的報酬不一定比較高。排好的、跑業務帶回來的、魔王都不會換。一個月一次。')} aria-label="怎麼換">${IC('問號', 2)}</button></div>
     <div class="psec f16 mu"><b>會換掉這 ${L.length} 件</b></div><div class="gmls">${L.map(o => `<div>${qIcon(o)}<span>${esc((o.n || '').replace(/^[^：]*：/, ''))}</span></div>`).join('')}</div>
     <div class="gmbt"><button class="pb" id="gmNo"><b>先不要</b></button><button class="pb au" id="gmGo"><b>請他換</b></button></div>`, '換一批委託', '任務', true, true);
   $('gmNo').onclick = closeMission; $('gmGo').onclick = () => { const s = gmState(); if (!s || !s[0]) { closeMission(); if (s) toast(s[1]); renderSheet(); return; } if (gmList().map(o => o.id).join() !== GM_ST) { toast('公會板剛剛變了，再看一次'); gmAsk(); return; } const all = gmList().length, L = gmSwap(); if (!L.length) { closeMission(); renderSheet(); return; } gmShow(L.length, all - L.length); }; }
