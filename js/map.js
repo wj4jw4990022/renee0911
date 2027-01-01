@@ -55,15 +55,16 @@ const monHi = z => monHiC(z, cellOf(z));   // v19.72：有出口的路線，入�
 const monSlot = m => { if (m.rg) return m.rg;   /* §C1-4：換到別處重生的那隻，在牠出現的地方附近晃 */ const R = ZONES[m.z].rect, lo = monLo(m.z), end = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
 const RESPAWN_D = 120;   // §C1-4（方絢 1/1 選 120）：新的一隻離他至少多遠；野外打怪（草原，下面 respawn）、討伐委託（wildmis.js wqPlace）共用
 // §C1-4 §D1-5-5 重生一隻（草原、委託打完、紮營；成群的怪交給 pack.js）
-function respawn(m, fade){ if (m.gp != null) { if (!(m.mhp > 0)) pkDie(m); return; }   /* §C1-群：成群的怪由 pack.js 補 */ m.wl = null; m.mMet = 0;   /* v22.39：重生＝新的一隻，怪物出手的計時重算 */ m.mhp = null; m.sd = 0;   /* §D1-5-5：新的一隻是滿血 */ m.rg = null; const [a, b] = monSlot(m); m.x = rand(a, b);
+function respawn(m, fade){ if (m.gp != null) { if (!(m.mhp > 0)) pkDie(m); return; }   /* §C1-群：成群的怪由 pack.js 補 */ m.wl = null; m.mMet = 0;   /* v22.39：重生＝新的一隻，怪物出手的計時重算 */ m.mhp = null; m.swp = 0;   /* §D1-5-5：新的一隻是滿血 */ m.rg = null; const [a, b] = monSlot(m); m.x = rand(a, b);
   // §C1-4（方絢 1/1「再離得遠一點，而不是生在勇者身邊，這樣子永遠在原地就可以一直打」，選 120）：他在這一層時，新的一隻離他至少 120（約他走 2.4 秒；原本 80）。
-  // 自己那格放不下，就換到路上離他 120 以外、跟別隻至少隔 28 的地方，之後在那附近晃（m.rg，左右各 5）；找不到就只隔 18；整條路都放不下（路太短），放在離他最遠的那一頭、那裡站了別隻就往回讓一點。
+  // 自己那格放不下，就換到路上離他 120 以外、跟別隻至少隔 28 的地方，之後在那附近晃（m.rg，左右各 5）；找不到就只隔 18；整條路都放不下（路太短），在離他最遠的那一段裡挑，再不行放最遠那一頭、那裡站了別隻就往回讓一點。路多長照 monLo、monHi 算，地圖加寬不用改這裡。
   // 委託打完、紮營時那一層的怪重生也照這條（v22.39 開發者 12/16「怪物復活不能是在勇者身邊」）
   try { const h = S && H(), D = RESPAWN_D, here = h && !['dead', 'retired', 'left'].includes(h.act) && (h.zone === m.z || (h.act === 'mission' && h.mission && h.mission.z === m.z) || (h.act === 'camp' && h.campZ === m.z) || (typeof SCN !== 'undefined' && SCN && SCN.z === m.z)), far = x => Math.abs(x - h.x);
     const O = mons.filter(o => o !== m && o.z === m.z && !o.amb && o.gp == null), free = (x, g) => O.every(o => Math.abs(o.x - x) >= g);
     if (here && (far(m.x) < D || !free(m.x, 18))) { const R = ZONES[m.z].rect, lo = monLo(m.z) + 9, hi = (monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0))) - 9; let x = null;
       for (let k = 0; k < 8 && x == null; k++) { const v = rand(a, b); if (far(v) >= D && free(v, 18)) x = v; }   // 先在自己那格找
-      if (x == null) { for (const g of [28, 18]) for (let k = 0; k < 40 && x == null; k++) { const v = rand(lo, hi); if (far(v) >= D && free(v, g)) x = v; }
+      if (x == null) { const mx = Math.max(far(lo), far(hi)), D2 = mx >= D ? D : mx * .7;   // 路太短（兩頭都不到 120）：在離他最遠那一段（最遠距離的七成以外）裡挑，不會全排在盡頭
+        for (const g of [28, 18]) for (let k = 0; k < 40 && x == null; k++) { const v = rand(lo, hi); if (far(v) >= D2 && free(v, g)) x = v; }
         if (x == null) { const e = far(hi) >= far(lo) ? hi : lo, sd = e === hi ? -1 : 1; x = e; for (let v = e; Math.abs(v - e) <= 90 && far(v) >= 40; v += sd * 6) if (free(v, 18)) { x = v; break; } }
         m.rg = [Math.max(lo, x - 5), Math.min(hi, x + 5)]; }
       m.x = x; }
@@ -3924,7 +3925,7 @@ function stageAim(s, h, o, now){ const L = o.lv; if (dfOn(o)) return; /* §D6-4�
   if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10 || (L.w && m.bite) /* §演-7：從後面咬篷車的也要回頭打 */); if (a.length) pool = a; } if (!pool.length) return;
   const ref = s.t === 'escort' && s.cart ? s.cart[0] + 22 : h.x, d = m => Math.abs(m.x - ref) + (Math.abs(h.y - (m.y + 4)) > 14 ? 999 : 0), best = L.w ? wqPick(s, h, o, pool, d) : pool.reduce((a, m) => d(m) < d(a) ? m : a), cur = pool.find(m => m.fi === L.fi);
   if (cur && (cur === best || !L.w || !L.q[cur.fi].ext) && d(cur) <= d(best) + 12) return; lvSwap(L, s, best.fi); }
-// 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
+// 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地　§演-7-討
 function stageMove(s, h, o, now, sdt, run){ if (dfOn(o)) { dfMove(s, h, o, now, sdt, run); return; } /* §D6-4 */ if (elHold() || s.rv /* §F4-找：翻到的那一下，怪先不走過來 */) run = false;   /* 檢查員 12/16：跟精英、寶箱怪打的時候，任務的怪停著看（不啃田、不打被保護的人） */ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
   if (L.w && (L.endWait || L.done || L.gate)) { s.mobs.forEach(m => { m.bite = 0; m.vx = 0; m.go = 0; m.home = m.x; }); return; }   // §演-7：做完了，剩下的留在原地
   if (L.w && (s.t === 'escort' || s.t === 'guard')) { const rx = s.t === 'escort' ? (s.cart ? s.cart[0] + 22 : null) : s.sx, d = rx != null && sameL && routeOf(hx) === s.z ? Math.abs(hx - rx) : 1e9; s.near = d < (s.near ? 260 : 130); if (!s.near) { s.mobs.forEach(m => { m.bite = 0; m.vx = 0; m.go = 0; }); return; } }   // §演-7（試跑 v23.35）：他還在半路上，怪先不咬篷車、不啃田（原本人還沒到，篷車就被打壞）
@@ -3933,7 +3934,7 @@ function stageMove(s, h, o, now, sdt, run){ if (dfOn(o)) { dfMove(s, h, o, now, 
     if (s.t === 'rescue' && !L.ph && !L.w) w = m.home;
     else if (s.t === 'guard' && !m.go) w = m.home + Math.sin(now / 1800 + m.ph) * 3;   // v21.99：守衛時還沒輪到的怪站在原地
     else if (cur && typeof otMealPh === 'function' && otMealPh(h)) w = m.home;   // v22.42：他坐下吃晚餐時，正要打的那隻退回原地，不湊過來
-    else if ((cur || m.fi === L.fi + 1) && L.w && s.t === 'slay' && !scnRanged(h, o) && !(s.z > 0 && (pkHost(s.z, s.c || 0) || !L.first))) w = m.home + Math.sin(now / 1800 + m.ph) * 3;   // §演-7-討（方絢 1/1「不要永遠在原地就可以一直打」）：討伐委託裡不會主動打人的怪（草原；森林第 1、2 層還沒被打到時）站在原地，他自己走過去打；正在打的、排下一隻的都不湊過來。會追人的層照 §C1-群、弓手法師照舊
+    else if ((cur || m.fi === L.fi + 1) && L.w && s.t === 'slay' && !scnRanged(h, o) && !(s.z > 0 && (pkHost(s.z, s.c || 0) || !L.first)) && Math.abs(m.x - m.home) < 6) w = cur ? m.home : m.home + Math.sin(now / 1800 + m.ph) * 3;   /* 已經走到他身邊的不退回去；正在打的那隻不晃，他才不用跟著挪 */   // §演-7-討（方絢 1/1「不要永遠在原地就可以一直打」）：討伐委託裡不會主動打人的怪（草原；森林第 1、2 層還沒被打到時）站在原地，他自己走過去打；正在打的、排下一隻的都不湊過來。會追人的層照 §C1-群、弓手法師照舊
     else if (cur && (dh < 70 || (scnRanged(h, o) && !scnRgWait(L) && dh < rgFar(h) + 40) || s.t === 'escort') && sameL && !(L.w && s.t === 'rescue' && !MOB_ON(s.z) && !m.bite && !(ex != null && Math.abs(m.x - ex) < 45) && !wqBlock(s, h, o, wqTo(s, h, o)))) { const rg = scnRanged(h, o); if (rg && scnRgWait(L)) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = RG_RUN; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
     else if (m.fi === L.fi + 1 && dh < 55 && T == null && sameL) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
     else if (ex != null && Math.abs(m.x - ex) < 45 && !(L.w && bite)) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
