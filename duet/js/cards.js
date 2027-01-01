@@ -35,10 +35,6 @@ const CKP = {
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
       return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
   // §E2-1（方絢 1/1）：寶物庫不再分三排小卡，一打開就是「全部寶物加起來」、14 格寶物、鎮店之寶（office9.js vaultView）
-  'gear/shop': B => { const top = ckCh(B, '.shtop'), K = ckKids(B), out = []; let cur = null;
-    K.forEach(el => { if (el.matches('.shh2')) { cur = { n:ckTx(el), nodes:[el] }; out.push(cur); } else if (cur && el.matches('.shg')) { cur.nodes.push(el); const L = [...el.querySelectorAll('button small')].map(ckTx);
-      cur.ic = ckImg(el); cur.s = L.slice(0, 3).join('、') + (L.length > 3 ? '…' : ''); cur.tag = `${L.length} 種`; cur.tc = 1; } });
-    if (!out.length) return; return { keep:[top].filter(Boolean), cards:out }; },
   'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
     return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
       { n:'說話風格', ic:ckIc('說話'), s:`現在：${ckOnBtn(st) || ''}・只影響你說話的口氣`, nodes:[st] },
@@ -47,8 +43,7 @@ const CKP = {
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc', 'gear/tkt':'.dsl > *', 'gear/proc':'.bzp, .prq2',
-  'hero/ledger':'.lgc', 'quest/hid':'.hidb' };
+const CK_FLOAT = { 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc' /* 這兩頁沒換新外框，自己浮上來 */, 'hero/ledger':'.lgc', 'quest/hid':'.hidb' };
 function ckFloat(B, k, s0){ const fresh = CK.seen !== k; CK.seen = k; const sel = s0 || CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
 // ---------- 套上去：renderSheet 畫完之後 ----------

@@ -85,8 +85,7 @@ QH.gpPay = function(i){ if (typeof t1Gap === 'function') t1Gap();
     say('謝啦！小弟會照樣把藥水送到事務所，錢記在事務所帳上。想讓我自己買，在「倉庫 › 藥水」關掉就好。'); }
   else { S.gpPay = 0; if (i === 1) say('好吧，我自己省著點用。'); } };   // 沒回（時間到）就當不答應，不講話
 // 倉庫 › 藥水 最下面的開關（問過才出現）
-function gpPayRow(){ if (S.gpPay == null) return ''; const on = S.gpPay === 1;
-  return `<div class="ptr"><span class="pti">${IC('金幣', 2)}</span><span class="ptm">藥水錢事務所出 <span class="hq"${TIPA('問號', '藥水錢事務所出', `開著時，他每天回村後，驛站小弟把血量藥水送到事務所的櫃子，補到他身上加櫃子共 ${GP_PAY_H} 瓶，照商店價從事務所扣錢（月結卡「藥水」那行）。事務所的錢不夠就少補幾瓶。關掉就換他自己用錢包買，他會先留房租。`)}>${IC('問號', 2)}</span><small>${on ? `開著：每天補血量藥水到 ${GP_PAY_H} 瓶` : '關著：他自己買'}</small></span><button class="ptg" data-b="po_gp">${on ? '關掉' : '打開'}</button></div>`; }
+function gpPayRow(){ if (S.gpPay == null) return ''; const on = S.gpPay === 1; return pgRo('data-b="po_gp"', IC('金幣', 2), `藥水錢事務所出 <span class="hq"${TIPA('問號', '藥水錢事務所出', `開著時，他每天回村後，驛站小弟把血量藥水送到事務所的櫃子，補到他身上加櫃子共 ${GP_PAY_H} 瓶，照商店價從事務所扣錢（月結卡「藥水」那行）。事務所的錢不夠就少補幾瓶。關掉就換他自己用錢包買，他會先留房租。`)}>${IC('問號', 2)}</span>`, on ? `每天幫他補血量藥水到 ${GP_PAY_H} 瓶` : '現在是他自己買', pgTg(on ? '開著' : '關著', on ? 'g' : 'n')); }
 function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢改由事務所出' : '藥水改回他自己買'); renderAll(); if (typeof save === 'function') save(); }
 // 離開遊戲時：開著就每天直接補（沒人看，不演小弟）
 { const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H() && H().act !== 'bed' && !(H().bedDays > 0) /* 躺床的那幾週不補，跟他自己買的時候一樣 */) { const h = H(), n = gpPayN(h, 1); if (n.h) { const g = n.h * potP(); S.gold -= g; finAdd('pot', -g, `藥水 ${n.h} 瓶`); h.pots = (h.pots || 0) + n.h; } } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }

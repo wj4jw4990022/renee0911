@@ -10,9 +10,9 @@ const nowH = () => dk() * 24 + hourOf() - 6;   // v22.33（檢查員）：原本
 function procSend(k, n){ const src = procSrc(k), need = n * 3, fee = procFee(k) * n; S.mat = S.mat || {};
   if ((S.mat[src] || 0) < need || S.gold < fee || n < 1) return false;
   matTake(src, need); /* 先用不能賣的（§K4-券） */ S.gold -= fee; finAdd('smith', -fee, `加工${matName(k)}`);
-  shelf()[k] = (shelf()[k] || 0) + n; ev('good', '加工', `${matName(k)} ×${n} 做好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } toast(`做好 ${n} 份${matName(k)}，放在工坊材料架`); return true; }
+  shelf()[k] = (shelf()[k] || 0) + n; ev('good', '加工', `${matName(k)} ×${n} 做好了，放在打造的「加工」`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } toast(`做好 ${n} 份${matName(k)}，放在工坊材料架`); return true; }
 // 舊存檔還在做的那幾批：直接完成（以前要等半天）
-function procTick(){ if (!S.procQ || !S.procQ.length) return; S.procQ.forEach(q => { shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } }); S.procQ = []; if (!offline) renderFeed(true); }
+function procTick(){ if (!S.procQ || !S.procQ.length) return; S.procQ.forEach(q => { shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在打造的「加工」`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } }); S.procQ = []; if (!offline) renderFeed(true); }
 // ---------- 打造（製-2、製-3、製-4）：本體（加工好的）＋零件（那區怪的常見素材）＋加成（少見部位／精英／魔王，可不放）＋工錢 ----------
 // 零件只用前三層怪的（0 弱、1 普通、2 偏強）；第 4 層強敵（3）的素材只拿來強化跳階（loot.js FG_JMAT），不要放進配方（方絢 12/26「每個地區都一樣」）
 const RCP = { w:{ b:[['p', 2]], p:[[2, 2], [1, 2]], g:1.5 }, sub:{ b:[['p', 1], ['l', 1]], p:[[2, 1], [1, 1]], g:.8 }, body:{ b:[['l', 2], ['p', 1]], p:[[1, 3]], g:1 }, head:{ b:[['p', 1], ['l', 1]], p:[[0, 3]], g:1 },
@@ -153,25 +153,28 @@ const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subO
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   if (typeof t1Gift === 'function' && (smOne() && firstGear() || t1Gift() && !SM.g0)) { SM.z = 0; SM.g0 = 1; }   // 第一件做草原的：只列一件時不能換地區；第 3 個月起老葛還沒送的，第一次打開先停在草原
   const nb = smNb(), up = smUpOn(), sc = !up && typeof scrTabOn === 'function' && scrTabOn();   /* §E1-5：貼卷軸不用等強化開 */ if (up ? SM.tab === 'scr' : SM.tab === 'up' || SM.tab === 'scr' && !sc) SM.tab = up ? 'up' : 'make';
-  let o = !up && !sc ? '' : !up ? `<div class="tb2"><button class="${SM.tab === 'make' ? 'g' : ''}" data-b="sm_t_make">打造</button><button class="${SM.tab === 'scr' ? 'g' : ''}" data-b="sm_t_scr">貼卷軸</button></div>` : `<div class="tb2"><button class="${SM.tab === 'make' ? 'g' : ''}" data-b="sm_t_make">打造</button><button class="${SM.tab === 'up' ? 'g' : ''}" data-b="sm_t_up">強化</button>${typeof cnTab === 'function' ? cnTab() : ''}</div>`;
-  if (SM.tab === 'shop') { if (typeof cnOn === 'function' && cnOn('smith')) return o + cnShopView(h); SM.tab = 'make'; }
-  const tile = (code, img, nm, tx, ok) => `<button class="smk" data-b="${code}"><span>${img}</span><span class="smkt">${nm}<small class="${ok ? 'ok' : ''}">${tx}</small></span></button>`;
-  if (SM.tab === 'make') {
-    if (typeof smithyBtn === 'function' && !nb) o += smithyBtn();
-    if (top > 0 && !smOne()) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
-        // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
-    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!smOne() || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), gf = typeof t1GiftAt === 'function' && t1GiftAt(s, SM.z) && t1GiftL(s).some(x => x.h < x.n), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), gf ? '缺的材料老葛送' : l ? ((h.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個材料`) : '可以打造', gf || !l); }).join('')}</div>`;
-  } else if (SM.tab === 'scr') { const g = gearOf(h), sls = SLOTS7.filter(s => g[s] && (s !== 'sub' || subOf(h)));
-    o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], X = (it.x || []).length, l = X ? scrLeft(it) : 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), smSlN(h, s), !X ? '不能貼' : l ? `還能貼 ${l} 次` : '貼滿了', l > 0); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>';
-  } else {
-    const g = gearOf(h), sls = SLOTS7.filter(s => g[s]), emp = SLOTS7.filter(s => !g[s] && fgLv(h, s) && (s !== 'sub' || subOf(h)));   // emp：空著但強化過的格子（§E3-1 ＋幾留著）
-    o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = fgLv(h, s); return tile('sm_f_' + s, gearImg(h, s, it, 40), `${fgSlN(h, s)} +${f}`, f >= FORGE_MAX ? '強化到頂了' : fgJump(f) ? `下一級跳階 +${f + 1}` : `可以強化到 +${f + 1}`, f < FORGE_MAX); }).join('')}${emp.map(s => tile('sm_f_' + s, `<img src="${gearURL(gk(h, s), null)}" width="40" height="40" style="opacity:.35" alt="">`, `${fgSlN(h, s)} +${fgLv(h, s)}`, '先穿上裝備', false)).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
-  return o; }
+  const SH = up && typeof cnOn === 'function' && cnOn('smith'); if (SM.tab === 'shop' && !SH) SM.tab = 'make';
+  const T = [['make', '打造']].concat(up ? [['up', '強化']] : sc ? [['scr', '貼卷軸']] : [], SH ? [['shop', '大武具店']] : []), g = gearOf(h), sls = SLOTS7.filter(s => g[s] && (s !== 'sub' || subOf(h))), none = '<div class="npcd pgem">身上還沒有裝備</div>', mi = (k, n) => `<span class="mi">${matImgTag(k, 20)}${n}</span>`;   // §K總-18
+  let o = T.length > 1 ? pgSg(T.map(([k, n]) => [`data-b="sm_t_${k}"`, n, SM.tab === k])) : '';
+  if (SM.tab === 'shop') return pgW(o + cnShopView(h));
+  if (SM.tab === 'make') { const one = smOne();
+    if (top > 0 && !one) o += pgSg([...Array(top + 1).keys()].map(z => [`data-b="sm_z_${z}"`, ZONES[z].n, SM.z === z]), 'two');
+    o += `<div class="pgg2">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!one || s === t1CraftSl(h))).map(s => { const R = rcpOf(s, SM.z), l = smLack(s, SM.z), BP = bodyPlan(R), gf = typeof t1GiftAt === 'function' && t1GiftAt(s, SM.z) && t1GiftL(s).some(x => x.h < x.n), M = new Map();
+      R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).forEach(x => M.set(x.k, x.n - haveOf(x.k))); BP.filter(x => x.short > 0).forEach(x => M.set(x.raw, Math.max(M.get(x.raw) || 0, x.short)));   // 差哪一種、差幾個：零件和做本體的原料一起算
+      const L = [...M], fee = BP.reduce((a, x) => a + (x.fee || 0), 0), cost = R.gold + fee, poor = S.gold < cost;
+      return pgCa(`data-b="sm_s_${s}"`, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), (h.made || {})[s + '_' + SM.z] ? '做過一件了' : '', gf ? '<b>缺的老葛送</b>' : l ? `<b>還差</b><span class="ms">${L.slice(0, 2).map(([k, n]) => mi(k, n)).join('')}${L.length > 2 ? '…' : ''}</span>` : `<b>${poor ? '錢不夠' : '可以打造'}</b>${gIC(fmt(cost))}`, gf || !l && !poor ? 'g' : 'r'); }).join('')}</div>`;
+    if (!nb && typeof smithLv === 'function') { const l = smithLv(); o += pgRo('data-b="sm_dn"', smHam(3), `村裡的鐵匠鋪 ${l} 級`, l ? `做出菁英以上的機會 ${smLvHi(0)}% → ${smLvHi(l)}%` : '捐錢給老葛，更容易做出好裝備', pgAr); }
+  } else if (SM.tab === 'scr') o += sls.length ? `<div class="pgg2">${sls.map(s => { const it = g[s], X = (it.x || []).length, l = X ? scrLeft(it) : 0; return pgCa(`data-b="sm_f_${s}"`, gearImg(h, s, it, 40), smSlN(h, s), X ? `${X} 行詞條` : '沒有詞條', `<b>${!X ? '不能貼' : l ? `還能貼 ${l} 次` : '貼滿了'}</b>`, l > 0 ? 'g' : ''); }).join('')}</div>` : none;
+  else { const emp = SLOTS7.filter(s => !g[s] && fgLv(h, s) && (s !== 'sub' || subOf(h)));   // emp：空著但強化過的格子（§E3-1 ＋幾留著）
+    const mv = (s, f) => { const a = smMv(h, s, f), b = smMv(h, s, f + 1), i = a.lastIndexOf(' ') + 1; return i && b.startsWith(a.slice(0, i)) ? `${a.slice(0, i).trim()}<br><span class="nw">${a.slice(i)}→${b.slice(i)}</span>` : `${a} → ${b}`; };
+    o += sls.length || emp.length ? `<div class="pgg2">${sls.map(s => { const it = g[s], f = fgLv(h, s), mx = f >= FORGE_MAX, nd = mx ? [] : forgeNeed(h, s), lk = !mx && forgeLack(nd), p = mx ? 0 : forgeP(h, s), poor = S.gold < p;
+      return pgCa(`data-b="sm_f_${s}"`, gearImg(h, s, it, 40), `${fgSlN(h, s)} +${f}`, mx ? smMv(h, s, f) : mv(s, f), mx ? '<b>強化到頂了</b>' : lk ? `<b>跳階還差</b><span class="ms">${nd.filter(x => haveOf(x.k) < x.n).slice(0, 2).map(x => mi(x.k, x.n - haveOf(x.k))).join('')}</span>` : `<b>${poor ? '錢不夠' : fgJump(f) ? '跳階' : '強化'}</b>${gIC(fmt(p))}`, mx ? '' : lk || poor ? 'r' : fgJump(f) ? 'y' : 'g'); }).join('')}${emp.map(s => pgCa(`data-b="sm_f_${s}"`, `<img src="${gearURL(gk(h, s), null)}" width="40" height="40" style="opacity:.4" alt="">`, `${fgSlN(h, s)} +${fgLv(h, s)}`, '這一格強化過', '<b>先穿上裝備</b>', '', 1)).join('')}</div>` : none; }
+  return pgW(o); }
 let smT = 0;   // 半秒內連點只算一次，不會手滑強化兩次
 const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B = $('mBox');
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'on') { SM.on = SM.on ? 0 : 1; SM.ab = SM.abq = 0; } else if (a === 'ab') { SM.ab = SM.ab === +v ? 0 : +v; SM.abq = 0; } else if (a === 'abno') SM.abq = 0; else if (a === 'hunt') { smHunt(v); return; } else if (a === 'scr') { SM.scr = +v; SM.ask = ''; } else if (a === 'um') { SM.um = v; SM.ask = ''; }
-    else if (a === 'scno') { SM.ask = ''; smithUpPop(); return; } else if (a === 'scok') { SM.ask = ''; const it = gearOf(H())[SM.fs]; if (it) it.sn = 1; smithScr(H(), smithUpPop); return; } else if (a === 'xa') { SM.ask = 'xa'; smithUpPop(); return; } else if (a === 'xaok') { SM.ask = ''; smithAdd(H(), smithUpPop); return; } else if (a === 'shop') { closeMission(); if (typeof CK !== 'undefined') { CK.last = 'gear/shop'; CK.step['gear/shop'] = '強化卷軸'; } openSheet('gear', 'shop'); return; }
+    else if (a === 'scno') { SM.ask = ''; smithUpPop(); return; } else if (a === 'scok') { SM.ask = ''; const it = gearOf(H())[SM.fs]; if (it) it.sn = 1; smithScr(H(), smithUpPop); return; } else if (a === 'xa') { SM.ask = 'xa'; smithUpPop(); return; } else if (a === 'xaok') { SM.ask = ''; smithAdd(H(), smithUpPop); return; } else if (a === 'shop') { closeMission(); scrShop(); return; }
     else if (a === 'go') { if (smPick() === 'b1') { SM.abq = 1; smithMakePop(); return; }   /* 深淵結晶：老葛再問一次（只問這一件，不再問夠不夠強） */ if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; } else if (a === 'fgyes') { smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H(), smithUpPop); return; } else if (a === 'sc') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithScr(H(), smithUpPop); return; }   /* v22.53：強化動畫演完按「好」才回小卡 */
     if (a === 'fgno' && smNb()) { closeMission(); if (smOne() && typeof closeSheet === 'function') closeSheet(); /* §K0-1-2：部位全列以後留在打造頁，可以改選別件 */ return; }   // v22.73（AI 試跑 v22.72，開發者 12/19「修」）：教學期間沒有「加好料」，「先不要」直接關掉回地圖（原本停在打造頁，要再按兩次 ✕）
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，「加好料」閃兩下
@@ -188,11 +191,10 @@ function fgCmp(h){ const sl = SM.sl, z = SM.z, cur = h && gearOf(h)[sl]; if (!cu
   return { cur, L, mk, m0, m1, weak:m1[1] < m0[1] * .95 }; }
 function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk, m0 } = F;
   const sm = typeof npc === 'function' ? npc('chen') : null, who = sm && sm.alive ? sm.name : '鐵匠';
-  smPop(`<div class="fgak"><span class="prf">${sm && sm.alive ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，${F.weak ? `比${esc(h.name)}身上那件還弱` : `跟${esc(h.name)}身上那件差不多`}喔。還要打嗎？</div></div>
-    <div class="fgcmp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span><span>${ICOL[cur.c].n}・${fgTxt(m0)}</span></div>
-      <div class="ye"><b>這次大概</b>${L.slice(0, 2).map(([v, i]) => `<span>${ICOL[i].n} ${Math.round(v * 100)}%：${fgTxt(fgMain(h, mk(i)))}</span>`).join('')}</div></div>
-    <div class="smno">${smNb() || SM.on || !smBest(SM.sl, SM.z) ? '等下一區的素材，會好很多。' : '打開「加好料」、或等下一區的素材，會好很多。'}</div>
-    <div class="fgbt"><button class="smb" data-sm="fgno">先不要</button><button class="smb fgg" data-sm="fgyes">還是要打</button></div>`, '打造之前');
+  smPop(npW(npCd(pgSy(sm && sm.alive ? pimg(sm) : IC('鐵匠', 2), esc(who), `「等一下！這件做出來，${F.weak ? `比${esc(h.name)}身上那件還弱` : `跟${esc(h.name)}身上那件差不多`}喔。還要打嗎？」`))
+    + `<div class="pgw2"><div><b class="h">身上的</b><span>${esc(itemName(h, cur))}</span><span>${ICOL[cur.c].n}・${fgTxt(m0)}</span></div><div class="on"><b class="h">這次大概</b>${L.slice(0, 2).map(([v, i]) => `<span>${ICOL[i].n} ${Math.round(v * 100)}%：${fgTxt(fgMain(h, mk(i)))}</span>`).join('')}</div></div>`
+    + npNt(smNb() || SM.on || !smBest(SM.sl, SM.z) ? '等下一區的素材，會好很多' : '打開「加好料」、或等下一區的素材，會好很多')
+    + pgBt('<button class="go" data-sm="fgno">先不要</button>', '<button data-sm="fgyes">還是要打</button>')), '打造之前');
   return true; }
 // §E3-10（方絢 12/22「打造簡化成三步」，草圖3_打造三步）：①選好的部位 ②材料自動從倉庫拿，不夠就叫他去打 ③「加好料」一個開關，自動放手上最好的；完整機率收進問號
 //   教學期間只有 ①②；材料不夠時不出現 ③，一次只處理一件事；「加好料」每次打開小卡都是關著的
@@ -206,72 +208,70 @@ function smithMakePop(){ if (typeof t1Gift === 'function' && smOne() && t1Gift()
   const add = smPick(h), r0 = craftRow(sl, z, null), rr = craftRow(sl, z, add), ab = add === 'b1', sk = smSetK(sl, z), mkS = setMakeZ(sl, z, add) != null, canS = setMakeZ(sl, z, 'e' + z) != null;
   const tip = L => L.map((v, i) => v > 0 ? `${ICOL[i].n} ${Math.round(v * 1000) / 10}%` : '').filter(Boolean).join('、');
   const mats = `<div class="smm">${R.list.map(x => smMat(x.k, x.n)).join('')}</div>`;
-  const lv = h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : '';
-  const buy = BB.length ? `<div class="smno smby"><span>含加工費 ${gIC(fmt(BB.reduce((a, x) => a + x.fee, 0)))}</span><span>${BB.map(x => `<b>${matName(x.raw)} ${x.n * 3} 個做成${matName(x.k)} ${x.n} 個</b>`).join('')}</span></div>` : '';
-  let o = smStep(1, `${ZONES[z].n}的${smSlN(h, sl)}`, '選好的部位') + smStep(2, '材料', lack ? `還差 ${miss.n - haveOf(miss.k)} 個${matName(miss.k)}` : BB.length ? '夠了，少的順手加工' : '夠了，自動從倉庫拿', lack ? 'no' : 'ok') + mats;
+  const lv = h.lv < ZLV[z] ? npNt(`要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級`) : '';
+  const buy = BB.length ? npNt(`含加工費 ${gIC(fmt(BB.reduce((a, x) => a + x.fee, 0)))}`, ...BB.map(x => `${matName(x.raw)} ${x.n * 3} 個做成${matName(x.k)} ${x.n} 個`)) : '';
+  let o = npCd(smStep(1, `${ZONES[z].n}的${smSlN(h, sl)}`, '選好的部位') + smStep(2, '材料', lack ? `還差 ${miss.n - haveOf(miss.k)} 個${matName(miss.k)}` : BB.length ? '夠了，少的順手加工' : '夠了，自動從倉庫拿', lack ? 'no' : 'ok') + mats);
   if (lack) { const F = smFoe(miss.k), one = smOne(), P = one ? '' : smPinned(F), more = new Set([...R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).map(x => x.k), ...BP.filter(x => x.short > 0).map(x => x.raw)]).size > 1, G = F.g;
-    o += one ? `<button class="smb" disabled>材料還差 ${lack} 個</button><div class="smno">要他打怪帶回來</div>`
-      : `<button class="smb" data-sm="hunt:${miss.k}" ${P ? 'disabled' : ''}>${P === 'now' ? (F.lock ? `他正在${CELL_N[z][F.c]}` : G ? `他正在採${F.n}` : `他正在打${F.n}`) : P ? '他下次出門就去' : F.lock ? `叫他去${CELL_N[z][F.c]}開路` : G ? `叫他去${CELL_N[F.z][F.c]}採${F.n}` : `叫他去打${F.n}`}</button><div class="smno">${miss.body ? `3 個${matName(miss.k)}才做得出 1 個${matName(miss.body)}。` : ''}${G ? `${F.n}是他打怪途中順手採的${more ? '，其他材料之後再去打' : ''}` : F.lock ? `${F.n}在${CELL_N[z][F.deep]}，${cellLeft(z, F.c) > 0 ? `再打倒 ${cellLeft(z, F.c)} 隻才會開${F.deep - F.c > 1 ? '下一層' : ''}` : '快開了'}` : `${F.n}在${CELL_N[z][F.c]}${more ? '，其他零件之後再去打' : ''}`}</div>`; }
+    o += one ? npNt('要他打怪帶回來') + pgBt(`<button disabled>材料還差 ${lack} 個</button>`)
+      : npNt(miss.body && `3 個${matName(miss.k)}才做得出 1 個${matName(miss.body)}`, G ? `${F.n}是他打怪途中順手採的${more ? '，其他材料之後再去打' : ''}` : F.lock ? `${F.n}在${CELL_N[z][F.deep]}，${cellLeft(z, F.c) > 0 ? `再打倒 ${cellLeft(z, F.c)} 隻才會開${F.deep - F.c > 1 ? '下一層' : ''}` : '快開了'}` : `${F.n}在${CELL_N[z][F.c]}${more ? '，其他零件之後再去打' : ''}`)
+        + pgBt(`<button class="go" data-sm="hunt:${miss.k}" ${P ? 'disabled' : ''}>${P === 'now' ? (F.lock ? `他正在${CELL_N[z][F.c]}` : G ? `他正在採${F.n}` : `他正在打${F.n}`) : P ? '他下次出門就去' : F.lock ? `叫他去${CELL_N[z][F.c]}開路` : G ? `叫他去${CELL_N[F.z][F.c]}採${F.n}` : `叫他去打${F.n}`}</button>`); }
   else { if (!nb) { const use = best && SM.on ? `<div class="s3u${SM.ab ? ' off' : ''}">${matImgTag(best, 32)}<span>${matName(best)} 1 個<small>自動挑最好的，用完剩 ${haveOf(best) - 1} 個</small></span></div>` : '';
       const cry = SM.on && abyOk(sl, z, h) ? `<button class="s3u aby${ab ? ' on' : ''}" data-sm="ab:1">${matImgTag('b1', 32)}<span>深淵結晶 1 個<small>${ab ? '一定做出深淵裝備' : '很稀有，不會自動放'}</small></span><u>${ab ? '拿掉' : '改放這個'}</u></button>` : '';
       const own = SM.on && sk && best !== sk ? `<button class="s3u set${SM.ab === 2 ? ' on' : ''}" data-sm="ab:2">${matImgTag(sk, 32)}<span>${matName(sk)} 1 個<small>${SM.ab === 2 ? `用完剩 ${haveOf(sk) - 1} 個` : `會做成${SET_D[z].n}的套裝件`}</small></span><u>${SM.ab === 2 ? '拿掉' : '改放這個'}</u></button>` : '';   // 自動挑到的不是做套裝的料：讓你自己換
       const mark = mkS ? `<div class="tsmk">${setMark(z, 28)}<span>會做成<b>${SET_D[z].n}</b>的套裝件，穿上就綁定他${rr[6] > 0 ? '。做出遠古就不算套裝件' : ''}</span></div>` : '';
       const can = best || abyOk(sl, z, h), hi0 = rowHi(r0), hi1 = rowHi(rr), F = ab ? null : fgCmp(h);
-      o += smStep(3, '要不要加好料') + `<div class="s3b${SM.fgFl && Date.now() - SM.fgFl < 1500 ? ' fgfl' : ''}"><button class="s3t${SM.on ? ' on' : ''}" data-sm="on" role="switch" aria-checked="${!!SM.on}" ${can ? '' : 'disabled'}><b>加好料</b><em></em></button>${can ? '' : '<small>倉庫沒有好料。精英怪、魔王會掉，其他怪也偶爾會掉</small>'}${use}${own}${cry}${mark}</div>`;
-      o += (ab ? `<div class="s3o"><span>一定做出</span><b style="color:${ICOL[7].tx}">深淵</b></div>` : `<div class="s3o"><span>英雄以上</span>${add ? `<s>${smPc(hi0)} →</s><b class="cg">${smPc(hi1)}</b>` : `<b>${smPc(hi0)}</b>`}<span class="s3q" data-tipup="1"${TIPA('問號', '會做出什麼', `現在：${tip(rr)}。${add ? `沒加好料：${tip(r0)}。` : ''}${smithLv() ? `鐵匠鋪 Lv ${smithLv()} 已經算進去了。` : ''}${rr[6] > 0 ? `遠古每次沒做出來，下次多 ${ANC.up * 100}%，做出來再從頭算。` : ''}${canS && !mkS ? `加好料放${matName('e' + z)}，會做成${SET_D[z].n}的套裝件。` : ''}`)}>${IC('問號', 2)}</span></div>`)
-        + `<div class="s3bar">${rr.map((v, i) => `<i style="width:${v * 100}%;background:${icBg(i)}"></i>`).join('')}</div>${!ab && rr[6] > 0 ? `<div class="smno">遠古 ${Math.round(rr[6] * 1000) / 10}%</div>` : ''}${F ? `<div class="smno" style="color:#c8372b">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''}`; }
-    const sm = g8Smith();
-    o += lv + (SM.abq ? `<div class="fgak"><span class="prf">${sm ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(sm ? sm.name : '鐵匠')}</b>${G8_SAY.q}</div></div><div class="fgbt"><button class="smb fgg" data-sm="abno">先不要</button><button class="smb g8pu" data-sm="fgyes" ${poor || gqFull() ? 'disabled' : ''}>用掉它</button></div>`
-      : gqFull() ? `<button class="smb" disabled>倉庫的裝備滿了，先整理</button><div class="smno">到倉庫「裝備」頁回收或擴充</div>` : `<button class="smb${ab ? ' g8pu' : ''}" data-sm="go" ${poor ? 'disabled' : ''}>${poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>`) + (smOff() ? `<div class="smno">跟${esc(smName())}是朋友，工錢已經便宜 ${gIC(fmt(rcpOf(sl, z, 1).gold - R.gold))}</div>` : '') + buy; }
-  smPop(o, '打造'); const mb = $('mBox'); if (SM.abq && mb) { const q = mb.querySelector('.fgbt'); if (q && q.scrollIntoView) q.scrollIntoView({ block:'nearest' }); } }
+      o += npCd(smStep(3, '要不要加好料') + `<div class="s3b${SM.fgFl && Date.now() - SM.fgFl < 1500 ? ' fgfl' : ''}"><button class="s3t${SM.on ? ' on' : ''}" data-sm="on" role="switch" aria-checked="${!!SM.on}" ${can ? '' : 'disabled'}><b>加好料</b><em></em></button>${can ? '' : '<small>倉庫沒有好料。精英怪、魔王會掉，其他怪也偶爾會掉</small>'}${use}${own}${cry}${mark}</div>`);
+      o += npCd((ab ? `<div class="s3o"><span>一定做出</span><b style="color:${ICOL[7].tx}">深淵</b></div>` : `<div class="s3o"><span>英雄以上</span>${add ? `<s>${smPc(hi0)} →</s><b class="cg">${smPc(hi1)}</b>` : `<b>${smPc(hi0)}</b>`}<span class="s3q" data-tipup="1"${TIPA('問號', '會做出什麼', `現在：${tip(rr)}。${add ? `沒加好料：${tip(r0)}。` : ''}${smithLv() ? `鐵匠鋪 Lv ${smithLv()} 已經算進去了。` : ''}${rr[6] > 0 ? `遠古每次沒做出來，下次多 ${ANC.up * 100}%，做出來再從頭算。` : ''}${canS && !mkS ? `加好料放${matName('e' + z)}，會做成${SET_D[z].n}的套裝件。` : ''}`)}>${IC('問號', 2)}</span></div>`)
+        + `<div class="s3bar">${rr.map((v, i) => `<i style="width:${v * 100}%;background:${icBg(i)}"></i>`).join('')}</div>${!ab && rr[6] > 0 ? `<div class="smno">遠古 ${Math.round(rr[6] * 1000) / 10}%</div>` : ''}${F ? `<div class="smno cr">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''}`); }
+    const sm = g8Smith(), full = gqFull();
+    o += lv + buy + (smOff() ? npNt(`跟${esc(smName())}是朋友，工錢已經便宜 ${gIC(fmt(rcpOf(sl, z, 1).gold - R.gold))}`) : '') + (SM.abq ? npCd(pgSy(sm ? pimg(sm) : IC('鐵匠', 2), esc(sm ? sm.name : '鐵匠'), `「${G8_SAY.q}」`)) : '') + (full ? npNt('到倉庫「裝備」頁回收或擴充') : '')
+      + (SM.abq ? pgBt('<button data-sm="abno">先不要</button>', `<button class="g8pu" data-sm="fgyes" ${poor || full ? 'disabled' : ''}>用掉它</button>`)
+        : pgBt(full ? '<button disabled>倉庫的裝備滿了，先整理</button>' : `<button class="go${ab ? ' g8pu' : ''}" data-sm="go" ${poor ? 'disabled' : ''}>${poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>`)); }
+  smPop(npW(o), '打造'); const mb = $('mBox'); if (SM.abq && mb) { const q = mb.querySelector('.pgsy'); if (q && q.scrollIntoView) q.scrollIntoView({ block:'center' }); } }
 // v22.53：強化小卡分兩頁——「強化」只花金幣（跳階多放素材）、「貼卷軸」隨機一行詞條加上去
 // §E1-5a：這件的哪幾行已經到上限（全身加起來）；給 add＝再貼一張會超過上限的那幾行
 const capList = (h, sl, it, add) => { const raw = capRaw(h, sl, it); return [...new Set((it.x || []).filter(e => { const k = e[0] === 'spd' ? 'aspd' : e[0], hit = capHit(raw, k); return add ? !hit && CAP2[k] != null && raw[k] + add * scrMul(k) > CAP2[k] : hit; }).map(e => `${STAT_N[e[0]] || e[0]} ${CAP2[e[0] === 'spd' ? 'aspd' : e[0]]}%`))]; };
 function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) { toast('先穿上裝備，才能強化'); return; } const f = fgLv(h, SM.fs), um = SM.um === 'scr' || !smUpOn() ? 'scr' : 'up', X = it.x || []; if (it.wp && typeof washPick === 'function') { washPick(SM.fs); return; }   /* §E1-5b：洗鍊抽完還沒選 */
-  const tabs = !smUpOn() ? '' : `<div class="tb1"><button class="${um === 'up' ? 'on' : ''}" data-sm="um:up">強化</button><button class="${um === 'scr' ? 'on' : ''}" data-sm="um:scr">貼卷軸</button></div>`;
-  const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
-  if (um === 'up') { const need = forgeNeed(h, SM.fs), p = forgeP(h, SM.fs), jump = fgJump(f), head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${fgSlN(h, SM.fs)} +${f}</b><small>強化的是這一格，換裝備也留著</small></div></div>`;
-    const no = f >= FORGE_MAX ? '強化到頂了' : forgeLack(need) ? '素材不夠' : S.gold < p ? '錢不夠' : '';
-    smPop(`${tabs}${head}${f < FORGE_MAX ? `<div class="smup${jump ? ' jp' : ''}"><b>+${f} → +${f + 1}${jump ? '　跳階！' : ''}</b><span>${smMv(h, SM.fs, f)} → <i>${smMv1(h, SM.fs, f + 1)}</i></span><span>戰力 ${pwN(powerN(h), 1)} → <i>${pwN(smPw(h, SM.fs, it, f + 1), 1)}</i></span>${jump ? `<small>這一級要放素材，放了一定成功，多一顆星（第 ${(f + 1) / 5} 顆）${it.slot === 'w' ? '，再 ×1.02' : ''}</small>` : '<small>只花金幣，一定成功</small>'}</div>` : ''}
-      ${need.length ? `<div class="smm">${need.map(x => smMat(x.k, x.n)).join('')}</div>` : ''}
-      <button class="smb" data-sm="up" ${no ? 'disabled' : ''}>${no || `${jump ? '跳階' : '強化'} ${gIC(fmt(p))}`}</button><div class="smno">${f < FORGE_MAX && !jump ? `下一次跳階在 +${(Math.floor(f / 5) + 1) * 5}` : '&nbsp;'}</div>`, `強化・${fgSlN(h, SM.fs)}`); return; }
+  const tabs = !smUpOn() ? '' : pgSg([['data-sm="um:up"', '強化', um === 'up'], ['data-sm="um:scr"', '貼卷軸', um === 'scr']]);
+  if (um === 'up') { const sl = SM.fs, mx = f >= FORGE_MAX, need = mx ? [] : forgeNeed(h, sl), p = mx ? 0 : forgeP(h, sl), jump = !mx && fgJump(f), no = mx ? '強化到頂了' : forgeLack(need) ? '素材不夠' : S.gold < p ? '錢不夠' : '';
+    smPop(npW(tabs + npCd(pgIh(gearImg(h, sl, it, 44), `${fgSlN(h, sl)} +${f}${mx ? '' : ` → +${f + 1}`}`, '強化的是這一格，換裝備也留著', jump ? pgTg('跳階', 'y') : '')
+        + (mx ? npRw([['現在', smMv(h, sl, f)]]) : npRw([['效果', `${smMv(h, sl, f)} → <b class="cg">${smMv1(h, sl, f + 1)}</b>`], ['戰力', `${pwN(powerN(h), 1)} → <b class="cg">${pwN(smPw(h, sl, it, f + 1), 1)}</b>`], jump ? ['跳階', `多一顆星（第 ${(f + 1) / 5} 顆）${it.slot === 'w' ? '，再 ×1.02' : ''}`] : ['跳階', `下一次在 +${(Math.floor(f / 5) + 1) * 5}`]])))
+      + (need.length ? npCd(`<div class="smm">${need.map(x => smMat(x.k, x.n)).join('')}</div>`) : '') + (mx ? '' : npPay(p, '一定成功', jump ? '要放上面的素材' : '只花金幣')) + pgBt(`<button class="go" data-sm="up" ${no ? 'disabled' : ''}>${no || (jump ? '跳階' : '強化')}</button>`)), `強化・${fgSlN(h, sl)}`); return; }
   // §E1-5a：五種卷軸。初階、中階沒有的可以直接買；高階、特階去商店用鑽石買；傳說只有魔王會掉
   const t = SM.scr, sl = SM.fs, k = 's' + t, M = S.mat || {}, left = scrLeft(it), top = X.length > 0 && !scrOpen(h, sl, it).length, has = (M[k] || 0) > 0, o5 = SH5[k], tot = has ? 0 : o5 && o5.p || 0, full = !has && !!tot && shLeft(k) < 1;
   const no = !X.length ? '普通裝備沒有詞條' : top ? '這件已經加到頂了' : left <= 0 ? '貼滿了' : has ? '' : t === 4 ? '打魔王才會掉' : t >= 2 ? (GEM.on() ? '' : '打魔王才會掉') : full ? s5T : S.gold < tot ? `還差 ${fmt(tot - S.gold)} 金` : '', go = !no && !has && t >= 2;
   const nx = M.xadd || 0, xk = X.length && !top && left <= 0 && (nx > 0 || sdHas('xadd')), xf = (it.sx || 0) >= SX_MAX, askT = SM.ask === 'sn' && !no && !go ? [`以後換掉這件，卷軸加的不會自己跟過去${sdHas('xmove') || M.xmove > 0 ? '，要用轉移石搬' : '，之後會有辦法搬'}。他離開的時候也會帶走。`, 'scok', '貼上去'] : SM.ask === 'xa' && xk && nx && !xf ? ['用 1 顆加格石，這件可以再多貼 1 次。以後換掉這件，多的次數要用轉移石才會一起搬走。', 'xaok', '用 1 顆'] : null; if (!askT) SM.ask = '';
-  smPop(`${tabs}${head}${X.length ? `<div class="smm smsc sm5">${SCR_N.map((nm, i) => { const n = M['s' + i] || 0, o = SH5['s' + i]; return `<button class="${i === t ? 'on' : ''}" data-sm="scr:${i}">${matImgTag('s' + i, 32)}<b>${nm.slice(0, 2)}</b><small>${scrOdds(i)}</small><small>${n ? `有 ${n} 張` : o && o.p ? `${fmt(o.p)} 金` : '沒有'}</small></button>`; }).join('')}</div>
-    <div class="smno">成功加 ${Math.round(SCR_V[t] * 100)}%，用掉 1 次・還能貼 ${left}／${scrSlots(it)} 次${scrTip(t)}</div>${(L => L.length ? `<div class="smno cr">${esc(h.name)}的${L.join('、')}已經到上限，貼了也不會加到那一行</div>` : '')(capList(h, sl, it))}${(L => L.length ? `<div class="smno">${L.join('、')}是上限，快到了，超過的不算</div>` : '')(capList(h, sl, it, scrPt(t)))}` : '<div class="smno">優良以上的裝備才有詞條，才能貼卷軸</div>'}
-    ${askT ? `${smBub(askT[0])}<div class="fgbt"><button class="smb fgg" data-sm="scno">先不要</button><button class="smb" data-sm="${askT[1]}">${askT[2]}</button></div>`
-      : `<button class="smb" data-sm="${go ? 'shop' : 'sc'}" ${no ? 'disabled' : ''}>${no || (go ? '沒有這種，去商店看看' : `貼${SCR_N[t]}${tot ? ` ${gIC(fmt(tot))}` : ''}`)}</button>${xk ? `<button class="smb" data-sm="xa" style="margin-top:8px" ${xf || !nx ? 'disabled' : ''}>${xf ? '這件不能再加了' : nx ? `用加格石，多貼 1 次（有 ${nx} 顆）` : '沒有加格石'}</button>` : ''}`}`, `${smUpOn() ? '強化' : '貼卷軸'}・${fgSlN(h, SM.fs)}`); }
+  const C1 = capList(h, sl, it), C2 = capList(h, sl, it, scrPt(t)), bt = askT ? pgBt(`<button class="go" data-sm="${askT[1]}">${askT[2]}</button>`, '<button data-sm="scno">先不要</button>')
+    : xk ? pgBt(`<button class="go" data-sm="xa" ${xf || !nx ? 'disabled' : ''}>${xf ? '貼滿了，這件不能再加格' : nx ? `用加格石，多貼 1 次（有 ${nx} 顆）` : '貼滿了，沒有加格石'}</button>`)
+    : pgBt(`<button class="go" data-sm="${go ? 'shop' : 'sc'}" ${no ? 'disabled' : ''}>${no || (go ? '沒有這種，去商店看看' : `貼${SCR_N[t]}`)}</button>`);
+  smPop(npW(tabs + npCd(pgIh(gearImg(h, sl, it, 44), esc(itemName(h, it)), X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條', X.length ? pgTg(`還能貼 ${left}／${scrSlots(it)} 次`, left ? 'g' : 'n') : ''))
+    + (X.length ? npCd(`<div class="pgscs">${SCR_N.map((nm, i) => { const n = M['s' + i] || 0, o = SH5['s' + i]; return `<button class="${i === t ? 'on' : ''}" data-sm="scr:${i}">${matImgTag('s' + i, 32)}<b>${nm.slice(0, 2)}</b><small>${n ? `有 ${n} 張` : o && o.p ? `${fmt(o.p)} 金` : '沒有'}</small></button>`; }).join('')}</div>`
+      + npRw([['成功率', `<b>${scrOdds(t)}</b>${scrTip(t)}`], ['成功了', `隨機一行加 ${Math.round(SCR_V[t] * 100)}%，用掉 1 次`], ['沒成功', '裝備沒事，次數也不會少']])) : npNt('優良以上的裝備才有詞條，才能貼卷軸'))
+    + npNt(C1.length && `<b class="cr">${esc(h.name)}的${C1.join('、')}已經到上限，貼了也不會加到那一行</b>`, C2.length && `${C2.join('、')}是上限，快到了，超過的不算`)
+    + (askT ? npCd(pgSy(smFace()[0], esc(smFace()[1]), `「${askT[0]}」`)) : tot && !no ? npPay(tot, '倉庫沒有，現買一張') : '') + bt), `${smUpOn() ? '強化' : '貼卷軸'}・${fgSlN(h, SM.fs)}`); }
 let PRZ = { p:null, l:null };
 function procOpts(t, top){ const L = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) L.push(k); } return L; }
 // v22.33（開發者 12/16「加工頁看起來很複雜」→ 草圖「可以」「做進遊戲」）：跟業務頁一樣一行小卡——老葛、裁縫店、工坊材料架三行；點了跳小卡：選哪一種 → 做幾個 → 送去做。12/28 起馬上做好，沒有「做中」那一格了
 const PR_WHO = { p:['老葛・熔礦', '硬木、礦石 → 木材、金屬錠', '鐵匠'], l:['裁縫店・做皮布', '獸皮、樹皮 → 皮革、布料', '布衣'] };
 const procAll = (t, top) => { const L = []; for (let z = 0; z <= top; z++) { if (t === 'l' && z === 6) continue; const k = t + z; if (((S.mat || {})[procSrc(k)] || 0) > 0) L.push(k); } return L; };
+// §K總-18：做得出來的一行一種，直接寫做得出幾個、一個多少錢；湊不滿 3 個的收成一排小圖；做好的列在最下面
 function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; z <= top; z++) { ks.push('p' + z); if (z < 6) ks.push('l' + z); }
-  const on = ks.filter(k => haveOf(k) > 0), tot = on.reduce((a, k) => a + haveOf(k), 0), ch = typeof npc === 'function' && npc('chen');
-  const row = t => { const n = procOpts(t, top).length, img = t === 'p' && ch ? `<span class="prf">${pimg(ch)}</span>` : IC(PR_WHO[t][2], 3);
-    return `<button class="pb ns bzp${n ? '' : ' off'}" data-prc="${t}">${img}<span class="bzpn"><b>${t === 'p' ? byeNm(PR_WHO.p[0]) : PR_WHO.l[0]}</b><small>${n ? PR_WHO[t][1] : `倉庫沒有湊滿 3 個的${t === 'p' ? '硬木、礦石' : '皮布材料'}`}</small></span>${n ? `<span class="pb ns etag bzt bzf1">可做 ${n} 種</span>` : ''}<i><i class="arr"></i></i></button>`; };
-  let o = row('p') + row('l') + `<button class="pb ns bzp${on.length ? '' : ' off'}" data-prc="shelf">${on.length ? matImgTag(on[0], 40) : IC('事務所', 3, 1)}<span class="bzpn"><b>工坊材料架</b><small>${on.length ? on.slice(0, 2).map(k => `${matName(k)} ${haveOf(k)}`).join('・') + (on.length > 2 ? '…' : '') : '架上還沒有東西'}</small></span>${on.length ? `<span class="pb ns etag bzt">${tot} 個</span>` : ''}<i><i class="arr"></i></i></button>`;
-  return o; }
-// 第二張小卡：選哪一種 → 做幾個 → 馬上做
-function procCard(t){ const top = Math.min(6, topZ());
-  if (t === 'shelf') { const ks = []; for (let z = 0; z <= top; z++) { ks.push('p' + z); if (z < 6) ks.push('l' + z); } const on = ks.filter(k => haveOf(k) > 0);
-    openPop(on.length ? `<div class="crsh">${on.map(k => `<div>${matImgTag(k, 26)}<span>${matName(k)}</span><b>${haveOf(k)}</b></div>`).join('')}</div>` : '<div class="crno">架上還沒有東西</div>', '工坊材料架・打造時用', '事務所', true, 1); return; }
-  const all = procAll(t, top), ok = procOpts(t, top); let k = PRZ[t]; if (!ok.includes(k)) k = PRZ[t] = ok[0] || null;
-  const have = k ? (S.mat[procSrc(k)] || 0) : 0, mx = Math.floor(have / 3), n = Math.max(1, Math.min(PRZ[t + 'n'] || 1, mx || 1)), fee = k ? procFee(k) * n : 0, poor = S.gold < fee; PRZ[t + 'n'] = n;
-  openPop(`<div class="f14 mu bzsec">${t === 'p' ? '熔哪一種' : '做哪一種'}・3 個換 1 個</div>
-    ${all.length ? all.map(x => { const hv = S.mat[procSrc(x)] || 0, can = hv >= 3; return `<button class="sml bzac${x === k ? ' on' : ''}" data-prk="${x}" ${can ? '' : 'disabled'}><b>${matImgTag(procSrc(x), 26)}${matName(procSrc(x))} → ${matName(x)}<small>倉庫有 ${hv}・${can ? `最多做 ${Math.floor(hv / 3)} 個` : '還不夠 3 個'}</small></b><span>${can ? `每個 ${fmt(procFee(x))} 金` : ''}</span></button>`; }).join('') : `<div class="crno">倉庫沒有${t === 'p' ? '硬木、礦石' : '皮布材料'}</div>`}
-    ${k ? `<div class="f14 mu bzsec">做幾個</div><div class="crcnt"><button class="pb ns" data-prn="-1" ${n <= 1 ? 'disabled' : ''}>－</button><b>${n}</b><button class="pb ns" data-prn="1" ${n >= mx ? 'disabled' : ''}>＋</button></div>
-      <button class="smb" data-prgo="1" ${poor ? 'disabled' : ''}>${poor ? '錢不夠' : `馬上做 ${gIC(fmt(fee))}`}</button>` : ''}`, t === 'p' ? byeNm(PR_WHO.p[0]) : PR_WHO.l[0], PR_WHO[t][2], true, 1);
+  const on = ks.filter(k => haveOf(k) > 0), hv = x => (S.mat || {})[procSrc(x)] || 0, sec = t => { const all = procAll(t, top), no = all.filter(x => hv(x) < 3);
+    return pgHd(t === 'p' ? byeNm(PR_WHO.p[0]) : PR_WHO.l[0], '<small>3 個換 1 個</small>') + all.filter(x => hv(x) >= 3).map(x => pgLn(`data-prc="${t}_${x}"`, { pic:matImgTag(x, 32), n:matName(x), s:`<span class="il">${matImgTag(procSrc(x), 18)}${matName(procSrc(x))}有 ${hv(x)} 個</span>`, r:gIC(fmt(procFee(x))), tg:pgTg(`可做 ${Math.floor(hv(x) / 3)} 個`, 'g') })).join('')
+      + (no.length ? `<div class="npnt pgsm"><span>還不滿 3 個：</span>${no.map(x => `<span class="il"${TIPA('素材', matName(procSrc(x)), `倉庫有 ${hv(x)} 個，滿 3 個就能做成${matName(x)}。`)}>${matImgTag(procSrc(x), 20)}<b>${hv(x)}</b></span>`).join('')}</div>` : !all.length ? npNt(`倉庫沒有${t === 'p' ? '硬木、礦石' : '獸皮、樹皮'}`) : ''); };
+  return pgW(sec('p') + sec('l') + pgHd('做好的', '<small>打造時自動拿來用</small>') + (on.length ? `<div class="pggd n">${on.map(k => `<div>${matImgTag(k, 32)}<small>${matName(k)}</small><b>${haveOf(k)}</b></div>`).join('')}</div>` : npNt('還沒有做好的'))); }
+// 小窗：做幾個 → 馬上做。t＝p 或 l，後面可以帶哪一種（p_p0）
+function procCard(t0){ const [t, k0] = t0.split('_'), ok = procOpts(t, Math.min(6, topZ())); if (k0) { PRZ[t] = k0; PRZ[t + 'n'] = 1; } let k = PRZ[t]; if (!ok.includes(k)) k = PRZ[t] = ok[0] || null; if (!k) { closeMission(); renderAll(); return; }
+  const have = S.mat[procSrc(k)] || 0, mx = Math.floor(have / 3), n = Math.max(1, Math.min(PRZ[t + 'n'] || 1, mx || 1)), fee = procFee(k) * n, poor = S.gold < fee; PRZ[t + 'n'] = n;
+  openPop(npW(npCd(pgIh(matImgTag(k, 40), matName(k), `做好的現在有 ${haveOf(k)} 個`) + npRw([['要用', `${matName(procSrc(k))} ${n * 3} 個（倉庫有 ${have} 個）`]]) + `<div class="pgcn"><button data-prn="-1" ${n <= 1 ? 'disabled' : ''}>－</button><b>做 ${n} 個</b><button data-prn="1" ${n >= mx ? 'disabled' : ''}>＋</button></div>`)
+    + npPay(fee, '馬上做好', `最多做 ${mx} 個`) + pgBt(`<button class="go" data-prgo="1" ${poor ? 'disabled' : ''}>${poor ? '錢不夠' : `做 ${n} 個`}</button>`)), t === 'p' ? byeNm(PR_WHO.p[0]) : PR_WHO.l[0], PR_WHO[t][2], true, 1);
   const B = $('mBox');
-  B.querySelectorAll('[data-prk]').forEach(b => b.onclick = e => { e.stopPropagation(); PRZ[t] = b.dataset.prk; PRZ[t + 'n'] = 1; procCard(t); });
   B.querySelectorAll('[data-prn]').forEach(b => b.onclick = e => { e.stopPropagation(); PRZ[t + 'n'] = Math.max(1, Math.min(mx, n + +b.dataset.prn)); procCard(t); });
-  B.querySelectorAll('[data-prgo]').forEach(b => b.onclick = e => { e.stopPropagation(); if (k && procSend(k, Math.min(n, mx))) { closeMission(); renderAll(); } else procCard(t); }); }
+  B.querySelectorAll('[data-prgo]').forEach(b => b.onclick = e => { e.stopPropagation(); if (procSend(k, Math.min(n, mx))) { closeMission(); renderAll(); } else procCard(t); }); }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
   if (a === 't') { SM.tab = b; if (b === 'scr') SM.um = 'scr'; } else if (a === 'z') { SM.z = +b; smReset(); } else if (a === 's') { SM.sl = b; smReset(); smithMakePop(); return; } else if (a === 'f') { SM.fs = b; SM.ask = ''; smithUpPop(); return; }
   renderAll(); }
-function procBtn(c){ const [a, t] = c.split('_'); if (['p', 'l', 'shelf'].includes(t)) procCard(t); }   // v22.33：舊按鈕代號都改成打開小卡
+function procBtn(c){ const [a, t] = c.split('_'); if (['p', 'l'].includes(t)) procCard(t); }
 // ---------- 精英怪、魔王直接掉一件那區、顏色比較好的（鐵匠討論 4） ----------
 function dropGear(h, z, boss, src, slot){ const c = wpick(boss === 2 ? [0, 0, 0, .65, .35] : boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]),   /* v20.60：boss＝2 保底紫色（流星之夜） */ sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, slot || pick(sls), clamp(z, 0, 6), c);   // v20.59：slot＝指定哪一格（隱藏事件的禮物用）
   if (!setDun(clamp(z, 0, 6)) /* §F3-洞：有副本的區，精英怪不再掉套裝 */ && !boss && !slot && !src && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) it.set = clamp(z, 0, 6);   // v22.04（套-2）：精英怪（沒寫來源的那種）掉的防具三成是套裝件

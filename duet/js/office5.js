@@ -133,7 +133,7 @@ function smHam(sc){ const t = smTier(), u = ART.ui['鐵匠']; if (!t || !u) retu
       for (let k = 0; k < P.length; k += 4) { const h = [0, 1, 2].map(j => ('0' + P[k + j].toString(16)).slice(-2)).join(''); if (h in M) [P[k], P[k + 1], P[k + 2]] = C[M[h]]; }
       x.putImageData(d, 0, 0); SMHAM[t] = c.toDataURL(); document.querySelectorAll('img[data-smham]').forEach(e => { e.src = SMHAM[t]; }); }; im.src = u[2]; }
   return `<img class="ic" data-smham="1" src="${SMHAM[t]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="鐵匠" draggable="false">`; }
-function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" data-b="sm_dn"><span class="of5ci">${smHam(3)}</span><span><b class="f16">村裡的鐵匠鋪・Lv ${l}</b><small>${l ? `做出菁英以上的機會 ${smLvHi(0)}% → ${smLvHi(l)}%` : '捐錢給老葛：更容易做出好裝備'}</small></span><i><i class="arr"></i></i></button>`; }
+
 function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx = l < mx, A = smLvRow(RAR.none, l), B = smLvRow(RAR.none, l + 1), t1 = smTier(l + 1);
   // v22.66（12/18 討論決定 5、10）：機率表收進問號，畫面只留「下一級：好裝備多一點・要多少金」；按鈕不再寫一長串（原本「錢不夠（要 500 金）」會斷行）
   const row = r => [0, 1, 2, 3, 4].map(i => `${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%`).join('、');

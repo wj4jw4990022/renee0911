@@ -155,8 +155,8 @@ const cbBack = () => CB_RENT * Math.max(2, cbS().due || 0);
 const cbShutOk = () => { const c = cbS(); return c.st === 'on' && !!c.shut && S.gold - cbKeep() >= cbBack(); };   // 鈴鐺提醒（ui.js renderAlerts）
 function cbReopen(){ const n = cbBack(); if (S.gold < n) { toast(`還差 ${fmt(n - S.gold)} 金`); return; } S.gold -= n; finAdd('cbrent', -n); S.cb.shut = 0; S.cb.due = 0; ev('good', '王都分部', '房租補清了，王都分部重新開門'); renderAll(); save(); }
 // 「業務」頁多一行：還沒租、或關著的時候
-function cbRow(){ const c = S && S.cb; if (!c || S.q && S.q.key === 'cbrent' || !zoneOpen(2)) return ''; const b = (k, t, s, n) => `<div class="bzbks"><button class="pb ns bzbk" data-cb="${k}" ${S.gold < n ? 'disabled' : ''}>${`<img src="${CA.branch(2).toDataURL()}" width="31" height="44" alt="" style="image-rendering:pixelated">`}<b>${t}</b><small>${S.gold < n ? `還差 ${fmt(Math.ceil(n - S.gold))} 金` : s}</small></button></div>`;
-  if (c.st === 'no') return b('rent', '租王都分部', `${fmt(CB_OPEN)} 金・每月 ${fmt(CB_RENT)} ›`, CB_OPEN); if (c.st === 'on' && c.shut) return b('back', '補清分部房租', `${fmt(cbBack())} 金，馬上再開門 ›`, cbBack()); return ''; }
+function cbRow(){ const c = S && S.cb; if (!c || S.q && S.q.key === 'cbrent' || !zoneOpen(2)) return ''; const b = (k, t, s, n) => pgRo(`data-cb="${k}" ${S.gold < n ? 'disabled' : ''}`, `<img class="cbi" src="${CA.branch(2).toDataURL()}" width="31" height="44" alt="">`, t, S.gold < n ? `還差 ${fmt(Math.ceil(n - S.gold))} 金` : s, pgAr, S.gold < n ? 'off' : 'yel');
+  if (c.st === 'no') return b('rent', '租王都分部', `${fmt(CB_OPEN)} 金・每月 ${fmt(CB_RENT)}`, CB_OPEN); if (c.st === 'on' && c.shut) return b('back', '補清分部房租', `${fmt(cbBack())} 金，馬上再開門`, cbBack()); return ''; }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cb]'); if (!t || t.disabled || !S) return; if (t.dataset.cb === 'rent') { closeSheet(); cbPay(); } if (t.dataset.cb === 'back') { cbReopen(); } });
 
 // ================= 一直看著 =================

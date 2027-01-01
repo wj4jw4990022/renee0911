@@ -38,29 +38,30 @@ const gqGiftZ = h => { let z = Math.min(6, bestSafeZone() + 1); while (z > 0 && 
 // 真的換上：綁定、舊的進倉庫（只在這裡和他自己做的 gjApply 動身上的格子）
 function gqWear(h, it, sl){ sl = sl || slotFor(h, it); GQ_BN = null; gqDel(it); ['nw', 'hd', 'old', 'eq', 'cy', 'cyQ', 'rm'].forEach(k => delete it[k]);
   const old = equipItem(h, it, sl); if (gqBinds(it)) it.bd = [h.gen || S.gen || 1, h.name]; if (old) gqAdd(old, { old:1 }); if (typeof setAfterEquip === 'function') setAfterEquip(h, it); return old; }
-const gqTag = (h, it) => { const no = gqNo(h, it); return no ? `<span class="gwt cr">${no}</span>` : it.eq ? `<span class="gwt eq">${gqHere(h) ? '等他有空換' : '等他回來換'}</span>` : it.bd ? `<span class="gwt bd">已綁定「${esc(it.bd[1])}」</span>` : it.cy ? '<span class="gwt mu">他正拿回來</span>' : it.old ? '<span class="gwt mu">他換下來的</span>' : it.nw ? '<span class="gwt nw">新</span>' : ''; };
+const gqTag = (h, it) => { const no = gqNo(h, it); return no ? pgTg(no, 'r') : it.eq ? pgTg(gqHere(h) ? '等他有空換' : '等他回來換', 'b') : it.bd ? pgTg(`綁定「${esc(it.bd[1])}」`, 'n') : it.cy ? pgTg('他正拿回來', 'n') : it.old ? pgTg('換下來的', 'n') : it.nw ? pgTg('新', 'y') : ''; };
 const gqHere = h => !!h && typeof heroMapRaw === 'function' && heroMapRaw(h) === 'vil';
 // ---------- 倉庫「裝備」頁 ----------　§K4-4
-function gqView(h){ const B = gqBox(), n = B.length, cap = gqCap(), p = gqUpP(), over = n > cap;
-  const head = `<div class="pb ofc gwh"><div class="ofr"><b class="f16">裝備</b><b class="f16${n >= cap ? ' cr' : ''}">${n}／${cap} 件</b><span${TIPA('問號', '倉庫的裝備', `你打造的、打怪掉的、他換下來的都先放這裡，點一件給他穿。滿了還是會收，但要先回收或擴充才能再打造。金色以上和套裝件，穿上就綁定那位勇者：只有他能穿，他離開時會帶走。其他顏色不綁定，放在倉庫的留給下一位，等級到了才能穿。`)}>${IC('問號', 2)}</span><span class="rsp"></span>${p != null ? priceBtn('data-b="gw_up"', p, S.gold < p, `擴充 +${GQ_ADD} 件`) : '<span class="f14 mu">已經擴充到最大</span>'}</div>${n >= cap ? `<div class="f14 cr">${over ? '放不下了' : '滿了'}，先回收或擴充才能再打造</div>` : ''}</div>`;
-  if (!n) return head + '<div class="pb ofc"><div class="f14 mu">還沒有裝備。打造的、打怪掉的都會先放這裡。</div></div>';
-  const L = B.map((it, i) => [it, i]).sort((a, b) => (b[0].nw || 0) - (a[0].nw || 0) || SLOTS7.indexOf(a[0].slot) - SLOTS7.indexOf(b[0].slot) || b[0].z - a[0].z || b[0].c - a[0].c);
-  return head + `<div class="pb ofc gbxp"><div class="tsbx gwg">${L.map(([it, i]) => { const no = gqNo(h, it), d = no || it.hd ? 0 : gqDp(h, it);
-    return `<button class="pb ns" data-b="gbx_${i}" ${gBox(it)}>${gearImg(h, it.slot, it, 40)}<span><b class="f14">${esc(itemName(h, it))}</b><small>${ICOL[it.c].n}${it.set != null && SET_D[it.set] ? `・${SET_D[it.set].n}` : ''}${d ? `　<b class="${d > 0 ? 'cg' : 'cr'}">${d > 0 ? '▲' : '▼'}${fmt(Math.abs(d))}</b>` : ''}</small><small>${gqTag(h, it)}</small></span></button>`; }).join('')}</div></div>`; }
+// §K總-18：新的、比較強的排前面，穿不上的排最後，一頁 6 件；教學要點的那件固定第一。同一次打開順序不變（看過一件「新」會消失，不能跳走），下次打開才重排
+let GQ_OD = null;
+function gqOrder(h){ const B = gqBox(), dv = new Map(B.map(it => [it, gqNo(h, it) ? -1e9 : gqDp(h, it)])), t = S.gwT1 && typeof gqTutIt === 'function' ? gqTutIt() : null, f = (a, b) => (b === t) - (a === t) || (b.nw || 0) - (a.nw || 0) || (dv.get(b) > 0) - (dv.get(a) > 0) || (dv.get(b) > -1e9) - (dv.get(a) > -1e9) || SLOTS7.indexOf(a.slot) - SLOTS7.indexOf(b.slot) || b.z - a.z || b.c - a.c;
+  if (!GQ_OD) PG.gw = 0; const old = (GQ_OD || []).filter(it => B.includes(it)), add = B.filter(it => !old.includes(it)).sort(f); return GQ_OD = [...add, ...old]; }
+{ const o0 = openSheet; openSheet = function(){ GQ_OD = null; SH_SAY = ''; /* 每次重新打開商店，店主說一般的話（scroll5.js） */ return o0.apply(this, arguments); }; const r0 = renderSheet; renderSheet = function(){ if (!(sheetT === 'gear' && SS('gw'))) GQ_OD = null; if (!(sheetT === 'gear' && SS('shop'))) SH_SAY = ''; return r0.apply(this, arguments); }; }   // 重新打開、換到別頁再回來：重排
+function gqView(h){ const B = gqBox(), n = B.length, cap = gqCap(), p = gqUpP(), full = n >= cap, [L, bar] = pager('gw', gqOrder(h), 6);
+  return pgW(`<div class="pgcp"><span><span><b class="${full ? 'r' : ''}">${n > cap ? '放不下了' : full ? '滿了' : '裝備'}</b><b>${n}／${cap} 件</b></span>${npBar(n / cap * 100, full ? 'cr' : '')}</span>${p != null ? `<button class="go" data-b="gw_up" ${S.gold < p ? 'disabled' : ''}>擴充 +${GQ_ADD} ${gIC(fmt(p))}</button>` : '<small>擴充到最大了</small>'}</div>${full ? npNt('先回收或擴充，才能再打造') : ''}`
+    + (n ? L.map(it => { const d = gqNo(h, it) || it.hd ? 0 : gqDp(h, it); return pgLn(`data-b="gbx_${B.indexOf(it)}"`, { col:ICOL[it.c].c, pic:gearImg(h, it.slot, it, 34), n:esc(itemName(h, it)), s:`<b style="color:${ICOL[it.c].tx}">${ICOL[it.c].n}</b>・${it.set != null && SET_D[it.set] ? SET_D[it.set].n : smSlN(h, it.slot)}`, d, tg:gqTag(h, it) }); }).join('') + bar : '<div class="npcd pgem">還沒有裝備。打造的、打怪掉的都會先放這裡</div>')); }
 // 兩下才算的按鈕（回收套裝件、綁定的、最上面兩級）：同一顆換字，半秒後才能按第二下
 function gqSure(id, t){ const b = $(id); if (!b || b.dataset.sure === '2') return true; if (b.dataset.sure) return false; b.dataset.sure = '1'; b.classList.add('g8sure'); b.innerHTML = t; setTimeout(() => { b.dataset.sure = '2'; }, 600); return false; }
 // 點倉庫裡的一件：新舊比較，給他穿或回收
 function gqOpen(i){ const h = H(), it = gqBox()[i]; if (!it) return; if (it.nw || it.hd) { delete it.nw; delete it.hd; save(); }
   const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2, no = gqNo(h, it), isSet = it.set != null, lv0 = fgLv(h, sl), lv1 = Math.max(lv0, it.f || 0);
   const pw2 = [powerN(h), no ? 0 : fgTry(h, sl, it, () => powerN(h))], weak = !no && !!cur && Math.round(pw2[1] * 100) < Math.round(pw2[0] * 100), bind = gqBinds(it) && !it.bd, rp = recycleP(it);
-  const wearT = it.eq ? `${gqHere(h) ? '等他有空換' : '等他回來換'}<div class="f14">再按一次取消</div>` : it.cy ? '他正拿回來' : no ? `給他穿<div class="f14">${no}</div>` : `給他穿<div class="f14">${bind ? '穿上就綁定他' : cur ? '身上那件放回倉庫' : ''}</div>`;
-  openPop(`<div style="text-align:center;margin-bottom:6px"><div class="f16">${ICOL[it.c].n}・${esc(itemName(h, it))}</div>${it.bd ? `<div class="f14 cr">已綁定「${esc(it.bd[1])}」</div>` : ''}</div>
-    ${isSet && typeof setBarHtml === 'function' && !no ? (() => { const g2 = Object.assign({}, gearOf(h), { [sl]:it }); return `<div class="tslt">${setBarHtml(it.set, setCount(h, it.set, g2), { g:g2, noTip:1 })}</div>`; })() : ''}
-    <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '倉庫這件', it, sl, cur || null)}</div>${lv1 && !no ? `<div class="f14 cg" style="text-align:center;margin-top:4px">${lv1 > lv0 ? `換上後，${fgSlN(h, sl)}這格 +${lv0} → +${lv1}` : `${fgSlN(h, sl)}這格的 +${lv0} 不變`}</div>` : ''}
-    ${no ? '' : `<div class="f16" style="text-align:center;margin:6px 0 8px">換上後戰力 ${pwN(pw2[0], 1)} → <b class="${weak ? 'cr' : Math.round(pw2[1] * 100) > Math.round(pw2[0] * 100) ? 'cg' : ''}">${pwN(pw2[1], 1)}</b></div>`}
-    <div class="ofr" style="gap:8px;margin-top:8px"><button class="pb${weak || no || it.eq || it.cy ? '' : ' au'}${it.eq ? ' b' : ''}" id="gwEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px" ${no || it.cy ? 'disabled' : ''}>${wearT}</button><button class="pb" id="gwRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px" ${it.eq || it.cy ? 'disabled' : ''}>回收<div class="f14">+${gIC(fmt(rp))}</div></button></div>`, '倉庫的裝備', IC('寶物', 2), true, 1);
+  const wearT = it.eq ? `${gqHere(h) ? '等他有空換' : '等他回來換'}<small>再按一次取消</small>` : it.cy ? '他正拿回來' : no ? `給他穿<small>${no}</small>` : `給他穿<small>${bind ? '穿上就綁定他' : cur ? '身上那件放回倉庫' : ''}</small>`;
+  openPop(npW(npCd(pgIh(gearImg(h, it.slot, it, 44), esc(itemName(h, it)), `${ICOL[it.c].n}・${smSlN(h, it.slot)}`, it.bd ? pgTg(`已綁定「${esc(it.bd[1])}」`, 'n') : bind ? pgTg('穿上就綁定他', 'y') : '') + (no ? '' : pgPw(pw2[0], pw2[1])))
+    + npCd(pgCmp(h, cur, it, cur ? `${two ? '身上比較弱的' : '身上'}：${esc(itemName(h, cur))}` : '身上沒有穿', '倉庫這件') + (lv1 && !no ? `<div class="pgnt${lv1 > lv0 ? ' cg' : ''}">${lv1 > lv0 ? `${fgSlN(h, sl)}這格 +${lv0} → +${lv1}` : `${fgSlN(h, sl)}這格的 +${lv0} 不變`}</div>` : ''))
+    + (isSet && typeof setBarHtml === 'function' && !no ? (() => { const g2 = Object.assign({}, gearOf(h), { [sl]:it }); return npCd(`<div class="tslt">${setBarHtml(it.set, setCount(h, it.set, g2), { g:g2, noTip:1 })}</div>`); })() : '')
+    + pgBt(`<button class="${weak || no || it.eq || it.cy ? '' : 'go'}" id="gwEq" ${no || it.cy ? 'disabled' : ''}>${wearT}</button>`, `<button id="gwRc" ${it.eq || it.cy ? 'disabled' : ''}>回收<small>+${gIC(fmt(rp))}</small></button>`)), '倉庫的裝備', IC('寶物', 2), true, 1);
   $('gwEq').onclick = () => gqAsk(h, it);
-  $('gwRc').onclick = () => { if ((isSet || it.bd || it.c >= 6 || (typeof scrN === 'function' && scrN(it) > 0)) && !gqSure('gwRc', `真的要回收？<div class="f14">${isSet ? '套裝件' : it.bd ? '綁定的裝備' : it.c >= 6 ? ICOL[it.c].n + '很難再做出來' : '貼過卷軸'}・+${fmt(rp)} 金</div>`)) return;
+  $('gwRc').onclick = () => { if ((isSet || it.bd || it.c >= 6 || (typeof scrN === 'function' && scrN(it) > 0)) && !gqSure('gwRc', `真的要回收？<small>${isSet ? '套裝件' : it.bd ? '綁定的裝備' : it.c >= 6 ? ICOL[it.c].n + '很難再做出來' : '貼過卷軸'}・+${fmt(rp)} 金</small>`)) return;
     if (!gqBox().includes(it)) { closeMission(); return; } gqDel(it); S.gold += rp; finAdd('recycle', rp); closeMission(); renderAll(); save(); }; }
 // 按「給他穿」：取消等待／第一次綁定先問／現在就能換而且身上那件貼過卷軸先問轉移石／其他＝標「等他換上」
 function gqAsk(h, it){ if (!gqBox().includes(it) || H() !== h) { closeMission(); return; }
@@ -71,7 +72,7 @@ function gqAsk(h, it){ if (!gqBox().includes(it) || H() !== h) { closeMission();
     if (scr && gqNow(h) && typeof keepAsk === 'function') { keepAsk(h, sl, cur, it, q => gqNowDo(h, it, sl, q), () => { closeMission(); renderAll(); }); return; }   // 現在就能換才問搬不搬卷軸；他在外面就是直接換，卷軸留在舊的那件上一起進倉庫
     gqBox().forEach(x => { if (x !== it && x.eq && x.slot === it.slot && (it.slot !== 'acc' || gqBox().filter(y => y.eq && y.slot === 'acc').length >= 2)) delete x.eq; });   // 同一格只有一件在等（戒指兩件）
     it.eq = 1; delete it.rm; closeMission(); toast(gqHere(h) ? `${h.name}等一下就去換` : `等${h.name}回村再換`); if (typeof gqTut === 'function') gqTut(); renderAll(); save(); };
-  if (gqBinds(it) && !it.bd && !S.gwBindSeen) { openPop(`<div class="f16" style="text-align:center;margin:10px 4px">穿上就是他的，不能留給下一位。<br>要給他穿嗎？</div><div class="f14 mu" style="text-align:center">金色以上和套裝件，穿上就綁定那位勇者。</div><div class="fgbt"><button class="smb fgg" id="gwB0">先不要</button><button class="smb" id="gwB1">好</button></div>`, '穿上就綁定', IC('寶物', 2), true, 1);
+  if (gqBinds(it) && !it.bd && !S.gwBindSeen) { openPop(npW(npCd(pgIh(gearImg(h, it.slot, it, 44), '穿上就是他的', '不能留給下一位，要給他穿嗎？')) + npNt('金色以上和套裝件，穿上就綁定那位勇者') + pgBt('<button class="go" id="gwB1">好</button>', '<button id="gwB0">先不要</button>')), '穿上就綁定', IC('寶物', 2), true, 1);
     $('gwB0').onclick = () => { closeMission(); renderAll(); }; $('gwB1').onclick = () => { S.gwBindSeen = 1; go(); }; return; }
   go(); }
 // 他現在就能換（在村裡、有空）
@@ -138,12 +139,9 @@ const gqTutIt = () => { const h = H(); return gqBox().find(it => !it.eq && !it.c
 if (typeof TUT !== 'undefined' && Array.isArray(TUT)) TUT.splice(Math.max(0, TUT.findIndex(t => t.n === 9)), 0, { n:10, when:() => typeof t1On === 'function' && (t1On() || (typeof t2On === 'function' && t2On())) && (tutHas('d', 8) || tutHas('k', 8)) && !tutHas('d', 10) && !tutHas('k', 10) && !S.q && !S.agOut && gqPg() && !(typeof FG_LIVE !== 'undefined' && FG_LIVE) && !!S.gwT1 && !!gqTutIt() && !gqBox().some(it => it.eq),
   at:() => { const eq = document.querySelector('#mission.on #gwEq'); if (eq) return [eq, '按「給他穿」。']; const b1 = document.querySelector('#mission.on #gwB1'); if (b1) return [b1, '按「好」。'];
     if (document.querySelector('#mission.on #lootKeep')) return [document.querySelector('#mission.on #lootKeep'), '先收進倉庫。']; if (document.querySelector('#mission.on')) return [null, ''];
-    if (sheetT === 'gear' && SS('gw')) { const it = gqTutIt(), i = gqBox().indexOf(it); return [document.querySelector(`#shB [data-b="gbx_${i}"]`), '點這件。']; }
+    if (sheetT === 'gear' && SS('gw')) { const it = gqTutIt(), i = gqBox().indexOf(it); const e = document.querySelector(`#shB [data-b="gbx_${i}"]`); return e ? [e, '點這件。'] : [document.querySelector('#shB [data-b="pg_gw_-1"]'), '在第一頁，翻回去。']; }
     if (sheetT === 'gear' && typeof mbK !== 'undefined' && mbK !== 'ware') return [null, ''];
     if (sheetT === 'gear') return [document.querySelector(`#shS [data-mt="${MB.ware.tabs.findIndex(x => x[1] === 'gw')}"]`), '點「裝備」。'];
     if (sheetT === 'menu') return [document.querySelector('[data-mb="ware"]'), '按「倉庫」。'];
     if (sheetT) return [null, ''];
     return [$('bMenu'), '做好的裝備在倉庫，拿給我穿吧。']; } });
-// ---------- 樣式 ----------
-(() => { if (typeof document === 'undefined' || document.getElementById('gwCss')) return; const st = document.createElement('style'); st.id = 'gwCss';
-  st.textContent = `#app .gwg button small{display:block;min-height:1em} #app .gwt{font-weight:bold} #app .gwt.bd{color:#a03030} #app .gwt.eq{color:#2f6fd0} #app .gwt.nw{color:#b8860b} #app .gwh .ofr{gap:8px;align-items:center}`; document.head.appendChild(st); })();
