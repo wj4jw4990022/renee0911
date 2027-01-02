@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01022335') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01022335') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01022337') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01022337') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2337,28 +2337,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #tmenu .tc2.tmsg b { font-size:14px; letter-spacing:-.5px; }
 #tmenu .tc2 .tbub { position:absolute; top:5px; left:5px; width:14px; height:10px; background:#fffaf0; border:2px solid var(--ol); }
 #tmenu .tc2 .tbub::after { content:''; position:absolute; left:1px; bottom:-6px; width:4px; height:4px; background:#fffaf0; border-left:2px solid var(--ol); border-bottom:2px solid var(--ol); }
-/* v21.02（I2-互 ④）聊心事對話框（樣子跟互動選單同一套；草圖 草圖_互動重分_聊心事.png 第 3、4 欄） */
-#hlbox .tdim { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:80; }
-#hlbox .tbox { position:fixed; left:0; right:0; bottom:calc(96px + env(safe-area-inset-bottom)); z-index:81; width:min(310px, calc(100% - 40px)); margin:0 auto; padding:10px 10px 12px; zoom:var(--z, 1);
   border:3px solid transparent; border-image:var(--pb-dk) 3; background:var(--paper); background-clip:padding-box; filter:drop-shadow(6px 6px 0 var(--shd)); display:flex; flex-direction:column; gap:8px; }
-#hlbox .hlh { display:flex; align-items:center; gap:6px; }
-#hlbox .hld { display:flex; align-items:center; gap:8px; }
-#hlbox .hlm { display:flex; gap:3px; }
-#hlbox .hlm i { width:18px; height:12px; border:2px solid var(--ol); background:#e8dcc0; display:flex; align-items:center; justify-content:center; }
-#hlbox .hlm i.on { background:#7cc07a; }
-#hlbox .hlm i.nx { background:#f3cf5a; }
-#hlbox .hlm i.lk { background:#cfc6b2; opacity:.7; }
-#hlbox .hlm i img { width:8px; height:auto; }
-#hlbox .hld small { font-size:14px; color:var(--muted); }
-#hlbox .hlre { padding:0 2px; }
-#hlbox .hll { padding:8px 10px; display:flex; flex-direction:column; gap:2px; background:#fffaf0; }
-#hlbox .hll b { color:#a8681a; }
-#hlbox .hll span { font-size:16px; line-height:1.45; }
-#hlbox .hla { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
-#hlbox .hla button, #hlbox .hlend { padding:8px 2px; font-size:14px; }
-#hlbox .hlf { display:flex; gap:6px; align-items:flex-start; padding:6px 8px; background:#dff0d4; }
-#hlbox .hlf span { display:flex; flex-direction:column; font-size:14px; }
-#hlbox .hlf b { color:#2f7a3a; font-size:12px; }
 
 /* v21.02（I2-互，開發者 12/9 選乙）：檔案下面一排 4 顆（多「心裡話」），字縮一點 */
 #app .sb .hf4.hf4q { grid-template-columns:repeat(4, 1fr); gap:6px; }
@@ -4174,3 +4153,18 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #mBox .np0 .rgc > i { flex:none; width:46px; height:46px; border:3px solid #c9b28a; border-radius:6px; background:#fbf0d2; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
 #app #mBox .np0 .rgc > span { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; } #app #mBox .np0 .rgc b { font-size:16px; line-height:22px; } #app #mBox .np0 .rgc em { font-style:normal; font-size:14px; }
 #app #mBox .np0 .rgc small { font-size:12px; line-height:17px; color:#8a6e52; } #app #mBox .np0 .rgc small.n { color:#a3201a; } #app #mBox .np0 .rgc > u { flex:none; display:flex; flex-direction:column; text-align:right; text-decoration:none; font-weight:800; font-size:17px; }
+/* §I2-8-頁 約出去那晚他說心事：整頁的夜晚（js/hearttalk.js） */
+#thea.htv { display:block; z-index:46; background:#140e1c; overflow:hidden; user-select:none; -webkit-user-select:none; animation:htIn .65s ease-out both; } #thea.htv::before, #thea.htv::after { content:none; }
+#thea.htv.bye { animation:htOut .46s ease-in both; pointer-events:none; } @keyframes htIn { from { opacity:0; } } @keyframes htOut { to { opacity:0; } }
+.htv canvas { position:absolute; left:0; top:0; image-rendering:pixelated; }
+.htv .htsh { position:absolute; inset:0; background:linear-gradient(to bottom, rgba(20,12,24,.25), rgba(20,12,24,0) 15%, rgba(20,12,24,0) 52%, rgba(20,12,24,.72) 66%, rgba(20,12,24,.95) 82%, rgba(20,12,24,.98)); }
+.htv .httag { position:absolute; left:12px; top:calc(12px + env(safe-area-inset-top)); zoom:var(--z, 1); background:#fff6e8; border:3px solid #3f2631; border-radius:4px; padding:3px 12px 5px; font-size:16px; color:#3f2631; box-shadow:inset 0 -4px 0 #e6d6bc, 0 3px 0 rgba(63,38,49,.55); }
+.htv .htpan { position:absolute; left:22px; right:22px; bottom:calc(20px + env(safe-area-inset-bottom)); zoom:var(--z, 1); color:#fff; }
+.htv .htnm { color:#ffd88a; font-size:16px; margin-bottom:4px; } .htv .htln { font-size:20px; line-height:1.6; min-height:64px; } .htv .htln.nar { font-size:18px; color:#e8d8c4; }
+.htv .htme { font-size:16px; line-height:1.5; color:#d8c8b4; margin-bottom:8px; } .htv .htme small { font-size:14px; color:#9fd0f2; margin-right:10px; }
+.htv .htbt { min-height:30px; margin-top:8px; } .htv .httap { text-align:right; font-size:14px; color:#cdb79a; animation:htUp .3s ease-out both; }
+.htv .htop { display:flex; align-items:center; gap:12px; width:100%; min-height:54px; padding:4px 0; background:none; border:0; border-top:2px solid rgba(255,230,190,.2); text-align:left; color:#fff; animation:htUp .3s ease-out both; } .htv .htop:nth-child(2) { animation-delay:.07s; } .htv .htop:nth-child(3) { animation-delay:.14s; }
+.htv .htop:active { background:rgba(255,230,190,.14); } .htv .htop i { width:30px !important; height:30px !important; flex:none; background-size:100% 100% !important; image-rendering:pixelated; } .htv .htop small { display:block; font-size:14px; color:#e0b878; } .htv .htop b { font-weight:400; font-size:17px; line-height:1.35; }
+.htv .htnote { display:flex; gap:10px; align-items:center; background:#fff6e8; color:#3f2631; border:3px solid #3f2631; border-radius:4px; padding:8px 12px; margin-bottom:12px; font-size:16px; line-height:1.5; animation:htUp .3s ease-out both; } .htv .htnote b { display:block; font-size:14px; color:#2f7a3a; }
+.htv .htend { width:100%; height:48px; background:#f8c844; border:3px solid #3f2631; border-radius:8px; box-shadow:0 4px 0 #a8949a; font-size:17px; font-weight:700; color:#3f2631; animation:htUp .3s .1s ease-out both; } @keyframes htUp { from { opacity:0; transform:translateY(8px); } }
+@media (prefers-reduced-motion:reduce) { #thea.htv, .htv * { animation-duration:.01s !important; animation-delay:0s !important; } }

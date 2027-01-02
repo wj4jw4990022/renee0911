@@ -394,34 +394,18 @@ const HL_RE = [
   { 1:['（他講了好久，你都沒打斷）……謝謝你聽', '……你願意聽，我就說了'], 0:['嗯……就是這樣', '（他停了一下）'], '-1':['……你都不說話喔？'] },
   { 1:['……有道理，我試試看', '你說得對，我怎麼沒想到'], 0:['嗯，我想想', '也是啦'], '-1':['我知道啦……我只是想講出來而已'] },
   { 1:['哈哈哈！你很煩耶', '噗……好啦，輕鬆一點了'], 0:['……哈，好啦', '你喔'], '-1':['……我是認真的'] } ];
-let HLD = null;   // 這次聊心事（只在畫面上，不存檔）
+let HLD = null;   // 這次說的心事（只在畫面上，不存檔）：say 他兩回說的、me 你能回的、pk 你選了什麼、fx 小紙條上寫的
 function hlCap(h){ let c = HL_TR.reduce((m, t, i) => i && h.trust >= t ? i : m, 1); if (h.mood < 35 || h.stress > 65) c = Math.min(c, 2); return c; }
 function hlPickL(h){ const cap = hlCap(h), d = h.heartD || 0; if (d < cap) return Math.min(cap, d + 1); return ri(1, cap); }
-// §I2-8
+// §I2-8 整頁的畫面、先後順序、你回的話在 hearttalk.js；這裡只管說什麼、聊完記什麼
 function heartOpen(h, o){
-  const L = o && o.L || hlPickL(h), P = HL_T[L].filter(t => hlOk(h, t)), T = pick(P.length ? P : HL_T[L]), locs = HL_LOC.filter(x => x.c(h)), loc = o && o.loc || pick(locs.length ? locs : HL_LOC);
-  h.st.heard = (h.st.heard || 0) + 1;
-  HLD = { L, T, loc:loc.n, ic:loc.ic, when:hlWhen(), r:1, line:hlTxt(h, T.a), re:o && o.re || '', bm:talkMul(h, 'heart'), low:hlCap(h) <= 2 && (h.mood < 35 || h.stress > 65), b0:{ mood:h.mood, trust:h.trust, stress:h.stress } };
-  hlDraw(); return 'dlg'; }
+  const L = o && o.L || hlPickL(h), P = HL_T[L].filter(t => hlOk(h, t)), T = pick(P.length ? P : HL_T[L]), D = HLD = { L, T, bm:talkMul(h, 'heart'), pk:[] };
+  D.say = [hlTxt(h, T.a), hlTxt(h, T.b)]; D.me = [htMe(h, D, 0), htMe(h, D, 1)]; D.fx = L < 2 ? '' : typeof T.f === 'function' ? T.f(h) : T.f || '';
+  htPage(D, o && o.at); return 'dlg'; }
 const hlOk = (h, t) => (!t.c || t.c(h)) && [t.a, t.b].every(x => { const s = typeof x === 'function' ? x(h) : x; return famOk(s) && !(famNoLove(h) && /以後要跟誰|想要一個家|想像以後住/.test(s)); });   // §B7
 const hlTxt = (h, x) => { const t = typeof x === 'function' ? x(h) : x; const r = typeof heroSay === 'function' ? heroSay(t) : t; return typeof famGrief === 'function' && famGrief(h) ? famCalm(r) || '……' : r; };   /* 家裡出事那段時間不帶笑聲（I2-5b） */
-function hlDraw(){ const h = H(), D = HLD; if (!D) return; const m0 = $('hlbox'); if (m0) m0.remove();
-  const fx = D.r === 3 && D.note ? `<div class="hlf pb ns">${IC('打勾', 1)}<span><b>記進檔案</b>${esc(D.note)}</span></div>` : '';
-  const btn = D.r === 3 ? `<button class="pb hlend" data-hl="end">聊完了</button>` : `<div class="hla">${HL_ATT.map((n, i) => `<button class="pb" data-hl="${i}">${n}</button>`).join('')}</div>`;
-  const d = document.createElement('div'); d.id = 'hlbox'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb hlb" role="dialog" aria-label="跟${esc(h.name)}聊心事">
-    <div class="hlh">${IC(D.ic, 1)}<b class="f16">${D.loc}・${D.when}</b><span class="rsp"></span><span class="f14 mu">第 ${D.r > 2 ? 2 : D.r}／2 回</span></div>
-    ${D.re ? `<div class="hlre f14 mu">${esc(D.re)}</div>` : ''}<div class="hll pb ns"><b class="f14">${esc(h.name)}</b><span>${esc(D.line)}</span></div>${fx}${btn}</div>`;
-  document.body.appendChild(d);
-  d.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => hlPick(b.dataset.hl)); }
-function hlPick(v){ const h = H(), D = HLD; if (!D) return;
-  if (v === 'end') { $('hlbox') && $('hlbox').remove(); hlEnd(h); return; }
-  const a = +v, lk = hlLike(h, a, D.L), mul = D.bm;
-  addMsg('me', ME_HL[a]); TALKN++; try { addMsg('hero', D.line); } finally { TALKN--; }
-  adj('mood', (lk > 0 ? 4 : lk < 0 ? 0 : 2) * mul); adj('stress', -(a === 0 ? 5 : 3) * (lk < 0 ? .3 : 1) * mul); adj('trust', lk > 0 ? 2 : 1);   // 一年內太多次：只減心情、壓力
-  D.re = hlTxt(h, pick(HL_RE[a][lk]));
-  if (D.r === 1) { D.r = 2; D.line = hlTxt(h, D.T.b); }
-  else { D.r = 3; D.line = D.re; D.re = ''; D.note = hlNote(h, D); }
-  hlDraw(); }
+// 第 r 回你選了 a：只記著，按「聊完了」才算（hlEnd）
+function hlPick(a, r){ const h = H(), D = HLD, lk = hlLike(h, a, D.L); D.pk[r] = { a, lk, me:D.me[r][a], re:hlTxt(h, pick(HL_RE[a][lk])) }; return lk; }
 const ME_HL = ['（靜靜聽他說）', '要不要試試看別的方法？', '哈，你也太誇張了吧'];
 function hlNote(h, D){ const f = typeof D.T.f === 'function' ? D.T.f(h) : D.T.f;
   if (D.L === 1) { const a = typeof D.T.a === 'function' ? D.T.a(h) : D.T.a; if (a) (h.heartF = h.heartF || {}).recent = { t:a, d:S.day }; return ''; }   // v21.42（開發者 12/11）：第一層「最近的事」也記一條（只留最新的）
@@ -432,11 +416,15 @@ function hlNote(h, D){ const f = typeof D.T.f === 'function' ? D.T.f(h) : D.T.f;
   if (D.L === 2 && fresh) ev('good', '心裡話', `${h.name}跟你說，最近在煩：${f}`);
   if (D.L === 5 && fresh) { ev('good', '往事', `${h.name}跟你說了小時候的事`); logLife('跟你說了小時候的事：' + f); }
   return f; }
-function hlEnd(h){ const D = HLD; HLD = null; if (!D) return;
+// 聊完一次記下：對話紀錄、心情、信任、壓力、說過的事、多久聊一次
+function hlEnd(h){ const D = HLD; HLD = null; if (!D || !D.pk[1]) return; const b0 = { mood:h.mood, trust:h.trust, stress:h.stress };
+  TALKN++; try { D.pk.forEach((P, r) => { addMsg('hero', D.say[r]); addMsg('me', P.me); addMsg('hero', P.re); }); } finally { TALKN--; }
+  D.pk.forEach(({ a, lk }) => { adj('mood', (lk > 0 ? 4 : lk < 0 ? 0 : 2) * D.bm); adj('stress', -(a === 0 ? 5 : 3) * (lk < 0 ? .3 : 1) * D.bm); adj('trust', lk > 0 ? 2 : 1); });   // 一年內太多次：只減心情、壓力
+  h.st.heard = (h.st.heard || 0) + 1; h.heartWk = dk(); h.talked.heart = S.day; hlNote(h, D);
   h.heartD = Math.max(h.heartD || 0, D.L); h.heartN = (h.heartN || 0) + 1; if (h.heartN % 5 === 0) hexDrift(h, 'E', -2);   // v19.34（B4-4）：常陪聊心事，敏感慢慢降
   if (D.L <= 3 && chance(.4)) revealOne(h, '聊著聊著');
   TALKN++; try { say(pickS(['謝謝你聽我說', '說出來輕鬆多了', '……下次再一起出來吧'])); } finally { TALKN--; }
-  talkResult(h, 'heart', D.b0, 1, 1, null); }
+  talkResult(h, 'heart', b0, 1, 1, null); }
 function heartHook(){   // 換掉「聊心事」：特殊情況（要坦白壞事）、離線照舊
   const t = TALK.find(x => x.k === 'heart'); if (!t || t.f0) return;
   t.f0 = t.f;
@@ -447,8 +435,8 @@ function heartHook(){   // 換掉「聊心事」：特殊情況（要坦白壞�
 heartHook();
 // v21.40（開發者 12/11「聊心事不用單獨一格，太刻意了，要在平常的聊天當中自然觸發」）：交情頁拿掉聊心事那格。
 //   淺的（第 1、2 層）：傳訊息（問他在幹嘛、叫他早點休息、鼓勵）時，他心裡正好有事就多說一句，用平常問問題的框回一句就結束；兩週內最多一次。
-//   深的（第 3～5 層）：約出去那晚（吃飯、喝一杯、散步），信任 50 以上、心情不差、離上次滿 2 週（v21.49 起，原本 2 個月），他自己開口才開對話框；一次最多往深一層（淺的要先說過）。
-//   原本按聊心事才會有的「坦白做了壞事」也搬到約出去那晚。記的是第幾週／第幾月，不存 performance.now。
+//   深的（第 3～5 層）：約出去那晚（吃飯、喝一杯、散步），信任 50 以上、心情不差、離上次滿 2 週（v21.49 起，原本 2 個月），他自己開口才開整頁；一次最多往深一層（淺的要先說過）。
+//   記的是第幾週／第幾月，不存 performance.now。
 const HL_MSG_K = ['ask', 'rest', 'cheer'];
 const hlHot = h => S.day - (h.lastHurt ?? -99) <= 1 || h.stress > 50 || h.mood < 40 || (S.bigDay != null && S.day - S.bigDay <= 1);
 function heartMsg(h, k){
@@ -462,11 +450,11 @@ QH.hlmsg = function(i, d){ const h = H(), T = (HL_T[d.L] || [])[d.ti]; if (!h ||
   adj('mood', lk > 0 ? 3 : lk < 0 ? 0 : 1); adj('stress', -(i === 0 ? 3 : 2) * (lk < 0 ? .3 : 1)); adj('trust', 1);
   say(hlTxt(h, T.b)); if (lk) say(hlTxt(h, pick(HL_RE[i][lk])));
   hlNote(h, { T, L:d.L }); h.heartD = Math.max(h.heartD || 0, d.L); h.heartN = (h.heartN || 0) + 1; };
-function heartDate(h, k){
-  if (offline || k === 'party' || S.q || $('hlbox') || (typeof DR !== 'undefined' && DR)) return;
+// §I2-8-頁-2 約會都算完才叫（hearttalk.js 包在 dateSettle 最外面）；at＝兩個人在哪。這裡不記「這週聊過」，聊完才記
+function heartDate(h, k, at){
+  if (!at || htOn() || htNo(h)) return;
   const cap = hlCap(h), d = h.heartD || 0; if (cap < 3 || d < 2 || dk() - (h.heartWk ?? -99) < 2) return;   // v21.49（開發者 12/12 選丙）：深的心裡話隔 2 週（原本 2 個月）
-  h.heartWk = dk(); h.talked.heart = S.day;
-  heartOpen(h, { L:d < cap ? d + 1 : ri(3, cap), loc:k === 'walk' ? { n:'廣場', ic:'村子' } : { n:'酒館', ic:'酒窖' }, re:`${h.name}放慢了動作，好像有話想說` }); }
+  htWait(h, k, at, d < cap ? d + 1 : ri(3, cap)); }
    // v21.02：一載入就換（原本只在月初換，重新整理後到下個月前都是舊的聊心事）
 
 // =====================================================================
