@@ -29,10 +29,12 @@ canvas.lswT { visibility:hidden !important; }`; document.head.appendChild(c); }
   LSW_L.forEach(([k]) => { $('lsw_' + k).onclick = () => { if (!LSW.fps || lswNo(k)) return; /* 還沒量到平常幾格 */ if (LSW.k === k) { lswEnd(); return; } if (LSW.k) lswEnd(); else { const H3 = LSW.hist.slice(-3); if (H3.length >= 2 || !LSW.base) LSW.base = H3.length ? Math.round(H3.reduce((s, x) => s + x, 0) / H3.length) : LSW.fps; }   /* 剛恢復還沒量到平常的：用上一次的平常 */ lswSet(k); }; });
   LSW.w = 0; LSW.hist = []; lswPaint(); requestAnimationFrame(lswTick); }
 // ---- §K-順-8-2 變慢時按一下，遊戲自己測（方絢 1/2 選甲）----
-//   lag.js 每 10 秒算一次，一秒不到 45 格就叫 lswSlow：左邊跳一塊「變慢了，按一下測 40 秒」。按了：時間停住（main.js uiHold、dunplay.js loop），八步各 5 秒，每步換掉一層、量一秒幾格（第一秒在切換不算），測完全部放回來、從原地繼續。
-//   頭尾各量一次「照舊」：尾巴那次如果自己變順了，中間的數字就不能信。結果存在這次開遊戲的卡頓紀錄（LAG.ses.tests），後台「複製卡頓紀錄」會一起帶出來。
-const LST_MS = 5000, LST_V = [['base', '照舊'], ['blk', '全黑'], ['snd', '關聲音'], ['ui', '收按鈕和條'], ['txt', '收地圖的字'], ['flt', '不調色'], ['nd', '畫面停住'], ['end', '再照舊']],
-  LST_D = [['base', '照舊'], ['blk', '全黑'], ['snd', '關聲音'], ['ui', '收底下的按鈕'], ['gui', '收副本的按鈕'], ['txt', '收副本的字'], ['nd', '畫面停住'], ['end', '再照舊']];
+//   lag.js 每 10 秒算一次，一秒不到 45 格就叫 lswSlow：左邊跳一塊「變慢了，按一下測 50 秒」。按了：時間停住（main.js uiHold、dunplay.js loop），一步 5 秒、換掉一層、量一秒幾格（第一秒在切換不算），一變順就放回來再量一次、提早結束；測完全部放回來、從原地繼續。
+//   第一步是照舊，順序看 lstPlan。結果存在這次開遊戲的卡頓紀錄（LAG.ses.tests），後台「複製卡頓紀錄」會一起帶出來。
+const LST_MS = 5000, LST_V = [['flt', '不調色'], ['txt', '收地圖的字'], ['ui', '收按鈕和條'], ['snd', '關聲音'], ['half', '地圖畫小一半']],
+  LST_D = [['gui', '收副本的按鈕'], ['txt', '收副本的字'], ['ui', '收底下的按鈕'], ['snd', '關聲音']];
+// 這次的順序（方絢 1/2：全黑放最後）：照舊 → 其他樣打散各一步 → 畫面停住 → 全黑 → 再照舊。全黑、停住會把慢的狀態解開，放前面的話後面都是在順的時候量，等於沒測。「小一半」不排在停住前面那一步（停住會留著小一半的圖）
+const lstPlan = D => { const A = (D ? LST_D : LST_V).slice(); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } const n = A.length - 1; if (A[n][0] === 'half') [A[0], A[n]] = [A[n], A[0]]; return [['base', '照舊'], ...A, ['nd', '畫面停住'], ['blk', '全黑'], ['end', '再照舊']]; };
 const lstDun = () => typeof DGN !== 'undefined' && !!DGN.on && !!document.querySelector('#thea.dgn');
 // 現在可不可以測：有問題在等你、開著頁、整頁演出時不測（時間停不住、或蓋住看不到）
 const lstOk = () => { try { if (LSW.run || LSW.k || offline || document.hidden || !S || S.paused || S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof DUN_AD !== 'undefined' && DUN_AD.on) || $('opCv') || $('lagBox') || $('lstBox') || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on')) return false;
@@ -41,7 +43,7 @@ const lswHold = () => !!LSW.run;   // 1＝在測，2＝測完、還沒按「回�
 const lstMute = () => !!(LST && LST.i >= 0 && LST.L[LST.i] && LST.L[LST.i][0] === 'snd');
 function lswSlow(fps){ if (typeof DUETLS === 'undefined' || LSW.run) return; if (LFZ.r) { if (!!LFZ.r.d === lstDun()) LFZ.r.a = Math.round(fps * 10) / 10; /* 換了地方量的不算，留「還沒量到」 */ LFZ.r = null; try { lagFlush(); } catch (e) {} }   /* 上次定格完的第一個 10 秒：有沒有變順 */
   if (fps < 45 && performance.now() - LFZ.at >= 120000) { const g = $('lstGo'); if (g) g.remove(); lfzTry(fps); return; }   /* 先定格，沒好（或 2 分鐘內又慢）才跳牌子 */ const b = $('lstGo'); if (fps >= 45 || !lstOk() || performance.now() - LSW.goAt < 120000) { if (b) b.remove(); return; } if (b) return;
-  lstCss(); const e = document.createElement('button'); e.id = 'lstGo'; e.textContent = '變慢了，按一下測 40 秒'; lstStop(e); e.onclick = () => { if (lstOk()) lstRun(); else e.remove(); };
+  lstCss(); const e = document.createElement('button'); e.id = 'lstGo'; e.textContent = '變慢了，按一下測 50 秒'; lstStop(e); e.onclick = () => { if (lstOk()) lstRun(); else e.remove(); };
   const x = document.createElement('span'); x.textContent = '✕'; x.onclick = v => { v.stopPropagation(); LSW.goAt = performance.now(); e.remove(); }; e.appendChild(x); document.body.appendChild(e);   // ✕：2 分鐘內不再跳
   const w = setInterval(() => { if (!e.isConnected) clearInterval(w); else if (!lstOk()) e.remove(); }, 400); }   // 開了選單、跳出問題就先收掉
 const lstStop = e => ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(v => e.addEventListener(v, x => x.stopPropagation()));
@@ -66,18 +68,23 @@ function lstCss(){ if (!$('lswCss')) { lswOpen(1); lswOpen(0); }   /* 收按鈕�
 let LST = null;
 // 換到第 i 步：先全部放回來，再換掉這一步那一層
 function lstSet(k){ const a = $('app'), C = $('lstCov'), px = (L => L && L._px)(lstDun() ? document.querySelector('#thea .dcv') : cv); a.classList.toggle('lstB', k === 'blk'); if (C) C.classList.toggle('blk', k === 'blk'); a.classList.toggle('lswU', k === 'ui'); a.classList.toggle('lstG', k === 'gui'); a.classList.toggle('lstF', k === 'flt');
-  document.querySelectorAll('canvas.lswT').forEach(e => e.classList.remove('lswT')); if (k === 'txt' && px) px.classList.add('lswT'); LSW.nd = k === 'blk' || k === 'nd' ? 1 : 0; LSW.map = LSW.nd;
+  document.querySelectorAll('canvas.lswT').forEach(e => e.classList.remove('lswT')); if (k === 'txt' && px) px.classList.add('lswT'); LSW.half = k === 'half' ? 1 : 0; LSW.nd = k === 'blk' || k === 'nd' ? 1 : 0; LSW.map = LSW.nd;
   try { if (SFX_AC) { if (k === 'snd') SFX_AC.suspend(); else if (LST && LST.ac && SFX_AC.state === 'suspended') SFX_AC.resume(); } } catch (e) {} }
 function lstRun(){ const g = $('lstGo'); if (g) g.remove(); lstCss(); const D = lstDun(), c = document.createElement('div'), b = document.createElement('div'); let ac = 0; try { ac = SFX_AC && SFX_AC.state === 'running' ? 1 : 0; } catch (e) {}
-  c.id = 'lstCov'; b.id = 'lstBox'; c.appendChild(b); lstStop(c); document.body.appendChild(c); LSW.run = 1; LST = { D, L:D ? LST_D : LST_V, i:-1, t:0, n:0, r:[], ac, at:lagMin() }; LSW.goAt = performance.now(); try { lagSkip(); } catch (e) {} lstNext(performance.now()); requestAnimationFrame(lstTick); LST.to = setTimeout(() => lstEnd(1), LST_MS * 8 + 20000); }
+  c.id = 'lstCov'; b.id = 'lstBox'; c.appendChild(b); lstStop(c); document.body.appendChild(c); LSW.run = 1; LST = { D, L:lstPlan(D), i:-1, t:0, n:0, r:[], ac, at:lagMin() }; LSW.goAt = performance.now(); try { lagSkip(); } catch (e) {} lstNext(performance.now()); requestAnimationFrame(lstTick); LST.to = setTimeout(() => lstEnd(1), LST_MS * 12 + 20000); }
 const lagMin = () => { try { return Math.round((performance.now() - LAG.t0) / 6000) / 10; } catch (e) { return 0; } };
 function lstNext(t){ const Q = LST; Q.i++; if (Q.i >= Q.L.length) return lstEnd(); Q.t = t; Q.n = 0; Q.m = 0; lstSet(Q.L[Q.i][0]); const b = $('lstBox'); b.textContent = `測試中 ${Q.i + 1}／${Q.L.length}：${Q.L[Q.i][1]}`; const x = document.createElement('button'); x.textContent = '不測了'; x.onclick = () => lstEnd(1); b.append(document.createElement('br'), '遊戲時間停住了', document.createElement('br'), x); }
 function lstTick(t){ const Q = LST; if (!Q) return; requestAnimationFrame(lstTick); if (!Q.m) { if (t - Q.t >= 1000) Q.m = t; return; } Q.n++; if (t - Q.t < LST_MS) return;
-  Q.r.push([Q.L[Q.i][1], Math.round(Q.n / (t - Q.m) * 10000) / 10]); lstNext(t); }
+  const v = Math.round(Q.n / (t - Q.m) * 10000) / 10, b0 = Q.r.length ? Q.r[0][1] : 0; Q.r.push([Q.L[Q.i][1], v]);
+  if (!b0 && v >= 45) Q.L.length = 1;   // 按下去的時候已經順了：不用再測
+  else if (b0 && !Q.hit && v >= lstUp(b0) && Q.i < Q.L.length - 1) { Q.hit = Q.L[Q.i][1]; Q.L = Q.L.slice(0, Q.i + 1).concat([['end', '放回來']]); }   // 這一步變順了：馬上放回來量一次就結束。又變慢＝就是它太重；還是順＝它只是把慢的狀態解開
+  lstNext(t); }
+const lstUp = b0 => Math.max(45, b0 + 8);   // 多少格才算變順：45 格以上，而且比照舊多 8 格
+const lstSum = x => { const R = x.r, n = R.length - 1, b0 = R[0][1], e = R[n]; if (!n) return '測的時候已經順了，下次變慢再測'; if (e[0] === '放回來') return `「${R[n - 1][0]}」時變順，放回來${e[1] < (b0 + R[n - 1][1]) / 2 ? '又變慢' : '還是順'}`; return e[1] >= lstUp(b0) ? '全部測完後才變順，看不出是哪一樣' : '每一步都沒有變順'; };   // 結果框那一句
 const lstTxt = x => `【自動測試】${x.m} 分鐘・${x.d ? '副本' : '大地圖'}：` + x.r.map(r => r[0] + ' ' + r[1]).join('｜');
 // 測完、按「不測了」、切出去：東西全部放回來，時間還停著，按「回遊戲」才走（副本裡先倒數 3 秒，讓你手放好）
 function lstEnd(stop){ const Q = LST; if (!Q) return; clearTimeout(Q.to); lstSet(''); LST = null; LSW.run = 2; LSW.map = LSW.nd = 0; LSW.goAt = performance.now(); const b = $('lstBox'), x = { m:Q.at, d:Q.D ? 1 : 0, r:Q.r };
-  b.textContent = stop ? '測試停了' : '測完了，結果記好了'; const bt = (n, f) => { const e = document.createElement('button'); e.textContent = n; e.onclick = () => f(e); b.appendChild(e); };
+  b.textContent = stop ? '測試停了' : `測完了，結果記好了。${lstSum(x)}`; const bt = (n, f) => { const e = document.createElement('button'); e.textContent = n; e.onclick = () => f(e); b.appendChild(e); };
   if (stop) b.appendChild(document.createElement('br')); else { try { const s = LAG.ses; (s.tests = s.tests || []).push(x); if (s.tests.length > 12) s.tests.shift(); lagFlush(); } catch (e) {}
     const p = document.createElement('div'); p.style.cssText = 'text-align:left;columns:2'; x.r.forEach(r => { const d = document.createElement('div'); d.textContent = `${r[0]} ${r[1]}`; p.appendChild(d); }); b.appendChild(p);
     bt('複製結果', async e => { const t = document.title + '\n' + lstTxt(x); let y = 0; try { await navigator.clipboard.writeText(t); y = 1; } catch (z) {} e.textContent = y ? '複製好了' : '複製不了，截圖給我'; }); }
