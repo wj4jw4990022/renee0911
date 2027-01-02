@@ -193,7 +193,7 @@ const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英
 // v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), rgFar = h => h && h.cls === 'mage' ? 59 : 79, RG_RUN = 60;   // §C1-群（方絢 12/31）：射程弓手 100、法師 80（跟怪面對面本來就隔 21，這裡寫多出來的）；RG_RUN＝被射了衝過來多快
 const monWalk = h => rgFar(h) / RG_RUN;   // 衝到面前要幾秒
-// §D1-5-5 §D1-5-6 挑下一隻：被掃過的血留著、清掉「衝到了」的記號
+// §D1-5-5 §D1-5-6 挑下一隻：被掃過的血留著、清掉「走到了」的記號
 function pickTarget(h){
   h.target = mons.filter(m => m.z === h.zone && m.ps !== 5 && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null;
   if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); if (!(h.target.swp && h.target.mmax === M.hp && h.target.mhp > 0 && h.target.mhp < M.hp)) { h.target.mhp = M.hp; h.target.mmax = M.hp; }   /* §D1-5-5（方絢 1/1 選「留著，從剩下的血開始打」）：被範圍技能掃過的那隻（m.swp），血照剩下的算（原本一律補滿） */ h.target.fresh = 1; if (typeof FGT !== 'undefined') FGT.arrM = null;   /* §D1-5-6 */ if (h.target.mMet && typeof h.target.mAcc === 'number') h.mAcc = h.target.mAcc; else h.target.mMet = 0;   /* v22.39：怪物出手的計時從這隻重算；v22.46（檢查員）：已經圍在旁邊打的那隻接著用牠自己的計時，不會剛打完又馬上打 */
@@ -260,6 +260,7 @@ function step2(){
   if (!offline && !h.target.gate && Math.abs(h.y - h.target.y) > 8) return;   // §C2-爬（方絢 12/28「野外上下移動會邊打怪」）：還在藤蔓上、還沒站到牠那一層的地面，先不出手（原本挑好目標就算開打，爬到一半也照揮）
   if (!h.target.gate && !h.target.roam && typeof ambStep === 'function' && ambStep(h)) return;   /* v22.46：打守門時不被偷襲 */   // v21.23：野外偶爾被偷襲   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
   if (h.target.gp != null && !pkReach(h, h.target)) return;   // §C1-群：還沒走到打得到的地方
+  if (h.target.gp == null && h.target.fresh && !offline && !RANGED(h) && !h.target.gate && !h.target.roam && !h.target.amb && Math.abs(h.x - h.target.x) > pkGap(h.target) + 8) return;   // §D1-5-6（方絢 1/2「應該正常走過去打就好」）：草原的也要走到面前才出第一下（原本隔 60 格就出手，畫面上飛衝過去）
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + rgFar(h) - 6) { const t = performance.now(); if (!h.rgT || t < h.rgT /* 重開後時間歸零 */) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0; huntRound(h); }
 // 一次交手：他出手 → 怪還手 → 喝藥、撤退（成群的怪在路上追上來時，pack.js 也叫這個）
@@ -390,7 +391,7 @@ function sideReg(fx, m, f0, mmax, fly){ if (offline || !m || !(mmax > 0)) return
 function drawSideBars(now){ if (!SIDEB.length) return; const z = cam.z, tg = HFX && HFX.tg;
   SIDEB = SIDEB.filter(e => { let shown = 0, recent = 0, last = -1, wait = 0; e.hs.forEach(q => { const x = q.fx.hits[q.i], t = q.fx.t + (fxTm(q.fx)[q.i] ?? 120); if (!x) return; if (now < t) { wait = 1; return; } shown += x.d || 0; if (now - t < 500) recent += (x.d || 0) * (1 - (now - t) / 500); if (t > last) last = t; });
     if (last < 0) return !!wait && now - e.hs[0].fx.t < 5000;   // 數字還沒跳出來：先等
-    if (now - last > (e.dead ? 650 : 2000)) return false;
+    if (now - last > (e.dead ? 650 : 2000) && !(!e.dead && e.m === H().target && e.m !== tg)) return false;   // §D1-5-6：他正走過去的那隻先留著，打到才交給原本那條，不會閃掉一下
     if (!e.dead) { if (e.m === tg && !(HFX.hits || []).some(x => x.aoe && x.m === e.m)) return false;   // 他轉過來打這隻了：交給原本那條
       if (e.m.kt || e.m.fl) e.dead = 1; else if (Math.abs(e.m.x - e.x) > 40) return false; /* 換成新的一隻了 */ else { e.x = e.m.x; e.y = e.m.y; } }
     const mx = 180 + (e.x - cam.x) * z, my = SH / 2 + (e.y - cam.y) * z, frac = e.dead && !wait ? 0 : clamp(e.f0 - shown / e.mmax, 0, 1), w = 16 * z * .8, bx = mx - w / 2, big = e.big || 1, by = my - (14 * (big > 1 ? big * 1.05 : 1) + (e.tall || 0) * big + (e.fly ? FLY_UP * big : 0)) * z;   // 高度跟 drawHuntFx 那條同一個算法
