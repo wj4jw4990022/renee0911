@@ -40,7 +40,7 @@ const TF_LATE = .25;   // 半天（白天的一半，6 小時）
 // v23.15：去王都的那趟，先從王都走回驛站、上了車，車才壞在半路（原本一出門就壞，修好後人又出現在王都）
 const tfPre = o => { const L = agRoute(o.ck || o.k, o.m, null), i = L.findIndex(x => x.w === 'coach'), hr = a => a.reduce((n, s) => n + s.hr, 0), all = hr(L); return i < 0 || !all ? 0 : hr(L.slice(i + 1)) / all * (o.gb || o.go); };   // 回程走到上車要多久（週）
 const tfStuck = o => { if (!o || !o.tfL || !o.go) return null; const t = bzNow() - o.st, a = o.d - (o.gb || o.go) - TF_LATE + tfPre(o); return t > a && t <= a + TF_LATE ? t - a : null; };   // 卡在車上的第幾週（null＝不在那段）
-{ const p0 = agPos; agPos = function(o){ o = o || (S && S.agOut); const w = tfStuck(o); if (w == null) { if (o && o.tfL && o.go) { const t = bzNow() - o.st, a = o.d - (o.gb || o.go) - TF_LATE; if (t > a && t <= a + tfPre(o)) return p0(Object.assign({}, o, { st:o.st - TF_LATE })); } return p0(o); }
+{ const p0 = agPos; agPos = function(o){ o = o || (S && S.agOut); const w = tfStuck(o); if (w == null) { if (o && o.tfL && o.go) { const t = bzNow() - o.st, a = o.d - (o.gb || o.go) - TF_LATE; if (t <= a + tfPre(o)) return p0(Object.assign({}, o, { d:o.d - TF_LATE })); /* 車還沒壞：照沒有晚半天的那趟算，不把修車的 6 小時算進屋裡（檢查員 1/2：屋裡演不到談完、走出去） */ } return p0(o); }
     const L = agRoute(o.ck || o.k, o.m, null), i = Math.max(0, L.findIndex(x => x.w === 'coach'));
     return { w:'coach', x:GX, left:true, a:1, mv:false, ride:false, back:true, i, p:clamp(w / TF_LATE, 0, 1), L }; }; }
 function tfCoach(o){ if (o.tfA) return; o.tfA = 1; const r = Math.round((o.fare ?? agFare(o.k)) / 2);
