@@ -566,7 +566,7 @@ function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function'
 
 // ================= 傷病 =================　§D4 §B5
 // v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
-function hurtWhy(h){ try { const P = power(h), o = h.mission;
+function hurtWhy(h){ if (PD.pt) return `（${PD.pt}）`;   /* §D4-藥-連 */ try { const P = power(h), o = h.mission;
   if (o && o.D && P < misShow(o)) return `（這件任務建議戰力 ${pwN(misShow(o))}，${pron(h)}只有 ${pwN(P)}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${pwN(D)}，${pron(h)}只有 ${pwN(P)}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
@@ -584,7 +584,7 @@ const clinicOn = () => !S || S.day >= 1, bedPlace = h => h && h.act === 'bed' &&
 function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
   if (h.act === 'mission' && !h.mission) { if (typeof inVil === 'function' && !inVil(h)) goHome(); else setAct('rest'); }   // 檢查員：委託失敗時原本靠受傷改狀態，這裡自己收尾（不然一直卡在「出任務」）
   else if (h.act !== 'mission' && h.act !== 'bed' && !(typeof inVil === 'function' && inVil(h))) goHome();
-  if (why) evtEv('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/一跛一跛/g, '').replace(/圍攻$/, '圍攻，先退了下來')}${potTot(h) > 0 ? '，還好藥水帶得夠，沒受傷' : '，藥水用完了，趕緊退開，沒受傷'}`);   /* v23.09 檢查員 D：出門不再補滿，身上 0 瓶時不說藥水帶得夠 */   // 檢查員：失敗、撤退要寫一行原因
+  if (why) evtEv('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/一跛一跛/g, '').replace(/圍攻$/, '圍攻，先退了下來')}${potTot(h) > 0 ? PD.pt ? `，沒受傷（${PD.pt}）` : '，還好藥水帶得夠，沒受傷' : '，藥水用完了，趕緊退開，沒受傷'}`);   /* v23.09 檢查員 D：出門不再補滿，身上 0 瓶時不說藥水帶得夠 */   // 檢查員：失敗、撤退要寫一行原因
   if (!offline && h.m1Say !== dk()) { h.m1Say = dk(); const q0 = SAYQ; SAYQ = null; /* 委託結算時也當場說，不留到晚上 */ TALKN++; try { say(m1Line(h)); } finally { TALKN--; SAYQ = q0; } } }
 // ---------- 同一次受傷的紀錄合成一條（方絢 1/1「合成一條」） ----------　§D4-2f
 // HNOTE：還沒寫出去、要接在受傷那一條裡的字（不存檔）。a＝接在原因後面（怎麼被救回來的）、t＝接在最後面（人質、交情）、bad＝要用壞事的顏色
@@ -1530,7 +1530,7 @@ function resolveAg(){
       const R0 = o.res;   // v18：照真的打的結果
       if (R0 ? R0.nd && o.ag !== 'arena' : chance((o.ag === 'arena' ? [0, .05, .25] : [.04, .15, .38])[d.i] * (o.comp ? .6 : 1))) { h.dyingAg = 1; nearDeath(`執行事務所任務「${o.n}」時倒下`, 2); return; }
       if (R0 && !R0.light && !R0.heavy && !R0.nd) { evtEv('warn', '事務所任務', `「${o.n}」沒完成：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
-      h.act = 'idle'; injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); evtEnd(`「${o.n}」失敗`); return; }
+      h.act = 'idle'; pdHurt(R0 && R0.pt, () => injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`)); adj('trust', -6); addFame(-Math.round(o.fame * .3)); evtEnd(`「${o.n}」失敗`); return; }
   }
   setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20：不累就不用休一整個月
 }
@@ -1735,7 +1735,7 @@ function resolveMission0(){ HNOTE = null;
     gvFail(o, 'lose', gvP, isResc, 1);   // §F3-發 打輸扣發的人的交情（有人沒救回來的只寫紀錄）
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
     else if (R0 && !R0.light && !R0.heavy) { evtEv('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
-    else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
+    else { pdHurt(R0 && R0.pt, () => injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`)); adj('trust', -4); }
     evtEnd(`「${o.n}」失敗`);
   }
 }
