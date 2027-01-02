@@ -119,7 +119,8 @@ function hpMpTick(h, hr, dt){
 
 // ---------- 掉落 ----------　§E1 §E2
 const rollChestT = z => wpick(CHEST_Z[clamp(z, 0, 6)]);
-function giveChest(h, t, z, src){ h.bag = h.bag || [];
+function giveChest(h, t, z, src, pay){ h.bag = h.bag || [];   // pay＝委託報酬附的：背滿了先寄放，倉庫有空就放進去（不會不見）
+  if (pay && h.bag.length >= BAG_MAX) { const c = { id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }; S.ware = S.ware || []; const in1 = S.ware.length < WARE_MAX; if (in1) S.ware.push(c); else (S.wareQ = S.wareQ || []).push(c); ev('good', '寶箱', `${src}附的${chestName(t, z)}${in1 ? '先送進倉庫' : '，倉庫滿了，公會先幫忙收著'}`); return true; }
   if (h.bag.length >= BAG_MAX) { if (!offline && h.bagFull !== dk()) { h.bagFull = dk(); ev('warn', '寶箱', `${h.name}${src}看到${CHEST[t].n}，但身上已經背了 ${BAG_MAX} 個，帶不走`); } return false; }
   h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${chestName(t, z)}`); return true; }
 const chestName = (t, z) => ZONES[clamp(z, 0, 6)].n + CHEST[t].n;   // v20.41（開發者「撿到寶箱的名稱，譬如森林木箱、草原銀箱、荒地金箱，地區＋等級」）
@@ -340,7 +341,7 @@ const mZI = k => (/^[rgpl]/.test(k) ? k.slice(1) : k).split('_').map(Number);
 const MAT_TP = [[3, 5, 7, 12], [8, 14, 20, 30], [22, 37, 52, 80], [40, 65, 90, 145], [65, 110, 155, 240], [90, 150, 210, 330], [95, 155, 220, 345]];   // 賣價（照強弱），約那隻怪金幣的四成
 const MAT_EN = ['金穗稻草', '蛛后的毒牙', '法老護符', '符文核心', '螃蟹王的金鉗', '永凍冰晶', '禁忌魔導書'], MAT_EP = [60, 150, 400, 700, 1200, 1600, 1700];
 const MAT_BN = ['魔王的骸骨', '深淵結晶'], MAT_BP = [3000, 8000];
-const MAT_DROP = [.15, .15, .2, .2], MAT_ELITE = .01, POT_DROP = .02;   // 自己的素材（弱、普通 15%，偏強、強敵 20%）；強敵另外 1% 精英素材；所有怪 2% 血量藥水
+const MAT_DROP = [.09, .09, .09, .09], MAT_ELITE = .01, POT_DROP = .02;   // 自己的素材（方絢 1/2：每打倒一隻約 9%，每一種、平常和委託都一樣）；強敵另外 1% 精英素材；所有怪 2% 血量藥水
 const MAT_CAP0 = 30, MAT_UP = [500, 1500, 3000, 5000, 8000];   // 倉庫一開始 30 格（同種一格），每次擴充 +10 格
 const matTier = (z, i) => Math.max(0, MAT_TIER.indexOf(((MON2[z] || MON2[0])[i] || [])[1]));   // v22.47（試跑 v22.46）：在村子裡（區域 −1）查素材時不要出錯
 const matIdx = (z, t) => Math.max(0, (MON2[z] || MON2[0]).findIndex(r => r[1] === MAT_TIER[t]));
@@ -384,14 +385,14 @@ function matKill(h, z, m, pos, bossK, rv){
   if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); if (rv && S.boss2Done) gainMat(h, 'b1', 1, pos, '復活的魔王');   /* §E3-9（方絢 12/22「可以」）：打倒過深淵魔王以後，每次打倒復活的魔王也掉 1 個深淵結晶 */ if (typeof bossDrop === 'function') bossDrop(h, 1, pos);   /* §E1-5c：卷軸和石頭改成很少才掉，一次最多一樣 */ return; }
   const gm = (k, n) => { if (typeof gemMat === 'function') gemMat(h, k, n, pos); };   // §K4-券：掉寶券多掉的（只能自己用、不能交出去）
   if (m.el) { gainMat(h, 'e' + z, 1, pos, m.from || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); gm('e' + z, 1); gm(matKey(z, 3), 2); return; }   /* §E1-5c：精英怪不再掉中階卷軸 */
-  const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
+  const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;   // 下面少見的（× WK_Y）平常和委託都用平常打怪那個機率（方絢 1/2：委託的怪掉的跟平常一樣）
   if (m.head) { gainMat(h, k, 2, pos); gm(k, 2); }
   else if (chance(MAT_DROP[t])) { gainMat(h, k, 1, pos); gm(k, 1); }
-  if (chance(MAT_RARE)) { gainMat(h, 'r' + k, 1, pos); gm('r' + k, 1); }   // v19.5：少見部位 5%
-  if (t === 3 && !m.head && chance(MAT_ELITE)) { gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]); gm('e' + z, 1); }
+  if (chance(MAT_RARE * WK_Y)) { gainMat(h, 'r' + k, 1, pos); gm('r' + k, 1); }   // v19.5：少見部位 5%
+  if (t === 3 && !m.head && chance(MAT_ELITE * WK_Y)) { gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]); gm('e' + z, 1); }
   if (m.head && chance(.1)) gainMat(h, 's0', 1, pos);
-  if (chance(SCR_DROP0)) gainMat(h, 's0', 1, pos, MON2[z][i][0]);   // §E1-5c：一般怪只掉初階卷軸
-  if (chance(POT_DROP) && potRoom(h, 'pots') > 0) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
+  if (chance(SCR_DROP0 * WK_Y)) gainMat(h, 's0', 1, pos, MON2[z][i][0]);   // §E1-5c：一般怪只掉初階卷軸
+  if (chance(POT_DROP * WK_Y) && potRoom(h, 'pots') > 0) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
 }
 // 撿到：放進勇者身上（走進村口自動放進倉庫）；稀有的寫一句動態
 function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats[k] || 0) + n;
@@ -400,7 +401,7 @@ function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats
 // 精英怪（地圖上的）打倒：1 個精英素材＋2 個那一區強敵的素材
 function matElite(h, z, nm){ matKill(h, z, { el:1, from:nm }, null); }   // v22.47：nm＝打倒的是誰（守門傳自己的名字，不要寫成遊蕩精英的名字）
 // 任務離線一次算完時，打倒的那幾隻也照樣掉
-function lvDrops(h, o0, list, k0 = 0){ (list || []).forEach((m, i) => { const o = wqAt(o0, m); if (wqOn(o0)) wqExp(h, o, m, k0 + i + 1);   /* §演-7：離線算完的，多打的一樣給經驗 */ misDrop(h, o, m); matKill(h, misMZ(o), m, null, o.boss2 ? 1 : 0, o.rv); misMat2(h, o, m, null); misGold(h, o, m); }); }   // §F4-錢：錢也照給
+function lvDrops(h, o0, list, k0 = 0){ (list || []).forEach((m, i) => { const o = wqAt(o0, m); if (wqOn(o0)) wqExp(h, o, m, k0 + i + 1);   /* §演-7：離線算完的，多打的一樣給經驗 */ misDrop(h, o, m); matKill(h, misMZ(o), m, null, o.boss2 ? 1 : 0, o.rv); misMat2(h, o, m, null); misGold(h, o, m); if (!m.boss && !m.el && !o0.defW) qKill(o.z, m.i, null, 0, o.cell || 0); }); }   // §F4-錢：錢也照給
 // 回到村子：身上的素材放進倉庫（同種疊一格；新的種類要有空格）
 function matHome(h, quiet, out){ const B = h.mats; if (!B) return 0; S.mat = S.mat || {}; let n = 0, left = 0; const kinds = [];
   Object.keys(B).forEach(k => { const c = B[k]; if (!(c > 0)) { delete B[k]; return; }

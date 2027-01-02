@@ -302,7 +302,8 @@ function simulate(dt){
     if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
   } else { if (h.act === 'bed') bedGo(h); wallKeep(h); /* §A2-5-界 */ h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
-  { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
+  { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.qr) { const r = L.qr; delete L.qr; qRetreat(h, o, r); return; }   /* §F1-3-退 */
+    if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L) && !qStand(h)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
     if (!offline && L && !L.done && hr >= mEnd(o) && !(typeof otOn === 'function' && otOn(h)) /* 加班中還沒收工，照常演完 */) skDusk(h, o);   // §F4-找 §F4-查
     if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
       if (!L.ot) { L.ot = 1; say(typeof otSay === 'function' ? otSay(o) : pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
@@ -316,6 +317,7 @@ function simulate(dt){
   if (!offline) qEveTick(h);   // §F3-序-洞：排進副本的那一週不打怪
   if (!offline) vilWatch(h, hr);   // §夜-3d：在村裡做完工作的，談完事情、吃完飯再出村
   if (typeof otTick === 'function') otTick(h, hr);   // v22.42：加班趕委託（ot.js）；做完一件、接下一件之後再看一次
+  qTick(dt);   // §F1-3：撿東西、別件完成、順手做的（quest.js）
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數

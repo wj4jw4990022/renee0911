@@ -103,7 +103,7 @@ function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.
 //   F.pay＝排好三波時就抽好的（killGold：高低一成五、圖鑑熟練、盜賊偷竊跟野外一樣），掉的錢和入帳用同一個數字
 const rdPay = F => F.pay != null ? F.pay : (F.gold || 0) * WK_Y, rdGold = F => earnG(rdPay(F));
 function rdKillOne(h, F, pos, L){ if (F.gold) L.gold = (L.gold || 0) + earn(rdPay(F), 'hunt'); gainExp(F.exp * WK_Y * EXP_X * lgX()); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
-  if (F.el) matKill(h, F.z, { i:F.i, head:1 }, pos); else if (chance(WK_Y)) matKill(h, F.z, { i:F.i }, pos);
+  if (F.el) matKill(h, F.z, { i:F.i, head:1 }, pos); else matKill(h, F.z, { i:F.i }, pos);
   const b = h.mats || {}, o = JSON.parse(a); let n = 0; for (const k in b) n += Math.max(0, b[k] - (o[k] || 0)); return n; }
 const rdFoes = P => P.W.flat();
 // 還沒給的一次給完：剩下的怪的經驗素材、血、藥水、輸贏

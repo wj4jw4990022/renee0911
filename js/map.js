@@ -2482,7 +2482,7 @@ function resolveMission(){
   const h = H(), o = h.mission || {}, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
   if (live) SAYQ = [];
   const w0 = h.wallet;
-  if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
+  if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o); if (o.lv && o.lv.qr) { const r = o.lv.qr; delete o.lv.qr; qRetreat(h, o, r); return; }   /* §F1-3-退 */   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
   const g0 = S.gold;   // §F4-錢：補算時打倒小怪掉的錢不算報酬（下面用錢有沒有變多看成不成功、寫橫幅和結案紀錄）
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:dk(), hid:h.gen, lines:q.slice(0, 3), at:hourOf() }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);

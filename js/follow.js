@@ -110,18 +110,19 @@ function lostStep(h){ if (offline) return false; const d = h.dlv;
 
 // ---------- 任務中看到寶箱也過去撿 ----------
 // 同一區、同一層、離他 110 格內；附近 60 格沒有怪（有人跟著的任務要整層都沒怪）、魔王戰不去；寶箱怪照野外一樣當場打（map.js mimicMeet），任務中打輸只掉血不受傷
-function msnChest(h){ const o = h.mission, mt = S.mt; if (offline || skBusy() || !mt || !mt.chests || h.act !== 'mission' || !o || !o.lv || o.lv.done || h.dlv || elHold()) return null;
+function msnChest(h){ const o = h.mission, mt = S.mt; if (offline || skBusy() || qStand(h) || !mt || !mt.chests || h.act !== 'mission' || !o || !o.lv || o.lv.done || h.dlv || elHold()) return null;
   const s = SCN; if (!s || s.off || s.t === 'boss' || mPhase(h) !== 'work' || layY(h.y) !== (o.cell || 0)) return null;
   const now = performance.now(), popD = c => { const p = CHEST_POP.get(c); return p != null && now < p + 600; };   // 還在彈出來：先不走過去
-  if (o.lv.endWait) return now < (o.lv.dieEnd || 0) && o.lv.dieEnd - now < 10000 ? null : mt.chests.find(c => c.mis && c.z === o.z && (c.cell || 0) === (o.cell || 0) && Math.abs(c.x - h.x) < 240) || null;   // §F4-箱：都打完了，只撿這件掉的，旁邊站著別種的怪也不管（不去碰別的箱子，免得又打起寶箱怪）
+  if (o.lv.endWait) return now < (o.lv.dieEnd || 0) && o.lv.dieEnd - now < 10000 ? null : mt.chests.find(c => c.mis && !popD(c) && c.z === o.z && (c.cell || 0) === (o.cell || 0) && Math.abs(c.x - h.x) < 240) || null;   // §F4-箱：都打完了，只撿這件掉的，旁邊站著別種的怪也不管（不去碰別的箱子，免得又打起寶箱怪）
   const c = mt.chests.find(c => !c.open && !popD(c) && c.z === o.z && (c.cell || 0) === (o.cell || 0) && Math.abs(c.x - h.x) < 110); if (!c) return null;
   const wp = withPerson(o), near = s.mobs.some(m => !m.kt && !m.fl && ((wp && !o.lv.w /* §演-7：路上一直有怪，附近沒有就好 */) || Math.abs(m.x - h.x) < 60 || Math.abs(m.x - c.x) < 60)); return near ? null : c; }   // 有人跟著的任務：整層都沒怪才去（不丟下篷車、被救的人）
 // main.js 走位用：回寶箱的位置；走到了就開
 function msnChestGoal(h){ if (elHold() && h.act === 'mission') return [h.x, h.y];   // 跟寶箱怪、精英怪對打時站著
+  { const g = qDoGoal(h); if (g) return g; }   // §F1-3-順：舉起剛撿到的東西、順手做路邊那幾處
   const c = msnChest(h); if (!c) return null; if (Math.abs(h.x - c.x) > 8) return [c.x, monGY(c.z) + 4];
   chestOpen(h, c); return null; }
 // combat.js mStep：走去撿寶箱、寶箱怪對打的時候不打任務的怪
-const msnChestBusy = h => skBusy() /* §F4-找：正在演翻到的那一下 */ || elHold() || !!msnChest(h) || (typeof lostMsn === 'function' && !!lostMsn(h));   // v22.06：走去帶旅人時也先不打
+const msnChestBusy = h => qStand(h) || !!qNear(h) || skBusy() /* §F4-找：正在演翻到的那一下 */ || elHold() || !!msnChest(h) || (typeof lostMsn === 'function' && !!lostMsn(h));   // v22.06：走去帶旅人時也先不打
 
 // ---------- v22.06（開發者 12/15「迷路的人就算在任務中也要觸發」，卡片選「旅人跟著，做完任務一起送」） ----------
 // 任務途中（含護送、救援、送人回去的路上）碰到迷路的旅人：同一區同一層、110 格內、附近 60 格沒有怪就走過去；
