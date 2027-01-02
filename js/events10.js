@@ -234,11 +234,7 @@ const elderHelp = () => (S.npcs || []).some(n => n.role === 'elder' && n.alive &
 function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;
   if (k === 'boss') { if (!S.rv) return false; S.rv.until = S.day + 2; S.offers = S.offers.filter(o => !o.rv); const o = { ...rvOffer(), z:0, cell:0, n:`草原入口：村口防衛戰・復活的${BOSS.n}`, D:Math.round(S.rv.D * .9 * elderHelp()), days:1, defB:1 };
     S.queue.unshift({ ...o, kind:'offer', share:.1, urg:1, pin:0, qs:null }); ev('bad', '魔王攻村', `${BOSS.n}往村子來了！${h.name}要在村口擋住牠${elderHelp() < 1 ? '，退休的前代勇者也拿起劍站在村口' : ''}`); return true; }
-  const P = S.defPrep || {}; S.defPrep = null; const mz = clamp(caseTop(), 0, 6) /* §D6-1：來的是開到最遠那一區的怪；他戰力不到那區一半（剛接班的新人）就退到他應付得來的區 */, str = defD(mz) * rand(.8, 1.2) * (1 + curY() * .02) * elderHelp();
-  const wp = defWin(P, h, mz);   // §D6-2：目標勝率；怪的強弱等他出發去村口時才照他的實力調（combat.js defReady）
-  S.defNext = S.day + ri(24, 36); S.defPend = { until:S.day + 2, P };
-  S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, mz /* 站在村口打，怪是這一區的 */, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), wp, pD:Math.round(power(h) * (wp < .5 ? 1.25 : wp < .8 ? 1 : .75)) /* 卡片上寫的建議戰力：照勝率（困難／普通／簡單） */, days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, prep:{ fence:P.fence ? 1 : 0, merc:P.merc || 0 } /* §D6-4：畫柵欄和傭兵 */, kind:'offer', share:.1, until:S.day + 2 });
-  ev('bad', '防衛戰', h.strikeDays > 0 ? `怪物潮來了！${h.name}還在罷工` /* §D6-5：早上放下牌子才去 */ : `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
+  sgMake(h); return true; }   // §D6-7：怪物攻村（siege.js）
 function ev10After(h, o, win){
   if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：|^向|下戰帖$/g, '') };   // v20.74：對手的決鬥打完才算
     if (win) { adj('mood', 15); remember('duelWin', { n:rv.name }); if (typeof wishHook === 'function') wishHook('duelWin'); ev('good', '決鬥', `${h.name}在鬥技場擊敗了${rv.name}`); logLife(`在決鬥中擊敗對手${rv.name}`); say('看到沒！'); if (typeof mwAfter === 'function') mwAfter(h, o, true);   /* §B4-3-戰：打贏當場看心願實現了沒，不等月底 */ }
@@ -247,9 +243,9 @@ function ev10After(h, o, win){
     else { adj('mood', -15 * loseMood(h)); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); injure('light', '決鬥時被打傷'); if (typeof mwAfter === 'function') mwAfter(h, o, false);   /* §B4-3-戰：輸了隔 8 週才能再下戰帖（對手自己來的那場也算） */ } }
   if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3) && !S.pupil) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學本事`); } }
     else { addFame(-40); const r = pick(S.rivals); if (r) { r.fame += 30; S.rvRookies = (S.rvRookies || []).concat(o.rookie); } ev('bad', '新秀挑戰', `${h.name}輸給了新人${o.rookie}，${o.rookie}被${r ? r.n : '別家'}簽走了`); logLife(`輸給新人${o.rookie}`); } }
-  if (o.defW) { dfEnd(o, win); S.defPend = null; S.defEnd = dk();   /* 這週剛守完村：徽章故事下週再演（crook.js） */
-    if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (typeof wishHook === 'function') wishHook('hero');   /* §B4-3-做（方絢 12/31「照建議」）：村口防衛戰打贏也算「想保護村子裡的人」 */ ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
-    else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
+  if (o.defW) { dfEnd(o, win); S.defPend = null; if (!(o.sg && S.defEnd && S.defEnd.fence)) S.defEnd = dk();   /* 這週剛守完村：徽章故事下週再演（crook.js） */
+    if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (typeof wishHook === 'function') wishHook('hero');   /* §B4-3-做（方絢 12/31「照建議」）：村口防衛戰打贏也算「想保護村子裡的人」 */ const W = o.sg ? `在大門外擋住了${sgNm(o.mz)}的怪` : '在村口擋住了來攻村的怪'; ev('good', '防衛戰', `${h.name}${W}，全村都在歡呼`); logLife(W); }
+    else { const loss = o.sg ? o.sgLoss : Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); if (!o.sg) { S.gold -= loss; finEv(-loss, '沒守住村子的損失'); }   /* §D6-7：賠錢在畫面暗下來的時候就扣了，看剩幾隻賠多少 */ repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', o.sg ? `沒守住，剩 ${o.sgN} 隻衝進村子，賠了 ${fmt(loss)} 金` : `沒守住村子，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 「等我回來才開打」、離線比完的結果 =================　§名-2（方絢 12/24 選「照順序表改」）
 // S.tour.delayed：大會在等你；S.tour.due：哪一週早上開打（你在家、他也在村子裡才排得出來，你又出門就重排）
 const tourHome = h => (heroMapRaw(h) === 'vil' || cbAt(h) && !h.capBed) /* 在村子裡或分部裡；在更遠的地方打怪、住據點不算 */ && !busyAway(h) && !h.leg && !twOn(h) /* §K4-1a */;
@@ -258,7 +254,7 @@ function tourLate(){ const T = S.tour, h = H(), hr = hourOf(); if (!T || !T.dela
   if (T.y !== curY()) { if (!tourBusy()) runTour(1); return; }   // 舊存檔拖過年的：直接比完
   if (S.agOut) { T.due = null; T.aw = 0; return; }
   if (h.act === 'bed' || h.bedDays > 0) { if (tourBusy()) return; S.tour = null; ev('warn', '武鬥大會', `${h.name}還在${bedN(h)}，只好棄權`); say(L('tSad')); save(); return; }
-  if (T.due == null) { if (!tourHome(h) || S.defPend /* §D6-4：怪物潮已經來了，先守完 */) { T.aw = 1; return; } if (tourBusy()) return;   // 他在外面：等他回村子，隔天早上才去；你剛回來的那張卡還沒看完：先等
+  if (T.due == null) { if (!tourHome(h) || S.defPend /* §D6-4：怪已經來攻村了，先守完 */) { T.aw = 1; return; } if (tourBusy()) return;   // 他在外面：等他回村子，隔天早上才去；你剛回來的那張卡還沒看完：先等
     if (S.day % 12 === 11 && monEnd() && (hr >= 12 || T.aw)) return;   // 今年最後一週，明天就過年了：不約明天，換年時他自己去比完
     T.nx = hr < 12 && !T.aw ? 0 : 1; T.aw = 0; T.due = dk() + T.nx; if (T.nx) { if (hr < 22) say(T.back ? '明天一早就去大會！' : '你回來了！明天一早就去大會'); } T.back = 1; save(); return; }
   if (dk() < T.due) return;
@@ -274,4 +270,4 @@ function ev10Tick(){ if (!S || !H()) return;
   if (S.poach && S.pchWk !== dk() && !popHold() /* §J5-序：月結卡看完再來 */ && !['dead', 'retired', 'left', 'dying'].includes(H().act)) { S.pchWk = dk(); try { poachTick(H()); } catch (e) { console.error(e); } }   // v21.49（開發者 12/12 選甲）：挖角的等待照週算，每週看一次
   if (S.e10Day === S.day) return; S.e10Day = S.day; const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (S.pchWk !== dk() && !(S.poach && popHold())) try { poachTick(h); } catch (e) { console.error(e); }   /* v21.49：這週已經看過挖角就不再看（檢查員：同一下看兩次） */ try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
-  if (S.defPend && S.day > S.defPend.until && !(h.mission && h.mission.defW) /* 正在村口打：打完那場再算 */) { if (h.offMis && h.offMis.o && h.offMis.o.defW) delete h.offMis;   /* 放著沒接回來的那場，跟村子自己守的算同一次 */ S.defPrep = S.defPend.P || null;   /* §D6-2：花錢準備的照算 */ S.defPend = null; S.queue = S.queue.filter(x => !x.defW); S.offers = (S.offers || []).filter(x => !x.defW); defenseRun(h); } }
+  if (S.defPend && !S.siege /* §D6-7 正在打 */ && S.day > S.defPend.until && !(h.mission && h.mission.defW) /* 正在村口打：打完那場再算 */) { if (h.offMis && h.offMis.o && h.offMis.o.defW) delete h.offMis;   /* 放著沒接回來的那場，跟村子自己守的算同一次 */ S.defPrep = S.defPend.P || null;   /* §D6-2：花錢準備的照算 */ S.defPend = null; S.queue = S.queue.filter(x => !x.defW); S.offers = (S.offers || []).filter(x => !x.defW); defenseRun(h); } }

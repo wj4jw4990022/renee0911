@@ -617,45 +617,21 @@ function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log
 // =====================================================================
 // 8 村子防衛戰（先做文字版）
 // =====================================================================
-const DEF_OPTS = ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'];
 // §D6-4 §名-2 這一週要去武鬥大會（正在問怎麼打：你出門也算；排好的那天：你在家才算）
 const defTour = () => !offline && (!!S.tour && S.tour.y === curY() && (!!S.tour.wait || !S.agOut && S.tour.due === dk()) || !!S.tourShow && S.tourShow.day === dk());
-// 等大會的怪物潮：每週早上看一次（sim.js dayStart；新的月份由 defenseTick 自己看）
+// 等大會的怪物攻村：每週早上看一次（sim.js dayStart；新的月份由 defenseTick 自己看）
 function defWaitTick(h){ if (S.defWait == null || S.defWait === dk() || !lifeOk(h)) return; S.defWait = null; defenseTick(h); }
 // §D6 §I4-7
 function defenseTick(h){
   if (!lifeOk(h)) return; if (S.defAsk != null) { S.defAsk = null; defQDrop(); }   // §D6-5：上次問要不要接他，沒回答就換月了
-  if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
-  if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，到時候他最好在村子裡。要怎麼準備？）', DEF_OPTS, {}, 1); }
-  if (S.day >= S.defNext && !S.defPend && defTour()) { S.defWait = dk(); return; }   // §D6-4 §名-2：這一週要去武鬥大會，怪物潮下一週才來
-  if (S.day >= S.defNext && !S.defPend && defCall(h)) return;   // §D6-5：出任務、在王都，問你要不要派人去接（defcall.js）
-  if (S.day >= S.defNext && !S.defPend && h.campOut && h.act !== 'bed' && !(h.bedDays > 0) /* 在外面受傷、已經躺著的不問要不要去接（方絢 12/24） */ && !(typeof campCall === 'function' && campCall(h, '怪物潮來了'))) {   // v21.05（野-4）：派人叫他沒趕上 → 問你要不要花錢派人騎馬去接
-    if (S.q && S.q.key === 'campFetch') return; const fee = campFee(h);
-    if (!offline && S.gold >= fee) { ask('campFetch', `（怪物潮來了！${h.name}在${CELL_N[h.campZ][h.campC || 0]}紮營，走回來來不及。要花 ${fmt(fee)} 金派人騎快馬去接他嗎？）`, [`派人去接（${fmt(fee)} 金）`, '讓村子自己守'], { fee }, 1); return; }
-    defenseRun(h); return; }
-  if (S.day >= S.defNext && !S.defPend) { if (!defAway(h) && typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打；v21.04：他不能出戰就村子自己守
+  sgMonth(h);   // §D6-7（方絢 1/2）：怪物攻村改成前一區整區的怪一層一層來；預告、開打都在 siege.js
 }
-// v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
+// v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪照樣來攻村，靠村民、柵欄、傭兵守
 const defAway = h => busyAway(h) || h.bedDays > 0 /* 傷還沒好，今天要去躺 */ || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
 const defWhy = h => h.campOut && h.act !== 'bed' && !(h.bedDays > 0) ? '在野外紮營趕不回來' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.bedDays > 0 ? '還在' + bedN(h) : h.act === 'mission' ? '出任務不在村子' + defPoorT() : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' + defPoorT() : '不在村子';
 const defPoorT = () => DEF_POOR ? '（事務所的錢不夠派人去接他）' : '';   // §D6-5
-QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
-  if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
-  else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
-function defenseRun(h){
-  const P = S.defPrep || {}; S.defPrep = null; S.defNext = S.day + ri(24, 36);
-  const away = defAway(h), why = defWhy(h), str = defD(typeof caseTop === 'function' ? clamp(caseTop(), 0, 6) : topZ()) /* §D6-1：跟當場打（events10.js defStart）同一區，剛接班的新人離線也退到他應付得來的區 */ * rand(.8, 1.2) * (1 + curY() * .02) * (away && typeof elderHelp === 'function' ? elderHelp() : 1);
-  let def = str * .55   /* 他不在＝村民自己擋 */ + (P.merc || 0) * str * .12;
-  if (P.fence) def *= 1.2;
-  const p = away ? 0 : defWin(P, h, typeof caseTop === 'function' ? clamp(caseTop(), 0, 6) : topZ()) * (.5 + .5 * clamp(h.hp || 1, 0, 1)), r = away ? def / Math.max(1, str) : chance(p) ? (chance(.5) ? 1.3 : .85) : 0;   // §D6-2：他在村裡（例如你不在的時候補算）照同一組目標勝率，有傷就低一點；贏的一半是大勝、一半是勉強守住
-  dfEnd({ prep:P }, r >= .85);   // §D6-4：柵欄留到這週結束，沒守住就是破的
-  if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (away) ev('good', '防衛戰', `怪物潮來了！${h.name}${why}，沒辦法出戰——${P.merc ? '傭兵和村民' : '村民'}守住了村子`); else { pfAdd(h, 15); if (typeof wishHook === 'function') wishHook('hero'); /* §B4-3-做：直接算結果的這條路，他打贏也算「想保護村子裡的人」 */ ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); } }
-  else if (r >= .85) { addFame(15); if (!away) { pfAdd(h, 5); if (typeof wishHook === 'function') wishHook('hero'); /* §B4-3-做：勉強守住也算守住 */ logLife('勉強守住了怪物潮'); /* §B4-大：年表補上 */ } ev('good', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
-  else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40);
-    const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null; if (v) { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在怪物潮中受了傷`, true); }
-    if (!away && chance(.4)) injure('light', '守村子時受傷');
-    ev('bad', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); }
-}
+// §D6-7：他不在、來不了，村子自己守（siege.js）
+function defenseRun(h){ if (offline) return; sgSelf(h, defWhy(h)); }
 
 // =====================================================================
 // 3-4 每月一張照片（相簿）
@@ -743,7 +719,7 @@ function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; 
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
-  if (kind === 'good' && (['精英怪', '守門', '傳說', '魔王再臨'].includes(tag) && text.startsWith(H().name + '打倒了') || ['精英怪', '守門'].includes(tag) && text.startsWith(H().name + '在') && /打倒了/.test(text) || tag === '防衛戰' && /擋住了怪物潮|大勝/.test(text) || tag === '守住了')) S.bigFt = S.day;   // 只認他自己真的打贏的那幾種；打輸、他沒出戰、只是預告也用同樣的標籤，不能只看標籤。§I2-3j 慶功那晚會把那一仗演給你看
+  if (kind === 'good' && (['精英怪', '守門', '傳說', '魔王再臨'].includes(tag) && text.startsWith(H().name + '打倒了') || ['精英怪', '守門'].includes(tag) && text.startsWith(H().name + '在') && /打倒了/.test(text) || tag === '防衛戰' && /怪，全村都在歡呼/.test(text) || tag === '守住了')) S.bigFt = S.day;   // 只認他自己真的打贏的那幾種；打輸、他沒出戰、只是預告也用同樣的標籤，不能只看標籤。§I2-3j 慶功那晚會把那一仗演給你看
   if (kind === 'bad') H().badDay = S.day;   // v17.103：拍拍肩看時機
   if (tag === '成就' && (pipIn() || (typeof isAsleep === 'function' && isAsleep()) || heroHidden(H()))) return;   // v21.38（錯 W）：成就是月初才結算的，那時他多半在家睡覺；畫面上不是他在現場就不拍，免得月結卡的照片跟那句話對不上
   if (kind === 'good' || kind === 'bad') shotTry(text.replace(/[「」]/g, ''), ['晉升', '魔王', '精英怪', '武鬥大會', '結婚', '求婚', '噩耗', '重傷', '防衛戰', '賽馬大會', '成就'].includes(tag) ? 3 : 1);

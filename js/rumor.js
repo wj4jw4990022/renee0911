@@ -84,7 +84,7 @@ function rmRoll(o){ const k = o.k, r = o.vz ? o.vz.r : 0, res = {}; let R = rmGe
   return res; }
 // ---------- 回來：照存好的結果算（biz.js bizReturn 叫）；回傳帶回來的案子 ----------
 function rmHome(o){ const k = o.k, res = o.rm || { none:1 }, got = [], R = rmGet(k, o.oz), mine = R && (!res.rid || R.id === res.rid);
-  const push = (c, rv, kk) => { if (!c) return; try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k:kk || k, until:S.day + 3, wk:dk(), rv }); got.push(c); };   /* 第三個參數：這件是誰給的（喝茶那件是商會，不一定是這趟去的那一家） */
+  const push = (c, rv, kk) => { if (!c) return; try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); qReg(c, 1); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k:kk || k, until:S.day + 3, wk:dk(), rv }); got.push(c); };   /* 第三個參數：這件是誰給的（喝茶那件是商會，不一定是這趟去的那一家） */
   if (res.ok) { let c = rmMake(k, res.g, res.kd, o.oz); if (!c) { const L = rmKinds(k).filter(q => q[1] === res.g && q[0] !== res.kd); for (const q of L) { c = rmMake(k, res.g, q[0], o.oz); if (c) break; } }   // 那一類剛好做不出來：給同一級別的類
     if (!c) c = rmFavor(k); else if (res.it && !c.po) rmItemPut(c, k, res.g);   // 退成小忙的只給錢
     const B = BIZ[k]; push(c, !res.first && k !== 'under' && B.rv && Math.random() < .2 ? B.rv : null); if (mine && !res.first) rmSet(k, o.oz, null); }
@@ -102,7 +102,7 @@ function rmMake(k, g, kd, oz){ const Z = rmZone(k, g), zs = Z.zs, top = topZ(), 
   if (k === 'guild') {
     if (kd === 'gather') return bzOffer(k, g, zs, Z.cs, 1, 1, `採集${GATH_N[zs][1]}`);
     if (kd === 'find') return bzOffer(k, g, zs, 0, 1, 1, pick(['找回冒險者弄丟的地圖', '找回掉在路邊的補給包', '找回公會借出去的提燈']));
-    if (kd === 'hunt') return bzOffer(k, g, zs, Z.cs, 1, 1, qSeasonN(pick(Q_LAYER[zs][Z.cs])));
+    if (kd === 'hunt') return bzOffer(k, g, zs, Z.cs, 1, 1, qSeasonN(pick((L => L.length ? L : ['清掉' + CELL_N[zs][Z.cs] + '的怪'])(Q_LAYER[zs][Z.cs].filter(n => QK[n] && QT_HIT[QK[n][0]])))));
     if (kd === 'nite') { const m = layerMon(zs, Z.cs), i = MON_NAMES[zs] ? MON_NAMES[zs].indexOf(m) : -1, nn = zs <= NIGHT_ZMAX && NIGHT_NM[zs] && i >= 0 ? NIGHT_NM[zs][i] : m, o = bzOffer(k, g, zs, Z.cs, 1, 1, `清掉夜裡出沒的${nn}`, { nite:1, monN:m }); o.nk = o.days * 4; o.days = Math.ceil(o.nk / NITE_PER); return o; }
     if (kd === 'boss') return bzOffer(k, g, zs, Z.deep, 1, 1, `清掉${CELL_N[zs][Z.deep]}的強敵`);
     return bzMovedOffer(k, g, { escort:/護送/, rescue:/救/, probe:/調查/ }[kd], 1, zs); }

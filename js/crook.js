@@ -108,7 +108,7 @@ const OPN = {
 const okH = h => !(h.bedDays > 0) && !h.hw && !(h.visit > 0) && !(h.goneDays > 0) && !(h.privDays > 0) && !famGrief(h) && !['dead', 'retired', 'left', 'dying', 'bed', 'gone', 'visit', 'private'].includes(h.act) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k)) && h.wedMsg == null;
 const rainOk = () => S.weather !== 'snow';   // 冬天下雪：那三段等不下雪的月份
 // §惡-7-5 今晚已經有別的安排：怪物潮那週（§D6-5）、去酒館、請客、洗碗、套圈圈（§I2-10）、出發打魔王前一晚去故事館坐（§村-3）→ 這週先不演，下週再說
-const ckLater = h => typeof stkOn === 'function' && stkOn(h) /* 他在罷工（defcall.js） */ || typeof defWeek === 'function' && defWeek() || S.defEnd === dk() /* 這週剛打完怪物潮 */ || ckBusy(h) /* 今晚跟你約好了、要上夜班：下次再演 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
+const ckLater = h => typeof stkOn === 'function' && stkOn(h) /* 他在罷工（defcall.js） */ || typeof defWeek === 'function' && defWeek() || (S.defEnd === dk() || S.defEnd && S.defEnd.wk === dk()) /* 這週剛守完村 */ || ckBusy(h) /* 今晚跟你約好了、要上夜班：下次再演 */ || typeof tvNight === 'function' && tvNight(h) || !!(S.vb && S.vb.eve && S.vb.eve.at === dk());
 CKB.more = h => null;   // §惡-8 那袋錢（dark.js）：這週沒有別的事才輪到它；演完也算這週的一段
 function due(h){ if (!h || S.needPick || wkOf() === 0 /* 換月那週不演 */ || typeof t1Safe === 'function' && t1Safe() || S.ckNo === dk() || S.ckEw === dk() || !okH(h) || ckLater(h)) return null; return due1(h) || CKB.more(h) || null; }
 function due1(h){ const k = ckOf(h);

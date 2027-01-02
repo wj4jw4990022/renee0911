@@ -33,7 +33,7 @@ function svWhy(h){ if (!h || offline || ['dead', 'retired', 'left', 'dying'].inc
   if (h.wedOn || h.wedGo || (S.lfeQ || []).some(x => ['propose', 'wed', 'feast'].includes(x.k))) return '等他辦完婚禮';
   if (h.strikeDays > 0 || h.slackDays > 0 || ['strike', 'slack'].includes(h.act)) return '他正在鬧脾氣，先跟他談談';
   if (h.trainDays > 0 || h.act === 'train') return '等他上完課';
-  if (S.defPend || S.defWait || S.defAsk) return '怪物潮要來了，先守住村子';
+  if (S.defPend || S.defWait || S.defAsk) return '怪要來攻村了，先守住村子';
   if (S.tour || S.tourShow || S.tourRep || S.tourMs) return '等武鬥大會比完';
   if (S.aucW === dk()) return '等拍賣會結束';
   if (S.q || (S.qq || []).length || S.bq || (S.bigQ || []).some(x => x.lw !== dk() /* 你說晚點再談的不算 */)) return '他有話要跟你說，先聽完';

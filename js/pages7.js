@@ -54,7 +54,7 @@ function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d =
   const tk = $('alTalk'); if (tk) tk.onclick = () => { p.talk = S.day; if (typeof albSave === 'function') albSave(); if (typeof adj === 'function') adj('mood', 2); if (typeof say === 'function') say(pickS([`「${p.t || '那時候'}」啊……好懷念`, '那時候真的好拚', '你還記得喔？我也記得', '下次也要一起拍'])); albPop(h, i); }; }
 // ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
 // v20.07（定案草圖 04-01 甲）：委託小卡左上的圖：名字裡有那區的怪就畫那隻怪，沒有就用任務圖示
-function qIcon(o, ag){ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
+function qIcon(o, ag){ if (!ag && o.qt && o.qt !== 'sweep') { const q = qImT(o); if (q) return q; }   /* 要拿的東西 */ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
 const bdDue = ([o, ag]) => ag && o.until - S.day <= 2 ? 1 : 0;   // 快到期還沒接的（選單「委託」的數字）：排最前面、掛紅牌「快到期」
 // §K總-17（方絢 1/1 23:19）：一件一張窄卡：圖、名字、誰拜託的和要多久、報酬、難不難；一頁 5 件。「接好的」拿掉（方絢 1/1 23:18「接好的 可以不用顯示」），接了什麼看排程頁
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll(); if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
@@ -63,7 +63,7 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
   const dif = (o, D) => { const i = o.D ? Math.min(2, danger(ratio(h, D)).i) : -1; return i < 0 ? pgTg('不用打') : pgTg(['簡單', '普通', '困難'][i], 'gyr'[i]); }, nm = o => esc((o.n || '').replace(/^[^：]*：/, '')), by = o => { const n = gvWho(o); return n ? `${esc(n.name)}拜託・` : ''; }, mny = (o, v) => o.itOnly ? esc(rmItemTxt(o)) : gIC(rmRw(o, fmt(v)));   /* v22.83：照加成後的寫 */
   const card = ([o, ag]) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n)), due = bdDue([o, ag]), w = want.includes(o.id);
     return pgLn(ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`, { c:hard ? 'hard' : '', pic:qIcon(o, ag), n:(hard && !/^強敵/.test(o.n || '') && /^[^：]*：/.test(o.n || '') ? '強敵：' : '') + nm(o), w:gvWho(o), s:(by(o) || (ag ? '事務所的案子・' : '')) + (due ? `剩 ${Math.max(0, o.until - S.day)} 個月・` : '') + misLen(h, o),
-      r:mny(o, ag || o.reward ? misPay(o) : o.gold || 0), tg:(w ? pgTg('想接', 'y') : gmNew(o)) + (due ? pgTg('快到期', 'r') : tk === 'timed' ? pgTg('限時', 'r') : '') + gr(o) + dif(o, misShow(o)) }); };
+      r:mny(o, ag || o.reward ? misPay(o) : o.gold || 0), tg:(o.gc ? pgTg('寶箱', 'y') : '') + (w ? pgTg('想接', 'y') : gmNew(o)) + (due ? pgTg('快到期', 'r') : tk === 'timed' ? pgTg('限時', 'r') : '') + gr(o) + dif(o, misShow(o)) }); };
   // v21.24（節-6）：跑業務帶回來還沒決定的放最上面：誰給的、剩幾個月
   const bb = QPZ ? [] : S.bizBack || [], bzCard = (e, i) => { const c = e.c; return pgLn(`data-bz="case_${i}"`, { c:'yel', pic:qIcon(c, !!c.ag), n:nm(c), w:gvWho(c), s:`${BIZ[e.k].n}・剩 ${Math.max(0, e.until - S.day)} 個月決定`, r:mny(c, c.ag || c.reward ? misPay(c) : c.gold || 0), tg:gr(c) + dif(c, misD(c)) }); };
   // v21.99（任務重排 編-4b）：退休村民託付的事也當成一件委託列出來（不用打、不給錢、沒做不扣分；怎麼做照 bye.js 那套，點了告訴你去哪）
@@ -80,51 +80,13 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'], OUTPOST_S = ['', '獵人', '綠洲', '礦工', '漁港', '山屋', '前線'];   // OUTPOST_S：委託頁上面那排按鈕用的短名
 const cbPostN = z => z === 2 && typeof cbOpen === 'function' && S && cbOpen() ? '王都分部' : OUTPOST_N[z];   // §A2-5-1：他住的地方叫什麼（跑業務、布告欄的荒地據點還是綠洲營地）
-// ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------
-// v21.10（開發者 12/9「本月排程跟方針有功能重複…要往下滑才看見」→ 甲 合成一頁；「只顯示那個任務的圖示就好，詳細內容展開才看的到」；草圖 G）
-const SCH_IC = { slay:'戰力', escort:'商隊', rescue:'心願', probe:'問號', search:'素材', guard:'防具', boss:'危險' };
-// v22.35（排程放到 10 件）：12 週放不下就左右翻頁，p＝第幾頁（0＝接下來 12 週、1＝第 13～24 週…），格子 c 是這頁的第幾格
-function schedPages(h){ const eta = etaList(); let n = h.act === 'mission' ? Math.max(0, actWk(h)) : (h.bedDays || 0); S.queue.forEach((it, i) => { n = Math.max(n, eta[i] - dk() + Math.max(1, estDays(h, it))); }); return clamp(Math.ceil(n / 12), 1, 10); }
-let SCHP = 0;
-function schedCells(h, p = 0){ const eta = etaList(), mo0 = S.day % 12, w0 = wkOf(), o = p * 12,   /* v21.28：一格＝一週，一次看 12 週（三個月） */ cells = Array.from({ length:12 }, () => ({ t:'', c:'', i:null, ic:'', e:'', eic:'' }));
-  const busy = h.act === 'mission' ? Math.max(0, actWk(h)) : (h.bedDays || 0);
-  for (let c = o; c < Math.min(o + 12, busy); c++) Object.assign(cells[c - o], h.act === 'mission' && h.mission ? { t:h.mission.n.replace(/^[^：]*：/, ''), c:'w', ic:SCH_IC[typeof scnType === 'function' ? scnType(h.mission) : 'slay'] || '任務', now:1 } : { t:bedN(h), c:'g', ic:'生病', now:1 });
-  { const pl = parkLen(h), pa = parkAt(h); for (let c = Math.max(o, pa); c < Math.min(o + 12, pa + pl); c++) Object.assign(cells[c - o], { t:h.offMis.o.n.replace(/^[^：]*：/, ''), c:'w', ic:SCH_IC[scnType(h.offMis.o)] || '任務', now:1, park:1 }); }   // 先放著的那件
-  S.queue.forEach((it, i) => { const st = eta[i] - dk(), en = st + Math.max(1, estDays(h, it)) - 1; for (let c = Math.max(o, st); c <= Math.min(o + 11, en); c++) Object.assign(cells[c - o], { t:it.kind === 'rest' ? '休假' : it.n.replace(/^[^：]*：/, ''), c:it.kind === 'rest' ? 'g' : 'w', i, ic:it.kind === 'rest' ? '休息' : it.kind === 'gate' || it.kind === 'dun' ? '危險' /* v22.44 守門、§F3-洞 */ : it.kind === 'ag' && !it.z && it.z !== 0 ? '事務所' : SCH_IC[typeof scnType === 'function' ? scnType(it) : 'slay'] || '任務' }); });
-  const ev = (m, t, ic, y1) => { let c = ((m - mo0 + 12) % 12) * WK - w0; if (c < 0) { if (y1) return; c += 12 * WK; }   /* y1：只有今年有的（武鬥大會） */ c -= o; if (c < 0 || c > 11) return; if (!cells[c].e) Object.assign(cells[c], { e:t, eic:ic }); };
-  ev(h.born % 12, `${h.name}的生日`, '心願'); ev(4, '賽馬大會', '馬'); ev(10, '拍賣會', '金幣'); if (S.tour && S.tour.y === curY()) { ev(6, '武鬥大會報名', '對手', 1); ev(8, '武鬥大會', '對手', 1); }
-  (S.prom || []).filter(q => !q.st && (q.until - S.day) * WK - w0 < o + 12 && (o === 0 || (q.until - S.day) * WK - w0 >= o)).forEach(q => { const c = clamp((q.until - S.day) * WK - w0 - o, 0, 11); if (!cells[c].e) Object.assign(cells[c], { e:'約定：' + q.t, eic:'心願' }); if (!cells[c].c) cells[c].c = 'p'; });
-  return cells; }
+// 排程頁搬到 js/schq.js（方絢 1/2：拿掉週數，照順序排）
 // §D2-本-方（方絢 12/31 22:01 選甲）：用招的交代。20 級學到第二招才有這一列；點了跳小窗四選一，沒有那種招的那句寫灰字
 const SKW_N = ['自己看著辦', '一群就先掃', '大招留給最強的', '省著用'], SKW_IC = ['放手', '戰力', '危險', '魔力'];
 const skwHas = (h, w) => { const L = Object.keys(SB).filter(n => SB[n].at && sbHas(h, n)); return w === 1 ? L.some(n => SB[n].g && !SB[n].big && !SB[n].no) : w === 2 ? L.some(n => SB[n].big) : w === 3 ? !isRage(h) || L.some(n => SB[n].self) : true; };
 const skwWait = h => !!(h && h.skNew && (h.skNew.p || 0) < 2);
 function skwPop(){ const h = H(); openPop(`<div class="f14 mu" style="text-align:center;margin-bottom:8px">打怪的時候，${esc(h.name)}的招式怎麼用</div><div class="skwl">${SK_WAY.map((t, i) => { const ok = skwHas(h, i); return `<button class="pb qbtn${(h.skWay || 0) === i ? ' g' : ''}${ok ? '' : ' off'}" data-sw="${i}">${IC(SKW_IC[i], 2)}<span>${t}${ok ? '' : '<small class="mu">他還沒學會這種招，選了先沒作用</small>'}</span></button>`; }).join('')}</div>`, '招式・用招', '招式', 0, 1);
   document.querySelectorAll('#mBox [data-sw]').forEach(b => b.onclick = () => { closeMission(); if (S.featNew && !featOn('skw')) (S.featOpen = S.featOpen || []).push(fid(featRow('skw')));   /* 方絢 1/1：自己選過了：那張新功能卡不用再跳 */ const h = H(), i = +b.dataset.sw; if ((h.skWay || 0) !== i) { h.skWay = i; if (h.sb) h.sb.pf = null; toast(`交代好了：${SKW_N[i]}`); save(); } renderAll(); }); }
-// 地區多了（4 個以上），「沒排程時去哪」改成點了跳小窗選，排程頁才不會變長
-function planPop(){ const h = H(), tz = topZ(), zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
-  openPop(`<div class="f14 mu" style="text-align:center;margin-bottom:8px">沒排程時，${esc(h.name)}每天去哪（${pron(h)}不一定會照做）</div><div class="qzs">${[-1, ...ZONES.slice(0, tz + 1).map((_, i) => i)].map(z => { const i = z + 1, d = z >= 0 ? danger(ratio(h, zD(z))) : null;
-    return `<button class="pb qz${(S.plan || 0) === i ? ' g' : ''}" data-pp="${i}">${IC(zIc(i), 2)}<b>${z >= 0 ? ZONES[z].n : '休息'}</b><span>${d ? Array.from({ length:d.i + 1 }, () => IC('危險', 1)).join('') : IC('體力', 1)}</span></button>`; }).join('')}</div>`, '排程・沒排程時去哪', '排程', 0, 1);
-  document.querySelectorAll('#mBox [data-pp]').forEach(b => b.onclick = () => { closeMission(); setPlan(+b.dataset.pp); }); }
-function schedPop(c){ WHY_ARW = null; const h = H(), x = schedCells(h, Math.floor(c / 12))[c % 12], m = (S.day + Math.floor((wkOf() + c) / WK)) % 12 + 1, wn = (wkOf() + c) % WK + 1, it = x.i != null ? S.queue[x.i] : null, eta = etaList();
-  let o = `<div style="text-align:center"><b class="f22">${m} 月第 ${wn} 週${c === 0 ? '（這週）' : ''}</b>`;
-  if (it) { const late = !!(it.until && dkMo(eta[x.i]) > it.until), wait = it.by === 'hero' && !it.agreed;
-    o += `<div class="f16" style="margin:6px 0 2px">${IC(x.ic, 2)} ${esc(it.n)}</div><div class="f14 mu">${it.kind === 'rest' ? '休假' : (it.z >= 0 && ZONES[it.z] ? ZONES[it.z].n + '・' : '') + '大約 ' + Math.max(1, estDays(h, it)) + ' 週'}${it.kind === 'rest' && it.wk != null ? '' : `・排在第 ${x.i + 1} 個`}${it.by === 'hero' ? `・${pron(h)}自己排的` : ''}</div>`
-      + (it.kind === 'rest' && it.wk != null ? (() => { const c1 = Math.max(0, it.wk - dk()), m1 = (S.day + Math.floor((wkOf() + c1) / WK)) % 12 + 1, w1 = (wkOf() + c1) % WK + 1; return `<div class="f14 mu">你排在 ${m1} 月第 ${w1} 週${eta[x.i] > it.wk ? '，前面的還沒做完，會晚一點' : ''}</div>`; })()   /* §K5 v22.90（五局試玩：小窗寫「排在第 1 個／打算下一個做這件」，跟格子對不上） */
-      : `<div class="f14 ${it.pin ? 'co' : 'mu'}">${it.pin ? (qHoldK(it) && qWhyTxt(it) ? '你排到最前面的，現在還去不了' : '你排到最前面的，' + esc(h.name) + '會先做') : x.i === 0 ? esc(h.name) + '打算下一個做這件' : esc(h.name) + '照期限和接案先後自己排的順序'}</div>`)
-      + (it.kind === 'gate' && typeof gateD === 'function' ? (P => `<div class="f14 ${P >= gateD(it.z) ? 'mu' : 'cr'}">建議戰力 ${pwN(gateD(it.z))}・${esc(h.name)}現在 ${pwN(P)}</div>`)(power(h)) + (w => w ? `<div class="f14 co">${w}</div>` : '')(qWhyTxt(it)) : '')   /* v22.44、§F3-序-洞 */
-      + (it.kind === 'dun' ? (P => `<div class="f14 mu">建議戰力 ${pwN(dunNeed(it.dn || 0))}・${esc(h.name)}現在 ${pwN(P)}・藥水 ${potTot(h)} 瓶</div>`)(power(h)) + (w => w ? `<div class="f14 co">${w}</div>` : '')(dunWhyTxt(it)) : '')   /* §F3-洞、§F3-序-洞：現在為什麼還去不了，只寫一條 */
-      + (late ? '<div class="f14 cr">會趕不上期限</div>' : it.until ? `<div class="f14 mu">${dueTxt(it.until)}</div>` : '') + (wait ? `<div class="f14 co">${esc(h.name)}在等你點頭</div>` : '')
-      + `<div class="scpb">${it.kind === 'rest' && it.wk != null ? '' /* v22.88：指定週的休假不能插隊 */ : it.pin ? `<button class="pb qbtn" data-sq="unpin">${IC('放手', 2)}不用先做</button>` : `<button class="pb qbtn" data-sq="pin">${IC('往上', 2)}排到最前面</button>`}<button class="pb qbtn" data-sq="del">${IC('刪除', 2)}拿掉</button></div>`; }
-  else if (x.t) o += `<div class="f16" style="margin:6px 0 2px">${IC(x.ic, 2)} ${esc(x.t)}</div><div class="f14 mu">${x.park ? '先放著，' + (h.visit > 0 ? pron(h) + '回來接著做' : h.bedDays > 0 ? pron(h) + '好了接著做' : '下週接著做') : x.c === 'w' ? `${esc(h.name)}正在做` : `${esc(h.name)}在休養`}</div>`;
-  else o += `<div class="f16" style="margin:6px 0 2px">還空著</div><div class="scpb"><button class="pb qbtn" data-sq="rest" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('休息', 2)}排休息</button><button class="pb qbtn" data-sq="pick">${IC('任務', 2)}挑委託</button>${typeof dunOpened === 'function' && dunOpened() && dunKs().length ? `<button class="pb qbtn" data-sq="dun" ${dunKs().every(k => dunQ1(k) || dunGoK(k)) || S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('危險', 2)}${dunKs().every(dunQ1) ? '副本排好了' : dunKs().every(k => dunQ1(k) || dunGoK(k)) ? dunKs().length > 1 ? '副本都排好了' : '今天就要去' : dunGoN()}</button>` : ''}</div>`;   // §F3-洞
-  if (x.e) o += `<div class="f14" style="margin-top:8px">${IC(x.eic, 1)} ${esc(x.e)}</div>`;
-  openPop(o + '</div>', '排程', '排程', 0, 1);
-  document.querySelectorAll('#mBox [data-sq]').forEach(b => b.onclick = () => { const k = b.dataset.sq; closeMission();
-    if (k === 'dun') { dunPop(); return; }
-    if (k === 'pick') { openSheet('quest', 'q'); return; }
-    if (k === 'rest') { if (S.queue.length < Q_MAX) { S.queue.push({ id:Date.now(), kind:'rest', n:'休息', days:1, wk:dk() + c }); queueComment(); } renderAll(); return; }   // §K5 v22.88（Duet 薪酬試玩：點 3 月第 1 週排休息，卻排到 2 月第 3 週）：記住點的是哪一週，到那週才休
-    if (it && S.queue.indexOf(it) >= 0) qDo(k, S.queue.indexOf(it)); }); }   // v22.35：排程會換順序，照點的那件找
 // v21.01（開發者 12/8 一頁放完 ② 甲）：會越來越長的清單改左右翻頁，不上下滑。pager(名字, 清單, 一頁幾個) → [這頁的, 翻頁列]
 const PG = {};
 function pager(k, L, per){ const n = Math.max(1, Math.ceil(L.length / per)), p = PG[k] = Math.min(Math.max(0, PG[k] || 0), n - 1);
@@ -140,4 +102,4 @@ function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'al') { if (b === 'v') { albPop(h, +c); return true; } ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
   return false; }
 // §B-戰力：這幾頁的戰力和九種能力都寫平常的（夜貓子晚上、早上的加減不算進來，combat.js dayPw）
-statsPop = dayPw(statsPop); heroGearView = dayPw(heroGearView); schedPop = dayPw(schedPop); questListView = dayPw(questListView); layerCard = dayPw(layerCard);
+statsPop = dayPw(statsPop); heroGearView = dayPw(heroGearView); questListView = dayPw(questListView); layerCard = dayPw(layerCard);

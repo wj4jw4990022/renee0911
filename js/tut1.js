@@ -40,9 +40,12 @@ function t1Off(){ if (!S.tut) return; const nb = (S.gen || 1) === 1 && S.day < 2
 function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !tutHas('d', 1) || S.q || offline || S.day > 0) return;   // 舊存檔（答完草原那題、還沒問過）補問；新局在 pickHero 就問了
   S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
 
+const T1_COW = '幫農夫找走失的牛';
 // ---------- 布告欄固定 1 件：草原第 1 層、最好打的（v22.70，開發者 12/18 選「布告欄一件」、12/19 選「第 3 週再補一件」） ----------
 { const r0 = refreshOffers; refreshOffers = function(){ r0(); try { const m2 = !t1On() && !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 1 && (S.gen || 1) === 1); if (!t1On() && !m2) return;   /* v22.70（開發者 12/19 選「布告欄 2 件好打的，掉寶照一般」）：新手第 2 個月布告欄固定 2 件最好打的；寶箱、零件照一般 */ const U = new Set([...(S.queue || []), ...(S.qDone || []), H() && H().mission].map(q => q && q.n));   /* v22.77（新手試玩 v22.75）：他正在做的那件也算接過，第 3 週補的不再補到同名的（試玩看到兩件一模一樣的懷錶，接了兩次） */
   const f = (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && !o.hard && o.z === 0 && isFight(o)).sort((a, b) => (U.has(a.n) - U.has(b.n)) || (a.D || 0) - (b.D || 0)).slice(0, m2 ? 2 : 1);   // 第 3 週補的那件，先挑名字沒接過的
+  // §F1-3-教（方絢 1/2）：第一件固定是「幫農夫找走失的牛」，只教怎麼接；接過了、按了「這步先不用」就照原本的挑
+  if (t1On() && !tutHas('d', 3) && !tutHas('k', 3) && !U.has(T1_COW)) { const o = layerOffer(0, 0, S.day * 10 + .5, 'safe', guildRk()); o.n = T1_COW; ['qt', 'qm', 'qn', 'qp', 'sps'].forEach(k => delete o[k]); f.splice(0, f.length, qReg(o, 1)); }
   if (f.length) S.offers = (S.offers || []).filter(o => o.biz || o.vg).concat(f); } catch (e) { console.error(e); } }; }
 
 // ---------- 點他跳出來的按鈕（v22.70，開發者 12/19 選「新手期間教到才出現」）：新手教學期間只有教到的「加油」（在外面）、「互動」（在村子裡）；休息、換地方、檔案、回村、撤退、回家睡、採集日等教學結束才出現 ----------
@@ -135,8 +138,8 @@ TUT.push(
   { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !bqHide() /* 路上聊天時「？」先收著，冒出來才教 */ && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
   { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && !isAsleep() /* v23.09（第二輪第 12 條）：睡著時不出黃框 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
-    at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
-      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。']; return [null, '']; }   // §K4-2b（方絢 1/1）：排程頁一打開就是 12 格
+    at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「休息」。'];
+      if (sheetT === 'quest' && SS('sch')) { const c = document.querySelector('#shB [data-sc="add"]'); if (c && c.offsetParent) return [c, '點這個 ＋。']; return [null, '']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '我有點累，幫我排一週休假？']; } },

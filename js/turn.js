@@ -15,7 +15,7 @@ const turnStay = () => turnGate() && !offline && !V.exiting && !V.inside && V.x 
 // 有人在村口等著道謝、勇者已經說了 5 秒以上：這句說完先輪到他們，勇者後面排的話等道謝完再接（一句分兩個泡泡的不切開）
 const turnGv = () => !!TURN && !offline && !bubMore() && (gvBusy() || (TURN.ph === 'npc' || TURN.c > 5000) && ['say', 'npc'].includes(TURN.ph) && !TURN.gd && gvWait().length > 0 && gvNear());
 const turnWel = () => welNow() || gvReady().length ? 1 : 0;   // §F4-序 12/30：來迎接的只剩結婚後的伴侶（map.js welNow）
-const turnSignOn = now => typeof RES !== 'undefined' && !!RES && !RES.mini && now - RES.t < 4200;
+const turnSignOn = now => (typeof RESQ !== 'undefined' && RESQ.length > 0 && (resNext(now), true)) || typeof RES !== 'undefined' && !!RES && !RES.mini && now - RES.t < 4200;
 const turnWk = () => FXQ.some(f => f.wk != null);
 function turnGo(ph){ TURN.ph = ph; if (ph === 'say') TURN.sd = TURN.gv = TURN.gd = 0;   /* sd：做完委託的感想說過第一句了（main.js eveSay） */ TURN.c = TURN.q = 0; }
 function turnNew(ph){ if (offline || !S || !H()) return; if (TURN) { if (ph === 'sign') turnGo('sign'); return; } TURN = { ph, c:0, q:0, at:performance.now(), hid:H().gen, wk:dk(), gate:0 }; }
@@ -25,7 +25,7 @@ const turnLvHold = () => TURN_LV.length > 0;   // sfx.js：升級那聲跟著布
 function turnLvOut(){ const t = TURN_LV.pop(); TURN_LV = []; if (t == null) return; fxPop(t, 'lv'); if (typeof SFX === 'function') SFX('lvup'); }
 // map.js resolveMission 外面包的那層：算完看有沒有出看板
 function turnRes(f){ if (offline) return f(); const t0 = performance.now(); TURN_IN = 1; TURN_LV = [];
-  try { return f(); } finally { TURN_IN = 0; if (typeof RES !== 'undefined' && RES && !RES.mini && RES.t >= t0) { turnNew('sign'); if (TURN && heroMapRaw(H()) === 'vil') TURN.gate = turnWel(); /* 送人、帶牛羊回來的：走到大門才結算 */ } else turnLvOut(); } }
+  try { return f(); } finally { TURN_IN = 0; if (typeof RES !== 'undefined' && RES && !RES.mini && (RES.t >= t0 || RESQ.length)) { turnNew('sign'); if (TURN && heroMapRaw(H()) === 'vil') TURN.gate = turnWel(); /* 送人、帶牛羊回來的：走到大門才結算 */ } else turnLvOut(); } }
 // 走進村口（map.js vilTick）
 function turnHome(h){ if (offline || h.hw || h.act === 'bed') return; const w = turnWel(), E = S.evening && S.evening.lines && S.evening.lines.length;
   if (!w && !E && !turnBusy()) return; turnNew('say'); if (['npc', 'say'].includes(TURN.ph)) turnGo('say');   /* 在村口旁邊完成的：他還沒說，先輪他 */ TURN.gate = w; }

@@ -235,7 +235,7 @@ async function cloudInit(){
 }
 
 // v18.10：提早收工後要不要當天接著做下一件：時段任務趕得上開始才去；出村的任務中午前才出發（原本 15 點還出發去森林，走到就得回頭）
-const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : null; return k === 'slot' || k === 'night' ? hr < mWin(it)[0] - .5 : typeof vilBar === 'function' && vilBar(H(), it) ? false : hr < 12 || (typeof otChain === 'function' && otChain(H(), it, hr)); };   // v22.42：加班的晚上做完一件，接著出下一件
+const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : null; return k === 'slot' || k === 'night' ? hr < mWin(it)[0] - .5 : typeof vilBar === 'function' && vilBar(H(), it) ? false : hr < 12 || it && it.qt && hr < 16 && !inVil(H()) /* §F1-3：人還在野外，4 點前直接接著做下一件 */ || (typeof otChain === 'function' && otChain(H(), it, hr)); };   // v22.42：加班的晚上做完一件，接著出下一件
 // v21.92（開發者 12/14「修」）：村子裡的工作（代言、見面會、夜班）要等他真的走回村子才開始；原本人還在森林，一接就直接出現在村口。走回來已經趕不上的，留到下週
 const qInVil = it => !!it && it.kind !== 'rest' && !it.cap /* §A2-5-2：大劇院的案子在王都做 */ && ['slot', 'night'].includes(mKind(it));
 function qGoTick(h, hr){ if (!h.qGo) return; if (h.qGo !== dk() || !['idle', 'home'].includes(h.act) || h.mission || h.bedDays > 0) { h.qGo = 0; return; }
@@ -266,10 +266,11 @@ function simulate(dt){
     if (sleeping()) { if (typeof capBedOn === 'function' && capBedOn(h)) { h.tx = cbDoorX(); h.ty = CB_Y(); } else { h.tx = GX; h.ty = GY; } }
     else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §A2-5-1：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
-    if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
+    if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h) && !qClimOn(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
+    else if (qClimOn(h)) { /* §演-9-1：扶手繩修好了，站著看登山客走過去 */ }
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
-    else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人、商人，停下講兩句 */ }
+    else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人，停下講兩句 */ }
     else if (ffSwing(h)) { /* §D1-5-6：最後一下還在揮，揮完才邁步走向下一隻 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
     else if (d > 1) { const L = h.leg, s2 = (L ? Math.max(sp, L.spd * dt) : sp) / (typeof wideSlow === 'function' ? wideSlow(h, performance.now()) : 1) /* §A2-寬：野外走路時時鐘放慢幾倍，腳步就除回幾倍，畫面上一樣快 */, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
@@ -303,7 +304,8 @@ function simulate(dt){
     if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
   } else { if (h.act === 'bed') bedGo(h); wallKeep(h); /* §A2-5-界 */ h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
-  { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
+  { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.qr) { const r = L.qr; delete L.qr; qRetreat(h, o, r); return; }   /* §F1-3-退 */
+    if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L) && !qStand(h)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
     if (!offline && L && !L.done && hr >= mEnd(o) && !(typeof otOn === 'function' && otOn(h)) /* 加班中還沒收工，照常演完 */) skDusk(h, o);   // §F4-找 §F4-查
     if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
       if (!L.ot) { L.ot = 1; say(typeof otSay === 'function' ? otSay(o) : pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
@@ -317,6 +319,7 @@ function simulate(dt){
   if (!offline) qEveTick(h);   // §F3-序-洞：排進副本的那一週不打怪
   if (!offline) vilWatch(h, hr);   // §夜-3d：在村裡做完工作的，談完事情、吃完飯再出村
   if (typeof otTick === 'function') otTick(h, hr);   // v22.42：加班趕委託（ot.js）；做完一件、接下一件之後再看一次
+  qjTick(dt);   // §F1-3：撿東西、別件完成、順手做的（quest.js）
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
@@ -458,7 +461,7 @@ function catchUp(base){
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
   try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }
   catch (e) { err = e; console.error(e); }
-  finally { offline = false; S.paused = wasPaused; if (S.featOff) S.featHd = dk();   /* §K0-1-3：回來那週不再跳介紹卡 */ try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && hh.act !== 'bed' && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
+  finally { offline = false; S.paused = wasPaused; if (S.featOff) S.featHd = dk();   /* §K0-1-3：回來那週不再跳介紹卡 */ try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && hh.act !== 'bed' && offMisBack(hh, 1)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   try { const hh = H(); if (hh && !['dead', 'retired', 'left', 'dying'].includes(hh.act) && inVil(hh) && heroMapRaw(hh) === 'vil' && !heroHidden(hh)) bagHome(true); } catch (e) { console.error(e); }   // §E1-2-1：離線回來時他人已經在村子，東西先放好，頭上不補跳
   const fw = (S.farmN || 0) - (snap.farmN || 0), cr = (S.cropN || 0) - (snap.cropN || 0);   // v21.37：離線種田；農作物是藥水素材，已經放進倉庫

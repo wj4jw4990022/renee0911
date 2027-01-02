@@ -100,7 +100,7 @@ const skPs = (s, o) => o && o.lv ? o.lv.sp || [] : s.pts.map((p, i) => ({ x:p[0]
 const skY = s => SCN_Y1 + 2 + (s.dy || 0);
 // 採集：每處都採得到，處數看 skGathN。更新前已經擺好的舊存檔（隨機抽到第幾處）照它原本抽到的處數做完
 function skFix(s, o){ const L = o.lv; if (!s.work && skOf(o).g === 'gather' && L.hit >= 0 && L.sp && L.sp.length > L.hit + 1) L.sp.length = L.hit + 1; }
-function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s, h, o); skFix(s, o); if (wqLead(o)) { s.rv = null; s.rum = 0; return; }   /* §演-7：牽著走了 */ const P = L.sp || [], dt = run && G_MUL > 0 ? Math.min(sdt, .17) : 0;   // 快轉最多照 5 倍演，不會一閃就過；開選單、他在問你話時跟著時鐘停住
+function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s, h, o); qNext1(s, h, o); /* §F1-3 先做最近的那處 */ skFix(s, o); if (wqLead(o)) { s.rv = null; s.rum = 0; return; }   /* §演-7：牽著走了 */ const P = L.sp || [], dt = run && G_MUL > 0 ? Math.min(sdt, .17) : 0;   // 快轉最多照 5 倍演，不會一閃就過；開選單、他在問你話時跟著時鐘停住
   s.pts = P.map(p => [p.x, skY(s)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) { s.rv = null; return; }
   if (typeof otMealPh === 'function' && otMealPh(h)) return;   // 加班坐下吃晚餐：吃完再翻
   if (K.g === 'pet') { const a = K.k === 'cow' ? '牛' : '羊', i = P.findIndex(q => !q.d);   // 剛到：看腳印；快到對的那一叢：先聽到叫聲
@@ -179,7 +179,7 @@ function skOasis(x, y, a, now, wave){ if (a <= 0) return; const al = ctx.globalA
   E(25, 7, '#3f2631'); E(23, 5, '#f3d6a0'); E(19, 3, '#59b8f0'); const g = Math.floor(now / 300) % 3; pR2(Math.round(x) - 10 + g * 3, Math.round(y) - 6, 5, 1, '#bfe8ff'); pR2(Math.round(x) + 4 - g * 2, Math.round(y) - 4, 4, 1, '#ffffff'); ctx.globalAlpha = al; }
 // 做委託時淡入、收工和做完時淡出（原本的發光點是一下出現、一下不見）
 let SKV = null;
-function skScene(now, view){ const h = H(), on = SCN && (SCN.t === 'search' || SCN.t === 'probe') && !SCN.off && scnHas(h) && ZONES[SCN.z].map === view ? SCN : null;
+function skScene(now, view){ const h = H(), on = SCN && (SCN.t === 'search' || SCN.t === 'probe') && !SCN.off && scnHas(h) && ZONES[SCN.z].map === view && !(h.mission && QT_WORK[h.mission.qt]) /* §演-9-1 自己畫 */ ? SCN : null;
   if (on && (!SKV || SKV.key !== on.key)) SKV = { key:on.key, a:0, t:now }; if (!SKV) return; if (on) { SKV.s = on.lg ? Object.assign({}, on, on.lg, { rv:null, rum:0 }) : on; SKV.o = h.mission; }
   const dt = Math.min(.1, Math.max(0, (now - SKV.t) / 1000)); SKV.t = now; SKV.a = clamp(SKV.a + (on ? dt : -dt) / .6, 0, 1); if (SKV.a <= 0 && !on) { SKV = null; return; }
   if (ZONES[SKV.s.z].map !== view) return; const al = ctx.globalAlpha; ctx.globalAlpha = al * SKV.a; try { (SKV.s.t === 'probe' ? inqDraw : skDraw)(SKV.s, SKV.o, h, now, !!on); } catch (e) { if (!scnErr++) console.error(e); } ctx.globalAlpha = al; }
@@ -205,7 +205,7 @@ function skDraw(s, o, h, now, on){ const L = o.lv, K = skOf(o), y = skY(s), P = 
       if (on && !p.d && i === ci && !b && K.g === 'lost' && Math.floor(now / 420) % 3 === 0) { pR2(Math.round(p.x) + 4, y - 14, 2, 6, '#fff3a0'); pR2(Math.round(p.x) + 2, y - 12, 6, 2, '#fff3a0'); } }); }
 const skBask = (s, h, r, p) => r ? r.sd : p ? (h.x < p.x ? -1 : 1) : -1;
 // 畫在勇者前面的：拿起來舉過頭頂、跳進籃子、線索、冒出來的字
-function skFront(now, view){ const h = H(), s = skOn(h) || (SCN && (SCN.t === 'search' || SCN.t === 'probe') && !SCN.off ? SCN : null); if (!s || ZONES[s.z].map !== view) return; const o = h.mission; if (!o) return; const pb = s.t === 'probe', K = pb ? null : skOf(o), r = pb ? null : s.rv, L = o.lv, p = r && skPs(s, o)[r.i], y = skY(s);
+function skFront(now, view){ const h = H(), s = skOn(h) || (SCN && (SCN.t === 'search' || SCN.t === 'probe') && !SCN.off ? SCN : null); if (!s || ZONES[s.z].map !== view) return; const o = h.mission; if (!o || QT_WORK[o.qt]) return; const pb = s.t === 'probe', K = pb ? null : skOf(o), r = pb ? null : s.rv, L = o.lv, p = r && skPs(s, o)[r.i], y = skY(s);
   if (r && p) { const t = r.t;
     if (r.hit && K.g === 'gather') { const k = ffK(t, .45); if (k < 1) skPut(skImg(K), p.x - 5 + (h.x + (s.bsk ?? r.sd) * 13 - p.x + 5) * k, y - Math.sin(Math.PI * k) * 24 - k * 8); }
     else if (r.hit && K.g === 'lost') { const im = skImg(K), k = ffOut2(ffK(t - .3, .45)), q = ffK(t - 1.8, .4); if (t > .3 && q < 1) { const x = p.x + (h.x - p.x) * k, yy = y - 4 - (17 * k) * (1 - q) - Math.sin(Math.PI * Math.min(1, k)) * 6 - q * 6;

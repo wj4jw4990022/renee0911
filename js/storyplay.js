@@ -397,7 +397,7 @@ function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const 
 // 伯爵家選完的那一下：一次記好（中間那題不先記），不經過勇者、他也不會受傷
 function stvSitDone(k, P){ const s = stvMe(k), ch = s.ch; s.sn = ch + 1; if (typeof stMyst === 'function') stMyst(k); s.cur = []; P.forEach((i, si) => QH.story(i, { k, ch, si, idx:[0, 1, 2], no:{}, sit:1 })); s.op = 0; if (k === 'guild' && !ch && P[0] === 2 && s.bk && hourOf() < 17) s.bk.ev = 1;   /* 公會第 1 章「晚上偷偷來拆」：傍晚才演 */ save(); }
 function stvGive(k, o, i){ if (!o) return; const ch = o.story.ch, w = STV_WHO[k], n = `「${STORY[k].n}・第 ${ch + 1} 章：${STORY[k].ch[ch].n}」`;
-  if (i === 0 && S.queue.length < Q_MAX) { ev('good', '故事', `${w}把${n}交給你，排進行程了`); mComp = null; enqueue(o); } else ev('good', '故事', i === 0 ? `排程滿了，${w}的${n}先放在委託板上` : `${w}的${n}在委託板上`); if (typeof stMyst === 'function') stMyst(); save(); }
+  if (i === 0 && qMisN() < Q_CAP) { ev('good', '故事', `${w}把${n}交給你，排進行程了`); mComp = null; enqueue(o); } else ev('good', '故事', i === 0 ? `他已經接 5 件了，${w}的${n}先放在委託板上` : `${w}的${n}在委託板上`); if (typeof stMyst === 'function') stMyst(); save(); }
 // 一之一、整局第一次（v23.13，方絢 12/23 看過順序表說可以；細跑 12 次有人整局沒發現）：鏡頭慢慢移到鐵匠鋪 → 老葛走出來招手喊你 → 開著教學的話亮黃框 → 10 秒沒理就移回去，「！」和待辦留著
 let STVH = null; const STVH_IN = 1300, STVH_SAY = [1900, 5400], STVH_LEAD = 5500, stvHiLead = () => !!(S.tut && S.tut.on);
 function stvHiTick(){ const s = stvMe('vil'); if (!s || !s.hi || offline) return; const h = H(), n = stvSmith(); if (!s.op || !n) { s.hi = 0; return; }

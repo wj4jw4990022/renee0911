@@ -18,7 +18,7 @@ const OPP = [null,
     hi:'門口冷，站近一點。我是{n}。勇不勇敢，等手暖了再說。', d:['先烤火，再說你有多勇敢。', '雪人昨天在左邊。……今天也在左邊，那就好。', '湯好了。燙，慢慢喝。', '山不會跑，明天再爬也可以。'], fr:'我多織了一雙襪子。剛好是你的大小，真巧。', thx:['步道通了，登山的人都上來喝湯了。', '你回來了就好。事情做完是順便的。'] },
   { sex:'f', cl:'#5a6478', t:'堡壘守將', ret:70, L:[['鐵蘭', 38, 'op-6', { style:'short', hair:'#8a3a2a', skin:'#f0c8a0' }], ['鐵鳶', 30, 'op-6b', { style:'long', hair:'#3a2a24', skin:'#e8b88c' }], ['鐵心', 33, 'op-6c', { style:'short', hair:'#5a5a6a', skin:'#f0c8a4' }]],
     hi:'前線堡壘，{n}。我不說加油。我說，回來。', d:['我不說加油。我說，回來。', '這面旗補過十一次。它還是旗。', '城裡的人睡得好，就是我們的功勞。', '頭盔很重。拿下來更重。'], fr:'點名的時候，我多唸了一個你的名字。', thx:['城牆今晚守得住。是你的功勞。', '全員都在。……你也在。很好。'] }];
-const OP_SAY = { '清掉小屋旁的毒蘑菇':'小屋旁邊長了毒蘑菇。……我差點煮了一鍋。', '幫獵人趕走哥布林':'哥布林把獵人的靴子全拿走了。左腳的也拿。', '護送獵人到林子裡':'有個新來的獵人要進林子。他會怕，但他不說。', '綠洲水邊的蠍子':'蠍子睡在水邊，大家不敢去裝水。', '護送商人穿過沙丘':'有個商人要過沙丘。他的地圖拿反了，我不放心。', '清掉河床上的沙蟲':'沙蟲在乾河床那邊打轉。商隊的駱駝不肯走了。',
+const OP_SAY = { '清掉小屋旁的毒蘑菇':'小屋旁邊長了毒蘑菇。……我差點煮了一鍋。', '幫獵人趕走哥布林':'哥布林把獵人的靴子全拿走了。左腳的也拿。', '護送獵人到林子裡':'有個新來的獵人要進林子。他會怕，但他不說。', '綠洲水邊的仙人掌怪':'蠍子睡在水邊，大家不敢去裝水。', '護送商人穿過沙丘':'有個商人要過沙丘。他的地圖拿反了，我不放心。', '清掉河床上的沙蟲':'沙蟲在乾河床那邊打轉。商隊的駱駝不肯走了。',
   '水脈邊的骷髏礦工':'水脈那邊有骷髏在挖礦。挖得比我們還勤快。', '護送礦車回營地':'一車礦要回來。路不遠，但是有東西跟著它。', '清掉礦坑深處的石魔像':'石魔像堵在最深那條坑道。講道理沒用，我試過了。', '海岸深處的螃蟹':'螃蟹佔了最裡面那片灘。牠們還會排隊。', '護送漁夫到暗礁':'老漁夫要去暗礁收網。他說不用陪。你陪他。', '清掉洞窟裡的魚人':'魚人躲在退潮的洞窟裡，晚上出來看我們曬的魚。眼神不太好。',
   '山道上的冰狼':'冰狼守在山道上三天了。砍柴的人都不敢上去。', '護送登山客上山':'有個登山的孩子要上山看日出。陪他走一段吧。', '清掉雪原上的雪怪':'雪原上有雪怪。上山的人，今天都沒來喝湯。', '內城大廳的黑騎士':'黑騎士在內城大廳站了一夜，沒說話。我不喜歡這麼安靜的敵人。', '護送補給到前線':'補給要送到前線。那是三十個人的晚餐。', '清掉城裡深處的暗黑法師':'城裡深處有人在唸咒。唸得很難聽，也很危險。' };
 const OP_RE = ['好，我記住了。', '知道啦。……謝謝。', '沒問題！以後多指教！', '喔……那我可以坐一下嗎。', '好、好的，我會小心。', '認識新朋友了！太好了！'];   // [正經, 傲嬌, 豪邁, 懶散, 膽小, 開朗]
@@ -58,7 +58,7 @@ const opWait = z => !offline && opOut(z) && !!opPend(z);   // 有話要說：守
 //   一好一壞都有：先說先發生的那件，說完接著說另一件（記在 nx）；同一種的加在一起
 function opPush(n, x){ const Q = S.opQ = S.opQ || {}, g = H().gen || S.gen, e0 = Q[n.z], e = e0 && e0.g === g ? e0 : null, ls = x.lose ? 1 : 0, old = [e, e && e.nx].find(o => o && (o.lose ? 1 : 0) === ls);
   if (ls && n.aff < 50) { [e, e && e.nx].forEach(o => { if (o) o.fr = 0; }); n.frG = 0; }   // 又掉回 50 以下：「變成朋友」先不說
-  const o = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:!ls && (x.fr || old && old.fr) ? 1 : 0, v:x.v + (old ? old.v : 0) };
+  const o = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:!ls && (x.fr || old && old.fr) ? 1 : 0, v:x.v + (old ? old.v : 0), it:ls ? [] : (old && old.it || []).concat(x.it || []).slice(-4) };
   if (!e) Q[n.z] = o; else if (old === e) { if (e.nx) o.nx = e.nx; Q[n.z] = o; } else e.nx = o; }
 function opDrop(z){ const e = S.opQ && S.opQ[z]; if (!e) return; if (e.nx) S.opQ[z] = e.nx; else delete S.opQ[z]; if (e.g === (H().gen || S.gen)) gvFr(e); }
 // 每隔一下看一次：過期的收掉、太久沒碰到就直接認識、舊進度補上
@@ -88,7 +88,7 @@ function opTry(now){ const h = H(), px = OP_PX; OP_PX = heroMapRaw(h) === 'wild'
     const n = opN(z); if (n && !n.nw && S.opHi !== dk() && !opSoft() && Math.abs(dx) < 36) { S.opHi = dk(); OP_BY = { z, at:now, t:n.aff >= 50 && chance(.5) ? OPP[z].fr : pick(OPP[z].d) }; } return; } }   // 沒事時一週打一次招呼，不用停
 function opBegin(G){ const P = OPP[G.z]; S.opHi = dk();   // 剛說過話，這週不再打招呼
   if (G.k === 'meet') { const n = opN(G.z) || opAdd(G.z); n.nw = 0; S.opMw = dk(); G.n = n; G.t = P.hi.replace('{n}', n.name); G.T1 = 1000 + G.t.length * 95; opLog(n); npcMsg({ n:n.name, id:n.id, s:n.sex, a:n.age }, G.t); save(); return; }
-  const e = S.opQ[G.z]; G.n = opN(G.z); G.e = e; G.t = e.t; G.T1 = gvLen(e); }
+  const e = S.opQ[G.z]; G.n = opN(G.z); G.e = e; G.t = e.t; G.T1 = gvT0(e) + gvLen(e); }
 function opEnd(){ const G = OPT; OPT = null; if (G && G.e && S.opQ && S.opQ[G.z] === G.e) { opDrop(G.z); save(); } popMark(); }
 function opTalk(now, x, y){ const G = OPT, h = H(); if (offline || heroMapRaw(h) !== 'wild' || Math.abs(h.x - x) > 260 || !opOut(G.z)) { G.t ? opEnd() : OPT = null; return; }
   const dt = Math.min(100, now - G.at); G.at = now; if (S.q || S.paused || sheetT || document.hidden || document.querySelector('#mission.on')) return;
@@ -97,11 +97,11 @@ function opTalk(now, x, y){ const G = OPT, h = H(); if (offline || heroMapRaw(h)
   G.c += dt; const c = G.c, T1 = G.T1, e = G.e;
   if (!e) { if (c < T1) pxSay(x, y - 40, G.t); else { if (!G.r) { G.r = 1; say(gmRe(h, OP_RE)); } if (c > T1 + 2600) opEnd(); } return; }
   const T2 = T1 + (e.v && !e.hide ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
-  if (c < T1) pxSay(x, y - 40, G.t); else if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, y - 34, c - T1, GV_POP)); }
+  gvHand(e, c, h.x, h.y, x, y, T1); if (c < gvT0(e)) return; if (c < T1) pxSay(x, y - (gvT0(e) ? 50 : 40), G.t); else if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, y - 34, c - T1, GV_POP)); }
   else if (c < T3) { pxSay(x, y - 40, '我們是朋友了！以後有事找我。'); if (!G.s2) { G.s2 = 1; toast(`和${G.n.name}變成朋友了：採集工薪水便宜 10%`); gvFr(e); } } else opEnd(); }
 function opDraw(now){ if (!S || !H()) return; const dt = Math.min(100, now - OP_AT), fresh = now - OP_AT > 1500; OP_AT = now;
   for (let z = 1; z <= 6; z++) { const d = OPP[z] && opDoor(z); if (!d || !tfSeen(d[0] + OP_X, d[1])) { delete OP_A[z]; continue; } const on = opOut(z), a0 = OP_A[z], a = OP_A[z] = a0 == null || fresh ? on ? 1 : 0 : clamp(a0 + (on ? dt : -dt) / 700, 0, 1);
-    if (a > 0) { const mv = a < 1, x = Math.round(d[0] + OP_X * a), y = d[1], h = H(), lf = OPT && OPT.z === z ? h.x < x : on ? !(heroMapRaw(h) === 'wild' && h.x > x && h.x - x < 80) : true; ctx.save(); ctx.globalAlpha *= a; flSh(x, y, 7, .2); drawSprite(ctx, opSpr(z), x, y, false, now, { moving:mv, left:mv ? !on : lf, noEmo:true }); ctx.restore(); f9UmbIf(opSpr(z), x, y, now, mv, lf);   // 從門裡走出來、走回門裡
+    if (a > 0) { const mv = a < 1, x = Math.round(d[0] + OP_X * a), y = d[1], h = H(), lf = OPT && OPT.z === z ? h.x < x : on ? !(heroMapRaw(h) === 'wild' && h.x > x && h.x - x < 80) : true; ctx.save(); ctx.globalAlpha *= a; flSh(x, y, 7, .2); drawSprite(ctx, opSpr(z), x, y, false, now, Object.assign({ moving:mv, left:mv ? !on : lf, noEmo:true }, OPT && OPT.z === z && OPT.e ? gvArm(OPT.e, OPT.c, OPT.T1) : null)); ctx.restore(); f9UmbIf(opSpr(z), x, y, now, mv, lf);   // 從門裡走出來、走回門裡
       if (OP_BY && OP_BY.z === z && !OPT) { if (now - OP_BY.at < 3400 && on) pxSay(x, y - 40, OP_BY.t); else OP_BY = null; } } }
   opTry(now); if (OPT) { const d = opDoor(OPT.z); opTalk(now, d[0] + OP_X, d[1]); } }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { opDraw(now); } catch (e) { OPT = null; if (!scnErr++) console.error(e); } }; }   // 畫壞了也要放開他
