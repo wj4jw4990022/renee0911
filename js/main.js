@@ -266,8 +266,9 @@ function simulate(dt){
     if (sleeping()) { if (typeof capBedOn === 'function' && capBedOn(h)) { h.tx = cbDoorX(); h.ty = CB_Y(); } else { h.tx = GX; h.ty = GY; } }
     else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §A2-5-1：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
-    if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
+    if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h) && !qClimOn(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
+    else if (qClimOn(h)) { /* §演-9-1：扶手繩修好了，站著看登山客走過去 */ }
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人、商人，停下講兩句 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }

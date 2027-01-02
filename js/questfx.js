@@ -126,9 +126,9 @@ function qWkFront(now, view){ const h = H(), s = SCN, o = h && h.mission; if (!s
   const b = s.pop2; if (b && now - b.t < 1500) { const k = (now - b.t) / 1500, al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - ffK(k - .7, .3)); skLab(b.txt, b.x, b.y - Math.min(1, k * 4) * 6, '#ffe98a'); ctx.globalAlpha = al; } }
 // 繩子都修好了：完成牌收掉以後，身邊沒有怪，兩個登山客從畫面外走進來、扶著走過去，他站著看完
 let QCLM = null;
-const qClimOn = h => !!QCLM && QCLM.hid === h.gen;
-function qClimGo(o){ if (o && o.qt === 'rope' && !offline && !heroHidden(H()) && heroMap(H()) === 'wild') QCLM = { w:0, t:0, hid:H().gen, y:qY(2) }; }
-function qClim(now){ const C = QCLM, h = H(); if (!C) return; if (C.hid !== h.gen || offline || layY(h.y) !== 2 || routeOf(h.x) !== 5) { QCLM = null; return; } const dt = C.at ? Math.min(.1, (now - C.at) / 1000) : 0; C.at = now; if (S.paused) return; if (!C.on) { C.w += dt; if (RES && !RES.mini && now - RES.t < 4200) return; if (!qNoMob(h, h.x) || C.w > 12) { if (C.w > 12) QCLM = null; return; } C.on = 1; C.x = cam.x - 200 / cam.z; C.e = cam.x + 200 / cam.z; }
+const qClimOn = h => !!QCLM && !offline && QCLM.hid === h.gen && !h.fighting && !h.hw && !h.fl;
+function qClimGo(o){ if (o && o.qt === 'rope' && !offline && !heroHidden(H()) && heroMap(H()) === 'wild') { QCLM = { w:0, t:0, hid:H().gen, y:qY(2), t0:performance.now() }; BUB.q = []; BUB.cur = null; /* 「斷了好幾處」說到一半的收掉，不然牌子收了又講一次 */ } }
+function qClim(now){ const C = QCLM, h = H(); if (!C) return; if (C.hid !== h.gen || offline || now - C.t0 > 3e4 || layY(h.y) !== 2 || routeOf(h.x) !== 5) { QCLM = null; return; } const dt = C.at ? Math.min(.1, (now - C.at) / 1000) : 0; C.at = now; if (S.paused) return; if (!C.on) { C.w += dt; if (RES && !RES.mini && now - RES.t < 4200) return; if (!qNoMob(h, h.x) || C.w > 12) { if (C.w > 12) QCLM = null; return; } C.on = 1; C.x = cam.x - 200 / cam.z; C.e = cam.x + 200 / cam.z; }
   C.x += 46 * dt; [[0, 'climber', 'm', '#c8543a'], [-26, 'climb2', 'f', '#4a7ab8']].forEach(([a, sd, sx, c]) => { const k = 'qc' + sd, p = PXP[k] || (PXP[k] = { seed:sd, name:'', sex:sx, age:36, cls:'archer', _cloth:c }); drawSprite(ctx, p, Math.round(C.x + a), C.y - 1, false, now, { moving:true, left:false, armF:'out', expr:'happy', noEmo:true }); }); if (!C.s && C.x > h.x) { C.s = 1; akSay(C.x, C.y - 30, '走得穩了'); } if (C.s && C.x < h.x + 70) akSay(C.x, C.y - 30, '走得穩了'); if (C.x - 30 > C.e) QCLM = null; }
 
 // 他的樣子：撿起來舉高、採、敲、點火、撈網（map.js drawSprite 外面再包一層）

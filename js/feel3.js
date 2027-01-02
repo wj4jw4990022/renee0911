@@ -48,6 +48,7 @@ drawResBanner = function(now){ try { if (!RES) return; const q = now - RES.t, D 
     akSign(X - w / 2, y - 4, w, bh); [-84, 84].forEach(d => { flPx(X + d - 3, y - 6, 7, 6, FL_C.k); flPx(X + d - 1, y - 4, 3, 2, '#ffe68a'); });
     const T = RES.mini ? '今天收工' : RES.md ? (RES.ok ? '打贏了！' : '輸了……') /* §B4-3-戰 §D1-5-4 */ : RES.sg ? (RES.ok ? '守住村子了！' : '沒守住村子……') : RES.ok ? '委託完成！' : '委託失敗……', col = good ? '#f7c94a' : '#e8695a'; ctx.font = '16px Cubic11, sans-serif'; const ws = [...T].map(c => ctx.measureText(c).width); let tx = X - ws.reduce((a, b) => a + b, 0) / 2;
     [...T].forEach((c, i) => { const j = q - 260 - i * 60; if (j > 0) akTitle(c, tx + ws[i] / 2, y + 17 - (good && j < 260 ? Math.sin(j / 260 * Math.PI) * 6 : 0), 16, col); tx += ws[i]; });
+    if (RES.im) { const m = RES.im, g = Math.min(2, 26 / Math.max(m.width, m.height)), iw = Math.round(m.width * g), ih = Math.round(m.height * g); ctx.imageSmoothingEnabled = false; ctx.drawImage(m, Math.round(X - w / 2 + 25 - iw / 2), Math.round(y + 22 - ih / 2), iw, ih); }   // §F1-3-湊：湊滿的是什麼東西
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const mid = (t, yy) => ctx.fillText(t, X - ctx.measureText(t).width / 2, yy);
     mid(RES.mini ? `${RES.n} · 打倒 ${f3Num(RES.kills, k)} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n, y + 34); ctx.fillStyle = '#7a5a48';
     // §G2-寫 一筆一行：左邊名字、右邊金額；兩筆以上畫一條虛線再寫一共賺；名聲、升級放最下面
