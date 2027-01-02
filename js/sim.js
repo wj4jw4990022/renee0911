@@ -245,7 +245,7 @@ function qNext(){ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key 
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
   const mh = mtHold();   // 報名單、拍賣會先
   const cd = !offline && $('mission').classList.contains('on');   // 小卡還開著：排在前面的小問題也等，只放大事
-  for (;;) { const ix = S.qq.findIndex(q => !(mh && !MT_GO.includes(q.key)) && !(cd && !HOLD_NO.includes(q.key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && (!(fstPend() || hd) || q.key === 'tAdv') && !(q.key === 'retire' && scFirst()) && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
+  for (;;) { const ix = S.qq.findIndex(q => !(typeof apLater === 'function' && apLater(q)) /* §K3-1-4 */ && !(mh && !MT_GO.includes(q.key)) && !(cd && !HOLD_NO.includes(q.key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && (!(fstPend() || hd) || q.key === 'tAdv') && !(q.key === 'retire' && scFirst()) && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; delete n.mt; if (n.pk) delete n.pk; else qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && !(typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 */ && !(typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著 */ && S.qq && S.qq.length && (!$('mission').classList.contains('on') || S.qq.some(q => HOLD_NO.includes(q.key) || typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
@@ -262,6 +262,7 @@ function ask(key, text, opts, data, days = 2){
   if (typeof gwHold === 'function' && gwHold()) { S.qq.push(q); return; }   // §F3-守：打贏守門的慶祝還在演，先排著（gwin.js）
   if (!offline && !HOLD_NO.includes(key) && (MTURN && typeof TALK_OF !== 'undefined' && TALK_OF[key] || popHold0() || popHold() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }
   if (!offline && !HOLD_NO.includes(key) && typeof DGN !== 'undefined' && DGN.on) { S.qq.push(q); return; }   // §F3-洞：副本開著，剛好在他升級時按了按鈕也先排著，出來再問
+  if (typeof apLater === 'function' && apLater(q)) { S.qq.push(q); return; }   // §K3-1-4 要冒「！」的大事：現在還不能演（打怪、月結卡、別的演出），先排著
   const cardQ = !offline && !HOLD_NO.includes(key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && $('mission').classList.contains('on') && performance.now() - USER_AT > 400;   // 小卡開著：平常的問題先排著，關掉再問，不壓在卡片底下
   if (S.q || cardQ || (fstPend() && key !== 'tAdv' /* 武鬥大會問打法時遊戲是停住的，不能等 */) || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
@@ -3064,9 +3065,9 @@ const happyOf = rg => 100 - rg.reduce((a, r) => a + r.lv, 0) * 10;
 const SV_END = '收下遣散費，離開了村子', svIs = h => !!h && h.act === 'left' && h.endWhy === SV_END;   // §J2-6 付遣散費換一位（sever.js）
 function openEnd(){
   const h = H();
-  if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
+  if (typeof DR !== 'undefined' && DR) { if (+DR.no !== 27 /* 告別那段演完自己會叫 */) DR.after = openEnd; return; } if (typeof apWait === 'function' && apWait(27)) return;   /* §K3-1-4 正冒「！」要跟你告別 */   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
   S.paused = true;
-  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { h.bye = 1; bigPre(27, { v:{ 幾隻:String(h.kills || 0) } }, openEnd, 2); return; }   // v19.15：退休先來說再見
+  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { if (typeof apOn !== 'function') { addEventListener('load', () => openEnd()); return; } /* 剛打開遊戲，後面的檔還沒載完 */ bigPre(27, { v:{ 幾隻:String(h.kills || 0) } }, () => { h.bye = 1; openEnd(); }, 2); return; } /* §K3-1-4 演完才記：中途關掉，下次從頭演 */   // v19.15：退休先來說再見
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);

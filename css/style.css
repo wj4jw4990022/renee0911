@@ -2597,6 +2597,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .bqb[data-edge="u"] .bqa { top:-5px; border:9px solid transparent; border-bottom:10px solid #3b2a20; border-top:0; }
 #app .bqb.fade .bqi { animation:bqBlink .4s steps(2) infinite; }
 #app .bqb.fade::before { animation:none; }
+/* §K3-1-4 大事的「！」：外面一圈從滿到空＝還有幾秒自己開演（--p 由 autoplay.js 給） */
+#app .bqb .apr { display:none; } #app .bqb.ap::before { display:none; }
+#app .bqb.ap .apr { display:block; position:absolute; left:-2px; top:-4px; width:66px; height:64px; box-sizing:border-box; border:4px solid #3b2a20; border-radius:12px; background:conic-gradient(#fff var(--p, 360deg), #8a6a52 0); box-shadow:0 3px 0 rgba(59,42,32,.45); }
+#app .bqb.ap .bqi { animation:bqPop .25s ease-out; } #app .bqb.ap .bqa { animation:none; top:59px; }
+#app .bqb.ap[data-edge="r"] .bqa, #app .bqb.ap[data-edge="l"] .bqa { top:20px; } #app .bqb.ap[data-edge="r"] .bqa { right:-13px; } #app .bqb.ap[data-edge="l"] .bqa { left:-13px; } #app .bqb.ap[data-edge="u"] .bqa { top:-14px; }
+#thea.ckv .thb + .thb { margin-left:0; }   /* 故事那頁有三顆：晚點再談、紀錄、跳過 */
 @keyframes bqPop { from { transform:scale(.3); } to { transform:scale(1); } }
 @keyframes bqBob { 0%, 30%, 60%, 100% { transform:translateY(0); } 15% { transform:translateY(-7px); } 45% { transform:translateY(-4px); } }
 @keyframes bqRing { 0% { transform:scale(1); opacity:0; } 15% { opacity:.9; } 70%, 100% { transform:scale(1.5); opacity:0; } }

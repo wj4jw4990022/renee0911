@@ -276,7 +276,7 @@ function renderFeed(){
     let prevKey = null;
     html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = msgW(m) + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${wkLab(m)}${m.hr == null ? '' : ' ' + clock24(m.hr)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
-        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(bigOld(m.t))}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
+        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(bigOld(m.t))}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : m.dn ? '看完了' : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
       return dv + sg.L.map(row).join(''); }).join('');
   } else if (FFk === 'ev') {
     // v22.00（開發者 12/15 選草圖甲，草圖/動態頁/草圖_動態頁_精簡甲乙.png）：照日期分段；左邊固定寬度的小籤，今天寫時間、以前寫種類；每筆一行，太長的結尾「…」，點了展開看完整的
@@ -334,6 +334,7 @@ function renderReplies(){
   if (MTURN === 2 && S.q && S.q.mt) return;   // §J5-序：換月那一刻先不畫，月結卡看完再問
   const r = $('replies'), bx = $('qbox'), h = H();
   r.className = ''; r.innerHTML = '';   // v20.85（開發者 12/8「現在的對話選項太佔畫面」選甲）：選項不再從訊息列上面浮起，改放進說話框
+  if (S.q && typeof apMine === 'function' && apMine(S.q)) { if (bx) { bx.hidden = true; bx.innerHTML = ''; } $('app').classList.remove('asking'); evPage(); return; }   // §K3-1-4：這題先冒「！」再演，問題框不先露出來
   if (S.q) {
     const q = S.q, w = typeof qWho === 'function' ? qWho(q) : null;
     { if (QI.q !== q) { QI.q = q; QI.t = -1e9; try { if (!offline && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); } } catch (e) {}   /* v21.26（試玩報告）：有人問你話時，待辦、紀錄自己收起來，不擋選項 */   // v20.85：別人來找你的，也先讓他走進經紀人列的圖裡，選項才出來
@@ -738,6 +739,8 @@ function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.i
 function evPage(){
   if (MTURN === 2 && S.q && S.q.mt) return;   // §J5-序
   if (BYS || $('evp').classList.contains('bylt')) return;   // v21.56：道別、信、墓園演到一半，先等
+  if (S.q && typeof apMine !== 'function' && typeof TALK_OF !== 'undefined' && TALK_OF[S.q.key]) return;   // §K3-1-4：剛打開遊戲、檔還沒載完
+  if (S.q && typeof apMine === 'function' && apMine(S.q)) { bigAsk(S.q); return; }   // §K3-1-4：先冒「！」，5 秒後自己開演（autoplay.js）
   { const q0 = S.q; if (q0 && evShown !== q0 && typeof bigAsk === 'function' && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on') && bigAsk(q0)) { evShown = q0; return; } }   // v19.15：對得到大事台詞的問答，改成劇場演
   if (S.q && S.q.key === 'hid' && evShown !== S.q) { if (!offline && typeof hidPage === 'function') hidPage(S.q); return; }   // §I7-13：隱藏事件開自己的整頁（hidplay.js）；現在開不了（剛開遊戲、有小卡）的它會再試
   if (typeof hidPageOn === 'function' && hidPageOn()) return;   // 整頁還在演結尾：別的大事等它收掉
@@ -1172,6 +1175,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { prefSet('sl', +b.dataset.sl); renderSheet(); renderTop(); });
   B.querySelectorAll('[data-tut]').forEach(b => b.onclick = () => { if (typeof tutToggle === 'function') tutToggle(); renderSheet(); });   // v20.66 新手教學
   B.querySelectorAll('[data-care]').forEach(b => b.onclick = () => { prefSet('care', pref.care !== 0 ? 0 : 1); renderSheet(); });   // §I2-11
+  B.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { prefSet('auto', pref.auto !== 0 ? 0 : 1); renderSheet(); });   // §K3-1-4 大事自己播
   B.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { prefSet('fx', pref.fx ? 0 : 1); renderSheet(); });
   B.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { prefSet('snd', pref.snd !== 0 ? 0 : 1); if (typeof sfxLoop === 'function' && pref.snd === 0) sfxLoop('rain', false); renderSheet(); });   // §K總-10 v22.91 音效開關、大小聲
   B.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { prefSet('mus', pref.mus !== 0 ? 0 : 1); if (typeof bgmTick === 'function') bgmTick(); renderSheet(); });   // §K總-10-8 背景音樂開關

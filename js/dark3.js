@@ -162,7 +162,7 @@ const room = h => !!(h && h.dq) && !!(h.dq.plan && h.dq.plan.s0 && dk() - h.dq.p
 let T0 = 0;
 function late(h){ const q = h.dq, c = cur(h) || (q && q.mail && dk() >= q.mail ? q.ml = q.ml || { s:'sgl', at:q.mail } : null), O = c && c.s && CKB.OPN[c.s], hr = hourOf(), no = S.ckNo; if (O && no === dk() && dk() >= c.at && c.no == null) c.no = dk();
   if (!O || c.no == null || dk() <= c.no || S.ckEw === dk() || hr < O.h[0] + .4 || hr >= O.h[1] || heroMap(h) !== 'vil' || S.agOut || S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || hidOpening() || !crisFree() || sleeping()) { T0 = 0; return; }
-  if ((T0 += 1000) < 3000) return; T0 = 0; S.ckNo = null; if (CKB.due() !== c.s || CKB.play(c.s) === false) S.ckNo = no; }
+  if ((T0 += 1000) < 3000) return; T0 = 0; apStory('dq', O.w ? '……老闆，有人來找你。' : O.l, () => { S.ckNo = null; if (CKB.due() !== c.s || CKB.play(c.s) === false) S.ckNo = no; }); }   // §K3-1-4 先冒「！」
 
 // ================= 村子裡看得到的 =================
 const err = e => { if (!DK3.err) { DK3.err = 1; console.error(e); } }, seen = x => Math.abs(x - cam.x) < 180 / cam.z + 40, sit = c => (x, y) => ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height));

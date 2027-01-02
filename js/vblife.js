@@ -100,7 +100,7 @@ function vbRoom(L, b, e, now){ if (b.in === 'hall' || b.in === 'cls') { b.in ===
 const vbBubMin = (t, x) => { const T = toneLay(ctx, bubPlan(t), 150); return x + T.w / 2 + 14 < FL_SK.x ? 0 : FL_SK.y + FL_SK.h + 24 + T.h; };
 // 再進故事館看（方絢 12/27 第一批小問題）：點故事館就走進去，一件一件看是誰的；整頁用 crookplay.js 的，時間停住，離線、關掉都會自己收
 function vbLook(){ const h = H(), I = vbItems(); if (!h || !vbGot('hall') || !I.length || offline || LFE || VB_LKB() ) return false;
-  return !!ckPlay({ id:'vblook', must:1, n:'歷代故事館', at:'村子', seq:I.map((o, i) => ({ s:'vbhall', c:{ i, n:I.length }, t:`第 ${o.w.gen} 代 ${o.w.name}的${o.nm}。`, min:500 })) }); }
+  return !!ckPlay({ id:'vblook', must:1, tap:1, n:'歷代故事館', at:'村子', seq:I.map((o, i) => ({ s:'vbhall', c:{ i, n:I.length }, t:`第 ${o.w.gen} 代 ${o.w.name}的${o.nm}。`, min:500 })) }); }
 const VB_LKB = () => S.q || S.agOut || S.bq && !bqHide() || DR || GWIN || CBS || ROADV || popHold0() || gateFight() || window.hidOpening && hidOpening() || V.exiting || typeof VRAID !== 'undefined' && VRAID || document.querySelector('#mission.on, #evp.on, #end.on, #dying.on, #pop.on');
 if (window.CKSC) { const C = {}; CKSC.vbhall = (g, q, bx, w, h, F, t, c) => { const nt = hourOf() >= 19 || hourOf() < 6, k = (nt ? 'n' : 'd') + vbItems().map(o => o.k + o.w.gen).join();
     if (C.k !== k) { const a = document.createElement('canvas'); a.width = 130; a.height = 84; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, 130, 84); vbHall(nt); a.getContext('2d').drawImage(cv, 0, 0, 130, 84, 0, 0, 130, 84); ctx.restore(); C.k = k; C.a = a; }   // 屋裡那張圖先畫在地圖的角落再搬過來（這時整頁蓋著，看不到）

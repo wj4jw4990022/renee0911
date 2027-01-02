@@ -122,7 +122,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); if (TURN && !out) TURN.sd = 1; E.day = dk(); E.at = hr + .15; }
-const uiHold = () => (typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 卡頓自動測試：時間停住 */ || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存檔離開」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => (typeof apHold === 'function' && apHold()) /* §K3-1-4 他頭上冒「！」等你：時間停住 */ || (typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 卡頓自動測試：時間停住 */ || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存檔離開」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);

@@ -1,12 +1,12 @@
 // §I7-13　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · hidplay.js：隱藏事件怎麼開場、整頁怎麼演（方絢 12/23「隱藏事件出來的很突然」「畫面跟選擇也要跟新大事一樣」，12/24「可以」）
 //   1 傳聞：講這則的人從旁邊走過來跟他說，看得到、講完才算聽過（hidTell）
-//   2 開場：聽過至少隔一週、條件對上 → 對方走過來（或他自己發現）、說一句 → 頭上冒「！」，時鐘停住等你 20 秒（hidOpen）
+//   2 開場：聽過至少隔一週、條件對上 → 對方走過來（或他自己發現）、說一句 → 頭上冒「！」，時鐘停住數 5 秒，沒點也自己開演（§K3-1-4 autoplay.js；設定「大事自己播」關掉時等 20 秒）
 //   3 點「！」→ 一起走、畫面淡暗 → 整頁（跟新大事同一套版面，場景在 hidroom.js）：標題卡 → 他走進來 → 逐字寫 → 選項 → 演結尾 → 點一下回原地
-//   沒點：對方說「那下次再說」走開，這週不再來，不算演過。演到一半、離線、跳到別的事，都不替你選、不算聽過
+//   開演後按「晚點再談」（或關掉自己播、20 秒沒點）：走開，這週不再來，不算演過。演到一半、離線、跳到別的事，都不替你選、不算聽過
 'use strict';
 (() => {
-const V_LINE = t => clamp(1000 + String(t).length * 150, 1900, 5200), WAIT = 20000, WAIT_ALL = 60000;
+const V_LINE = t => clamp(1000 + String(t).length * 150, 1900, 5200), WAIT = 20000, WAIT_ALL = 60000;   // 只有「大事自己播」關掉時用
 const $q = s => document.querySelector(s);
 const seenH = h => tfSeen(...tfHeroXY(h));
 let HO = null;   // 正在演的開場：{ id, go 點了, no 沒點, seen 看得到多久, all 總共多久, at:[畫布上的位置] }
@@ -88,7 +88,9 @@ function start(E, C){ const h = H(), O = C ? C.O : OP[E.id]; let n = null; if (O
       if (O.who || O.kid) { T.R = path(T, n, O.kid ? 17 : 20, O.side); T.L = O.look || 0; if (T.L) T.R0 = Object.assign({}, T.R, { x1:T.x + T.R.s * 62, w:Math.max(400, Math.abs(T.R.x0 - T.x - T.R.s * 62) / TF_V) }); T.A = T.L ? T.R0.w + T.L + 42 / TF_V : T.R.w; } else T.A = O.A;
       T.tl = T.A + 250; T.tp = T.tl + V_LINE(O.line) + 150; T.tn = T.tp + 5000; T.nl = O.no || pick(NO_ME); T.dur = T.tn + 2300 + (O.who || O.kid ? (T.far + 40) / TF_V * .6 : 900);
       T.cues = [...(O.sfx || []).map(([t, k, v]) => [t, () => { if (TS) SFX(k, { v:v || .7 }); }]), [T.tp, () => { if (TS) SFX('ui_ask'); }], [T.tp + 1500, () => { if (TS && HO && HO.go) { if (C) { TS = null; HO = null; try { C.go(); } catch (e) { console.error(e); } setTimeout(fadeOff, 250); } else enter(E); } }]];
-      T.hold = p => { if (!HO || p < T.tp || p >= T.tn || HO.go) return false; const now = performance.now(), dt = Math.min(100, HO.hl ? now - HO.hl : 0); HO.hl = now; HO.ask = 1; HO.all += dt; if (O.inn ? inTav() : seenH(H())) HO.seen += dt;
+      T.hold = p => { if (!HO || p < T.tp || p >= T.tn || HO.go) return false; const now = performance.now(), dt = Math.min(100, HO.hl ? now - HO.hl : 0); HO.hl = now; HO.ask = 1; HO.all += dt; const sn = O.inn ? inTav() : seenH(H());
+        if (apOn()) { if (sn || HO.lk && now - HO.lk > 3000) HO.seen += dt; else { HO.seen = 0; HO.un = (HO.un || 0) + dt; if (HO.un >= AP.look && !HO.lk) { HO.lk = now; apLook(); } } if (HO.seen >= AP.wait) HO.go = 1; return !HO.go; }   // §K3-1-4：5 秒沒點自己開演；你在看別的地方不數，滿 60 秒鏡頭移過來
+        if (sn) HO.seen += dt;
         if (HO.seen >= WAIT || HO.all >= WAIT_ALL) { HO.no = 1; if (C) C.no(); else S.hidNo = dk(); T.p = T.tn; return false; } return true; }; },
     draw:(p, now) => { if (!TS.inn) drawOut(p, now); }, pose:(p, now) => poseOf(p, now) });
   return true; }
@@ -119,18 +121,21 @@ function drawInn(now){ const T = TS; if (!T || T.k !== 'hid' || !T.inn) return; 
 // ---------- 頭上的「！」 ----------
 function bang(){ const el0 = $('hidBang'); if (!HO) { if (el0) el0.hidden = true; return; } if (!TS || TS.k !== 'hid') { HO = null; if (el0) el0.hidden = true; fadeOff(); return; }
   if (HO.go) { const f = $('hidFade'), dk1 = f && f.classList.contains('on'); if (tfBusy()) { if (dk1) fadeOff(); } else if (!dk1 && TS.p >= TS.tp + 750) fadeOn(); }   // 跟演出同一個時鐘淡暗；這時開了選單、暫停、跳了小卡，先亮回來，關掉再接著演
+  if (apOn() && !HO.go && tfBusy()) HO.seen = 0;   // §K3-1-4 開著選單、小卡、暫停：關掉後從 5 秒重新數
   const on = HO.ask && !HO.go && !HO.no && !tfBusy() && !document.hidden; if (!on) { if (el0) el0.hidden = true; return; } const st = $('mapw'); let el = el0;
-  if (!el) { el = document.createElement('button'); el.id = 'hidBang'; el.type = 'button'; el.className = 'bqb'; el.innerHTML = '<span class="bqi"><b>！</b></span><i class="bqa"></i>'; el.setAttribute('aria-label', '有事發生了，點一下去看看'); st.appendChild(el); el.onclick = e => { e.stopPropagation(); if (!HO || HO.go || HO.no) return; HO.go = 1; el.hidden = true; SFX('ui_pick'); }; }
-  el.hidden = false; const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, UIZ), S2 = 62 * z, pad = 6 * z, A = st.getBoundingClientRect(), R = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null, tc = R($q('#app .tcard') || $('tcard')), ch = R($('chat')), y0 = (tc ? tc.bottom - A.top : 70 * z) + pad + S2 / 2, y1 = (ch ? ch.top - A.top : Hh) - pad - S2 / 2;
-  const ok = HO.at && performance.now() - HO.at[2] < 500, x = ok ? HO.at[0] * cv.clientWidth / cv.width : W, y = ok ? HO.at[1] * cv.clientHeight / cv.height - S2 / 2 - 3 * z : (y0 + y1) / 2, X = clamp(x, pad + S2 / 2, W - pad - S2 / 2), Y = clamp(y, y0, y1), sn = x > -4 && x < W + 4;
+  if (!el) { el = document.createElement('button'); el.id = 'hidBang'; el.type = 'button'; el.className = 'bqb'; el.innerHTML = '<i class="apr"></i><span class="bqi"><b>！</b></span><i class="bqa"></i>'; el.setAttribute('aria-label', '有事發生了，點一下去看看'); st.appendChild(el); el.onclick = e => { e.stopPropagation(); if (!HO || HO.go || HO.no) return; HO.go = 1; el.hidden = true; SFX('ui_pick'); }; }
+  const ok = HO.at && performance.now() - HO.at[2] < 500; bqPut(el, ok ? HO.at[0] * cv.clientWidth / cv.width : null, ok ? HO.at[1] * cv.clientHeight / cv.height : 0); el.classList.toggle('ap', apOn()); if (apOn()) apRing(el, HO.seen); el.classList.toggle('fade', !apOn() && HO.seen > WAIT - 5000); }
+// 「！」放在畫面哪裡：(px, py)＝要指著的那一點；不在畫面上就貼在邊上指過去（autoplay.js 也用）
+window.bqPut = (el, px, py) => { const st = $('mapw'); el.hidden = false; const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, UIZ), S2 = 62 * z, pad = 6 * z, A = st.getBoundingClientRect(), R = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null, tc = R($q('#app .tcard') || $('tcard')), ch = R($('chat')), y0 = (tc ? tc.bottom - A.top : 70 * z) + pad + S2 / 2, y1 = (ch ? ch.top - A.top : Hh) - pad - S2 / 2;
+  const ok = px != null, x = ok ? px : W, y = ok ? py - S2 / 2 - 3 * z : (y0 + y1) / 2, X = clamp(x, pad + S2 / 2, W - pad - S2 / 2), Y = clamp(y, y0, y1), sn = x > -4 && x < W + 4;
   el.style.setProperty('--ax', (sn ? Math.round(clamp((x - X) / z, -14, 14)) : 0) + 'px'); el.dataset.edge = sn && Math.abs(y - Y) < Hh * .5 ? '' : Math.abs(x - X) >= Math.abs(y - Y) ? (x > X ? 'r' : 'l') : y > Y ? 'd' : 'u';
-  el.style.transform = `scale(${z})`; el.style.left = Math.round(X - S2 / 2) + 'px'; el.style.top = Math.round(Y - S2 / 2) + 'px'; el.classList.toggle('fade', HO.seen > WAIT - 5000); }
+  el.style.transform = `scale(${z})`; el.style.left = Math.round(X - S2 / 2) + 'px'; el.style.top = Math.round(Y - S2 / 2) + 'px'; };
 
 // ---------- 淡暗、淡亮 ----------
 const fadeEl = () => { let e = $('hidFade'); if (!e) { e = document.createElement('div'); e.id = 'hidFade'; $('app').appendChild(e); } return e; };
 function fadeOn(){ const e = fadeEl(); e.classList.add('st'); void e.offsetWidth; e.classList.add('on'); }
 function fadeOff(){ const e = $('hidFade'); if (!e || !e.classList.contains('st')) return; e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) e.classList.remove('st'); }, 700); }
-function enter(E){ const h = H(), D = hidS(); TS = null; HO = null; S.hidM = S.day; D[E.id] = Object.assign(D[E.id] || {}, { seen:S.day }); ask('hid', hidNm(E.text(h), 1), E.opts.map(hidNm), { id:E.id }, 2); save(); setTimeout(fadeOff, 250); }
+function enter(E){ const h = H(), D = hidS(), m0 = S.hidM ?? null, s0 = (D[E.id] || {}).seen ?? null; /* 按「晚點再談」時退回這兩個 */ TS = null; HO = null; S.hidM = S.day; D[E.id] = Object.assign(D[E.id] || {}, { seen:S.day }); ask('hid', hidNm(E.text(h), 1), E.opts.map(hidNm), { id:E.id, m0, s0 }, 2); save(); setTimeout(fadeOff, 250); }
 
 // ---------- 傳聞：有人走過來跟他說 ----------
 const HEAR = ['真的假的？我會留意的。', '聽起來怪怪的……我記下來了。', '……有這種事？我會去看看。', '好，我記住了。'];
@@ -165,12 +170,14 @@ window.hidPage = q => { if (PG) return PG.q === q; const E = HID.find(x => x.id 
   if (sheetT) closeSheet(); $('app').classList.remove('chatx'); const px = nm => { const [u, w, h2] = tabPx(nm, '#3f2631'); return `<span class="tpx" style="width:${w * 3}px;height:${h2 * 3}px;background-image:url(${u})"></span>`; };
   const d = document.createElement('div'); d.id = 'thea'; d.className = 'thv hidv intro'; d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>${esc(C.at)}・傳聞</small><b>${esc(E.n)}</b></div><button class="thb" id="thLater">${px('hour')}<small>晚點再談</small></button><button class="thb" id="thLog">${px('menu')}<small>紀錄</small></button></div><div class="thPan" id="thPan"><div class="thSub" id="thSub"></div><div class="thOpts" id="thOpts"></div></div><div class="thIntro" id="thIntro"><div class="thIc"><small>${esc(C.at)}・傳聞</small><b>${esc(E.n)}</b></div></div>`;
   $('app').appendChild(d); $('app').classList.add('drama'); PG = { q, E, d, step:'intro', t:0, wt:0, rt:0, last:performance.now(), ld:0, ty:null, ok:0, res:null, win:false, paused:S.paused }; S.paused = true; SFX('drama');
-  $('thLater').onclick = e => { e.stopPropagation(); if (!PG || PG.step === 'bye') return; if (PG.res != null) shut(1); else { evShown = q; shut(); } };
+  $('thLater').onclick = e => { e.stopPropagation(); if (!PG || PG.step === 'bye') return; if (PG.res != null) shut(1); else if (apOn()) hidDrop(q); else { evShown = q; shut(); } };
   $('thLog').onclick = e => { e.stopPropagation(); $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   d.onclick = e => { if (!PG || e.target.closest('.thTop, [data-o]')) return; if (PG.step === 'intro') { if (PG.t > 400) PG.t = Math.max(PG.t, PIC.card); return; } if (PG.step === 'walk') { PG.wt = Math.max(PG.wt, PIC.in + 450); return; } if (PG.ty) { typed(); return; } if (PG.step === 'end' && performance.now() > PG.ok) shut(1); };
   loop(performance.now()); return true; };
 // 按了「晚點再談」以後，從回答列回來：a＝選了第幾個（直接演結尾）；沒選就整頁重新打開
 window.hidResume = (q, a) => { if (S.q !== q) return; evShown = null; if (!hidPage(q)) return; if (a >= 0) { const it = $('thIntro'); if (it) it.remove(); PG.d.classList.remove('intro'); PG.wt = PIC.in; PG.step = 'ask'; choose(a); } };
+// §K3-1-4「晚點再談」：真的走開，這週不再來，不算演過（不留問題框）
+function hidDrop(q){ const d = q.data || {}, D = hidS()[d.id]; shut(); if (S.q === q) S.q = null; S.hidNo = dk(); if ('m0' in d) { S.hidM = d.m0; if (D) { if (d.s0 == null) delete D.seen; else D.seen = d.s0; } } if (S.qN && S.qN.d === dk() && S.qN.n > 0) S.qN.n--; save(); setTimeout(() => { if (!PG && !S.q) say('好，那下次再來看。'); }, 900); }
 function write(html, who){ $('thSub').innerHTML = html; const el = $('thSub').querySelector('.thL'), pl = tonePlan(el.textContent, who, { nar:!who, cap:who ? 6000 : 3200 }); PG.ty = { P:pl, T:toneDom(el, pl), t:0 };   /* 他說的照語氣；旁白照平常 */ $('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
 function typed(){ const y = PG && PG.ty; if (!y) return; PG.ty = null; y.T.all(); $('thPan').classList.remove('ty'); $('thOpts').classList.remove('thHold'); PG.ok = performance.now() + 600; if (PG.step === 'text') PG.step = 'ask'; else if (PG.step === 'line') PG.step = 'end'; }
 function opts(){ const { q, E } = PG, ic = HID_IC[E.id]; $('thOpts').className = 'thOpts thHold'; $('thOpts').innerHTML = q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="thO${pr ? ' qpoor' : ''}" data-o="${i}"><i style="background-image:url(${hidIcon(ic[i])})"></i><div><span>${esc(optTx(o)[0])}</span>${pr ? '<small class="cr">錢不夠</small>' : ''}</div></button>`; }).join('');
@@ -178,11 +185,11 @@ function opts(){ const { q, E } = PG, ic = HID_IC[E.id]; $('thOpts').className =
 function choose(i){ const { q, E } = PG; if (S.q !== q) { shut(); return; } if (optPoor(q.opts[i], q, i)) { toast('錢不夠'); return; }
   PG.step = 'act'; $('thOpts').innerHTML = ''; $('thSub').innerHTML = ''; $('thea').classList.add('walk'); SFX('ui_pick'); hidLastLine = ''; hidWin = null; const nt = optTx(q.opts[i] || '')[1]; answer(i); if (nt) toast(nt); PG.res = i; PG.win = !!hidWin; PG.rt = 0; PG.say = hidLastLine || '……'; save(); }
 function draw(now){ const P = PG; if (now - P.ld < 45) return; P.ld = now; try { HIDROOM($('thCv'), P.E.id, P.res != null ? { t:now, res:P.res, rt:P.rt, win:P.win } : { t:now, in:P.step === 'intro' ? 0 : clamp(P.wt / PIC.in, 0, 1), duo:1 }); } catch (e) { if (!P.bad) { P.bad = 1; console.error(e); } } }
-function loop(){ const P = PG; if (!P) return; if (!P.d.isConnected) { PG = null; S.paused = P.paused; $('app').classList.remove('drama'); return; } const now = performance.now(), dt = Math.min(100, Math.max(0, now - P.last)); P.last = now; requestAnimationFrame(loop);
+function loop(){ const P = PG; if (!P) return; if (!P.d.isConnected) { PG = null; S.paused = P.paused; $('app').classList.remove('drama'); return; } const now = performance.now(), dt = Math.min(100, Math.max(0, now - P.last)) * (apOn() && apCover() ? 0 : 1); P.last = now; requestAnimationFrame(loop);
   if (P.res == null && P.step !== 'bye' && S.q !== P.q) { shut(); return; }   // 問題被別的地方收掉了（換一份存檔、結束）
   P.t += dt; if (P.step === 'intro' && P.t >= PIC.card) { const it = $('thIntro'); if (it && !it.classList.contains('out')) it.classList.add('out'); if (P.t >= PIC.card + 500) { if (it) it.remove(); P.d.classList.remove('intro'); P.d.classList.add('walk'); P.step = 'walk'; } }
   if (P.step === 'walk') { P.wt += dt; if (P.wt >= PIC.in + 450) { P.step = 'text'; opts(); write(`<div class="thL">${esc(clean(P.q.text))}</div>`); P.d.classList.remove('walk'); } }
-  if (P.res != null) { P.rt += dt; if (P.step === 'act' && P.rt >= 1300) { P.step = 'line'; const h = H(); P.d.classList.remove('walk'); write(`<div class="thN"><b>${esc(h ? h.name : '')}</b><small>${esc(h ? moodNow(h) : '')}</small></div><div class="thL">${esc(P.say)}</div><div class="thTap">點一下繼續 ▾</div>`, h); } }
+  if (P.res != null) { P.rt += dt; if (P.step === 'act' && P.rt >= 1300) { P.step = 'line'; const h = H(); P.d.classList.remove('walk'); write(`<div class="thN"><b>${esc(h ? h.name : '')}</b><small>${esc(h ? moodNow(h) : '')}</small></div><div class="thL">${esc(P.say)}</div><div class="thTap">${apTap()}</div>`, h); } if (P.step === 'end' && apStep(P, dt, $('thSub').querySelector('.thL'))) { shut(1); return; } }   // §K3-1-4 最後一句停一下，自己淡回村子
   if (P.ty) { const y = P.ty; y.t += dt; y.T.upd(y.t); if (y.t >= y.P.ms) typed(); }
   draw(now); }
 // 收起來：淡暗 → 拿掉整頁 → 淡亮，人還站在原本的地方；done＝選完了
