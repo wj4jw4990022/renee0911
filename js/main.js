@@ -122,7 +122,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); if (TURN && !out) TURN.sd = 1; E.day = dk(); E.at = hr + .15; }
-const uiHold = () => (typeof apHold === 'function' && apHold()) /* §K3-1-4 他頭上冒「！」等你：時間停住 */ || (typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 卡頓自動測試：時間停住 */ || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存檔離開」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => (typeof htOn === 'function' && htOn()) /* §I2-8-頁 約會結算到他說完心事：時間停住 */ || (typeof apHold === 'function' && apHold()) /* §K3-1-4 他頭上冒「！」等你：時間停住 */ || (typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 卡頓自動測試：時間停住 */ || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存檔離開」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -271,6 +271,7 @@ function simulate(dt){
     else if (qClimOn(h)) { /* §演-9-1：扶手繩修好了，站著看登山客走過去 */ }
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人、商人，停下講兩句 */ }
+    else if (ffSwing(h)) { /* §D1-5-6：最後一下還在揮，揮完才邁步走向下一隻 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
     else if (d > 1) { const L = h.leg, s2 = (L ? Math.max(sp, L.spd * dt) : sp) / (typeof wideSlow === 'function' ? wideSlow(h, performance.now()) : 1) /* §A2-寬：野外走路時時鐘放慢幾倍，腳步就除回幾倍，畫面上一樣快 */, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
       h._wayX = w ? w[0] : null;   // v21.95（開發者 12/15 錄影「勇者是倒退走路的」）：中途先走去藤蔓、出口時，記下現在真正走向哪裡，畫他時臉朝這邊
@@ -342,19 +343,9 @@ function simulate(dt){
   gateHomeTick(h, hr);
   if (h.act === 'hunt' && hr >= 17.5 && !(typeof EL_DOWN !== 'undefined' && EL_DOWN && EL_DOWN.all) /* §夜-3-5：昏倒在地上，躺完才擡走 */ && !(typeof otHunt === 'function' && otHunt(h)) /* §夜-3：你設了晚收工，做到那個時間才收工 */ && !pkBusy() /* §C1-群：手上這一群先打完 */ && !GWIN /* 勝利畫面演完再收工 */ && !(typeof dunWinWait === 'function' && dunWinWait(h)) /* §F3-洞：打贏草原守門那天，坑洞開完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { if (!offline && h.target && h.target.gate) gateLost(h, h.target, 'dusk'); if (!offline && EL_DOWN) eliteUp(); if (H() !== h || h.act !== 'hunt') return; if (!offline && h.target && h.target.roam && h.fighting) eliteDusk(h, h.target);   /* §C2-難：打到天黑還沒分出勝負，寫一句再收工 */ huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25) && !(h.ot && h.ot.d === dk()) /* 晚收工剛說過收工那句 */) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
-  // §D1-5-6 衝到怪面前就出第一下（下面這段；方絢 1/1 選「到了就打，後面跟著提早」）：他衝到怪面前了，這一格就出第一下（原本要等下一拍）；之後的拍子從這一下重新算
+  // §D1-5-6 走到怪面前就出第一下（方絢 1/1「到了就打，後面跟著提早」、1/2「正常走過去打就好」）：他照平常的速度走到了，這一格就出第一下，不等下一拍；之後的拍子從這一下重新算
   if (!offline && typeof FGT !== 'undefined' && FGT.arr) { const a = FGT.arr, g = H(); FGT.arr = null;
-    if (g.act === 'hunt' && g.fighting && g.target === a) {
-      if (a.gp == null) { if (a.fresh && stepAcc < STp) stepAcc = STp; }
-      else {   // §D1-5-6-群（方絢 1/1「補 但不試跑」；只讀程式推算）：森林以後成群的怪，要他真正的位置走到打得到的地方才出手（pack.js pkReach），畫面上他早就衝到了、真正的位置還在後面慢慢走，所以站在怪旁邊等（最長約 2.8 秒）。
-        // 畫面上衝到的那一刻，真正的位置直接跟上畫面（畫在哪裡不變，不會跳），這一格就出第一下；還不能跟上（路過、逃跑、跛腳、位置對不上）就先不記，下一格再看
-        const off = FGT.off, can = pkOwn(g) && !g.fl && !g.hw && !g.pkf && Math.abs(off) < 170 && Math.abs(g.ty - g.y) < 3 && Math.abs(g.x + off - g.tx) < 6;
-        const run = can ? mons.filter(m => m.gp != null && m.ps === 2 && m !== a) : [];   // 先記下「原本就在追」的怪，再叫醒；剛被叫醒的上一格還畫在原位，不能跟著挪（會瞬間閃到他身邊）
-        if (can && pkHost(a.z, a.c || 0) && a.ps !== 1 && a.ps !== 2 && !PK_Q0) pkWake(a, a.ps === 0 ? 1 : 0);   // 會主動打人的層：他衝到面前，那一群當場發現他（冒「！」、第一次的教學照跳），不用等真正的位置走進 60 格
-        if (can) {
-          run.forEach(m => { m.x += off; });   // 旁邊在追的怪原本就跟著畫出來的他站（pack.js 畫的時候加 FGT.off），一起跟上才不會往回閃
-          g.x = g.tx; FGT.off = 0; FGT.hx = g.x; if (typeof PK_X !== 'undefined') PK_X = g.x;   /* pack.js 量他走多快：這一下不算 */ if (stepAcc < STp) stepAcc = STp; }
-        else FGT.arrM = null; } } }
+    if (g.act === 'hunt' && g.fighting && g.target === a && (a.gp == null ? a.fresh : pkOwn(g) && !g.fl && !g.hw && !g.pkf) && stepAcc < STp) stepAcc = STp; }
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && (otOn(H()) || otHunt(H()))) || pkBusy() /* 天黑在路上被追也打得還手 */ || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; MTURN = !offline && monEnd() ? mtCard() ? 2 : 1 : 0; try { try { dayEnd(); } catch (e) { if (offline) throw e; frameErr(e); }   /* §Z8-1：換週算到一半跳錯：照樣往下一週走，不把同一週（薪酬、房租）再算一次 */ if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
@@ -419,7 +410,7 @@ function slowMul(){
 //   ②整頁蓋住地圖的時候（大事、瀕死、結局）地圖先不畫，關掉就接著畫
 //   ③不會動的背景先畫好存起來：map.js bgCache
 const FPS_MS = 1000 / 30; let drawAt = -1e9, FRAME_N = 0;   // FRAME_N：畫了幾格（「？」泡泡、新手教學的框跟著同一拍更新，bubq.js、tut.js）
-const mapCovered = () => typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
+const mapCovered = () => typeof htCover === 'function' && htCover() || typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
 // §Z8-1（方絢 12/27「這個畫面卡住不動」）：一格裡哪一段跳錯，只跳過那一段，下一格照樣走（原本一跳錯就再也不畫，畫面、時間全停，只能重開）。
 // 同一種錯只報一次，不洗版；用 setTimeout 丟出去，試跑工具（tools/sim/run.js、AI 試跑）照樣收得到
 // §節-1-1（1/2）：前 10 種錯也寫進卡頓紀錄（LAG.ses.errs，lag.js），後台「複製卡頓紀錄」帶得出來，才找得到手機上是哪裡出錯
@@ -460,6 +451,7 @@ function catchUp(base){
   const mins = (now - from) / 60000;
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（OFF_MAX_DAYS，現在 1 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  try { if (typeof htOff === 'function') htOff(); } catch (e) { console.error(e); }   // §I2-8-頁：說到一半離開很久，收掉、不算聊過
   try { if (typeof STP !== 'undefined') STP.close(); } catch (e) { console.error(e); }   // §故-2-3-演：演到一半離開很久，先收掉，回來再演
   try { if (typeof dunOff === 'function') dunOff(); } catch (e) { console.error(e); }   // §F3-洞：坑洞下到一半離開很久，先收好、送他回村
   try { if (typeof mwFix === 'function') mwFix(h); } catch (e) { console.error(e); }   // §B4-3-做：舊存檔的心願先照新規則轉好，才補算離線的那幾週
