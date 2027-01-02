@@ -16,7 +16,7 @@ const nowH = () => dk() * 24 + hourOf();
 // ---------- 能不能演 ----------
 // 教學還在帶他做某一步就先等；第 2 個月起「出門談案子、加班」那兩步一直掛著的不擋（跟 ui.js featTick 一樣）
 const tutAsk = () => typeof tutCur !== 'undefined' && !!tutCur && !(tutCur.n >= 4 && tutCur.n <= 5 && !(typeof t1On === 'function' && t1On()));
-const free = h => !!S && !!h && !offline && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓那天：練完再說 */ && !arTwo(h, 1) /* §A3-10-約 */ && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !(typeof popHold === 'function' && popHold()) /* 頒獎、月結卡先看完 */ && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !(typeof GWIN !== 'undefined' && GWIN) /* 打贏守門、打開新區域的畫面 */ && !bigAny() && !DR
+const free = h => !!S && !!h && !offline && !(typeof twLock === 'function' && twLock()) /* §K4-1a 特訓那天：練完再說 */ && !arTwo(h, 1) /* §A3-10-約 */ && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !(typeof popHold === 'function' && popHold()) /* 頒獎、月結卡先看完 */ && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !(typeof GWIN !== 'undefined' && GWIN) /* 打贏守門、打開新區域的畫面 */ && !bigAny() && !(window.apWait && apWait()) /* §K3-1-4 報名、挖角排著 */ && !DR
   && !$('thea') && !$('opCv') && !$q('#mission.on, #evp.on, #end.on, #dying.on') && !(S.tut && (S.tut.line || S.tut.fk)) && !tutAsk() && !famGrief(h) && !bigWait(h) && !(BUB.cur && BUB.cur.until > performance.now()) && !(typeof WR !== 'undefined' && WR) && !(typeof CBS !== 'undefined' && CBS);
 const inTav = () => V.inside === 'tavern' && PIP.shown && !!PIPF.c && PIPF.c.k === 'tavern' && PIPF.out == null;
 function canOpen(h, O){ if (!free(h) || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return false;
@@ -127,7 +127,7 @@ function bang(){ const el0 = $('hidBang'); if (!HO) { if (el0) el0.hidden = true
   const ok = HO.at && performance.now() - HO.at[2] < 500; bqPut(el, ok ? HO.at[0] * cv.clientWidth / cv.width : null, ok ? HO.at[1] * cv.clientHeight / cv.height : 0); el.classList.toggle('ap', apOn()); if (apOn()) apRing(el, HO.seen); el.classList.toggle('fade', !apOn() && HO.seen > WAIT - 5000); }
 // 「！」放在畫面哪裡：(px, py)＝要指著的那一點；不在畫面上就貼在邊上指過去（autoplay.js 也用）
 window.bqPut = (el, px, py) => { const st = $('mapw'); el.hidden = false; const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, UIZ), S2 = 62 * z, pad = 6 * z, A = st.getBoundingClientRect(), R = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null, tc = R($q('#app .tcard') || $('tcard')), ch = R($('chat')), y0 = (tc ? tc.bottom - A.top : 70 * z) + pad + S2 / 2, y1 = (ch ? ch.top - A.top : Hh) - pad - S2 / 2;
-  const ok = px != null, x = ok ? px : W, y = ok ? py - S2 / 2 - 3 * z : (y0 + y1) / 2, X = clamp(x, pad + S2 / 2, W - pad - S2 / 2), Y = clamp(y, y0, y1), sn = x > -4 && x < W + 4;
+  const ok = px != null, x = ok ? px : W, y = ok ? py - S2 / 2 - (el.classList.contains('ap') ? 8 : 3) * z : (y0 + y1) / 2, X = clamp(x, pad + S2 / 2, W - pad - S2 / 2), Y = clamp(y, y0, y1), sn = x > -4 && x < W + 4;
   el.style.setProperty('--ax', (sn ? Math.round(clamp((x - X) / z, -14, 14)) : 0) + 'px'); el.dataset.edge = sn && Math.abs(y - Y) < Hh * .5 ? '' : Math.abs(x - X) >= Math.abs(y - Y) ? (x > X ? 'r' : 'l') : y > Y ? 'd' : 'u';
   el.style.transform = `scale(${z})`; el.style.left = Math.round(X - S2 / 2) + 'px'; el.style.top = Math.round(Y - S2 / 2) + 'px'; };
 

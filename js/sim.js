@@ -241,7 +241,7 @@ function qPark(ks){ const q = S.q; if (!q || q.bub || offline || typeof DR !== '
 // §J5-1：他說想退休、還沒做完最後一件事的時候，留在村子等你回答，不接委託、不出門
 const retWait = () => !offline && [S.q, ...(S.qq || [])].some(q => q && (q.key === 'retire' || q.key === 'retLast'));
 const scFirst = () => (S.qq || []).some(q => q.key === 'scandal') || (S.f9P || []).some(x => x.k === 'f9news');   // 醜聞還沒問完（報紙還沒跳出來也算）：退休那題排它後面
-function qNext(){ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key === 'tAdv')) return false; if (S.q || (typeof hidPageOn === 'function' && hidPageOn()) /* §I7-13：整頁還在演結尾 */ || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
+function qNext(){ if (typeof apWait === 'function' && apWait(27)) return false; /* §K3-1-4 他退休了，正要跟你告別 */ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key === 'tAdv')) return false; if (S.q || (typeof hidPageOn === 'function' && hidPageOn()) /* §I7-13：整頁還在演結尾 */ || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
   const mh = mtHold();   // 報名單、拍賣會先
   const cd = !offline && $('mission').classList.contains('on');   // 小卡還開著：排在前面的小問題也等，只放大事
