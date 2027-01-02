@@ -119,7 +119,7 @@ const SKW = (() => {
   const CHASE = 170;   // 追上去一秒跑多遠
   const mvAt = (h, x, now) => { if (MVC && MVC.now === now && MVC.h === h) return MVC.r; let r = null;
     if (ok(h)) for (let i = FGT.L.length - 1; i >= 0 && !r; i--) { const E = FGT.L[i], fx = E.fx, a = now - fx.t; if (!fx.hits || !fx.sks || a < 0 || a > 3600) continue; plan(fx, fxTm(fx)); const m = fx.mv; if (!m || m.ov) continue; if (m.x0 == null || a < 150) m.x0 = x; const d = E.left ? 1 : -1, off = m.x0 - x;
-      if (a < m.rel || Math.abs(off) <= 8 && m.q == null) { r = mv(fx, fxTm(fx), a, m.x0, d, 20 * K(fx.tg)); if (r) { r.dx += off; r.gh = r.gh.map(g => g + off); r.d = d; m.at = r.dx + x; } else if (a >= m.end) m.ov = 1; continue; }
+      if (a < m.rel || Math.abs(off) <= 8 && m.q == null) { r = mv(fx, fxTm(fx), a, m.x0, d, 20 * K(fx.tg)); if (r) { r.dx += off; r.gh = r.gh.map(g => g + off); r.d = d; m.at = r.dx + x; for (let j = 0; j < i; j++) { const o = FGT.L[j].fx.mv; if (o) o.ov = 1; } /* 前一招不用再接著演，不然演完會閃回舊的位置 */ } else if (a >= m.end) m.ov = 1; continue; }
       if (m.q == null) { m.q = (m.at ?? x) - x; m.qt = now; } const g = m.q; m.q -= Math.sign(g) * Math.min(Math.abs(g), CHASE * Math.max(0, now - m.qt) / 1000); m.qt = now; if (Math.abs(m.q) < 1) { m.ov = 1; continue; } r = { dx:m.q, dy:0, left:false, gh:[], d:m.q > 0 ? -1 : 1, pose:['walk', Math.floor(now / 90) % 4] }; }
     MVC = { now, h, r }; return r; };
   const mvDx = (h, x, now) => { const r = mvAt(h, x, now); return r ? r.dx : 0; }, mvUp = () => MVC && MVC.r ? -MVC.r.dy : 0;   // mvUp：他跳多高，招式名的牌子要讓開   // map.js：腳下的光圈、血條、名字跟著他一起動

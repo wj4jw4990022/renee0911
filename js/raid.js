@@ -228,7 +228,7 @@ function rdPose(h, R){ const wp = EQ_WP[h.cls] || 'sword', FR = { sword:[0, 1, 2
   R.sw.forEach(q => q.hs.forEach((x, i) => { const a = R.c - x.t + 130, A = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp]; if (a >= 0 && a < 300) p = ['attack', A[Math.min(A.length - 1, Math.floor(a / HIT_GAP * A.length))]]; })); return p; }
 function rdHero(h, R, now, o = {}){ const q = ffHeroPose(R.sw.flatMap(q => q.hs), R.tk, R.c, 1, RANGED(h)) || { ox:0, oy:0, tint:0 }, x = Math.round(rdX(R) + q.ox), y = V_WALK + Math.round(q.oy), back = R.ph === 'fight' && !R.dash && R.off < -.5 && R.off > RD_BACK + .5;
   if (R.dash && R.dash.on && R.dash.o < -6) ffLines({ x, y:V_WALK }, 1);
-  const Q = R.ph === 'fight' ? (R.skq || []).filter(q => R.c - q.t0 < 3000) : [], z1 = Q[Q.length - 1], vn = z1 && SKW.van(z1.fx, z1.tm, R.c - z1.t0), mq = Q.reduce((r, q) => SKW.mv(q.fx, q.tm, R.c - q.t0, x, 1) || r, null) /* §D2-畫-衝 */, mx = mq ? mq.dx : 0; R.up = mq ? -mq.dy : 0;
+  const Q = R.ph === 'fight' ? (R.skq || []).filter(q => R.c - q.t0 < 3000) : [], z1 = Q[Q.length - 1], vn = z1 && SKW.van(z1.fx, z1.tm, R.c - z1.t0), mq = Q.reduce((r, q) => SKW.mv(q.fx, q.tm, R.c - q.t0, x, 1) || r, null) /* §D2-畫-衝 */, mx = mq ? mq.dx : 0; R.up = mq ? -mq.dy : 0; R.mx = mx;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + mx, V_WALK + 1, 8, 2.6, 0, 0, 7); ctx.fill();   // §D2-畫：招式跟野外同一套（skillshow.js）
   if (z1 && (z1.fx.on || []).includes('影分身')) { ctx.save(); ctx.globalAlpha *= .6; [[-16, -3], [15, 2]].forEach(([a, b]) => drawSprite(ctx, h, x + a, y + b, false, now, { moving:false, left:false, noEmo:true, armed:true, pose:rdPose(h, R) })); ctx.restore(); }
   if (z1 && z1.fx.on) SKW.under(ctx, z1.fx.on, now, x + mx, V_WALK); Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x + mx, V_WALK, 1, 1, rdFly(q.m.F), 1, mx));   // 無雙的火、怒氣的圈畫在他後面 §D2-畫-怒
@@ -247,7 +247,7 @@ function rdNums(now){ const R = VRAID; if (!R || !S || offline || !R.sw || !ffSh
     else if (f.k === 'eva') dmgText('閃！', X, Y, '#f4f0e6', 20, a); else if (f.k === 'imm') dmgText('免傷！', X, Y, '#ffe08a', 20, a); else if (f.k === 'blk') { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + n, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else if (f.k === 'heal') dmgText('+' + n, X, Y, '#ff5a4a', 24, a); else if (f.k === 'tcrit') critText('-' + n, X, Y - 2, Math.round(30 * pz), a); else hurtText('-' + n, X, Y, Math.round(24 * pz), a); });
   const s = R.sk, age = s ? R.c - s.t0 : 1e9; const old = f => s && f.t0 < s.t0;   // 放這招之前就飄著的數字畫在牌子後面
-  nums(R.fx.filter(old)); if (R.ph === 'fight' && age <= 1100) { box = SKF.tag(ctx, s.L, age / 1100, 180 + (rdX(R) - cam.x) * z, SH / 2 + (V_WALK - cam.y) * z - (34 + (R.up || 0)) * z, 1.3, 360); SKBOX = box; SKBOX_T = performance.now(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  nums(R.fx.filter(old)); if (R.ph === 'fight' && age <= 1100) { box = SKF.tag(ctx, s.L, age / 1100, 180 + (rdX(R) + (R.mx || 0) - cam.x) * z, SH / 2 + (V_WALK - cam.y) * z - (34 + (R.up || 0)) * z, 1.3, 360); SKBOX = box; SKBOX_T = performance.now(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
   nums(R.fx.filter(f => !old(f))); }
 { const d0 = drawBuyLayer; drawBuyLayer = function(now){ rdNums(now); return d0.apply(this, arguments); }; }   // 夜色蓋完才畫
 function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
@@ -318,7 +318,7 @@ function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
     return; }
   if (R.ph === 'down') { const k = Math.min(1, el / 1500); drawSprite(ctx, h, rdX(R), V_WALK, true, now, { moving:false, noEmo:true, expr:'sick' });
     const vx = rdX(R) - 60 + k * 48; rdVil(3, vx, now, { moving:k < 1, crouch:k >= 1 }); rdVil(1, vx - 12, now, { moving:k < 1 }); rdTorch(vx - 6, V_WALK, now); if (k >= 1) pxSay(vx, V_WALK - 30, '快！抬去診所！'); return; }
-  rdHero(h, R, now, R.ph === 'win' ? { expr:'happy' } : {}); rdBar(rdX(R), V_WALK - 30 - (R.ph === 'fight' && R.up || 0), 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537');
+  rdHero(h, R, now, R.ph === 'win' ? { expr:'happy' } : {}); rdBar(rdX(R) + (R.ph === 'fight' && R.mx || 0), V_WALK - 30 - (R.ph === 'fight' && R.up || 0), 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537');
   if (R.ph === 'fight') { const k = rdWv(R.ft), n = (S.raidLive && S.raidLive.P.W[k] || []).length, d = RD_GAP * k - R.ft;   // 每一波走進來時寫第幾波；前兩波打的時候寫下一波還有幾秒
     if (d > -1.5) pxSay(g + 12, V_WALK - 66, k === 2 ? '最後一波！2 隻＋帶頭的大隻' : `第 ${k + 1} 波 ${n} 隻（共 3 波）`);
     if (k < 2 && R.ft > -1) pxSay(g + 12, V_WALK - 51, `下一波：${Math.max(1, Math.ceil(RD_GAP * (k + 1) - R.ft))} 秒後`); }
