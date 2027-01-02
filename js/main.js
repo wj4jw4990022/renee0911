@@ -440,7 +440,7 @@ function frame(now){
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
   } catch (e) { frameErr(e); try { const h = H(); if (h && h.act === 'mission' && !h.mission) goHome(); } catch (x) { frameErr(x); } }   // 結算到一半跳錯、手上已經沒有委託：回村，不呆站
-  if (cv.style.visibility && !(typeof DGN !== 'undefined' && DGN.on && $('thea'))) { cv.style.visibility = ''; if (cv._px) cv._px.el.style.visibility = ''; }   // §K-順-6 保險：副本那頁不見了，大地圖一定放回來（dunplay.js mapHide）
+  if (cv.style.visibility && !(typeof DGN !== 'undefined' && DGN.on && $('thea'))) { cv.style.visibility = ''; if (cv._px) cv._px.el.style.visibility = ''; if (cv._mg) cv._mg.style.visibility = ''; }   // §K-順-6 保險：副本那頁不見了，大地圖一定放回來（dunplay.js mapHide）
   try { if (!mapCovered() && !farSkip(now)) { if (DRAW_BAD) { DRAW_BAD = 0; cv.width = cv.width; if (cv._px) cv._px.rs(); }   /* 上一格畫到一半跳錯：畫布的位移、裁切還停在一半，先整個清乾淨再畫 */ DRAW_BAD = 1; drawMap(now); DRAW_BAD = 0; } } catch (e) { frameErr(e); }
   try { if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderTop(); } catch (e) { frameErr(e); }
 }

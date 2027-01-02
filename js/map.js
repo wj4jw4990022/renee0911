@@ -13,7 +13,7 @@ const PXS = 1.5, PXD = 2;
 // §K2-5 鏡頭（方絢 1/2 選「甲：多看 1 成，往下一點」）：CAMZ＝平常的遠近，左右看得到 180 格（原本 160）；CAMY＝他的腳在畫面多高（原本 .5）；特寫照舊是 CAMZ 的 1.35 倍，一起遠一點。camAt＝平常的鏡頭，他的腳放在 CAMY 那麼高；特寫不用 camAt，照舊放中間
 const CAMZ = 360 / 180, CAMY = .57, camAt = (x, y, z) => Object.assign([x, y, z], { lo:1 });
 function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'), el = document.createElement('div'); el.className = 'pxw'; el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; el.setAttribute('aria-hidden', 'true'); c.insertAdjacentElement('afterend', el); c._px = o; o.el = el; o.vw = []; o.tx = []; o.on = 0; o.dt = 0;
-  const ask = () => { if (!o.on) { o.on = 1; Promise.resolve().then(() => { o.on = 0; try { pxPut(c); } catch (e) { console.error(e); } }); } }; o.ask = ask;   // 這一格全部畫完（這段程式跑完、螢幕更新前）才把字貼上去
+  const ask = () => { if (!o.on) { o.on = 1; Promise.resolve().then(() => { o.on = 0; if (c === cv) mgPut(); try { pxPut(c); } catch (e) { console.error(e); } }); } }; o.ask = ask;   // 這一格全部畫完（這段程式跑完、螢幕更新前）才把字貼上去
   const PR = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'textAlign', 'textBaseline', 'globalAlpha'], FT = g.fillText, ST = g.strokeText, DI = g.drawImage, FR = g.fillRect, MT = g.measureText, SV = g.save, RS = g.restore, CL = g.clip; let cd = 0; const cs = []; o.rs = () => { cd = 0; cs.length = 0; };
   g.save = function(){ SV.call(g); cs.push(cd); }; g.restore = function(){ RS.call(g); if (cs.length) cd = cs.pop(); }; g.clip = function(...a){ CL.apply(g, a); cd = 1; };
   const at = m => { const k = o.width / c.width; og.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); };
@@ -48,7 +48,22 @@ function pxPut(c){ const o = c._px, V = o.vw, W = o.width, H = o.height; if (o.h
     v.g.drawImage(o, r[0], r[1], w, h, 0, 0, w, h); const t = `translate(${r[0] * cw / W}px,${r[1] * ch / H}px)`; if (v.tf !== t) v.style.transform = v.tf = t; if (!v.on) { v.on = 1; v.style.display = 'block'; } } }
 const pxStep = s => { for (let i = 1; i <= 40; i++) if (Math.abs(i * s - Math.round(i * s)) < .03) return i; return 1; };   // 小塊的左上角要剛好落在手機的一點上，字邊才不會糊
 function pxClr(c){ const o = c._px; if (o) { if (o.dt) { const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, o.width, o.height); o.dt = 0; } /* 上一格沒寫字就不用擦 */ o.tx.length = 0; o.ask(); } }   // 裁切記到哪不在這裡歸零（副本那張是畫到一半才清）；畫壞重設畫布時 main.js 會叫 o.rs
-const cv = $('cv'), ctx = cv.getContext('2d'); if (PXS) pxText(cv, ctx); let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
+// §K-順-10 大地圖的調色先在小張圖上算好再放大（方絢 1/3「改，顏色跟現在一樣」）：原本是瀏覽器把地圖放大到整個螢幕，再每一點重算鮮豔、對比、亮度（css #cv 的 filter），真手機測到關掉它 31.5→60 格。
+//   現在地圖畫完一格，就交給顯示晶片照同樣的算式調好色，寫在一樣小張的 #cvg（疊在 #cv 正上方，字的小塊下面），#cv 變透明但照樣收手指。算式跟 css 那行要一樣，改一邊要改兩邊。手機不支援、中途被系統收走，就自動用回 css 的做法
+const MG = { g:null, on:0, raw:0 }, MG_F = 'saturate(1.22) contrast(1.05) brightness(1.04)';
+function mgInit(){ try { const c = document.createElement('canvas'); c.id = 'cvg'; c.setAttribute('aria-hidden', 'true'); c.width = c.height = 1;
+    const G = c.getContext('webgl', { alpha:false, antialias:false, depth:false, stencil:false, failIfMajorPerformanceCaveat:true /* 沒有顯示晶片、用軟體硬撐的會更慢：直接用 css */ }); if (!G) return; MG.c = c; MG.G = G; if (!mgMake()) return; cv.insertAdjacentElement('afterend', c); cv._mg = c;
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); MG.ok = 0; mgShow(0); }); c.addEventListener('webglcontextrestored', () => { try { mgMake(); } catch (e) { MG.ok = 0; } }); } catch (e) { MG.ok = 0; } }
+function mgMake(){ const G = MG.G, P = G.createProgram(), sh = (t, s) => { const o = G.createShader(t); G.shaderSource(o, s); G.compileShader(o); G.attachShader(P, o); };
+  sh(G.VERTEX_SHADER, 'attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0, 1); }');
+  sh(G.FRAGMENT_SHADER, 'precision highp float; varying vec2 v; uniform sampler2D t; uniform float r; void main(){ vec4 q = texture2D(t, v); vec3 c = q.rgb + vec3(18., 22., 31.) / 255. * (1. - q.a); if (r < .5) { const float s = 1.22; c = clamp(mat3(.213 + .787 * s, .213 - .213 * s, .213 - .213 * s, .715 - .715 * s, .715 + .285 * s, .715 - .715 * s, .072 - .072 * s, .072 - .072 * s, .072 + .928 * s) * c, 0., 1.); c = clamp(c * 1.05 - .025, 0., 1.); c = clamp(c * 1.04, 0., 1.); } gl_FragColor = vec4(c, 1); }');
+  G.bindAttribLocation(P, 0, 'p'); G.linkProgram(P); if (!G.getProgramParameter(P, G.LINK_STATUS)) return MG.ok = 0; G.useProgram(P); MG.r = G.getUniformLocation(P, 'r');
+  G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), G.STATIC_DRAW); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0);
+  G.bindTexture(G.TEXTURE_2D, G.createTexture()); for (const k of ['MIN', 'MAG']) G.texParameteri(G.TEXTURE_2D, G['TEXTURE_' + k + '_FILTER'], G.NEAREST); for (const k of ['S', 'T']) G.texParameteri(G.TEXTURE_2D, G['TEXTURE_WRAP_' + k], G.CLAMP_TO_EDGE); G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); return MG.ok = 1; }
+function mgShow(v){ if (MG.on !== v) { MG.on = v; cv.classList.toggle('mg', !!v); } }   // 開：看 #cvg；關：看 #cv 加 css 調色
+function mgPut(){ if (!MG.ok || MG.old || !cv.width || !cv.height) return; const G = MG.G, c = MG.c; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; G.viewport(0, 0, c.width, c.height); }
+  try { G.uniform1f(MG.r, MG.raw); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, cv); G.drawArrays(G.TRIANGLE_STRIP, 0, 4); if (G.isContextLost()) { MG.ok = 0; mgShow(0); } else mgShow(1); } catch (e) { MG.ok = 0; mgShow(0); console.error(e); } }
+const cv = $('cv'), ctx = cv.getContext('2d'); if (PXS) { pxText(cv, ctx); mgInit(); } let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 let VG = ctx;   // v22.35（開發者 12/16「為什麼玩遊戲手機這麼燙」）：背景先畫好存起來時，畫背景的程式改畫到存起來的那張（平常就是畫面本身）
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;

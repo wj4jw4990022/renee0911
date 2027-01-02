@@ -432,7 +432,8 @@ html, body, #app { background:#2a1c12; }
 @media (max-width:480px) { html, body { background:#7d5130; } }   /* v17.71：萬一底下還露出一截，顏色和底部木條一樣 */
 body { -webkit-font-smoothing:antialiased; }   /* v22.32：拿掉 v22.25 的整頁描邊（-webkit-text-stroke），手機每次重畫字都很吃力、整個遊戲頓頓的；改用源泉圓體真的粗細 */
 #app { background:var(--pap2); }
-#cv { filter:saturate(1.22) contrast(1.05) brightness(1.04); }
+#cv { filter:saturate(1.22) contrast(1.05) brightness(1.04); }   /* §K-順-10 這行的數字跟 map.js mgMake 的算式、MG_F 要一樣 */
+#cvg { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0; pointer-events:none; image-rendering:pixelated; visibility:hidden; } #cv.mg { filter:none; opacity:0; } #cv.mg:not(.lswT) ~ #cvg { visibility:visible; }
 
 /* 面板：羊皮紙＋深棕外框＋亮邊暗邊 */
 .grp, .card, .upc, .item, .svc, .fac, .tile, .rgc, .duty, .vsc, .wc, .qi, .memc, .gbar, .qcard, .ac, .cand, .plan, .zc, .rankc, .actc, .stHead, .pslot, .cal {
