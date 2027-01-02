@@ -3101,7 +3101,7 @@ let qLast = Date.now();
 function qTick(){
   const now = Date.now(), dt = Math.min(1000, now - qLast); qLast = now;
   try {
-    if (!S || !S.q || offline || typeof cpyHold === 'function' && cpyHold()) return;   // 「存好了，可以關掉了」開著：不倒數
+    if (!S || !S.q || offline || typeof cpyHold === 'function' && cpyHold() || typeof lswHold === 'function' && lswHold()) return;   // 「存好了，可以關掉了」開著：不倒數
     const q = S.q, big = BIG_Q.has(q.key), tot = qMs(q);
     if (q.rem == null) { q.rem = q.dl ? clamp(q.dl - now, 0, tot) : tot; delete q.dl; }   // 舊存檔的 dl（到期時刻）換成剩多少
     if (qWaits(q)) { q.rem = tot; ['evCd', 'qCd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = '等你回答'; }); ['evBar', 'qBar'].forEach(id => { const e = document.getElementById(id); if (e) e.style.width = '100%'; }); return; }
@@ -4010,7 +4010,7 @@ function scnTick(dt, now){
     if (!scnOn(h)) { scnLeave(SCN, now); SCN.off = 1; SCN.rv = null; /* §F4-找：翻到一半收工，那一處明天重翻 */ const L0 = h.mission.lv;   // v21.94（開發者 12/15「修」）：救援收工過夜，被救的人留在原地等他（原本整個不見，隔天又冒出來）；重新整理後也擺回去
       if (SCN.t === 'rescue' && !SCN.vic && L0 && !L0.done && !(L0.w && L0.ph)) { const F = stageArr(SCN, h.mission)[1]; SCN.vic = [L0.ph && L0.vx != null ? L0.vx : F - (L0.dir || 1) * 16, SCN.sy]; }
       return; } if (SCN.off) SCN.mobs.forEach(m => { if (!m.kt && !m.boss) m.born = now; }); SCN.off = 0; SCN.wasOn = 1;   // v17.7：收工、紮營時演出暫停；v21.99：隔天回來，站著的怪淡入
-    const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused && !elOn('mis') && !EL_DOWN /* §C2-5：跟精英怪打的時候，委託的怪、篷車停著 */ && !(typeof hmOn === 'function' && hmOn()) /* §D4-5 */; s.f = f; s.back = s.t === 'escort' && lose && !!(o.lv && o.lv.done) && !(o.res && o.res.nd); s.down = lose && (dfOn(o) ? !!(o.lv.done && o.res && (o.res.heavy || o.res.nd)) /* §D6-4：在柵欄前倒下 */ : f > .86) && !s.back;   // v18.31：護送撤退時護著篷車往回跑（瀕死還是倒下）
+    const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused && !(typeof lswHold === 'function' && lswHold()) /* §K-順-8-2：測試中委託的怪、篷車也停 */ && !elOn('mis') && !EL_DOWN /* §C2-5：跟精英怪打的時候，委託的怪、篷車停著 */ && !(typeof hmOn === 'function' && hmOn()) /* §D4-5 */; s.f = f; s.back = s.t === 'escort' && lose && !!(o.lv && o.lv.done) && !(o.res && o.res.nd); s.down = lose && (dfOn(o) ? !!(o.lv.done && o.res && (o.res.heavy || o.res.nd)) /* §D6-4：在柵欄前倒下 */ : f > .86) && !s.back;   // v18.31：護送撤退時護著篷車往回跑（瀕死還是倒下）
     const sdt = o.lv ? dt * Math.max(1, Math.min(G_MUL || 1, 10)) : dt, gm = o.lv ? Math.max(1, Math.min(G_MUL || 1, 10)) : 1;   // v18.11：當場打的任務，怪物走路跟著遊戲速度（不然 3 倍速時一天打不了幾隻）
     s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150) + (m.kd || 0)) && (!m.fl || now - m.fl < (m.far ? 2200 : 1400)));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
     s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * (m.far ? 62 : 42) * dt; m.vx = m.fd; } });

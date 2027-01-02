@@ -504,7 +504,7 @@ function size(){ if (!box) return; const r = box.getBoundingClientRect(), w0 = W
 //   畫面跟大地圖一樣一秒畫 30 次（原本跟著螢幕 60 或 120 次）；時間、指針、限時的條照螢幕每一下都走，按下去準不準跟以前一樣
 let drawn = -1e9, fdt = 0;
 //   §K-順-6（方絢 12/30「可以」）：指針在滑的那幾秒，慢的那一格也照真的時間算（最多 0.25 秒；平常一格最多算 0.05 秒）。原本慢一格遊戲時間就少算，barSync 會把指針往回拉一小段，看起來一頓一頓
-function loop(t){ if (!box) return; const dt = cl(t - last, 0, brA && brA.al ? 250 : 50 /* 對過一次時以後才放寬：起跑那一格不把開跑前花掉的時間算進這一招 */); last = t; try { tick(dt * slow * ff); fdt += dt; if (box && t - drawn >= (ff > 1 ? 12 : FPS_MS - 4) /* 掃蕩快轉時照螢幕畫，不然短的動作會整個跳過 */) { drawn = t; const q = Math.min(100, fdt); fdt = 0; size(); frame(q); } } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
+function loop(t){ if (!box) return; const LR = typeof LSW !== 'undefined' && LSW.run; /* §K-順-8-2 卡頓自動測試：副本的時間停住 */ const dt = LR ? 0 : cl(t - last, 0, brA && brA.al ? 250 : 50 /* 對過一次時以後才放寬：起跑那一格不把開跑前花掉的時間算進這一招 */); last = t; try { tick(dt * slow * ff); fdt += dt; if (box && t - drawn >= (ff > 1 ? 12 : FPS_MS - 4) /* 掃蕩快轉時照螢幕畫，不然短的動作會整個跳過 */) { drawn = t; const q = Math.min(100, fdt); fdt = 0; size(); if (!(LR && LSW.nd)) frame(q); } } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
 
 // ================= 開、關 =================
 function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = { coin:A.coin(), shard:A.shard(), potion:A.potion(), potionM:A.potionM(), carrot:A.carrot(), hat:A.hat(), cloth:A.cloth(), crate:A.crate(), tk:[0, 1, 2].map(A.ticket), orb:A.orb(), shardW:WDA.shard(), ball:WDA.ball(), ballS:WDA.ball(.6), wisp:WDA.wisp(), bunW:[WDA.bundle(0), WDA.bundle(1)], mini0:WDA.mini(0), mini1:WDA.mini(1), mem0:A.mem(0), mem1:A.mem(1), mem2:A.mem(2) };

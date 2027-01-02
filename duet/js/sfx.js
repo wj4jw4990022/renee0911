@@ -27,7 +27,7 @@ const sfxEnabled = () => { const p = sfxPref(); return p.snd !== 0; };
 function sfxLoad(n){ if (SFX_BUF[n] || SFX_LOADING[n] || !SFX_AC) return; SFX_LOADING[n] = 1;
   fetch(`sfx/${n}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => SFX_AC.decodeAudioData(b, ok, no)))
     .then(buf => { if (/^bgm_/.test(n) && BGM_LN && BGM_LN !== n && n !== 'bgm_vil' && n !== 'bgm_z0') return; /* §K-順-3：載好之前已經換到別首：不留（一首約 20MB） */ SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
-function sfxUnlock(){ try {
+function sfxUnlock(){ try { if (typeof lstMute === 'function' && lstMute()) return;   // §K-順-8-2：正在測「關聲音」那步，碰到畫面先不打開
   if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? bgmVil() : h ? bgmZone(h) : 'bgm_vil'); } catch (e) {} }
   if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, sfxUnlock, { capture:true, passive:true }));
