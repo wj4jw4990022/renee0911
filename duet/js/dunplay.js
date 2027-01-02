@@ -507,7 +507,7 @@ let drawn = -1e9, fdt = 0;
 function loop(t){ if (!box) return; const LR = typeof LSW !== 'undefined' && LSW.run; /* §K-順-8-2 卡頓自動測試：副本的時間停住 */ const dt = LR ? 0 : cl(t - last, 0, brA && brA.al ? 250 : 50 /* 對過一次時以後才放寬：起跑那一格不把開跑前花掉的時間算進這一招 */); last = t; try { tick(dt * slow * ff); fdt += dt; if (box && t - drawn >= (ff > 1 ? 12 : FPS_MS - 4) /* 掃蕩快轉時照螢幕畫，不然短的動作會整個跳過 */) { drawn = t; const q = Math.min(100, fdt); fdt = 0; size(); if (!(LR && LSW.nd)) frame(q); } } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
 
 // ================= 開、關 =================
-function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = { coin:A.coin(), shard:A.shard(), potion:A.potion(), potionM:A.potionM(), carrot:A.carrot(), hat:A.hat(), cloth:A.cloth(), crate:A.crate(), tk:[0, 1, 2].map(A.ticket), orb:A.orb(), shardW:WDA.shard(), ball:WDA.ball(), ballS:WDA.ball(.6), wisp:WDA.wisp(), bunW:[WDA.bundle(0), WDA.bundle(1)], mini0:WDA.mini(0), mini1:WDA.mini(1), mem0:A.mem(0), mem1:A.mem(1), mem2:A.mem(2) };
+function open(k, arg){ if (box || $('thea')) return false; if (typeof lfzEnd === 'function') lfzEnd(); /* §K-順-8-3 定格中：先放開 */ calm = ffCalm; SP = { coin:A.coin(), shard:A.shard(), potion:A.potion(), potionM:A.potionM(), carrot:A.carrot(), hat:A.hat(), cloth:A.cloth(), crate:A.crate(), tk:[0, 1, 2].map(A.ticket), orb:A.orb(), shardW:WDA.shard(), ball:WDA.ball(), ballS:WDA.ball(.6), wisp:WDA.wisp(), bunW:[WDA.bundle(0), WDA.bundle(1)], mini0:WDA.mini(0), mini1:WDA.mini(1), mem0:A.mem(0), mem1:A.mem(1), mem2:A.mem(2) };
   if (!MK) { MK = { mini:A.miniMole(), bundle:[A.bundle(0), A.bundle(1)], pile:A.coinPile(), light:A.mkCv(1, 1) }; DIRT0 = A.caveCv(false); CAVE1 = A.caveCv(true); }
   try { agApply(); } catch (e) {}
   box = document.createElement('div'); box.id = 'thea'; box.className = 'dgn';   // 用劇場同一個代號：會跳出來的東西（新功能卡、問題、演出）全部認得，會先等
@@ -517,6 +517,6 @@ function open(k, arg){ if (box || $('thea')) return false; calm = ffCalm; SP = {
   (k === 'quake' ? sQuake(arg) : k === 'tree' ? sTree(arg) : k === 'run' ? sRun() : sIdent(k === 'make' ? arg : null)).catch(e => { console.error(e); close(); }); size(); raf = requestAnimationFrame(loop); return true; }
 // §K-順-6（方絢 12/30「可以」）：副本整頁蓋著的時候，底下大地圖那張圖先收起來（它本來就不重畫，但還疊在底下，手機要多疊一張滿版的圖）；關掉副本就放回來，看起來一樣
 function mapHide(v){ const m = $('cv'); if (m) { m.style.visibility = v ? 'hidden' : ''; if (m._px) m._px.style.visibility = m.style.visibility; } }
-function close(){ if (!box) return; barStop(); tasks = []; gen++; cancelAnimationFrame(raf); mapHide(0); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
+function close(){ if (!box) return; if (typeof lfzEnd === 'function') lfzEnd(); barStop(); tasks = []; gen++; cancelAnimationFrame(raf); mapHide(0); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
 return { open, close, get on(){ return box ? kind : ''; }, get sk(){ return skNm ? skNm.L.join('・') : ''; }, get dbg(){ return { T, hero, boss, mobs, run, tick:ms => { for (let i = 0; i < ms / 16; i++) tick(16 * slow); } }; } };
 })();
