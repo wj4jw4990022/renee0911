@@ -33,7 +33,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, m10v:1 /* §K1：不是更新前的舊存檔 */, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, m10v:1 /* §K1：不是更新前的舊存檔 */, bqf:1 /* §節-1-1：新的一局不用找卡住的「？」 */, scr5:1, scr5g:1 /* §E1-5a：新的一局沒有舊卷軸要換算 */, wk:0, wk2:1, ck2:1, sm30:1 /* §E3-3 */, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, cl15:1 /* §H3-2 */, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -174,12 +174,15 @@ function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; 
   const k = typeof V !== 'undefined' && V ? V.inside : null; if (k === 'home') return `${h.name}的家`; if (k === 'office') return '事務所';
   if (k && typeof VLAY !== 'undefined') for (const L of VLAY) { const f = (L[1] || []).find(x => x[0] === k); if (f) return String(f[1]).replace(/^你的/, ''); }
   return '村子'; } catch (e) { return ''; } }
+// §節-1-1（方絢 1/2「只修重複」）：紀錄更新跳錯時記下來、照樣往下走，不讓回答問題的結果算到一半就停
+function errSee(e){ try { if (typeof frameErr === 'function' && document.readyState !== 'loading') frameErr(e); else console.warn(e); } catch (x) {} }   // 剛開遊戲、檔案還沒載完時的不算（main.js boot 會補畫）
+const feedUp = () => { if (offline) return; try { renderFeed(true); } catch (e) { errSee(e); } };
 function addMsg(kind, text, tag){
   if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && tag !== '自己安排' && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text, k:tag }); if (hb.length > 30) hb.shift(); } }
   text = byeNm(text);   /* v21.56：換人接手後，台詞裡寫死的名字換成現在的人（js/bye.js） */ const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; try { M.w = dk(); } catch (e) {} if (kind.startsWith('ev') && typeof evShort === 'function') try { const sh = evShort(tag, M.t, kind); if (sh && sh !== M.t) M.s = sh; } catch (e) {}   /* 動態頁短句（12/15，js/evshort.js）：一行先顯示短句，點開看原句 */   /* 動態頁（12/15 草圖甲）：記第幾週，才分得出「今天」和「這個月」 */ if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
   S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
-  if (!offline) renderFeed(true);
+  feedUp();
 }
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
@@ -188,7 +191,7 @@ const say = text => { if (!text || H() && H().jl /* §惡-8 他在牢裡，只�
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
-const sysSee = text => { addMsg('sys', text); const m = S.msgs[S.msgs.length - 1]; m.see = 1; m.loc = locName(H()); if (!offline) renderFeed(true); };
+const sysSee = text => { addMsg('sys', text); const m = S.msgs[S.msgs.length - 1]; m.see = 1; m.loc = locName(H()); feedUp(); };
 const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof statEv === 'function') statEv(kind, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) { H().goodDay = S.day; H().goodWk = dk(); } if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
@@ -273,7 +276,7 @@ function answer(i, silent){ if (!offline) MT_AT = performance.now();
   if (typeof jcTap === 'function' && jcTap(q, i, k => answer(k))) return;   // §B1-卡-問：「看看兩條路」不算回答，開轉職卡；在卡上選好了才帶著那條路回來
   S.q = null; S.qEnd = S.t; if (typeof popMark === 'function') popMark();   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
-  if (!q.told) qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
+  if (!q.told) try { qLog(q); } catch (e) { errSee(e); }   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
   if (i >= 0) { addMsg('me', typeof meSay === 'function' ? meSay(q.opts[i]) : q.opts[i]); const mm = S.msgs[S.msgs.length - 1]; if (mm && mm.k === 'me') mm.o = q.opts[i]; }   // v20.89（開發者 12/8）：寫進訊息列的是說出口的樣子（加語助詞），原本的選項存在 o
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else if (q.data && q.data.me) sysSee(q.data.nt || '（你趕著走，沒停下來）');   // v22.01：問你本人的題（跑業務路上），沒回不是他自己決定
@@ -285,8 +288,12 @@ function answer(i, silent){ if (!offline) MT_AT = performance.now();
     if (dt) it.push({ t:`信任 ${dt > 0 ? '+' : ''}${dt}`, c:dt > 0 ? '#8fd0ff' : '#ff9a9a' }); if (dm) it.push({ t:`心情 ${dm > 0 ? '+' : ''}${dm}`, c:dm > 0 ? '#8fe0b0' : '#ff9a9a' }); if (ds) it.push({ t:`壓力 ${ds > 0 ? '+' : ''}${ds}`, c:ds < 0 ? '#8fe0b0' : '#ff9a9a' });
     if (it.length) { talkFx = { t:performance.now(), items:it, em:dt + dm - ds > 0 ? { t:'♥', c:'#ff8ab4' } : { t:'!', c:'#ff7b7b' } }; if (pref.fx) toast(it.map(x => x.t).join('　')); } }
   if (!(typeof popBusy === 'function' && popBusy())) qNext();   // v23.04（檢查員）：剛答完先隔一下，下一題交給每 2 秒那個去叫
-  renderReplies(); renderAll();
+  qRedraw();
 }
+// §節-1-1：答完更新畫面，一段跳錯不影響另一段；問題框更新不了就直接收起來，不留著按不動的框
+function qRedraw(){
+  try { renderReplies(); } catch (e) { errSee(e); if (!S.q) try { $('qbox').hidden = true; $('app').classList.remove('asking'); } catch (x) {} }
+  try { renderAll(); } catch (e) { errSee(e); } }
 
 // ================= 數值變化 =================　§B3 §G2 §H6
 function adj(k, v){
@@ -551,7 +558,6 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   if (S.pinCell && S.pinCell.mat && S.pinCell.z === z && S.gateCh !== z) { S.pinCell.day = dk(); if (S.pinCell.d0 !== dk()) { S.pinCell.d0 = dk(); S.pinCell.wk = (S.pinCell.wk || 0) + 1; } }   // §E3-10：真的去了那一區才算一週，去滿 4 週就不再提（加班、紮營、夜班前順便打怪去別區的不算）
   h.gathering = S.gatherDay === dk();   /* v21.46：採集日是「明天那一天」，原本照月份算，要等下個月、而且整個月都在採 */ h.gNext = 0;   // v19.5：採集日
-  try { mons.filter(m => m.z === z && m.gp == null).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), wldR(z, h.cell));   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */
   h.huntGain = 0; h.huntKills = 0;
   if (S.gateCh === z && typeof gateAim === 'function') gateAim(h, z);

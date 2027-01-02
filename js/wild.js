@@ -99,7 +99,7 @@ function layWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x);
     return [vx, sy]; }
   return [vx, down ? WY0 + (c + 1) * DH + 2 : WY1 + c * DH - 2]; }
 // 這格的怪照比例出（入口弱六成普通四成……最深處偏強三成強敵七成）
-function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.random(); let want = 0, acc = 0; for (let i = 0; i < 4; i++) { acc += mix[i]; if (x < acc) { want = i; break; } }
+function cellSpecies(z, ph, c = cellOf(z)){ const mix = CELL_MIX[c], x = Math.random(); let want = 0, acc = 0; for (let i = 0; i < 4; i++) { acc += mix[i]; if (x < acc) { want = i; break; } }
   for (let k = 0; k < 80; k++) { const p = Math.random() * 6, idx = 'acbd'.indexOf(monKey('z' + z, p).slice(-1)); if (typeof matTier === 'function' ? matTier(z, idx) === want : idx === want) return p; }
   return ph; }
 // 勇者今天去哪一格：打得安全的格子裡最深的那格；你指定的看個性信任；探路的人新格開的那天一定去看一次；路痴偶爾走錯

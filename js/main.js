@@ -259,7 +259,7 @@ function simulate(dt){
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * pkMul(h) /* §C1-群 衝過去 */ * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
-    pkTick(dt); if (H() !== h || S.paused || TA) return;   // §C1-群、§D4-逃：怪的動作、逃跑（pack.js）
+    grsTick(dt); pkTick(dt); if (H() !== h || S.paused || TA) return;   // §C1-群、§D4-逃：怪的動作、逃跑（pack.js）
     wallKeep(h);   // §A2-5-界：地底要站的位置不超出那一區的牆（要在 capStand 之前：牆外的位置會被當成王都）
     capStand(h);   // §A2-5：人在王都就站在石板路上（wild.js）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
@@ -419,8 +419,9 @@ const FPS_MS = 1000 / 30; let drawAt = -1e9, FRAME_N = 0;   // FRAME_N：畫了�
 const mapCovered = () => typeof htCover === 'function' && htCover() || typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
 // §Z8-1（方絢 12/27「這個畫面卡住不動」）：一格裡哪一段跳錯，只跳過那一段，下一格照樣走（原本一跳錯就再也不畫，畫面、時間全停，只能重開）。
 // 同一種錯只報一次，不洗版；用 setTimeout 丟出去，試跑工具（tools/sim/run.js、AI 試跑）照樣收得到
-const FRAME_ERR = new Set(); let DRAW_BAD = 0;
-function frameErr(e){ const k = String(e && e.stack || e).slice(0, 300); if (FRAME_ERR.has(k) || FRAME_ERR.size > 50) return; FRAME_ERR.add(k); setTimeout(() => { throw e; }, 0); }
+// §節-1-1（1/2）：前 10 種錯也寫進卡頓紀錄（LAG.ses.errs，lag.js），後台「複製卡頓紀錄」帶得出來，才找得到手機上是哪裡出錯
+const FRAME_ERR = new Set(), ERR_L = []; let DRAW_BAD = 0;
+function frameErr(e){ const k = (String(e) + '\n' + String(e && e.stack || '')).slice(0, 400); if (FRAME_ERR.has(k) || FRAME_ERR.size > 50) return; FRAME_ERR.add(k); if (ERR_L.length < 10) ERR_L.push({ at:Date.now(), t:k }); setTimeout(() => { throw e; }, 0); }
 // §K-順-4（方絢 12/28「勇者不在的區域 幀數降低」）：鏡頭在看他不在的那一區（點小地圖看別棟、看自己、手指滑到別區）時，大地圖一秒畫 15 次；他在的區照樣 30 次。
 //   手指正在滑、鏡頭還在移動、正在演出時照樣 30 次，才不會一頓一頓；時鐘、走路照算，動畫一個都沒拿掉。左上那格小窗在 feel2.js
 const FAR_MS = 1000 / 15, FARV = { d:-1e9, m:-1e9, x:0, y:0, z:0 };
@@ -512,7 +513,7 @@ function boot(){
   const s = load();
   initMons();
   let reDie = false;
-  if (s) { S = s; S.paused = false; if (typeof s5Goods === 'function') try { s5Goods(); } catch (e) { console.error(e); }   /* §E1-5c：已經擺出來的高階卷軸、方塊換成別的貨 */ famOf(S.hero); famTidy(S);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
+  if (s) { S = s; S.paused = false; try { bqOld(); } catch (e) { console.error(e); }   /* §節-1-1：答過卻沒收掉的「？」 */ if (typeof s5Goods === 'function') try { s5Goods(); } catch (e) { console.error(e); }   /* §E1-5c：已經擺出來的高階卷軸、方塊換成別的貨 */ famOf(S.hero); famTidy(S);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
     else { offWait(S.lastSave, 1); }
     try { stopMig(); } catch (e) { console.error(e); } }
