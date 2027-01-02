@@ -201,8 +201,8 @@ function gripOf(G, t){ let b = 0, l = 16; const low = GRIP_LOW.includes(t); G.fo
 // §K6-5 拿在身體右邊時要畫的圖和位置（跟身體 16×16 的左上角差幾格，br＝身體最右邊）：走在外面、攻擊、裝備頁中間的小人都用這裡。弩轉成朝前，手抬起來握尾端（arm＝手抬到第幾排）
 function holdOf(G, t, br = 15){ if (t === 'xbow') return { G:turnG(G), x:br - 3, y:1, arm:9 };
   const P = gripOf(G, t); return { G, x:br - P.l - (t === 'bow' ? 2 : GRIP_LOW.includes(t) ? 3 : 4), y:15 - P.b - (GRIP_UP[t] || 0) }; }
-// 戒指兩格：有空格放空格；都戴著就換掉比較弱的那個
-function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (!g.acc) return 'acc'; if (!g.acc2) return 'acc2';
+// 戒指兩格：已經排好要換的照選好的那格；不然有空格（沒有別只在等的）放空格；都戴著先拿比較弱的那只來比，真的要換哪一只由玩家選（§E3-倉-2-1 gearware.js rgPick）
+function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (it.eq && it.eqS) return it.eqS; for (const s of RG_S) if (!g[s] && !rgWait(h, s, it)) return s;
   const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; /* 兩格的＋幾各自留著，比的是換掉哪一只比較好 */ return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
 // 裝備頁中間的勇者：只畫手上的武器（11/30 13:59）
 function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武器拿在身體右邊、壓到手一點點像握著（11/30 16:13、16:16）
@@ -227,22 +227,24 @@ function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me =
 function showLoot(h, it, ch){   // §E3-倉（方絢 12/31）：拿到的裝備一律先進倉庫，這張卡只給你看拿到什麼、跟身上的比較；要不要穿到倉庫「裝備」頁決定（gearware.js gqOpen）
   if (ch.gbx || ch.box) { gqOpen(gqBox().indexOf(it)); return; }
   gqAdd(it, { nw:1 }); delete it.hd; if (ch.done) { try { ch.done(); } catch (e) { console.error(e); } }   // 東西這時已經在倉庫：按 ✕、按到旁邊、關掉遊戲都不會不見
-  const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2, no = gqNo(h, it);
+  const sl = slotFor(h, it), cur = gearOf(h)[sl], no = gqNo(h, it);
   const anim = ch.t != null;   // v21.10：開寶箱才有動畫（打造好了照舊）
   const isSet = it.set != null, lv0 = fgLv(h, sl), lv1 = Math.max(lv0, it.f || 0);
   const pw2 = [powerN(h), no ? 0 : fgTry(h, sl, it, () => powerN(h))], weak = !no && !!cur && Math.round(pw2[1] * 100) < Math.round(pw2[0] * 100);
   const t1 = !!(ch.made && S.tut && S.tut.on && typeof t1On === 'function' && (t1On() || typeof t2On === 'function' && t2On()) && Object.keys(h.made || {}).length <= 1 && !tutHas('d', 10) && !tutHas('k', 10));   // 教學帶著做的第一件：只有「收進倉庫」，下一步黃框帶你去倉庫給他穿（gearware.js 第 10 步）
   const pg = gqPg(); if (ch.made && t1 && pg) S.gwT1 = 1;
   const goOk = !t1 && pg, give = !pg && !no;   // 檢查員：倉庫那顆還沒開（打造可能比倉庫早開）時，卡上留一顆「給他穿」，不然這件要等倉庫開了才穿得到   // 倉庫頁還沒開時不放「去給他穿」
-  const html = `<div style="text-align:center;margin-bottom:6px">${anim ? `${chestStage(ch.t, ch.z, gearImg(h, sl, it, 48))}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>${anim ? '<div class="cxr">' : ''}
+  const draw = mv => {   /* mv＝開箱動畫要不要演；從「選要換下哪一只」回來只重畫這張卡（§E3-倉-2-1） */
+  const html = `<div style="text-align:center;margin-bottom:6px">${anim ? `${mv ? chestStage(ch.t, ch.z, gearImg(h, sl, it, 48)) : ''}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>${mv ? '<div class="cxr">' : ''}
     ${isSet && typeof setBarHtml === 'function' && !no ? (() => { const g2 = Object.assign({}, gearOf(h), { [sl]:it }); return `<div class="tslt">${setBarHtml(it.set, setCount(h, it.set, g2), { g:g2, noTip:1 })}</div>`; })() : ''}
-    <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>${lv1 && !no ? `<div class="f14 cg" style="text-align:center;margin-top:4px">${lv1 > lv0 ? `換上的話，${fgSlN(h, sl)}這格 +${lv0} → +${lv1}` : `${fgSlN(h, sl)}這格的 +${lv0} 不變`}</div>` : ''}
+    <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, gqOnT(h, sl), cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>${lv1 && !no ? `<div class="f14 cg" style="text-align:center;margin-top:4px">${lv1 > lv0 ? `換上的話，${fgSlN(h, sl)}這格 +${lv0} → +${lv1}` : `${fgSlN(h, sl)}這格的 +${lv0} 不變`}</div>` : ''}
     <div class="f16" style="text-align:center;margin:6px 0 8px">${no ? `<span class="cr">${no === '他用不到' ? no : no + '才能穿'}</span>` : `換上的話戰力 ${pwN(pw2[0], 1)} → <b class="${weak ? 'cr' : Math.round(pw2[1] * 100) > Math.round(pw2[0] * 100) ? 'cg' : ''}">${pwN(pw2[1], 1)}</b>`}</div>
-    <div class="ofr" style="gap:8px"><button class="pb au" id="lootKeep" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">${pg ? '收進倉庫' : '先收著'}</button></div>${goOk ? `<div class="ofr" style="margin-top:6px"><button class="pb" id="lootGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">收進倉庫，去給他穿 ›</button></div>` : give ? `<div class="ofr" style="margin-top:6px"><button class="pb" id="lootGive" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">給他穿</button></div>${gqBinds(it) ? '<div class="f14 mu" style="text-align:center;margin-top:4px">穿上就綁定他</div>' : ''}` : ''}${gqN() > gqCap() ? '<div class="f14 cr" style="text-align:center;margin-top:6px">倉庫的裝備放不下了，先回收或擴充才能再打造</div>' : ''}${anim ? '</div>' : ''}`;
+    <div class="ofr" style="gap:8px"><button class="pb au" id="lootKeep" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">${pg ? '收進倉庫' : '先收著'}</button></div>${goOk ? `<div class="ofr" style="margin-top:6px"><button class="pb" id="lootGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">收進倉庫，去給他穿 ›</button></div>` : give ? `<div class="ofr" style="margin-top:6px"><button class="pb" id="lootGive" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">給他穿</button></div>${gqBinds(it) ? '<div class="f14 mu" style="text-align:center;margin-top:4px">穿上就綁定他</div>' : ''}` : ''}${gqN() > gqCap() ? '<div class="f14 cr" style="text-align:center;margin-top:6px">倉庫的裝備放不下了，先回收或擴充才能再打造</div>' : ''}${mv ? '</div>' : ''}`;
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
-  $('popOk').style.display = 'none'; if (anim) chestPlay();
+  $('popOk').style.display = 'none'; if (mv) chestPlay();
   const shut = go => { closeMission(); if (!go) toast(gqPg() ? '放進倉庫了' : '先幫你收著'); renderAll(); save(); if (go) { openSheet('gear', 'gw'); const i = gqBox().indexOf(it); if (i >= 0) setTimeout(() => { if (gqBox()[i] === it) gqOpen(i); }, 60); } };
-  $('popX').onclick = () => shut(); $('mission').onclick = e => { if (e.target.id === 'mission') shut(); }; $('lootKeep').onclick = () => shut(); if ($('lootGo')) $('lootGo').onclick = () => shut(1); if ($('lootGive')) $('lootGive').onclick = () => gqAsk(h, it);
+  $('popX').onclick = () => shut(); $('mission').onclick = e => { if (e.target.id === 'mission') shut(); }; $('lootKeep').onclick = () => shut(); if ($('lootGo')) $('lootGo').onclick = () => shut(1); if ($('lootGive')) $('lootGive').onclick = () => gqAsk(h, it, null, () => draw(false)); };
+  draw(anim);
 }
 // 按「換上」後：戰力旁邊跳「戰力 ▲N」往上飄、數字跳一下並滾到新值（減少＝紅色 ▼）
 function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) return; const r = pw.getBoundingClientRect(), up = d > 0;
@@ -257,7 +259,7 @@ function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; if (it
   const ft = FORGE_TXT[sl];
   itShow(() => openPop(`<div class="ith itg"><span class="pb ns cbx" ${gBox(it, 'width:52px;height:52px;max-width:none;flex:none;')}>${gearImg(h, sl, it, 36)}</span><div><b style="color:${col.tx}">${esc(itemName(h, it))}</b><small>${col.n}・${it.set != null && typeof SET_D !== 'undefined' && SET_D[it.set] ? SET_D[it.set].n : ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</small></div></div>
     <div class="itu">${itemTxt(h, it).split('・').map(t => `<div>${t}</div>`).join('')}</div>${lv || typeof featOn !== 'function' || featOn('up') ? `<div class="itw">${fgSlN(h, sl)}這格 +${lv}${lv ? `：${fgEff(sl, lv)}` : ''}</div>` : ''}${it.set != null && typeof SET_D !== 'undefined' ? `<div class="tsln">${setMark(it.set, 24)}<b>${SET_D[it.set].n} ${setCount(h, it.set)}/4</b></div>` : ''}${it.bd ? `<div class="itw cr">已綁定「${esc(it.bd[1])}」</div>` : ''}
-    ${typeof gpMake === 'function' ? gpMake(sl) : ''}${typeof gpX === 'function' ? gpX(it) : ''}${gqPg() ? '<div class="itw">要換下來：到倉庫「裝備」頁拿另一件給他穿</div>' : ''}${itMore([typeof gearDesc === 'function' && esc(gearDesc(sl, it) || ''), lv && `這格的 +${lv} 換裝備也留著；上面的能力是這件裝備的，換掉就跟著走`])}`, SLOT_N[sl], IC('鐵匠', 2), true, 1));
+    ${typeof gpMake === 'function' ? gpMake(sl) : ''}${typeof gpX === 'function' ? gpX(it) : ''}${gqPg() ? '<div class="itw">要換下來：到倉庫「裝備」頁拿另一件給他穿</div>' : ''}${itMore([typeof gearDesc === 'function' && esc(gearDesc(sl, it) || ''), lv && `這格的 +${lv} 換裝備也留著；上面的能力是這件裝備的，換掉就跟著走`])}`, RG_S.includes(sl) ? fgSlN(h, sl) : SLOT_N[sl], IC('鐵匠', 2), true, 1));
   { const x = typeof featOn === 'function' && !featOn('up') ? null /* §E3-2：強化還沒開先不講 */ : $('popX'); if (x) x.insertAdjacentHTML('beforebegin', `<button class="pb gdq" type="button"${TIPA('鐵匠', '強化', (top ? `強化到頂了（+${FORGE_MAX}）。` : `強化一級：${ft}（最多 +${FORGE_MAX}；每 5 級跳一階要素材，多一顆星）。`) + `強化到「打造 › 鐵匠 › 強化」。` + '身上的不能直接脫下來或回收，要從倉庫拿另一件換。')} aria-label="強化說明"><b>？</b></button>`); }   // v22.81（開發者 12/19「強化一級那一段放進問號裡」「問號在叉叉的左邊，小一點」）：強化的說明收進叉叉左邊的「？」
   if (typeof gpXBind === 'function') gpXBind(sl);   // §E1-5b：貼卷軸、洗鍊
   const f = null; if (f) f.onclick = () => { const p0 = Math.round(powerN(h) * 100); forgeItem(sl); gearPop(sl); const d = Math.round(powerN(h) * 100) - p0; if (d) pwAnim(p0, d); };
