@@ -129,7 +129,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡
     if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
     if (document.querySelector('#mission.on #mBox [data-sm="go"], #mission.on #mBox [data-sm="gift"]:not([disabled])') && ok(8)) return ok(8);
-    if (document.querySelector('#mission.on :is(#lootKeep, #gwEq, #gwB1)') && ok(10)) return ok(10); }   // §E3-倉：第一件做好 → 收進倉庫 → 到倉庫給他穿（gearware.js 第 10 步），按鈕都在小卡裡
+    if (document.querySelector('#mission.on :is(#lootKeep, #gwEq, #gwB1, .rgc)') && ok(10)) return ok(10); }   // §E3-倉：第一件做好 → 收進倉庫 → 到倉庫給他穿（gearware.js 第 10 步），按鈕都在小卡裡
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (S.tut.fk && S.tut.fk.k === 'gath' && document.querySelector('#mission.on #mBox [data-of="safeok_0"]')) { const f = t1FS(); if (f) return f; }   // §H9-2-1：請採集工的小窗
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
