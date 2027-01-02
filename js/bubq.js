@@ -107,6 +107,7 @@ function bqStay(dt){ const b = S.bq, h = H(); if (S.q && S.q.bub) { BQ_ST.at = p
   T.at = performance.now(); if (S.paused || document.hidden || uiOpen()) return true; T.all += dt; const el = $('bqb'); if (el && !el.hidden) T.t += dt; return true; }
 function bqHide(sc){ const h = H(); if (S.agOut && !sc /* 演出照演（tufa2.js tfBusy）：不然道別停住時間等你、你又等時間走才回得來，整個卡死（第 4、5 階段礦坑重跑抓到） */) return true;   // §H9-1a v23.14（細跑第 15 條，方絢 12/23 選「不冒，等老闆回來才冒」）：你不在村子
   { const b = S.bq; if (bqAm(b)) { const T = bqStOf(b); if (!T.sh && T.all < 15 && heroMap(h) === 'vil' && (BUB.cur || BUB.q.length)) return true; } }   // 早上：他說完話，「？」才冒
+  if (!sc && typeof apHold === 'function' && apHold()) return true;   // §K3-1-4：他頭上正冒「！」，「？」先收起來
   if (tripBack()) return true;   // §I2-5c：從老家走回來、話還沒說完，先不冒
   if (typeof trkOn === 'function' && trkOn(h)) return true;   // §I2-3k：走去鬥技場、正在試新招，別的「？」先不冒
   if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
