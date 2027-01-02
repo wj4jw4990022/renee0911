@@ -5,7 +5,7 @@
 //   ② 怪還手：先往後縮、撲過來，撞到那一刻他閃紅白、往後退、跳數字；閃開＝往後小跳一步，擋住＝藍色火花
 //   ③ 打倒：閃白 → 往後彈一小段 → 壓扁淡掉、揚起塵土 → 照金額掉錢（ffMoney）、落地彈一下、飛進他身上
 //   ④ 選好下一隻就跑過去，最後一段一步衝上去砍（只改畫在哪裡，他真正的位置照舊慢慢走到；原本離怪還很遠就隔空揮刀）
-const FGT = { L:[], last:null, P:[], C:[], sh:null, off:0, pt:0, eng:null, h:null, x0:0, tint:0, at:0, enc:new WeakSet(), sd:12345 };
+const FGT = { L:[], last:null, P:[], C:[], sh:null, off:0, pt:0, eng:null, h:null, x0:0, tint:0, at:0, sd:12345 };
 const ffR = (a = 0, b = 1) => { FGT.sd = (FGT.sd * 1103515245 + 12345) & 0x7fffffff; return a + (b - a) * (FGT.sd / 0x7fffffff); };
 const ffCalm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const ffShow = () => typeof pref === 'undefined' || !!pref.fx;   // 跟「互動飄字」同一個開關（原本的傷害數字、掉素材也是）

@@ -170,7 +170,7 @@ function renderAlerts(){
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 // §D1-5-3（方絢 12/30「打怪掉的金幣，跟實際拿到的不一樣」「實際拿到的比較多」→ 12/31 選甲、看草圖「定案」）：打倒怪，他頭上跳這隻怪掉的總數（他和事務所分之前，跟掉在地上的金幣、收工牌子同一個數字）；
 //   事務所抽到的那一份不再跳在他頭上，左上的錢照舊直接加。all＝這隻掉的總數、mine＝事務所那一份（sim.js earn(…, 'hunt') 每給一次錢叫一次）；副本裡上面那排已經寫總數，頭上不再跳；離線補算不演
-function fxHunt(all, mine){ if (typeof offline !== 'undefined' && offline || FXM.s !== S) return; FXM.hm = (FXM.hm || 0) + mine; if (!(typeof DGN !== 'undefined' && DGN.on) && !FXM.hq /* 路上遇怪自己在他頭邊寫了總數（map.js encResult），不跳第二個 */) FXM.hg = (FXM.hg || 0) + all; }
+function fxHunt(all, mine){ if (typeof offline !== 'undefined' && offline || FXM.s !== S) return; FXM.hm = (FXM.hm || 0) + mine; if (!(typeof DGN !== 'undefined' && DGN.on)) FXM.hg = (FXM.hg || 0) + all; }
 function fxMoney(){
   if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = FXM.hg = FXM.hm = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
   if (goldHold()) { FXM.cx = 1; return; }   // §E2-3-1、§E4：箱子還沒開、槌子還沒敲完，錢先不跳（開了再一起比）
@@ -1192,7 +1192,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     DUETLS.removeItem(BK_KEY); DUETLS.removeItem(SAVE_KEY); DUETLS.removeItem('gy_album'); DUETLS.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
 }
 let resetArm = false;
-const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01022151</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
+const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01022208</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
 // v14.5：顯示偏好（存在這台裝置，跟遊戲進度分開，重新開始不會清掉）
 const PREF_KEY = 'guyongzhe_pref';
 let pushMsg = '';

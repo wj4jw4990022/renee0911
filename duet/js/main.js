@@ -147,7 +147,7 @@ function m10Mig(o){ if (o.m10v) return o; o.m10v = 1; if (!o.needPick) o.m10o = 
   (o.wall || []).forEach(w => { if (!w) return; if (w.mo == null && w.to != null && w.from != null) w.mo = w.to - w.from; const i = (w.log || []).findIndex(x => x && x.t === '在村子裡過世');   // 過世那行搬到「離開以後」
     if (i >= 0) { const e = (o.npcs || []).find(n => n.id === 'elder' + w.gen); w.log.splice(i, 1); w.aft = (w.aft || []).concat(w.regret ? [{ d:e && e.diedAt, t:'沒有見到最後一面' }] : [], { d:e && e.diedAt, t:'在村子裡過世' }); } delete w.regret; }); return o; }
 function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return m10Mig(legFix(migrate(o))); } catch (e) {} return null; }
-// v21.02（開發者 12/9「時間一直流動，但畫面卡住了」）：路上遇到怪停下來的時間（stop、encT、tp）是用 performance.now 記的、又跟著存檔；
+// v21.02（開發者 12/9「時間一直流動，但畫面卡住了」）：路上停下來的時間（stop、encT、tp）是用 performance.now 記的、又跟著存檔；
 //   重新整理後時鐘從 0 算，存下來的時間變成很久以後 → 勇者停在怪前面不動。讀檔時把正在走的那段路清掉（下一格會重新開始走）
 function legFix(o){ if (o && o.hero && o.hero.leg) o.hero.leg = null; return o; }
 function load(){
@@ -269,7 +269,7 @@ function simulate(dt){
     if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
-    else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
+    else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人、商人，停下講兩句 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
     else if (d > 1) { const L = h.leg, s2 = (L ? Math.max(sp, L.spd * dt) : sp) / (typeof wideSlow === 'function' ? wideSlow(h, performance.now()) : 1) /* §A2-寬：野外走路時時鐘放慢幾倍，腳步就除回幾倍，畫面上一樣快 */, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
       h._wayX = w ? w[0] : null;   // v21.95（開發者 12/15 錄影「勇者是倒退走路的」）：中途先走去藤蔓、出口時，記下現在真正走向哪裡，畫他時臉朝這邊
@@ -386,7 +386,7 @@ function slowMul(){
     if (h.act === 'train') return (twOn(h) ? twHold(h) ? 0 : 1 /* §K4-1a 照顧頁的特訓：看他好好練一天，不快轉 */ : TRAIN_FAST) * vs;
     if ((h.act === 'bed' && !h.hw) || heroHidden(h)) return (typeof tripOn === 'function' && tripOn() ? 1 /* §F3-洞-先問：他在分部等你回答，不快轉 */ : typeof MC_W !== 'undefined' && MC_W ? 1 /* 89-21：月結卡等著跳，先照平常速度走 */ : bsWalking() ? 1 /* §D4-2d 你正走去看他、走回來：不快轉，看得到你走 */ : FIXED_FAST) * vs;   /* §D4-2 12/20：受傷正在走回來，不快轉（走完進了診所才快轉） */   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (mimOpen() || EL_DOWN || (elOn('mis') && !eliteNear(h))) return SLOW_MUL;   // 寶箱怪露出真面目、被精英怪打倒在地、委託中精英怪衝過來
-    if (hfxOn(h, now, .9 / TEMPO) || scnFxOn(h, now, .9 / TEMPO) || ambFx(h, now)) return SLOW_MUL;   // v18.40：交手變兩倍，慢動作減半（一天的長度不變；動畫本身照原速）   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
+    if (hfxOn(h, now, .9 / TEMPO) || scnFxOn(h, now, .9 / TEMPO)) return SLOW_MUL;   // v18.40：交手變兩倍，慢動作減半（一天的長度不變；動畫本身照原速）   // 打怪交手、任務演出（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (typeof otMealPh === 'function' && otMealPh(h)) return SLOW_MUL;
     if (typeof routineNow === 'function' && routineNow(h) === 'lunch') return SLOW_MUL;   // v23.04（同上）：野外吃便當放慢，飯糰送到嘴邊看得到   // v22.42：加班在野外生火吃晚餐，放慢讓動畫演完
     if (CH) return SLOW_MUL;   // 抓小偷
