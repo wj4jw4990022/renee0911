@@ -269,7 +269,7 @@ function simulate(dt){
     if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else if (!pkHold(h)) legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (pkHold(h)) { /* §C1-群：路上站定打、逃跑時停下來喝藥 */ }
-    else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人、商人，停下講兩句 */ }
+    else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上碰到旅人，停下講兩句 */ }
     else if (ffSwing(h)) { /* §D1-5-6：最後一下還在揮，揮完才邁步走向下一隻 */ }
     else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
     else if (d > 1) { const L = h.leg, s2 = (L ? Math.max(sp, L.spd * dt) : sp) / (typeof wideSlow === 'function' ? wideSlow(h, performance.now()) : 1) /* §A2-寬：野外走路時時鐘放慢幾倍，腳步就除回幾倍，畫面上一樣快 */, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬

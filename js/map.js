@@ -2984,7 +2984,7 @@ function startLeg(h){
   const wc = wideCut(fromX, toX), leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:Math.max(1, dist - wc) / (hours * DAY_SEC / 24) /* §A2-寬：加寬多出來的路不算時間，也不讓他走得比較快（時鐘放慢，wideSlow） */, eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
-  if (leg.big && !offline && !h.hw && h.pkRun !== dk() /* §D4-逃：逃回來的路上不遇到別人 */ && !(h.dlv && (h.dlv.pet || h.dlv.k === 'rescue')) /* §F4-找、§演-7：牽著牛、羊、帶著人走的時候，路上不遇到旅人、商人 */ && chance(.3)) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', null] : ['trav', 'merc']);   /* §D1-5-路（方絢 1/2「路上擋路的怪物 不用再有」）：走路原本三分之一會抽到半路另外站一隻怪，現在那一份＝這趟沒遇到人，旅人、商人的機會不變 */ if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上
+  if (leg.big && !offline && !h.hw && h.pkRun !== dk() /* §D4-逃：逃回來的路上不遇到別人 */ && !(h.dlv && (h.dlv.pet || h.dlv.k === 'rescue')) /* §F4-找、§演-7：牽著牛、羊、帶著人走的時候，路上不遇到旅人 */ && chance(mode === 'walk' ? .1 : .15)) { leg.enc = 'trav';   /* §D1-5-路（方絢 1/2「路上擋路的怪物 不用再有」「路上的商人也刪掉」）：怪、賣茶商人那兩份＝這趟沒遇到人，旅人的機會不變 */ if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上
   if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = Math.max(1, dist - c - (wc - wideCut(Math.max(Math.min(fromX, toX), COACH_A()), hsEnt()))) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上騎馬那段（10 分鐘，RIDE_H）由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
@@ -2999,15 +2999,13 @@ function legTick(h, d){
   if (d <= 2) { h.leg = null; return; }
   const prog = 1 - d / Math.max(1, L.dist);
   if (L.enc && !L.met && !pkBusy() && (L.encX != null ? Math.abs(h.x - L.encX) < 32 || (h.x - L.encX) * (L.toX - L.fromX) > 0 : prog > .45)) { L.met = 1; L.encT = performance.now(); if (L.enc === 'trav') S.lostW = dk();
-    { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = L.encX != null ? L.encX : h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人、商人站在路邊，勇者停下來講兩句
-      L.npt = L.enc === 'merc' ? pickS(['勇者大人，來杯熱茶嗎？', '要不要看看貨？很便宜喔', '前面的路不太平靜喔']) : pickS(['請問……村子往哪走？', '勇者大人！我迷路了……', '這條路我走了三圈了']); } }
+    { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = L.encX != null ? L.encX : h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人站在路邊，勇者停下來講兩句
+      L.npt = pickS(['請問……村子往哪走？', '勇者大人！我迷路了……', '這條路我走了三圈了']); } }
   // v18.22：路上遭遇的結果（對方先開口，1.3 秒後勇者回話、給影響）
   if (L.enc && L.met && !L.done2 && performance.now() - L.encT > ENC_REPLY / Math.max(1, Math.min(G_MUL, 3))) { L.done2 = 1; encResult(h, L); }
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14));
-  if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
-    else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
   else { adj('mood', 5); addFame(1); L.gain = '心情 +5'; say(pickS(['幫他指了路，他一直跟我道謝', '順路帶他走了一段，聊得很開心'])); }
 }
@@ -3029,7 +3027,7 @@ function wPathLen(x, y, tx, ty){ const inV = X => X <= GX + 1.5;
   const xe = x1 < tx ? ZONES[zt].rect0[0] + 4 : ZONES[zt].rect0[2] - 14, [b, x2] = wClimb(zt, 0, Lt, xe);   // 到那條路線的入口，再往下爬
   return a + Math.abs(x1 - xe) + b + Math.abs(x2 - tx); }
 const walkSpd = h => HERO_WALK * (typeof lgWalk === 'function' ? lgWalk(h) : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? (HW_SPD[h.hw.k] || .6) / 1.2 : 1);   // 每一秒（遊戲裡的秒）走幾格；一跛一跛走時，大約六分之一的時間停下來喘氣（試跑量）
-const ENC_H = .4;   // 試跑量：路上停下來跟旅人、商人講兩句，大約多花 25 分鐘
+const ENC_H = .4;   // 試跑量：路上停下來跟旅人講兩句，大約多花 25 分鐘
 const wNearX = X => X <= GX + 1.5 ? ENTX() : X;   // §A2-寬：人在村子裡的，路從草原大門算起
 const wNear = X => X <= GX + 1.5 || [0, 1].includes(routeOf(X));   // 檢查員 8：村子、草原、森林才照路算；王都以後中間有一下子換過去的出入口，照舊的算法
 function walkLeft(h){ const L = h.leg, now = performance.now(); if (!wNear(h.x) || !wNear(h.tx)) return null; let t = Math.max(0, wPathLen(h.x, h.y, h.tx, h.ty) - wideCut(wNearX(h.x), wNearX(h.tx))) /* §A2-寬 */ / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
@@ -3049,13 +3047,12 @@ let SUBP = [0, 0];   // §K-順-2：這一格替勇者補了多少；畫站在�
 function drawRide(now, h, x, y){
   const L = h.leg; if (!L || offline) return 0; ctx.translate(-SUBP[0], -SUBP[1]);
   if (L.tp && now - L.tp < 1500) { const a = 1 - (now - L.tp) / 1500; ctx.globalAlpha = a; [[x, y], L.tpFrom].forEach(([px, py]) => { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(px, py + 1, 14, 4, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#f1e8ff'; for (let i = 0; i < 5; i++) ctx.fillRect(px - 10 + i * 5, py - 6 - ((now / 60 + i * 7) % 18), 1.5, 3); }); ctx.globalAlpha = 1; }
-  if (L.enc && !L.met && L.encX != null) { const ey = y, left = L.encX > x;   // v20.73：還沒碰上：站在半路等（旅人和商人面向他來的方向）
-    { if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.encX + Math.sign(L.encX - x) * 30, ey + 1, false); const pk = L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:L.enc === 'merc' ? 44 : 30, _cloth:pk });
+  if (L.enc && !L.met && L.encX != null) { const ey = y, left = L.encX > x;   // v20.73：還沒碰上：站在半路等（旅人面向他來的方向）
+    { const pk = '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:30, _cloth:pk });
       drawSprite(ctx, p, L.encX, ey, false, now, { moving:false, left, scale:1, noEmo:true }); } }
   if (L.encT && now - L.encT < 3100) {
     if (L.npx != null) { const a = clamp(Math.min(L.encX != null ? 1 : (now - L.encT) / 250, (2500 + 600 - (now - L.encT)) / 600), 0, 1); ctx.globalAlpha = a;   // v18.22：站在路邊不動（原本跟著勇者一起滑），面向勇者
-      if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.npx + Math.sign(L.npx - x) * 30, L.npy + 1, false);
-      const pk = L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:L.enc === 'merc' ? 44 : 30, _cloth:pk });
+      const pk = '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:30, _cloth:pk });
       drawSprite(ctx, p, L.npx, L.npy, false, now, { moving:false, left:L.npx > x, scale:1, noEmo:true }); ctx.globalAlpha = 1;
       if (now - L.encT < ENC_REPLY / Math.max(1, Math.min(G_MUL, 3)) + 200) ENC_BUB = [L.npt, L.npx, L.npy, 18]; } }
   ctx.translate(SUBP[0], SUBP[1]);
