@@ -72,10 +72,20 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   bqDraw();
 }; }
 // 回答完：泡泡收掉；傍晚的小事回得晚，休閒換成剛說好的那件
-{ const a0 = answer; answer = function(i, silent){ const q = S.q; a0(i, silent);
-  if (q && q.bub && S.q !== q) { if (S.bq && S.bq.q.bid === q.bid) S.bq = null; if (q.key === 'daily') bqLzSwap(q); bqDraw(); } }; }
+// §節-1-1（方絢 1/2「小蜜說想認識你」同一晚問了四次，選「只修重複」）：先在「？」記「答過了」（b.dn）再算結果；中間跳錯就記下來，「？」照樣收掉，同一題不會再問、好處不會再給
+{ const a0 = answer; answer = function(i, silent){ const q = S.q, b = q && q.bub && S.bq && S.bq.q.bid === q.bid ? S.bq : null; let er = null; if (b) b.dn = 1;
+  try { a0(i, silent); } catch (e) { er = e; }
+  if (q && S.q === q) { if (b) delete b.dn; if (er) throw er; return; }   // 錢不夠、先看說明：還沒回答，「？」留著
+  if (b && S.bq === b) S.bq = null;
+  if (q && q.bub) { if (q.key === 'daily') bqLzSwap(q); bqDraw(); }
+  if (er) { if (offline || !(q && q.bub)) throw er; errSee(er); qRedraw(); } }; }
+// 讀檔時（main.js boot，離線補算之前）：答過的「？」收掉。更新前的存檔沒有記「答過了」，第一次讀進來看紀錄：同一週問過這句、下一行就是你的回答，就是卡住的那題
+function bqOld(){ const b = S.bq, first = !S.bqf; S.bqf = 1; if (!b || !b.q) return;
+  let dn = !!b.dn; if (!dn && first && b.q.key !== 'stay' && b.q.text) { const c = t => String(t).replace(/^（|）$/g, ''), t = c(byeNm(b.q.text)), M = S.msgs || [];
+    dn = M.some((m, i) => i && m.k === 'me' && m.w === b.wk && /^(hero|npc|sys)$/.test(M[i - 1].k) && c(M[i - 1].t) === t); }
+  if (!dn) return; if (S.q && S.q.bid === b.q.bid) S.q = null; S.bq = null; }
 // 點泡泡：打開問題框（不倒數、時間停住）
-function bqOpen(){ const b = S.bq; if (!b || S.q) { if (b && S.q) toast('先回完這一題'); return; }
+function bqOpen(){ const b = S.bq; if (b && b.dn) return; if (!b || S.q) { if (b && S.q) toast('先回完這一題'); return; }
   if (b.q.key === 'letter') { if (S.agOut) { toast('你出門了，回來才能幫他寄'); return; } if (typeof ltrOpen === 'function') ltrOpen(b); return; }   // v22.79：信封泡泡＝信攤開，不是問題框
   if (S.agOut) { toast('你出門了，回來才能當面說'); return; }   // 跟點他給指示同一個擋法（life.js doCmd）
   if (bqSleep(H())) { toast(`${H().name}${H().act === 'bed' ? '躺在床上' : '睡著了'}，等一下再說`); return; }
@@ -146,6 +156,7 @@ function bqBedTick(){ const w = S && S.bqBed && S.bqBed[0], h = S && H(); if (!w
 function bqTick(){
   const now = Date.now(), dt = Math.min(1000, now - bqLast); bqLast = now;
   try { if (S) { if (S.bq && !S.bq.open) bqHair3(S.bq.q); } bqBedTick(); const b = S && S.bq; if (!b || offline) return;
+    if (b.dn) { if (!(S.q && S.q.bid === b.q.bid)) { S.bq = null; bqDraw(); save(); } return; }   // §節-1-1：答過的，收掉就好，不當成「沒等到你」
     if (!b.open && bqBedIn(b)) return;
     if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
