@@ -367,7 +367,7 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
 const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30, BEAT = 600;
 // v18.12（11/30 00:12 開發者：「一開始就連擊」→ 選 1、一樣 4～5 下）：一次交手的基本兩下拉開（隔 BEAT），看起來一下一下打；
 // 速度、連擊、技能多打的（q）才緊接著連跳，玩家看得出是連擊。只改畫面，傷害、收入不變。
-function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.aoe && !x.bk ? (x.k === '旋舞' || x.k === '千刃亂舞' ? 110 : 45) /* 掃到旁邊的幾乎同時 */ : x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld);   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld; fx.ld = ld; return fx.tm; }
+function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.aoe && !x.bk ? (x.k === '旋舞' || x.k === '千刃亂舞' ? 110 : 45) /* 掃到旁邊的幾乎同時 */ : x.q ? HIT_GAP : BEAT; return t; }); fx.dly = Math.max(0, t - 290) / 1000; /* 委託裡下一隻多久上來照這個，不加招式的起手 */ const ld = SKW.lead(fx, fx.tm); if (ld > 0) fx.tm = fx.tm.map(x => x + ld); const hg = SKW.hang(fx, fx.tm); /* §D2-畫-無：跳起來砸的那一下晚一點 */   /* §D2-畫：放招式時第一下晚一點點，起手才看得到（只改畫面） */ fx.tEnd = t + ld + hg; fx.ld = ld + hg; return fx.tm; }
 const fxLd = fx => fx && fx.hits ? (fxTm(fx), fx.ld || 0) : 0;   // 放招式的起手讓打中晚了幾毫秒：照「沒晚」的時間（fxDly）演的，畫面要加上這個（守門倒下、魔王倒下、寶箱跳出來）
 const fxEnd = fx => (fxTm(fx), fx.tEnd || 120), fxDly = fx => fx && fx.hits ? (fxTm(fx), fx.dly || 0) : 0, fxTook = fx => fx && fx.hits ? fxEnd(fx) + 430 : TOOK_AT;
 const fxHitAge = (fx, now) => { if (!fx || !fx.hits) return now - (fx ? fx.t : now); let a = -1; fxTm(fx).forEach(t => { const d = now - fx.t - t; if (d >= 0 && (a < 0 || d < a)) a = d; }); return a; };   // 離最近一下過了多久（毫秒；還沒打是 -1）   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
@@ -439,7 +439,7 @@ function drawHuntFx(now){
   };
   nums(ffOld(now));
   // §D2-畫 招式名：頭上左邊小圖示、右邊名字（約 1 秒，跟副本同一塊牌子，skillfx.js）
-  if (fx.skill && age < 1100) { box = SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - 28 * z, 1.3, 360); SKBOX = box; SKBOX_T = now; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  if (fx.skill && age < 1100) { box = SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - (28 + SKW.mvUp()) * z, 1.3, 360); SKBOX = box; SKBOX_T = now; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
   nums([fx]);
   // 回復（打倒後）
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);

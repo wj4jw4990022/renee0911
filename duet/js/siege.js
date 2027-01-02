@@ -256,12 +256,12 @@ function sgDraw(now){ const R = VRAID, G = S.siege, h = H(); if (!G || !h) retur
   R.mon.forEach(m => put(m.die != null ? m.y - .5 : m.y, () => sgFoe(m, R, now, hx))); if (R.ph === 'rest' && R.nxt) R.nxt.M.slice(0, 8).forEach(m => put(m.y, () => sgFoe(m, R, now, hx)));
   G.box.forEach((b, i) => put(140, () => { const im = chestImg(b.t, G.z), t = R.boxT && R.boxT[i], a = t ? clamp((now - t) / 600, 0, 1) : 1; if (!im || t && now < t) return; dfShadow(b.x, 143, 7); ctx.drawImage(im, b.x - 9, 126 - Math.round(Math.sin(a * Math.PI) * 14), 18, 18); }));
   if (R.doc) put(146, () => { const q = R.doc, nod = R.rs === 'nod' || R.rs === 'wait' && !q.back ? Math.round(Math.abs(Math.sin(now / 120))) : 0, l = !!q.back; sgMan(q.who, q.x, 146 + nod, now, { moving:!!q.mv, left:l, armF:'out' }); akHalf(sgMed(), q.x + (l ? -12 : 12), 147); });
-  const ga = ctx.globalAlpha; L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); ctx.globalAlpha = ga;
+  if (!self) rdFloor(R); const ga = ctx.globalAlpha; L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); ctx.globalAlpha = ga;
   // 弓手的箭、遞過去的藥水、飛過去的錢
   if (P.merc && R.mk && R.mk.who !== 1) { const k = (R.c - R.mk.t - 120) / 200; if (k > 0 && k < 1) { const x0 = E + 52; ctx.drawImage(dfArrow(), Math.round(x0 + (R.mk.m.x - x0) * k - 5), Math.round(130 + (R.mk.m.y - 9 - 130) * k - Math.sin(k * Math.PI) * 6)); } }
   if (R.fly) { R.fly = R.fly.filter(t => R.c - t < 380); R.fly.forEach(t => { const k = (R.c - t) / 380; akHalf(sgBot(R.gi || 0), hx - 12 + 12 * k, 134 - Math.sin(k * Math.PI) * 14); }); }
   ffDrawCoins({ x:rdX(R), y:SG_Y }, now);
-  if (!self && ['wave', 'rest', 'set'].includes(R.ph)) { rdBar(rdX(R), SG_Y - 31, 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537'); if (R.ph === 'rest') fxText(`藥水 ${potAll(h, 'h') - Math.max(0, R.rs === 'give' ? R.give : 0)}／${potMax(h, 'h')}`, hx, SG_Y - 36, '#fff7e0', fz(7)); }
+  if (!self && ['wave', 'rest', 'set'].includes(R.ph)) { rdBar(rdX(R) + (rdF(R) && R.mx || 0), SG_Y - 31 - (rdF(R) && R.up || 0), 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537'); if (R.ph === 'rest') fxText(`藥水 ${potAll(h, 'h') - Math.max(0, R.rs === 'give' ? R.give : 0)}／${potMax(h, 'h')}`, hx, SG_Y - 36, '#fff7e0', fz(7)); }
   if (R.ph === 'wave' && R.ft < 1.4) { const q = R.mon.length; pxSay(E + 106, 92, `第 ${G.w + 1} 波，${q} 隻（共 4 波）`); }
   if (R.ph === 'self' && el < 2600) pxSay(E + 96, 108, '怪來了！大家擋住！');
   if (R.say && R.say.t && R.c - R.say.t0 < 2000) pxSay(R.say.x, R.say.y, R.say.t);
