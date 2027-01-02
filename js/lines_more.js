@@ -123,9 +123,6 @@ const lmMon = (k, h) => LM_MON[k][lmV(h)];
   // 午餐
   lunch:{ timid:['我找了一個背後有大石頭的地方吃。比較安心。', '吃飯的時候也要看一下四周……好，可以咬了。', '便當是溫的……終於不發抖了。', '吃快一點好了。怪物也會餓吧？'],
     cheery:['吃飯啦！今天的雲長得像飯糰！', '午餐時間！外面吃的就是比較香！', '便當打翻一半，還有一半！賺到了！', '來，吃飯！吃飽了什麼都好說！'] },
-  // 路上遇到怪
-  enc:{ timid:['剛、剛剛有怪跳出來！我閉著眼睛打的！', '牠先嚇我，我才打牠的……', '路上有怪……已經沒事了。我的腿還沒有。', '跑掉了嗎？真的跑掉了嗎？……呼。'],
-    cheery:['路上遇到一隻怪！打完招呼就打完了！', '牠跳出來好突然！我們兩個都嚇一跳，哈哈！', '小插曲小插曲！繼續走！', '剛剛那隻跳得好高！真厲害！'] },
   // 做完委託
   missionWin:{ timid:['做、做完了！我從頭到尾都沒有跑掉！', '完成了……現在才開始發抖，正常嗎？', '對方說我很細心。我只是很怕出錯……', '好險，跟我擔心的都不一樣。我擔心了八種。'],
     cheery:['做好啦！大家都笑著回家了！', '完成！途中迷路一次，還看到很漂亮的花！', '辦好囉！有點手忙腳亂，可是很好玩！', '這件做完了！下一件一定也不錯！'] },
@@ -151,7 +148,7 @@ const lmMon = (k, h) => LM_MON[k][lmV(h)];
   hurtHeavy:{ timid:['我、我是不是快不行了……你不要走開。', '好痛……我就說那裡很可怕……', '我想躺在看得到門的那張床……', '你在這裡就好……我睡一下，你不要走喔。'],
     cheery:['哎呀……這次倒得有點大。沒事，躺一躺就好。', '痛痛痛……別擔心，我還笑得出來。你看。', '原來從這裡看天空，滿好看的……', '先讓我躺一下。好了再一起出門！'] } };
   Object.keys(T).forEach(k => ['timid', 'cheery'].forEach(v => { LINES[k][v] = [...(LINES[k][v] || []), ...T[k][v]]; })); }   // 別的檔（voice_hero.js、react_more.js）放進來的一起留著
-const LM_SOLO = ['rain', 'enc', 'agWin', 'missionWin'], lmHas = t => !!HERO_SAY[t] || HERO_SAYP.some(([r]) => r.test(t));
+const LM_SOLO = ['rain', 'agWin', 'missionWin'], lmHas = t => !!HERO_SAY[t] || HERO_SAYP.some(([r]) => r.test(t));
 { const p0 = vPool; vPool = (e, vk, tn) => { const h = H(), k = h && h.trait, V = (k === 'timid' || k === 'cheery') && e[k]; if (!V) return p0(e, vk, tn);
   return [...V, ...V, ...V, ...(k === 'timid' && LM_SOLO.some(x => LINES[x] === e) ? [] : e.all.filter(t => !lmHas(t)))]; }; }
 

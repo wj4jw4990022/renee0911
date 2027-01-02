@@ -25,7 +25,7 @@ function rbTick(h, P){
   if (!rbWalk(h)) return;
   if (P.x == null) { const L = h.leg, low = layY(h.y) > 0, gx = low ? VINEX(0, 0) : h.x, x = Math.round(Math.min(ENTX() + 125, gx - 115));   // 還在下面幾層：從爬上來的地方算
     if (x < ENTX() + 50 || tfSeen(x, WY0 + 4)) return;   // 草叢要先在畫面外擺好，不在你眼前冒出來
-    if (L.enc && L.encX != null && routeOf(L.encX) === 0 && Math.abs(L.encX - x) < 140) return;   // 那裡已經有旅人、商人或怪：不擠在一起
+    if (L.enc && L.encX != null && routeOf(L.encX) === 0 && Math.abs(L.encX - x) < 140) return;   // 那裡已經有旅人、商人：不擠在一起
     P.x = x; return; }
   if (layY(h.y) !== 0 || h.x > P.x + RW_NEAR) return;
   if (h.x < P.x - 12 || !dlyWildOk(h, 1)) { if (h.x < P.x - 12) { RW_BUSH = { x:P.x }; S.dlyP = null; } return; }   // 走過去了還演不了（你在看別的地方）：這次沒事
