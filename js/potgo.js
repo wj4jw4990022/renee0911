@@ -20,7 +20,7 @@ function pdGo(h, s, Ms, o){ const p = potTot(h), have = p - (o.keep || 0); if (o
 // 受傷的那條訊息也要說得出為什麼撤：injure 前後包一層，hurtWhy（sim.js）接在後面
 function pdHurt(t, f){ PD.pt = t || ''; try { f(); } finally { PD.pt = ''; } }
 // 撤退的原因（沒有特別原因回空字）：many 身邊幾隻、keep 特意留一瓶、drank 這趟喝過
-function pdWhy(h, many, drank, keep){ const p = potTot(h); if (p <= 0) return drank ? '藥水喝完了' : ''; if (keep) return '留一瓶路上喝'; return `${many > 1 ? '怪太多' : '牠打得太痛'}，喝藥水也補不回來，還剩 ${p} 瓶`; }
+function pdWhy(h, many, drank, keep){ const p = potTot(h); if (p <= 0) return drank ? '藥水喝完了' : ''; PD.wD = dk(); if (keep) return '留一瓶路上喝'; return `${many > 1 ? '怪太多' : '牠打得太痛'}，喝藥水也補不回來，還剩 ${p} 瓶`; }
 function pdMsg(h, z, t){ if (!offline && t && ZONES[z]) addMsg('ev warn', `${h.name}在${ZONES[z].n}先撤了：${t}`, '撤退'); }
 
 // ---------- 畫面：站在原地仰頭喝，武器不放下、用另一隻手；怪打他照樣後退 ----------

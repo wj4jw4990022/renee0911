@@ -38,7 +38,7 @@ const taM1 = () => !clinicOn() && (S.gen || 1) === 1;   // 第 1 個月不受傷
 const taInj = inj => inj === 'heavy' && typeof t1Safe === 'function' && t1Safe() ? 'light' : inj;   // 新手前兩個月重傷會改成輕傷（tut1.js），先換算好再決定演什麼
 const taKind = inj => !inj || taM1() ? 'ret' : taInj(inj) === 'light' ? 'hurt' : null;   // 重傷照原本的，不演
 const taTut = () => { const b = $('tutB'); return !!(S.tut && S.tut.on && typeof tNew === 'function' && tNew() && b && !b.hidden); };
-const M1_SAY = ['呼……差點受傷，還好藥水帶得夠', '呼……藥水沒了，差點受傷'], m1Line = h => M1_SAY[potTot(h) > 0 ? 0 : 1];   // 第 1 個月差點受傷說的那句（sim.js m1NoHurt 也用這一份）：身上沒藥水就不說帶得夠
+const M1_SAY = ['呼……差點受傷，還好藥水帶得夠', '呼……藥水沒了，差點受傷'], m1Line = h => potTot(h) > 0 && PD.wD === dk() ? '呼……差點受傷，還好退得快' /* §D4-藥-連 藥水還有剩卻撤了 */ : M1_SAY[potTot(h) > 0 ? 0 : 1];   // 第 1 個月差點受傷說的那句（sim.js m1NoHurt 也用這一份）：身上沒藥水就不說帶得夠
 function taSay(h, m, line){ if (M1_SAY.includes(line)) h.m1Say = dk();   // 第 1 個月那句跟動作一起說，m1NoHurt 就不再說一次
   const T = TA_L[m][h.trait]; if (!T) return; if (m === 'hurt') TA_HS = dk();   // 真的說出口才記，injure 才不再喊痛
   if (line) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; TALKN++; try { say(line); } finally { TALKN--; } return; }   // 打守門：說守門那句；跟第 1 個月那句一樣要留在紀錄裡
