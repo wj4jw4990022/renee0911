@@ -84,20 +84,22 @@ function ffMon(m, now, left){ const d = left ? 1 : -1;
   for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (E.dt && E.fx.tg === m && !m.elite && !m.gate) return null;   // 同一個記號已經換成新重生的那隻
     for (let j = E.took.length - 1; j >= 0; j--) { const q = E.took[j]; if (q.m !== m) continue; const a = now - q.t, bs = BOSSART.has(m.type); if (a < -140 || a > (bs ? 420 : 170)) continue;
       return { kind:bs && a > -60 ? 'attack' : bs && E.fx.bigHit ? 'glow' : 'idle', f:bs && a > 0 ? Math.floor(a / 110) % 4 : 0, dx:ffPounce(a, d) }; }   /* §C3：魔王出手停久一點，看得到大角頂、拳頭砸地 */
-    const r = ffHitPose(E.hit.filter(q => q.m === m), now, d); if (r) return r; }
+    const r = ffHitPose(E.hit.filter(q => q.m === m), now, d, ffBig(m)); if (r) return r; }
   return null; }
 const ffBite = (m, now) => { for (let i = FGT.L.length - 1; i >= 0; i--) for (const q of FGT.L[i].took) if (q.m === m && now - q.t > -260 && now - q.t < 200) return now - q.t; return null; };   // §E2 寶箱怪：離咬到他還有（過了）幾毫秒；沒有要咬就 null
 // §C3 魔王舉拳預告：1＝重擊正要砸下來（一直舉到砸到為止）、0＝還有一下普通攻擊沒打出來（先不舉）、null＝沒有排著的攻擊
 function ffWind(m, now){ for (const E of FGT.L) for (const q of E.took) if (q.m === m && now < q.t - 60) return E.fx.bigHit ? 1 : 0; return null; }
-function ffHitPose(hs, now, d){ for (let j = hs.length - 1; j >= 0; j--) { const q = hs[j], a = now - q.t; if (a < 0 || a > 180 || q.miss) continue;
-    const dx = d * (q.crit ? 6 : 4) * (1 - ffK(a, 180)); return a < 150 ? { kind:'hurt', f:a < 85 ? 1 : 0, dx } : { kind:'idle', f:0, dx }; } return null; }
+// §C1-群-退 一般的怪被打到退 8 格、重擊 12 格，0.26 秒回原位（方絢 1/2「稍微擊退的效果」）；守門、精英、魔王、副本照舊 4／6 格。只是畫面往後退，真正的位置和出手的時間都不變
+const ffBig = m => !(m.gate || m.elite || m.roam || m.boss || m.hd || m.amb || BOSSART.has(m.type));
+function ffHitPose(hs, now, d, big){ const T = big ? 260 : 180; for (let j = hs.length - 1; j >= 0; j--) { const q = hs[j], a = now - q.t; if (a < 0 || a > T || q.miss) continue;
+    const dx = d * (q.crit ? 6 : 4) * (big ? 2 : 1) * (1 - ffK(a, T)); return a < 150 ? { kind:'hurt', f:a < 85 ? 1 : 0, dx, hb:1 } : { kind:'idle', f:0, dx, hb:1 }; } return null; }
 // 倒下：q＝最後一下打中後過了多久（毫秒）；演完回 null
 function ffDeath(q, d, up = 0){ if (q > 600) return null;
   return { kind:q < 85 ? 'hurt' : 'idle', f:q < 85 ? 1 : 0, dx:d * (2 + 10 * ffOut2(ffK(q, 320))), lift:Math.sin(Math.PI * ffK(q, 280)) * 5 - up * ffOut2(ffK(q, 280)), sq:1 - .62 * ffOut2(ffK(q - 220, 260)), a:1 - ffK(q - 320, 270) }; }
 // 委託裡被打倒的那隻（map.js drawScene）：找不到交手資料就回 undefined，照原本的畫
-function ffKt(m, now, d){ for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (!E.dt || E.fx.tg !== m) continue; const q = now - E.die; return q < 0 ? ffHitPose(E.hit.filter(x => x.m === m), now, d) || { kind:'idle', f:0, dx:0 } : ffDeath(q, d, /^z\d[a-d]$/.test(m.type || '') ? (MFLY.has(m.type) ? 7 : 0) : ffFly(SCN.z, m.ph)); } }
+function ffKt(m, now, d){ for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (!E.dt || E.fx.tg !== m) continue; const q = now - E.die; return q < 0 ? ffHitPose(E.hit.filter(x => x.m === m), now, d, ffBig(m)) || { kind:'idle', f:0, dx:0 } : ffDeath(q, d, /^z\d[a-d]$/.test(m.type || '') ? (MFLY.has(m.type) ? 7 : 0) : ffFly(SCN.z, m.ph)); } }
 // 野外剛被打倒的（map.js drawMons 最後）
-function ffGhosts(now, view){ FGT.L.forEach(E => E.gh.forEach(g => { if (!ZONES[g.z] || ZONES[g.z].map !== view) return; const d = E.left ? 1 : -1, q = now - g.t, r = q < 0 ? ffHitPose(g.hs, now, d) || { kind:'idle', f:Math.floor(now / 240 + g.ph) % 4, dx:0 } : ffDeath(q, d, ffFly(g.z, g.ph)); if (!r) return;
+function ffGhosts(now, view){ FGT.L.forEach(E => E.gh.forEach(g => { if (!ZONES[g.z] || ZONES[g.z].map !== view) return; const d = E.left ? 1 : -1, q = now - g.t, r = q < 0 ? ffHitPose(g.hs, now, d, ffBig(g)) || { kind:'idle', f:Math.floor(now / 240 + g.ph) % 4, dx:0 } : ffDeath(q, d, ffFly(g.z, g.ph)); if (!r) return;
     const x = g.x + r.dx, y = g.y + 4; ctx.globalAlpha = r.a ?? 1; if (g.amb) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); }
     drawMonster(ctx, zoneMon(g.z), x, y, r.kind, r.f, false, E.left, g.ph, r.sq, r.lift); if (g.amb) ctx.restore(); ctx.globalAlpha = 1; })); }
 

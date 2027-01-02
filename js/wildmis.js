@@ -65,7 +65,7 @@ function wqHold(s, now){ const hx = H() ? H().x : 0, c = s.c || 0, L = s.mobs.fi
   WQH.push({ z:s.z, c, t:now, L:L.map(m => ({ x:m.x, y:m.y, type:m.type, ph:m.ph, left:hx < m.x })) });
   if (here) { const n = mons.filter(m => m.z === s.z && !m.amb).length; if (L.length > n) mobFade(L.slice(n), now); wqMons(s.z, c); } }   // 比平常多站的那一兩隻慢慢淡掉
 // 委託做完，「他在哪一層」變回第 1 層：平常那幾隻接到那一層原本擺著的怪的位置，不整排換掉
-function wqLive(z, now){ if (z > 0 || !zoneOpen(z)) return; const c = cellOf(z); if (!wqHeld(z, c)) WQH.push({ z, c, t:now, L:AMB_ROW[c].map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 1, type:'z' + z + ambKey(z, k), ph:i + c * 3, left:Math.cos(now / 2400 + i * 1.7 + c + z) < 0 })) }); wqMons(z, c); WQH = WQH.filter(w => w.z !== z || w.c !== c); }
+function wqLive(z, now){ if (z > 0 || !zoneOpen(z)) return; const c = cellOf(z); if (!wqHeld(z, c)) WQH.push({ z, c, t:now, L:ambRow(c).map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 1, type:'z' + z + ambKey(z, k), ph:i + c * 3, left:Math.cos(now / 2400 + i * 1.7 + c + z) < 0 })) }); wqMons(z, c); WQH = WQH.filter(w => w.z !== z || w.c !== c); }
 // 平常會打的那幾隻（mons）站到同樣的位置、變成同樣的種類，接著給他平常打怪用
 function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.wl = !!e.left; m.born = 0; m.mMet = 0; m.mhp = null; m.swp = 0; m.rg = null;   /* §D1-5-5、§C1-4：換成委託留下的那隻＝新的一隻 */ }); }
 const wqHeld = (z, c) => WQH.find(w => w.z === z && w.c === c);
@@ -76,7 +76,7 @@ function wqHoldDraw(z, c, now, view){ const w = wqHeld(z, c); if (!w) return fal
 // 一開始：這層原本站著的那幾隻全部接過來，位置、種類都不變
 function wqTake(s, now){ const z = s.z, c = s.c || 0; if (z > 0) return pkGive(z, c); const w = wqHeld(z, c); if (w) WQH = WQH.filter(q => q !== w);
   if (zoneOpen(z) && cellOf(z) === c) return mons.filter(m => m.z === z && !m.amb).map(m => { if (Math.abs(m.y - monGY(z)) > 2) respawn(m); return m; }).map(m => ({ x:m.x, y:m.y, type:monKey(zoneMon(z), m.ph), ph:m.ph }));
-  if (w) return w.L; return AMB_ROW[c].map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 5, type:'z' + z + ambKey(z, k), ph:i + c * 3 })); }
+  if (w) return w.L; return ambRow(c).map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 5, type:'z' + z + ambKey(z, k), ph:i + c * 3 })); }
 const wqTypeI = type => { const z = +type[1], n = MON_NAMES[z]['acbd'.indexOf(type.slice(2))]; return Math.max(0, MON2[z].findIndex(r => r[0] === n)); };
 const WQ_FILL = { goal:1500, road:40000, few:20000 };   // 補一隻要隔多久：算隻數的跟平常一樣快；趕路、找東西的慢一點，不會一直走不完；路上一隻都不剩就補快一點，不會空著
 const wqWide = s => { const S = stgSlots(s); return H().mission && H().mission.lv.goal ? 1 : clamp(240 / Math.max(1, S[S.length - 1][1] - S[0][0]), 1, 2); };   // 能站怪的路很短的層（森林入口只有 120 格）：隔更久才補，不然怪擠在他旁邊，東西一直找不了
@@ -88,7 +88,7 @@ function wqPlace(s, h, o, now, gm, run){ const L = o.lv, z = s.z, c = s.c || 0; 
   if (s.t === 'probe' && L.truth === 'mon' && (L.clue || 0) >= 3 && !L.hidOn && !L.hk) { const i = wqTier(z, 3), m = wqMon(o, z, c, i); delete m.ext; m.hid = 1; m.nm = '躲在暗處的' + MON2[z][i][0]; L.hidOn = 1; put(stageArr(s, o)[1], m, 1, SCN_Y1 + (s.dy || 0), 2); }   // 調查：躲著的那隻查滿 3 個線索才在最裡面現身
   if (s.t === 'guard') (L.w2 ? wvGuard : stageWave)(s, h, o, now, gm, run);
   const live = s.mobs.filter(m => !m.kt && !m.fl), wt = (now - (s.spT || 0)) * gm / wqWide(s); if (!run || L.endWait || L.gate || wt < (L.goal ? WQ_FILL.goal : !live.length ? WQ_FILL.few : WQ_FILL.road)) return;
-  const none = L.goal > 0 && s.t === 'slay' && live.every(m => (L.q[m.fi] || {}).ext); if (live.filter(m => !(L.q[m.fi] || {}).hid).length >= MON_N + (none ? 2 : 0)) return;   // 路上全是別種的：多站一隻要討伐的那種
+  const none = L.goal > 0 && s.t === 'slay' && live.every(m => (L.q[m.fi] || {}).ext); if (live.filter(m => !(L.q[m.fi] || {}).hid).length >= monN(z, c) + (none ? 2 : 0)) return;   // 路上全是別種的：多站一隻要討伐的那種
   const SL = stgSlots(s), oi = none ? MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0])) : -1, busy = i => live.some(m => m.home >= SL[i][0] - 9 && m.home <= SL[i][1] + 9); let cand = SL.map((r, i) => i).filter(i => none || !busy(i)); if (!L.goal && now - (s.spA || 0) < WQ_FILL.road * wqWide(s) / gm) { const to = wqTo(s, h, o), r = s.t === 'escort' && s.cart ? s.cart[0] : h.x; if (to != null) cand = cand.filter(i => { const x = (SL[i][0] + SL[i][1]) / 2; return !((x - r) * (to - r) > 0 && Math.abs(x - r) < Math.abs(to - r) + 20); }); }   // 他正要走過去的那一段，隔久一點才再冒一隻；走過的後面先補（回程又會遇到）
   // §演-7-討（方絢 1/1 選 120）：討伐委託補的怪不綁在空格裡，在整條路上找離他至少 RESPAWN_D（120）、跟別隻隔 28（找不到隔 18）的位置；整條路都沒有（路太短）就在離他最遠那一段裡挑，離他不到 40 就這次先不補、下一格再試。其他委託照舊（80，窄的層退到 40）
   const same = Math.abs(h.y - (s.sy + 4)) <= 14, add = x => { if (!L.goal) { const to = wqTo(s, h, o); if (to == null || (x - h.x) * (to - h.x) > 0) s.spA = now; } put(x, wqMon(o, z, c, oi >= 0 ? oi : null), 1, SCN_Y1 + (s.dy || 0), Math.random() * 6); s.spT = now; };

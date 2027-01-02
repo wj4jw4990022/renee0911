@@ -97,6 +97,10 @@ function migrate(o){
     if (h.campOut && h.campZ >= 0 && typeof campXY === 'function') { const nx = campXY(h.campZ, h.campC || 0)[0], at = h.campX != null && Math.abs(h.x - h.campX) < 24; if (at) h.x = h.tx = nx; h.campX = nx; }   /* 正在外面紮營：帳篷照新的藤蔓位置擺，不壓在藤蔓上 */
     if (h.x > GX + 1.5 && routeOf(h.x) >= 0) { const c = layY(h.y), y0 = WY0 + c * DH, y1 = WY1 + c * DH; if (h.y < y0 || h.y > y1) { h.y = clamp(h.y, y0, y1); h.ty = clamp(h.ty, WY0 + layY(h.ty) * DH, WY1 + layY(h.ty) * DH); } }   /* 存檔時正爬在藤蔓上：藤蔓挪了，先站回路面 */
     h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 72; }
+  if (h.wv === 72) {   // §C3-繩（方絢 1/2）：荒地、魔王城最下面那條繩索往左挪了 240，正爬在舊的那條上就先站回路面；帳篷搭在舊位置的跟著挪
+    const z = h.x > GX + 1.5 ? routeOf(h.x) : -1; if (z === 2 || z === 6) { const c = layY(h.y); if (c >= 2 && Math.abs(h.x - (ZONES[z].rect0[2] - 130)) < 4) { h.y = clamp(h.y, WY0 + c * DH, WY1 + c * DH); h.leg = null; } }
+    if (h.campOut && wBoss(h.campZ, h.campC || 0)) { const nx = campXY(h.campZ, 3)[0]; if (h.campX != null && Math.abs(h.x - h.campX) < 24) h.x = h.tx = nx; else if (h.act === 'camp') h.tx = nx; h.campX = nx; }
+    h.wv = 73; }
   if (h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone] && h.tx != null && inCap(h.tx)) { h.tx = edgeX(h.zone, h.tx); h.ty = WY0 + 4 + (h.cell || 0) * DH; h.leg = null; }   // §A2-5-界-1：存檔時正好退到王都大街上打怪的，打開後走回打怪的那一區（人在王都時怪都收起來，不補這行他會站到收工）
   if (!o.cl15) { o.cl15 = 1; if (o.clinicLv > 0) { o.clBack = Math.min(5, o.clinicLv); o.clinicLv = o.clBack * 3; } }   // §H3-2（方絢 12/26）：診所 5 級改 15 級，捐過的等級 ×3，效果、外觀都一樣（紀錄在 office5.js 補一行）
   if (!o.sm30) { o.sm30 = 1; if (o.smithLv > 0) { o.smBack = Math.min(15, o.smithLv); o.smithLv = o.smBack * 2; } }   // §E3-3（方絢 12/26）：鐵匠鋪 15 級改 30 級，捐過的等級 ×2，機率、顏色都一樣（紀錄在 office5.js 補一行）
@@ -129,7 +133,7 @@ const GAME_VER = '21.28';
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
-function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 72;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
+function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 73;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
   if (noSave) return; S.vw = [VW, GX]; if (OFFP) S.lastSave = OFFP.base;   /* 還有一段沒補算：離開的時間先不動，這時重開也補得回來 */ else { S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); } S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
