@@ -82,7 +82,7 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
 setInterval(() => { try { zgTick(); } catch (e) { console.error(e); } }, 1000);
 // ================= 黃框：選單 → 委託 → 那一件 → 排進排程；強化走 grass5.js 那套 =================
 const ZG_TQ = { n:'zgq', when:() => true, at:() => { const q = s => document.querySelector(s), o = S.offers.find(x => x.zg);
-  if (q('#mission.on')) return $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : [null, ''];
+  if (q('#mission.on')) return $('mGo') ? [$('mGo'), '接下，我就去森林。'] : [null, ''];
   if (sheetT === 'quest' && SS('q')) return QPZ ? [q('#shB [data-pz="0"]'), '點「公會」。'] : [q(`#shB [data-o="${o.id}"]`), '這件是森林的，點它。'];
   if (sheetT === 'menu') return [q('[data-mb="q"]'), '點「委託」。']; if (sheetT) return [null, '']; return [$('bMenu'), '點「選單」。']; } };
 const ZG_TU = Object.assign({}, typeof G5_TU !== 'undefined' ? G5_TU : { when:() => false }, { n:'zgup' });

@@ -12,7 +12,7 @@ const GV_JOB = {};                // 這件是誰自己的事：村民的職業�
   put('農家的', ['清掉田邊的史萊姆', '幫農夫找走失的牛', '找回農夫掉的懷錶', '打倒會動的稻草人', '守衛秋收的麥田', '清掉林邊的蘑菇怪']);
   put('牧場的', ['抓住撞壞柵欄的野豬', '找回被稻草人搶走的草帽']);
   put('藥師', ['採集蜂巢裡的蜂蜜', '收集蘑菇怪的孢子', '護送藥師進森林', '採集沙蟲窩邊的仙人掌果', '採集雪蓮']);
-  put('麵包店的', ['採集野豬出沒處的野莓']); put('裁縫店的', ['找回被哥布林偷走的項鍊']); put('旅館的', ['救出困在流沙的旅人']);
+  put('麵包店的', ['採集野豬出沒處的野莓']); put('裁縫店的', ['找回被哥布林偷走的項鍊', '收集白色的蛛卵', '找回布商的錢袋']); put('tavern', ['收集藍色的小菇傘']); put('smith', ['收集黑騎士斷掉的槍頭']); put('旅館的', ['救出困在流沙的旅人']);
   put('獵人', ['調查草原上的怪腳印', '掃蕩森林的哥布林', '趕走冰狼群']);
   put('神殿見習生', ['採集森林深處的草藥', '找回木乃伊身上的古代護符']); put('priest', ['採集森林深處的草藥', '找回木乃伊身上的古代護符']);
   put('tao', ['採集樹樁怪身上的木耳']); put('reporter', ['調查荒地遺跡']); put('chen', ['採集石魔像身上的核心礦石', '採集冰晶碎片']); }
@@ -99,9 +99,10 @@ function gvPaid(o){ try { const n = gvWho(o), h = H(); if (!n || !n.alive || !h)
   const live = !offline, here = o.comp === n.id, ill = gvIll(n), thx = live ? gvThx(o) : '', hide = gvNew();
   const line = () => gvQuiet(() => { ev('good', '交情', hide ? `${h.name}幫了${n.name}的忙` : `${h.name}幫了${n.name}的忙，交情${v ? ` +${v}` : '已經滿了'}${fr && (!live || here || ill) ? '，兩個人變成朋友了' : ''}`); if (live && here) ev('good', '道謝', `回來的路上，${n.name}說：「${thx}」`); else if (live && ill) ev('good', '道謝', `${n.name}在家養病，託人帶話：「${thx}」`); });
   if (!live) { line(); return; } setTimeout(line, 0);   // 排在「委託完成」那行後面
-  if (n.role === 'post' || vsRole(n)) { opPush(n, { v, fr:fr ? 1 : 0, t:thx, hide:hide ? 1 : 0 }); return; }   // §F3-發-據：不去村口，等他路過據點
+  const it = gvIt(o);
+  if (n.role === 'post' || vsRole(n)) { opPush(n, { v, fr:fr ? 1 : 0, t:thx, hide:hide ? 1 : 0, it }); return; }   // §F3-發-據：不去村口，等他路過據點
   if (here || ill) return; const Q = S.gvQ = S.gvQ || [], e = Q.find(x => x.id === n.id && x.g === g);
-  if (e) { e.v = (e.lose ? 0 : e.v) + v; e.fr = e.fr || (fr ? 1 : 0); e.fd = 0; e.t = thx; e.wk = dk(); e.lose = 0; e.p = null; e.hide = hide ? 1 : 0; } else Q.push({ id:n.id, nm:n.name, v, fr:fr ? 1 : 0, t:thx, wk:dk(), g, hide:hide ? 1 : 0, q:o.gvD ? 1 : 0 });
+  if (e) { e.it = (e.lose ? [] : e.it || []).concat(it).slice(-4); e.v = (e.lose ? 0 : e.v) + v; e.fr = e.fr || (fr ? 1 : 0); e.fd = 0; e.t = thx; e.wk = dk(); e.lose = 0; e.p = null; e.hide = hide ? 1 : 0; } else Q.push({ id:n.id, nm:n.name, v, fr:fr ? 1 : 0, t:thx, wk:dk(), g, hide:hide ? 1 : 0, q:o.gvD ? 1 : 0, it });
   S.welcome = null; } catch (e) { console.error(e); } }   // 有人要道謝，小皮那天就不來迎接
 
 // 沒做完：交情當下就扣；沒受傷的話，那個人一樣在村口等，說一句、跳出扣了多少（sim.js 打輸那段、tmQuitDone）
@@ -115,6 +116,15 @@ function gvFail(o, k, P = gvPre(o), mute, one){ try { const n = P && npc(P.id), 
   const cd = P.comp && npc(P.comp); if (mute || P.comp === n.id || cd && !cd.alive || gvIll(n) || heroMapRaw(h) === 'vil' /* 他已經在村子裡：不用等他走進來 */) return;
   const x = { id:n.id, nm:n.name, v:v + (e && e.lose ? e.v : 0), fr:0, t:pick((GV_OWN[n.role] || GV_SAD)[k]), wk:dk(), g, hide:hide ? 1 : 0, q:0, lose:1, p:e ? e.lose ? e.p : e : null };   // 前面那件的道謝先收著：說的話和數字只照最後一件
   S.gvQ = Q.filter(y => y !== e).concat(x); S.welcome = null; } catch (e) { console.error(e); } }
+
+// ---------- 把東西交過去（方絢 1/2）：他先說完 → 東西從他手上到委託人手上 → 委託人舉起來道謝。據點、伯爵、灰鼠共用 ----------
+//   it＝要交的東西 [['q', 圖名], ['m', 素材], ['s', 圖名]]；掃蕩、送水、修繩、點燈、找牛、撈網沒有東西可以交，跳過
+function gvIt(o){ if (!o || !['col', 'back', 'find', 'gather'].includes(o.qt)) return []; const k = qPic(o); if (k) return [['q', k]]; const K = skOf(o); return K.m ? [['m', K.m]] : K.k ? [['s', K.k]] : []; }
+const gvItIm = ([t, k]) => { try { return t === 'q' ? qSpr(k) : t === 'm' ? gathImg(k) : skSpr(k); } catch (e) { return null; } };
+const gvT0 = e => e && !e.lose && e.it && e.it.length ? 700 + e.it.length * 350 : 0, GV_HD = 620;   // 交東西要多久；一樣飛多久
+function gvHand(e, c, hx, hy, nx, ny, T1){ const T0 = gvT0(e); if (!T0 || c > T1) return; e.it.forEach((x, i) => { const im = gvItIm(x), k = clamp((c - 250 - i * 350) / GV_HD, 0, 1); if (!im) return; if (k > 0 && !(e.sx > i)) { e.sx = i + 1; SFX('pick_mat'); } const s = im.width > 16 ? 16 / im.width : 1, w = im.width * s, h = im.height * s, d = nx < hx ? -1 : 1, x0 = hx + d * 9, y0 = hy - 10, up = c > T0 ? clamp((c - T0) / 200, 0, 1) : 0, x1 = nx - d * 7, y1 = ny - 10 - 16 * up - i * (h - 1);
+    ctx.drawImage(im, Math.round(x0 + (x1 - x0) * k - w / 2), Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 10 - h), w, h); }); if (c > T0) qSpark(nx - (nx < hx ? -1 : 1) * 7, ny - 32, 11); }
+const gvArm = (e, c, T1) => !e || e.lose || !gvT0(e) ? null : c > T1 ? null : c > gvT0(e) ? { armF:'up', expr:'happy' } : { armF:'out' };   // 委託人的手
 
 // ---------- 村口道謝 ----------
 let GVP = null;                   // 正在道謝：{ L:這次一起等的（最多兩位）, i:第幾位, c:他說了多久（毫秒）, at }
@@ -145,12 +155,12 @@ function gvDraw(now){ gvOff(now); if (GVP && (!gvUp() || !gvNear())) gvEnd(); co
     let p = GVX.get(n.id);
     if (!p) { const q = vilPos.get(n.id), by = near && q && !q.in && !q.cl && (q.t || 0) === 0 && Math.abs(q.x - tx) < 120, st = !near || V.homeAt > 0 && now - V.homeAt < 500;   /* 他剛踏進村口：人早就站好在等，不能這時候才冒出來 */ p = { x:st ? tx : by ? q.x : tx - 60, a:st || by ? 1 : 0, at:now }; GVX.set(n.id, p); }
     const dt = Math.min(.1, (now - p.at) / 1000); p.at = now; p.a = Math.min(1, p.a + dt * 3); const d = tx - p.x, go = Math.abs(d) > 1; if (go) { p.x += clamp(d, -50 * dt, 50 * dt); set = false; }
-    ctx.globalAlpha = p.a; drawSprite(ctx, n, p.x, V_WALK, false, now, { moving:go, left:go ? d < 0 : false }); ctx.globalAlpha = 1; f9UmbIf(n, p.x, V_WALK, now, go, true); });
+    ctx.globalAlpha = p.a; drawSprite(ctx, n, p.x, V_WALK, false, now, Object.assign({ moving:go, left:go ? d < 0 : false }, GVP && GVP.L[GVP.i] === e && !go ? gvArm(e, GVP.c, gvT0(e) + gvLen(e)) : null)); ctx.globalAlpha = 1; f9UmbIf(n, p.x, V_WALK, now, go, true); });
   if (!near || !TURN) return; if (TURN.ph === 'npc') TURN.q = 0;   /* 勇者還在說的那一步不能歸零：會一直等到 24 秒才輪到村民 */ const hold = !!S.q || !!document.querySelector('#mission.on') || document.hidden;
   if (!GVP) { if (hold || !set || TURN.ph !== 'npc' || BUB.cur) return; GVP = { L:L.slice(), i:0, c:0, at:now }; TURN.gv = 1; }   // 他說完了才輪到
   const P = GVP, dt = Math.min(100, now - P.at); P.at = now; if (hold) return; P.c += dt; const e = P.L[P.i], n = gvFind(e.id, e.nm), nx = () => { gvDone([e]); P.i++; P.c = 0; if (P.i >= P.L.length) gvEnd(); };
-  if (!n) { nx(); return; } const p = GVX.get(n.id), x = p ? p.x : VD.gate - 24, T1 = gvLen(e), pop = !e.hide && !e.q && !!e.v, T2 = T1 + (pop ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide && !e.q ? 2400 : 0);
-  if (P.c < T1) pxSay(x, V_WALK - 34, e.t);
+  if (!n) { nx(); return; } const p = GVX.get(n.id), x = p ? p.x : VD.gate - 24, T0 = gvT0(e), T1 = T0 + gvLen(e), pop = !e.hide && !e.q && !!e.v, T2 = T1 + (pop ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide && !e.q ? 2400 : 0);
+  gvHand(e, P.c, V.x, V_WALK, x, V_WALK, T1); if (P.c < T0) { /* 交東西 */ } else if (P.c < T1) pxSay(x, V_WALK - (T0 ? 48 : 34), e.t);
   else if (P.c < T2) { if (!e.s) { e.s = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(n.name, e.v, x, V_WALK - 34, P.c - T1, GV_POP)); }
   else if (P.c < T3) { pxSay(x, V_WALK - 34, '我們是朋友了！以後有事找我。'); if (!e.s2) { e.s2 = 1; toast(`和${n.name}變成朋友了${gvPk(n)}`); gvFr(e); } }
   else nx(); }

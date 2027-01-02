@@ -3312,10 +3312,10 @@ function tmBar(pg){ const m = /(\d+)\s*[\/／]\s*(\d+)/.exec(pg), q = /(\d+)%/.e
 function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
   if (RC_ARM && (!o || k !== 'open')) RC_ARM = 0;
   if (!o || !(k || (!o.rescue && !o.favor && (h.act === 'mission' || h.dayOut)))) return '';
-  const w = !k && typeof mWin === 'function' ? mWin(o) : null, nt = !k && typeof nightJob === 'function' && nightJob(o), wp = k && typeof withPerson === 'function' && withPerson(o), L = o.lv || {}, el = tmEl(o), sh = tmShow(o);
+  const w = !k && typeof mWin === 'function' ? mWin(o) : null, nt = !k && typeof nightJob === 'function' && nightJob(o), wp = k && typeof withPerson === 'function' && withPerson(o), L = o.lv || {};
   const tag = wp ? ['', '做到完'] : k === 'timed' ? ['r', `剩 ${h.actDays} 週`] : k ? ['', '不限時'] : ['', nt && w ? `晚上 ${fmtH(w[0])} 上工` : '做到完'];   // §F3-序 v23.04：不用打的、晚上才上工的也列
   const lead = wqLead(o);   // §演-7：正牽著牛羊回大門，走到才算完成；這段不能叫回來，也不寫預計幾週
-  const note = wp ? '天黑也不回家，陪到最後' : lead ? '走到大門就完成' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
+  const note = wp ? '天黑也不回家，陪到最後' : lead ? '走到大門就完成' : k === 'timed' ? '時間到沒做完就失敗' : k ? '' : h.dayOut ? '白天先去打怪，傍晚回來' : '';
   const can = k === 'open' && !wp && !lead && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
   return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
     ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : `叫他回來，這件就放棄了，沒有報酬${esc(gvQuitTx(o))}`}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`

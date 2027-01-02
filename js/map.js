@@ -2442,7 +2442,7 @@ const misPace = o => { const c = clamp(o.cell || 0, 0, 3), Z = MIS_PACE_Z[o.z]; 
 const actWk = h => { const o = h.mission; return h.act === 'mission' && o && o.estW && o.d0 != null ? Math.max(1, o.estW - Math.max(0, dk() - o.d0)) : h.actDays; };
 const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && mKind(o) === 'commute' /* 檢查員 9：住營地的遠地委託照舊 */ && typeof tmKind === 'function' && tmKind(o) === 'open';
 // §F1-10 v23.07（Duet v23.06 第 2 局 89-31：同一件委託，帶回卡「2 週」、出發前「不限時」、委託頁「約 N 月」）：帶回卡、委託頁、出發前、他說要出發，「要多久」都用這一個
-const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${o.limW || h && qLim(h, o) || Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
+const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; const w = o.qt ? qWant(o) : ''; if (tk === 'timed') return `${w ? w + '・' : ''}限時 ${o.limW || h && qLim(h, o) || Math.max(1, o.days || 1)} 週`; if (w) return w; if (tk === 'open') return scnType(o) === 'guard' ? '守到完' : scnType(o) === 'probe' ? '查清楚為止' : '做完為止';   /* 不寫幾週（方絢 1/2） */ const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
   if (misLvEst(o)) { const n = o.lv && !o.lv.w ? o.lv.total || 4 : wqN(o) /* §演-7 */, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, misD(o) / misPk(o))), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
@@ -3733,7 +3733,7 @@ function pipTxt(h){ const c = PIPF.c; if (!PIP.shown || !c || PIPF.out != null) 
 // ================= v17.10：委託卡演法、月曆條、平常打怪的作息與收工橫幅 =================　§F4 §K4-2
 function typeTag(o){
   if (o.ug) return '';
-  const t = MSPOT[o.ag] ? '活動' : o.ag === 'exam' ? '考核' : SCN_NAME[scnType(o)] || '';
+  const t = MSPOT[o.ag] ? '活動' : o.ag === 'exam' ? '考核' : QT_NM[o.qt] || SCN_NAME[scnType(o)] || '';
   return t ? t + ' · ' : '';
 }
 // 排程的月曆條：參考月曆 App 的月份列＋橫跨好幾格的事件條，今天的月份用金色圓角標出來

@@ -105,6 +105,7 @@ function resNext(now){ if (!RESQ.length || (RES && now - RES.t < 4200)) return f
 // ================= 每一格：撿、掛牌、進袋子 =================
 function qjTick(dt){ if (!S || offline) { QPK = null; QDO = null; return; } const h = H(); if (!h) return; const now = performance.now();
   if (S !== QT_S) { QT_S = S; QPK = null; QDO = null; RESQ = []; QCH = []; qUpAll(); }
+  if (S.wareQ && S.wareQ.length && (S.ware || []).length < WARE_MAX) { const c = S.wareQ.shift(); (S.ware = S.ware || []).push(c); ev('good', '寶箱', `公會幫忙收著的${chestName(c.t, c.z)}送來了，放進倉庫了`); }
   const d = S.paused ? 0 : dt;
   if (QPK) { if (QPK.hid !== h.gen || !['hunt', 'mission'].includes(h.act)) { const P = QPK; QPK = null; qPkEnd(h, P); } else if ((QPK.t += d) > (QPK.dn ? QPK_T[1] : QPK_T[2]) * 1) { const P = QPK; QPK = null; qPkEnd(h, P); } }
   if (S.mt && S.mt.chests && S.mt.chests.some(c => c.qi != null)) qSweepUp();

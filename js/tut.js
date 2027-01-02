@@ -25,7 +25,7 @@ const TUT = [
     at:() => {
       if (document.querySelector('#mission.on #mGo, #mission.on #mBox [data-ckm="back"]')) {   /* 出發前那張開著：從委託頁或跑業務打開都指 */
         if (document.querySelector('#mission.on #mBox [data-ckm="back"]')) return [null, ''];   /* 正在挑帶誰一起去：不指 */
-        if (document.querySelector('#mission.on #mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。' : '排進排程，下週出發。'];
+        if (document.querySelector('#mission.on #mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '接下，我就出發。' : '接下，做完手上的就去。'];
       }
       if (sheetT === 'quest' && SS('q')) {
         return [document.querySelector('#shB [data-o]'), menuSay() ? menuSay() + '。你慢慢挑一件我打得贏的。' : '挑一件我打得贏的。'];
@@ -80,7 +80,7 @@ const TUT_SAY = [
   { k:'tired', c:h => !isAsleep() && h.act !== 'bed' && (!(typeof tNew === 'function' && tNew()) ? h.sta < 45 : (typeof t2On === 'function' && t2On() && !!S.tut.tired && !S.agOut && !tutHas('k', 7) && !S.bq && hourOf() < 20.5 && !(typeof V !== 'undefined' && V.inside)))   /* 第三輪檢查員 1、4：頭上有泡泡（排程卡、黃框也會等）、20:30 以後（排程卡 21 點後不跳）、他在屋裡（泡泡看不到）先不講，不先降體力 */ /* v23.06 第二輪第 1、7 條：第 2 個月體力等這句講出來才降（tut1.js），排休假那步跳過就不講 */ /* v23.06（檢查員）：新手期只在第 2 個月傍晚「有點累」那時講，不在第一個月被挑到又不顯示 */, t:() => typeof featOn !== 'function' || featOn('sch') ? '老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' : '老闆……我有點累。點我可以叫我休息。' },   // v22.90（五局試玩：排程還沒開就叫你去排程）
   { k:'faint', any:1, c:h => !isAsleep() && h.act !== 'mission' && (S.stat && S.stat['累倒'] > 0), t:'老闆……剛剛我累倒了。排程裡可以幫我排「休假」，太累的時候先讓我休一週，案子才做得完。' },   // 12/16 試跑第一階段（開發者選乙「第一次累倒時他教你」）：新手一直排委託，他累到委託做不完
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
-  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去找人聊聊。' },
+  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我接了哪些事、做到哪，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去找人聊聊。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。' },   // v23.07（Duet v23.06：「基本的就這些」跟第 3 個月那張卡重複）
   { k:'wk',    c:h => S.day === 0 && !isAsleep() && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
   { k:'month', c:() => S.day >= 1 && !(S.tut && S.tut.m1) /* 新手局在月結卡跳出來之前先講（tut1.js 的 mc1，方絢 12/26） */, t:'第一個月過了。月結卡看得到事務所收多少、花多少，我的勇者薪酬也是這時候發。' },   // §G2-薪 v22.86：改講勇者薪酬

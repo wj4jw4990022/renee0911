@@ -122,7 +122,7 @@ function eyeTxt(e){ const y = agLv('yan'), c = e.c; if (y < 5) return '';
 function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
   const dg = c.D ? danger(ratio(h, misD(c))).i : -1, cost = `${fmt(c.po ? poRw(c) : misPay(c, c.reward || c.gold || 0))} 金`;
   const facts = c.po ? [['', '要交', `${esc(matName(c.mat))} ×${c.cnt}`], ['', '倉庫有', `${matFree(c.mat)} 個`, matFree(c.mat) >= c.cnt ? '' : 'r'], ['', '報酬', cost]]
-    : [c.D && ['', '困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['', 'y', 'r'][Math.min(2, dg)]], ['', '要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週` /* §F1-10 v23.07：照隻數估 */], ['', '報酬', rmRw(c, cost)]].filter(Boolean);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */
+    : [c.D && ['', '困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['', 'y', 'r'][Math.min(2, dg)]], ['', '要做多少', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週` /* §F1-10 v23.07：照隻數估 */], ['', '報酬', rmRw(c, cost)]].filter(Boolean);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */
   const eye = eyeTxt(e);
   // §K總-18：別家也在搶的那三條（.bzrv 是教學手指要指的）
   const rvRow = e.rv ? `<div class="bzrv">${npCd(pgSy(IC('人際', 2), '', `<b class="co">${esc(e.rv)}也在談這件</b><small>先選怎麼辦，才能接下</small>`))}${[['a', '拚交情', '交情夠高就是你的'], ['b', '讓一點', '報酬少一成，一定拿到'], ['c', '讓給他們', '交情不掉']].map(([w, n, d]) => pgRo(`data-bz="rv_${w}_${i}"`, '', n, d, pgAr)).join('')}</div>` : '';

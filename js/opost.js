@@ -58,7 +58,7 @@ const opWait = z => !offline && opOut(z) && !!opPend(z);   // 有話要說：守
 //   一好一壞都有：先說先發生的那件，說完接著說另一件（記在 nx）；同一種的加在一起
 function opPush(n, x){ const Q = S.opQ = S.opQ || {}, g = H().gen || S.gen, e0 = Q[n.z], e = e0 && e0.g === g ? e0 : null, ls = x.lose ? 1 : 0, old = [e, e && e.nx].find(o => o && (o.lose ? 1 : 0) === ls);
   if (ls && n.aff < 50) { [e, e && e.nx].forEach(o => { if (o) o.fr = 0; }); n.frG = 0; }   // 又掉回 50 以下：「變成朋友」先不說
-  const o = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:!ls && (x.fr || old && old.fr) ? 1 : 0, v:x.v + (old ? old.v : 0) };
+  const o = { ...x, id:n.id, nm:n.name, g, wk:dk(), fr:!ls && (x.fr || old && old.fr) ? 1 : 0, v:x.v + (old ? old.v : 0), it:ls ? [] : (old && old.it || []).concat(x.it || []).slice(-4) };
   if (!e) Q[n.z] = o; else if (old === e) { if (e.nx) o.nx = e.nx; Q[n.z] = o; } else e.nx = o; }
 function opDrop(z){ const e = S.opQ && S.opQ[z]; if (!e) return; if (e.nx) S.opQ[z] = e.nx; else delete S.opQ[z]; if (e.g === (H().gen || S.gen)) gvFr(e); }
 // 每隔一下看一次：過期的收掉、太久沒碰到就直接認識、舊進度補上
@@ -88,7 +88,7 @@ function opTry(now){ const h = H(), px = OP_PX; OP_PX = heroMapRaw(h) === 'wild'
     const n = opN(z); if (n && !n.nw && S.opHi !== dk() && !opSoft() && Math.abs(dx) < 36) { S.opHi = dk(); OP_BY = { z, at:now, t:n.aff >= 50 && chance(.5) ? OPP[z].fr : pick(OPP[z].d) }; } return; } }   // 沒事時一週打一次招呼，不用停
 function opBegin(G){ const P = OPP[G.z]; S.opHi = dk();   // 剛說過話，這週不再打招呼
   if (G.k === 'meet') { const n = opN(G.z) || opAdd(G.z); n.nw = 0; S.opMw = dk(); G.n = n; G.t = P.hi.replace('{n}', n.name); G.T1 = 1000 + G.t.length * 95; opLog(n); npcMsg({ n:n.name, id:n.id, s:n.sex, a:n.age }, G.t); save(); return; }
-  const e = S.opQ[G.z]; G.n = opN(G.z); G.e = e; G.t = e.t; G.T1 = gvLen(e); }
+  const e = S.opQ[G.z]; G.n = opN(G.z); G.e = e; G.t = e.t; G.T1 = gvT0(e) + gvLen(e); }
 function opEnd(){ const G = OPT; OPT = null; if (G && G.e && S.opQ && S.opQ[G.z] === G.e) { opDrop(G.z); save(); } popMark(); }
 function opTalk(now, x, y){ const G = OPT, h = H(); if (offline || heroMapRaw(h) !== 'wild' || Math.abs(h.x - x) > 260 || !opOut(G.z)) { G.t ? opEnd() : OPT = null; return; }
   const dt = Math.min(100, now - G.at); G.at = now; if (S.q || S.paused || sheetT || document.hidden || document.querySelector('#mission.on')) return;
@@ -97,11 +97,11 @@ function opTalk(now, x, y){ const G = OPT, h = H(); if (offline || heroMapRaw(h)
   G.c += dt; const c = G.c, T1 = G.T1, e = G.e;
   if (!e) { if (c < T1) pxSay(x, y - 40, G.t); else { if (!G.r) { G.r = 1; say(gmRe(h, OP_RE)); } if (c > T1 + 2600) opEnd(); } return; }
   const T2 = T1 + (e.v && !e.hide ? GV_POP : 0), T3 = T2 + (e.fr && !e.hide ? 2400 : 0);
-  if (c < T1) pxSay(x, y - 40, G.t); else if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, y - 34, c - T1, GV_POP)); }
+  gvHand(e, c, h.x, h.y, x, y, T1); if (c < gvT0(e)) return; if (c < T1) pxSay(x, y - (gvT0(e) ? 50 : 40), G.t); else if (c < T2) { if (!G.s1) { G.s1 = 1; SFX(e.v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); } f3Top(() => llPlate(G.n.name, e.v, x, y - 34, c - T1, GV_POP)); }
   else if (c < T3) { pxSay(x, y - 40, '我們是朋友了！以後有事找我。'); if (!G.s2) { G.s2 = 1; toast(`和${G.n.name}變成朋友了：採集工薪水便宜 10%`); gvFr(e); } } else opEnd(); }
 function opDraw(now){ if (!S || !H()) return; const dt = Math.min(100, now - OP_AT), fresh = now - OP_AT > 1500; OP_AT = now;
   for (let z = 1; z <= 6; z++) { const d = OPP[z] && opDoor(z); if (!d || !tfSeen(d[0] + OP_X, d[1])) { delete OP_A[z]; continue; } const on = opOut(z), a0 = OP_A[z], a = OP_A[z] = a0 == null || fresh ? on ? 1 : 0 : clamp(a0 + (on ? dt : -dt) / 700, 0, 1);
-    if (a > 0) { const mv = a < 1, x = Math.round(d[0] + OP_X * a), y = d[1], h = H(), lf = OPT && OPT.z === z ? h.x < x : on ? !(heroMapRaw(h) === 'wild' && h.x > x && h.x - x < 80) : true; ctx.save(); ctx.globalAlpha *= a; flSh(x, y, 7, .2); drawSprite(ctx, opSpr(z), x, y, false, now, { moving:mv, left:mv ? !on : lf, noEmo:true }); ctx.restore(); f9UmbIf(opSpr(z), x, y, now, mv, lf);   // 從門裡走出來、走回門裡
+    if (a > 0) { const mv = a < 1, x = Math.round(d[0] + OP_X * a), y = d[1], h = H(), lf = OPT && OPT.z === z ? h.x < x : on ? !(heroMapRaw(h) === 'wild' && h.x > x && h.x - x < 80) : true; ctx.save(); ctx.globalAlpha *= a; flSh(x, y, 7, .2); drawSprite(ctx, opSpr(z), x, y, false, now, Object.assign({ moving:mv, left:mv ? !on : lf, noEmo:true }, OPT && OPT.z === z && OPT.e ? gvArm(OPT.e, OPT.c, OPT.T1) : null)); ctx.restore(); f9UmbIf(opSpr(z), x, y, now, mv, lf);   // 從門裡走出來、走回門裡
       if (OP_BY && OP_BY.z === z && !OPT) { if (now - OP_BY.at < 3400 && on) pxSay(x, y - 40, OP_BY.t); else OP_BY = null; } } }
   opTry(now); if (OPT) { const d = opDoor(OPT.z); opTalk(now, d[0] + OP_X, d[1]); } }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { opDraw(now); } catch (e) { OPT = null; if (!scnErr++) console.error(e); } }; }   // 畫壞了也要放開他

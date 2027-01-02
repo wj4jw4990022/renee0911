@@ -51,6 +51,7 @@ const heroLeft = h => QPK ? QPK.dir < 0 : false;
 // 他的樣子（map.js drawSprite 叫）：回傳 null＝照平常
 function qPose(h){ if (h !== H() || offline) return null; if (qPkOn(h)) { const t = QPK.t; if (t < QPK_T[0]) return { crouch:true, armF:'low', left:QPK.dir < 0 }; if (t < QPK_T[1]) return { armF:'up', expr:'happy', left:QPK.dir < 0 }; return null; }
   if (QDO) { const t = QDO.t, T = QDO_T[QDO.o.qt], q = QDO.o.qt; if (q === 'rope' || q === 'lamp') return { armF:t < T * .6 ? 'up' : 'out', expr:t < T * .6 ? null : 'happy', left:QDO.left }; if (t < T * .6) return { crouch:Math.floor(t / .23) % 3 !== 2, armF:'low', left:QDO.left }; return QDO.hit ? { armF:'up', expr:'happy', left:QDO.left } : { left:QDO.left }; }
+  if (GVP && heroMap(h) === 'vil') { const e = GVP.L[GVP.i]; if (e && GVP.c < gvT0(e)) return { armF:'out', expr:'happy', left:(GVX.get(e.id) || { x:0 }).x < V.x }; }   /* 村口把東西交過去 */
   const w = qWkPose(h); return w; }
 const qHam = () => akArt('q_ham', 8, 9, r => { r(0, 0, 8, 4, '#8b9bb4'); r(0, 0, 8, 1, '#e6ecf5'); r(3, 4, 2, 5, '#a8703f'); });
 const qTaper = () => akArt('q_tp', 3, 8, r => { r(0, 3, 3, 5, '#fff6de'); r(0, 0, 3, 3, '#ff9a2a'); r(1, 0, 1, 2, '#fff3a0'); });

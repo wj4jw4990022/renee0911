@@ -868,7 +868,7 @@ const FEAT = [
   { id:11, r:5, m:10, k:['rv'], t:'對手動向', d:'別家事務所在做什麼', p:'「對手動向」看得到別家在做什麼。', pg:['別家事務所也在帶勇者。', '他們最近在做什麼，看「事務所」的「名聲」，按「對手動向」。'] },
   // 6 號（回憶）方絢 1/1 拿掉：「紀錄」一開始就有
   // v22.70（開發者 12/19 選「新手期間教到才出現」）：新手教學期間選單一開始只有「委託」，下面這幾顆教到、用到才開：排程＝教排休假那天（他第一次有點累）；其他的教學結束後一週開一樣（c：不在新手教學就算條件到了）。選「不用教」、舊存檔一開始全開（featMig）
-  { id:12, k:['sch'], pg1:'他每週要做什麼看這裡。', t:'排程', d:'排他接下來每週做什麼', p:'接下來每一週要做什麼，都排在這裡。', pg:['他接下來每週要做什麼，都排在「排程」。', '一格是一週，排好的委託在這裡看得到。', '他累了，也可以在這裡幫他排一週休假。'] },   /* §K0-1-1 v23.07：翻頁卡三頁 */
+  { id:12, k:['sch'], pg1:'他接了哪些事看這裡。', t:'排程', d:'排他接下來做什麼', p:'接下來要做什麼，都排在這裡。', pg:['他接下來要做什麼，都排在「排程」。', '接好的委託一件一條，做到哪都寫在右邊。', '他累了，按「別的事」的 ＋，幫他排一週休假。'] },   /* §K0-1-1 v23.07：翻頁卡三頁 */
   { id:13, k:['hero'], pg1:'他的血、體力、心情看這裡。', t:'狀態', d:'他現在的血、體力、心情', p:'我現在好不好，看這裡就知道。', pg:['他現在的血、體力、心情，都在「狀態」。', '累了、不開心了，這裡先看得出來。', '選單裡多了「狀態」，想看再點。'] },
   { id:14, k:['equip'], t:'裝備', d:'他身上穿戴的東西', p:'我身上穿的、拿的都在這裡。', pg:['他身上穿的、拿的，看這裡。'] },
   { id:15, k:['shop'], t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['商店開了。買的藥水放進櫃子，他會自己來拿。', '公會前兩個月會送藥水，先不買也可以。'] },
@@ -1000,7 +1000,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
 const SHEET_MV = { 'hero/album':['hero', 'us'], 'hero/promise':['hero', 'us'], 'hero/mem':['hero', 'us'], 'hero/ach':['hero', 'score'], 'quest/done':['hero', 'score', 'done'], 'quest/closed':['hero', 'score', 'done'], 'office/gens':['hero', 'life', 'gens'], 'office/wall':['hero', 'life', 'gens'] };
 const sheetTo = (t, sb) => { const m = sb && SHEET_MV[t + '/' + sb]; return m || [t, sheetFix(t, sb)]; };
 const sheetOk = (t, sb) => { [t, sb] = sheetTo(t, sb); if (!sb) return true; const mk = mbFind(t, sb); return (!mk || featOn(mk)) && pgOn(t, sb); };   // §K0 v22.84（Duet 五局：按鈕帶去還沒開的功能）：這一頁開了沒
-function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ let m10k; [t, sb, m10k] = sheetTo(t, sb); m10Reset(); if (t === 'office' && sb === 'fac9' && !featOn('fac') && featOn('fin')) sb = 'money';   /* §K1-併：設施還沒開，點地圖上的事務所先看收支 */ if (!sheetOk(t, sb)) { toast('這個還沒開放，再玩一陣子就會開'); return; }   // v20.45：點建築也擋住還沒開的功能
+function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ let m10k; [t, sb, m10k] = sheetTo(t, sb); m10Reset(); if (t === 'office' && sb === 'fac9' && !featOn('fac') && featOn('fin')) sb = 'money';   /* §K1-併：設施還沒開，點地圖上的事務所先看收支 */ if (!sheetOk(t, sb)) { toast('這個還沒開放，再玩一陣子就會開'); return; }   // v20.45：點建築也擋住還沒開的功能
   navPush(t, sb);   // v22.11（開發者 12/15 快速跳轉草圖「可以」）：從別頁跳過來，記住剛剛那頁，左上變「◀ 剛剛那頁」
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); if (m10k) m10Go(m10k, null, 1); /* 直接打開裡面那一層 */ m10Seen(); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
@@ -1127,13 +1127,12 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-mw]').forEach(b => b.onclick = () => { if (typeof mwQueue === 'function') mwQueue(); });   // §B4-3-戰：下戰帖那一張
   B.querySelectorAll('[data-bye]').forEach(b => b.onclick = () => { const [id, rid] = b.dataset.bye.split('|'); if (typeof byeTaskGo === 'function') byeTaskGo(id, rid); });   // v21.99：託付的事
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
-  B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
-  B.querySelectorAll('[data-scp]').forEach(b => b.onclick = () => { SCHP += +b.dataset.scp; renderSheet(); });   // v22.35：排程翻頁
+  B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(b.dataset.sc));
   B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop()); B.querySelectorAll('[data-skw]').forEach(b => b.onclick = () => skwPop()); pinNextBind(B);   // §D2-本-方
   B.querySelectorAll('[data-rvlog]').forEach(b => b.onclick = () => openPop(`<div class="nwl pop" style="max-height:55vh;overflow:auto">${(S.rvLog || []).slice().reverse().map(x => `<div>${IC('對手', 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${ym(x.d)}</small></div>`).join('')}</div>`, '對手動向紀錄', '對手'));   // v21.10   // v21.10：點月份跳小窗
   B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
-  function qDo0(q, i){ const h = H(); qSel = null;
-    if (q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.myDuel) { /* §B4-3-戰：戰帖拿掉後，委託頁那一張會自己再出現 */ } else if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }
+  function qDo0(q, i, ok){ const h = H(); qSel = null;
+    if (q === 'del') { const it0 = S.queue[i]; if (!it0 || it0.fin) return; if (!ok && qGot(it0)) { schDelAsk(it0, () => { const j = S.queue.indexOf(it0); if (j >= 0) qDo0('del', j, 1); }); return; }   /* §F1-3-拿：已經有東西的先問 */ const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.myDuel) { /* §B4-3-戰：戰帖拿掉後，委託頁那一張會自己再出現 */ } else if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(qReset(it)); else if (it && it.kind === 'offer' && !(it.until && S.day >= it.until)) S.offers.push(qReset(it)); }
     else if (q === 'up' || q === 'pin') qPin(i, 1);   // v22.35（他挑，你可以插隊）：原本的「往前排」改成「排到最前面」，那件他就先做
     else if (q === 'unpin') qPin(i, 0);
     queueComment(); renderAll(); }
