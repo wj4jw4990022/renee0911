@@ -21,7 +21,7 @@ function potGot(h, f, n){ const g = Math.min(n, potRoom(h, f)), k = potKey(PT.fi
 const potBag = h => [h.pots || 0, h.potM || 0, h.potL || 0], potPick = (b, need) => need >= PV.h[2] * .8 && b[2] ? 2 : need >= PV.h[1] * .8 && b[1] ? 1 : b[0] ? 0 : b[1] ? 1 : 2;
 // 一次算好的打完，照喝掉的 [小, 中, 大] 扣
 function potSpend(h, ub){ if (!ub) return; const n = ub[0] + ub[1] + ub[2]; if (n && typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); ['pots', 'potM', 'potL'].forEach((f, i) => { if (ub[i]) h[f] = Math.max(0, (h[f] || 0) - ub[i]); }); }
-function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), i = potPick(potBag(h), (1 - h.hp) * M); const f = PT[0][2 + i]; h[f]--; const b0 = h.hp; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); if (typeof potNum === 'function' && h === H()) potNum('hp', Math.round((h.hp - b0) * M)); return true; }   /* v22.83：喝了跳紅字（野外、委託、偷襲都走這裡） */   // v21.96：少的血夠多才喝大瓶，不浪費
+function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), i = potPick(potBag(h), (1 - h.hp) * M); const f = PT[0][2 + i]; h[f]--; h.potD = dk(); /* §D4-藥-連：這週喝過 */ const b0 = h.hp; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); if (typeof potNum === 'function' && h === H()) potNum('hp', Math.round((h.hp - b0) * M)); return true; }   /* v22.83：喝了跳紅字（野外、委託、偷襲都走這裡） */   // v21.96：少的血夠多才喝大瓶，不浪費
 // §D3-草（方絢 1/1「高區草藥用的個數比較少」，逐題定）：做一瓶要幾個草藥，[小, 中, 大] 各照草原～魔王城；0＝不能做。一瓶只用同一區的，不混放
 const POT_HB = [[3, 2, 1, 1, 1, 1, 1], [6, 5, 3, 2, 1, 1, 1], [0, 0, 0, 0, 6, 4, 3]];
 const herbKey = z => 'g' + z + '_1', herbHas = z => (S.mat || {})[herbKey(z)] || 0;

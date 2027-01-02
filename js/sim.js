@@ -566,7 +566,7 @@ function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function'
 
 // ================= 傷病 =================　§D4 §B5
 // v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
-function hurtWhy(h){ try { const P = power(h), o = h.mission;
+function hurtWhy(h){ if (PD.pt) return `（${PD.pt}）`;   /* §D4-藥-連 */ try { const P = power(h), o = h.mission;
   if (o && o.D && P < misShow(o)) return `（這件任務建議戰力 ${pwN(misShow(o))}，${pron(h)}只有 ${pwN(P)}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${pwN(D)}，${pron(h)}只有 ${pwN(P)}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
@@ -1530,7 +1530,7 @@ function resolveAg(){
       const R0 = o.res;   // v18：照真的打的結果
       if (R0 ? R0.nd && o.ag !== 'arena' : chance((o.ag === 'arena' ? [0, .05, .25] : [.04, .15, .38])[d.i] * (o.comp ? .6 : 1))) { h.dyingAg = 1; nearDeath(`執行事務所任務「${o.n}」時倒下`, 2); return; }
       if (R0 && !R0.light && !R0.heavy && !R0.nd) { evtEv('warn', '事務所任務', `「${o.n}」沒完成：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
-      h.act = 'idle'; injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); evtEnd(`「${o.n}」失敗`); return; }
+      h.act = 'idle'; pdHurt(R0 && R0.pt, () => injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`)); adj('trust', -6); addFame(-Math.round(o.fame * .3)); evtEnd(`「${o.n}」失敗`); return; }
   }
   setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20：不累就不用休一整個月
 }
@@ -1735,7 +1735,7 @@ function resolveMission0(){ HNOTE = null;
     gvFail(o, 'lose', gvP, isResc, 1);   // §F3-發 打輸扣發的人的交情（有人沒救回來的只寫紀錄）
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
     else if (R0 && !R0.light && !R0.heavy) { evtEv('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
-    else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
+    else { pdHurt(R0 && R0.pt, () => injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`)); adj('trust', -4); }
     evtEnd(`「${o.n}」失敗`);
   }
 }

@@ -146,20 +146,22 @@ function rtHits(h, s, Ms, pots){ const f = pkOne(h, s, Ms[0]), R = Ms.reduce((a,
   const of = k => k === 'brave' ? f : k === 'hot' ? (h.streak || 0) >= 3 ? f : 2 * f : k === 'proud' ? 2 * f : k === 'rash' || k === 'cheery' || k === 'loyal' ? R : k === 'careful' ? 2 * R : k === 'timid' ? cheerOn(h) ? R + f : 2 * R : R + f;
   const k1 = TRAITS[h.trait] ? h.trait : 'calm'; let T = of(k1); if (TRAITS[h.trait2]) T += (of(h.trait2) - T) * .5; T += n <= 0 ? R : n <= 2 ? f : 0; if (h.stress > 70) T += f;
   return { T:Math.min(T, k1 === 'careful' ? .5 : k1 === 'timid' ? cheerOn(h) ? .5 : .6 : .9), f, R }; }   // 謹慎最早剩五成、膽小最早剩六成
-const pkNeed = (h, s) => { const L = pkCh().filter(m => Math.abs(m.x - h.x) < 90 && !(m.rk >= PK_SIDE) /* 擠在後面打不到的不算 */).sort((a, b) => (b === h.target) - (a === h.target)); return L.length ? rtHits(h, s, L.map(m => monOf(m.z, m))) : null; };
+const pkMs = h => pkCh().filter(m => Math.abs(m.x - h.x) < 90 && !(m.rk >= PK_SIDE) /* 擠在後面打不到的不算 */).sort((a, b) => (b === h.target) - (a === h.target)).map(m => monOf(m.z, m));
 const PK_KEEP = ['careful', 'timid', 'calm'];   // 留最後一瓶，逃的時候喝
 const pkLastPot = h => PK_KEEP.includes(h.trait) && potTot(h) === 1 && !h.fl;
 // 40 級救命：騎士神聖守護、僧侶復活，各一個月一次
 function pkSaved(h, fx){ const br = h.br, j = h.job || 0; if (br === 'knight' && j >= 4 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sbPush(pkCh()); SKW.mark(fx, '神聖守護'); return 1; }
   if (br === 'priest' && j >= 4 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sbPush(pkCh()); SKW.mark(fx, '復活'); say3('reborn'); return 2; } return 0; }
 // 一次交手打完：喝藥、救命、撐不住就走（combat.js huntRound 最後叫）
-function pkTail(h, m, fx, s){ const nd = pkNeed(h, s), M = monOf(m.z, m);
+function pkTail(h, m, fx, s, pd = -1){ const Ms = pkMs(h), nd = Ms.length ? rtHits(h, s, Ms) : null, M = monOf(m.z, m); let rv = 0;
   if (nd && h.hp > 0 && h.hp < Math.max(potLine(h), nd.T + nd.f) && potTot(h) > 0 && !pkLastPot(h)) { drinkHp(h); fx.pot = 1; }
-  if (h.hp <= 0) { const k = pkSaved(h, fx); if (k === 1) { PKQ = () => pkFlee(h, m, 1); return; } if (!k) { h.hp = 0; PKQ = () => pkDown(h, M.nm); return; } }
+  if (h.hp <= 0) { const k = pkSaved(h, fx); if (k === 1) { PKQ = () => pkFlee(h, m, 1); return; } if (!k) { h.hp = 0; PKQ = () => pkDown(h, M.nm); return; } rv = 1; }
   h.pkSw = nd && h.hp < nd.T + nd.f * 1.5 ? 1 : 0;
   if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;
   if (!nd || h.grdN > 0 || h.hp >= nd.T) { h.rashHit = 0; return; }
+  const kp = PK_KEEP.includes(h.trait) ? 1 : 0; if (!h.rashHit && (fx.pot || rv) && pdGo(h, s, Ms, { k:'w' + h.zone, n:Math.max(0, pd) + (fx.pot || 0), keep:kp, gap:monGap(m.z, m.c), asp:sbAsp(h, s, sbOf(h)), T:p => rtHits(h, s, Ms, p).T })) return;   // §D4-藥-連：補得回來，下一次接著喝
   if (hasT(h, 'rash') && !h.rashHit) { h.rashHit = 1; return; }   // 急躁：再打一下才走
+  if (PKRD === 0 && h.pkRun !== dk()) pdMsg(h, m.z, pdWhy(h, Ms.length, h.potD === dk(), kp && potTot(h) === 1));   // 說出原因（去委託的路上由委託那邊說）
   const r = h.rashHit; h.rashHit = 0; PKQ = () => { if (!mons.some(o => o.gp != null && o.ps === 2)) return; pkGo(h, m, fx, r); }; }
 
 // ---------- 撤退、逃跑 ----------　§D4-逃
