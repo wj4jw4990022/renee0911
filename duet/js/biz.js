@@ -122,7 +122,7 @@ function eyeTxt(e){ const y = agLv('yan'), c = e.c; if (y < 5) return '';
 function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
   const dg = c.D ? danger(ratio(h, misD(c))).i : -1, cost = `${fmt(c.po ? poRw(c) : misPay(c, c.reward || c.gold || 0))} 金`;
   const facts = c.po ? [['', '要交', `${esc(matName(c.mat))} ×${c.cnt}`], ['', '倉庫有', `${matFree(c.mat)} 個`, matFree(c.mat) >= c.cnt ? '' : 'r'], ['', '報酬', cost]]
-    : [c.D && ['', '困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['', 'y', 'r'][Math.min(2, dg)]], ['', '要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週` /* §F1-10 v23.07：照隻數估 */], ['', '報酬', rmRw(c, cost)]].filter(Boolean);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */
+    : [c.D && ['', '困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['', 'y', 'r'][Math.min(2, dg)]], ['', '要做多少', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週` /* §F1-10 v23.07：照隻數估 */], ['', '報酬', rmRw(c, cost)]].filter(Boolean);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */
   const eye = eyeTxt(e);
   // §K總-18：別家也在搶的那三條（.bzrv 是教學手指要指的）
   const rvRow = e.rv ? `<div class="bzrv">${npCd(pgSy(IC('人際', 2), '', `<b class="co">${esc(e.rv)}也在談這件</b><small>先選怎麼辦，才能接下</small>`))}${[['a', '拚交情', '交情夠高就是你的'], ['b', '讓一點', '報酬少一成，一定拿到'], ['c', '讓給他們', '交情不掉']].map(([w, n, d]) => pgRo(`data-bz="rv_${w}_${i}"`, '', n, d, pgAr)).join('')}</div>` : '';
@@ -141,7 +141,7 @@ function bizTake(i){
   S.bizBack.splice(i, 1); c.until = Math.max(S.day + 1, e.until);
   if (c.intro) { const o = pick(BIZ_K.filter(k => k !== e.k && !bzLock(k))); if (o) { bzS(o).a = clamp(bzS(o).a + 8, 0, 100); ev('good', '人脈', `透過介紹，跟${BIZ[o].n}的交情變好了`); } }
   if (grOf(c) >= 5 && (e.k === 'mer' || e.k === 'noble') && !S.ugKnow && chance(.3)) { S.ugKnow = 1; ev('warn', '門路', `${BIZ[e.k].n}的客人私下跟你說：「有些事，可以找酒館後面的人。」`); }
-  if (c.ag) S.agTasks.push(c); else S.offers.push(c);
+  qReg(c, 1); if (c.ag) S.agTasks.push(c); else S.offers.push(c);
   closeMission(); renderAll(); setTimeout(() => openMission(c), 60); }
 function poTake(i, give){ const e = S.bizBack[i]; if (!e) return; const c = e.c; S.bizBack.splice(i, 1); c.until = S.day + 4; S.po = S.po || []; S.po.push(c);
   if (give) poGive(S.po.length - 1); else { ev('good', '採購單', `收下商會的採購單：${matName(c.mat)} ×${c.cnt}`); closeMission(); renderAll(); } }

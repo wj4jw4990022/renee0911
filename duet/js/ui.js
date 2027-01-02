@@ -130,7 +130,7 @@ function renderAlerts(){
   { const M = typeof CKB !== 'undefined' && CKB.miss && CKB.miss(h); if (M) a.push(['', `${M.who}還有話想跟你說`, 'ckm', '', '說話']); }   // §惡-7-7
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
   if (typeof CKB !== 'undefined' && CKB.ban(h) && !S.queue.length) a.push(['', `${CKB.banTxt(h)}${CKB.work(h) ? '，早上會去修橋' : ''}`, 'hero', 'state']); else if (!S.queue.length && !h.jl && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
-  else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
+  else if (S.queue.length) a.push(['g', `接了 ${qMisN()} 件委託（最多 ${Q_CAP} 件）：接下來「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
 
@@ -344,7 +344,7 @@ function renderReplies(){
     if (bx) { bx.className = 'qbox' + (w && w.p ? '' : ' np');
       const sd = q.key === 'story' && q.data ? q.data : null;   // v21.20（故-2-3 甲）：故事線現場提問：加「○○傳來訊息」和金色故事線標籤；他不肯的選項變灰
       bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}${sd && w.hero ? '<small class="qbsm">傳來訊息</small>' : ''}</b>` : ''}${sd ? `<b class="qbst">${typeof stImg === 'function' ? stImg('名單', 14) : ''}${esc(sd.st)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
-        ${typeof jcRow === 'function' ? jcRow(q) : ''}<div class="qbo${cols === 2 && n > 2 ? ' q2' : ''}" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}><span>${esc(optBx(o)[0])}</span>${optBx(o)[1] && !pr ? `<small class="qs">${esc(optBx(o)[1])}</small>` : ''}${pr ? `<small>${optBx(o)[1] ? esc(optBx(o)[1]) + '・' : ''}錢不夠</small>` : nr ? `<small>${esc(nr)}</small>` : q.key === 'nego' && i === 1 ? '<small class="qs">那一週沒有收入</small>' /* 方絢 12/22（第二階段試跑第 18 條） */ : ''}</button>`; }).join('')}<button class="pb q0${cols === 2 && n % 2 ? ' qw' : ''}" data-a="-1">${q.key === 'hid' ? '回去看' : '不說話'}</button></div>
+        ${typeof jcRow === 'function' ? jcRow(q) : ''}<div class="qbo${cols === 2 && n > 2 ? ' q2' : ''}" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}><span>${esc(optBx(o)[0])}</span>${optBx(o)[1] && !pr ? `<small class="qs">${esc(optBx(o)[1])}</small>` : ''}${pr ? `<small>${optBx(o)[1] ? esc(optBx(o)[1]) + '・' : ''}${q.key === 'defPrep' ? `還差 ${fmt(optCost(o) - Math.max(0, S.gold))} 金` : '錢不夠'}</small>` : nr ? `<small>${esc(nr)}</small>` : q.key === 'nego' && i === 1 ? '<small class="qs">那一週沒有收入</small>' /* 方絢 12/22（第二階段試跑第 18 條） */ : ''}</button>`; }).join('')}<button class="pb q0${cols === 2 && n % 2 ? ' qw' : ''}" data-a="-1">${q.key === 'hid' ? '回去看' : '不說話'}</button></div>
         <div class="qbtm"><i id="qBar" style="width:${rem / tot * 100}%"></i></div><b id="qCd" hidden></b>`;   // 開發者 12/8 選金黃按鈕、「不說話」淡灰；倒數變成框底一條細線
       bx.hidden = false; if (typeof jcRowBind === 'function') jcRowBind(bx, q);   // §B1-卡-問：再轉職多一行「會學到新招　看一下」
       bx.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (q.key === 'hid' && typeof hidResume === 'function') { hidResume(q, +b.dataset.a); return; } /* §I7-13：回到整頁，選了就演結尾 */ const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); }); }
@@ -560,7 +560,7 @@ function eventView(h){
     <div class="sec2 f16 mu">比賽紀錄</div>${th.length || ah.length ? `<div class="pb nwl">${th.map(t => `<div>${IC('對手', 2)}<span class="f16">第 ${t.y} 年武鬥大會・${esc(t.hero)}</span><span class="pb ns etag ${t.me ? 'g' : 'p'}">${['首輪淘汰', '四強', '亞軍', '冠軍'][t.place]}</span></div>`).join('')}${ah.map(t => `<div>${IC('代表作', 2)}<span class="f16">第 ${t.y} 年勇者大賞・${esc(t.hero)}</span><span class="pb ns etag ${t.won ? 'g' : 'p'}">${t.won} 座${t.harsh ? '・最操' : ''}</span></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">還沒有比賽紀錄</div>'}`;
 }
 const LIFE_BIG2 = /^和.+結婚$|^孩子.+出生$/;   // §B4-大（方絢 12/31）：結婚、孩子出生也算大事，同時留在「感情」
-function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退|^用自己的積蓄(?!環遊大陸)|^買下自己的房子$|人氣王|最幸福勇者|怪物潮|^環遊大陸一趟回來$/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
+function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退|^用自己的積蓄(?!環遊大陸)|^買下自己的房子$|人氣王|最幸福勇者|怪物潮|擋住了.+怪$|^環遊大陸一趟回來$/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
 const chestOpenN = () => { const L = S.ware || [], w = L.filter(c => !c.t).length; return w + Math.min(L.length - w, S.keys || 0); };   // 木箱不用鑰匙，全部算；銀箱、金箱看鑰匙有幾把（12/26 鑰匙變少，沒鑰匙時木箱也要標）   // §K4 v22.83（AI 試跑 v22.80 第 93～110 步）：選單紅點算的能開的寶箱，倉庫裡「寶箱」分頁也標同一個數字
 // §K1 v23.30 之後（方絢 12/23「委託跟倉庫有顯示1但打開都沒新東西」）：選單格子上的數字，點進去第一眼一定要看得到它在講什麼；不用你處理的不掛
@@ -583,7 +583,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
   const cr = typeof cloud !== 'undefined' && cloud.remote, newer = cr && (cr.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cr.gen !== S.gen || cr.day !== S.day);
   set('set', newer ? '!' : 0, '');
   set('ppl', sickFr().filter(n => n.sickSee !== n.sick).length, 'y');   // 他在問你的事不掛在這裡：問題框本來就在畫面上
-  const ring = $('qRing'); if (ring) { const n = S.queue.length; ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_MAX)); ring.parentNode.parentNode.classList.toggle('empty', !n && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = Math.min(n, Q_MAX); }   // v17.29：任務方塊下方 4 格進度
+  const ring = $('qRing'); if (ring) { const n = Math.min(qMisN(), Q_CAP); ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_CAP)); ring.parentNode.parentNode.classList.toggle('empty', !n && !S.queue.length && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = n; }   // v17.29：任務方塊下方 4 格進度
 }
 // 大事件：整頁劇情
 const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'plague', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
@@ -868,7 +868,7 @@ const FEAT = [
   { id:11, r:5, m:10, k:['rv'], t:'對手動向', d:'別家事務所在做什麼', p:'「對手動向」看得到別家在做什麼。', pg:['別家事務所也在帶勇者。', '他們最近在做什麼，看「事務所」的「名聲」，按「對手動向」。'] },
   // 6 號（回憶）方絢 1/1 拿掉：「紀錄」一開始就有
   // v22.70（開發者 12/19 選「新手期間教到才出現」）：新手教學期間選單一開始只有「委託」，下面這幾顆教到、用到才開：排程＝教排休假那天（他第一次有點累）；其他的教學結束後一週開一樣（c：不在新手教學就算條件到了）。選「不用教」、舊存檔一開始全開（featMig）
-  { id:12, k:['sch'], pg1:'他每週要做什麼看這裡。', t:'排程', d:'排他接下來每週做什麼', p:'接下來每一週要做什麼，都排在這裡。', pg:['他接下來每週要做什麼，都排在「排程」。', '一格是一週，排好的委託在這裡看得到。', '他累了，也可以在這裡幫他排一週休假。'] },   /* §K0-1-1 v23.07：翻頁卡三頁 */
+  { id:12, k:['sch'], pg1:'他接了哪些事看這裡。', t:'排程', d:'排他接下來做什麼', p:'接下來要做什麼，都排在這裡。', pg:['他接下來要做什麼，都排在「排程」。', '接好的委託一件一條，做到哪都寫在右邊。', '他累了，按「別的事」的 ＋，幫他排一週休假。'] },   /* §K0-1-1 v23.07：翻頁卡三頁 */
   { id:13, k:['hero'], pg1:'他的血、體力、心情看這裡。', t:'狀態', d:'他現在的血、體力、心情', p:'我現在好不好，看這裡就知道。', pg:['他現在的血、體力、心情，都在「狀態」。', '累了、不開心了，這裡先看得出來。', '選單裡多了「狀態」，想看再點。'] },
   { id:14, k:['equip'], t:'裝備', d:'他身上穿戴的東西', p:'我身上穿的、拿的都在這裡。', pg:['他身上穿的、拿的，看這裡。'] },
   { id:15, k:['shop'], t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['商店開了。買的藥水放進櫃子，他會自己來拿。', '公會前兩個月會送藥水，先不買也可以。'] },
@@ -909,7 +909,7 @@ function afterTalk(fn){ const c = BUB.cur; if (offline || !c) return fn(); const
 function popCalm(fn){ const f = () => (typeof LFE !== 'undefined' && LFE) || gateFight() ? popWhenFree(f) : fn(); popWhenFree(f); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => (typeof htOn === 'function' && htOn()) /* §I2-8-頁 */ || pkBusy() /* §C1-群：正在打一群、正在逃 */ || (typeof cinWaitPop === 'function' && cinWaitPop()) /* §K2-13：打卡卡正等著跳，別的卡先讓它 */ || (typeof CW_A !== 'undefined' && !!CW_A) /* §K4-店-看：夥計正在遞東西，別的卡片先等（carwant.js） */ || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, gateFight = () => { const h = H(); return !!(h && h.target && h.target.gate) || elFight() /* §C2-5 */; }, popBusy = () => (typeof htOn === 'function' && htOn()) /* §I2-8-頁 */ || sgLive() /* §D6-7 正在守村 */ || pkBusy() /* §C1-群：正在打一群、正在逃 */ || (typeof cinWaitPop === 'function' && cinWaitPop()) /* §K2-13：打卡卡正等著跳，別的卡先讓它 */ || (typeof CW_A !== 'undefined' && !!CW_A) /* §K4-店-看：夥計正在遞東西，別的卡片先等（carwant.js） */ || (typeof GWIN !== 'undefined' && !!GWIN) /* §D1-5-開路：打贏守門的畫面演的時候什麼都先等 */ || turnBusy() /* §F4-序 */ || gmStay() /* §F3-發-長 公會長正在跟他說話 */ || gateFight() /* 正在打守門：卡片、問題等打完 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 // §K0-1-打（方絢 1/1「等他打完才跳」）：他正在打、正在逃、委託現場在演，新功能卡和「接下來會碰到的事」的卡先等；打完、身邊沒有怪，再隔現實 3 秒才放行。
 // 只看當下，不存記號（重開不會卡住）；FEAT_FT 只在這次開著的頁面用，不存檔
@@ -1000,7 +1000,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
 const SHEET_MV = { 'hero/album':['hero', 'us'], 'hero/promise':['hero', 'us'], 'hero/mem':['hero', 'us'], 'hero/ach':['hero', 'score'], 'quest/done':['hero', 'score', 'done'], 'quest/closed':['hero', 'score', 'done'], 'office/gens':['hero', 'life', 'gens'], 'office/wall':['hero', 'life', 'gens'] };
 const sheetTo = (t, sb) => { const m = sb && SHEET_MV[t + '/' + sb]; return m || [t, sheetFix(t, sb)]; };
 const sheetOk = (t, sb) => { [t, sb] = sheetTo(t, sb); if (!sb) return true; const mk = mbFind(t, sb); return (!mk || featOn(mk)) && pgOn(t, sb); };   // §K0 v22.84（Duet 五局：按鈕帶去還沒開的功能）：這一頁開了沒
-function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ let m10k; [t, sb, m10k] = sheetTo(t, sb); m10Reset(); if (t === 'office' && sb === 'fac9' && !featOn('fac') && featOn('fin')) sb = 'money';   /* §K1-併：設施還沒開，點地圖上的事務所先看收支 */ if (!sheetOk(t, sb)) { toast('這個還沒開放，再玩一陣子就會開'); return; }   // v20.45：點建築也擋住還沒開的功能
+function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ let m10k; [t, sb, m10k] = sheetTo(t, sb); m10Reset(); if (t === 'office' && sb === 'fac9' && !featOn('fac') && featOn('fin')) sb = 'money';   /* §K1-併：設施還沒開，點地圖上的事務所先看收支 */ if (!sheetOk(t, sb)) { toast('這個還沒開放，再玩一陣子就會開'); return; }   // v20.45：點建築也擋住還沒開的功能
   navPush(t, sb);   // v22.11（開發者 12/15 快速跳轉草圖「可以」）：從別頁跳過來，記住剛剛那頁，左上變「◀ 剛剛那頁」
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); if (m10k) m10Go(m10k, null, 1); /* 直接打開裡面那一層 */ m10Seen(); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
@@ -1127,13 +1127,12 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   B.querySelectorAll('[data-mw]').forEach(b => b.onclick = () => { if (typeof mwQueue === 'function') mwQueue(); });   // §B4-3-戰：下戰帖那一張
   B.querySelectorAll('[data-bye]').forEach(b => b.onclick = () => { const [id, rid] = b.dataset.bye.split('|'); if (typeof byeTaskGo === 'function') byeTaskGo(id, rid); });   // v21.99：託付的事
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
-  B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
-  B.querySelectorAll('[data-scp]').forEach(b => b.onclick = () => { SCHP += +b.dataset.scp; renderSheet(); });   // v22.35：排程翻頁
+  B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(b.dataset.sc));
   B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop()); B.querySelectorAll('[data-skw]').forEach(b => b.onclick = () => skwPop()); pinNextBind(B);   // §D2-本-方
   B.querySelectorAll('[data-rvlog]').forEach(b => b.onclick = () => openPop(`<div class="nwl pop" style="max-height:55vh;overflow:auto">${(S.rvLog || []).slice().reverse().map(x => `<div>${IC('對手', 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${ym(x.d)}</small></div>`).join('')}</div>`, '對手動向紀錄', '對手'));   // v21.10   // v21.10：點月份跳小窗
   B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
-  function qDo0(q, i){ const h = H(); qSel = null;
-    if (q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.myDuel) { /* §B4-3-戰：戰帖拿掉後，委託頁那一張會自己再出現 */ } else if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }
+  function qDo0(q, i, ok){ const h = H(); qSel = null;
+    if (q === 'del') { const it0 = S.queue[i]; if (!it0 || it0.fin) return; if (!ok && qGot(it0)) { schDelAsk(it0, () => { const j = S.queue.indexOf(it0); if (j >= 0) qDo0('del', j, 1); }); return; }   /* §F1-3-拿：已經有東西的先問 */ const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.myDuel) { /* §B4-3-戰：戰帖拿掉後，委託頁那一張會自己再出現 */ } else if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(qReset(it)); else if (it && it.kind === 'offer' && !(it.until && S.day >= it.until)) S.offers.push(qReset(it)); }
     else if (q === 'up' || q === 'pin') qPin(i, 1);   // v22.35（他挑，你可以插隊）：原本的「往前排」改成「排到最前面」，那件他就先做
     else if (q === 'unpin') qPin(i, 0);
     queueComment(); renderAll(); }
@@ -1192,7 +1191,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     DUETLS.removeItem(BK_KEY); DUETLS.removeItem(SAVE_KEY); DUETLS.removeItem('gy_album'); DUETLS.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
 }
 let resetArm = false;
-const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01022354</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
+const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01030015</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
 // v14.5：顯示偏好（存在這台裝置，跟遊戲進度分開，重新開始不會清掉）
 const PREF_KEY = 'guyongzhe_pref';
 let pushMsg = '';

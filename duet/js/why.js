@@ -96,13 +96,11 @@ function whyDo(h, k){ const W = WHYK[k]; if (!W || W.g) return {};
   const c = st('ask'); return !c.off ? msg('去傳訊息，問問他') : c.cd ? { s:'你已經問過他了' } : {}; }
 function whyGo(){ const h = H(), x = h && featOn('why') && whyPick(h), D = x && whyDo(h, x.k); if (D && D.go) D.go(); else renderSheet(); }
 
-// 排程：直接翻到「接下來 12 週」，箭頭指最近一個空的週（只指第一次）
+// 排程：箭頭指「別的事」那排的 ＋（只指第一次）；畫在 schq.js m10Cal
 let WHY_ARW = null;
 function whySch(){ const h = H();
   openSheet('quest', 'sch'); if (S.whyAr || S.queue.length >= Q_MAX) return;
-  const i = schedCells(h, 0).findIndex((c, j) => j > 0 && c.i == null && !c.t); if (i < 0) return;   // 這週已經過一半了，從下週找起
-  S.whyAr = 1; WHY_ARW = dk() + i; renderSheet(); }
-const whyArw = c => WHY_ARW != null && WHY_ARW === dk() + c ? `<i class="wyar">${IC('往下箭', 2)}</i>` : '';
+  S.whyAr = 1; WHY_ARW = 1; renderSheet(); }
 
 // ---------- 畫面 ----------
 function whyIc(k, h, sc){ whyArt(); const n = k === 'drink' && youth(h) ? '果汁杯' : WHYK[k].ic, u = ART.ui[n]; return IC(n, u && u[0] > 20 ? Math.max(1, sc - 1) : sc); }

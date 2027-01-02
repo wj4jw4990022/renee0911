@@ -162,7 +162,7 @@ function sbIn(h, s, K, M, d0, imm){ const kn = h.br === 'knight' && h.job, on = 
   let d = d0 * (on['怒吼'] > 0 ? .7 : 1) * (1 - s.df / 100 * (M.fx === 'dark' ? .5 : 1)) * (s.tk || 1), back = 0; const blk = Math.random() < (s.blk + (on['鐵壁'] > 0 ? 40 : 0)) / 100;
   if (blk) { const e = d * (kn ? .8 : .7); d -= e; if (kn) { back = s.atk * .5; if (h.job >= 3) K.pn = Math.min(s.atk * 2, (K.pn || 0) + e); } }
   sbHurt(h, s, K); return { blk, d, back }; }
-function sbHurt(h, s, K){ rageGain(h, K, SB_RAGE.hurt, s); K.eye = Math.max(0, (K.eye || 0) - 10); if (K.ch && K.ch.k === '瞄準') K.ch.t += .3; }   // 挨了一下（捨命一擊扣自己的血也算）
+function sbHurt(h, s, K){ rageGain(h, K, SB_RAGE.hurt, s); K.eye = Math.max(0, (K.eye || 0) - 10); if (K.ch && K.ch.k === '瞄準' && (K.ch.ad = (K.ch.ad || 0) + .3) <= 1) K.ch.t += .3;   /* 一次最多多瞄 1 秒：被好幾隻圍著一直挨打，原本會整場都在瞄、射不出去（1/2 攻村試算發現） */ }   // 挨了一下（捨命一擊扣自己的血也算）
 // 出手完自己回幾成血：dt＝這次出手花了幾秒
 const sbEnd = (h, K, dt) => !h.job ? 0 : (h.br === 'priest' ? .01 * dt / STEP / TEMPO : 0) + (h.br === 'knight' && h.job >= 3 ? .0075 * dt / STEP : 0) + (K.on['淨化光圈'] > 0 ? SB['淨化光圈'].heal * dt : 0);
 // 震開整群（神聖守護、復活）：1.5 秒打不到他

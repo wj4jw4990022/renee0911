@@ -28,7 +28,7 @@ const BP_NUM = { stress:.9, exp:1.05, div:100, vil:1.05, atk:1.02, fame:1.05, mo
 const BP_DREAM = ['parents', 'travel', 'tavern', 'school', 'dojo', 'statue', 'orphan'];
 const BP_END = ['dead', 'retired', 'left', 'dying'];
 const BP_LOG = [[/^買下自己的房子$/, 'house'], [/^和.+結婚$/, 'wed'], [/^孩子.+出生$/, 'kid'], [/^第 \d+ 年武鬥大會冠軍$/, 'champ'], [/拿下賽馬大會冠軍$/, 'race'],
-  [/年度最佳勇者|年度人氣王|年度最幸福勇者|年度最佳搭檔/, 'award'], [/^在村口擋住了怪物潮$|^帶頭擊退了怪物潮$|^勉強守住了怪物潮$|^擊退闖進村子的魔物$/, 'guard'], [/^環遊大陸一趟回來$/, 'travel']];
+  [/年度最佳勇者|年度人氣王|年度最幸福勇者|年度最佳搭檔/, 'award'], [/^在村口擋住了怪物潮$|^在大門外擋住了.+的怪$|^在村口擋住了來攻村的怪$|^帶頭擊退了怪物潮$|^勉強守住了怪物潮$|^擊退闖進村子的魔物$/, 'guard'], [/^環遊大陸一趟回來$/, 'travel']];
 const bpE = (h, k) => (h && h.bp && h.bp[k]) || null;
 const bpLive = e => !!e && (e.u == null || dk() <= e.u * WK + (e.m ? WK - 1 : 0)) && (e.n == null || e.n > 0);   // 一年的：到期那個月的第一週還算，當月又拿到就接著算；月底結算時拿到的（年度大賞，e.m）算到那個月最後一週，下一次頒獎先算、又得獎就直接接著
 const bpHas = (h, k) => bpLive(bpE(h, k));
