@@ -63,3 +63,8 @@ schedPop = dayPw(schedPop);
 function qHow(o){ const t = o && o.qt; if (!t) return ''; const m = o.qm >= 0, pic = m && ['col', 'back', 'sweep'].includes(t) ? `<img class="pgmn" src="${monCanvas(lvType(o.z, o.qm), 'pic', 0).toDataURL()}" alt="">` : qImT(o) || IC('任務', 2);
   const s = { col:'有時候會掉，也可以跟別的委託一起做', back:'東西在其中一隻身上，打了才知道', sweep:'別的委託打到的也算', find:'東西掉在路上，一處一處找', gather:'走到了就採，怪來了先打', rope:'走到斷掉的地方就修', lamp:'走到了就點，怪來了先打', water:'從井邊提到營地，被撞到會灑出來', net:'在岸邊一處一處撈', pet:'順著腳印找，找到就牽回來', oasis:'順著線索找' }[t];
   return s ? pgSy(pic, m ? `打倒${qMonN(o)}` : '怎麼做', s) : ''; }
+
+// 換勇者：還沒過期的委託回到板上，前一位拿到的東西收走、進度從零　§F1-3-拿
+function qHeir(h){ const L = [...(S.queue || []), h && h.mission, h && h.offMis && h.offMis.o].filter((o, i, A) => o && A.indexOf(o) === i && qIsMis(o) && o.qt && !o.ag && !o.won && !o.fin && !(o.until && o.until < S.day) && !o.zg);
+  if (S.mt && S.mt.chests) S.mt.chests = S.mt.chests.filter(c => c.qi == null); return L.map(qReset); }
+{ const n0 = nextGen; nextGen = function(){ let L = []; try { L = qHeir(H()); } catch (e) { console.error(e); } const r = n0.apply(this, arguments); L.forEach(o => { if (!(S.offers || []).some(x => x.id === o.id || x.n === o.n)) S.offers.push(o); }); save(); return r; }; }   // 新的人那批板子貼好以後再放回去

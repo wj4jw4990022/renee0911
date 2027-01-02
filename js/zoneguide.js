@@ -69,6 +69,9 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
   else if (B && dr && DR.no === 8) B.s = 1;   // 正在講
   else if (B && B.t == null && !dr) { const q = (S.bigQ || []).some(x => x.no === 8); if (!q || B.s) B.t = zgNow();   /* 講完，或你按了「晚點再談」（他下次走進來會再問，卡先照走） */ else if (famGrief(h)) B.q = dk();   /* 家裡出事時先不講，過了再算兩天 */ else if (B.z <= 2 && dk() - B.q >= 2) { S.bigQ = S.bigQ.filter(x => x.no !== 8); B.t = -99; } }   // 兩天內都沒走進事務所：不講了，直接跳卡
   if (Z.g && !(S.offers || []).some(o => o.zg)) { Z.g = 0; if (Z.lead === 'q') Z.lead = ''; if ((S.queue || []).some(o => o.zg) || h.mission && h.mission.zg) { TALKN++; try { say('第一次去森林！'); } finally { TALKN--; } } }
+  // §F1-3-教（方絢 1/2）：手上已經 5 件，接不了：黃框先收，空出一格那天再帶
+  if (Z.lead === 'q' && qFull() && (S.offers || []).some(o => o.zg)) { Z.lead = ''; Z.full = 1; sysSee(`手上已經接 ${Q_CAP} 件，第一件森林委託空一格再來接`); }
+  if (Z.full && !qFull() && !Z.lead) { Z.full = 0; if (zgLead() && (S.offers || []).some(o => o.zg)) { Z.lead = 'q'; Z.ld = dk(); Z.lt = zgNow(); Z.l2 = 0; } }
   if (Z.lead === 'q' && Z.l2 === 0 && zgNow() - (Z.lt ?? 0) >= 2 && !uiOpen() && !document.querySelector('#mission.on')) { Z.lead = ''; Z.l2 = dk(); }   // §F3-洞（事件順序表 4丙）：兩小時沒照黃框按，先收掉往下走，下一週再帶一次
   if (Z.l2 > 0 && dk() > Z.l2 && !Z.lead && zgLead() && !dunWant() && !dunWk() && (S.offers || []).some(o => o.zg)) { Z.l2 = -1; Z.lead = 'q'; Z.ld = dk(); }
   if (B && B.d === dk()) return;   // 打贏那天不跳任何卡

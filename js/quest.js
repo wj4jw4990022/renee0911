@@ -174,3 +174,13 @@ function qAvg(o){ if (!QT_HIT[o.qt]) return 0; const left = Math.max(0, o.qn - q
 // 一趟打不完要跑幾趟（限時的每多一趟多給 1 週，方絢 1/2 22:04）：試打 10 次，看一趟平均打倒幾成
 const QTRIP = new Map();
 function qTrips(h, o){ if (!o || !(o.D > 0) || o.boss || o.boss2) return 1; const key = (o.id || o.n) + '|' + Math.round(power(h)) + '|' + potTot(h); if (QTRIP.has(key)) return QTRIP.get(key); let k = 0, n = 0; try { FS_DRY = {}; for (let i = 0; i < 10; i++) { const r = simMission(h, o); n += r.total || 1; k += r.ok ? r.total || 1 : r.kills || 0; } } catch (e) { n = k = 1; } finally { FS_DRY = 0; } const v = clamp(Math.ceil(n / Math.max(1, k) - .15), 1, 4); if (QTRIP.size > 200) QTRIP.clear(); QTRIP.set(key, v); return v; }
+
+// ---------- 教學兩頁（方絢 1/2）：第一次接到收集、第一次身上有兩件，各一頁，不同一天 ----------　§F1-3-教
+// S.tut.qh＝{ get:收集那頁看過, two:兩件那頁看過, d:上一頁是哪天跳的 }。舊存檔（這版以前就開的）、換過勇者：當作看過；關掉教學：不跳，規則照樣有效
+const qTutNew = () => S.day === 0 && wkOf() === 0 && !(S.qDone || []).length;
+function qTutTick(){ if (!S || !S.tut || offline || OFFP || !H()) return; const T = S.tut, h = H(); if (!T.qh) T.qh = qTutNew() && (S.gen || 1) === 1 ? {} : { get:1, two:1 }; const Q = T.qh; if (Q.get && Q.two || !T.on || (S.gen || 1) !== 1) return;
+  const L = qAll(), k = !Q.get && L.some(o => o.qt === 'col') ? 'get' : !Q.two && L.length >= 2 ? 'two' : ''; if (!k || Q.d === dk() || !lifeOk(h)) return;
+  if (S.q || S.bq || S.paused || document.hidden || S.agOut || tutCur || T.line || T.fk || sheetT || popBusy() || uiHold() || popHold() || isAsleep() || VRAID || DR || LFE || ROADV || (t1On() && !t1Free()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv, #tmenu, #hmenu')) return;
+  Q.d = dk(); popMark(); const o = L.find(x => x.qt === 'col'), done = () => { Q[k] = 1; popMark(); if (typeof t1Gap === 'function') t1Gap(); save(); };
+  if (k === 'get') flipCard((c => c && c.toDataURL ? `<img src="${c.toDataURL()}" style="height:72px;image-rendering:pixelated" alt="">` : IC('排程', 5))(qImg(o)), '收集的委託', ['接了才會掉，湊滿就完成。'], done); else flipCard(IC('排程', 5), '一次接好幾件', ['接了的都會一起算。'], done); }
+setInterval(() => { try { qTutTick(); } catch (e) { console.error(e); } }, 1000);

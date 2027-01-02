@@ -28,7 +28,7 @@ const TUT = [
         if (document.querySelector('#mission.on #mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '接下，我就出發。' : '接下，做完手上的就去。'];
       }
       if (sheetT === 'quest' && SS('q')) {
-        return [document.querySelector('#shB [data-o]'), menuSay() ? menuSay() + '。你慢慢挑一件我打得贏的。' : '挑一件我打得贏的。'];
+        return [document.querySelector('#shB [data-o]'), S.offers.some(o => o.n === T1_COW) ? '就這件吧，幫農夫把牛找回來。' : menuSay() ? menuSay() + '。你慢慢挑一件我打得贏的。' : '挑一件我打得贏的。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按「委託」。'];
       if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來

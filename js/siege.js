@@ -298,7 +298,7 @@ function sgCome(h){ if (!lifeOk(h)) return; if (h.mission && h.mission.lv && h.m
 const defOwe0 = h => { if (h.mission) { defBring(h); parkSay(); } };
 function sgTick(){ if (!S || offline || OFFP || !H() || performance.now() < 4000) return; const h = H(), P = S.defPrep; if (!lifeOk(h) || h.jl) return;
   // 舊存檔：預告過、還沒記是哪一區的
-  if (P && P.z == null) { const z = sgZone(); S.defPrep = null; if (z >= 0) { sgWarn(h, z, { fence:P.fence, merc:P.merc }); if (S.defPrep.m) S.defPrep.m = 2; } else S.defNext = S.day + 2; return; }
+  if (P && P.z == null) { const z = sgZone(); S.defPrep = null; if (z >= 0) { sgWarn(h, z, { fence:P.fence, merc:P.merc }); } else S.defNext = S.day + 2; return; }
   // 換了勇者：照新的人重算、重新預告，付過的準備算數，夥伴重選
   if (P && P.gen !== (S.gen || 1)) { const z = sgZone(); S.defPrep = null; S.qq = S.qq.filter(q => q.key !== 'defPrep'); if (S.q && S.q.key === 'defPrep') { S.q = null; renderReplies(); } if (z < 0) { S.defPrep = null; S.defPaid = { fence:P.fence, merc:P.merc }; S.defNext = S.day + 2; } else { S.defNext = S.day + 1; sgWarn(h, z, P); } return; }
   if (P && S.defPaid) { P.fence = P.fence || S.defPaid.fence; P.merc = P.merc || S.defPaid.merc; if ((P.fence || P.merc) && !P.m) P.m = 1; S.defPaid = null; }
