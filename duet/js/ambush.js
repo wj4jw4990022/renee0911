@@ -3,6 +3,8 @@
 // 野外偶爾被強很多的怪偷襲：撞上來固定掉三成五的血（AMB_HIT）；照個性決定逃、硬撐、還是先喝藥；打贏多一份素材和經驗；倒下接原本的瀕死
 const AMB_SAY = '這隻……不對勁！'; let AMB_ON = 0;   // AMB_ON：正在說這一句（六種個性說法不同，不能用字比對，js/ev_voice.js）
 const AMB_P = .8;                  // 有出門打怪的月份八成會遇上一次（他不是每個月都出門打怪，算下來約一兩個月一次）
+const AMB_PT = .4;                 // §D1-5-路 有故事寶物（鐵匠的秘密「當面揭穿」、地下勢力「拆穿灰鼠」，有一件或兩件都一樣）：四成（方絢 1/2 選「少一半」）
+const ambPr = () => typeof stT === 'function' && (stT('vil', 0) || stT('under', 0)) ? AMB_PT : AMB_P;
 const AMB_HP = 1.8, AMB_ATK = 2;   // 照那一區最強那隻的血、攻擊再放大
 const AMB_HIT = .35;               // §D4-3b：衝過來撞那一下掉滿血的三成五（方絢 12/24「發狂的怪 那一撞改3.5成」），最少留 4%，不會一撞就倒
 const AMB_FIGHT = ['rash', 'hot', 'proud', 'brave'];   // 這幾種個性會硬撐
@@ -21,7 +23,7 @@ const ambP = m => { const d = S.t - m.amb.st; return d < 0 ? 1 : clamp(d / AMB_R
 function ambStep(h){
   if (offline || !(h.zone >= 0)) return false;
   if (h.gateGo != null || h.gateDk === dk() || pkBusy()) return false;   // §D4-3（方絢 12/22「打守門那天不會被偷襲」）：往守門走、打守門、打完（輸贏都算）的那一天都不出偷襲；這個月那一次留到下次出門打怪
-  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && zgAmb() /* §K0-3：第一件森林委託做完的下個月才開始 */ && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
+  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && zgAmb() /* §K0-3：第一件森林委託做完的下個月才開始 */ && chance(ambPr()) ? rand(8.5, 14) : 99; h.ambHold = 0; }
   const run = mons.find(m => m.amb && m.amb.ph === 'run'); if (run) { if (ambP(run) >= 1) ambHit(h, run); return true; }
   const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
   if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === dk()) return false;
