@@ -162,7 +162,7 @@ const wqBackCart = o => { if (o.lv) delete o.lv.rq; };
 const qKeep = (o, r) => !!o && !!o.lv && !!o.lv.w && !!r && ['hp', 'road', 'nd'].includes(r.why || (r.nd ? 'nd' : '')) && !o.boss && !o.boss2 && !o.rv && !o.story && !o.defW && !o.defB && !o.ag && !o.ug && !o.nite && !o.myDuel && !o.rookie && !o.duel;
 function qRetreat(h, o, r){ qSweepUp(1); misSweep(h, o); if (o.lv.done || h.mission !== o) return; const L = o.lv; L.first = 1; if (L.ph) { L.ph = 0; if (h.dlv && h.dlv.mid === dlvMid(o)) h.dlv = null; if (L.sp && L.sp[L.hit]) { L.got = 0; L.sp[L.hit].d = 0; } }
   const pos = [h.x, h.y]; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay; if (h.offMis && h.offMis.o !== o) parkPin(h.offMis.o); h.offMis = { o, days:Math.max(1, h.actDays || 1), at:dk(), ret:1 }; h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; if (!offline) [h.x, h.y] = pos; h.leg = null; h.tx = GX; h.ty = GY;
-  const pg = o.qt ? `，${qTxt(o, 1)}` : L.w ? `，${wqTxt(o)}` : ''; ev('warn', '撤退', `「${o.n}」還沒做完${pg}，${h.name}先回來，養好再接著做`);
+  const pg = o.qt ? `，${qTxt(o, 1)}` : L.w ? `，${wqTxt(o)}` : ''; ev('warn', '撤退', `「${o.n}」還沒做完${pg}，${r.pt ? r.pt + '，' : ''}${h.name}先回來，養好再接著做`);
   if (r.nd) nearDeath(`執行「${o.n}」時失手`, o.z); else if (r.light || r.heavy) injure(r.heavy ? 'heavy' : 'light', `做「${o.n}」時受傷`); else { adj('mood', -3 * loseMood(h)); setAct('rest'); }
   if (!offline && h.act !== 'dying') say(pickS(['先回去養傷，東西我留著', '撐不住了……進度都還在，下次再來'])); }
 
