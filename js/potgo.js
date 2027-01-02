@@ -13,12 +13,13 @@ function pdCan(hp, M, loss, n, have, bag, pv, T, pz){ const b = bag ? bag.slice(
 const PD = { on:0 }, pdClk = () => dk() * DAY_SEC + S.t;
 function pdTake(h, k){ const d = pdClk() - PD.at, n = PD.on && PD.h === h && PD.k === k && d >= 0 && d < 4 ? PD.n : -1; PD.on = 0; return n; }   // 這一次輪到他：回傳已經喝了幾瓶，-1＝照平常出手
 // 喝完還在撤退線下：能補回來就記下「下一次改喝一瓶」，回傳 true＝先不撤。Ms 身邊的怪、o.n 這次連喝已經幾瓶、o.keep 特意留的、o.T(剩幾瓶) 撤退線
-function pdGo(h, s, Ms, o){ const p = potTot(h), have = p - (o.keep || 0); if (offline || have <= 0 || o.n >= PD_MAX) return false;
+function pdGo(h, s, Ms, o){ const p = potTot(h), have = p - (o.keep || 0); if (have <= 0 || o.n >= PD_MAX) return false;
   const R = Ms.reduce((a, M) => a + pkOne(h, s, M) * M.sp, 0); if (h.hp <= R) return false;   // 各挨一下就倒了：不喝，快走
   if (!pdCan(h.hp, maxHp(h), R / (o.gap * o.asp), o.n, have, potBag(h), 0, j => o.T(p - j), h.poison)) return false;
   Object.assign(PD, { on:1, h, k:o.k, n:o.n, at:pdClk() }); return true; }
 // 受傷的那條訊息也要說得出為什麼撤：injure 前後包一層，hurtWhy（sim.js）接在後面
 function pdHurt(t, f){ PD.pt = t || ''; try { f(); } finally { PD.pt = ''; } }
+const pdDr = h => h.potD >= dk() - 1;   // 這趟喝過：上週喝光、這週才撤也算
 // 撤退的原因（沒有特別原因回空字）：many 身邊幾隻、keep 特意留一瓶、drank 這趟喝過
 function pdWhy(h, many, drank, keep){ const p = potTot(h); if (p <= 0) return drank ? '藥水喝完了' : ''; PD.wD = dk(); if (keep) return '留一瓶路上喝'; return `${many > 1 ? '怪太多' : '牠打得太痛'}，喝藥水也補不回來，還剩 ${p} 瓶`; }
 function pdMsg(h, z, t){ if (!offline && t && ZONES[z]) addMsg('ev warn', `${h.name}在${ZONES[z].n}先撤了：${t}`, '撤退'); }

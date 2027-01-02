@@ -336,13 +336,13 @@ function huntRound(h){ const Z = ZONES[h.zone], r = ratio(h, Z.D);
   else if (hasT(h, 'rash') && !h.rashHit && !m.roam /* §C2-5：打精英怪照原本，到線就撤（多打一下，沒藥水時重傷會多很多） */) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
   else { const rash1 = h.rashHit; h.rashHit = 0;
     const gl = m.gate ? gateLost(h, m, 'run') || '' : '', gs = () => { if (gl && !offline) say(gl); };   // v22.46：打守門打到撤退線＝這次沒打下來
-    const inj = grdInj(h, injByHp(h.hp)); const pt = pdOk ? pdWhy(h, all.length, h.potD === dk()) : ''; if (!inj) pdMsg(h, h.zone, pt);   /* §D4-藥-連：說出原因 */ if (m.roam) { eliteLost(h, m, inj ? 'hurt' : 'run'); if (inj === 'heavy') { eliteDown(h, () => injure('heavy', `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : '打成重傷'}`)); return; } }   // §C2-5
+    const inj = grdInj(h, injByHp(h.hp)); const pt = pdOk ? pdWhy(h, all.length, pdDr(h)) : '';   /* §D4-藥-連：說出原因 */ if (m.roam) { eliteLost(h, m, inj ? 'hurt' : 'run'); if (inj === 'heavy') { eliteDown(h, () => injure('heavy', `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : '打成重傷'}`)); return; } }   // §C2-5
     if (inj) { const end = () => pdHurt(pt, () => injure(inj, `在${Z.n}被${M.nm}${m.mimic ? '咬傷' : inj === 'heavy' ? '打成重傷' : '打傷'}`)); if (!taGo(taKind(inj), h, m, fx, { inj, line:gl, rash:rash1 }, end)) { gs(); end(); } return; }   // v18.37：撤退時看剩多少血
     if (h.stress > 70 && !hasT(h, 'brave') && !hasT(h, 'loyal') && r < 1 && !m.roam && chance(.35) && !offline) { gs();   // v19.0：臨陣逃跑歸個性（勇敢、忠誠不逃）
       ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
       adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
       say(pickS(['對不起…我真的打不下去了', '那些怪太可怕了，我不要再去了']));
-    } else if (taGo('ret', h, m, fx, { line:gl, rash:rash1 }, goHome)) return;   // §D4-4：性格動作演完才走回村子（打守門時說守門那句）
+    } else if (pdMsg(h, h.zone, pt), taGo('ret', h, m, fx, { line:gl, rash:rash1 }, goHome)) return;   // §D4-4：性格動作演完才走回村子（打守門時說守門那句）
     else if (gl) gs();
     else if (!offline && chance(.3)) say(pickS(['血不多了，先撤！', '今天到此為止，回去了']));
     goHome(); return;
@@ -664,7 +664,7 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && re
 function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(powerN(h)), D = Math.round(misShow(o) || 0), prog = n ? `打倒 ${k}／${n} 隻` : o.lv && o.lv.w ? wqTxt(o) : '';
   const gap = D && pw < D ? `戰力 ${pwN(powerN(h))}，建議 ${pwN(misShow(o))}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
-  if (r.why === 'road') return `路上被${r.foe || '一群怪'}追，沒走到就撤回來了`;   // §D4-逃
+  if (r.why === 'road') return `路上被${r.foe || '一群怪'}追，沒走到就撤回來了${r.pt ? '，' + r.pt : ''}`;   // §D4-逃
   if (r.why === 'crop') return o.lv && o.lv.keep ? `沒守住，${wvName(o)}被怪物衝進去了` /* §演-8 */ : '農田的收成被怪物啃光了';   // v21.05
   if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
   if (r.why === 'time') return `時間到了還沒${n ? '打' : '做'}完（${[prog, gap].filter(Boolean).join('，')}）`;
@@ -774,7 +774,7 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
     r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : null), p0:!(o.boss || o.boss2), cd:wqOk(o) ? 1 : 0, mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots; potSpend(h, r.ub);   /* 血量藥水喝幾瓶扣幾瓶（原本離線打完、打輸都沒扣） */   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length, o.z); lvEnd(o, true); return; }
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
-    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', pt:wqOk(o) && !r.nd ? pdWhy(h, 1, L.pd || h.potD === dk() || r.ub && r.ub[0] + r.ub[1] + r.ub[2] > 0) : '', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }
+    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', pt:wqOk(o) && !r.nd ? pdWhy(h, MOB_ON(o.z) && L.q.length - L.fi > 1 ? 2 : 1, L.pd || pdDr(h) || r.ub && r.ub[0] + r.ub[1] + r.ub[2] > 0) : '', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }
     if (L.q.slice(L.fi + r.kills).every(m => m.ext)) { drop(kd + r.kills); L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); lvEnd(o, true); return; }   // v22.46：目標都打完了
     kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = o.defW ? 1 /* §D6-2：同 simMission，晚上回家睡滿 */ : Math.min(1, r.hp + .5); pots = r.pots;
   }

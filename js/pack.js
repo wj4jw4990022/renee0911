@@ -161,13 +161,13 @@ function pkTail(h, m, fx, s, pd = -1){ const Ms = pkMs(h), nd = Ms.length ? rtHi
   if (!nd || h.grdN > 0 || h.hp >= nd.T) { h.rashHit = 0; return; }
   const kp = PK_KEEP.includes(h.trait) ? 1 : 0; if (!h.rashHit && (fx.pot || rv) && pdGo(h, s, Ms, { k:'w' + h.zone, n:Math.max(0, pd) + (fx.pot || 0), keep:kp, gap:monGap(m.z, m.c), asp:sbAsp(h, s, sbOf(h)), T:p => rtHits(h, s, Ms, p).T })) return;   // §D4-藥-連：補得回來，下一次接著喝
   if (hasT(h, 'rash') && !h.rashHit) { h.rashHit = 1; return; }   // 急躁：再打一下才走
-  if (PKRD === 0 && h.pkRun !== dk()) pdMsg(h, m.z, pdWhy(h, Ms.length, h.potD === dk(), kp && potTot(h) === 1));   // 說出原因（去委託的路上由委託那邊說）
+  PD.rt = pdWhy(h, Ms.length, pdDr(h), kp && potTot(h) === 1); if (PKRD === 0 && h.pkRun !== dk()) pdMsg(h, m.z, PD.rt);   // 說出原因（去委託的路上由委託失敗的牌子說，pkShook 帶過去）
   const r = h.rashHit; h.rashHit = 0; PKQ = () => { if (!mons.some(o => o.gp != null && o.ps === 2)) return; pkGo(h, m, fx, r); }; }
 
 // ---------- 撤退、逃跑 ----------　§D4-逃
 const pkWhy = (h, z, nm, k) => `在${ZONES[z].n}被${nm}${k === 'heavy' ? '打成重傷' : k === 'light' ? '打傷' : '圍攻'}`;
 function pkGo(h, m, fx, rash){ const end = () => pkFlee(h, m); if (h.pkPose !== dk() || !h.pkRun) { h.pkPose = dk(); if (taGo('ret', h, m, fx, { rash }, end)) return; } end(); }   // 性格的撤退動作，演完才跑
-function pkFlee(h, m, quick){ if (h.fl || !PKP || H() !== h || h.hw) return; const M = m ? monOf(PKP.z, m) : null; h.fl = { z:PKP.z, c:PKP.c, x:Math.round(h.x), hit:0, nm:M ? M.nm : '怪物', dr:0 }; h.pkRun = dk(); h.pkf = 0; h.pkSw = 0; h.leg = null; h.gSpot = null; h.gWant = 0;
+function pkFlee(h, m, quick){ if (h.fl || !PKP || H() !== h || h.hw) return; const M = m ? monOf(PKP.z, m) : null; h.fl = { z:PKP.z, c:PKP.c, x:Math.round(h.x), hit:0, nm:M ? M.nm : '怪物', dr:0, pt:quick ? '' : PD.rt || '' }; PD.rt = ''; h.pkRun = dk(); h.pkf = 0; h.pkSw = 0; h.leg = null; h.gSpot = null; h.gWant = 0;
   const T = h.target; if (h.act === 'hunt') { if (typeof huntBanner === 'function') huntBanner(h); goHome(); } h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; if (!quick || !h.fl.esc) pkEsc(h, T || m); }
 // 開跑時放一次脫身的招（冷卻好、魔力夠才有）
 function pkEsc(h, m){ const K = sbOf(h); h.fl.esc = 1; const n = ['煙霧彈', '冰凍', '冰霜地面', '鐵壁', '影分身'].find(k => sbHas(h, k) && !(K.cd[k] > 0) && (h.mpv ?? maxMp(h)) >= SB[k].mp); if (!n) return; const q = SB[n]; h.mpv = (h.mpv ?? maxMp(h)) - q.mp; K.cd[n] = q.cd; K.ch = null;
@@ -192,7 +192,7 @@ const pkAim = h => { if (h.fl && PKP) { h.tx = GX; h.ty = GY; } else if (h.pkPee
 // 甩掉了：這時候才知道有沒有受傷（只判一次）。血剩不到一成＝重傷；逃的路上被打到＝輕傷；沒被打到＝沒事
 function pkShook(h){ const fl = h.fl; if (!fl) return; delete h.fl; h.pkNo = { d:dk(), z:fl.z, c:fl.c }; const inj = grdInj(h, h.hp < .1 ? 'heavy' : fl.hit ? 'light' : null), o = h.act === 'mission' ? h.mission : null; if (h.trait === 'loyal') PK_MAIL = performance.now();
   const src = { z:fl.z, c:fl.c, x:fl.x }, fk = hmKey(fl.nm); if (fk) src.foe = fk; h.pkSrc = inj === 'heavy' ? src : null;
-  if (o && o.lv && !o.lv.done) { const end = () => { if (h.mission === o && !o.lv.done) { lvEnd(o, false, { why:'road', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); if (o.res) o.res.foe = fl.nm; } }; if (inj === 'light' && taGo(taKind('light'), h, null, null, { inj }, end)) return; end(); return; }
+  if (o && o.lv && !o.lv.done) { const end = () => { if (h.mission === o && !o.lv.done) { lvEnd(o, false, { why:'road', pt:fl.pt || '', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); if (o.res) o.res.foe = fl.nm; } }; if (inj === 'light' && taGo(taKind('light'), h, null, null, { inj }, end)) return; end(); return; }
   if (!inj) { if (!say3('fledOk') && !offline && chance(.5)) say(pickS(['呼……甩掉了', '沒追上來，先回去'])); return; }
   if (o) pkHoldMis(h);   // 沒有當場打的委託：先放著，養好再接
   const end = () => injure(inj, pkWhy(h, fl.z, fl.nm, inj)); if (inj === 'light' && taGo(taKind('light'), h, null, null, { inj }, end)) return; end(); }
