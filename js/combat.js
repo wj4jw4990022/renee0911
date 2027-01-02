@@ -436,7 +436,7 @@ function drawHuntFx(now){
   };
   nums(ffOld(now));
   // §D2-畫 招式名：頭上左邊小圖示、右邊名字（約 1 秒，跟副本同一塊牌子，skillfx.js）
-  if (fx.skill && age < 1100) { box = SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - 28 * z, 1.3, 360); SKBOX = box; SKBOX_T = now; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  if (fx.skill && age < 1100) { box = SKF.tag(ctx, SKW.names(fx), age / 1100, hx, hy - (28 + SKW.mvUp()) * z, 1.3, 360); SKBOX = box; SKBOX_T = now; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
   nums([fx]);
   // 回復（打倒後）
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);

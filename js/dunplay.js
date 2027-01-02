@@ -70,7 +70,7 @@ async function swing(m, mul = 1, force, plain /* 1＝只普通打一下，不放
   const L = P0 ? P0.hits : [{ m:1 }], fin = force; hero.dir = m.x >= hero.x ? 1 : -1; const X = P0 ? skShow(P0, m) : { ld:0, own:() => false };
   if (P0 && P0.self) { const v = Math.max(1, Math.round(hero.max * P0.self)); hero.hp = Math.max(1, hero.hp - v); sbHurt(h, run.hs, run.K); num(hero.x, hero.y - 26, '-' + v, '#ff6a5a', 11); }
   if (!L.length) { await wait(P0.fx.includes('治癒') ? 420 : P0.cast || P0.fx.length ? 620 : 380); if (P0.heal) healUp(P0.heal); return; }
-  if (X.ld) await wait(X.ld); for (let i = 0; i < L.length; i++) { if (m.hp <= 0) { if (X.hi >= 0) { hero.dnc = null; fxs = fxs.filter(o => o.n !== '無雙' || o.t0 <= T); } break; }   /* 沒砍完牠就倒了：後面的不演 */ if (i === X.hi) await wait(X.hg); await strike(m, L[i], mul, fin, i, L.length, X.own(i)); } if (P0 && P0.heal) healUp(P0.heal); if (m.hp > 0 || L.length < 2) await wait(L.length > 1 ? 120 : 70); }
+  if (X.ld) await wait(X.ld); for (let i = 0; i < L.length; i++) { if (m.hp <= 0) { if (X.mu) await skSlam(m); break; }   /* 沒砍完牠就剩 0 滴血：接著跳起來砸 */ if (i === X.hi) await wait(X.hg); await strike(m, L[i], mul, fin, i, L.length, X.own(i)); } if (P0 && P0.heal) healUp(P0.heal); if (m.hp > 0 || L.length < 2) await wait(L.length > 1 ? 120 : 70); }
 // 打一下：i 第幾下，n 這次總共幾下（多的那幾下緊接著打）；own＝招式自己畫了箭和刀光
 async function strike(m, q, mul, force, i, n, own){ const h = H(), hs = run.hs, K = run.K, crit = !!force || q.c === 1 || q.c !== 0 && R() < cl(.1 + hs.cri / 100, 0, .6) + dmCri(h), d = Math.max(1, Math.round(hs.atk * mul * q.m * dmMul(h, K, q, m) * rnd(.88, 1.12) * (crit ? DM_CRT : 1))), burn = q.tick;
   if (!burn && !SK_MG[q.k]) { const FN = 6, a0 = hero.atk0 = T; tween(i ? 200 : 330, k => { if (hero.atk0 === a0) hero.atk = Math.min(FN - 1, Math.floor(k * FN)); }).then(() => { if (hero.atk0 === a0) hero.atk = null; }); hero.hit = T + 130; } SFX(sfxHitN(h), { r:sfxR(), gap:30 });
@@ -82,7 +82,7 @@ const SK_MG = { 火球:1, 爆炎:1, 隕石:1, 聖光:1, 淨化光圈:1 };   // �
 // 這次出手的圖全部排好（skillshow.js plan，跟野外同一份）、跳招式名。回傳 ld＝第一下要晚多少毫秒、own(i)＝第 i 下招式自己畫了
 function skShow(P0, m){ const fx = { x0:hero.x, tg:{ x:m.x, y:m.y }, hits:P0.hits.map(q => ({ k:q.k, p:[m.x, m.y] })) }; SKW.turn(fx, P0, run.K, m); if (!fx.sks) return { ld:0, own:() => false }; const nm = SKW.names(fx); if (nm.length) skNm = { L:nm.slice(0, 2), t0:T };
   const t0 = fx.hits.map((_, i) => 130 + i * 150), ld = Math.min(440, SKW.ld(fx, t0)), tm = t0.map(t => t + ld), hg = SKW.hang(fx, tm), hi = hg ? SKW.hangAt(fx) : -1 /* §D2-畫-無：跳起來砸的那一下晚一點 */; SKW.plan(fx, tm).forEach(o => fxs.push(Object.assign({}, o, { t0:T + o.t, m })));
-  hero.van = fx.van ? Object.assign({ t0:T, m }, fx.van) : null; hero.dnc = { fx, tm, t0:T, m }; return { ld, hg, hi, own:i => !!fx.hits[i] && !!fx.hits[i].k && SKF.has(fx.hits[i].k) }; }
+  hero.van = fx.van ? Object.assign({ t0:T, m }, fx.van) : null; hero.dnc = { fx, tm, t0:T, m }; return { ld, hg, hi, mu:fx.sks.some(q => q.n === '無雙'), own:i => !!fx.hits[i] && !!fx.hits[i].k && SKF.has(fx.hits[i].k) }; }
 // 喝魔力藥水：魔力連最便宜的招式都不夠時（跟野外同一條，loot.js mpDrink）
 async function quaff(){ const h = H(), m0 = h.mpv || 0; if (!mpDrink(h, run.MX)) return; const m1 = h.mpv; run.mv = m0; /* 藍條等喝完才變長 */ loots(); hero.drink = T; hero.dkM = 1; hero.dkL = 520; SFX('potion', { r:1.15 }); await wait(520); hero.drink = null; hero.dkM = 0; run.mv = null; num(hero.x, hero.y - 27, '+' + Math.round(m1 - m0), '#59a8ff', 13); spark(hero.x, hero.y - 10, 8, FF_BLUE); await wait(160); }
 // 招式補血（聖光、治癒、淨化光圈）：綠字跳出來
@@ -103,10 +103,11 @@ async function foe(f, dx, m){ const h = H(), q = dmIn(h, run.hs, run.K, f), K = 
 async function thaw(B){ if (!sbStuck(B)) return; const ice = sbIs(B, 'fz'); B.ss = {}; shake = Math.max(shake, 3); SFX(ice ? 'snip' : 'poof', { r:ice ? .8 : 1.2 }); spark(B.x, B.y - 12, 18, ice ? ['#a8e4ff', '#ffffff', '#6fc3df'] : ['#f0d8a8', '#8a5630']); num(B.x, B.y - B.h - 8, ice ? '冰碎了！' : '老鷹被甩開了！', '#a8d8ff', 13); await wait(420); }
 const stuck = m => { if (!sbHold(H(), run.K, m)) return false; num(m.x, m.y - m.h - 8, '不能動', '#a8d8ff'); return true; };
 // 身邊一直在的：盾、煙、花瓣、光圈；怪身上的冰、老鷹。剛放的那一招先演完起手才接上
-function skAura(){ if (!run || !run.K || kind !== 'run' || run.sw) return; const K = run.K, y = hero.y - (hero.jy || 0) + 1, busy = n => fxs.some(o => o.n === n && (o.s === 'cast' || o.s === 'hit' || o.s === 'fly') && T < o.t0 + o.l * .9); SKW.aura(c2, SKW.onOf(K, null), T, hero.x, y, hero.dir, busy);
+function skAura(){ if (!run || !run.K || kind !== 'run' || run.sw) return; const K = run.K, y = hero.y - (hero.jy || 0) + 1, busy = n => fxs.some(o => o.n === n && (o.s === 'cast' || o.s === 'hit' || o.s === 'fly') && T < o.t0 + o.l * .9); const q = skMv(); SKW.aura(c2, SKW.onOf(K, null), T, hero.x + (q ? q.dx : 0), y + (q ? q.dy : 0), hero.dir, busy);
   const f = boss && !boss.gone ? boss : mobs.find(m => !m.dead && m.met); if (f && f.hp > 0) { const big = Math.max(0, (f.h || 14) - 14) + (f.air || 0), on = n => { if (!busy(n)) SKW.onFoe(c2, n, T, f.x, f.y + 1, hero.dir, big); }; if (sbIs(f, 'fz')) on('冰凍'); if (sbIs(f, 'hk')) on('獵鷹'); if (K.on['怒吼'] > 0) on('怒吼'); if (K.on['冰霜地面'] > 0) on('冰霜地面'); } }
 const skUp = o => o.m && SKW.AIR[o.n] ? Math.max(0, o.m.h * .5 - 7) + (o.m.air || 0) : 0;   // 打在身上的招式要畫高多少
-const skMv = () => { const N = hero.dnc; return N && SKW.mv(N.fx, N.tm, T - N.t0, hero.x, hero.dir, 12 + Math.min(18, (N.m.h || 14) * .6)); };   // §D2-畫-衝
+async function skSlam(m){ fxs = fxs.filter(o => o.n !== '無雙' || o.t0 <= T && o.s !== 'sword'); hero.dnc = null; if (!ffBits()) return; const q = SKW.finish(m.x, m.y, hero.dir); q.P.forEach(o => fxs.push(Object.assign({}, o, { t0:T + o.t, m }))); hero.dnc = { fx:q.fx, tm:[], t0:T, m }; await wait(q.ms + 60); }   // §D2-畫-無
+const skMv = () => { const N = hero.dnc; return N && ffBits() && SKW.mv(N.fx, N.tm, T - N.t0, hero.x, hero.dir, 12 + Math.min(18, (N.m.h || 14) * .6)); };   // §D2-畫-衝
 const skBack = () => { const q = skMv(), dx = q ? q.dx : 0; for (const o of fxs) { const k = (T - o.t0) / o.l; if (k >= 0 && k < 1 && SKW.behind(o) && !SKW.floor(o)) { o.dx = dx; SKW.seg(c2, o, k, hero.x + dx, hero.y - (hero.jy || 0) + 1, hero.dir, 1, skUp(o)); } }   // 無雙的火在他後面 §D2-畫-怒
   if (run && run.K && kind === 'run' && !run.sw) SKW.under(c2, SKW.onOf(run.K, null).filter(n => n !== '怒氣' || !hero.climb && !hero.hid) /* 爬繩子、鑽樹根時腳下沒有火圈 */, T, hero.x + dx, hero.y + 1); };   // 淨化光圈、怒氣的火圈鋪在腳底下
 // 一段一段的招式畫面
@@ -119,7 +120,7 @@ function skPerson(){ const K = run && run.K, liv = K && kind === 'run' && !run.s
   const N = hero.dnc, D = N && SKW.dance(N.fx, N.tm, T - N.t0); if (D) return at(D.x, D.i % 2 ? -1 : 1); at(hero.x, hero.dir); }
 // 招式名：頭上左邊小圖示、右邊名字，跟野外同一塊牌子（skillfx.js）
 let skBox = null;
-function skName(ox, oy, Z){ skBox = null; if (!skNm) return; const a = T - skNm.t0; if (a > 1100) { skNm = null; return; } const b = bubs.find(b => b.who === hero && b.top != null) /* 他正在說話：招式名放到泡泡上面，不要被蓋住 */, y0 = Math.round(oy + (hero.y - (hero.jy || 0) - 40) * Z), Y = b ? Math.min(y0, Math.round((b.top - b.h) * cv.width / W - 3 * P)) : y0;
+function skName(ox, oy, Z){ skBox = null; if (!skNm) return; const a = T - skNm.t0; if (a > 1100) { skNm = null; return; } const b = bubs.find(b => b.who === hero && b.top != null) /* 他正在說話：招式名放到泡泡上面，不要被蓋住 */, mq = skMv(), y0 = Math.round(oy + (hero.y - (hero.jy || 0) + (mq ? mq.dy : 0) - 40) * Z), Y = b ? Math.min(y0, Math.round((b.top - b.h) * cv.width / W - 3 * P)) : y0;
   skBox = SKF.tag(c2, skNm.L, a / 1100, ox + hero.x * Z, Y, P, cv.width); c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.globalAlpha = 1; }
 // 他被打：f＝他全部血量的幾成（已經照戰力差算過）
 function hurt(f, big){ const d = Math.max(1, Math.round(hero.max * Math.min(.5, f) * rnd(.85, 1.15))); hero.hp = Math.max(1, hero.hp - d); hero.took = T; num(hero.x, hero.y - 26, '-' + d, '#ff6a5a', big ? 15 : 11); shake = Math.max(shake, big ? 6 : 1.2); spark(hero.x, hero.y - 9, big ? 8 : 4, FF_RED); SFX('hurt', { r:big ? .85 : sfxR() }); }

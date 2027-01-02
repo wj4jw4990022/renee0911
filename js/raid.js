@@ -227,10 +227,11 @@ function rdStep(h, R, dt){ R.sw = R.sw.filter(q => R.c - q.hs[q.hs.length - 1].t
 function rdPose(h, R){ const wp = EQ_WP[h.cls] || 'sword', FR = { sword:[0, 1, 2, 3, 4], bow:[1, 2, 3], staff:[1, 2, 3], dagger:[0, 1] }; let p = null;
   R.sw.forEach(q => q.hs.forEach((x, i) => { const a = R.c - x.t + 130, A = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp]; if (a >= 0 && a < 300) p = ['attack', A[Math.min(A.length - 1, Math.floor(a / HIT_GAP * A.length))]]; })); return p; }
 function rdHero(h, R, now, o = {}){ const q = ffHeroPose(R.sw.flatMap(q => q.hs), R.tk, R.c, 1, RANGED(h)) || { ox:0, oy:0, tint:0 }, x = Math.round(rdX(R) + q.ox), y = V_WALK + Math.round(q.oy), back = R.ph === 'fight' && !R.dash && R.off < -.5 && R.off > RD_BACK + .5;
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, V_WALK + 1, 8, 2.6, 0, 0, 7); ctx.fill(); if (R.dash && R.dash.on && R.dash.o < -6) ffLines({ x, y:V_WALK }, 1);
-  const Q = R.ph === 'fight' ? (R.skq || []).filter(q => R.c - q.t0 < 3000) : [], z1 = Q[Q.length - 1], vn = z1 && SKW.van(z1.fx, z1.tm, R.c - z1.t0), mq = Q.reduce((r, q) => SKW.mv(q.fx, q.tm, R.c - q.t0, x, 1) || r, null) /* §D2-畫-衝 */;   // §D2-畫：招式跟野外同一套（skillshow.js）
+  if (R.dash && R.dash.on && R.dash.o < -6) ffLines({ x, y:V_WALK }, 1);
+  const Q = R.ph === 'fight' ? (R.skq || []).filter(q => R.c - q.t0 < 3000) : [], z1 = Q[Q.length - 1], vn = z1 && SKW.van(z1.fx, z1.tm, R.c - z1.t0), mq = Q.reduce((r, q) => SKW.mv(q.fx, q.tm, R.c - q.t0, x, 1) || r, null) /* §D2-畫-衝 */, mx = mq ? mq.dx : 0; R.up = mq ? -mq.dy : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + mx, V_WALK + 1, 8, 2.6, 0, 0, 7); ctx.fill();   // §D2-畫：招式跟野外同一套（skillshow.js）
   if (z1 && (z1.fx.on || []).includes('影分身')) { ctx.save(); ctx.globalAlpha *= .6; [[-16, -3], [15, 2]].forEach(([a, b]) => drawSprite(ctx, h, x + a, y + b, false, now, { moving:false, left:false, noEmo:true, armed:true, pose:rdPose(h, R) })); ctx.restore(); }
-  if (z1 && z1.fx.on) SKW.under(ctx, z1.fx.on, now, x, V_WALK); Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x + (mq ? mq.dx : 0), V_WALK, 1, 1, rdFly(q.m.F), 1, mq ? mq.dx : 0));   // 無雙的火、怒氣的圈畫在他後面 §D2-畫-怒
+  if (z1 && z1.fx.on) SKW.under(ctx, z1.fx.on, now, x + mx, V_WALK); Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x + mx, V_WALK, 1, 1, rdFly(q.m.F), 1, mx));   // 無雙的火、怒氣的圈畫在他後面 §D2-畫-怒
   FGT.tint = q.tint; const dn = z1 && SKW.dance(z1.fx, z1.tm, R.c - z1.t0), tw = R.ph === 'fight';   // 舞者：雙刀（map.js kenCanvas）、在怪堆裡閃來閃去
   if (mq) { const P = (X, Y, al) => { ctx.save(); ctx.globalAlpha *= al; drawSprite(ctx, h, Math.round(X), Math.round(Y), false, now, { moving:false, left:mq.left, noEmo:true, armed:true, tw, pose:mq.pose || rdPose(h, R) }); ctx.restore(); }; mq.gh.forEach((g, i) => P(x + g, y, .2 + i * .13)); P(x + mq.dx, y + mq.dy, 1); FGT.tint = 0; } else if (dn) { const P = (X, l, al) => { ctx.save(); ctx.globalAlpha *= al; drawSprite(ctx, h, Math.round(X), y, false, now, { moving:false, left:l, noEmo:true, armed:true, tw, pose:rdPose(h, R) }); ctx.restore(); }; FGT.tint = 0; if (dn.from != null) P(dn.from, dn.i % 2 === 1, .35); P(dn.x, dn.i % 2 === 1, 1); } else if (vn) { FGT.tint = 0; if (vn.x != null) drawSprite(ctx, h, Math.round(vn.x + 20), y, false, now, { moving:false, left:true, noEmo:true, armed:true, tw, pose:rdPose(h, R) }); } else try { drawSprite(ctx, h, x, y, false, now, Object.assign({ moving:back, left:false, noEmo:true, armed:true, tw, pose:rdPose(h, R) }, o)); } finally { FGT.tint = 0; }
   // 刀光、飛過去的箭和法術：跟野外同一個畫法（map.js drawMap），飛到的那一刻才跳數字
@@ -238,7 +239,7 @@ function rdHero(h, R, now, o = {}){ const q = ffHeroPose(R.sw.flatMap(q => q.hs)
       if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(X, Y - 1, 1, 3); }
       else { ctx.fillStyle = h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } return; }
     const k = (R.c - b.t + 60) / 200; if (k < 0 || k >= 1) return; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x + 10, y - 8, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); ctx.stroke(); }));
-  Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x, V_WALK, 1, 1, rdFly(q.m.F))); if (z1) SKW.hold(ctx, z1.fx, z1.tm, R.c - z1.t0, now, x, V_WALK, 1, z1.m.die == null ? [z1.m.x, V_WALK + 1] : null, z1.m.F.el ? 16 : rdFly(z1.m.F)); }
+  Q.forEach(q => SKW.run(ctx, q.fx, q.tm, R.c - q.t0, x, V_WALK, 1, 1, rdFly(q.m.F))); if (z1) SKW.hold(ctx, z1.fx, z1.tm, R.c - z1.t0, now, x + mx, V_WALK, 1, z1.m.die == null ? [z1.m.x, V_WALK + 1] : null, z1.m.F.el ? 16 : rdFly(z1.m.F)); }
 // 數字、招式名：畫在夜色上面才看得清楚，大小、顏色、飄法跟野外一樣（combat.js drawHuntFx）
 function rdNums(now){ const R = VRAID; if (!R || !S || offline || !R.sw || !ffShow() || !['fight', 'win', 'down'].includes(R.ph)) return; const z = cam.z, h = H();
   let box = null; const nums = L => L.forEach(f => { const a0 = R.c - f.t0; if (a0 < 0 || a0 > HIT_LIFE) return; const k = a0 / HIT_LIFE, a = fade(k), pz = ffPop(a0), n = Math.max(1, Math.round(f.d || 0)), X = 180 + ((f.me ? rdX(R) : f.x) - cam.x) * z + f.dx, Y = SH / 2 + (f.y - cam.y) * z - (f.me ? 33 : 26) * z - (f.up ? 44 : 0) - ffOut2(k) * RISE - tagUp(f, 0, box, X, SH / 2 + (f.y - cam.y) * z - (f.me ? 33 : 26) * z - (f.up ? 44 : 0), String(n).length * 9) /* 撞到招式牌就從牌子上面冒 */;
@@ -246,7 +247,7 @@ function rdNums(now){ const R = VRAID; if (!R || !S || offline || !R.sw || !ffSh
     else if (f.k === 'eva') dmgText('閃！', X, Y, '#f4f0e6', 20, a); else if (f.k === 'imm') dmgText('免傷！', X, Y, '#ffe08a', 20, a); else if (f.k === 'blk') { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + n, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else if (f.k === 'heal') dmgText('+' + n, X, Y, '#ff5a4a', 24, a); else if (f.k === 'tcrit') critText('-' + n, X, Y - 2, Math.round(30 * pz), a); else hurtText('-' + n, X, Y, Math.round(24 * pz), a); });
   const s = R.sk, age = s ? R.c - s.t0 : 1e9; const old = f => s && f.t0 < s.t0;   // 放這招之前就飄著的數字畫在牌子後面
-  nums(R.fx.filter(old)); if (R.ph === 'fight' && age <= 1100) { box = SKF.tag(ctx, s.L, age / 1100, 180 + (rdX(R) - cam.x) * z, SH / 2 + (V_WALK - cam.y) * z - 34 * z, 1.3, 360); SKBOX = box; SKBOX_T = performance.now(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+  nums(R.fx.filter(old)); if (R.ph === 'fight' && age <= 1100) { box = SKF.tag(ctx, s.L, age / 1100, 180 + (rdX(R) - cam.x) * z, SH / 2 + (V_WALK - cam.y) * z - (34 + (R.up || 0)) * z, 1.3, 360); SKBOX = box; SKBOX_T = performance.now(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
   nums(R.fx.filter(f => !old(f))); }
 { const d0 = drawBuyLayer; drawBuyLayer = function(now){ rdNums(now); return d0.apply(this, arguments); }; }   // 夜色蓋完才畫
 function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
@@ -317,7 +318,7 @@ function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
     return; }
   if (R.ph === 'down') { const k = Math.min(1, el / 1500); drawSprite(ctx, h, rdX(R), V_WALK, true, now, { moving:false, noEmo:true, expr:'sick' });
     const vx = rdX(R) - 60 + k * 48; rdVil(3, vx, now, { moving:k < 1, crouch:k >= 1 }); rdVil(1, vx - 12, now, { moving:k < 1 }); rdTorch(vx - 6, V_WALK, now); if (k >= 1) pxSay(vx, V_WALK - 30, '快！抬去診所！'); return; }
-  rdHero(h, R, now, R.ph === 'win' ? { expr:'happy' } : {}); rdBar(rdX(R), V_WALK - 30, 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537');
+  rdHero(h, R, now, R.ph === 'win' ? { expr:'happy' } : {}); rdBar(rdX(R), V_WALK - 30 - (R.ph === 'fight' && R.up || 0), 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537');
   if (R.ph === 'fight') { const k = rdWv(R.ft), n = (S.raidLive && S.raidLive.P.W[k] || []).length, d = RD_GAP * k - R.ft;   // 每一波走進來時寫第幾波；前兩波打的時候寫下一波還有幾秒
     if (d > -1.5) pxSay(g + 12, V_WALK - 66, k === 2 ? '最後一波！2 隻＋帶頭的大隻' : `第 ${k + 1} 波 ${n} 隻（共 3 波）`);
     if (k < 2 && R.ft > -1) pxSay(g + 12, V_WALK - 51, `下一波：${Math.max(1, Math.ceil(RD_GAP * (k + 1) - R.ft))} 秒後`); }

@@ -26,17 +26,20 @@ const SKW = (() => {
   const hang = (fx, tm) => { const i = !ffBits() || quick() ? -1 : hangAt(fx); if (i < 0) return 0; for (let j = i; j < tm.length; j++) tm[j] += HANG; return HANG; };
   // 每一招怎麼演。o＝{ q, M 正在打的那幾下, A 全部（連旁邊的）, p 打在哪, tH 第一下幾毫秒, z 他挨打的時候 }；a(招, 段, 幾毫秒開始, 演多久, { p 畫在哪, to 從他飛到哪, back 從怪飛回他, up 離地多高 })
   const cut = (n, o, a, big) => o.A.forEach((x, i) => a(n, 'cut' + i % 2, x.t - 40, 300, { p:x.p }));
+  // §D2-畫-無 跳起來砸那一段：j 幾毫秒起跳、L 幾毫秒砸到、p 正在打的那隻、xs 掃到的每一隻
+  const slam = (a, fx, T, j, L, p, xs, d) => { const X = [...new Set(xs.concat(p[0]))].sort((q, w) => (q - w) * d), H = 31 * Math.min(1, (L - j) / 300), up = k => -H * (k < .6 ? 1 - (1 - k / .6) ** 2 : 1 - ((k - .6) / .4) ** 2); while (X.length < 3) X.push(X[X.length - 1] + 24 * d);
+    a('無雙', 'sword', j, L - j, { at:[9, -6], ry:up }); a('無雙', 'crack', L, 0, { p:[p[0] - 14 * d, p[1]] }); X.slice(0, 5).forEach((x, i) => a('無雙', 'pillar', L + i * 70, 0, { p:[x, p[1]] })); fx.mv = { n:'無雙', T, j, L, up, rel:L + 200, end:L + 650 }; };
+  // 副本：還沒砍完怪就剩 0 滴血，接著跳起來砸最後這一下。回傳 { fx, P 要畫的, ms 幾毫秒砸到 }
+  const SLAM = 260, finish = (px, py, d) => { const fx = { sks:[], hits:[], skp:[] }; slam((n, s, t, l, o) => fx.skp.push(Object.assign({ n, s, t, l:l || SKF.ms(n, s) }, o)), fx, [], 0, SLAM, [px, py], [], d); return { fx, P:fx.skp, ms:SLAM }; };
   const SH = {
     // §D2-畫-無（方絢 1/2 選「乙：跳起來砸地」）：每砍一刀地上的火多一段 → 跳起來、劍上燒一大把火 → 砸下去地面裂開，火柱從近的到遠的一根接一根冒
-    無雙:(o, a, fx) => { const L = o.last, n = o.M.length, pv = n > 1 ? o.M[n - 2].t : 0, j = Math.max(0, pv - 60, L - 360), d = o.p[0] < o.x ? -1 : 1, y = o.p[1], X = [...new Set(o.A.map(x => x.p[0]).concat(o.p[0]))].sort((a, b) => (a - b) * d);
-      a('無雙', 'aura', 0, o.tH + 60); while (X.length < 3) X.push(X[X.length - 1] + 24 * d);
-      o.M.slice(0, -1).forEach((x, i) => { a('無雙', 'c' + i % 5, x.t - 40, 0, { p:[x.p[0] + (i % 2 ? 8 : -4) * d, x.p[1]] }); if (i) a('無雙', 'burn', x.t, Math.max(200, L - x.t), { p:[o.p[0] + (18 * i - 22) * d, y] }); });
-      const H = 31 * Math.min(1, (L - j) / 300), up = k => -H * (k < .6 ? 1 - (1 - k / .6) ** 2 : 1 - ((k - .6) / .4) ** 2); a('無雙', 'sword', j, L - j, { at:[9, -6], ry:up }); a('無雙', 'crack', L, 0, { p:[(o.p[0] + o.x) / 2, y] }); X.slice(0, 5).forEach((x, i) => a('無雙', 'pillar', L + i * 70, 0, { p:[x, y] }));
-      fx.mv = { n:'無雙', T:o.M.map(x => x.t), j, L, up, end:L + 650 }; },
+    無雙:(o, a, fx) => { const L = o.last, n = o.M.length, pv = n > 1 ? o.M[n - 2].t : 0, j = Math.max(0, L - 360, L - pv > 250 ? pv + 90 : pv - 60), d = o.p[0] < o.x ? -1 : 1;
+      a('無雙', 'aura', 0, o.tH + 60); o.M.slice(0, -1).forEach((x, i) => { a('無雙', 'c' + i % 5, x.t - 40, 0, { p:[x.p[0] + (i % 2 ? 8 : -4) * d, x.p[1]] }); a('無雙', 'burn', x.t, Math.max(200, L - x.t), { p:[o.p[0] + (18 * i - 4) * d, o.p[1]] }); });
+      slam(a, fx, o.M.map(x => x.t), j, L, o.p, o.A.map(x => x.p[0]), d); },
     // §D2-畫-衝（方絢 1/2「可以，三招都照草圖」）：平常打怪是走過去，衝過去只留給這三招。時間照第一下（tH）往前排，tH 比較短（攻村）就演快一點。b＝畫在他後面，不蓋住他
-    捨命一擊:(o, a, fx) => { const u = o.tH; a('捨命一擊', 'cast', 0, u * .8, { b:1 }); a('捨命一擊', 'trail', u * .74, 300, { me0:-11 }); a('捨命一擊', 'hit', u - 10, 0, { p:o.p, b:1 }); fx.mv = { n:'捨命一擊', u, end:u + 660 }; },
-    背刺:(o, a, fx) => { const u = o.tH; a('背刺', 'trail', u * .58, 300, { me0:19 }); a('背刺', 'hit', u - 20, 0, { p:o.p, rv:1, b:1 }); fx.mv = { n:'背刺', u, p:o.p[0], end:u + 500 }; },
-    偷襲:(o, a, fx) => { const u = o.tH; a('偷襲', 'trail', u * .62, 300, { me0:-7 }); a('偷襲', 'hit', u - 20, 0, { p:o.p, b:1 }); fx.mv = { n:'偷襲', u, end:u + 520 }; },
+    捨命一擊:(o, a, fx) => { const u = o.tH; a('捨命一擊', 'cast', 0, u * .8, { b:1 }); a('捨命一擊', 'trail', u * .74, 300, { me0:-11 }); a('捨命一擊', 'hit', u - 10, 0, { p:o.p, b:1 }); fx.mv = { n:'捨命一擊', u, rel:u + 280, end:u + 660 }; },
+    背刺:(o, a, fx) => { const u = o.tH; a('背刺', 'trail', u * .58, 300, { me0:19 }); a('背刺', 'hit', u - 20, 0, { p:o.p, rv:1, b:1 }); fx.mv = { n:'背刺', u, p:o.p[0], rel:u + 360, end:u + 380 }; },
+    偷襲:(o, a, fx) => { const u = o.tH; a('偷襲', 'trail', u * .62, 300, { me0:-7 }); a('偷襲', 'hit', u - 20, 0, { p:o.p, b:1 }); fx.mv = { n:'偷襲', u, rel:u + 260, end:u + 520 }; },
     逆守之刃:(o, a) => { a('逆守之刃', 'cast', Math.max(0, o.tH - 440), 440); a('逆守之刃', 'hit', o.tH - 40, 0, { p:o.p }); },
     怒吼:(o, a) => a('怒吼', 'cast', 0, 900),
     獵鷹:(o, a) => { a('獵鷹', 'cast', 0, 420); a('獵鷹', 'fly2', 60, 300, { from:[-60, -46], to:[0, 0], me:1, up:38 }); a('獵鷹', 'fly', 360, 260, { from:[0, -38], to:o.q.p || o.p, up:22 }); a('獵鷹', 'claw', 640, 340, { p:o.q.p || o.p }); },
@@ -79,7 +82,7 @@ const SKW = (() => {
     else if (o.back) { const x0 = o.back[0], y0 = o.back[1] + fy - 12 - h; SKF.draw(c, o.n, o.s, k, r(x0 + (x - x0) * k), r(y0 + (y - 12 - y0) * k - Math.sin(k * 3.14) * 22), d); }
     else if (o.p) SKF.draw(c, o.n, o.s, k, r(o.p[0]), r(o.p[1] + fy - h), o.rv ? -d : d); else SKF.draw(c, o.n, o.s, k, r(x), r(y), d); };
   // §D2-畫-怒 無雙燒起來的火和腳下的圈：畫在他後面，不能蓋住他（方絢 1/2「還遮到勇者」）。run 的 bk 給 1＝只畫這些（畫他之前叫）、3＝只畫鋪在地上的（畫怪之前叫），沒給＝只畫其他的
-  const BK = { aura:1, burn:1, sword:1, crack:1, trail:1 }, floor = o => o.n === '無雙' && (o.s === 'burn' || o.s === 'crack') /* 鋪在地上的：連怪也不能蓋住，畫怪之前叫 */, behind = o => !!o.b || (o.n === '無雙' || o.s === 'trail') && !!BK[o.s];
+  const BK = { aura:1, burn:1, sword:1, crack:1, pillar:1, trail:1 }, floor = o => o.n === '無雙' && (o.s === 'burn' || o.s === 'crack') /* 鋪在地上的：連怪也不能蓋住，畫怪之前叫 */, behind = o => !!o.b || (o.n === '無雙' || o.s === 'trail') && !!BK[o.s];
   const run = (c, fx, tm, a, x, y, d, fy, up, bk, dx) => { const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; plan(fx, tm).forEach(o => { if (bk === 3 ? !floor(o) : behind(o) !== !!bk || bk && floor(o)) return; const k = (a - o.t) / o.l; if (k < 0 || k >= 1) return; cue(o, a - o.t > 300); if (o.me0 != null) o.dx = dx || 0; seg(c, o, k, x, y, d, fy, AIR[o.n] ? up || 0 : 0); }); c.imageSmoothingEnabled = s0; };
   // ---------- 一直在的 ----------
   const lp = (c, n, s, now, x, y, d, ms) => { const l = SKF.ms(n, s); if (l) SKF.draw(c, n, s, (now % l) / l, Math.round(x), Math.round(y), d); };
@@ -99,10 +102,10 @@ const SKW = (() => {
   // dx、dy＝離原本的地方多遠，left＝轉過來朝後面，pose＝動作（null 照平常），gh＝後面拖的影子（各離原本多遠）
   const mv = (fx, tm, a, x, d, off = 20) => { if (!fx.sks) return null; plan(fx, tm); const m = fx.mv; if (!m || a < 0 || a >= m.end) return null; const sg = (p, q) => clamp((a - p) / Math.max(1, q - p), 0, 1), o2 = k => 1 - (1 - k) * (1 - k), at = (t, ms, i, n) => ['attack', Math.min(n, i + Math.max(0, Math.floor((a - t) / ms)))], u = m.u, R = { dx:0, dy:0, left:false, pose:null, gh:[] };
     if (m.n === '捨命一擊') { const r = sg(u * .74, u * .945); R.dx = d * (-28 * o2(sg(0, u * .28)) + 34 * r - 6 * sg(u + 460, u + 660)); R.pose = a < u * .28 ? ['walk', 1] : a < u * .74 ? ['crouch', 0] : a < u * .945 ? ['attack', 1] : a < u + 280 ? at(u * .945, 60, 2, 4) : null; if (r > 0 && r < 1) R.gh = [.6, .3].map(q => R.dx - d * 34 * r * q); }
-    else if (m.n === '偷襲') { R.dx = d * (-14 * o2(sg(0, u * .32)) + 20 * sg(u * .62, u * .91) - 6 * sg(u + 360, u + 520)); R.pose = a < u * .88 ? ['crouch', 0] : a < u + 320 ? at(u * .88, 60, 0, 3) : null; }
-    else if (m.n === '背刺') { const r = sg(u * .58, u * .77), b = sg(u + 300, u + 500), D = m.p + d * off - x; R.dx = D * r * (1 - b); R.dy = -24 * Math.sin(b * Math.PI); R.left = a >= u * .81 && b < 1; R.pose = a < u * .58 ? ['crouch', 0] : a < u * .81 ? ['attack', 0] : a < u + 300 ? at(u * .81, 50, 0, 3) : ['idle', 0]; if (r > 0 && r < 1) R.gh = [.75, .5, .25].map(q => R.dx - D * r * q); }
+    else if (m.n === '偷襲') { R.dx = d * (-14 * o2(sg(0, u * .32)) + 20 * sg(u * .62, u * .91) - 6 * sg(u + 360, u + 520)); R.pose = a < u * .88 ? ['crouch', 0] : a < u + 260 ? at(u * .88, 60, 0, 3) : null; }
+    else if (m.n === '背刺') { const r = sg(u * .58, u * .77), b = sg(u + 160, u + 360), D = m.p + d * off - x; R.dx = D * r * (1 - b); R.dy = -24 * Math.sin(b * Math.PI); R.left = a >= u * .81 && b < 1; R.pose = a < u * .58 ? ['crouch', 0] : a < u * .81 ? ['attack', 0] : a < u + 160 ? at(u * .81, 50, 0, 3) : ['idle', 0]; if (r > 0 && r < 1) R.gh = [.75, .5, .25].map(q => R.dx - D * r * q); }
     else { const J = sg(m.j, m.L), fly = a >= m.j && a < m.L; m.T.forEach((t, i) => { const q = a - t + 130; if (i < m.T.length - 1 && q >= 0 && q < 300) R.pose = ['attack', Math.min(4, Math.floor(q / HIT_GAP * 5))]; const z = a - t + 70; if (i < m.T.length - 1 && !fly && z >= 0 && z < 210) R.dx = d * 7 * Math.sin(z / 210 * Math.PI); });
-      if (a >= m.j) { R.dx = d * 10 * (J - sg(m.L + 480, m.L + 650)); R.dy = fly ? m.up(J) : 0; R.pose = fly ? ['attack', J < .7 ? 0 : 2] : a < m.L + 280 ? ['attack', 4] : null; } }
+      if (a >= m.j) { R.dx = d * 10 * (J - sg(m.L + 480, m.L + 650)); R.dy = fly ? m.up(J) : 0; R.pose = fly ? ['attack', J < .7 ? 0 : 2] : a < m.L + 200 ? ['attack', 4] : null; } }
     return R; };
   // 影殺：他先不見，再從怪的後面冒出來。回傳 null＝照常畫、{hide}＝不畫、{x}＝畫在怪後面
   const van = (fx, tm, a) => { if (!fx.sks) return null; plan(fx, tm); const v = fx.van; if (!v || a < v.a) return null; if (a < v.b - 60) return { hide:1 }; return a < v.back ? { x:v.p[0] } : null; };
@@ -111,8 +114,15 @@ const SKW = (() => {
   // ---------- 野外、委託、守門 ----------
   const ok = h => h && ffBits() && !quick() && (h.act === 'hunt' || h.act === 'mission');
   // 野外現在是哪一次交手在演這幾招（下一次交手開始了也演完）。回傳他這一格的樣子；x＝他站哪
-  const mvAt = (h, x, now) => { if (!ok(h)) return null; for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i], fx = E.fx; if (!fx.hits || !fx.sks || now - fx.t > 3200) continue; const r = mv(fx, fxTm(fx), now - fx.t, x, E.left ? 1 : -1, 20 * K(fx.tg)); if (r) return Object.assign(r, { d:E.left ? 1 : -1 }); } return null; };
-  const mvDx = (h, x, now) => { const r = mvAt(h, x, now); return r ? r.dx : 0; };   // map.js：腳下的光圈、血條、名字跟著他一起動
+  // 動作演完以前他釘在放招的地方；怪先倒了、他真正的位置已經往下一隻走的話，演完才用跑的追上去（不會站著滑、也不會在半空飄）
+  let MVC = null;   // 這一格算過就不再算：{ now, r }
+  const CHASE = 170;   // 追上去一秒跑多遠
+  const mvAt = (h, x, now) => { if (MVC && MVC.now === now && MVC.h === h) return MVC.r; let r = null;
+    if (ok(h)) for (let i = FGT.L.length - 1; i >= 0 && !r; i--) { const E = FGT.L[i], fx = E.fx, a = now - fx.t; if (!fx.hits || !fx.sks || a < 0 || a > 3600) continue; plan(fx, fxTm(fx)); const m = fx.mv; if (!m || m.ov) continue; if (m.x0 == null || a < 150) m.x0 = x; const d = E.left ? 1 : -1, off = m.x0 - x;
+      if (a < m.rel || Math.abs(off) <= 8 && m.q == null) { r = mv(fx, fxTm(fx), a, m.x0, d, 20 * K(fx.tg)); if (r) { r.dx += off; r.gh = r.gh.map(g => g + off); r.d = d; m.at = r.dx + x; } else if (a >= m.end) m.ov = 1; continue; }
+      if (m.q == null) { m.q = (m.at ?? x) - x; m.qt = now; } const g = m.q; m.q -= Math.sign(g) * Math.min(Math.abs(g), CHASE * Math.max(0, now - m.qt) / 1000); m.qt = now; if (Math.abs(m.q) < 1) { m.ov = 1; continue; } r = { dx:m.q, dy:0, left:false, gh:[], d:m.q > 0 ? -1 : 1, pose:['walk', Math.floor(now / 90) % 4] }; }
+    MVC = { now, h, r }; return r; };
+  const mvDx = (h, x, now) => { const r = mvAt(h, x, now); return r ? r.dx : 0; }, mvUp = () => MVC && MVC.r ? -MVC.r.dy : 0;   // mvUp：他跳多高，招式名的牌子要讓開   // map.js：腳下的光圈、血條、名字跟著他一起動
   const cur = (h, now) => ok(h) && HFX && HFX.hits && (h.act === 'hunt' || HFX.mis || HFX.rd) && now >= HFX.t && now - HFX.t < 2600 ? HFX : null;
   const K = m => m && (m.gate || m.hd || BOSSART.has(m.type)) ? GATE_K : m && m.amb ? 2 : 1, up = m => m ? (K(m) - 1) * 9 + (typeof ffUp === 'function' ? ffUp(m).up : 0) : 0;
   const pose = (h, fx, tm, now) => { const wp = EQ_WP[h.cls] || 'sword', F = { sword:[0, 1, 2, 3, 4], bow:[1, 2, 3], staff:[1, 2, 3], dagger:[0, 1] }[wp] || [0, 1, 2, 3, 4]; for (let i = tm.length - 1; i >= 0; i--) { const a = now - fx.t - tm[i] + 130; if (a >= 0 && a < 300) return ['attack', F[Math.min(F.length - 1, Math.floor(a / HIT_GAP * F.length))]]; } return ['idle', Math.floor(now / 240) % 4]; };
@@ -138,8 +148,8 @@ const SKW = (() => {
     ctx.imageSmoothingEnabled = false; const fx = cur(h, now), tm = fx ? fxTm(fx) : [], a = fx ? now - fx.t : 0, E = fx && FGT.L.find(E => E.fx === fx), d = E && !E.left ? -1 : 1, busy = n => !!fx && !!fx.skp && fx.skp.some(o => o.n === n && (o.s === 'cast' || o.s === 'hit' || o.s === 'fly') && a < o.t + o.l * .9); if (fx) plan(fx, tm);
     const Q = h.sb || {}, on = Q.on || {}; foes(h).forEach(m => { const s = m.ss || {}, x = m.x, y = m.y + 3, b = (K(m) - 1) * 16 + up(m) - (K(m) - 1) * 9, F = n => { if (!busy(n)) onFoe(ctx, n, now, x, y, d, b); }; if (m.mhp != null && m.mhp <= 0) return; if (s.fz > 0) F('冰凍'); if (s.hk > 0) F('獵鷹'); if (s.st > 0) F('震'); if (on['怒吼'] > 0 && Math.abs(x - h.x) < 110) F('怒吼'); if (on['冰霜地面'] > 0 && FLR && Math.abs(x - FLR.x) < 66) F('冰霜地面'); });
     if (FLR) { const q = now - FLR.t0; if (FLR.t1) SKF.draw(ctx, '冰霜地面', 'crack', (now - FLR.t1) / 620, Math.round(FLR.x), Math.round(FLR.y), 1); else if (q >= 0) { if (q < 620) SKF.draw(ctx, '冰霜地面', 'front', q / 620, Math.round(FLR.x), Math.round(FLR.y), 1); else lp(ctx, '冰霜地面', 'fronth', now, FLR.x, FLR.y, 1); } }
-    if (foot === now) { const L = onOf(Q, null); if (h.grdN > 0 && h.grdSv) L.push('守護'); aura(ctx, L, now, h.x, h.y, d, busy); } ctx.imageSmoothingEnabled = s0; };
+    if (foot === now) { const L = onOf(Q, null), q = mvAt(h, h.x, now); if (h.grdN > 0 && h.grdSv) L.push('守護'); aura(ctx, L, now, h.x + (q ? q.dx : 0), h.y + (q ? q.dy : 0), d, busy); } ctx.imageSmoothingEnabled = s0; };
   // 這一下招式自己畫了（箭、火球、刀光）：原本的小箭、光球、白色刀光就不畫，不會疊兩份
   const own = (fx, i) => { const x = fx.hits[i]; return !!x && ffBits() && !quick() && (!!x.bk && (fx.sks || []).some(q => q.n === '閃身反擊') || !!x.k && !!fx.sks && fx.sks.some(q => q.n === x.k) && SKF.has(x.k)); };
-  return { mark, turn, ld, lead, hang, hangAt, HANG, mv, mvDx, plan, seg, cue, run, hold, van, dance, aura, under, behind, floor, onFoe, onOf, hero, back, feet, wild, own, names, AIR };
+  return { mark, turn, ld, lead, hang, hangAt, finish, mv, mvDx, mvUp, plan, seg, cue, run, hold, van, dance, aura, under, behind, floor, onFoe, onOf, hero, back, feet, wild, own, names, AIR };
 })();
