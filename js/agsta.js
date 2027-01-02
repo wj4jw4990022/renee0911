@@ -29,8 +29,8 @@ const astBuyN = () => { const b = S.ast && S.ast.b; return Math.max(0, AST_BUY.m
 const astBuyOk = () => { const A = ast(); return !!A && A.n < 1 && GEM.open() && astBuyN() > 0; };   // 介紹過鑽石、體力用完了才出現
 const astBuyWhy = () => !GEM.net() ? '連上網路才能買' : GEM.have() < AST_BUY.gem ? `還差 ${AST_BUY.gem - GEM.have()} 顆鑽石` : '';
 const astBuyBtn = () => astBuyOk() ? `<button class="pb ns ofc astb" data-bz="astbuy"><b>補滿 ${AST_NUM.max} 格體力</b>${gemIC(AST_BUY.gem)}</button>` : '';
-function astBuyPop(){ if (!astBuyOk()) return; const full = (S.queue || []).length >= Q_MAX, w = astBuyWhy();
-  bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。</div><div class="f14 mu bzc">今天還能買 ${astBuyN()} 次・你有 ${GEM.have()} 顆鑽石（測試用的，不用花錢）</div>${full ? '<div class="f14 mu bzc">他的排程已經滿了，現在帶回來的案子還排不進去。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay" ${w ? 'disabled' : ''}>${w || '補滿'}</button></div>`, '補滿你的體力', '閃電'); }
+function astBuyPop(){ if (!astBuyOk()) return; const full = qMisN() >= Q_CAP, w = astBuyWhy();
+  bzPop(`<div class="f16 bzc">花 ${AST_BUY.gem} 顆鑽石，把你的體力補滿 ${AST_NUM.max} 格。</div><div class="f14 mu bzc">今天還能買 ${astBuyN()} 次・你有 ${GEM.have()} 顆鑽石（測試用的，不用花錢）</div>${full ? '<div class="f14 mu bzc">他已經接 5 件了，現在帶回來的案子還接不了。</div>' : ''}<div class="bzbt"><button class="pb" data-bz="no">先不要</button><button class="pb au" data-bz="astpay" ${w ? 'disabled' : ''}>${w || '補滿'}</button></div>`, '補滿你的體力', '閃電'); }
 let AST_PAY = 0, AST_FX = 0;   // 正在對網路時間；剛補滿：閃電一個一個亮起來
 async function astBuy(){ if (AST_PAY) return false; if (!astBuyOk() || astBuyWhy()) { closeMission(); toast(astBuyWhy() || '剛補到 1 格，沒有扣鑽石'); if (sheetT) renderSheet(); return false; } const S0 = S, b = document.querySelector('#mBox [data-bz="astpay"]'); AST_PAY = 1; if (b) { b.disabled = true; b.textContent = '連線中……'; }
   let ok = false; try { ok = await gemChk(); } catch (e) {} finally { AST_PAY = 0; } if (S !== S0) return false;

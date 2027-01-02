@@ -1125,7 +1125,7 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
 const GATH_IMG = {}, gathImg = k => { let im = GATH_IMG[k]; if (!im) { im = GATH_IMG[k] = new Image(); im.src = typeof matSrcURL === 'function' ? matSrcURL(k) : ''; } return im.complete && im.naturalWidth ? im : null; };   // v20.72：採集點用倉庫的圖示
 function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
-  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); if (EL_SHUT && EL_SHUT.c === c) return;   /* 正在闔上：eliteDraw 畫 */
+  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); if (c.qi != null) { qDrawDrop(c, now); return; }   /* §F1-3-掉 委託專屬的東西 */ if (EL_SHUT && EL_SHUT.c === c) return;   /* 正在闔上：eliteDraw 畫 */
     const im = chestImg(c.t || 0, c.z), p0 = CHEST_POP.get(c), pa = p0 ? (performance.now() - p0) / 600 : 1; if (pa >= 1 && p0) CHEST_POP.delete(c); if (pa < 0) return; /* 怪還沒倒下 */ const hop = pa < 1 ? Math.round(Math.sin(pa * Math.PI) * 14) : 0, sx = pa < 1 ? Math.round((1 - pa) * -10) : 0; if (im) ctx.drawImage(im, c.x - 8 + sx, c.y - 12 - hop, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   { const h = H(), g = h && h.act === 'hunt' && h.gSpot; if (g && ZONES[g.z].map === view && g.cell === cellOf(g.z)) { const x = Math.round(g.x), y = monGY(g.z) + 4;   // v20.67：他要去採的那叢草藥／礦石
@@ -1218,7 +1218,7 @@ function drawMap(now){ pxClr(cv);
   { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !/^z/.test(SCN_[2]) /* 野外最下面由 wild.js underDeep 畫土層 */ && !(typeof DEV !== 'undefined' && DEV)) { if (!sVil) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } if (sVil && typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
   if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); if (view === 'wild' && hm === view) SKW.back(now); /* §D2-畫：冰霜地面、淨化光圈鋪在腳底下 */ drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
-  skScene(now, 'wild'); dfDraw(now, 'wild'); /* §D6-4 */ drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
+  try { qDrawScn(now, 'wild'); } catch (e) { if (!scnErr++) console.error(e); }   /* §演-9-1 繩子、燭台、水缸、漁網架 */ skScene(now, 'wild'); dfDraw(now, 'wild'); /* §D6-4 */ drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
   if (typeof hmDraw === 'function') hmDraw(); pkMarks(now);   /* §C1-群 */   // §D4-5：受重傷後的回憶，地上的影子
   if (view === 'wild' || hm !== 'vil') { ffPlace(h, now); ffDrawCoins(h, now); }   // §D1-5
   // 勇者
@@ -1271,7 +1271,7 @@ function drawMap(now){ pxClr(cv);
       if (subX || subY) ctx.translate(-subX, -subY);
     }
   }
-  if (view !== 'vil') skFront(now, 'wild'); if (view === 'wild' && hm === view) SKW.wild(h, now); /* §D2-畫 */ ffDrawBits(now); drawVilFront(now); if (typeof hmSnap === 'function') hmSnap();   // §D4-5：打贏那張照片（泡泡、數字還沒畫）
+  if (view !== 'vil') { skFront(now, 'wild'); try { qWkFront(now, 'wild'); qDrawFx(now); } catch (e) { if (!scnErr++) console.error(e); } }   /* §演-9 */ if (view === 'wild' && hm === view) SKW.wild(h, now); /* §D2-畫 */ ffDrawBits(now); drawVilFront(now); if (typeof hmSnap === 'function') hmSnap();   // §D4-5：打贏那張照片（泡泡、數字還沒畫）
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
   try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }
   try { drawPotNum(performance.now()); } catch (e) { console.error(e); }   // v22.83：喝藥水的 +數字
@@ -1479,8 +1479,8 @@ function eliteDraw(now, view){ const h = H(), one = (E, x, kind, f, left, sq, li
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
 const CHEST_POP = new Map();   // v21.05：剛掉出來的寶箱彈一下（不存檔）
 // §E2
-function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt' || elOn('hunt') || EL_DOWN) return null; return mt.chests.find(c => !c.open && c.z === h.zone && (c.cell || 0) === (h.cell || 0) && Math.abs(c.x - h.x) < 110) || null; }
-function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; mt.chests = mt.chests.filter(x => x !== c);
+function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt' || elOn('hunt') || EL_DOWN) return null; if (qStand(h)) return null;   /* §F1-3 */ const L = mt.chests.filter(c => !c.open && c.z === h.zone && (c.cell || 0) === (h.cell || 0) && Math.abs(c.x - h.x) < 110 && !(CHEST_POP.get(c) > performance.now() - 500)); return L.find(c => c.qi != null) || L[0] || null; }
+function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; if (c.qi != null) { qTake(c); return; }   /* §F1-3-掉 */ mt.chests = mt.chests.filter(x => x !== c);
   if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (!c.drop && chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
   mimicMeet(h, c); }   // 只有有畫面時會走到箱子旁打開；離線在 huntThings 隨機撿
 // §E2 寶箱怪跳到他前面，露出真面目（1.4 秒）以後照一般打怪那樣打（§C2-5，跟遊蕩精英同一套）；委託中也一樣
@@ -2442,7 +2442,7 @@ const misPace = o => { const c = clamp(o.cell || 0, 0, 3), Z = MIS_PACE_Z[o.z]; 
 const actWk = h => { const o = h.mission; return h.act === 'mission' && o && o.estW && o.d0 != null ? Math.max(1, o.estW - Math.max(0, dk() - o.d0)) : h.actDays; };
 const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && mKind(o) === 'commute' /* 檢查員 9：住營地的遠地委託照舊 */ && typeof tmKind === 'function' && tmKind(o) === 'open';
 // §F1-10 v23.07（Duet v23.06 第 2 局 89-31：同一件委託，帶回卡「2 週」、出發前「不限時」、委託頁「約 N 月」）：帶回卡、委託頁、出發前、他說要出發，「要多久」都用這一個
-const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
+const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${o.limW || h && qLim(h, o) || Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
   if (misLvEst(o)) { const n = o.lv && !o.lv.w ? o.lv.total || 4 : wqN(o) /* §演-7 */, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, misD(o) / misPk(o))), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
@@ -2454,7 +2454,7 @@ function durInfo(h, o){
   return { base, hours, days, extra, endH:mWin(o)[0] + (hours + extra - (days - 1) * dl) };
 }
 function mDur(h){ const o = h.mission; if (o && o.tGo == null) o.tGo = missionTGo(h, o); if (!o || o.hours != null) return; const d = durInfo(h, o); if (!d) return;
-  o.baseDays = d.base; o.hours = d.hours; o.days = d.days; o.endH = d.endH; o.extra = d.extra; h.actDays = d.days; }
+  o.baseDays = d.base; o.hours = d.hours; o.days = d.days; o.endH = d.endH; o.extra = d.extra; h.actDays = o.limW || d.days; }
 const mEnd = o => o.endH ?? mWin(o)[1];
 // v21.94（開發者 12/15「修」）：委託卡、出發訊息寫的週數要算進第一天走過去的路（只算不限時的；限時的時間到就收，照原本寫）（森林要走三、四個小時，原本寫「1 週」實際第二週才打完）；任務本身怎麼算不變
 const walkLoss = (h, o) => mKind(o) === 'commute' && tmKind(o) === 'open' && !o.nite ? Math.max(0, (o.tGo ?? missionTGo(h, o)) - (mWin(o)[0] - 7)) : 0;   // v21.99：夜裡的委託算好路程提早出門，不吃開工時間
@@ -2493,7 +2493,8 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  RES = { t:performance.now(), ok, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅標題寫打贏了／輸了 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
+  resPush({ t:performance.now(), ok, gc:ok && o.gc && !o.boss && !o.boss2 && !o.rv ? 1 : 0, im:o.qt ? qImg(o) : null, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅標題寫打贏了／輸了 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt });
+  if (ok && o.qt === 'rope') qClimGo(o);   /* §演-9-1 登山客 */
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away && !gvWill() /* §F3-發：有人在村口等著道謝 */) { const mt = welMate(h); if (mt) S.welcome = { id:mt.id, day:dk() }; }   // §F4-序（方絢 12/30）：只有結婚後的伴侶會來村口等
@@ -2504,7 +2505,7 @@ function drawResBanner(){ }   // 畫法在 feel3.js（收工橫幅）
 // §G2-寫 牌子上寫什麼（方絢 1/1：委託報酬和路上打怪分開列，不寫事務所分到）：rows＝一行一筆 [名字, 金額或文字]，sum＝一共賺，notes＝最下面的小字
 function resRows(R){ const rows = [], notes = [];
   if (R.mini) { rows.push([R.mis ? '路上打怪' : '打怪', R.earn]); if (R.mis) rows.push(['委託報酬', '做完才有']); }
-  else { if (R.ok && (R.it || R.gold > 0)) rows.push([R.md ? '獎金' : '委託報酬', R.it ? R.it : R.gold]);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
+  else { if (R.ok && (R.it || R.gold > 0)) rows.push([R.md ? '獎金' : '委託報酬', R.it ? R.it : R.gold]); if (R.ok && R.gc) rows.push(['寶箱', '1 個']);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
     const n = [R.fame ? `名聲 ${R.fame > 0 ? '+' : ''}${R.fame}` : '', !R.ok && R.hurt ? '受傷了' : ''].filter(Boolean).join(' · '); if (n) notes.push(n); else if (!R.ok) notes.push('名聲沒有變'); if (R.ok && R.lv) notes.push(`${R.hn}升到 Lv${R.lvN}`); }
   const nums = rows.filter(r => typeof r[1] === 'number'); return { rows, sum:rows.length > 1 && !R.it && nums.length ? nums.reduce((a, r) => a + r[1], 0) : null, notes }; }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
@@ -2537,7 +2538,7 @@ function drawCarry(now, x, y){ const o = { mv:!!V.mv, left:!!V.left }; ctx.fillS
 // §D4-2d 左上小鏡頭裡的擔架（跟大畫面同一個樣子）
 function carryMini(g, h, x, y, now){ const o = { moving:!!V.mv, left:!!V.left, noEmo:true }; g.fillStyle = '#8a5a3a'; g.fillRect(x - 16, y - 3, 32, 2); [[-15, '#5a8a5a', 1], [15, '#3f6ea0', 2]].forEach(([d, c, k]) => { pxPerson(0, -9999, c, k, now); drawSprite(g, PXP[c + '|' + k], x + d, y + 4, false, now + k * 300, o); }); drawSprite(g, h, x, y, true, now, { moving:false, noEmo:true }); }
 // 狀態列的進度
-function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().mission; if (o && s.key != null && s.key !== (o.id || 0) + '|' + o.n) return ''; }   /* 第三階段清單第 15 條：剛換下一件，畫面還留著上一件，不寫上一件的進度 */ const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
+function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().mission; if (o && s.key != null && s.key !== (o.id || 0) + '|' + o.n) return ''; if (o && o.qt && o.lv && !(o.qt === 'pet' && o.lv.done)) return qTxt(o); }   /* 第三階段清單第 15 條：剛換下一件，畫面還留著上一件，不寫上一件的進度 */ const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
   { const L0 = H() && H().mission && H().mission.lv;   // v21.05
     if (L0 && L0.w && !L0.goal) return wqTxt(H().mission);   // §演-7：不算隻數的，寫做到哪裡
     if (L0 && s.t === 'probe') return `線索 ${Math.min(3, L0.clue || 0)}/3`;
@@ -3805,7 +3806,7 @@ function scnType0(o){
 const SCN_NAME = { slay:'討伐', escort:'護送', rescue:'救援', probe:'調查', search:'搜尋', guard:'守衛', boss:'魔王戰' };
 let SCN = null, scnErr = 0;
 const hash01 = s => { let x = 7; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) % 100003; return (x % 1000) / 1000; };
-function scnFrac(h){ const o = h.mission, L = o && o.lv; if (!L) return mFrac(h); if (L.w) return wqFrac(h); if (L.ef != null) return L.ef; const c = L.q[L.fi];   // v21.99：護送＝篷車走了多遠   // v18.11：當場打的任務，進度＝打倒幾隻（魔王、精英＝血掉多少）
+function scnFrac(h){ const o = h.mission, L = o && o.lv; if (!L) return mFrac(h); if (o.qt) return clamp(qCnt(o) / o.qn, 0, 1);   /* §F1-3 */ if (L.w) return wqFrac(h); if (L.ef != null) return L.ef; const c = L.q[L.fi];   // v21.99：護送＝篷車走了多遠   // v18.11：當場打的任務，進度＝打倒幾隻（魔王、精英＝血掉多少）
   return L.total === 1 ? (c ? clamp(1 - L.mhp / c.hp, 0, 1) : 1) : L.kills / L.total; }
 const scnHas = h => h.act === 'mission' && h.mission && !h.mission.ug && h.mission.z >= 0 && !MSPOT[h.mission.ag] && !heroHidden(h) && ZONES[h.mission.z];
 function scnOn(h){ return scnHas(h) && (!mKind(h.mission) || mPhase(h) === 'work'); }

@@ -309,7 +309,8 @@ const cellKills = (z, c) => ((S.cellK || {})[z + '_' + c]) || 0;
 // 委託寫到格子（F1：「茂林草原：討伐野豬 20 隻」）；還沒開的格子不出委託
 function cellTag(o){ if (!o || o.cell != null || o.z == null || o.z < 0 || !ZONES[o.z]) return; const top = cellOpen(o.z);
   o.cell = o.boss || o.boss2 || o.rv ? 3 : o.ag === 'exam' ? Math.min(3, top) : ri(0, top);
-  if (!(o.boss || o.boss2 || o.rv || o.ag === 'exam') && o.n) { const i = MON2[o.z].findIndex(r => o.n.includes(r[0]));   // v21.04（開發者 12/9 任-3）：名字寫哪隻怪就排在那隻怪主要的那層；那層還沒開就換成這層的委託名字
+  const li = o.n && !o.boss && !o.boss2 && !o.rv ? Q_LAYER[o.z].findIndex(L => L.includes(nmBare(o))) : -1; if (li >= 0 && li <= top) o.cell = li;   /* §F1-3：30 種各有自己的那一層 */
+  else if (!(o.boss || o.boss2 || o.rv || o.ag === 'exam') && o.n) { const i = MON2[o.z].findIndex(r => o.n.includes(r[0]));   // v21.04（開發者 12/9 任-3）：名字寫哪隻怪就排在那隻怪主要的那層；那層還沒開就換成這層的委託名字
     if (i >= 0) { const L = typeof matTier === 'function' ? matTier(o.z, i) : i; if (L <= top) o.cell = L; else { const pre = o.n.includes('：') ? o.n.slice(0, o.n.indexOf('：') + 1) : ''; o.n = pre + qSeasonN(pick(Q_LAYER[o.z][o.cell])); } } }
   if (!(o.boss || o.boss2 || o.rv)) { if (o.D) o.D = Math.round(o.D * CELL_D[o.cell]); if (o.reward) o.reward = Math.round(o.reward * [.9, 1, 1.15, 1.3][o.cell]); if (o.n && !o.n.includes('：')) o.n = `${CELL_N[o.z][o.cell]}：${o.n}`; } }
 function cellTagAll(){ try { (S.offers || []).forEach(cellTag); (S.agTasks || []).forEach(cellTag); } catch (e) { console.error(e); } }
@@ -655,7 +656,7 @@ QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
   defenseRun(h); };
 // 委託板：每條開了的路線（有據點的）1 件小委託（方絢 1/1，原本 2 件），跟公會委託一起換新；抽成照公會委託
 // §F3-據-層：九張打怪的案名和委託人的話（opost.js OP_SAY）照新的層改過（方絢 12/29「可以」）
-const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉河床上的沙蟲'], ['水脈邊的骷髏礦工', '護送礦車回營地', '清掉礦坑深處的石魔像'],
+const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的仙人掌怪', '護送商人穿過沙丘', '清掉河床上的沙蟲'], ['水脈邊的骷髏礦工', '護送礦車回營地', '清掉礦坑深處的石魔像'],
   ['海岸深處的螃蟹', '護送漁夫到暗礁', '清掉洞窟裡的魚人'], ['山道上的冰狼', '護送登山客上山', '清掉雪原上的雪怪'], ['內城大廳的黑騎士', '護送補給到前線', '清掉城裡深處的暗黑法師']];
 const postCell = (z, n) => { const r = MON2[z].find(x => n.includes(x[0])); return r ? Math.max(0, ['弱', '普通', '偏強', '強敵'].indexOf(r[1])) : 0; };   // 這張據點委託該在第幾層（0＝第 1 層）
 function postOffers(){ if (!zgOn('case')) return;   /* §K0-3：「獵人小屋的案子」那張卡看過才有 */ const rk = 1 + rkx() * .25;

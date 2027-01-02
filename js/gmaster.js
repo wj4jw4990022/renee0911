@@ -88,7 +88,7 @@ const gmList = () => { const no = gmNames(); return (S.offers || []).filter(o =>
 let GM_NEW = new Set();   // 剛換來的（委託頁掛「新」，離開就收掉）
 function gmSwap(ad){ const no = gmNames(), rk = guildRk(), out = [], ids = new Set([...S.offers, ...(S.queue || []), ...(S.wantQ || []).map(x => x && x.o), H().mission, H().offMis && H().offMis.o].filter(Boolean).map(o => o.id)); let i = 0;
   const id = () => { let v; do v = +(S.day * 10 + 4 + ++i / 100).toFixed(2); while (ids.has(v)); return v; };   // 不跟公會板 0～3.5、據點 5、第一件森林 6.6、公會聽來的 7、魔王 8、9 撞
-  const old = S.offers.filter(gmEl), nw = new Map(); old.forEach(o => { const c = gmPick(gmCand(o, no), o); if (!c) return; const n = o.hard ? hardOffer(c[0], c[1], id(), rk) : layerOffer(c[0], c[1], id(), o.tier, rk); if (!o.hard) n.n = c[2]; no.add(nmBare(n)); nw.set(o, n); out.push([o, n]); });
+  const old = S.offers.filter(gmEl), nw = new Map(); old.forEach(o => { const c = gmPick(gmCand(o, no), o); if (!c) return; const n = o.hard ? hardOffer(c[0], c[1], id(), rk) : layerOffer(c[0], c[1], id(), o.tier, rk); if (!o.hard) { n.n = c[2]; ['qt', 'qm', 'qn', 'qp', 'sps'].forEach(k => delete n[k]); qReg(n, 1); } no.add(nmBare(n)); nw.set(o, n); out.push([o, n]); });
   if (!out.length) return out; if (ad) adRec().bd = 1; else S.gm.sw = S.day;   /* 看廣告換的（§F3-發-廣）一天一次，不佔公會長一個月一次的那次 */ S.offers = S.offers.map(o => nw.get(o) || o); tmSweep(); out.forEach(([o, n]) => { gvMark(n); if (mOffer === o) mOffer = null; if (CK.mis && CK.mis.o === o) CK.mis.o = null; });
   GM_NEW = new Set(out.map(x => x[1].id)); PG.qlist = 0; gvQuiet(() => ev('good', '公會', `${gmNm()}把公會板換了一批，換了 ${out.length} 件`)); save(); return out; }
 // §F3-發-廣（方絢 12/28）：看廣告換一批，一天 1 次。同一套換法、同一段演出；見過公會長以後才有，認識他的那一週先不出（一次只介紹一樣）

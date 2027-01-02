@@ -130,7 +130,7 @@ function renderAlerts(){
   { const M = typeof CKB !== 'undefined' && CKB.miss && CKB.miss(h); if (M) a.push(['', `${M.who}還有話想跟你說`, 'ckm', '', '說話']); }   // §惡-7-7
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
   if (typeof CKB !== 'undefined' && CKB.ban(h) && !S.queue.length) a.push(['', `${CKB.banTxt(h)}${CKB.work(h) ? '，早上會去修橋' : ''}`, 'hero', 'state']); else if (!S.queue.length && !h.jl && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
-  else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
+  else if (S.queue.length) a.push(['g', `接了 ${qMisN()} 件委託（最多 ${Q_CAP} 件）：接下來「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
 
@@ -583,7 +583,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
   const cr = typeof cloud !== 'undefined' && cloud.remote, newer = cr && (cr.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cr.gen !== S.gen || cr.day !== S.day);
   set('set', newer ? '!' : 0, '');
   set('ppl', sickFr().filter(n => n.sickSee !== n.sick).length, 'y');   // 他在問你的事不掛在這裡：問題框本來就在畫面上
-  const ring = $('qRing'); if (ring) { const n = S.queue.length; ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_MAX)); ring.parentNode.parentNode.classList.toggle('empty', !n && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = Math.min(n, Q_MAX); }   // v17.29：任務方塊下方 4 格進度
+  const ring = $('qRing'); if (ring) { const n = Math.min(qMisN(), Q_CAP); ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_CAP)); ring.parentNode.parentNode.classList.toggle('empty', !n && !S.queue.length && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = n; }   // v17.29：任務方塊下方 4 格進度
 }
 // 大事件：整頁劇情
 const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'plague', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);

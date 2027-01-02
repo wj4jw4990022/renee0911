@@ -15,7 +15,7 @@
 
 // 第一件森林委託：固定森林入口最好打的一件，沒接之前不會不見
 const zgD = () => Math.round(cellD0(1, 0) * pkD(1, 0)), zgStrong = h => Math.round(power(h)) >= zgD();
-function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg)) return; const o = layerOffer(1, 0, S.day * 10 + 6.6, 'safe', 1 + rkx() * .25); o.reward = Math.round(o.reward / qWk(1, o.days)); o.days = 1; o.n = Q_LAYER[1][0][1]; o.zg = 1; (S.offers = S.offers || []).unshift(o); Z.g = 1; $('dQuest').classList.add('on'); }
+function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg)) return; const o = layerOffer(1, 0, S.day * 10 + 6.6, 'safe', 1 + rkx() * .25); o.reward = Math.round(o.reward / qWk(1, o.days)); o.days = 1; o.n = Q_LAYER[1][0][0]; ['qt', 'qm', 'qn', 'qp', 'sps'].forEach(k => delete o[k]); qReg(o, 1); o.zg = 1; (S.offers = S.offers || []).unshift(o); Z.g = 1; $('dQuest').classList.add('on'); }
 { const r0 = refreshOffers; refreshOffers = function(){ const k = (S.offers || []).filter(o => o.zg), r = r0.apply(this, arguments); if (k.length) { let L = S.offers.filter(o => !k.some(x => x.n === o.n)); const g = L.filter(o => o.tier && !o.biz && !o.vg || o.hard), i = L.indexOf(g.filter(o => o.tier === 'safe').pop()); if (g.length + k.length > 3 && i >= 0) L.splice(i, 1);   /* §F1-1：留著的第一件森林委託也算在公會 3 件裡 */ S.offers = [...k, ...L]; } return r; }; }
 function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); Z.lt = zgNow(); Z.l2 = 0; } }
 
@@ -31,7 +31,7 @@ function zgHold(){ const Z = zg(), B = Z.big; return !!(dunWant() || dunWk() /* 
 function zgCard(ic, title, pages, onEnd, go){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '樹洞' ? wdImg(2) : ic === '金蟾' ? dunBoss(1, 2) : ic === '蝸牛' ? dunBoss(2, 2) : ic === '裂縫' ? rfImg(2) : ic === '碎片' ? dunShImg(64) : ic === '小屋' ? bldIC(OUTPOST[1], OUTPOST_N[1]) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }, go); }
 
 // ================= 森林：第一張卡、可以去了 =================
-const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
+const ZG_TAKE = () => qFull() ? '公會有一件森林的委託。他手上滿 5 件了，空一格再來接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
 const zgUpOk = h => { const it = typeof g5W === 'function' && g5W(h); return !!it && featOn('craft') && featOn('up') && S.gold >= forgeP(h, 'w') && !forgeLack(forgeNeed(h, 'w')); };
 function zgForest(h){ const Z = zg(), f = Z.f, P1 = '從草原最右邊的小路，就能走到森林入口。';
   if (zgStrong(h)) { zgCard('兩棵樹', '森林入口可以去了', [P1, ZG_TAKE()], zgGo); return; }
@@ -90,6 +90,6 @@ const ZG_TU = Object.assign({}, typeof G5_TU !== 'undefined' ? G5_TU : { when:()
     if (!zgLead() || !h || dk() > Z.ld /* 一週沒理就收掉，不擋別的新功能卡 */ || Z.lead === 'q' && (tutHas('k', 'zgq') || !(S.offers || []).some(o => o.zg)) || Z.lead === 'up' && (tutHas('k', 'zgup') || !it || fgLv(h, 'w') > Z.f0 || !zgUpOk(h))) Z.lead = '';   // 做完了、按了「這步先不用」、錢花掉了：不再帶
     else if (!S.q && !(typeof LFE !== 'undefined' && LFE) && !$('tmenu') && !$('hmenu') && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#thea, #end.on, #dying.on, #evp.on') && !isAsleep()) {
       const m = document.querySelector('#mission.on');
-      if (Z.lead === 'q' && (S.queue.length < Q_MAX) && (!m || mOffer && mOffer.zg && m.querySelector('#mBox :is(#mGo, [data-ckm="back"])'))) return ZG_TQ;
+      if (Z.lead === 'q' && !qFull() && (!m || mOffer && mOffer.zg && m.querySelector('#mBox :is(#mGo, [data-ckm="back"])'))) return ZG_TQ;
       if (Z.lead === 'up' && !dw && (!m || document.querySelector('#mission.on #mBox [data-sm="up"]'))) return ZG_TU; } }
   return p0.apply(this, arguments); }; }
