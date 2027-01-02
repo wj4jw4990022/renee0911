@@ -122,7 +122,7 @@ function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   if (E.early) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; }   /* 前面沒講完的先收掉，不然這句排到太晚 */
   say(t); if (TURN && !out) TURN.sd = 1; E.day = dk(); E.at = hr + .15; }
-const uiHold = () => (typeof apHold === 'function' && apHold()) /* §K3-1-4 他頭上冒「！」等你：時間停住 */ || (typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 卡頓自動測試：時間停住 */ || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存檔離開」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => (typeof htOn === 'function' && htOn()) /* §I2-8-頁 約會結算到他說完心事：時間停住 */ || (typeof apHold === 'function' && apHold()) /* §K3-1-4 他頭上冒「！」等你：時間停住 */ || (typeof lswHold === 'function' && lswHold()) /* §K-順-8-2 卡頓自動測試：時間停住 */ || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存檔離開」：時間停住 */ || hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || (typeof carHold === 'function' && carHold()) /* §K4-店：馬車開進草原、等你點攤子 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -416,7 +416,7 @@ function slowMul(){
 //   ②整頁蓋住地圖的時候（大事、瀕死、結局）地圖先不畫，關掉就接著畫
 //   ③不會動的背景先畫好存起來：map.js bgCache
 const FPS_MS = 1000 / 30; let drawAt = -1e9, FRAME_N = 0;   // FRAME_N：畫了幾格（「？」泡泡、新手教學的框跟著同一拍更新，bubq.js、tut.js）
-const mapCovered = () => typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
+const mapCovered = () => typeof htCover === 'function' && htCover() || typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
 // §Z8-1（方絢 12/27「這個畫面卡住不動」）：一格裡哪一段跳錯，只跳過那一段，下一格照樣走（原本一跳錯就再也不畫，畫面、時間全停，只能重開）。
 // 同一種錯只報一次，不洗版；用 setTimeout 丟出去，試跑工具（tools/sim/run.js、AI 試跑）照樣收得到
 const FRAME_ERR = new Set(); let DRAW_BAD = 0;
@@ -456,6 +456,7 @@ function catchUp(base){
   const mins = (now - from) / 60000;
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（OFF_MAX_DAYS，現在 1 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  try { if (typeof htOff === 'function') htOff(); } catch (e) { console.error(e); }   // §I2-8-頁：說到一半離開很久，收掉、不算聊過
   try { if (typeof STP !== 'undefined') STP.close(); } catch (e) { console.error(e); }   // §故-2-3-演：演到一半離開很久，先收掉，回來再演
   try { if (typeof dunOff === 'function') dunOff(); } catch (e) { console.error(e); }   // §F3-洞：坑洞下到一半離開很久，先收好、送他回村
   try { if (typeof mwFix === 'function') mwFix(h); } catch (e) { console.error(e); }   // §B4-3-做：舊存檔的心願先照新規則轉好，才補算離線的那幾週
