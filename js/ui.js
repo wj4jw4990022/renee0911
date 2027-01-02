@@ -170,7 +170,7 @@ function renderAlerts(){
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 // §D1-5-3（方絢 12/30「打怪掉的金幣，跟實際拿到的不一樣」「實際拿到的比較多」→ 12/31 選甲、看草圖「定案」）：打倒怪，他頭上跳這隻怪掉的總數（他和事務所分之前，跟掉在地上的金幣、收工牌子同一個數字）；
 //   事務所抽到的那一份不再跳在他頭上，左上的錢照舊直接加。all＝這隻掉的總數、mine＝事務所那一份（sim.js earn(…, 'hunt') 每給一次錢叫一次）；副本裡上面那排已經寫總數，頭上不再跳；離線補算不演
-function fxHunt(all, mine){ if (typeof offline !== 'undefined' && offline || FXM.s !== S) return; FXM.hm = (FXM.hm || 0) + mine; if (!(typeof DGN !== 'undefined' && DGN.on) && !FXM.hq /* 路上遇怪自己在他頭邊寫了總數（map.js encResult），不跳第二個 */) FXM.hg = (FXM.hg || 0) + all; }
+function fxHunt(all, mine){ if (typeof offline !== 'undefined' && offline || FXM.s !== S) return; FXM.hm = (FXM.hm || 0) + mine; if (!(typeof DGN !== 'undefined' && DGN.on)) FXM.hg = (FXM.hg || 0) + all; }
 function fxMoney(){
   if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = FXM.hg = FXM.hm = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
   if (goldHold()) { FXM.cx = 1; return; }   // §E2-3-1、§E4：箱子還沒開、槌子還沒敲完，錢先不跳（開了再一起比）
