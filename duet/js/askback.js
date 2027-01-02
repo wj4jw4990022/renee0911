@@ -26,7 +26,7 @@ const abNow = h => { const s = SCN; if (heroMapRaw(h) === 'vil') SCN = null; try
 const abLast = () => S.day % 12 === 9 && monEnd();   // 10 月最後一週：再不問就要等四年
 const abBusy = h => S.paused || document.hidden || !!S.q || (!!S.bq && !abLast()) || (S.qq || []).some(q => !qAway(q) && !(h.act === 'bed' && Q_OUT.includes(q.key))) || !!DR || S.agOut || uiHold() || uiBusy() || popBusy() || abScene(h) || !!document.getElementById('opCv') || !!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on');
 function abTick(){
-  if (!S || offline || OFFP) return; const h = H(), A = S.ab || {}, now = performance.now(); if (!lifeOk(h)) return;
+  if (!S || offline || OFFP || typeof apWait === 'function' && apWait() /* §K3-1-4 正冒「！」等你：還沒開始談 */) return; const h = H(), A = S.ab || {}, now = performance.now(); if (!lifeOk(h)) return;
   if (AB_ON) { if (DR || document.querySelector('#mission.on')) return; AB_ON = 0; AB_LINE = AB_SAY = ''; A.tour = null; popMark(); save(); return; }   // 報名頁關掉才算問過：聊到一半重新整理，回來還會問
   if (A.tour && !abTourOk()) A.tour = null; if (abQ() && (!A.tour || h.lv < 3)) abDrop();   // 過期、換了不到 3 級的新勇者：排著等談的那件一起拿掉，不讓他去門口白等
   if (A.def == null && !A.tour) return;

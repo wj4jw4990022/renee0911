@@ -85,6 +85,7 @@ function setView(h){ const cr = cloud.remote, newer = cr && (cr.at || 0) > (S.la
         + li('看選單時', seg([[0, '照走'], [1, '放慢'], [2, '停住']], pref.sl ?? 1, 'data-sl'), '打開下方選單時，時間照常走、放慢成 1/4，或先停住')
         + li('新手教學', tgl(S.tut && S.tut.on, 'data-tut'), `碰到新東西時${P}會教你按哪裡；關掉之後隨時可以再打開`)
         + li('月結卡', tgl(!S.mcQuiet, 'data-mcq'), '每個月結束時跳一張小卡：收入和支出、他這個月做了什麼。關掉就只在「事務所 › 收支」看')
+        + li('大事自己播', tgl(pref.auto !== 0, 'data-auto'), '開著：頭上的「！」5 秒沒點就自己開演，話也一句接一句自己播，輪到你選才停下來等。關掉：每句都等你點')
         + li('他會關心你玩多久', tgl(pref.care !== 0, 'data-care'), '問你這次能待多久、玩久了勸你休息。關掉就都不說')
         + li('暫停', tgl(S.paused, 'data-stop'), `暫停時${P}不會過日子。關掉遊戲、切到別的畫面，時間也會停住，回來接著同一刻`), 'ifsl')
       + pgHd('顯示和聲音') + npCd(li('字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話') + li('飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')

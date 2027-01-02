@@ -126,10 +126,10 @@ function want(h){ if (h.dkWork === dk() && DKR.work(h)) return h.dkWs ? 't2' : '
 function tick(){ if (!S || !S.hero || offline || typeof dk !== 'function' || performance.now() < 8000) { T0 = 0; return; } const h = H(); if (gone(h)) { T0 = 0; return; }
   mig(); DKR.payUp(); if (h.jl) { T0 = 0; return; }
   smTick(h); eatTick(h); if (DKR.atFn() && h.dkWs === 1 && !h.dkWp && !S.agOut && hourOf() >= 12.5) { h.dkWp = 1; say(L('甲工中間')); }
-  const k = want(h); if (!k || S.agOut || ckPageOn() || S.dkNo === dk() || !dayOk(k) || !crisFree() || typeof twLock === 'function' && twLock() /* §K4-1a 他在特訓：練完再開 */ || sleeping() || typeof cpyHold === 'function' && cpyHold()) { T0 = 0; return; }
+  const k = want(h); if (!k || S.agOut || ckPageOn() || hidOpening() || S.dkNo === dk() || !dayOk(k) || !crisFree() || typeof twLock === 'function' && twLock() /* §K4-1a 他在特訓：練完再開 */ || sleeping() || typeof cpyHold === 'function' && cpyHold()) { T0 = 0; return; }
   if (k !== 'm3' && k !== 't2' && (h.bedDays > 0 || h.hw || heroMap(h) !== 'vil') && !(k === 'w3' && hourOf() > 20)) { T0 = 0; return; }   // 他在外面：等他回來再問你
   if (k === 'm3' && (h.hw || h.bedDays > 0 || heroMap(h) !== 'vil') && dk() - S.dkQ.d * WK < 2) { T0 = 0; return; }
-  if ((T0 += 500) < 1500) return; T0 = 0; DKR.play(k); }
+  if ((T0 += 500) < 1500) return; T0 = 0; apStory('dk', '……老闆，有件事要跟你說。', () => DKR.play(k)); }   // §K3-1-4 先冒「！」
 DKR.play = k => { const h = H(), D = PG[k](h); D.id = 'dk_' + k; const e0 = D.end; D.end = () => { if (e0) e0(); renderAll(); }; D.quit = () => {}; if (typeof popMark === 'function') popMark(); return ckPlay(D); };
 setInterval(() => { try { tick(); } catch (e) { if (!DKR.err) { DKR.err = 1; console.error(e); } } }, 500);
 DKR.want = want;

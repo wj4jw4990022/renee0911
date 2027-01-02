@@ -90,7 +90,8 @@ const lifeK = h => h.goal === 'etf' && h.house ? 'etf2' : h.goal, lifeE = h => {
 function byeCtx(h, ctx){ const fl = ctx.flags = (ctx.flags || []).slice(), P = S.prom || [], M = k => (h.mem || []).some(x => x.k === k), tk = h.talked || {}, no = M('promiseBroken') || P.some(p => p.st === 2); if (no) fl.push('有遺憾'); else if ((M('promiseKept') || P.some(p => p.st === 1)) && !P.some(p => !p.st || p.st === 3) /* 還掛著沒做的，就不說「每一句都做到」 */) fl.push('都做到'); if (S.day - Math.max(tk.walk ?? -99, tk.with ?? -99) <= 12) fl.push('常陪他'); }
 function newJobCtx(h, ctx){ ctx.v = Object.assign({}, ctx.v || {}, { 年紀:String(Math.floor(h.age ?? 20)) }); }
 const BIG_CTX = { 12:lone12, 3:tiredCtx, 13:riskCtx, 4:strikeCtx, 14:poachCtx, 6:eliteCtx, 8:zoneCtx, 18:wishCtx, 17:lifeCtx, 27:byeCtx, 29:newJobCtx };
-const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) DR.res = 1; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
+const bigQOut = () => { if (DR && DR.qi) { const x = DR.qi; DR.qi = null; S.bigQ = (S.bigQ || []).filter(y => y !== x); } };   // §K3-1-4：談出結果、或收掉了，才從排隊的名單拿掉（演到一半關掉遊戲，下次從頭演）
+const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) { DR.res = 1; bigQOut(); } ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
 const BIG_SET = { '13:0:1':'換掉', '3:0:1':'叫他撐' };   // v22.60：這個選項選了就記下結果（說法不合他胃口也一樣，你的決定照算）
 const BIG_NO = { '12:0:2':'month', '18:0:3':1 };
 function pickBr(list, ctx){ if (!list || !list.length) return null; list = famPick(list, x => x.t);   /* §B7 */ if (((ctx && ctx.flags) || []).includes('另一半')) { const w = list.filter(x => /另一半/.test(x.c || '')), k = list.filter(x => !MATE_NO.test(x.t)); if (w.length) list = w; else if (k.length) list = k; }   /* 過世的是另一半：有專用的就說專用的，沒有的也不說「去他家幫忙」這種朋友的話 */ let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
@@ -111,7 +112,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
   if (typeof elderCheer === 'function') { const fl = ctx.flags || [], w = no === 6 ? (fl.includes('魔王') ? '打倒了魔王' : '第一次打倒強敵') : no === 8 ? `可以去${(ctx.v || {}).下一區 || '下一區'}了` : no === 10 && fl.includes('得獎') ? '在年度大賞得獎' : null; if (w) elderCheer(w); }   // v19.16：前代來祝賀
   if (no === 23 && (ctx.flags || []).includes('另一半')) S.bigQ = S.bigQ.filter(x => x.no !== 23);   // 另一半過世：排在朋友那段前面，不會被擠掉
-  if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
+  if (S.bigQ.some(x => x.no === no && !(DR && DR.qi === x))) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   if (no === 6 && ctx.qw == null) ctx.qw = dk(); S.bigQ.push({ no, ctx, d:S.day }); }   // §I2-6晚：打倒精英怪的事記下是哪一週打倒的（ctx.qw；記在 ctx 裡，按「晚點再談」重新排也帶著），隔了幾週才談，開場先講是哪一次
 // §I2-5b v23.09：現在開得出來的是第幾件（−1＝沒有）。家裡出事時只談 famBigOk 那幾件；他要不要去門口等、今晚能不能陪他，也都看這個，才不會站在門口等一件不會開的事
 const BIG_GAP = 3, bigRest = () => { const T = S && S.bigT; return !!T && T[0] === dk() && hourOf() >= T[1] && hourOf() - T[1] < BIG_GAP; };   // 一件大事談完，隔 3 小時才談下一件；太晚了就隔天
@@ -123,9 +124,12 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut || awBu
   // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || h.act === 'mission' || h.act === 'hunt') return;
   const atDoor = V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8; if (!atDoor) return;   // v20.69（開發者 12/7「勇者一進村子就跳出來，應該走進事務所才跳」）：拿掉「等超過一天就把他移到門口」，一定等他自己走到事務所
-  const i = bigNext(h); if (i < 0) return; const x = S.bigQ.splice(i, 1)[0];
+  const i = bigNext(h); if (i < 0) return; const x = S.bigQ[i];
+  if (typeof apOn === 'function' && apOn()) { if (!apReady('big')) return; apBang(x.no, { go:() => { if (!S.bigQ.includes(x)) return; bigOp6(x); bigOpen(x.no, Object.assign({}, x.ctx, { flags:((x.ctx || {}).flags || []).slice(), v:Object.assign({}, (x.ctx || {}).v) })); if (DR) DR.qi = x; else S.bigQ = S.bigQ.filter(y => y !== x); } }); return; }   // §K3-1-4：先冒「！」，5 秒後自己開演
+  S.bigQ.splice(i, 1); bigOp6(x); bigOpen(x.no, x.ctx); }
+function bigOp6(x){
   if (x.no === 6 && x.ctx) { delete x.ctx.op1; if (x.ctx.qw != null && dk() > x.ctx.qw && x.ctx.v && x.ctx.v.地方 && !(x.ctx.flags || []).includes('魔王')) x.ctx.op1 = `（一進門就開口）${dk() - x.ctx.qw >= 2 ? '前陣子' : '上禮拜'}在${x.ctx.v.地方}打倒${x.ctx.v.精英怪}的事，我一直想找你講！`; }   // §I2-6晚（每次開場重算）（方絢 12/28「沒打倒卻跳打倒了」）：這件事等他走回事務所才談，可能隔了好幾週、中間又打輸別隻；隔週才談就先講清楚是哪一次
-  bigOpen(x.no, x.ctx); }
+}
 // ---------- 劇場畫面 ----------
 let DR = null;
 // v20.98（12/8 說法標籤第三層，開發者「依推薦」）：哪個個性吃哪一套說法——每種喜歡兩套、討厭一套；副個性算一半
@@ -168,7 +172,8 @@ const bigMood = h => { if (DR && DR.emo === 'angry') return '好像不太高興'
 function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ const first = DR.op0 === t, sl = t.indexOf('~'); DR.slow = sl < 0 ? '' : t.slice(sl + 1).split('（')[0]; if (sl >= 0) t = t.replace('~', '');   /* §K3-6：台詞裡的「~」＝從這裡開始慢慢說、變難過（不顯示） */ const sg = baSeg(t, first); if (first) DR.op0 = null; let L = sg.list; const tx = L.map(x => x.say || '').join(''), mute = !/[^…。，\s]/.test(tx) && (first || L.some(x => x.a)); if (mute) L = L.filter(x => x.a);
   if (!first && DR.bs && DR.bs.pos === 'door' || !first && !DR.bsIn && !(DR.bs && DR.bs.pos) && DR.way && BA_WAY[DR.way.way].stop) { if (!L.some(x => x.a && BA[x.a].to)) L = [{ a:'back' }].concat(L); } if (!first) { DR.bsIn = 1; if (DR.bs) DR.bs.down = DR.bs.wet = DR.bs.hid = 0; if (DR.meDo) { DR.meDo = 0; if (/杯/.test(t)) DR.meTea = 1; L = [{ a:'meAct' }].concat(L); } }   /* 低著頭、眼角的淚只留到這句說完 */ else if (window.brPrize && brPrize()) { const i = L.findIndex(x => x.it === 'trophy'); if (i < 0 && !/藏|猜/.test(t)) L = [{ a:'put', it:'trophy' }].concat(L); }   /* 得獎：抱進來先交給你放桌上；他要拿著講的那幾句就先不放 */   // 剛剛站在門口說話：先走到地毯上再說下一句
   if (!quiet && !mute) addMsg('hero', tx.trim());   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
-  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; const opt = thHasOpt(next); $('thSub').innerHTML = mute ? '<div class="thN"></div><div class="thTap"></div>' : `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(bigMood(h))}</small></div><div class="thL"></div><div class="thTap">點一下繼續 ▾</div>`;
+  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; DR.au = 0; const opt = thHasOpt(next); DR.stay = next === bigClose && !DR.had;   /* §K3-1-4：整段都沒有選項的，最後一句停著等你點 */ $('thSub').innerHTML = mute ? '<div class="thN"></div><div class="thTap"></div>' : `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(bigMood(h))}</small></div><div class="thL"></div><div class="thTap"></div>`;
+  if (!mute && !opt) $('thSub').querySelector('.thTap').textContent = apTap(DR.stay);
   const go = () => { DR.emo = null; thDraw(); next(); }; $('thPan').style.visibility = mute && !opt ? 'hidden' : '';
   brWrite($('thSub').querySelector('.thL'), L, mute && !opt ? go : null);
   // v23.21：後面接著就是選項時，選項先排好位置藏著，他的話寫完才一行一行浮出來（不用再點一下）；其他的照舊點一下繼續
@@ -178,7 +183,7 @@ const meTx = t => String(t).replace(/^（([^）]*)）$/, '$1');   // 選項寫�
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事
   const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   DR.tap = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
-  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) || y.c && !flOk(y.c, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${brIcon(y.a)}<div>${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(meTx(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0]))}</span></div></button>`).join('') + `<button class="thO2" data-o="-1">不說話</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
+  DR.had = 1; let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) || y.c && !flOk(y.c, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${brIcon(y.a)}<div>${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(meTx(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0]))}</span></div></button>`).join('') + `<button class="thO2" data-o="-1">不說話</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (brEarly()) return; const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { DR.emo = null; addMsg('me', '（不說話）'); if (+DR.no !== 29) adj('mood', -1); DR.r++; bigRx(DR.ctx, '不高興', '安靜'); return thSay(R.mute ? bigFill(pick(R.mute), DR.ctx) : pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(bigAlt(R.you[i].t, DR.r + ':' + i), DR.ctx), yo = optTx(you); if (/^（/.test(yo[0])) { DR.meDo = 1; DR.meTea = /茶/.test(yo[0]) ? 1 : 0; yo[0] = meTx(yo[0]); }   /* 你選的是動作：你也真的坐過去、放一杯茶 */ addMsg('me', yo[0]); if (+DR.no === 17 && !DR.r) DR.offer = yo[0];   /* 約定小卡寫你第一次答應的那句 */ if (yo[1] && yo[1] !== '比條件' /* 寫給程式看的 */) toast(yo[1]);
@@ -202,7 +207,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
   if (F.page) { const last = !DR.said && (DR.E.last || []).find(x => !x.c || flOk(x.c, DR.ctx)); if (last) { DR.said = 1; return thSay(bigFill(last.t, DR.ctx), thFin); }   /* 告別：打開那一頁之前，他說最後一句 */ const f = F.page; bigClose(); f(); return; }
   const q = F.q; if (S.q !== q) return bigClose();
   const go = () => { const hs = typeof HINT !== 'undefined' && HINT[q.key] ? HINT[q.key](q.data || {}, h) : null, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0;
-    DR.tap = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
+    DR.had = 1; DR.tap = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
     if (q.key === 'scandal' && typeof scCluesHTML === 'function' && q.data && q.data.si != null && !$('thea').querySelector('.scCw')) { const c = document.createElement('div'); c.className = 'scCw'; c.innerHTML = scCluesHTML(q.data, h); $('thea').appendChild(c); }   // v20.54：你打聽到的
     $('thOpts').innerHTML = (typeof jcRow === 'function' ? jcRow(q) : '') + q.opts.map((o, i) => `<button class="pb thO${optPoor(o, q, i) ? ' qpoor' : ''}" data-o="${i}"><div><span>${esc(optTx(o)[0])}</span>${optPoor(o, q, i) ? '<small class="cr" style="display:block">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</div></button>`).join('');
     const pickO = o => { $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
@@ -215,7 +220,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
   const t = (DR.ctx && DR.ctx.ask1) || q.text.replace(/^（|）$/g, ''); if (t && !DR.said) {   /* v22.60（檢查員）：開場已經講過原因的，做決定前只問短的一句 */ DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
 const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
-function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
+function bigAsk(q, on1){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false; if (!on1 && typeof apMine === 'function' && apMine(q)) return apAsk(q);   // §K3-1-4：先冒「！」（回 2＝還沒開演）；on1＝「！」點了或時間到
   if (q.key === 'scandal' && typeof scEvent === 'function' && q.data && q.data.si != null) { const h = H(); BIGT.sc = scEvent(q.data, h); bigOpen('sc', { fin:{ q }, pre:2, v:{}, flags:[] }); if (!DR) return false;   // v20.54：醜聞先看報紙，他的話照這則醜聞講
     DR.said = 1; const nw = document.createElement('div'); nw.className = 'scOv'; nw.innerHTML = scNewsHTML(q.data, h) + '<div class="scTap">點一下聽他怎麼說 ▾</div>'; nw.onclick = () => nw.remove(); $('thea').appendChild(nw); DR.go();   /* 報紙開著就把標題卡收掉，看完報紙他才走進來（bigroom.js brLoop 會等） */ return true; }
   const nn = id => ((S.npcs || []).find(n => n.id === id) || {}).name, d = q.data || {}, v = {};
@@ -228,8 +233,8 @@ function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut
   const ASK1 = { retire:'我想退休了，可以嗎？', job:fl.includes('再轉職') ? '我可以去神殿轉職嗎？' : '你覺得我該走哪條路？', love:'你覺得我該告白嗎？', propose:'可以借我 500 金買戒指嗎？', family:'我想回家幾天。你覺得呢？' };
   bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:fl, ask1:ASK1[q.key] }); if (DR && q.key === 'family') q.told = 1;   /* 信上寫什麼他已經當面說了，答完不再補一次「我媽病得很重」 */ return !!DR; }
 // 活動前先演一段（武鬥大會報名、挖角、告別），演完打開那一頁
-function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
-function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after, rk = DR && +DR.no === 13 && DR.ctx && DR.ctx.riskId != null ? DR.ctx : null; if (DR) { S.paused = DR.paused; S.bigT = [dk(), hourOf()]; } DR = null; renderAll(); if (af) af(); if (rk && typeof riskDone === 'function') riskDone(rk); }
+function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } const go = () => { bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }; if (typeof apOn === 'function' && apOn()) apPre(no, go); else go(); }   // §K3-1-4：先冒「！」
+function bigClose(){ bigQOut(); const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after, rk = DR && +DR.no === 13 && DR.ctx && DR.ctx.riskId != null ? DR.ctx : null; if (DR) { S.paused = DR.paused; S.bigT = [dk(), hourOf()]; } DR = null; renderAll(); if (af) af(); if (rk && typeof riskDone === 'function') riskDone(rk); }
 // ---------- 約定本（I8）：答應他的事、剩多久、做到沒 ----------
 function promiseAdd(t, ctx, life){ if (life) { const h = H(); (S.prom = S.prom || []).push({ t:life.slice(0, 40), k:'other', life:lifeK(h), d:S.day, until:S.day + 12, st:3, uid:h.uid || h.name, src:DR ? bigNm(DR.no, DR.E, DR.ctx) : '', say:t.slice(0, 40) }); ev('good', '約定', `你答應${h.name}：「${life}」`); return; }   // §B4：一輩子的事，直接放在「一直記著」，沒有期限、不會食言
   const h = H(), wish = DR && +DR.no === 18 && h.wish, k = wish ? 'wish' : /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';

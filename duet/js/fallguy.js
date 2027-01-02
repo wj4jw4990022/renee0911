@@ -78,7 +78,7 @@ function due(h){ const b = h && h.dkb; if (gone(h) || h.jl || offline || !b) ret
 let LT = 0;
 function late(h){ const k = due(h), O = k && CKB.OPN[k], hr = hourOf(); if (O && S.ckNo === dk() && !(h.fgNo && h.fgNo[0] === k)) h.fgNo = [k, dk()]; const q = h.fgNo;
   if (!O || !q || q[0] !== k || dk() <= q[1] || S.ckEw === dk() || hr < O.h[0] + .4 || hr >= O.h[1] || heroMap(h) !== 'vil' || S.agOut || S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || hidOpening() || !crisFree() || sleeping()) { LT = 0; return; }
-  if ((LT += 1000) < 3000) return; LT = 0; const no = S.ckNo; S.ckNo = null; if (CKB.due() !== k || CKB.play(k) === false) S.ckNo = no; }
+  if ((LT += 1000) < 3000) return; LT = 0; { const n0 = S.ckNo; S.ckNo = null; const du = CKB.due(); S.ckNo = n0; if (du !== k) return; } /* 這週不能演的就不冒 */ apStory('fg', O.w ? '……老闆，有人來找你。' : O.l, () => { const no = S.ckNo; S.ckNo = null; if (CKB.due() !== k || CKB.play(k) === false) S.ckNo = no; }); }   // §K3-1-4 先冒「！」
 { const o0 = CKB.other; CKB.other = h => FGB.wait(h) || o0(h); }   // 等結尾的那段時間，徽章故事先不開始
 { const m0 = CKB.more; CKB.more = h => { const k = m0(h); if (k === 'dkp' || k === 'dkj' || k === 'dko') return k; return due(h) || (FGB.wait(h) ? null : k); }; }   // 等結尾的那段時間，先不去幫忙搬東西
 // ================= 村子裡：她家、村口的椅子 =================

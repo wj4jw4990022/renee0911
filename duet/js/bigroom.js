@@ -183,9 +183,10 @@ const BRIC = { k:'#8a6656', w:'#fffaf0', r:'#f08a72', s:'#d0d0c4', b:'#d09a6a', 
 const brIcon = a => { const M = BRI[a]; if (!M) return ''; if (!BRIU[a]) { const c = mk(12, 12), g = c.getContext('2d'); M.forEach((r, y) => [...r].forEach((k, x) => { if (BRIC[k]) { g.fillStyle = BRIC[k]; g.fillRect(x, y, 1, 1); } })); BRIU[a] = c.toDataURL(); } return `<i style="background-image:url(${BRIU[a]})"></i>`; };
 // ---------- 時鐘：標題卡收掉以後才開始走；醜聞的報紙還蓋著時先等 ----------
 let last = 0, lastD = 0;
-function brLoop(now){ requestAnimationFrame(brLoop); const d = Math.min(100, Math.max(0, now - last)); last = now; if (!DR || !$('thCv')) return;
+function brLoop(now){ requestAnimationFrame(brLoop); const d = Math.min(100, Math.max(0, now - last)) * (typeof apOn === 'function' && apOn() && apCover() ? 0 : 1) /* §K3-1-4 在看紀錄、切到別的 App：停住 */; last = now; if (!DR || !$('thCv')) return;
   if (DR.wk && !$('thea').querySelector('.scOv')) { DR.en += d; if (DR.en >= 450 + brWalk(brEv()) + 450) brHere(); }
-  if (DR && DR.ty) brType(d); if (DR && now - lastD > 60) { lastD = now; brErr(DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); } }
+  if (DR && DR.ty) brType(d); else if (DR && DR.tap && !DR.stay && apStep(DR, d, $('thSub').querySelector('.thL')) && !(DR.hs && performance.now() - DR.hs < 3400) /* 兩人頭上的「……」演完 */) { const f = DR.tap; DR.tap = null; f(); }   // §K3-1-4 自己接下一句
+  if (DR && now - lastD > 60) { lastD = now; brErr(DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); } }
 let bad = 0; const brErr = t => { try { brDraw(t); } catch (e) { if (!bad++) console.error(e); } };
 requestAnimationFrame(brLoop);
 // §K總-10-11 難過的話說完：你頭上「……」→ 他頭上「……」，一件大事最多一次；換下一句就收掉

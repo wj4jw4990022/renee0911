@@ -116,12 +116,12 @@ function askSee(h){ h.jl.aw = dk(); openPop(`<div class="f16">${esc(h.name)}被�
 function run(k){ const h = H(), D = PG[k](h); D.id = 'dk_' + k; const e0 = D.end; D.end = () => { CKB.missClr(k); if (e0) e0(); renderAll(); }; D.quit = () => { if (CKB.OPN[k]) CKB.missSet(k); /* 自己演的那兩段中途關掉：也留一條待辦（crook.js） */ }; return ckPlay(D); }
 DKB.run = run;
 // 收了錢、接了紙條，「！」一直沒有點：不能一直欠著，過一週就直接演（阿婆拿鍋子來問的也是）
-function late(h){ const b = h.dkb, hr = hourOf(), k = b && b.pot && dk() > b.pot ? 'dkp' : b && b.job && dk() > b.job.w ? 'dkj' : null, O = k && CKB.OPN[k]; if (!O || CKB.more(h) !== k || wkOf() === 0 || S.ckEw === dk() || hr < O.h[0] + .4 || hr >= O.h[1] || heroMap(h) !== 'vil' || !CKB.okH(h) || CKB.later(h) || S.agOut || S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || hidOpening() || !crisFree() || sleeping()) { T0 = 0; return; } if ((T0 += 500) < 1500) return; T0 = 0; S.ckEw = dk(); run(k); }
+function late(h){ const b = h.dkb, hr = hourOf(), k = b && b.pot && dk() > b.pot ? 'dkp' : b && b.job && dk() > b.job.w ? 'dkj' : null, O = k && CKB.OPN[k]; if (!O || CKB.more(h) !== k || wkOf() === 0 || S.ckEw === dk() || hr < O.h[0] + .4 || hr >= O.h[1] || heroMap(h) !== 'vil' || !CKB.okH(h) || CKB.later(h) || S.agOut || S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || hidOpening() || !crisFree() || sleeping()) { T0 = 0; return; } if ((T0 += 500) < 1500) return; T0 = 0; apStory('bag', O.w ? '……老闆，有人來找你。' : O.l, () => { S.ckEw = dk(); run(k); }); }   // §K3-1-4 先冒「！」
 let T0 = 0;
 function tick(){ if (!S || !S.hero || offline || performance.now() < 8000) { T0 = 0; return; } const h = H(); if (gone(h)) { T0 = 0; return; } if (h.tag || h.dkb) shy(h); const J = h.jl; if (!J) { late(h); return; } if (h.act !== 'gone' || h.bedDays > 0) hold();
   if (J.wk !== dk()) { if (J.wk != null && dk() > J.d0 + 1 && J.vw !== J.wk && J.wk > J.d0) J.miss++; J.wk = dk(); }
-  if (S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || !crisFree() || S.agOut || wkOf() === 0 && J.out) { T0 = 0; return; }
-  const hr = hourOf(); if ((T0 += 500) < 1500) return; if (J.out) { if (hr >= 7 && hr < 20) { T0 = 0; run('jo'); } return; }
+  if (S.tut && S.tut.on && (S.tut.line || S.tut.fk) || ckPageOn() || hidOpening() || !crisFree() || S.agOut || wkOf() === 0 && J.out) { T0 = 0; return; }
+  const hr = hourOf(); if ((T0 += 500) < 1500) return; if (J.out) { if (hr >= 7 && hr < 20) { T0 = 0; apStory('jo', '', () => run('jo')); } return; }   /* §K3-1-4 他還在牢裡，不說話，只冒「！」 */
   if (DKB.canSee(h) && J.aw !== dk() && hr >= 8.5 && hr < 20 && !S.agOut) { T0 = 0; askSee(h); } }
 setInterval(() => { try { tick(); } catch (e) { if (!DKB.err) { DKB.err = 1; console.error(e); } } }, 500);
 // 左上小格子和狀態列：在牢裡
