@@ -1192,7 +1192,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     DUETLS.removeItem(BK_KEY); DUETLS.removeItem(SAVE_KEY); DUETLS.removeItem('gy_album'); DUETLS.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
 }
 let resetArm = false;
-const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01022116</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
+const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01022151</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
 // v14.5：顯示偏好（存在這台裝置，跟遊戲進度分開，重新開始不會清掉）
 const PREF_KEY = 'guyongzhe_pref';
 let pushMsg = '';

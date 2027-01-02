@@ -93,13 +93,14 @@ function mlRent(h, P, tg){ if (typeof mlSay !== 'function' || !rentDue(h) || h.m
 // 藥水：想帶幾瓶看人生目標，錢要留一點才買（規則跟原本一樣，從 sim.js heroShop 搬來）
 // §錢-2 ② 89-10（開發者 12/20）：買藥水前先留這個月的房租，剩下的才拿來買；剛簽約的第一個月、事務所幫付房租的那幾個月不用留
 const rentDue = h => !h || h.house || (h.born != null && S.day - h.born < 1) || (h.homeGift != null && S.day < h.homeGift) ? 0 : (homeOf(h).p || 0);
-// §錢-2 ② 87-17（開發者 12/20）：他要藥水時先拿事務所櫃子裡的（大瓶先拿：玩家不能直接給他了，不然做好的大瓶到不了他身上，方絢 12/27），不夠才自己買；B＝從櫃子拿（拿到帶滿 POT_MAX，跟以前玩家給的上限一樣）、L＝要買的（照原本想帶的瓶數）
-function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; let w = Math.max(0, (h.wallet || 0) - (noRent ? 0 : rentDue(h)));   /* noRent：v22.96 看「不留房租的話會不會買」 */
+// §錢-2 ② 87-17（開發者 12/20）：他要藥水時先拿事務所櫃子裡的（大瓶先拿：玩家不能直接給他了，不然做好的大瓶到不了他身上，方絢 12/27），不夠才自己買；B＝從櫃子拿（拿到帶滿 potMax，跟以前玩家給的上限一樣）、L＝要買的（照原本想帶的瓶數）
+function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; if (isRage(h)) W[0] += POT_RAGE;   /* §D3-5：劍士多帶 5 瓶，自己買的時候也多買 5 瓶 */
+  let w = Math.max(0, (h.wallet || 0) - (noRent ? 0 : rentDue(h)));   /* noRent：v22.96 看「不留房租的話會不會買」 */
   if (typeof otAllOn === 'function' && otAllOn() && !offline) W[1] += 3;   // §夜-3 v23.07：加班開著，體力藥水多帶 3 瓶
   if (typeof gpOn === 'function' && gpOn()) { W[0] = Math.min(W[0], GP_W.h); W[2] = Math.min(W[2], GP_W.m); } else if (S && S.gpPay === 1) W[0] = Math.min(W[0], GP_PAY_H);   /* §D3-3b 檢查員 A：事務所出的時候，紅的他不另外自己買 */   // §D3-3a v23.09：前兩個月公會送的夠用（紅 5、藍 3），不再另外去買紅的、藍的
   const bx = typeof potBox === 'function' ? potBox() : {}, PF = { pots:['h', 'pots', 'potM', 'potL'], staPots:['s', 'staPots', 'staM', 'staL'], mpPots:['m', 'mpPots', 'mpM', 'mpL'] };
-  const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); const [t, ...F] = PF[k]; let have = F.reduce((a, x) => a + (h[x] || 0), 0);
-    for (let i = 2; i >= 0 && have < POT_MAX; i--) { const u = Math.min(POT_MAX - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }
+  const f = (k, nm, want, pr, mul) => { let n = 0; const [t, ...F] = PF[k], M = potMax(h, t); want = Math.min(M, want); let have = F.reduce((a, x) => a + (h[x] || 0), 0);
+    for (let i = 2; i >= 0 && have < M; i--) { const u = Math.min(M - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }
     Q.push({ k, nm, want, have, pr, mul, n:0 }); }, Q = [];
   f('pots', '血量藥水', W[0], potP(), e ? 3 : 1.5); f('staPots', '體力藥水', W[1], staPotP(), e ? 3 : 2);
   if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 3 : 1.5);

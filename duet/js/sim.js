@@ -2628,7 +2628,7 @@ function heroShop(){
   const fac = ({ seiko:1.6, etf:3, slash:1.4, cert:1.05, health:1.4, filial:1.4, shop:2.6 }[h.goal] || 1.4) * (1 + dw(h, 'saving') * .5) * (1.2 - hx(h, 'C') * .4);
   const talk = t => { if (!offline) say(t); };
   // 必需品（可以動用存款）：藥水、看醫生
-  // v18.53（12/2 開發者「勇者可以自己買每一種藥水（上限10罐）」）：三種藥水都自己買，各最多 POT_MAX（10）瓶；想帶幾瓶看人生目標
+  // v18.53（12/2 開發者「勇者可以自己買每一種藥水（上限10罐）」）：三種藥水都自己買，各最多 potMax 瓶（10，劍士的血量藥水 15）；想帶幾瓶看人生目標
   // v21.73（開發者 12/13「他下班時真的走去商店，買完說一句買了什麼」）：你在的時候改成下班走去買（wallet.js errTick）；離線照舊自動補。那週沒買成、人又在村子裡才在這裡補，也寫一行；人在外面就不補（東西不會憑空出現）
   { const P = potWant(h), E = h.err && h.err.day === dk() ? h.err : null;
     const bedNow = h.act === 'bed' || (h.bedDays || 0) > 0;   // 12/17（開發者截圖「躺在診所的病床上，卻說去買了藥水」）：躺在診所走不到商店，這週不補
@@ -2983,12 +2983,12 @@ function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.f
 // v21.49（開發者 12/12 選甲，草圖確認）：送補給——他在礦坑以後的遠地時，傳訊息頁第八格；20 金、一週一次；驛站馬車送藥水和便當，他晚上回據點拿到（心情 +5、體力 +10）
 const supFar = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return z >= 3 && !['gone', 'private', 'dying', 'visit'].includes(h.act); };
 function supSend(h){ if (S.gold < 20) { toast('錢不夠'); return; } S.gold -= 20; finAdd('svc', -20, '送補給'); (h.talkW = h.talkW || {}).supply = dk(); const late = hourOf() >= 15;
-  const pp = shopPotP('h'), np = Math.max(0, Math.min(3 - potTot(h), POT_MAX - potAll(h, 'h'), Math.floor(S.gold / pp))); if (np) { S.gold -= np * pp; finAdd('shop', -np * pp); }   // 藥水剩量（開發者 12/15）：送補給原本只送便當；血量藥水不到 3 瓶就補到 3 瓶（照商店價）
+  const pp = shopPotP('h'), np = Math.max(0, Math.min(3 - potTot(h), potLeft(h, 'h'), Math.floor(S.gold / pp))); if (np) { S.gold -= np * pp; finAdd('shop', -np * pp); }   // 藥水剩量（開發者 12/15）：送補給原本只送便當；血量藥水不到 3 瓶就補到 3 瓶（照商店價）
   h.supply = { w:dk() + (late ? 1 : 0), p:np };
   addMsg('me', '我請驛站送了便當和補給品過去，記得拿'); ev('good', '送補給', `驛站馬車出發了，${h.name}${late ? '明天' : ''}晚上回據點就拿得到（20 金${np ? `，加 ${np} 瓶血量藥水 ${np * pp} 金` : ''}）`); toast(late ? '驛站馬車出發了，明天晚上送到' : '驛站馬車出發了，晚上送到'); renderAll(); }
 function supTick(h){ const s = h.supply; if (!s) return; if (!offline && (dk() < s.w || (dk() === s.w && hourOf() < 18))) return; h.supply = null;
   if (!supFar(h) || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act)) { S.gold += 20; finAdd('svc', 20); if (s.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + s.p; if (h.talkW) delete h.talkW.supply; ev('', '送補給', `補給送到時${h.name}不在據點，驛站把 20 金退回來了${s.p ? '，藥水放回事務所的櫃子' : ''}`); return; }   // 去不成就說一聲、錢和冷卻還回去
-  adj('mood', 5); adj('sta', 10); if (s.p) { if (h.mission) h.mission.potIn = 1; const g = Math.min(s.p, POT_MAX - potAll(h, 'h')); h.pots = (h.pots || 0) + g; if (s.p > g) potBox().pot_h0 = (potBox().pot_h0 || 0) + s.p - g; } const zz = typeof isAsleep === 'function' && isAsleep();
+  adj('mood', 5); adj('sta', 10); if (s.p) { if (h.mission) h.mission.potIn = 1; const g = Math.min(s.p, potLeft(h, 'h')); h.pots = (h.pots || 0) + g; if (s.p > g) potBox().pot_h0 = (potBox().pot_h0 || 0) + s.p - g; } const zz = typeof isAsleep === 'function' && isAsleep();
   if (!offline && !zz) { TALKN++; try { say(pickS(['補給收到了！便當還是熱的', '是你送的吧？謝啦，剛好肚子餓了', '……有人記得我在這裡，真好'])); } finally { TALKN--; } } ev('good', '送補給', `${h.name}${zz ? '醒來時看到' : '拿到'}補給了（心情、體力回了一點${s.p ? `，血量藥水多 ${s.p} 瓶` : ''}）`); }
 function talk(i){
   const h = H(), T0 = TALK[i];

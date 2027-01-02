@@ -143,7 +143,7 @@ function bpLetterTick(h, hr){ const P = h.bpL; if (!P || (LFE && LFE.k === 'bplt
 const bpGiver = () => { const L = S.npcs.filter(n => n.alive && !n.gone && !n.dark && !['rival', 'rival2', 'elder', 'pupil'].includes(n.role) && !((n.sick || 0) > dk()) && n.id !== H().partner).sort((a, b) => b.aff - a.aff); return L[0] || S.npcs.find(n => n.alive && n.role === 'mayor') || null; };
 // box＝放事務所門口、直接進櫃子（整個月都沒遇到他）
 function bpGiftGive(h, box){ const e = bpE(h, 'guard'); if (!e || !(e.n > 0)) return null; const RG = isRage(h), nH = BP_NUM.potH + (RG ? BP_NUM.potM : 0), nM = RG ? 0 : BP_NUM.potM, tx = `血量藥水 ${nH} 瓶${nM ? `、魔力藥水 ${nM} 瓶` : ''}`;   /* 劍士不用魔力：全部換成血量藥水（第三批 12/31） */ e.n--; e.lm = S.day; e.c = (e.c || 0) + 1;
-  const gh = box ? 0 : Math.max(0, Math.min(nH, POT_MAX - potAll(h, 'h'))), gm = box ? 0 : Math.max(0, Math.min(nM, POT_MAX - potAll(h, 'm'))), bh = nH - gh, bm = nM - gm;
+  const gh = box ? 0 : Math.min(nH, potLeft(h, 'h')), gm = box ? 0 : Math.min(nM, potLeft(h, 'm')), bh = nH - gh, bm = nM - gm;
   h.pots = (h.pots || 0) + gh; h.mpPots = (h.mpPots || 0) + gm; if (bh) potBox().pot_h0 = (potBox().pot_h0 || 0) + bh; if (bm) potBox().pot_m0 = (potBox().pot_m0 || 0) + bm;
   const left = e.n > 0 ? `（還會再送 ${e.n} 次）` : '（這是最後一次）';
   ev('good', '村民的謝禮', box ? `村民把謝禮放在事務所門口：${tx}，收進櫃子了${left}` : `村民送謝禮給${h.name}：${tx}${bh || bm ? '，身上放不下的放進櫃子' : ''}${left}`);
