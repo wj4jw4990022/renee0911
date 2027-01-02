@@ -27,7 +27,6 @@ const ckAll = (B, sel) => ckKids(B).filter(c => c.matches(sel));
 // v22.27（介面整理 ③）：一排格子按鈕（.hf4）→ 一顆一張一行小卡；名字＝按鈕的粗字，小字＝按鈕的小字（拿掉 ›），點了直接按原本那顆
 const ckBtns = (el, ics) => el ? [...el.querySelectorAll('button')].map(b => { const id = b.dataset.b || b.dataset.of || (b.dataset.mcag ? 'mcag' : '');
   return { n:ckTx(b.querySelector('b')) || ckTx(b), ic:ckIc(ics[id] || '說明書'), s:ckTx(b.querySelector('small')).replace(/\s*›$/, ''), tap:b, off:b.disabled }; }) : [];
-const ckOnBtn = el => el ? [...el.querySelectorAll('button')].filter(b => /(^|\s)(on|g|au)(\s|$)/.test(b.className)).map(ckTx).join('・') : '';
 // ---------- 每一頁要分成哪幾張小卡 ----------
 // 回傳 { cards:[{ n, ic, s, tag, tc, nodes:[要收起來／點進去才看的], tap:(點了直接按原本那顆), pre:(點進去前先做) }], keep:[兩種模式都留著的], hide:[列小卡時收起來的] }
 const CKP = {

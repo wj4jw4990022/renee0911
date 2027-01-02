@@ -1188,6 +1188,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     localStorage.removeItem(BK_KEY); localStorage.removeItem(SAVE_KEY); localStorage.removeItem('gy_album'); localStorage.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
 }
 let resetArm = false;
+const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 v23.44</div>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
 // v14.5：顯示偏好（存在這台裝置，跟遊戲進度分開，重新開始不會清掉）
 const PREF_KEY = 'guyongzhe_pref';
 let pushMsg = '';

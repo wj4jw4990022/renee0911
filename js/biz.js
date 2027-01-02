@@ -20,6 +20,8 @@ const bzNow = () => dk() + (hourOf() - 6) / 24;   // v21.45：照「週」算（
 const bzAway = () => !!(S && S.agOut);
 const famLv = v => v >= 15 ? 3 : v >= 7 ? 2 : v >= 3 ? 1 : 0;
 // v22.71（AI 試跑 v22.70 第 2 條，開發者 12/19「修」）：「生疏」沒地方解釋 → 交情那個小標點了跳說明（標上多一個小問號）
+const famTip = (k, f) => TIPA('人際', `跟${k === 'out' ? '據點' : BIZ[k].n}：${FAM_N[f]}`, `這是交情：你跟${k === 'out' ? '據點' : BIZ[k].n}有多熟。多去找他們會越來越熟（生疏 → 熟面孔 → 熟悉 → 老交情）。交情越高，越容易聽到高等級的案子。很久沒去，會慢慢變淡。`);
+const famQ = () => `<i class="famq">${IC('問號', 1)}</i>`;
 const facImg = (k, z = 40, dark) => `<img src="${FACIMG[k]}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated${dark ? ';filter:brightness(.55) grayscale(.4)' : ''}">`;
 // ---------- 經紀人能力：人脈、眼光、速度（經-1～經-3；速度在 agwalk.js；方絢 12/27「談加成拿掉」：口才只管多要好處，一起拿掉）；經驗條滿了升一級；上課只算到 6 級 ----------
 const AGN = { ren:'人脈', yan:'眼光' }, AG_CLASS = { ren:'酒館老闆教交朋友', yan:'神殿長老教看人' };

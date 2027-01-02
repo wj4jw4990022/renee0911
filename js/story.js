@@ -286,7 +286,7 @@ function stView(k){ const D = STORY[k], s = stS(k), h = H(); let ends = s.ends |
   const pe = s.bk ? s.bk.c || 0 : -1, pl = pe >= 0 && D.ch[pe].last;   // §故-2-3-演：結尾還沒演，那一章先不打勾、不寫線索和結局
   const rows = D.ch.map((c, i) => { const done = i < s.ch && i !== pe, cur = pe >= 0 ? i === pe : i === s.ch && s.ch < D.ch.length, cl = s.cl.filter(x => x.ch === i).map(x => x.t).join('；');
     if (done) return ifCh('ok', '✓', `第 ${i + 1} 章　${esc(c.n)}`, esc(cl || '—'));
-    if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? `${stvWho(k)}在等你，點一下${stvAt(k) === 'office' ? '事務所' : '鐵匠鋪'}` : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
+    if (cur) { const lk = !s.ch && !s.on && bzLock(k), miss = [...(lk ? [lk.replace(/^第/, '事務所升到第')] : []), ...stNeedTxt(k, c).filter(t => t !== lk)], wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? `${stvWho(k)}在等你，點一下${stvAt(k) === 'office' ? '事務所' : '鐵匠鋪'}` : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
       return ifCh('nw', i + 1, `第 ${i + 1} 章　${s.ch || s.on ? esc(c.n) : '？？？'}`, esc(tx)); }
     return ifCh('no', i + 1, `第 ${i + 1} 章　？？？`, i === D.ch.length - 1 ? '最後會怎麼樣，看你一路怎麼選' : '還沒解開'); }).join('');
   const tr = S.stTr && S.stTr[k] != null && !(pl && s.bk.x) ? npCd(pgIh(stImg(D.tr, 36), esc(D.tr), esc(ST_TR[k][S.stTr[k]])), 'yel') : '';
