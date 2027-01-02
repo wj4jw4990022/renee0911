@@ -28,7 +28,7 @@ window.apWait = no => no == null ? !!B || PEND.length > 0 : !!(B && B.no === no)
 const GONE = ['dead', 'retired', 'left', 'dying'];
 // 一定要等的：你正在看別的東西、教學正在說話、他睡了、你不在村子
 const hard = (h, o) => offline || OFFP || !h || document.hidden || S.needPick || S.agOut || typeof DR !== 'undefined' && DR || hidOpening() || hidPageOn() || !!$('thea') || look2() || uiOpen() || cover() || S.paused && !o.pz || !o.pz && (GONE.includes(h.act) || isAsleep()) || LFE || S.q && S.q !== o.q
-  || tNew() && !tutX && tutAsk() /* 新手期：教學正帶你按某一步。過了新手期一直沒做的、按 ✕ 收起來的不擋 */ || !!(S.tut && S.tut.on && (S.tut.line || S.tut.fk)) || typeof tutHold === 'function' && tutHold();
+  || !o.pz /* 他已經退休：教學框不會再畫出來，等它會永遠停住 */ && (tNew() && !tutX && tutAsk() /* 新手期：教學正帶你按某一步。過了新手期一直沒做的（談案子、帶你看新功能的黃框）、按 ✕ 收起來的最多等 30 秒，在下面 soft */ || !!(S.tut && S.tut.on && S.tut.line) /* 他講一句，8 秒自己收 */ || typeof tutHold === 'function' && tutHold());
 // 等一下就過去的：月結卡和頒獎剛看完、別的演出、他正在說話、打怪打到一半、趕路。等太久（30 秒）就不等了，免得兩邊互相等
 const tutAsk = () => !!tutCur && !(tutCur.n >= 4 && tutCur.n <= 5 && !(typeof t1On === 'function' && t1On()));   // 「出門談案子」「加班」會掛很久：不等
 const soft = (h, o) => o.pz ? MTURN || popHold() || CBS || TS || BUB.cur : MTURN || popHold() || awBusy() || popBusy() || GWIN || CBS || ROADV || RAID || TA || TS || tutAsk() || hmOn() || lfeDue() || V.exiting || S.bq && !bqHide() || BUB.cur || h.leg || h.hw || h.dlv;
@@ -55,7 +55,7 @@ window.apMine = q => on() && !offline && askQ(q) && !q.bub /* 你自己點開的
 window.apLater = q => on() && !offline && askQ(q) && !S.agOut && !(B && B.q === q) && !ready('q' + q.key, { q });   // sim.js ask、qNext：現在還不能冒，先排著
 window.apAsk = q => { if (B && B.q === q) return 2; if (B || !ready('q' + q.key, { q })) { q.pk = 1; (S.qq = S.qq || []).unshift(q); S.q = null; return 2; } start({ q, no:TALK_OF[q.key][0], line:lineOf(TALK_OF[q.key][0]), go:() => { if (S.q !== q) return; const r = bigAsk(q, 1); evShown = q; if (!r) renderAll(); } }); return 2; };
 // 報名、挖角、告別（drama.js bigPre）
-window.apPre = (no, go) => { if (+no === 27 && H().lfeEnd) return go();   /* 剛在門口道別、走遠了，人已經不在畫面上：直接開整頁 */ PEND.push({ no, pz:+no === 27, h:H(), go }); };
+window.apPre = (no, go, chk) => { if (+no === 27 && H().lfeEnd) return go();   /* 剛在門口道別、走遠了，人已經不在畫面上：直接開整頁 */ PEND.push({ no, pz:+no === 27, h:H(), go, chk /* 帶 1 問＝只看過期了沒，不記 */ }); };
 
 // 冒到一半被別的事打斷（你出門了、開了別的整頁）：放回去排隊，之後重新冒。門口談的本來就還在名單，他的故事過一下自己會再來
 function drop(b){ B = null; hide(); if (b.pre && b.pre.h === H()) PEND.unshift(b.pre); if (b.q && S.q === b.q) { b.q.pk = 1; (S.qq = S.qq || []).unshift(b.q); S.q = null; renderReplies(); } }
@@ -86,7 +86,7 @@ let err = 0; const safe = f => { try { f(); } catch (e) { if (!err++) console.er
 { const m0 = drawMap; drawMap = function(){ const r = m0.apply(this, arguments); safe(talk); safe(tick); return r; }; }
 setInterval(() => safe(tick), 250);
 setInterval(() => safe(() => { if (!S || offline || B) return; const p = PEND[0], h = H(); if (!h) return;
-  if (p) { if (p.h !== h || !p.pz && GONE.includes(h.act)) { PEND.shift(); return; } if (ready('pre' + p.no, p)) { PEND.shift(); start({ no:p.no, pz:p.pz, pre:p, line:lineOf(p.no), go:p.go }); } return; }
+  if (p) { if (p.h !== h || !p.pz && GONE.includes(h.act) || p.chk && p.chk(1) === 'no') { PEND.shift(); return; } if (ready('pre' + p.no, p)) { PEND.shift(); start({ no:p.no, pz:p.pz, pre:p, line:lineOf(p.no), go:p.go }); } return; }
   if (S.q && apMine(S.q)) evPage(); }), 400);
 addEventListener('load', () => safe(() => { if (S && S.q) renderReplies(); }));   // 上次關掉時正問到一半的：全部的檔載完才開始
 })();

@@ -14,7 +14,7 @@ function tourMkPpl(){ const h = H(), L = [{ n:h.name, me:1, k:1, tag:'你家' }]
 const tourFee = () => 100 + rkx() * 100;
 // 報名前先聊兩輪，再打開報名頁
 const tourCtx = () => { const n = npc('rival'), rv = n && n.alive ? n : null; return { flags:[rv ? '有勁敵' : '沒勁敵'], v:{ 勁敵:rv ? rv.name : '金獅的勇者' } }; };
-function tourAsk(){ const fee = tourFee(); bigPre(9, tourCtx(), () => tourRegPop(fee), 2); }
+function tourAsk(){ const fee = tourFee(); bigPre(9, tourCtx(), () => tourRegPop(fee), 2, () => { const h = H(); return ![7 /* 8 月底換月那一刻，月份還沒加 */, 8, 9].includes(S.day % 12) || S.tour && S.tour.y === curY() ? 'no' : h.act === 'bed' || h.bedDays > 0 ? 'page' : 0; }); }   // §K3-1-4 排著等「！」的時候過了 10 月、或他受傷躺下了
 function tourRegPop(fee){ const h = H(), L = S.tourPre = tdPre() || tourMkPpl(), want = tWants(h), no = tHates(h);
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';
   S.tourPreK = tdKey();   // §名-2-打：單子記哪一年、哪一位勇者的，按 ✕ 關掉也不會留到下一屆
@@ -163,14 +163,15 @@ function endView(h, tag, rg, happy, cands){
 const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'] };
 function poachWhy(h){ const L = []; if (['seiko', 'etf'].includes(h.goal) || dw(h, 'wealth')) L.push('money'); if (S.day - (h.lastHurt ?? -99) < 6) L.push('danger'); if (h.stress > 70 || (h.burn || 0) > 60) L.push('tired');
   if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }   // §G2-缺（方絢 12/24）：欠薪不會引來挖角
-function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk() + 1; }   /* 舊的照月記的，改成下週 */
+function poachTick(h){ const P = S.poach; if (typeof apWait === 'function' && apWait(14)) { S.pchWk = null; return; }   /* §K3-1-4 排著等「！」：這週還不算看過，關掉再打開會再來 */
+  if (P && !P.wk) { P.wk = 1; P.at = dk() + 1; }   /* 舊的照月記的，改成下週 */
   if (!P) { if (S.day - (h.joined ?? h.born) < 12 || h.act === 'mission' || (S.poachY || -1) === curY()) return; const W = poachWhy(h); if (W.length < 2) return;
     const p = .03 * W.length * (1 - h.trust / 120) * (S.rep >= 55 ? .7 : 1) * ((S.infamy || 0) >= 50 ? .5 : 1) * (hasT(h, 'loyal') ? .1 : 1) * (1 + S.fame / 3000); if (!chance(p)) return;
     const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我${youth(h) ? '吃飯' : '喝酒'}。」`);   /* v21.50 少年 */ if ((S.office.intel || 0) >= 3) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
   if (P.st === 1 && !(typeof DR !== 'undefined' && DR) && !(typeof apWait === 'function' && apWait()) /* §K3-1-4 正冒「！」等你 */ && !$('mission').classList.contains('on') && !(S.bigQ || []).some(x => x.no === 14)) { P.st = 0; P.at = dk() + 1; return; }   // 他來談的那張卡按 ✕ 或關掉遊戲，沒回他：下週再問（原本永遠停在這裡）
-  if (P.st === 0 && dk() >= P.at && !defWeek() /* §D6-5：怪物潮那週先守村，下週再談 */ && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
+  if (P.st === 0 && dk() >= P.at && !defWeek() /* §D6-5：怪物潮那週先守村，下週再談 */ && !awBusy() && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { if (typeof bigPre !== 'function') { P.st = 1; poachPop(); return; } S.pchWk = null; bigPre(14, { v:{ 人:P.r } }, () => { P.st = 1; S.pchWk = dk(); poachPop(); }, 2, dry => { if (S.poach !== P) return 'no'; if (dry) return 0; P.st = 1; S.pchWk = dk(); return 0; }); return; }   /* §K3-1-4 真的開演才記：冒「！」時關掉遊戲，打開後這週再來 */   // v19.15：先演劇場再開條件
   if (P.st === 2 && dk() >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
     else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r, cls:h.cls /* §名-2-打：前任在大會用他本來的職業 */ }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }
