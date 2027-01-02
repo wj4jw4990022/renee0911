@@ -66,12 +66,15 @@ const SKW = (() => {
     if (o.to) { const x0 = x + d * (o.from ? o.from[0] : 10), y0 = y + (o.from ? o.from[1] : -10), x1 = o.me ? x : o.to[0] + d * (o.past || -4), y1 = (o.me ? y : o.to[1] + fy - h) - (o.up == null ? 9 : o.up); SKF.draw(c, o.n, o.s, k, r(x0 + (x1 - x0) * k), r(y0 + (y1 - y0) * k), d); }
     else if (o.back) { const x0 = o.back[0], y0 = o.back[1] + fy - 12 - h; SKF.draw(c, o.n, o.s, k, r(x0 + (x - x0) * k), r(y0 + (y - 12 - y0) * k - Math.sin(k * 3.14) * 22), d); }
     else if (o.p) SKF.draw(c, o.n, o.s, k, r(o.p[0]), r(o.p[1] + fy - h), d); else SKF.draw(c, o.n, o.s, k, r(x), r(y), d); };
-  const run = (c, fx, tm, a, x, y, d, fy, up) => { const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; plan(fx, tm).forEach(o => { const k = (a - o.t) / o.l; if (k < 0 || k >= 1) return; cue(o, a - o.t > 300); seg(c, o, k, x, y, d, fy, AIR[o.n] ? up || 0 : 0); }); c.imageSmoothingEnabled = s0; };
+  // §D2-畫-怒 無雙燒起來的火和腳下的圈：畫在他後面，不能蓋住他（方絢 1/2「還遮到勇者」）。run 最後一個給 1＝只畫這些（畫他之前叫），沒給＝只畫其他的
+  const behind = o => o.n === '無雙' && (o.s === 'aura' || o.s === 'foot');
+  const run = (c, fx, tm, a, x, y, d, fy, up, bk) => { const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; plan(fx, tm).forEach(o => { if (behind(o) !== !!bk) return; const k = (a - o.t) / o.l; if (k < 0 || k >= 1) return; cue(o, a - o.t > 300); seg(c, o, k, x, y, d, fy, AIR[o.n] ? up || 0 : 0); }); c.imageSmoothingEnabled = s0; };
   // ---------- 一直在的 ----------
   const lp = (c, n, s, now, x, y, d, ms) => { const l = SKF.ms(n, s); if (l) SKF.draw(c, n, s, (now % l) / l, Math.round(x), Math.round(y), d); };
-  // 他身上：盾、煙、怒氣的火、花瓣、光圈往上冒的光、神聖守護的光環。busy(n)＝這一招的起手還在演，先不接上
-  const aura = (c, L, now, x, y, d, busy) => L.forEach(n => { if (busy && busy(n)) return; if (n === '鐵壁' || n === '煙霧彈') lp(c, n, 'hold', now, x, y, d); else if (n === '怒氣') lp(c, '無雙', 'foot', now, x, y, d); else if (n === '千刃亂舞') lp(c, n, 'petal', now, x, y, d); else if (n === '淨化光圈') lp(c, n, 'wall', now, x, y, d); else if (n === '守護') lp(c, '神聖守護', 'halo', now, x, y, d); });
-  const under = (c, L, now, x, y) => { if (L.includes('淨化光圈')) lp(c, '淨化光圈', 'ring', now, x, y, 1); };
+  // 他身上：盾、煙、花瓣、光圈往上冒的光、神聖守護的光環。busy(n)＝這一招的起手還在演，先不接上
+  const aura = (c, L, now, x, y, d, busy) => L.forEach(n => { if (busy && busy(n)) return; if (n === '鐵壁' || n === '煙霧彈') lp(c, n, 'hold', now, x, y, d); else if (n === '千刃亂舞') lp(c, n, 'petal', now, x, y, d); else if (n === '淨化光圈') lp(c, n, 'wall', now, x, y, d); else if (n === '守護') lp(c, '神聖守護', 'halo', now, x, y, d); });
+  // 鋪在他腳底下、畫他之前叫：淨化光圈、怒氣的火圈
+  const under = (c, L, now, x, y) => { const s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; if (L.includes('淨化光圈')) lp(c, '淨化光圈', 'ring', now, x, y, 1); if (L.includes('怒氣')) lp(c, '無雙', 'rage', now, x, y, 1); c.imageSmoothingEnabled = s0; };
   // 怪身上：冰塊、老鷹繞著抓、怒氣（被怒吼的）、腳上的冰。big＝比一般怪高多少；大隻的，冰左右各一叢才包得住
   const onFoe = (c, n, now, x, y, d, big = 0) => { const r = Math.round;
     if (n === '冰凍') { const l = SKF.ms(n, 'hold'), k = (now % l) / l; if (big >= 14) [-12, 12].forEach(q => SKF.draw(c, n, 'hold', k, r(x + q), r(y), q < 0 ? 1 : -1)); else SKF.draw(c, n, 'hold', k, r(x), r(y), d); }
@@ -97,6 +100,9 @@ const SKW = (() => {
     if (on['冰霜地面'] > 0 && h.sb.fl) { if (!FLR || FLR.t1 || FLR.x !== h.sb.fl[0]) FLR = { x:h.sb.fl[0], y:h.sb.fl[1] + 3, t0:now + (on['冰霜地面'] > SB['冰霜地面'].t - .5 ? 300 : -700) }; } else if (FLR && !FLR.t1) FLR.t1 = now;
     if (FLR) { const a = now - FLR.t0; if (FLR.t1) { if (now - FLR.t1 > 620) FLR = null; } else if (a >= 0) ['floor', 'back'].forEach(s => { if (a < 620) SKF.draw(ctx, '冰霜地面', s, a / 620, Math.round(FLR.x), Math.round(FLR.y), 1); else lp(ctx, '冰霜地面', s + 'h', now, FLR.x, FLR.y, 1); }); }
     if (on['淨化光圈'] > 0) under(ctx, ['淨化光圈'], now, h.x, h.y); ctx.imageSmoothingEnabled = s0; };
+  // §D2-畫-怒 緊貼在他後面：怒氣的火圈、無雙的火（map.js 畫他的前一步叫，x、y＝他這一格畫的位置；不能放在 back，那時還沒加上他衝到怪面前的距離，火會留在原地）
+  const feet = (h, x, y, now) => { if (!ok(h) || !h.sb) return; if (onOf(h.sb, null).includes('怒氣')) under(ctx, ['怒氣'], now, x, y);
+    FGT.L.forEach(E => { const fx = E.fx, a = now - fx.t; if (fx.hits && a >= 0 && a <= 3200 && (fx.sks || []).some(q => q.n === '無雙')) run(ctx, fx, fxTm(fx), a, x, y, E.left ? 1 : -1, 3, 0, 1); }); };
   // 畫他之前：分身站兩邊；他不見了、在怪堆裡、跑到怪後面時回 true（map.js 就不照原本的畫）
   const hero = (h, x, y, d, now) => { foot = now; const fx = cur(h, now); if (!fx) return false; const tm = fxTm(fx), a = now - fx.t, al = ctx.globalAlpha, P = (X, Y, left, al1) => { ctx.globalAlpha = al * (al1 ?? 1); drawSprite(ctx, h, Math.round(X), Y, false, now, { moving:false, left, noEmo:true, armed:true, tw:1, pose:pose(h, fx, tm, now) }); ctx.globalAlpha = al; };
     if (h.sb && h.sb.on && h.sb.on['影分身'] > 0) { const s = (fx.sks || []).some(q => q.n === '影分身') ? clamp((a - 120) / 200, 0, 1) : 1; if (s > 0) [[-16, -3], [15, 2]].forEach(([p, q]) => P(x + p * d, y + q, d < 0, .6 * s)); }
@@ -110,5 +116,5 @@ const SKW = (() => {
     if (foot === now) { const L = onOf(Q, null); if (h.grdN > 0 && h.grdSv) L.push('守護'); aura(ctx, L, now, h.x, h.y, d, busy); } ctx.imageSmoothingEnabled = s0; };
   // 這一下招式自己畫了（箭、火球、刀光）：原本的小箭、光球、白色刀光就不畫，不會疊兩份
   const own = (fx, i) => { const x = fx.hits[i]; return !!x && ffBits() && !quick() && (!!x.bk && (fx.sks || []).some(q => q.n === '閃身反擊') || !!x.k && !!fx.sks && fx.sks.some(q => q.n === x.k) && SKF.has(x.k)); };
-  return { mark, turn, ld, lead, plan, seg, cue, run, hold, van, dance, aura, under, onFoe, onOf, hero, back, wild, own, names, AIR };
+  return { mark, turn, ld, lead, plan, seg, cue, run, hold, van, dance, aura, under, behind, onFoe, onOf, hero, back, feet, wild, own, names, AIR };
 })();

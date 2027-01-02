@@ -98,12 +98,13 @@ async function foe(f, dx, m){ const h = H(), q = dmIn(h, run.hs, run.K, f), K = 
 // 頭目要放大招了：冰先裂開、老鷹飛走，不會帶著冰塊跳過來
 async function thaw(B){ if (!sbStuck(B)) return; const ice = sbIs(B, 'fz'); B.ss = {}; shake = Math.max(shake, 3); SFX(ice ? 'snip' : 'poof', { r:ice ? .8 : 1.2 }); spark(B.x, B.y - 12, 18, ice ? ['#a8e4ff', '#ffffff', '#6fc3df'] : ['#f0d8a8', '#8a5630']); num(B.x, B.y - B.h - 8, ice ? '冰碎了！' : '老鷹被甩開了！', '#a8d8ff', 13); await wait(420); }
 const stuck = m => { if (!sbHold(H(), run.K, m)) return false; num(m.x, m.y - m.h - 8, '不能動', '#a8d8ff'); return true; };
-// 身邊一直在的：盾、煙、怒氣的火、花瓣、光圈；怪身上的冰、老鷹。剛放的那一招先演完起手才接上
+// 身邊一直在的：盾、煙、花瓣、光圈；怪身上的冰、老鷹。剛放的那一招先演完起手才接上
 function skAura(){ if (!run || !run.K || kind !== 'run' || run.sw) return; const K = run.K, y = hero.y - (hero.jy || 0) + 1, busy = n => fxs.some(o => o.n === n && (o.s === 'cast' || o.s === 'hit' || o.s === 'fly') && T < o.t0 + o.l * .9); SKW.aura(c2, SKW.onOf(K, null), T, hero.x, y, hero.dir, busy);
   const f = boss && !boss.gone ? boss : mobs.find(m => !m.dead && m.met); if (f && f.hp > 0) { const big = Math.max(0, (f.h || 14) - 14) + (f.air || 0), on = n => { if (!busy(n)) SKW.onFoe(c2, n, T, f.x, f.y + 1, hero.dir, big); }; if (sbIs(f, 'fz')) on('冰凍'); if (sbIs(f, 'hk')) on('獵鷹'); if (K.on['怒吼'] > 0) on('怒吼'); if (K.on['冰霜地面'] > 0) on('冰霜地面'); } }
-const skBack = () => { if (run && run.K && kind === 'run' && !run.sw) SKW.under(c2, SKW.onOf(run.K, null), T, hero.x, hero.y + 1); };   // 淨化光圈鋪在腳底下
+const skBack = () => { for (const o of fxs) { const k = (T - o.t0) / o.l; if (k >= 0 && k < 1 && SKW.behind(o)) SKW.seg(c2, o, k, hero.x, hero.y - (hero.jy || 0) + 1, hero.dir, 1, 0); }   // 無雙的火在他後面 §D2-畫-怒
+  if (run && run.K && kind === 'run' && !run.sw) SKW.under(c2, SKW.onOf(run.K, null).filter(n => n !== '怒氣' || !hero.climb && !hero.hid) /* 爬繩子、鑽樹根時腳下沒有火圈 */, T, hero.x, hero.y + 1); };   // 淨化光圈、怒氣的火圈鋪在腳底下
 // 一段一段的招式畫面
-function skFx(){ fxs = fxs.filter(o => T - o.t0 < o.l); for (const o of fxs) { const k = (T - o.t0) / o.l; if (k < 0) continue; const v = SKW.cue(o, T - o.t0 > 300); if (v) shake = Math.max(shake, v); const m = o.m, h = m && SKW.AIR[o.n] ? Math.max(0, m.h * .5 - 7) + (m.air || 0) : 0; SKW.seg(c2, o, k, hero.x, hero.y - (hero.jy || 0) + 1, hero.dir, 1, h); } }
+function skFx(){ fxs = fxs.filter(o => T - o.t0 < o.l); for (const o of fxs) { const k = (T - o.t0) / o.l; if (k < 0) continue; const v = SKW.cue(o, T - o.t0 > 300); if (v) shake = Math.max(shake, v); if (SKW.behind(o)) continue; const m = o.m, h = m && SKW.AIR[o.n] ? Math.max(0, m.h * .5 - 7) + (m.air || 0) : 0; SKW.seg(c2, o, k, hero.x, hero.y - (hero.jy || 0) + 1, hero.dir, 1, h); } }
 // 畫他：分身站在兩邊；偷襲、背刺時先不見，背刺從怪的後面冒出來；旋舞、千刃亂舞在怪身邊閃來閃去；舞者另一隻手有刀
 function skPerson(){ const K = run && run.K, liv = K && kind === 'run' && !run.sw, cast = fxs.find(o => o.n === '影分身' && o.s === 'cast'), ca = cast ? cl((T - cast.t0 - 120) / 200, 0, 1) : 1; if (liv && K.on['影分身'] > 0 && ca > 0) { const f = Math.floor(T / 130) % 4, c = spr(hero.atk != null ? 'h_atk' + hero.atk : hero.walk ? 'h_walk' + f : 'h_idle'); c2.globalAlpha = .6 * ca; [[-16, -3], [15, 2]].forEach(([a, b]) => put(c, hero.x + a * hero.dir, hero.y + 9 + b, hero.dir < 0)); c2.globalAlpha = 1; }
   const at = (X, d) => { const x = hero.x, d0 = hero.dir; hero.x = X; hero.dir = d; person(hero); hero.x = x; hero.dir = d0; };
