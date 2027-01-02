@@ -935,7 +935,7 @@ const QH = {
     let yes = i === 0 || (i === 2 || i < 0) && chance(.35 + hx(h, 'A') * .4 + dw(h, 'idealism') * .3 + (n.aff >= 50 ? .2 : 0));
     if (i === 1 && (hx(h, 'A') > .7 || dw(h, 'idealism')) && !heeds()) { yes = true; say(`${n.name}都開口了，我不能不幫`); }
     if (!yes) { affAdd(n.id, -6); if (i !== 1) say('……這次就先不幫了'); ev('warn', '婉拒', `${h.name}沒有答應${n.name}的請託`); return; }
-    if (qMisN() >= Q_CAP || S.queue.length >= Q_MAX) { sys(`手上已經接 ${Q_CAP} 件，只好跟對方說之後再說`); affAdd(n.id, -2); return; }
+    if (qMisN() >= Q_CAP || S.queue.length >= Q_MAX) { sys(`手上已經接 ${Q_CAP} 件，只好跟對方說之後再說`); return; }
     S.queue.push({ id:Date.now(), kind:'offer', n:`幫${n.name}${d.w}`, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, favor:n.id, until:S.day + 6, agreed:1, ...(i === 0 ? {} : { by:'hero' }) }); S.qKey = S.queue.map(x => x.id).join(',');   // §I2-7 v23.04（Duet v23.03 第 4 局：沒排委託，紀錄卻寫「很累了，還是被排去『幫老霍護送』」）：你沒點、他自己答應的，算他自己接的
     say(i === 0 ? L('favorYes') : `我答應${n.name}了`); if (i !== 0) sysSee(`（${h.name}自己答應了${n.name}，排進排程）`); },
   npcLoan(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
@@ -2281,6 +2281,7 @@ function npcFavor(){
   const k = pick(n.role === 'mayor' ? typeof DKR !== 'undefined' && DKR.lock() ? ['escort'] /* §G2-缺 欠薪時不來要捐款 */ : ['donate', 'donate', 'escort'] : h.wallet >= 150 && !stkNow(h) /* 罷工要薪水的時候沒有人來跟他借錢 */ ? ['escort', 'herb', 'loan'] : ['escort', 'herb']);
   if (k === 'donate') { const g = 300 + rkx() * 200; ask('donate', `（村長${n.name}慢慢走進事務所：「村裡的${pick(vbGot('school') ? ['橋', '水車', '學堂屋頂'] : ['橋', '水車'] /* §村-2：學堂還沒蓋好，不會壞 */)}啊……壞了呢。事務所……能不能捐個 ${fmt(g)} 金啊……」）`, [`捐 ${fmt(g)} 金`, '捐一半', '婉拒'], { id:n.id, g }, 2); return; }
   if (k === 'loan') { const g = Math.min(ri(100, 300), Math.round(h.wallet * .6)); ask('npcLoan', `${n.name}跟我借 ${g} 金，說${pick(['店裡周轉不過來', '家裡有人生病', '想進一批貨'])}……要借嗎？`, ['借吧，朋友有難', '別借，錢會要不回來', '你自己決定'], { id:n.id, g }, 2); return; }
+  if (qMisN() >= Q_CAP || S.queue.length >= Q_MAX) return;   // 手上滿 5 件：不來拜託
   const w = k === 'escort' ? [`護送${thp(n)}去鄰村`, '護送'] : [`去${ZONES[z].n}採一種藥草`, '採藥草'];
   ask('favor', `${n.title}${n.name}拜託我${w[0]}，沒有報酬，但${thp(n)}會很感激。可以排進去嗎？`, ['排進去吧', '婉拒', '你自己決定'], { id:n.id, z, w:w[1] }, 2);
 }

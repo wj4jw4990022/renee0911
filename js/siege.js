@@ -113,8 +113,9 @@ function sgMake(h, self, why){ const D = S.defPrep || {}, z = D.z != null ? D.z 
 const sgFree = h => !offline && !OFFP && !S.paused && !document.hidden && !VRAID && !S.q && !S.bq && !mtStop() && !popHold() && !popBusy() && !uiHold() && !ROADV && !CBS && !LFE && !DR && !TS && !GWIN && !TRIP && !(typeof DGN !== 'undefined' && DGN.on) && !S.agOut && !h.fl && !h.pkf && !AB_ON && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv') && !(typeof cpyHold === 'function' && cpyHold());
 function sgGo(h){ const G = S.siege; if (!G || VRAID) return; G.at = dk(); V.look = null; V.pan = null; if (BUB.cur && !BUB.cur.pin) BUB.cur = null;
   if (!G.self && (rdHid(h) !== G.hid || !lifeOk(h))) { G.self = 1; G.why = '不在村子'; }
-  const fr = G.on || G.self || heroMap(h) !== 'vil' || V.x == null ? null : rdFrom(); G.on = 1;
+  const fr = G.on || G.end || G.self || heroMap(h) !== 'vil' || V.x == null ? null : rdFrom(); G.on = 1;
   VRAID = rdNew({ sg:1, z:G.z, zs:G.z, out:fr ? 0 : 1, ph:fr ? 'call' : G.self ? 'self' : 'set', a0:h.alpha, x:fr ? fr.x : 0, door:fr ? fr.door : 0, hp:h.hp ?? 1, mon:[], gx:sgHX(), gy:SG_Y, dir:1, ft:0, ei:0, off:0, hs:[] });
+  if (G.end) { VRAID.ph = G.end === 1 ? 'win' : G.pd ? 'box' : 'dark'; VRAID.out = 1; VRAID.brk = 1; VRAID.cut = G.self ? SG_SELF(G.P) : 0; }   // 勝負已分、還沒收尾就關掉遊戲：接著收尾，不重打、不重賠
   VRAID.a0 = h.alpha ?? 1; if (!fr) scnFade(); h.alpha = 0; if (!G.self) { h.target = null; h.fighting = false; h.leg = null; h.sgRest = dk(); } sgHook(VRAID); sgSave(1); }
 
 // ---------- 一隻倒下：他打倒的照平常給錢、經驗、素材、寶箱、鑰匙；傭兵打倒的不給 ----------
@@ -207,7 +208,7 @@ function sgEndStep(h, R, G, dt, now, el, to){ const E = ENTX(), hx = sgHX();
   if (R.ph === 'self') { if (!R.M0) { R.M0 = 1; const all = G.W.flatMap((L, c) => L.map(o => ({ o, F:sgM1(G.z, c, o) }))), cut = Math.min(all.length, SG_SELF(G.P)), n = 9, kl = cut >= all.length ? n : Math.round(n * cut / all.length); G.W.forEach((L, c) => sgEmpty(G.z, c)); all.forEach((q, i) => { if (i < cut) q.o.x = 1; }); R.cut = cut; R.mon = Array.from({ length:n }, (_, i) => Object.assign({}, all[Math.min(all.length - 1, Math.floor(i * all.length / n))], { x:E + 150 + i * 15, y:134 + i % 3 * 5, hs:[], at:[], a:1, seen:1, mv:1, dd:i < kl ? 2600 + i * 430 : 0 })); G.end = cut >= all.length ? 1 : 2; sgSave(1); }
     R.mon.forEach((m, i) => { if (m.die != null) return; const x = E + 104 + i % 3 * 12 + Math.floor(i / 3) * 16; m.mv = m.x > x + 1; if (m.mv) m.x = Math.max(x, m.x - 64 * dt); else if (!m.bg || R.c - m.bg > 900) { m.bg = R.c + i * 70; m.at.push(R.c + i * 70); } if (m.dd && el > m.dd) { m.hs.push({ t:R.c }); m.F.hp = 0; m.die = R.c; R.mk = { t:R.c - 120, m, who:i % 2 }; R.vk = { t:R.c - 100, i:i % 3 }; ffDust(m.x + 4, m.y, 7, now); SFX('poof', { gap:40 }); } });
     if (el > 7000) { if (G.end === 1) to('win'); else { R.mon = R.mon.filter(m => m.die == null); to('down'); } } } }
-function sgPayLoss(h, G){ const n = sgLeft(G); G.left = n; G.loss = sgLoss(n); S.gold -= G.loss; finEv(-G.loss, '沒守住村子的損失'); SFX('gate_hit', {}); G.pd = 1; sgSave(1); renderTop(); }
+function sgPayLoss(h, G){ if (G.pd) return; const n = sgLeft(G); G.left = n; G.loss = sgLoss(n); S.gold -= G.loss; finEv(-G.loss, '沒守住村子的損失'); SFX('gate_hit', {}); G.pd = 1; sgSave(1); renderTop(); }
 // 整場結束：他打的那場照一件委託結算（完成牌、酬勞、受傷、名聲都走原本的）
 function sgDone(h, R, G){ const won = G.end === 1, n = sgLeft(G), P = G.P; VRAID = null; h.alpha = G.self ? R.a0 : 1; sgRefill(G); S.siege = null; S.defPend = null; S.queue = S.queue.filter(x => !x.defW); S.defEnd = P.fence ? { wk:dk(), fence:1, broke:1 } : dk();
   if (G.self) { if (won) { S.npcs.forEach(x => { if (x.alive && !['rival', 'rival2'].includes(x.role)) x.aff = clamp(x.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${sgNm(G.z)}的怪攻村，${h.name}${G.why}，${P.merc ? '傭兵和村民' : '村民'}守住了村子`); }
@@ -282,7 +283,7 @@ QH.defPrep = function(i){ const P = S.defPrep; if (!P) return; if (i === 0 && S.
 let SG_PP = 0;
 function sgAskPal(h){ const P = S.defPrep, L = S.npcs.filter(n => canComp(n)); if (!L.length) { P.m = 2; sgTip(h); return; } SG_PP = 1; const end = id => { if (!SG_PP) return; SG_PP = 0; P.comp = id || null; P.m = 2; closeMission(); if (id) ev('good', '防衛戰', `${npc(id).name}答應下個月一起守村${compCost(npc(id)) ? `（來的那天才收 ${fmt(compCost(npc(id)))} 金）` : ''}`); sgTip(h); renderAll(); save(); };
   openPop(npW(pgRo('data-sgp=""', pimg(h), `${esc(h.name)}自己守`, P.merc ? '還有傭兵幫忙' : '', '') + L.map(n => pgRo(`data-sgp="${n.id}"`, pimg(n), esc(n.name), compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n)), `<u>${compCost(n) ? `傭金 ${fmt(compCost(n))}` : '不用錢'}</u>`)).join('') + npNt('怪真的來的那天才收錢')), '找誰一起守？', IC('兩個人', 2), 1, 1);
-  const X = $('popX'); if (X) X.onclick = () => end(null); $('mBox').querySelectorAll('[data-sgp]').forEach(b => b.onclick = e => { e.stopPropagation(); end(b.dataset.sgp); }); }
+  const X = $('popX'); if (X) X.onclick = () => end(null); $('mission').onclick = e => { if (e.target.id === 'mission') end(null); };   /* 點外面關掉＝自己守 */ $('mBox').querySelectorAll('[data-sgp]').forEach(b => b.onclick = e => { e.stopPropagation(); end(b.dataset.sgp); }); }
 // 一次只提醒一句
 function sgTip(h){ const t = (h.pots || 0) > 0 && !(h.potM > 0 || h.potL > 0) && potMk('h', 1) ? `守村時帶大一點的藥水比較好，${h.name}身上都是小瓶` : S.sgTip ? '' : `攻村那個月讓${h.name}留在村子，把傷養好`; if (!S.sgTip) S.sgTip = 1; if (t) { sysSee(t); toast(t); } }
 // life.js defenseTick 每個月初叫
@@ -291,18 +292,18 @@ function sgMonth(h){ if (offline) return; if (S.defNext == null) S.defNext = Mat
 function sgSelf(h, why){ if (S.siege) return; sgMake(h, 1, why); }
 // 他現在在哪、叫不叫得回來（defcall.js）；能守就開打
 function sgCome(h){ if (!lifeOk(h)) return; if (h.mission && h.mission.lv && h.mission.lv.done) return;   /* 剛做完，先收工 */ if (defMisNo(h.mission) || h.gateGo != null) { sgSelf(h, h.gateGo != null ? '正在打守門，叫不回來' : defWhy(h)); return; }
-  const z = S.defPrep.z, same = h.campOut ? h.campZ === z : h.mission ? h.mission.z === z && !defHome(h) : postIn(h) && postZ(h) === z;
+  const z = S.defPrep.z, same = h.campOut ? h.campZ === z : h.mission ? h.mission.z === z && !defHome(h) : h.act === 'hunt' && h.zone === z && heroMapRaw(h) !== 'vil' || postIn(h) && postZ(h) === z;
   if (same && !h.hw && !(h.bedDays > 0)) { const C = h.campOut; if (C) campEnd(h); defBring(h); parkSay(); sysSee(`${h.name}跟著${sgNm(z)}的怪跑回村子了`); scnFade(); sgMake(h); return; }
   if (h.campOut && h.act !== 'bed' && !(h.bedDays > 0)) { if (campCall(h, `${sgNm(z)}的怪來攻村了`)) { sgMake(h); return; } const fee = campFee(h); if (S.gold >= fee) { S.defAsk = dk(); ask('campFetch', `（${sgNm(z)}的怪來攻村了！${h.name}在${CELL_N[h.campZ][h.campC || 0]}紮營，走回來來不及。要花 ${fmt(fee)} 金派人騎快馬去接他嗎？）`, [`派人去接（${fmt(fee)} 金）`, '讓村子自己守'], { fee, back:1 }, 1); return; } sgSelf(h, '在野外紮營趕不回來'); return; }
   if (defCall(h)) return; if (defAway(h)) { sgSelf(h, defWhy(h)); return; } defOwe0(h); sgMake(h); }
 const defOwe0 = h => { if (h.mission) { defBring(h); parkSay(); } };
-function sgTick(){ if (!S || offline || OFFP || !H() || performance.now() < 4000) return; const h = H(), P = S.defPrep; if (!lifeOk(h) || h.jl) return;
+function sgTick(){ if (!S || offline || OFFP || !H() || performance.now() < 4000) return; const h = H(), P = S.defPrep; if (!lifeOk(h) || h.jl) return; if (SG_PP && !$('mission').classList.contains('on')) SG_PP = 0;   // 小卡被別的畫面收掉：等一下再問
   // 舊存檔：預告過、還沒記是哪一區的
   if (P && P.z == null) { const z = sgZone(); S.defPrep = null; if (z >= 0) { sgWarn(h, z, { fence:P.fence, merc:P.merc }); } else S.defNext = S.day + 2; return; }
   // 換了勇者：照新的人重算、重新預告，付過的準備算數，夥伴重選
   if (P && P.gen !== (S.gen || 1)) { const z = sgZone(); S.defPrep = null; S.qq = S.qq.filter(q => q.key !== 'defPrep'); if (S.q && S.q.key === 'defPrep') { S.q = null; renderReplies(); } if (z < 0) { S.defPrep = null; S.defPaid = { fence:P.fence, merc:P.merc }; S.defNext = S.day + 2; } else { S.defNext = S.day + 1; sgWarn(h, z, P); } return; }
   if (P && S.defPaid) { P.fence = P.fence || S.defPaid.fence; P.merc = P.merc || S.defPaid.merc; if ((P.fence || P.merc) && !P.m) P.m = 1; S.defPaid = null; }
   if (S.siege) { if (h.act === 'strike' || !sgFree(h)) return; sgGo(h); return; }
-  if (P && P.m < 2) { if (!sgFree(h) || [S.q, ...(S.qq || [])].some(q => q && q.key === 'defPrep')) return; if (!P.m) sgAskPrep(h); else if (!SG_PP) sgAskPal(h); return; } if (SG_PP && !$('mission').classList.contains('on')) SG_PP = 0;
+  if (P && P.m < 2) { if (!sgFree(h) || [S.q, ...(S.qq || [])].some(q => q && q.key === 'defPrep')) return; if (!P.m) sgAskPrep(h); else if (!SG_PP) sgAskPal(h); return; }
   if (!sgDue() || S.defAsk != null || ROADV) { return; } if (defTour()) { S.defWait = dk(); return; } S.defWait = null; if (!sgFree(h)) return; sgCome(h); renderAll(); if (S.siege && h.act !== 'strike' && sgFree(h)) sgGo(h); /* 馬上開演，中間不插別的問題 */ }
 setInterval(() => { try { sgTick(); } catch (e) { console.error(e); } }, 300);

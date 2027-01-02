@@ -13,7 +13,8 @@ const defTrip = h => { const o = h.mission; return !!o && h.act === 'mission' &&
 const defHome = h => heroMapRaw(h) === 'vil' && !defTrip(h) && !(cbOpen() && cbFar(h));
 const defSpot = h => { const o = h.mission, pz = !o && postIn(h) ? postZ(h) : 0; if (pz && pz !== 2) return { fee:90 + pz * 60, t:`在${OUTPOST_N[pz]}` };   /* 住在別的據點 */ const z = o ? o.z : h.zone, c = (o ? o.cell : h.cell) || 0; return z >= 0 && ZONES[z] && !(!o && h.act !== 'hunt') ? { fee:60 + z * 60 + c * 30, t:`在${ZONES[z].n}${o ? '出任務' : '打怪'}` } : { fee:200, t:o ? '出任務，人在王都' : '在王都' }; };
 let DEF_POOR = 0;   // 正在寫「錢不夠派人去接」那一句（life.js defWhy）
-const defQDrop = () => { S.qq = (S.qq || []).filter(q => q.key !== 'defFetch'); if (S.q && S.q.key === 'defFetch') { S.q = null; renderReplies(); } };
+const DEF_QS = ['defFetch', 'campFetch'];   // 問要不要派人去接：在外地、在野外紮營（wild.js）兩種題目，檢查時都要認
+const defQDrop = () => { S.qq = (S.qq || []).filter(q => !DEF_QS.includes(q.key)); if (S.q && DEF_QS.includes(S.q.key)) { S.q = null; renderReplies(); } };
 // 在王都、還在等你回答：先不出發做下一件委託；選「讓村子自己守」才照排程出發
 const defAsking = h => !offline && S.defAsk === dk() && !h.mission && [S.q, ...(S.qq || [])].some(q => q && q.key === 'defFetch');
 { const q0 = runQueue0; runQueue0 = function(){ if (defAsking(H())) { if (!['rest', 'post'].includes(H().act)) setAct('rest'); return true; } return q0.apply(this, arguments); }; }
@@ -29,7 +30,7 @@ function defBring(h){ const m = h.mission; defOwe(h); if (m) { const gu = q => q
 // life.js defenseTick 叫：回 true＝這裡處理掉了
 function defCall(h){
   if (h.strikeDays > 0 && !h.mission && !h.campOut && !offline && defCallOk(h) && heroMapRaw(h) !== 'vil') { h.act = 'idle'; h.zone = -1; h.leg = null; S.road = null; h.x = h.tx = GX; h.y = h.ty = GY; }   // 罷工本來就會搭車回村子門口舉牌子（branch.js），分部剛關門時也一樣：不用問要不要接
-  if (!(h.mission || cbOpen() && cbFar(h)) || !defCallOk(h)) return false;
+  if (!(h.mission || cbOpen() && cbFar(h) || heroMapRaw(h) !== 'vil' /* 住在據點、還在外面打怪：一樣先問 */) || !defCallOk(h)) return false;
   if (defHome(h)) { defBring(h); parkSay(); const r = defStart('wave'); if (r) { defSure(); defOweSay(h); } return r; }   // 早上人就在村子裡：dayStart 接著照排程去守
   const P = defSpot(h);
   if (S.gold < P.fee) { DEF_POOR = 1; try { defenseRun(h); } finally { DEF_POOR = 0; } return true; }
@@ -50,8 +51,8 @@ const stkOn = h => { if (stkNow(h)) h.stkWk = dk(); return !!h && h.stkWk === dk
 function defStrikeBack(h){ const D = h.strikeDef; if (!D || S.defPend) return; delete h.strikeDef; if (D.owe && !(payS().owe > 0)) return;
   h.strikeDays = Math.max(h.strikeDays || 0, D.n || 1); if (!offline) h.strikeSay = dk(); }
 function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || performance.now() < 8000 || (typeof cpyHold === 'function' && cpyHold()) /* §I2-11「存好了」開著：什麼都先不動 */) return; const h = H(), hr = hourOf(); if (!lifeOk(h)) return; stkOn(h);   /* 罷工的那一週固定記下來 */
-  if (S.defAsk != null) { const q = [S.q, ...(S.qq || [])].some(x => x && x.key === 'defFetch');
-    const old = S.defAsk !== dk(); if (old || (hr >= 18 && !(S.q && S.q.key === 'defFetch')) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) (old ? defenseRun : defNo)(h); renderAll(); save(); return; } }
+  if (S.defAsk != null) { const q = [S.q, ...(S.qq || [])].some(x => x && DEF_QS.includes(x.key));
+    const old = S.defAsk !== dk(); if (old || (hr >= 18 && !(S.q && DEF_QS.includes(S.q.key))) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) (old ? defenseRun : defNo)(h); renderAll(); save(); return; } }
   if (h.strikeSay && h.strikeSay !== dk()) delete h.strikeSay;
   if (h.act !== 'strike' || hr < 8 || typeof CPA !== 'undefined' && CPA /* §I2-11：伸懶腰、打哈欠先演完 */ || popHold() || popBusy() || S.q || ROADV || heroMap(h) !== 'vil') return;
   if (h.strikeSay) { delete h.strikeSay; if (!S.defPend) say('好了，牌子我繼續舉。'); return; }

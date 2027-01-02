@@ -153,7 +153,9 @@ function qLay(h){ const o = h.mission; if (!o) return; if (h.campOut && typeof c
 // 接著做：不寫出發、不問危險、不收傭金、不加壓力
 function qResume(h, o){ if (o.d0 != null && o.dAt != null) o.d0 += Math.max(0, dk() - o.dAt); const d = o.dLeft || 1; delete o.dLeft; delete o.dAt; delete o.run; h.mission = o; o.reGo = dk(); h.actDays = Math.max(1, d); setAct('mission'); h.zone = -1; h.target = null; h.fighting = false; if (o.lv) { o.lv.first = 1; wqBackCart(o); } const R = ZONES[o.z] && ZONES[o.z].rect; if (R) { h.tx = R[0] + 10; h.ty = R[1] + 10; } }
 // 先放著的（受傷、出遠門回來）放回排程，照早上的順序挑。限時的：養傷那幾週照算（給的週數已經多算了要跑幾趟）
-function qBack(h, m){ const o = m.o, past = Math.max(0, dk() - m.at); h.offMis = null; if (S.queue.includes(o)) return; o.run = 1; o.dLeft = tmKind(o) === 'timed' && m.ret ? Math.max(1, (m.days || 1) - past) : Math.max(1, m.days || 1); o.dAt = m.at; if (o.lv && !o.lv.w3 && o.lv.vhp != null && !o.lv.done) o.lv.vhp = 100; S.queue.unshift(o); }
+function qBack(h, m){ const o = m.o, past = Math.max(0, dk() - m.at); h.offMis = null; if (S.queue.includes(o)) return;
+  if (m.ret && !offline && o.lv && !o.lv.done && tmKind(o) === 'timed' && !withPerson(o) && (m.days || 1) - past <= 0) { h.mission = o; h.act = 'mission'; h.actDays = 0; lvEnd(o, false, { why:'time' }); resolveMission(); return; }   // 養傷養到期限過了：照「時間到」算失敗
+  o.run = 1; o.dLeft = tmKind(o) === 'timed' && m.ret ? Math.max(1, (m.days || 1) - past) : Math.max(1, m.days || 1); o.dAt = m.at; if (o.lv && !o.lv.w3 && o.lv.vhp != null && !o.lv.done) o.lv.vhp = 100; S.queue.unshift(o); }
 // 限時的給幾週（方絢 1/2 22:04）：照新隻數估的週數再多 1 週，每多跑一趟再多 1 週。有人跟著的做到完、魔王、王都這些照舊（回 0）
 function qLim(h, o){ if (!o || qOld0(o) || !(o.D > 0) || tmKind(o) !== 'timed' || withPerson(o)) return 0; const d = durInfo(h, o), w = d ? ['slay', 'search', 'probe'].includes(scnType(o)) ? Math.max(1, Math.ceil((wqN(o) * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, misD(o) / misPk(o))), .8, 1.5)) / dayLen(o))) : d.days : o.days || 1; return w + qTrips(h, o); }
 // 一批盡量兩件能一起做：第二件打得過的，挑跟第一件同一區、還有名字可以貼的那層（同一層最好）
@@ -161,7 +163,7 @@ function qPair(k, P){ if (!k) return null; const [z, c] = k.split('_').map(Numbe
 const wqBackCart = o => { if (o.lv) delete o.lv.rq; };
 // 血少撤退、受傷、倒下被抬回來：一般委託不算失敗，進度和東西都留著，養好再接著做（方絢 1/2 22:03）。守村、王都、故事、魔王、夜裡的照原本
 const qKeep = (o, r) => !!o && !!o.lv && !!o.lv.w && !!r && ['hp', 'road', 'nd'].includes(r.why || (r.nd ? 'nd' : '')) && !o.boss && !o.boss2 && !o.rv && !o.story && !o.defW && !o.defB && !o.ag && !o.ug && !o.nite && !o.myDuel && !o.rookie && !o.duel;
-function qRetreat(h, o, r){ qSweepUp(1); misSweep(h, o); if (o.lv.done || h.mission !== o) return; const L = o.lv; L.first = 1; if (L.ph) { L.ph = 0; if (h.dlv && h.dlv.mid === dlvMid(o)) h.dlv = null; if (L.sp && L.sp[L.hit]) { L.got = 0; L.sp[L.hit].d = 0; } }
+function qRetreat(h, o, r){ qSweepUp(1); misSweep(h, o); if (o.lv.done || h.mission !== o) return; const L = o.lv; L.first = 1; if (wqPostOk(h, o)) { wqPost(h, o); sys(`人先送到${OUTPOST_N[o.z]}休息，等${h.name}養好再接著帶`); } else if (L.ph) { L.ph = 0; if (h.dlv && h.dlv.mid === dlvMid(o)) h.dlv = null; if (L.sp && L.sp[L.hit]) { L.got = 0; L.sp[L.hit].d = 0; } }
   const pos = [h.x, h.y]; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay; if (h.offMis && h.offMis.o !== o) parkPin(h.offMis.o); h.offMis = { o, days:Math.max(1, h.actDays || 1), at:dk(), ret:1 }; h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; if (!offline) [h.x, h.y] = pos; h.leg = null; h.tx = GX; h.ty = GY;
   const pg = o.qt ? `，${qTxt(o, 1)}` : L.w ? `，${wqTxt(o)}` : ''; ev('warn', '撤退', `「${o.n}」還沒做完${pg}，${r.pt ? r.pt + '，' : ''}${h.name}先回來，養好再接著做`);
   if (r.nd) nearDeath(`執行「${o.n}」時失手`, o.z); else if (r.light || r.heavy) injure(r.heavy ? 'heavy' : 'light', `做「${o.n}」時受傷`); else { adj('mood', -3 * loseMood(h)); setAct('rest'); }

@@ -111,7 +111,12 @@ function wqPick(s, h, o, pool, d){ const L = o.lv, near = a => a.reduce((x, m) =
   { const B = pool.filter(m => m.bite); if (B.length) return near(B); }   // 正在打被保護的人的先打
   const T = near(W), g = scnGap(s) + 30; return near(pool.filter(m => m === T || Math.abs(m.x - h.x) < g || ((m.x - h.x) * (T.x - h.x) > 0 && d(m) <= d(T)))); }
 // 帶著的人跟丟了（中途回老家、委託先放著再接回來）：人還在原本那裡，要再去找一次
-function wqBack(h, o){ const L = o.lv; if (!L || !L.w || !L.ph || L.done || L.gate || (h.dlv && h.dlv.mid === dlvMid(o))) return; L.ph = 0; delete L.dlvDone; if (L.sp && L.sp[L.hit]) { L.got = 0; L.sp[L.hit].d = 0; } }
+// 送到據點休息的人（攻村、家裡有急事、他受傷倒下）：在那一區的據點門口等，他回來走到了就接著帶（方絢定案稿「救人：先把人送到最近的據點休息，隔天接著走，不算完成」）
+function wqPost(h, o){ const L = o.lv; L.ph = 0; L.post = 1; delete L.dlvDone; delete L.leg; if (h.dlv && h.dlv.k === 'rescue') h.dlv = null; scnFade(); }
+const wqPostOk = (h, o) => wqLead(o) && o.z > 0 && !(h.dlv && h.dlv.pet) && scnType(o) === 'rescue';
+function wqWait(h){ const o = h.mission || (h.offMis && h.offMis.o) || null, A = [o, ...(S.queue || [])].find(q => q && q.lv && q.lv.post && !q.lv.done); if (!A) return null; const [x, y] = campPos(A.z); return { k:'rescue', x:x + 26, y:y + 1, oy:-4, left:true, ph:'wait', go:A === h.mission }; }
+function wqPick2(h, o){ const L = o.lv, p = L.post && !L.ph && !L.done && !S.paused && mPhase(h) === 'work' && layY(h.y) === 0 ? wqWait(h) : null; if (!p || !p.go || Math.abs(h.x - p.x + 14) > 6 || Math.abs(h.y - p.y) > 8) return; delete L.post; L.ph = 1; dlvStart(h, 'rescue', p.x, p.y, o.z, { oy:-4 }); say(pickS(['久等了，我們走', '休息好了嗎？跟緊我'])); }
+function wqBack(h, o){ const L = o.lv; if (L && L.post) { wqPick2(h, o); return; } if (!L || !L.w || !L.ph || L.done || L.gate || (h.dlv && h.dlv.mid === dlvMid(o))) return; L.ph = 0; delete L.dlvDone; if (L.sp && L.sp[L.hit]) { L.got = 0; L.sp[L.hit].d = 0; } }
 
 // ---------- 他往哪走 ----------
 // 要去 x：擋在前面、已經走到面前、正在打被保護的人的怪先打，其他的不理（草原的怪不會主動打人，走過了就不回頭）
@@ -133,7 +138,7 @@ function wqLost(h, o){ const d = h.dlv; if (!d || d.k !== 'rescue' || d.mid !== 
 function wqOff(h){ const o = h.mission; if (!wqLead(o)) return false; lvFinish(h, o); if (!o.lv.done) return false; o.lv.dlvDone = 1; h.dlv = null; resolveMission(); return true; }
 
 // 帶著人的時候家裡有急事、染上流行病（sim.js misPark 叫）：他先把人送到大門才走，這件算做完（不會把人丟在半路，也不用回來重找）
-function wqPark(h){ const o = h.mission; if (!wqLead(o)) return false; const pet = h.dlv && h.dlv.pet; o.lv.gate = 1; o.lv.dieEnd = o.lv.pkEnd = 0; lvEnd(o, true); if (!o.lv.done) { o.lv.endWait = 0; lvEnd(o, true); } if (!o.lv.done) return false;
+function wqPark(h){ const o = h.mission; if (!wqLead(o)) return false; if (wqPostOk(h, o)) { wqPost(h, o); sys(`${h.name}先把人送到${OUTPOST_N[o.z]}休息，回來再接著帶`); return false; } const pet = h.dlv && h.dlv.pet; o.lv.gate = 1; o.lv.dieEnd = o.lv.pkEnd = 0; lvEnd(o, true); if (!o.lv.done) { o.lv.endWait = 0; lvEnd(o, true); } if (!o.lv.done) return false;
   o.lv.dlvDone = 1; h.dlv = null; sys(`${h.name}先把${pet ? '牠牽' : '人送'}到大門，才${h.bedDays > 0 ? '去躺下' : '離開'}`); resolveMission(); return true; }
 
 // ---------- 離線、補算：剩下大約會碰到幾隻 ----------
@@ -144,7 +149,7 @@ function wqPlan(o){ const L = o.lv, A = []; if (L.goal) { let n = Math.max(1, L.
 // ---------- 進度的字、做到幾成 ----------
 function wqFrac(h){ const o = h.mission, L = o.lv, t = scnType(o), n = (L.sp || []).length, d = (L.sp || []).filter(p => p.d).length; if (L.qt && o.qt && o.qn && !(L.done && o.win !== 0)) return clamp(QT_WORK[o.qt] && L.sp && L.sp.length ? d / n : L.qt === 'pet' ? L.ph ? .8 : n ? d / n : 0 : qCnt(o) / o.qn, 0, 1); if (L.goal) return clamp(L.kills / L.goal, 0, 1); if (L.done && o.win !== 0) return 1;   /* 失敗的停在原本的進度，不然畫面會演他倒下 */ if (t === 'escort') return L.ef || 0; if (t === 'guard' && L.w3) return clamp((L.gh || 0) / WV.hrs, 0, 1); if (t === 'probe') return clamp((L.clue || 0) / 3, 0, L.w3 ? .7 : .95);
   if (t === 'rescue') return L.ph ? .6 : 0; return L.ph ? .8 : n ? d / n : 0; }
-function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) return ''; if (L.ph && L.qt) return `牽${h.dlv && h.dlv.pet === 'sheep' ? '羊' : '牛'}回大門`; if (L.qt && o.qt) return qTxt(o, 1); if (t === 'guard' && L.w3) return (L.crop != null ? `${wvName(o)} ${Math.round(L.crop)}%・` : '') + `守了 ${Math.min(WV.hrs, Math.floor(L.gh || 0))}／${WV.hrs} 小時`; if (L.goal) return (L.crop != null ? `${wvName(o)} ${Math.round(L.crop)}%・` : '') + `打倒 ${Math.min(L.kills, L.goal)}/${L.goal}`;
+function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) return ''; if (L.post) return `人在${OUTPOST_N[o.z]}等`; if (L.ph && L.qt) return `牽${h.dlv && h.dlv.pet === 'sheep' ? '羊' : '牛'}回大門`; if (L.qt && o.qt) return qTxt(o, 1); if (t === 'guard' && L.w3) return (L.crop != null ? `${wvName(o)} ${Math.round(L.crop)}%・` : '') + `守了 ${Math.min(WV.hrs, Math.floor(L.gh || 0))}／${WV.hrs} 小時`; if (L.goal) return (L.crop != null ? `${wvName(o)} ${Math.round(L.crop)}%・` : '') + `打倒 ${Math.min(L.kills, L.goal)}/${L.goal}`;
   if (L.ph) return h.dlv && h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}回大門` : dlvDestOf(o.z) === 'vil' ? '帶他回大門' : '帶他回王都';
   if (t === 'rescue') return '正在找人'; if (t === 'escort') return `走了 ${Math.round((L.ef || 0) * 100)}%`; if (t === 'probe') return L.pm != null ? L.hk ? '證物拿到了' : `打${MON2[o.z][L.pm][0]}找證物` : `查了 ${Math.min(3, L.clue || 0)}/3 處`;
   const P = L.sp || []; return P.length ? `${typeof skGath === 'function' && skGath(o) ? '採了' : '找了'} ${P.filter(p => p.d).length}/${P.length} 處` : ''; }

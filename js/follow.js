@@ -87,7 +87,7 @@ function dlvHold(h){ const o = h.mission, L = o && o.lv; if (!L || !L.done || !o
     dlvStart(h, 'rescue', v[0], v[1] + 4, o.z, { oy:-4 }); if (!offline) say(pickS(['走吧，我送你到大門', '跟緊我，我們回去', '別怕，我帶你出去'])); }
   return true; }
 // 畫：跟在他後面的人（救援＝藍衣服村民、迷路＝褐色斗篷旅人）
-function drawDlv(now, view){ const h = H(); if (!h || view !== 'wild') return; [h.dlv2, h.dlv].forEach(d => { if (d) drawFol(d, now); }); }
+function drawDlv(now, view){ const h = H(); if (!h || view !== 'wild') return; [h.dlv2, h.dlv, wqWait(h)].forEach(d => { if (d) drawFol(d, now); }); }
 function drawFol(d, now){ if (d.pet) { skFol(d, now); return; }
   const key = d.k === 'lost' ? '#b07a4a|lost' : '#59a8ff|3', p = PXP[key] || (PXP[key] = d.k === 'lost' ? { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' } : { seed:'px#59a8ff|3', name:'', sex:'f', age:22, _cloth:'#59a8ff' });
   let a = d.fw != null ? Math.min(1, d.fw / .5) : 1; if (d.ph === 'bye') a = Math.min(a, 1 - Math.max(0, (d.bw || 0) - 1.7) / (DLV_BYE - 1.7));
@@ -136,7 +136,7 @@ function lostMsnGoal(h){ const l = lostMsn(h); if (!l) return null;
   S.mt.lost = null; S.lostW = dk(); h.dlv2 = { k:'lost', z:l.z, dest:dlvDestOf(l.z), tr:[[Math.round(l.x), Math.round(l.y), 0], [Math.round(h.x), Math.round(h.y), 0]], x:l.x, y:l.y, left:h.x < l.x, ph:'walk', ew:0 };
   say(pickS(['迷路了嗎？先跟著我，做完事一起回去', '別怕，跟緊我，等我做完就送你出去', '找到你了！我還有工作，你跟在後面'])); return null; }
 // 任務中他往哪走：送人道謝時站著 → 去帶旅人 → 送救到的人 → 撿寶箱
-function msnGoal(h){ const d = h.dlv; if (d && d.ph === 'bye') return dlvGoal(h); if (elHold()) return [h.x, h.y]; return wqLeadGoal(h) /* §演-7：帶人回去的路上，擋路的怪先打 */ || lostMsnGoal(h) || dlvGoal(h) || msnChestGoal(h); }
+function msnGoal(h){ const d = h.dlv; if (d && d.ph === 'bye') return dlvGoal(h); if (elHold()) return [h.x, h.y]; { const p = wqWait(h); if (p && p.go) return [p.x - 14, p.y]; } return wqLeadGoal(h) /* §演-7：帶人回去的路上，擋路的怪先打 */ || lostMsnGoal(h) || dlvGoal(h) || msnChestGoal(h); }
 // 旅人跟著：他在帳篷、小屋裡時旅人原地等；任務做完（或送完救到的人）就換成一般的帶路（h.dlv），回家路上到大門道謝
 function dlv2Tick(h, dt){ const d = h.dlv2; if (!d) return; const run = !S.paused, sd = run ? Math.min(dt, .1) : 0;
   if (d.ew != null) d.ew += sd; if (d.fw != null) d.fw += sd;
