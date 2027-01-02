@@ -205,7 +205,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || elFight() /* §C2-5 */ || (typeof GWIN !== 'undefined' && !!GWIN); }
-// §D6-3（方絢 12/24 選「守村戰一律用正常速度演」）：怪物潮、魔王攻村，他人在村口打的那段照 ×1 跑。
+// §D6-3（方絢 12/24 選「守村戰一律用正常速度演」）：怪物攻村、魔王攻村，他人在村口打的那段照 ×1 跑。
 //   開加速時一天打不了那麼多下，容易拖到隔天，他回家補滿血就幾乎一定贏（試跑 v23.38：不準備 ×1 贏 48%、×3 67%、×10 97%）；吃早餐、走進村子以後照你開的速度
 function defLive(){ if (offline || !S) return false; const h = H(), o = h && h.act === 'mission' && h.mission; return !!(o && (o.defW || o.defB) && o.lv && (!o.lv.done || dfEnding(h) /* §D6-4 */) && heroMap(h) !== 'vil'); }
 // 打倒守門（step2 打到守門沒血時叫）
@@ -598,7 +598,7 @@ function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (h.ot && h.ot.d === dk() && h.ot.home) return false;   // §夜-3-5：明天有事才在凌晨 4 點收工的，不紮營
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
-  if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
+  if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪快來攻村了
   if (potTot(h) <= 1 && (P0 => P0.n || P0.bn)(potWant(h))) return false;   /* 87-17：櫃子有也回村拿 */   // v21.74：藥水快沒了又買得起，就回村買
   const n = h.campN || 0; if (n >= 5) return false;
   let p = .35 + (['brave', 'hot'].includes(h.trait) ? .25 : 0) - (h.trait === 'careful' ? .15 : 0) + (hx(h, 'O') - .5) * .3 - (hx(h, 'E') - .5) * .2 + c * .06 + z * .04 - n * .15;
@@ -651,9 +651,9 @@ function campCall(h, what){ const z = h.campZ, c = h.campC || 0, p = z ? .1 : .6
   if (chance(p)) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; ev('warn', '紮營', `${what}！村子派人去叫，${h.name}連夜趕回來了`); return true; }
   return false; }
 QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
-  if (i === 0 && S.gold >= fee && h.campOut) { S.gold -= fee; finAdd('other', -fee); campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
-    ev('good', '紮營', `派人騎快馬去接，${h.name}趕回村子了（${fmt(fee)} 金）`); if (typeof defStart === 'function' && defStart('wave')) { try { runQueue(); } catch (e) { console.error(e); } return; } }
-  defenseRun(h); };
+  if (i === 0 && S.gold >= fee && h.campOut && !S.siege) { S.defAsk = null; S.gold -= fee; finAdd('other', -fee); campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
+    ev('good', '紮營', `派人騎快馬去接，${h.name}趕回村子了（${fmt(fee)} 金）`); if (typeof defStart === 'function' && defStart('wave')) { scnFade(); return; } }
+  if (!S.siege) defenseRun(h); };
 // 委託板：每條開了的路線（有據點的）1 件小委託（方絢 1/1，原本 2 件），跟公會委託一起換新；抽成照公會委託
 // §F3-據-層：九張打怪的案名和委託人的話（opost.js OP_SAY）照新的層改過（方絢 12/29「可以」）
 const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的仙人掌怪', '護送商人穿過沙丘', '清掉河床上的沙蟲'], ['水脈邊的骷髏礦工', '護送礦車回營地', '清掉礦坑深處的石魔像'],

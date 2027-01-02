@@ -45,7 +45,7 @@ function rmScene(g, P, now){ const t = now - P.t, K = '#3f2631', px = (a, b, w, 
 // ---------- 有人送東西到事務所：客戶的謝禮、貴族派人遞信（王室、跨國）、公會送來偵察守門 ----------
 // 等你在事務所、沒有別的畫面時才演（biz.js bizTick 每一輪叫 rmDoorTick）；一次只演一樣
 let RM_DOOR = 0, RMD = null;
-function rmDoorTick(){ if (RM_DOOR || offline || !S || S.agOut || S.agPend || S.q || document.querySelector('#mission.on, #evp.on, #thea, #end.on, #dying.on')) return; if (typeof agWithH === 'function' && agWithH()) return;   // 你陪他在外面：等回事務所
+function rmDoorTick(){ if (RM_DOOR || offline || !S || VRAID || S.siege || popBusy() /* 正在守村、完成牌還掛著：等一下 */ || S.agOut || S.agPend || S.q || document.querySelector('#mission.on, #evp.on, #thea, #end.on, #dying.on')) return; if (typeof agWithH === 'function' && agWithH()) return;   // 你陪他在外面：等回事務所
   let job = null;
   if ((S.rmGift || []).length) { const G = S.rmGift.shift(); job = { k:G.k, kind:'box', t:'客戶的謝禮', say:rmSay(G.k, 'gift', S.day + G.tx.length), big:G.tx, small:G.note }; }
   else if (S.rmRoy && S.rmRoy.m === S.day && !(H() && H().bedDays > 0) && !(S.vb && S.vb.g)) { S.rmRoy = null; let o = null; try { o = rmRoyalMake(); } catch (e) { console.error(e); } if (!o) return; S.offers.push(o); const nm = o.n.replace(/^[^：]*：/, '');

@@ -2493,7 +2493,7 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  resPush({ t:performance.now(), ok, gc:ok && o.gc && !o.boss && !o.boss2 && !o.rv ? 1 : 0, im:o.qt ? qImg(o) : null, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅標題寫打贏了／輸了 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt });
+  resPush({ t:performance.now(), ok, sg:o.sg ? 1 : 0 /* §D6-7 守村 */, gc:ok && o.gc && !o.boss && !o.boss2 && !o.rv ? 1 : 0, im:o.qt ? qImg(o) : null, it:ok && o.itOnly && typeof rmItemTxt === 'function' ? rmItemTxt(o) : '' /* §業-風：報酬是東西 */, n:o.n || '', md:o.myDuel || o.dl || o.dlx ? 1 : 0 /* §B4-3-戰 §D1-5-4：決鬥的橫幅標題寫打贏了／輸了 */, gold:S.gold - g0, hunt:Math.round(o.hg || 0) /* §G2-寫 整趟路上打怪的錢 */, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt });
   if (ok && o.qt === 'rope') qClimGo(o);   /* §演-9-1 登山客 */
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
@@ -2505,7 +2505,7 @@ function drawResBanner(){ }   // 畫法在 feel3.js（收工橫幅）
 // §G2-寫 牌子上寫什麼（方絢 1/1：委託報酬和路上打怪分開列，不寫事務所分到）：rows＝一行一筆 [名字, 金額或文字]，sum＝一共賺，notes＝最下面的小字
 function resRows(R){ const rows = [], notes = [];
   if (R.mini) { rows.push([R.mis ? '路上打怪' : '打怪', R.earn]); if (R.mis) rows.push(['委託報酬', '做完才有']); }
-  else { if (R.ok && (R.it || R.gold > 0)) rows.push([R.md ? '獎金' : '委託報酬', R.it ? R.it : R.gold]); if (R.ok && R.gc) rows.push(['寶箱', '1 個']);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push(['路上打怪', R.hunt]);
+  else { if (R.ok && (R.it || R.gold > 0)) rows.push([R.md ? '獎金' : '委託報酬', R.it ? R.it : R.gold]); if (R.ok && R.gc) rows.push(['寶箱', '1 個']);   /* 幫忙、救人這種沒報酬的不寫 0 */ if (R.hunt > 0) rows.push([R.sg ? '打倒來攻村的怪' : '路上打怪', R.hunt]);
     const n = [R.fame ? `名聲 ${R.fame > 0 ? '+' : ''}${R.fame}` : '', !R.ok && R.hurt ? '受傷了' : ''].filter(Boolean).join(' · '); if (n) notes.push(n); else if (!R.ok) notes.push('名聲沒有變'); if (R.ok && R.lv) notes.push(`${R.hn}升到 Lv${R.lvN}`); }
   const nums = rows.filter(r => typeof r[1] === 'number'); return { rows, sum:rows.length > 1 && !R.it && nums.length ? nums.reduce((a, r) => a + r[1], 0) : null, notes }; }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代

@@ -260,7 +260,7 @@ function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
 // 時鐘：演的時候停住（半夜，村子裡沒別人在走）；切出去又回來時，只有真的要補算（隔了一輪以上）才把演出收掉
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.raid) return false;
     if (typeof tfSlowHook === 'function' && !slowMul.tf) return false; if (typeof tf2SlowHook === 'function' && !slowMul.tf2) return false; if (typeof trTick === 'function' && !slowMul.trip) return false;
-    const s0 = slowMul; slowMul = function(){ const r = s0(); try { rdTick(); if (VRAID) return 0; } catch (e) { console.error(e); } return r; };
+    const s0 = slowMul; slowMul = function(){ const r = s0(); try { rdTick(); if (VRAID || sgHold()) return 0; } catch (e) { console.error(e); } return r; };
     slowMul.tf = s0.tf; slowMul.tf2 = s0.tf2; slowMul.trip = s0.trip; slowMul.raid = 1; return true; };
   const cu = () => { if (typeof catchUp !== 'function' || catchUp.raid) return false; const c0 = catchUp; catchUp = function(base){ try { const now = tNow(), mins = (now - (base ?? S.lastSave ?? now)) / 60000;
       if (mins >= OFF_MIN_PER_DAY / WK && !offNewbie() && !(VRAID && VRAID.sg)) { /* §A1-4 離線-1：新手期不補算，也不收 */ const R = VRAID; VRAID = null; if (R && R.f0) R.f0(R.h); rdPend(); } } catch (e) { console.error(e); } return c0.apply(this, arguments); };

@@ -77,7 +77,7 @@ function sgSim(h, s0, L, B, cap, rtl, pal = 0){
     let t = T, who = null; slots.forEach(f => { if (f && f.nA < t - 1e-9) { t = f.nA; who = f; } });
     if (t > SG_TMAX) { over = 1; break; } if (who ? monHit(who, t) : heroEx(t)) break; }
   // 傭兵那邊
-  let ge = 0; G.forEach((f, n) => { const t = SG_M0 + n * SG_MG; if (over && t > end) return; f.hp = 0; ge = t; ev.push({ t:Math.max(0, t - 3.2), k:'g', f:f.k }, { t, k:'G', f:f.k }); });
+  let ge = 0; const fe = over ? 1e9 : end; G.forEach((f, n) => { const t = Math.max(ge ? ge + 1.1 : 2, Math.min(SG_M0 + n * SG_MG, fe + .6)) /* 他那邊打完了：剩下的傭兵很快收掉，不讓他乾等 */; if (over && t > end) return; f.hp = 0; ge = t; ev.push({ t:Math.max(0, t - 3.2), k:'g', f:f.k }, { t, k:'G', f:f.k }); });
   ev.sort((a, b) => a.t - b.t); if (!over) end = Math.max(end, ge);
   return { ok:!over, nd:over === 2 ? 1 : 0, hp:Math.max(0, hp), mp, bag, mbag:mb, K, ev, end, left:F.filter(f => f.hp > 0).length }; }
 // 喘氣的時候把身上的藥水喝一喝：缺的血放得下一瓶才喝，不浪費
@@ -97,12 +97,11 @@ const sgLeft = G => G.W.reduce((n, L) => n + L.filter(m => !m.x).length, 0), sgO
 let SG_SV = 0; const sgSave = f => { const n = performance.now(); if (!f && n - SG_SV < 900) return; SG_SV = n; save(); };
 const sgHX = () => ENTX() + 120, SG_Y = 139;
 // 那一區真的空：輪到哪一層，那一層的怪就離開；打完才照平常的速度重生，沒倒的馬上走回來
-function sgEmpty(z, c){ if (z > 0) { const q = pkOpen(z, c); mons = mons.filter(m => !q.L.includes(m)); q.L = []; q.R = {}; for (let g = 0; g < monN(z, c); g++) q.R[g] = 1e9; } else { const k = S.sg0 = S.sg0 || { d:[0, 0, 0, 0], t:0 }; k.d[c] = monN(0, c); k.t = 1e9; } }
+function sgEmpty(z, c){ if (z > 0) { const q = pkOpen(z, c); mons = mons.filter(m => !q.L.includes(m)); q.L = []; q.R = {}; for (let g = 0; g < monN(z, c); g++) q.R[g] = 1e9; } else if (typeof grEmpty === 'function') grEmpty(c); }
 function sgRefill(G){ G.W.forEach((L, c) => { if (G.z > 0) { const q = pkSt()[G.z + '_' + c]; if (!q || !Object.values(q.R).some(t => t > 1e6)) return; const dead = L.filter(m => m.x).length, K = Object.keys(q.R); K.forEach((g, i) => q.R[g] = i < dead ? PK_AGAIN : 2); }
-  else if (S.sg0 && c <= G.w) S.sg0.d[c] = L.filter(m => m.x).length; }); if (S.sg0) S.sg0.t = PK_AGAIN; }
-const sg0Miss = c => S && S.sg0 ? S.sg0.d[c] || 0 : 0;   // 草原第 c 層現在少幾隻（map.js monFit、ambMons）
-function sg0Tick(dt){ if (!S || S.siege) return; if (S.sg0 && (S.sg0.t = Math.min(S.sg0.t, PK_AGAIN) - dt) <= 0) S.sg0 = null; if (S.pk && S.pk.st) for (const k in S.pk.st) { const R = S.pk.st[k].R; for (const g in R) if (R[g] > 1e6) R[g] = PK_AGAIN; } }
-{ const t0 = pkTick; pkTick = function(dt){ sg0Tick(dt); return t0.apply(this, arguments); }; }
+  else if (typeof grBack === 'function' && (c <= G.w || G.self)) grBack(c, L.filter(m => m.x).length); }); }
+function sg0Tick(){ if (!S || S.siege) return; if (S.pk && S.pk.st) for (const k in S.pk.st) { const R = S.pk.st[k].R; for (const g in R) if (R[g] > 1e6) R[g] = PK_AGAIN; } }   // 這場沒了（換勇者那類）：清空過的那幾層照平常重生
+{ const t0 = pkTick; pkTick = function(dt){ sg0Tick(); return t0.apply(this, arguments); }; }
 
 // ---------- 開打、接著打 ----------
 function sgMake(h, self, why){ const D = S.defPrep || {}, z = D.z != null ? D.z : Math.max(0, sgZone()), P = { fence:D.fence ? 1 : 0, merc:D.merc ? 1 : 0 }, W = sgWaves(z); if (P.merc) sgMercs(W);
@@ -116,7 +115,7 @@ function sgGo(h){ const G = S.siege; if (!G || VRAID) return; G.at = dk(); V.loo
   if (!G.self && (rdHid(h) !== G.hid || !lifeOk(h))) { G.self = 1; G.why = '不在村子'; }
   const fr = G.on || G.self || heroMap(h) !== 'vil' || V.x == null ? null : rdFrom(); G.on = 1;
   VRAID = rdNew({ sg:1, z:G.z, zs:G.z, out:fr ? 0 : 1, ph:fr ? 'call' : G.self ? 'self' : 'set', a0:h.alpha, x:fr ? fr.x : 0, door:fr ? fr.door : 0, hp:h.hp ?? 1, mon:[], gx:sgHX(), gy:SG_Y, dir:1, ft:0, ei:0, off:0, hs:[] });
-  VRAID.a0 = heroHidden(h) ? h.alpha : 1; if (!fr) scnFade(); if (!G.self) { h.alpha = 0; h.target = null; h.fighting = false; h.leg = null; h.sgRest = dk(); } sgHook(VRAID); sgSave(1); }
+  VRAID.a0 = h.alpha ?? 1; if (!fr) scnFade(); h.alpha = 0; if (!G.self) { h.target = null; h.fighting = false; h.leg = null; h.sgRest = dk(); } sgHook(VRAID); sgSave(1); }
 
 // ---------- 一隻倒下：他打倒的照平常給錢、經驗、素材、寶箱、鑰匙；傭兵打倒的不給 ----------
 function sgHook(R){ R.kill = (m, f, me) => { if (m.die != null) return; const h = H(), G = S.siege; m.die = R.c; m.F.hp = 0; m.o.x = 1; const now = performance.now(), big = m.F.hd, y = m.y;
@@ -130,7 +129,7 @@ function sgHook(R){ R.kill = (m, f, me) => { if (m.die != null) return; const h 
 
 // ---------- 一波 ----------
 // 在後面排隊的位置：一前一後錯開，一直排到畫面外
-const sgSlot = s => [[20, 134], [24, 144], [-24, 139]][s], sgQue = k => [46 + k * 14, k % 2 ? 142 : 136];
+const sgSlot = s => [[20, 134], [24, 144], [-24, 139]][s], sgQue = k => [42 + k * 13, k % 2 ? 142 : 136];
 const SG_LEAD = 2.4;   // 每一波提早幾秒從右邊衝進來
 function sgMons(G, w){ const L = G.W[w].filter(m => !m.x), hx = sgHX(); let k = 0; return L.map((o, n) => { const F = sgM1(G.z, w, o), [qx, qy] = sgQue(n); return { o, F, x:hx + qx + 62 + n * 5, y:qy, hs:[], at:[], a:1, seen:1, k:n }; }); }
 function sgWave(h, R){ const G = S.siege; while (G.w < 4 && !G.W[G.w].some(m => !m.x)) G.w++; if (G.w > 3) { sgWon(R); return; }
@@ -189,7 +188,7 @@ function sgRest(h, R, dt){ const G = S.siege, a = R.c - R.rc, E = ENTX(), hx = s
 const sgDoc = () => { const ok = n => n && n.alive && !n.gone && !((n.sick || 0) > dk()); const a = npc('priest'), b = npc('guild'); return ok(a) ? a : ok(b) ? b : F4_DOC; };
 function sgBuyPop(h, R){ const o = sgOffer(h); if (!o || o.poor) { R.pick = { n:0 }; return; } const G = S.siege, full = o.n >= potLeft(h, 'h') || SG_POT.max && o.n >= SG_POT.max, hf = Math.floor(o.n / 2), b = hf > 0 && hf < o.n ? sgPotOf(o.i, hf) : null, im = matImgTag(potKey('h', o.i), 44);
   openPop(npW(npCd(`<div class="spt">${im}<span><b>還有 ${4 - G.w} 波</b><small>身上剩 ${potAll(h, 'h')} 瓶，滿了是 ${potMax(h, 'h')} 瓶</small></span></div>`) + `<div class="bp"><button class="go" data-sg="1"><b>${full ? '買滿' : '最多買'}，${PSZ[o.i]}瓶 ${o.n} 瓶</b><em>${IC('金幣', 1)}${fmt(o.c)}</em></button>${b ? `<button data-sg="2"><b>買 ${hf} 瓶</b><em>${IC('金幣', 1)}${fmt(b.c)}</em></button>` : ''}<button data-sg="0"><b>不買</b><em></em></button></div>`), '買藥水？', '', 1, 1);
-  const X = $('popX'); if (X) X.style.display = 'none'; $('mBox').querySelectorAll('[data-sg]').forEach(q => q.onclick = e => { e.stopPropagation(); if (R.pick) return; const k = +q.dataset.sg, p = k === 1 ? o : k === 2 ? b : null; if (X) X.style.display = ''; R.pick = { n:0 };
+  let done = 0; const X = $('popX'); if (X) X.style.display = 'none'; $('mBox').querySelectorAll('[data-sg]').forEach(q => q.onclick = e => { e.stopPropagation(); if (R.pick || R.rs !== 'ask' || done) return; done = 1; const k = +q.dataset.sg, p = k === 1 ? o : k === 2 ? b : null; if (X) X.style.display = ''; R.pick = { n:0 };
     if (p && S.gold >= p.c) { S.gold -= p.c; finAdd('pot', -p.c, `守村時買${PSZ[p.i]}瓶藥水 ${p.n} 瓶`); for (const z in p.use) if (p.use[z]) S.mat[herbKey(z)] = Math.max(0, herbHas(z) - p.use[z]); const f = PT[0][2 + p.i]; h[f] = (h[f] || 0) + p.n; R.pick = { n:p.n, i:p.i }; ev('', '防衛戰', `趕快買了${PSZ[p.i]}瓶藥水 ${p.n} 瓶（${fmt(p.c)} 金）`); } G.rest = 0; closeMission(); renderTop(); sgSave(1); }); }
 
 // ---------- 收尾 ----------
@@ -210,20 +209,20 @@ function sgEndStep(h, R, G, dt, now, el, to){ const E = ENTX(), hx = sgHX();
     if (el > 7000) { if (G.end === 1) to('win'); else { R.mon = R.mon.filter(m => m.die == null); to('down'); } } } }
 function sgPayLoss(h, G){ const n = sgLeft(G); G.left = n; G.loss = sgLoss(n); S.gold -= G.loss; finEv(-G.loss, '沒守住村子的損失'); SFX('gate_hit', {}); G.pd = 1; sgSave(1); renderTop(); }
 // 整場結束：他打的那場照一件委託結算（完成牌、酬勞、受傷、名聲都走原本的）
-function sgDone(h, R, G){ const won = G.end === 1, n = sgLeft(G), P = G.P; VRAID = null; if (!G.self || R.a0) h.alpha = R.a0 || 1; sgRefill(G); S.siege = null; S.defPend = null; S.queue = S.queue.filter(x => !x.defW); S.defEnd = P.fence ? { wk:dk(), fence:1, broke:1 } : dk();
+function sgDone(h, R, G){ const won = G.end === 1, n = sgLeft(G), P = G.P; VRAID = null; h.alpha = G.self ? R.a0 : 1; sgRefill(G); S.siege = null; S.defPend = null; S.queue = S.queue.filter(x => !x.defW); S.defEnd = P.fence ? { wk:dk(), fence:1, broke:1 } : dk();
   if (G.self) { if (won) { S.npcs.forEach(x => { if (x.alive && !['rival', 'rival2'].includes(x.role)) x.aff = clamp(x.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${sgNm(G.z)}的怪攻村，${h.name}${G.why}，${P.merc ? '傭兵和村民' : '村民'}守住了村子`); }
     else { repAdd(-6, '沒守住村子'); addFame(-40); const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null; if (v) { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在守村時受了傷`, true); } ev('bad', '防衛戰', `${sgNm(G.z)}的怪攻村，${h.name}${G.why}。剩 ${n} 隻衝進村子，賠了 ${fmt(G.loss || 0)} 金`); }
     V.cx = null; scnFade(); renderAll(); save(); return; }
   h.x = h.tx = sgHX(); h.y = h.ty = SG_Y; h.act = 'mission'; h.target = null; h.fighting = false; h.leg = null; h.sgRest = dk(); const inj = won ? null : G.nd ? 'heavy' : injByHp(h.hp);
   h.mission = { id:S.day * 100 + 88, z:0, cell:0, mz:G.z, sg:1, n:`大門外：擋住${sgNm(G.z)}的怪`, D:SG_D[clamp(G.z, 0, 5)][P.merc ? 2 : P.fence ? 1 : 0], days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, prep:P, kind:'offer', share:.1, comp:won ? G.comp : null, lv:{ done:1, q:[], fi:0 }, win:won ? 1 : 0, hg:Math.round(G.gold), sgN:n, sgLoss:G.loss || 0, res:{ light:inj === 'light', heavy:inj === 'heavy', nd:0, why:'hp', kills:sgN(G.W) - n, total:sgN(G.W) } };
-  try { resolveMission(); } catch (e) { console.error(e); h.mission = null; } if (lifeOk(h) && h.act !== 'bed' && !(h.bedDays > 0) && !h.hw) setAct('rest'); if (won) say(pick(['……守住了。大家都沒事吧？', '呼……總算擋下來了', '我說過，村子是我的家'])); renderAll(); save(); }
+  try { resolveMission(); } catch (e) { console.error(e); h.mission = null; } if (lifeOk(h) && h.act !== 'bed' && !(h.bedDays > 0) && !h.hw) setAct('rest'); popMark(); if (won) say(pick(['……守住了。大家都沒事吧？', '呼……總算擋下來了', '我說過，村子是我的家'])); renderAll(); save(); }
 // 守完那天不再出門
-{ const q0 = runQueue0; runQueue0 = function(){ const h = H(); if (h && (S.siege || h.sgRest === dk()) && !offline) { if (!['rest', 'post', 'bed', 'strike'].includes(h.act) && !h.hw) setAct('rest'); return true; } return q0.apply(this, arguments); }; }
-{ const s0 = startHunt; startHunt = function(){ const h = H(); if (h && !offline && (S.siege || h.sgRest === dk())) { if (!['rest', 'bed', 'strike'].includes(h.act) && !h.hw) setAct('rest'); return; } return s0.apply(this, arguments); }; }
+{ const q0 = runQueue0; runQueue0 = function(){ const h = H(); if (h && (S.siege && !S.siege.self || h.sgRest === dk()) && !offline) { if (!['rest', 'post', 'bed', 'strike'].includes(h.act) && !h.hw) setAct('rest'); return true; } return q0.apply(this, arguments); }; }
+{ const s0 = startHunt; startHunt = function(){ const h = H(); if (h && !offline && (S.siege && !S.siege.self || h.sgRest === dk())) { if (!['rest', 'bed', 'strike'].includes(h.act) && !h.hw) setAct('rest'); return; } return s0.apply(this, arguments); }; }
 
 // ---------- 鏡頭、狀態那一行 ----------
-const sgCam = R => { const z = Math.max(CAMZ, Math.max(1, SH / 270)); return camAt(R.ph === 'box' && R.bx != null ? clamp(R.bx, ENTX() + 60, sgHX() + 30) : ENTX() + 106, RY1 - 9, z); };
-const sgTxt = (R, h) => { const G = S.siege, z = G ? sgNm(G.z) : ''; return R.ph === 'call' ? '聽到村民喊，往大門跑' : G && G.self ? `村子自己擋${z}的怪` : R.ph === 'rest' ? `喘口氣，第 ${Math.min(4, G.w + 1)}／4 波要來了` : R.ph === 'win' ? '守住了村子' : ['down', 'dark', 'leave'].includes(R.ph) ? '沒有守住' : R.ph === 'box' ? '撿地上的寶箱' : `在大門外守村（第 ${Math.min(4, (G ? G.w : 0) + 1)}／4 波，剩 ${G ? sgLeft(G) : 0} 隻）`; };
+const sgCam = R => { const z = Math.max(CAMZ, Math.max(1, SH / 270)); return camAt(R.ph === 'box' && R.bx != null ? clamp(R.bx, ENTX() + 96, sgHX() + 30) : ENTX() + 96, RY1 - 9, z); };
+const sgTxt = (R, h) => { const G = S.siege, z = G ? sgNm(G.z) : ''; return R.ph === 'call' ? '聽到村民喊，往大門跑' : G && G.self ? `${G.why}，村子自己守` : R.ph === 'rest' ? `喘口氣，第 ${Math.min(4, G.w + 1)}／4 波要來了` : R.ph === 'win' ? '守住了村子' : ['down', 'dark', 'leave'].includes(R.ph) ? '沒有守住' : R.ph === 'box' ? '撿地上的寶箱' : `在大門外守村（第 ${Math.min(4, (G ? G.w : 0) + 1)}／4 波，剩 ${G ? sgLeft(G) : 0} 隻）`; };
 { const m0 = heroMap; heroMap = function(h){ return VRAID && VRAID.sg && VRAID.out && S && h === H() ? 'wild' : m0.apply(this, arguments); }; }
 { const d0 = defLive; defLive = function(){ return sgLive() || d0.apply(this, arguments); }; }
 
@@ -247,8 +246,8 @@ function sgDraw(now){ const R = VRAID, G = S.siege, h = H(); if (!G || !h) retur
   if (P.fence) { put(133, () => { const sk = R.brk && el < 900 || R.mon.some(m => m.bang != null && R.c - m.bang < 260) ? Math.round(Math.sin(now / 30) * 1.2) : 0; dfShadow(E + DF_WALL, 133, 30); akPut(ctx, dfWall(st), E + DF_WALL + sk, 133); if (st === 4) { akPut(ctx, dfPlank(), E + DF_WALL + 14, 141); ctx.save(); ctx.translate(E + DF_WALL - 14, 143); ctx.rotate(.5); ctx.drawImage(dfPlank(), -9, -4); ctx.restore(); } });
     if (st < 4) put(141, () => { dfShadow(E + 78, 148, 14); akPut(ctx, dfSpike(), E + 82, 150); }); }
   const ally = (y, x, o, k, q) => { const g = gone ? x - gone : x, bk = gone > 0; if (g < E - 8) return; put(y, () => sgMan(o, g, y - hop(k), now, bk ? { moving:true, left:true } : q)); };
-  if (P.merc) { ally(142, E + DF_BOW, DFM[1], 1, atk(R.mk && R.mk.who !== 1 ? R.mk : null)); ally(136, E + 80, DFM[0], 2, atk(R.mk && R.mk.who !== 0 ? R.mk : null)); }
-  if (self) [0, 1, 2].forEach(i => ally(138 + i * 4, E + 86 + (i % 2) * 9 - i * 3, RD_V[i], i, atk(R.vk && R.vk.i === i ? R.vk : null)));
+  if (P.merc) { ally(142, E + 42, DFM[1], 1, atk(R.mk && R.mk.who !== 1 ? R.mk : null)); ally(136, E + 80, DFM[0], 2, atk(R.mk && R.mk.who !== 0 ? R.mk : null)); }
+  if (self) [0, 1, 2].forEach(i => ally(138 + i * 4, E + 94 + i * 9, RD_V[i], i, atk(R.vk && R.vk.i === i ? R.vk : null)));
   if (n) ally(146, E + 99, n, 3, atk(R.pal));
   // 他
   if (!self) { if (['wave'].includes(R.ph)) put(139, () => rdHero(h, R, now)); else { const k = R.ph === 'set' ? clamp(el / 1300, 0, 1) : 1, x = R.ph === 'box' && R.bx != null ? R.bx : E + 20 + (hx - E - 20) * k, mv = k < 1 || R.ph === 'box' && G.box.length > 0 && !(R.bw > 0), dn = over && R.ph !== 'box';
@@ -258,7 +257,7 @@ function sgDraw(now){ const R = VRAID, G = S.siege, h = H(); if (!G || !h) retur
   if (R.doc) put(146, () => { const q = R.doc, nod = R.rs === 'nod' || R.rs === 'wait' && !q.back ? Math.round(Math.abs(Math.sin(now / 120))) : 0, l = !!q.back; sgMan(q.who, q.x, 146 + nod, now, { moving:!!q.mv, left:l, armF:'out' }); akHalf(sgMed(), q.x + (l ? -12 : 12), 147); });
   const ga = ctx.globalAlpha; L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); ctx.globalAlpha = ga;
   // 弓手的箭、遞過去的藥水、飛過去的錢
-  if (P.merc && R.mk && R.mk.who !== 1) { const k = (R.c - R.mk.t - 120) / 200; if (k > 0 && k < 1) { const x0 = E + DF_BOW + 10; ctx.drawImage(dfArrow(), Math.round(x0 + (R.mk.m.x - x0) * k - 5), Math.round(130 + (R.mk.m.y - 9 - 130) * k - Math.sin(k * Math.PI) * 6)); } }
+  if (P.merc && R.mk && R.mk.who !== 1) { const k = (R.c - R.mk.t - 120) / 200; if (k > 0 && k < 1) { const x0 = E + 52; ctx.drawImage(dfArrow(), Math.round(x0 + (R.mk.m.x - x0) * k - 5), Math.round(130 + (R.mk.m.y - 9 - 130) * k - Math.sin(k * Math.PI) * 6)); } }
   if (R.fly) { R.fly = R.fly.filter(t => R.c - t < 380); R.fly.forEach(t => { const k = (R.c - t) / 380; akHalf(sgBot(R.gi || 0), hx - 12 + 12 * k, 134 - Math.sin(k * Math.PI) * 14); }); }
   ffDrawCoins({ x:rdX(R), y:SG_Y }, now);
   if (!self && ['wave', 'rest', 'set'].includes(R.ph)) { rdBar(rdX(R), SG_Y - 31, 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537'); if (R.ph === 'rest') fxText(`藥水 ${potAll(h, 'h') - Math.max(0, R.rs === 'give' ? R.give : 0)}／${potMax(h, 'h')}`, hx, SG_Y - 36, '#fff7e0', fz(7)); }
@@ -291,7 +290,7 @@ function sgMonth(h){ if (offline) return; if (S.defNext == null) S.defNext = Mat
 // 他不在：村子自己守（原本的 defenseRun）
 function sgSelf(h, why){ if (S.siege) return; sgMake(h, 1, why); }
 // 他現在在哪、叫不叫得回來（defcall.js）；能守就開打
-function sgCome(h){ if (!lifeOk(h)) return; if (defMisNo(h.mission) || h.gateGo != null) { sgSelf(h, h.gateGo != null ? '正在打守門，叫不回來' : defWhy(h)); return; }
+function sgCome(h){ if (!lifeOk(h)) return; if (h.mission && h.mission.lv && h.mission.lv.done) return;   /* 剛做完，先收工 */ if (defMisNo(h.mission) || h.gateGo != null) { sgSelf(h, h.gateGo != null ? '正在打守門，叫不回來' : defWhy(h)); return; }
   const z = S.defPrep.z, same = h.campOut ? h.campZ === z : h.mission ? h.mission.z === z && !defHome(h) : postIn(h) && postZ(h) === z;
   if (same && !h.hw && !(h.bedDays > 0)) { const C = h.campOut; if (C) campEnd(h); defBring(h); parkSay(); sysSee(`${h.name}跟著${sgNm(z)}的怪跑回村子了`); scnFade(); sgMake(h); return; }
   if (h.campOut && h.act !== 'bed' && !(h.bedDays > 0)) { if (campCall(h, `${sgNm(z)}的怪來攻村了`)) { sgMake(h); return; } const fee = campFee(h); if (S.gold >= fee) { S.defAsk = dk(); ask('campFetch', `（${sgNm(z)}的怪來攻村了！${h.name}在${CELL_N[h.campZ][h.campC || 0]}紮營，走回來來不及。要花 ${fmt(fee)} 金派人騎快馬去接他嗎？）`, [`派人去接（${fmt(fee)} 金）`, '讓村子自己守'], { fee, back:1 }, 1); return; } sgSelf(h, '在野外紮營趕不回來'); return; }
@@ -305,5 +304,5 @@ function sgTick(){ if (!S || offline || OFFP || !H() || performance.now() < 4000
   if (P && S.defPaid) { P.fence = P.fence || S.defPaid.fence; P.merc = P.merc || S.defPaid.merc; if ((P.fence || P.merc) && !P.m) P.m = 1; S.defPaid = null; }
   if (S.siege) { if (h.act === 'strike' || !sgFree(h)) return; sgGo(h); return; }
   if (P && P.m < 2) { if (!sgFree(h) || [S.q, ...(S.qq || [])].some(q => q && q.key === 'defPrep')) return; if (!P.m) sgAskPrep(h); else if (!SG_PP) sgAskPal(h); return; } if (SG_PP && !$('mission').classList.contains('on')) SG_PP = 0;
-  if (!sgDue() || S.defAsk != null || ROADV) { return; } if (defTour()) { S.defWait = dk(); return; } S.defWait = null; if (!sgFree(h)) return; sgCome(h); renderAll(); }
+  if (!sgDue() || S.defAsk != null || ROADV) { return; } if (defTour()) { S.defWait = dk(); return; } S.defWait = null; if (!sgFree(h)) return; sgCome(h); renderAll(); if (S.siege && h.act !== 'strike' && sgFree(h)) sgGo(h); /* 馬上開演，中間不插別的問題 */ }
 setInterval(() => { try { sgTick(); } catch (e) { console.error(e); } }, 300);

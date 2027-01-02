@@ -6,22 +6,23 @@ const DFM = [{ seed:'sk-merc-a', name:'', sex:'m', age:36, cls:'warrior', wpn:2,
 const dfOn = o => !!(o && o.defW && o.lv && !o.lv.w);
 // 花錢準備了什麼：打之前那個月 S.defPrep（只有柵欄，傭兵當天才來）、怪物潮來了 S.defPend.P、打完那一週 S.defEnd
 function dfState(){ if (!S) return null; const h = H(), o = h && h.mission && h.mission.defW ? h.mission : null;
+  if (S.siege) return { fence:S.siege.P.fence, merc:0, day:1, broke:false };   // §D6-7：在大門外打的時候由 siege.js sgDraw 畫
   if (S.defPend && !o) return (S.defPend.P || {}).fence ? { fence:1, merc:0, day:0, broke:false } : null;   // 他還沒出門（受傷、生病）：只看得到柵欄
   if (S.defPend) { const P = o.prep || S.defPend.P || {}; return { fence:P.fence, merc:o && o.lv && o.lv.done && !o.win && DFB && now0() - DFB.t > 600 ? 0 : P.merc /* 輸了，傭兵退回村子 */, day:1, broke:!!(o && o.lv && o.lv.done && !o.win && DFB && now0() - DFB.t > DFB.d) }; }
   const E = S.defEnd; if (E && dk() <= E.wk) return { fence:E.fence, merc:0, day:1, broke:E.broke, end:1 };
-  return S.defPrep && S.defPrep.fence ? { fence:1, merc:0, day:0, broke:false } : null; }
+  return S.defPrep && S.defPrep.fence && S.defPrep.pd !== dk() /* 隔天才蓋好 */ ? { fence:1, merc:0, day:0, broke:false } : null; }
 const now0 = () => performance.now();
 let DFB = null, DFV = null, DFS = null, DFA = null;   // DFB 柵欄被撞破的時間、DFV 柵欄淡入淡出、DFS 傭兵喊話、DFA 傭兵淡入淡出
 
 // ---------- 新畫的圖（akArt 自動描 2 格粗邊） ----------
 const DF_C = { l:'#d8a06a', m:'#a8703f', d:'#74472a', w:'#b47c48', e:'#e2c494', r:'#e8dcc0', q:'#c8b890' };
-// 一排削尖的木樁、兩道橫木；broke＝中間兩根被撞斷
-const dfWall = broke => akArt('dfwall' + (broke ? 1 : 0), 53, 22, r => { const C = DF_C, N = 9, bad = i => broke && (i === 5 || i === 6), Hh = [19, 20, 18, 20, 19, 21, 18, 20, 19];
+// 一排削尖的木樁、兩道橫木。st＝被撞成什麼樣子：0 好的、1～3 一波比一波破（裂痕、斷的樁變多）、4 倒了（§D6-7）
+const dfWall = q => { const st = typeof q === 'number' ? q : q ? 4 : 0; return akArt('dfwall' + st, 53, 22, r => { const C = DF_C, N = 9, BD = [[], [], [5], [3, 5, 6], [1, 3, 4, 5, 6, 8]][st], CR = [[], [2, 5], [1, 3, 6], [1, 4, 7], [0, 7]][st], bad = i => BD.includes(i), Hh = [19, 20, 18, 20, 19, 21, 18, 20, 19];
   for (let i = 0; i < N; i++) { const x = i * 6, h = bad(i) ? 6 + i % 2 * 2 : Hh[i], y = 22 - h;
     if (bad(i)) { r(x, y + 2, 5, h - 2, C.m); r(x, y + 2, 1, h - 2, C.l); r(x, y + 1, 2, 1, C.e); r(x + 3, y, 1, 2, C.e); r(x + 4, y + 2, 1, h - 2, C.d); continue; }
-    r(x + 2, y, 1, 1, C.e); r(x + 1, y + 1, 3, 2, C.e); r(x, y + 3, 5, h - 3, C.m); r(x, y + 3, 1, h - 3, C.l); r(x + 4, y + 3, 1, h - 3, C.d); r(x + 2, y + 7 + i % 3 * 2, 1, 3, C.d); }
+    r(x + 2, y, 1, 1, C.e); r(x + 1, y + 1, 3, 2, C.e); r(x, y + 3, 5, h - 3, C.m); r(x, y + 3, 1, h - 3, C.l); r(x + 4, y + 3, 1, h - 3, C.d); r(x + 2, y + 7 + i % 3 * 2, 1, 3, C.d); if (CR.includes(i)) { [[1, 5], [2, 6], [1, 7], [2, 8], [3, 9], [2, 10]].forEach(([a, b]) => r(x + a, y + b, 1, 1, '#3f2631')); r(x + 3, y + 4, 2, 2, C.e); } }
   let a = -1; for (let i = 0; i <= N; i++) { const ok = i < N && !bad(i); if (ok && a < 0) a = i; if (ok || a < 0) continue;
-    const w = (i - a) * 6 - 1; [9, 16].forEach(y => { r(a * 6, y, w, 2, C.w); r(a * 6, y, w, 1, C.l); }); for (let k = a; k < i; k++) { r(k * 6 + 2, 9, 1, 2, C.r); r(k * 6 + 2, 16, 1, 2, C.q); } a = -1; } });
+    const w = (i - a) * 6 - 1; [9, 16].forEach(y => { r(a * 6, y, w, 2, C.w); r(a * 6, y, w, 1, C.l); }); for (let k = a; k < i; k++) { r(k * 6 + 2, 9, 1, 2, C.r); r(k * 6 + 2, 16, 1, 2, C.q); } a = -1; } }); };
 // 拒馬：一根橫木、三支往外斜的尖木樁
 const dfSpike = () => akArt('dfspike', 30, 18, r => { const C = DF_C;
   [0, 9, 18].forEach(x => { for (let i = 0; i < 18; i++) { const X = x + Math.floor(i * .72), Y = 17 - i, t = i >= 14; r(X, Y, 4, 1, t ? C.e : C.m); r(X, Y, 1, 1, t ? '#fff4dc' : C.l); if (!t) r(X + 3, Y, 1, 1, C.d); } });
@@ -59,12 +60,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden || !S
 // 打的時候，大門外草藥田的採集工先躲回村子（wild.js gath）
 let DFG = null; const dfGath = z => { if (z) return 1; const D = dfState(), now = now0(); DFG = dfFade(DFG, !(D && D.day && !D.end), now); return dfA(DFG, now); };
 // 結算時（events10.js ev10After）記下：柵欄留到這週結束
-function dfEnd(o, win){ const P = o.prep || (S.defPend && S.defPend.P) || {}; S.defEnd = P.fence ? { wk:dk(), fence:1, broke:win ? 0 : 1 } : null; }
+function dfEnd(o, win){ const P = o.prep || (S.defPend && S.defPend.P) || {}; S.defEnd = P.fence ? { wk:dk(), fence:1, broke:win && !o.sg ? 0 : 1 } : null; }
 
 // ---------- 畫（map.js drawMap 在勇者後面畫） ----------
 function dfShadow(x, y, w){ ctx.fillStyle = 'rgba(63,38,49,.22)'; ctx.beginPath(); ctx.ellipse(x, y + 1, w, 2.4, 0, 0, 7); ctx.fill(); }
 const dfFade = (F, on, now) => { if (!F) return { on, t:-1e9 }; if (F.on !== on) { F.on = on; F.t = now - Math.max(0, 500 - (now - F.t)); } return F; }, dfA = (F, now) => { const k = clamp((now - F.t) / 500, 0, 1); return F.on ? k : 1 - k; };
-function dfDraw(now, view){ if (view !== 'wild' || !S || offline) return; const h = H(), D = dfState(), E = ENTX(), dy = 0; if (!D && !DFV && !DFA) return;
+function dfDraw(now, view){ if (view !== 'wild' || !S || offline) return; if (sgLive()) { if (VRAID.out) try { sgDraw(now); } catch (e) { if (!scnErr++) console.error(e); } return; }   /* §D6-7 */ const h = H(), D = dfState(), E = ENTX(), dy = 0; if (!D && !DFV && !DFA) return;
   DFV = dfFade(DFV, !!(D && D.fence), now); DFA = dfFade(DFA, !!(D && D.merc), now); const a = dfA(DFV, now), out = DFA.on || DFA.t < 0 ? -1 : now - DFA.t, am = out < 0 ? dfA(DFA, now) : clamp((2600 - out) / 500, 0, 1) /* 打完：走回村子大門才淡出 */, ga = ctx.globalAlpha;
   if (D && D.fence) DFV.D = { day:D.day, broke:D.broke }; const Q = DFV.D || {};
   const o = h && h.mission && h.mission.defW ? h.mission : null, s = SCN && !SCN.off && o ? SCN : null, fight = !!(s && o.lv && !o.lv.done), won = !!(o && o.lv && o.lv.done && o.win);

@@ -105,7 +105,7 @@ function otDayEnd(h){ if (!h) return; if (typeof EL_DOWN !== 'undefined' && EL_D
 // ---------- 24 小時不休息（方絢 1/1 選「一直做，但會提醒」；順序表第十節）----------　§夜-3-5
 // 不能整晚留在野外的原因（空字串＝可以留）。看三次：凌晨 4:00（來得及自己走回村）、換週那一刻、早上排好今天的事之後。wk＝要看哪一週的事
 function allWhy(h, wk){ if (!quitAll()) return '你把收工時間改了'; if (h.hp < .5 || h.hw) return '受傷了'; if (h.bedDays > 0) return '病倒了'; if (rvStage(h) >= 2) return `${pron(h)}太累，撐不下去了`; if (h.dlv || h.dlv2) return '要帶人回村';
-  if (typeof defWeek === 'function' && defWeek() || S.defPrep && S.day >= S.defNext - 1) return '怪物潮要來了'; if (retWait()) return '有話要跟你談'; if (famGrief(h)) return '家裡有事';
+  if (typeof defWeek === 'function' && defWeek() || S.defPrep && S.day >= S.defNext - 1) return '怪快來攻村了'; if (retWait()) return '有話要跟你談'; if (famGrief(h)) return '家裡有事';
   if (S.tour && (S.tour.delayed || S.tour.y === curY() && S.day % 12 === 9)) return '要準備武鬥大會'; if (h.trainDays > 0 || typeof twWait === 'function' && twWait(h)) return '約好了特訓'; if (typeof vbEveIn === 'function' && vbEveIn()) return '今晚有約';
   if (h.mission || qNowAny()) return '排程有事要做'; if (typeof dunHold === 'function' && dunHold() || typeof qNoHunt === 'function' && qNoHunt() || S.gateCh != null) return '排程有事要做';
   if (S.gatherDay === wk) return '要去採集'; return allPlace(h, wk); }
@@ -191,7 +191,7 @@ const vilMeet = h => { const z = S.lz, w = h.lzWant; return !!(h.date && h.date.
 function vilStay(h){ if (h.vilNo && h.vilNo[0] === dk()) return h.vilNo[1]; if (otOnDay(h) ? h.ot.stop : h.otAsk === dk()) return '今天已經收工了';
   if (rvStage(h) >= 2) return '太累了，不想再出門'; if (h.bedDays > 0 || h.hw || h.hp < .5) return '受傷了'; if (h.sta < 45 || h.goal === 'health' && h.sta < 55) return '體力不夠'; if (h.act === 'rest') return '今天先休息';
   if (S.weather === 'storm') return '颱風天'; if (S.gatherDay === dk()) return '今天是採集日'; if (famGrief(h)) return '家裡有事'; if (vilMeet(h)) return '今天有約';
-  if (h.nightOrd && h.nightOrd.day === dk() && h.nightOrd.v < 0) return '你叫他早點休息'; if (typeof defWeek === 'function' && defWeek()) return '怪物潮要來了'; if (retWait()) return '有話要跟你談';
+  if (h.nightOrd && h.nightOrd.day === dk() && h.nightOrd.v < 0) return '你叫他早點休息'; if (typeof defWeek === 'function' && defWeek()) return '怪快來攻村了'; if (retWait()) return '有話要跟你談';
   return outOk(h) ? '' : '今天還有別的事'; }
 const vilAskLz = b => !!b && !!b.q && ['lzJoin', 'lzTalk'].includes(b.q.key);   // 「要不要陪他去」：出門時跟休閒一起收掉
 // 先別走：等你談大事、拿信來、正在演別的、去拿東西買東西、吃晚餐
