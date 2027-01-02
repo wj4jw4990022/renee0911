@@ -553,7 +553,6 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   if (S.pinCell && S.pinCell.mat && S.pinCell.z === z && S.gateCh !== z) { S.pinCell.day = dk(); if (S.pinCell.d0 !== dk()) { S.pinCell.d0 = dk(); S.pinCell.wk = (S.pinCell.wk || 0) + 1; } }   // §E3-10：真的去了那一區才算一週，去滿 4 週就不再提（加班、紮營、夜班前順便打怪去別區的不算）
   h.gathering = S.gatherDay === dk();   /* v21.46：採集日是「明天那一天」，原本照月份算，要等下個月、而且整個月都在採 */ h.gNext = 0;   // v19.5：採集日
-  try { mons.filter(m => m.z === z && m.gp == null).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), wldR(z, h.cell));   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */
   h.huntGain = 0; h.huntKills = 0;
   if (S.gateCh === z && typeof gateAim === 'function') gateAim(h, z);
