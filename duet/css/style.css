@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01022209') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01022209') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01022222') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01022222') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -4169,3 +4169,8 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #shB .ifp .ifpm { display:block; padding:4px 0 8px; color:#a3201a; } #app #shB .ifp .ifrw { text-align:center; color:#a3201a; }
 #app #shB .ifp .ifrs { width:100%; min-height:48px; padding:4px 8px; text-align:center; font-size:16px; font-weight:800; color:#a3201a; background:#fbdcd3; } #app #shB .ifp .ifrs.arm { background:#c0392b; color:#fff; } #app #shB .ifp .stFoot { margin:0; }
 #app #mBox .cin .cinb { width:100%; border-radius:8px; background:#f8c844; }
+/* §E3-倉-2-1 選要換下哪一只戒指（gearware.js rgPick） */
+#app #mBox .np0 .rgc { display:flex; align-items:center; gap:10px; width:100%; margin:0; padding:9px 10px; text-align:left; background:#fff; border:3px solid #3f2631; border-radius:8px; box-shadow:0 4px 0 #a8949a; color:#3f2631; font:inherit; box-sizing:border-box; }
+#app #mBox .np0 .rgc > i { flex:none; width:46px; height:46px; border:3px solid #c9b28a; border-radius:6px; background:#fbf0d2; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+#app #mBox .np0 .rgc > span { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; } #app #mBox .np0 .rgc b { font-size:16px; line-height:22px; } #app #mBox .np0 .rgc em { font-style:normal; font-size:14px; }
+#app #mBox .np0 .rgc small { font-size:12px; line-height:17px; color:#8a6e52; } #app #mBox .np0 .rgc small.n { color:#a3201a; } #app #mBox .np0 .rgc > u { flex:none; display:flex; flex-direction:column; text-align:right; text-decoration:none; font-weight:800; font-size:17px; }
