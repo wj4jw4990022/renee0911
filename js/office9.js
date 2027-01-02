@@ -134,7 +134,7 @@ function mrepPop(m, y0){ const y = y0 == null ? Math.floor(S.day / 12) : y0, e =
   const tip = '';
   const E = e ? e.g : S.gold;   // v21.21（開發者 12/10「經紀人的帳目表也換一下」）：月報改成帳目表
   ofPop(`<div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(m)}的帳`, E - I + O, finRows(c, e ? e.dt : S.finD, [...ins, ...outs]), E, e ? '月底剩' : '現在有')}</div>${tip ? `<div class="pb ns bzeye">${tip}</div>` : ''}`, `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m]} ${m + 1} 月的月報`, '金幣'); }
-function ysumPop(){ const e = (S.yearRep || []).slice(-1)[0]; ofPop(npW(e ? npCd(npRw([['進來', `<b>${gIC(fmt(e.inc))}</b>`], ['出去', `<b>${gIC(fmt(e.out))}</b>`], ['年底剩', `<b>${gIC(fmt(e.g))}</b>`], ['勇者', `<b>Lv ${e.lv}</b>`]])) : npNt('每年年底會整理一年的帳')), e ? `第 ${e.y + 1} 年的總結` : '年度總結', '說明書'); }
+function ysumPop(){ const e = (S.yearRep || []).slice(-1)[0]; ofPop(npW(e ? npCd(npRw([['收入', `<b>${gIC(fmt(e.inc))}</b>`], ['支出', `<b>${gIC(fmt(e.out))}</b>`], ['年底剩', `<b>${gIC(fmt(e.g))}</b>`], ['勇者', `<b>Lv ${e.lv}</b>`]])) : npNt('每年年底會整理一年的帳')), e ? `第 ${e.y + 1} 年的總結` : '年度總結', '說明書'); }
 // ================= 按鈕、每天 =================
 function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'no') { closeMission(); return; }

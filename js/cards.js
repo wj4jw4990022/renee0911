@@ -31,19 +31,10 @@ const ckOnBtn = el => el ? [...el.querySelectorAll('button')].filter(b => /(^|\s
 // ---------- 每一頁要分成哪幾張小卡 ----------
 // 回傳 { cards:[{ n, ic, s, tag, tc, nodes:[要收起來／點進去才看的], tap:(點了直接按原本那顆), pre:(點進去前先做) }], keep:[兩種模式都留著的], hide:[列小卡時收起來的] }
 const CKP = {
-  'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
-    return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
-      return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
-  // §E2-1（方絢 1/1）：寶物庫不再分三排小卡，一打開就是「全部寶物加起來」、14 格寶物、鎮店之寶（office9.js vaultView）
-  'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
-    return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
-      { n:'說話風格', ic:ckIc('說話'), s:`現在：${ckOnBtn(st) || ''}・只影響你說話的口氣`, nodes:[st] },
-      ab && { n:'你的能力', ic:ckIc('代表作'), s:(typeof AG_K4 !== 'undefined' ? AG_K4 : []).map(k => `${AGN[k]} ${agLv(k)}`).join('・'), nodes:[ab] },
-      hs && { n:'你的馬', ic:ckIc('馬'), s:agHorse() ? '有一匹，跑業務可以騎' : '還沒有・騎馬是走路的 2.5 倍快', tag:agHorse() ? '有' : '', tc:2, nodes:[hs] },
-      fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
+  // 案件簿、經紀人換成一頁看完（§K總-19，js/infopg.js），不再分小卡
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc' /* 這兩頁沒換新外框，自己浮上來 */, 'hero/ledger':'.lgc', 'quest/hid':'.hidb' };
+const CK_FLOAT = { 'gear/day':'.dsl > *', 'gear/gem':'.dsl > *, .gspk > *, .gsmc' /* 這兩頁沒換新外框，自己浮上來 */ };
 function ckFloat(B, k, s0){ const fresh = CK.seen !== k; CK.seen = k; const sel = s0 || CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
 // ---------- 套上去：renderSheet 畫完之後 ----------
@@ -106,30 +97,11 @@ function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.fin
     closeMission(); toast(`買了 ${nm}${n > 1 ? ` ×${n}` : ''}`); renderAll(); }; }
 // ---------- 樣板二：經紀人・上課（學哪一項 → 去哪上、出發） ----------
 const CK_CLSIC = { ren:'人際', yan:'說明書', spd:'地圖' };
-classView = function(){ agS(); const o = S.agOut, K = typeof AG_K4 !== 'undefined' ? AG_K4 : ['ren', 'yan'];
-  return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(0, o.back - bzNow()))}，${bzAt(o.back)} 回來</div>` : '')
-    + `<div class="ckl ckin">${K.map((k, i) => { const lv = agLv(k), c = classCost(k);
-      return ckRow(ckIc(CK_CLSIC[k] || '說話'), AGN[k], AG_CLASS[k] /* 方絢 12/28「字跑版」：列表只寫誰教什麼；時間、學費在點進去的小卡（classPop） */, `${lv} 級`, lv >= 7 ? 3 : 2, `data-bz="cls_${k}" style="animation-delay:${i * 55}ms"`); }).join('')}</div>`
-    + '';   /* v22.33：「上課只算到 6 級」搬進右上「？」 */ };
 classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv, 0], need = agXpNeed(lv), pc = lv >= 10 ? 100 : Math.min(99, Math.floor((A[1] || 0) / need * 100));
   const g = typeof agGoHr === 'function' ? agGoHr('cls:' + k, 'walk') : 0, where = { ren:'酒館', yan:'神殿', spd:'驛站' }[k] || '上課的地方', away = bzAway(), dis = away || S.gold < c || lv >= 7;
   openPop(npW(npCd(npHd(ckIc(CK_CLSIC[k] || '說話'), `${AGN[k]} ${lv} 級`, npBar(pc), `這一級 ${pc}%・上課只算到 6 級`) + npEf('去哪上', `${AG_CLASS[k]}：${AGN[k]}經驗 +4 成`, 1) + npRw([['路上', `從事務所走去${where}，${typeof hrTxt === 'function' ? hrTxt(g) : '不到 1 小時'}；上課這段時間你不在事務所`]]))
     + npPay(c, '上課 24 小時') + `<div class="npbt"><button class="go" data-bz="clsgo_${k}" ${dis ? 'disabled' : ''}>${lv >= 7 ? '6 級以上只能實際去做' : away ? '你現在不在事務所' : S.gold < c ? '錢不夠' : `${typeof agWithH === 'function' && agWithH() ? `陪完${esc(H().name)}再去上課` : '去上課'}`}</button><button data-bz="no">回上一步</button></div>`), `學${AGN[k]}`, IC(CK_CLSIC[k] || '說話', 2), true, 1);   // §K總-16 排法在 js/npop.js
   bzPopB(); };
-// ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
-heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
-  const ppl = S.npcs.concat(opMet()).filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), sk = sickFr(); sk.forEach(n => { n.sickSee = n.sick; }); const top = ppl.filter((n, i) => i < 7 || sk.includes(n));   // 選單「人際」的數字＝生病的好朋友，排在後面也要看得到
-  const pi = n => `<span class="ckic ckpi">${pimg(n)}</span>`;
-  return `<div class="ckl ckin">
-    <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>
-    ${mate ? ckRow(pi(mate), esc(mate.name), (kinLine(h) || esc(mate.title || '')) + ((mate.sick || 0) > dk() ? '・生病了' : ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : famNoLove(h) && famWid(h).n ? ckRow(npc(famWid(h).id) ? pi(npc(famWid(h).id)) : ckIc('人際', 1), esc(famWid(h).n), kinLine(h), '已經過世') : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
-    ${hs ? ckRow(`<span class="ckic">${hsImg(hsFix(hs), 1.5)}</span>`, esc(hs.name || '馬'), `${hs.coat}・${hs.by === 'you' ? '你送的' : '自己買的'}`, (hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉', 1) : ckRow(ckIc('馬', 1), `${esc(h.name)}的馬`, '還沒有馬')}
-    <div class="f14 mu bzsec">認識的人（照交情排）</div>
-    ${top.map(n => { const [c, t] = affWord(n), sick = (n.sick || 0) > dk(); return ckRow(pi(n), esc(n.name), `${esc(n.title || '')}${sick ? '・生病了' : ''}`, t, CK_TC[c] || 0, `data-b="hp_n_${n.id}"`); }).join('')}
-    ${ppl.length > 7 ? ckRow(ckIc('人際'), `全部 ${ppl.length} 人`, '照交情排', '', 0, 'data-b="hp_all"') : ''}</div>`; };
-{ const fix = () => document.querySelectorAll('#shB .ckl.ckin > :is(.ckr, .cklk)').forEach((r, i) => { if (!r.style.animationDelay) r.style.animationDelay = (i * 55) + 'ms'; });
-  const r1 = renderSheet; renderSheet = function(){ const k0 = CK.seen, r = r1.apply(this, arguments); try { const B = $('shB'), k = ckKey();
-      if (B && (k === 'hero/ppl' || k === 'agent/cls')) { if (CK.plain === k) B.querySelectorAll('.ckl.ckin').forEach(w => w.classList.remove('ckin')); else fix(); CK.plain = k; } else CK.plain = ''; } catch (e) {} return r; }; }
 // ---------- v22.26 委託：跟業務一樣「一層一層跳小卡」（開發者 12/16「我喜歡像業務一樣的多層卡面顯示，不用上下滑動，但委託卻不是」＋螢幕錄影） ----------
 //   原本點委託＝整頁換成出發前（要往下滑才看到出發的人、帶誰、排進排程）。改成：列表照留，點一件跳小卡 ①這件委託（要多久、在哪、剩幾月、建議戰力、你分多少、他怎麼說）
 //   ②帶誰一起去（不帶／一人一行，傭金、休息中寫在右邊），點一個人就滑回 ①。

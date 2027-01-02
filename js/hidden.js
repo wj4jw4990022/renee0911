@@ -200,9 +200,6 @@ function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; 
 // v21.02（一頁放完甲）：傳聞自己一個分頁、一頁 4 則（每則都有「提一句」按鈕時 5 則會超出）；有沒看過的新傳聞或剛解開的，分頁上出現「新」
 function hidSig(){ const D = hidS(); return HID.reduce((t, E) => t + (D[E.id] && D[E.id].k ? 1 : 0) + (D[E.id] && D[E.id].done ? 1 : 0), 0); }
 function hidNew(){ return !!S && hidSig() > (S.hidSeen || 0); }
-function hidView(){ const D = hidS(), L = HID.filter(E => D[E.id] && (D[E.id].k || D[E.id].done)); const n = HID.filter(E => D[E.id] && D[E.id].done).length;
-  S.hidSeen = hidSig(); const [LP, bar] = typeof pager === 'function' ? pager('hid', L, 4) : [L, ''];
-  return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b></div>${L.length ? LP.map(E => { const d = D[E.id];
-    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(hidNm(E.opts[d.pick]))}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === dk() ? '今天已經提過了' : hidWait(E.id) || '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
+// 頁面：js/infopg.js hidView（§K總-19）
 
 QH.hid = hidAnswer;

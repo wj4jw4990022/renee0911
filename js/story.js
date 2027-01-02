@@ -283,23 +283,22 @@ const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.missio
 function stView(k){ const D = STORY[k], s = stS(k), h = H(); let ends = s.ends || [];
   const late = s.bk && !D.ch[s.bk.c || 0].last && D.ch[s.bk.c || 0].q.evL === s.bk.i ? D.ch[s.bk.c].q.ev[s.bk.i] : [];   // §故-2-3-演：傍晚才看到的證物先不擺
   const evs = s.ev.filter(e => !late.includes(e)).slice(0, 8), slots = Math.max(5, evs.length);
-  const evRow = `<div class="pb ns stev">${Array.from({ length:slots }, (_, i) => evs[i] ? `<span class="stec" title="${esc(evs[i])}">${stImg(evs[i], 36)}<small>${esc(evs[i])}</small></span>` : `<span class="stec off">${IC('問號', 2, 1)}<small>？</small></span>`).join('')}</div>`;
   const pe = s.bk ? s.bk.c || 0 : -1, pl = pe >= 0 && D.ch[pe].last;   // §故-2-3-演：結尾還沒演，那一章先不打勾、不寫線索和結局
   const rows = D.ch.map((c, i) => { const done = i < s.ch && i !== pe, cur = pe >= 0 ? i === pe : i === s.ch && s.ch < D.ch.length, cl = s.cl.filter(x => x.ch === i).map(x => x.t).join('；');
-    if (done) return `<div class="pb ns strw ok"><b>✓ 第 ${i + 1} 章　${esc(c.n)}</b><small>${esc(cl || '—')}</small></div>`;
+    if (done) return ifCh('ok', '✓', `第 ${i + 1} 章　${esc(c.n)}`, esc(cl || '—'));
     if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? `${stvWho(k)}在等你，點一下${stvAt(k) === 'office' ? '事務所' : '鐵匠鋪'}` : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
-      return `<div class="pb ns strw now"><b>第 ${i + 1} 章　${s.ch || s.on ? esc(c.n) : '？？？'}</b><small>${esc(tx)}</small></div>`; }
-    return `<div class="pb ns strw lock"><b>第 ${i + 1} 章　？？？</b><small>${esc(i === D.ch.length - 1 ? '最後會怎麼樣，看你一路怎麼選' : '還沒解開')}</small></div>`; }).join('');
-  const tr = S.stTr && S.stTr[k] != null && !(pl && s.bk.x) ? `<div class="pb ns strw tr">${stImg(D.tr, 36)}<div><b>${esc(D.tr)}</b><small>${esc(ST_TR[k][S.stTr[k]])}</small></div></div>` : '';
+      return ifCh('nw', i + 1, `第 ${i + 1} 章　${s.ch || s.on ? esc(c.n) : '？？？'}`, esc(tx)); }
+    return ifCh('no', i + 1, `第 ${i + 1} 章　？？？`, i === D.ch.length - 1 ? '最後會怎麼樣，看你一路怎麼選' : '還沒解開'); }).join('');
+  const tr = S.stTr && S.stTr[k] != null && !(pl && s.bk.x) ? npCd(pgIh(stImg(D.tr, 36), esc(D.tr), esc(ST_TR[k][S.stTr[k]])), 'yel') : '';
   if (pl) ends = ends.slice(0, -1);
-  const old = ends.length ? `<div class="f14 mu bzc">看過的結局：${ends.map(e => `第 ${e.gen} 代・${esc(e.name)}：${ST_END[k][e.e]}`).join('、')}</div>` : '';
-  return evRow + rows + tr + old; }
+  const old = ends.length ? npCd(npRw(ends.slice().reverse().map((e, i) => [i ? '' : '結局', `第 ${e.gen} 代・${esc(e.name)}：${ST_END[k][e.e]}`]))) : '';
+  return npW(npCd(ifEv(evs, slots)) + npCd(rows) + tr + old); }   // §K總-19 排法在 js/infopg.js
 function stPop(k){ const D = STORY[k], s = stS(k); bzPop(stView(k), s.ch || s.on || (s.ends || []).length ? `${D.n}・${BIZ[k].n}` : `？？？・${BIZ[k].n}`, '問號'); }
 const stAll6 = k0 => Object.keys(STORY).every(k => S.story && S.story[k] && (S.story[k].ends || []).length > (k !== k0 && S.story[k].bk && STORY[k].ch[S.story[k].bk.c || 0].last ? 1 : 0));   // 結局還沒演完的不算走完，不先講出結局；k0＝正在演結局的那一條
 // 6 條都走完：把線索拼起來（故-5-1）
 function stAllPop(){ const E = k => (S.story[k].ends || []).slice(-1)[0], g = E('guild');
-  bzPop(`<div class="pb ns strw ok"><b>一百二十年前</b><small>你也開過一間事務所（鐵匠的帳本、舊盔甲的徽章、伯爵的合照）。</small></div>
-    <div class="pb ns strw ok"><b>閉著的眼睛</b><small>他們把累壞的勇者偷偷帶走、凍在雪山裡睡著，說是在保護他們（貨單、床頭名牌、日記前半本）。</small></div>
-    <div class="pb ns strw ok"><b>一直有人看著你</b><small>每一代經紀人的紀錄都在燈塔裡，你的記憶被拿走過一次（你的紀錄本、記憶的瓶子）。</small></div>
-    <div class="pb ns strw ok"><b>第一位勇者</b><small>當年你排他去太危險的地方，他差點死，被組織救走。${g && g.e === 0 ? '現在他在你的事務所，偶爾會跟新來的勇者說當年的事。' : g && g.e === 1 ? '他帶走了你的一位勇者。' : '他還在某個地方看著你。'}</small></div>
-    <div class="f14 mu bzc">六條故事都走完了。下一代勇者還可以再走一次，走到不同的結局。</div>`, '把線索拼起來', '問號'); }
+  bzPop(npW(npCd([['一百二十年前', '你也開過一間事務所（鐵匠的帳本、舊盔甲的徽章、伯爵的合照）。'],
+    ['閉著的眼睛', '他們把累壞的勇者偷偷帶走、凍在雪山裡睡著，說是在保護他們（貨單、床頭名牌、日記前半本）。'],
+    ['一直有人看著你', '每一代經紀人的紀錄都在燈塔裡，你的記憶被拿走過一次（你的紀錄本、記憶的瓶子）。'],
+    ['第一位勇者', `當年你排他去太危險的地方，他差點死，被組織救走。${g && g.e === 0 ? '現在他在你的事務所，偶爾會跟新來的勇者說當年的事。' : g && g.e === 1 ? '他帶走了你的一位勇者。' : '他還在某個地方看著你。'}`]].map(([n, t]) => ifCh('ok', '✓', n, t)).join(''))
+    + npNt('六條故事都走完了。下一代勇者還可以再走一次，走到不同的結局。')), '把線索拼起來', '問號'); }
