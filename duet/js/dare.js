@@ -56,7 +56,7 @@ const darePeekAt = P => [P.c ? VINEX(P.z, P.c - 1) : safeEnd(P.z) + 24, pkY(P.c)
 // 每一刻（pack.js pkTick）：走到看得到的地方，站著看 2 秒，說一句，再回他打得過的層
 function darePeekTick(h, dt){ const P = h.pkPeek; if (!P) return; if (h.act !== 'hunt' || P.d !== dk() || h.pkRun === dk() || h.gateGo != null || h.gateDk === dk() || h.hw) { delete h.pkPeek; return; } if (h.fl || h.pkf || S.paused || S.q) return;
   const [x, y] = darePeekAt(P); if (Math.abs(h.x - x) > 3 || Math.abs(h.y - y) > 3) return;
-  if (!P.t) say3('peek', { 層:CELL_N[P.z][P.c] }); P.t += dt; if (P.t < 2) return; (h.pkSeen = h.pkSeen || {})[P.z + '_' + P.c] = powerN(h); delete h.pkPeek; h.leg = null; const z = h.zone, R = ZONES[z].rect; h.tx = rand(Math.max(R[0] + 20, monLo(z)), R[2] - 20); h.ty = pkY(h.cell || 0) + 4; }
-// 去做委託的路上會經過哪幾群（每群寫區）：用走的，前面每一區入口層的群都要經過；騎馬、坐車不會被打。目的地在下面幾層，還要經過那一區藤蔓前面的群
-function pkRoad(h, o){ const L = [], z = o.z, walk = z >= 2 && pickMode(h, GX, ZONES[z].rect0[0] + 40) === 'walk', add = (w, x1) => { for (const g of new Set(pkPlan(w, 0).filter(p => p.gk === 0 && p.hx < x1).map(p => p.gp))) L.push(w); };
-  if (walk) for (let w = 2; w < z; w++) add(w, 1e9); if (z >= 2 && (o.cell || 0) > 0) add(z, VINEX(z, 0) + PK_SEE); return L; }
+  if (!P.t) say3('peek', { 層:CELL_N[P.z][P.c] }); P.t += dt; if (P.t < 2) return; (h.pkSeen = h.pkSeen || {})[P.z + '_' + P.c] = powerN(h); delete h.pkPeek; h.leg = null; const z = h.zone, R = ZONES[z].rect; h.tx = rand(Math.max(R[0] + 20, monLo(z)), wldR(z, h.cell)); h.ty = pkY(h.cell || 0) + 4; }
+// 去做委託的路上會被怪纏上幾次（每次寫區；怪各走各的以後，一區入口層算一次，跟原本一群一樣）：用走的，前面每一區入口層的群都要經過；騎馬、坐車不會被打。目的地在下面幾層，還要經過那一區藤蔓前面的群
+function pkRoad(h, o){ const L = [], z = o.z, walk = z >= 2 && pickMode(h, GX, ZONES[z].rect0[0] + 40) === 'walk', add = (w, x1) => { if (pkSegs(w, 0)[0][0] < x1) L.push(w); };
+  if (walk) for (let w = 2; w < z; w++) add(w, 1e9); if ((z === 2 || z === 6) && (o.cell || 0) > 0) /* 礦坑、海岸、雪山自己那一區不算（方絢 1/2 勝率先不動） */ add(z, VINEX(z, 0) + PK_SEE); return L; }
