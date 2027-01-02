@@ -48,7 +48,7 @@ function monthLine0(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m 
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
   const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0), mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (x.hm || 0) - (y.hm || 0) /* §D4-5：回憶那張排最後 */ || (y.sc || 0) - (x.sc || 0))[0];
   const now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, FC = mine && typeof famCard === 'function' ? famCard(h, m) : null /* §I2-5b 家裡來信那段時間，不說平常的話 */, I = Math.round(inc), O = Math.round(out), net = I - O, mx = Math.max(I, O, 1);
-  // §K總-17（方絢 1/1）：上面事務所現在的錢、賺還是賠；進來、出去各一條，點了展開明細；下面他這個月和他說的話
+  // §K總-17（方絢 1/1）：上面事務所現在的錢、賺還是賠；收入、支出各一條，點了展開明細；下面他這個月和他說的話
   const ks = sg => Object.keys(c).filter(k => Math.round(c[k]) * sg > 0).sort((x, y) => Math.abs(c[y]) - Math.abs(c[x]));
   const sub = k => k === 'heal' && S.healL && S.healL.d === m && S.healL.left ? `還欠 ${fmt(S.healL.left)}` : ['evi', 'evo'].includes(k) && fin && fin.dt ? fin.dt.filter(x => x.k === k && Math.round(x.v)).map(x => `${esc(x.t)} ${fmt(Math.abs(Math.round(x.v)))}`).join('、') : '';
   const det = L => `<div class="pgdt" hidden>${L.map(k => `<span>${(typeof FIN_N === 'object' && FIN_N[k]) || '其他'}${k === 'upkeep' && S.upkL && S.upkL.d === m && S.upkL.n ? `（${ZONES[S.upkL.z].n} +${fmt(S.upkL.n)}）` : '' /* §G3 */}${sub(k) ? `<small>${sub(k)}</small>` : ''}</span><b>${fmt(Math.abs(Math.round(c[k])))}</b>`).join('')}</div>`;
@@ -60,7 +60,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
   const q = t => t ? `<span>「${esc(t)}」</span>` : '', owe = L && L.owe > 0 ? `<small class="cr">薪酬 ${fmt(L.due)} 金，發了 ${fmt(L.n)}，還欠 ${fmt(L.owe)}</small>` : '', note = jl ? `${esc(h.name)}被關著，這個月不用發薪酬` : FC && FC.n ? esc(FC.n) : '';
   const talk = paySay || say || owe || fl ? `<div class="pgsy mcPayW${fl ? ' fly' : ''}">${fl ? [0, 1, 2].map(i => `<span class="mcPayB b${i}">${IC('金幣', 3)}</span>`).join('') + `<b class="mcPayN">+${fmt(L.n)}</b>` : ''}<i class="pgfc mfc">${pimg(h)}</i><span><small>${esc(h.name)}</small>${q(paySay)}${owe}${q(say)}</span></div>` : '';
   const hint = S.mcHint ? '' : (S.mcHint = 1, npNt('點右上角關掉。設定裡可以改成只在事務所看'));   // v22.66（12/18 討論決定 10）：看過一次就不再寫
-  return npW(npCd(`<div class="nppay mcTop"><span>${IC('金幣', 2)}<b>${fmt(now)}</b></span><em><b class="${net < 0 ? 'cr' : ''}">這個月${net < 0 ? `賠 ${fmt(-net)}` : `賺 ${fmt(net)}`}</b><small>事務所現在的錢</small></em></div><div class="pgmos">${bar('進來', I, 'cg', ks(1))}${bar('出去', O, 'cr', ks(-1))}</div>`)
+  return npW(npCd(`<div class="nppay mcTop"><span>${IC('金幣', 2)}<b>${fmt(now)}</b></span><em><b class="${net < 0 ? 'cr' : ''}">這個月${net < 0 ? `賠 ${fmt(-net)}` : `賺 ${fmt(net)}`}</b><small>事務所現在的錢</small></em></div><div class="pgmos">${bar('收入', I, 'cg', ks(1))}${bar('支出', O, 'cr', ks(-1))}</div>`)
     + npCd(`<div class="pgnm">${esc(b.nm || h.name)}這個月</div>` + pgN3([['危險', '打倒', `${fmt(kills)} 隻`], ['任務', '委託', `${mis} 件`], ['戰力', '等級', b.lv > a.lv ? `Lv ${a.lv}→${b.lv}` : `Lv ${b.lv}`]]) + talk)
     + (note ? npNt(note) : '') + (pic ? npCd(`<div class="npph"><img src="${pic.img}" alt=""></div><div class="pgnt">${esc(pic.t || '')}</div>`) : '') + hint); }
 // 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
@@ -103,7 +103,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15 && !qwSoon(h) /* §I2-3l：當場才說過想退休，年終先不再提 */;
   let line; if (late && !h.jl && typeof retireHint === 'function' && !h.retHint) { retireHint(h); line = pick(YE_FUTURE.late); } else line = pick(h.jl ? YE_FUTURE.low : first ? YE_FUTURE.first : late ? YE_FUTURE.late : h.trust >= 70 ? YE_FUTURE.good.concat(YE_FUTURE.mid) : h.trust < 35 ? YE_FUTURE.low : YE_FUTURE.mid);
   const stage = typeof careerStage === 'function' ? careerStage(h) : 0, was0 = h.lookS != null ? h.lookS : servedMo(h) <= 12 ? careerStage({ age:h.age - servedMo(h) / 12 * LIFE_K }) : stage, changed = stage !== was0;   /* 來不到一年的跟剛簽約時比；舊存檔第一次不說 */ h.lookS = stage;
-  logLife(`第 ${yN} 年年終`); ev('good', '年終', `第 ${yN} 年結束了：這一年進來 ${fmt(Math.round(Y.inc))} 金、出去 ${fmt(Math.round(Y.out))} 金`);
+  logLife(`第 ${yN} 年年終`); ev('good', '年終', `第 ${yN} 年結束了：這一年收入 ${fmt(Math.round(Y.inc))} 金、支出 ${fmt(Math.round(Y.out))} 金`);
   if (offline) return;
   const r = rankOf(), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? '良心事務所' : rp >= 55 ? '風評不錯' : rp >= 35 ? '有些負評' : rp >= 15 ? '血汗事務所' : '沒人想來', am = Y.y.n ? Math.round(Y.y.mood / Y.y.n) : Math.round(h.mood);
   const aw = [[Y.kills >= 300 ? '打怪王' : Y.kills >= 120 ? '勤勞獎' : '', `這一年打倒 ${fmt(Y.kills)} 隻`], [Y.y.hurt === 0 ? '平安獎' : '', '一整年沒有重傷'], [am >= 70 ? '笑容獎' : '', `一整年平均心情 ${am}`], [Y.inc - Y.out > 0 ? '有賺獎' : '', `事務所這一年多了 ${fmt(Math.round(Y.inc - Y.out))} 金`], [h.lv - Y.lv0 >= 3 ? '成長獎' : '', `升了 ${h.lv - Y.lv0} 級`]].filter(x => x[0]);

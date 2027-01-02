@@ -276,7 +276,7 @@ function wlRows(w, e){ const r = { ...w.r }, sum = Object.values(r).reduce((a, v
   return WL_ORD.filter(k => k in r && (r[k] || k === 'rent')).map(k => [WL_N[k], k === 'other' ? (w.n.scam && r[k] < 0 ? `含被騙走的 ${fmt(w.n.scam)} 金` : r[k] > 0 ? '撿到的、別人給的…' : '吃喝、坐車、送禮…') : (w.n[k] || ''), r[k]]); }
 // 帳目表（勇者帳本、事務所月報共用）
 function lgTable(t, s, rows, e, endN){ const I = rows.filter(r => !r[3] && r[2] > 0).reduce((a, r) => a + r[2], 0), O = rows.filter(r => !r[3] && r[2] < 0).reduce((a, r) => a + r[2], 0);   // r[3]＝明細（掛在上一行底下，不算進合計）
-  return `<div class="lgt"><h4><span>${t}</span><span>月初有 ${gIC(fmt(Math.round(s)))}</span></h4><table><tr><th>項目</th><th>進來</th><th>出去</th></tr>
+  return `<div class="lgt"><h4><span>${t}</span><span>月初有 ${gIC(fmt(Math.round(s)))}</span></h4><table><tr><th>項目</th><th>收入</th><th>支出</th></tr>
     ${rows.map(([n, d, v, sub]) => sub ? `<tr class="lgsub"><td>${n}</td><td class="in">${v > 0 ? '+' + fmt(Math.round(v)) : ''}</td><td class="out">${v < 0 ? fmt(Math.round(v)) : ''}</td></tr>` : `<tr><td>${n}${d ? ` <small>${esc(d)}</small>` : ''}</td><td class="in">${v > 0 ? '+' + fmt(Math.round(v)) : ''}</td><td class="out">${v < 0 ? fmt(Math.round(v)) : v === 0 ? '<small>0</small>' : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="mu">還沒有</td></tr>'}
     <tr class="sum"><td>合計</td><td class="in">+${fmt(Math.round(I))}</td><td class="out">${fmt(Math.round(O))}</td></tr>
     <tr class="end"><td>${endN || '月底剩'}</td><td colspan="2">${gIC(fmt(Math.round(e)))}</td></tr></table></div>`; }

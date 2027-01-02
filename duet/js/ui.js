@@ -852,7 +852,7 @@ const FEAT = [
   // d＝卡片上那一句；p＝帶你按進去之後他講的那一句
   { id:1, c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0) /* v23.06（第一階段檢查第 23 條，方絢選「改成他回村子後才開倉庫」）：等他第一次帶東西回村子、倉庫裡真的有東西才開（原本 v22.73 撿到就開，白天打開倉庫是空的；第一個月已經不會受傷躺診所，不會拖太久） */, k:['ware'], t:'倉庫', d:'撿回來的素材、寶箱放這裡', p:'我撿回來的東西都放這裡。', pg:['撿到的素材和寶箱，會自動放進倉庫。', '打造裝備要用的素材，也從這裡拿。', '選單裡多了「倉庫」，想看再點。'] },
   // §K0-1-1（方絢 12/25 選甲）：什麼時候開看 featq.js 的 PACE（最早、碰到什麼、最晚哪一週）；這裡的 r、m 只剩案件簿、對手、強化還在用。pg1＝跟別樣合成一張卡時講的那一句
-  { id:8, k:['fin'], ic:'金幣疊', t:'收支', d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。', pg:['每個月賺多少、花多少，都記在「事務所」的「收支」。'] },
+  { id:8, k:['fin'], ic:'金幣疊', t:'收支', d:'每個月賺多少、花多少', p:'每個月的收入和支出都記在這裡。', pg:['每個月賺多少、花多少，都記在「事務所」的「收支」。'] },
   { id:9, k:['fame'], ic:'名聲', t:'名聲', d:'名聲，和別家排第幾', p:'名聲越高，找上門的案子越好。', pg:['名聲越高，找上門的案子越好。看「事務所」的「名聲」。'] },
   // v22.22（開發者 12/16 選甲「碰到才開＋保底」）：打造＝倉庫的素材夠做一件就開（鐵匠鋪買得到的鐵錠皮革不算），最晚第 2 個月
   { id:2, k:['craft'], c:() => !((typeof t1On === 'function' && t1On()) && wkOf() < 1) /* 新手第 2 週才開（方絢 12/26） */ && !((typeof tNew === 'function' && tNew()) /* v23.09（第二輪第 13 條）：第 2 個月也等錢夠 */ && typeof t1CraftPay === 'function' && !t1CraftPay()) /* v23.06：錢不夠做那件時，卡也先不跳（卡說要帶你去） */ && typeof smLack === 'function' && !!H() && (typeof t1Gift === 'function' && t1Gift() /* 第一件缺的材料老葛送，不等湊齊 */ || CRAFT_SLOTS.some(sl => (sl !== 'sub' || subOf(H())) && smLackP(sl, 0) === 0 /* 零件夠就開；做本體的原料不夠，進去會寫叫他去採 */)), t:'打造', d:'用素材請鐵匠做裝備', get p(){ return typeof t1Gift === 'function' && t1Gift() ? '第一件還缺的材料，老葛會送你。' : '素材夠的那件點它就能做，缺的木材、皮革，原料夠會順手加工。'; } },
@@ -1074,27 +1074,8 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   if (sheetT !== 'mail' /* 信箱的「公告」頁也叫 news */ && SS('news')) { const nw = (S.news || []).slice().reverse();
     const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';   // v17.83
     html += `<div class="sec2 f16 mu">村子近況</div>` + (nw.length ? `<div class="pb nwl">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">最近很平靜</div>'); }
-  if (SS('ledger')) {   // v17.67：人情帳新版，一組一張卡
-    const owe = S.npcs.filter(n => n.alive && n.owe), fav = S.queue.filter(it => it.favor), comps = S.npcs.filter(canComp), helped = (h.mem || []).filter(m => m.k === 'helped').slice(-5).reverse();
-    const pa = h.partner && npc(h.partner), sick = S.npcs.filter(n => n.alive && (n.sick || 0) > dk() && n.aff >= 35);
-    const grp = (ic, t, rows) => rows.length ? `<div class="pb lgc"><div class="lgh">${IC(ic, 2)}<b class="f16">${t}</b></div>${rows.join('')}</div>` : '';
-    const row = (nm, right, npcId) => `<div class="lgr"${npcId ? ` data-np="${npcId}" role="button"` : ''}><b class="f22">${esc(nm)}</b><span class="rsp"></span>${right}</div>`;
-    const tm = (n, red) => `<span class="num s${red ? ' cr' : ''}">${IC('時間', 2)}<b>${Math.max(0, n)} 月</b></span>`;
-    const out = grp('金幣', '欠錢', owe.map(n => row(n.name, `<span class="num s">${IC('金幣', 2)}<b>${fmt(n.owe.g)}</b></span>${tm(n.owe.due - S.day, n.owe.due - S.day <= 1)}`, n.id)))
-      + grp('幫忙', '答應幫忙', fav.map(it => row(it.n.replace(/^幫/, '').replace(new RegExp('^' + ((npc(it.favor) || {}).name || '@@')), ''), tm(it.until - S.day, it.until - S.day <= 1))))
-      + grp('生病', '生病中', sick.map(n => row(n.name, tm(n.sick - dk()).replace(' 月', ' 週'), n.id)))
-      + grp('一起出任務', '可以一起出任務', comps.map(n => row(n.name, `<span class="num s">${IC('戰力', 2)}<b class="cg">+${Math.round(n.pw * 100)}%</b></span>${compCost(n) ? `<span class="num s">${IC('金幣', 2)}<b>${fmt(compCost(n))}</b></span>` : ''}`, n.id)));
-    html += out || `<div class="pb care f16 mu">目前沒有人情往來</div>`;
-    if (helped.length) html += grp('幫忙', `${h.name}幫過的人`, helped.map(m => `<div class="lgr f14"><span>${esc(m.n)}</span><span class="rsp"></span><span class="mu">${ym(m.d)}</span></div>`));
-  }
+  if (SS('ledger')) html += ledgerView(h);   // §K4-1e（js/infopg.js）
   if (sheetT === 'hero' && SS('ppl')) html += heroPplView(h);   // v19.8（K4-1d）
-  if (SS('pplall')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
-    const live = S.npcs.concat(opMet()).filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
-    const [liveP, liveBar] = pager('ppl', live, 12);   // v21.01：一頁 12 個
-    html += `<div class="pgrid2">` + liveP.map(n => { const r = relKind(n), sk = (n.sick || 0) > dk();
-      return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>' + liveBar;
-    if (gone.length) html += `<div class="f14 mu" style="margin:4px 2px 8px">已經不在：${gone.map(n => `${esc(n.name)}（${relWord(n)}）`).join('、')}</div>`;
-  }
   if (sheetT === 'quest' && SS('q')) html += questListView(h);   // v19.8（K4-2a）
   if (sheetT === 'quest' && SS('biz')) html += bizView(h);   // v19.9（K4-2c 甲）
   if (sheetT === 'quest' && SS('book')) html += clueView();
@@ -1120,38 +1101,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     if (SS('proc')) html += procView(h);   // v19.6（K4-4e）
     if (SS('care')) html += careView(h);   // v22.10（開發者 12/15 照顧頁討論）：分「他的身體」「送他的」兩區、按了你陪他做（js/care.js）
   }
-  if (sheetT === 'set') {   // v17.70：設定新版（design/ui/草圖_設定.png）
-    const cr = cloud.remote, newer = cr && (cr.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cr.gen !== S.gen || cr.day !== S.day);
-    const cok = cloud.state === 'ok', cst = newer ? '雲端有比較新的進度' : cok ? (cloud.at ? '雲端已同步 ' + new Date(cloud.at).toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' }) + '，點一下立刻存' : '雲端已連上，點一下立刻存') : cloud.state === 'connecting' ? '雲端連線中' : '只存在這台裝置（沒有雲端存檔）';
-    const alive = !['dead', 'retired', 'left'].includes(h.act);
-    const seg = (opts, cur, attr) => `<span class="sseg">${opts.map(([v, lab]) => `<button class="pb${cur === v ? ' g' : ''}" ${attr}="${v}">${lab}</button>`).join('')}</span>`;
-    const tgl = (on, attr) => `<button class="stg2${on ? ' on' : ''}" ${attr}="1" aria-label="開關"><i></i></button>`;
-    const li = (ic, t, right, tip) => `<div class="sli"><span class="sic"${tip ? TIPA(ic, t, tip) : ''}>${IC(ic, 2)}</span><b class="f16">${t}</b><span class="rsp"></span>${right}</div>`;
-    const stA = SS('set');   // v21.02：遊戲＝第幾代、遊戲、顯示；存檔和其他＝其餘
-    if (stA) html += `<div class="pb ofc stcard"><div class="ofr">${IC('歷代', 2)}<div><b class="f16">第 ${S.gen} 代・${esc(h.name)}${alive ? '' : '（已結束）'}</b><div class="f14 mu">${ym(S.day)}</div></div><span class="rsp"></span><button class="scl" id="${cok ? 'bSaveNow' : 'bCloudSt'}" aria-label="${cst}">${IC('雲端', 2, !cok)}${cok && !newer ? IC('打勾', 1) : newer ? IC('驚嘆', 1) : ''}</button></div>
-      ${newer ? `<div class="f14 cr">雲端有比較新的進度：第 ${cr.gen} 代「${esc(cr.name || '')}」，${ym(cr.day || 0)}</div><button class="pb sbtn" id="bCloud">載入雲端存檔（會覆蓋這台裝置）</button>` : ''}</div>`;
-    if (stA) html += `<div class="ssec">遊戲</div><div class="pb sgp">${li('時間', '速度', seg([[1, '×1'], [3, '×3'], [10, '×10']], S.speed, 'data-spd'), 'x1：一個白天黑夜是一週，四週一個月；一個月約現實 8～9 分鐘（睡覺時加快）')}
-      ${li('設定', '看選單時', seg([[0, IC('播放', 2)], [1, '慢'], [2, IC('暫停', 2)]], pref.sl ?? 1, 'data-sl'), '打開下方選單時，時間照常走／放慢成 1/4／先停住')}
-      ${li('說明書', '新手教學', tgl(S.tut && S.tut.on, 'data-tut'), `碰到新東西時${pron(h)}會教你按哪裡；關掉之後隨時可以再打開`)}
-      ${li('金幣', '月結卡', tgl(!S.mcQuiet, 'data-mcq'), '每個月結束時跳一張小卡：錢的進出、他這個月做了什麼。關掉就只在「事務所 › 收支」看')}
-      ${li('時間', '他會關心你玩多久', tgl(pref.care !== 0, 'data-care'), `問你這次能待多久、玩久了勸你休息。關掉就都不說`)}
-      ${li('暫停', '暫停', tgl(S.paused, 'data-stop'), `暫停時${pron(h)}不會過日子。關掉遊戲、切到別的畫面，時間也會停住，回來接著同一刻`)}</div>`;
-    if (stA) html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}${li('喇叭', '音效', tgl(pref.snd !== 0, 'data-snd'), '按按鈕、打怪、拿到錢時的聲音。手機切成靜音也會聽不到')}${li('音符', '音樂', tgl(pref.mus !== 0, 'data-mus'), '背景音樂：在村子一首、出門打怪一首')}${pref.snd !== 0 || pref.mus !== 0 ? li('音量', '音量', seg([[0, '小'], [1, '中'], [2, '大']], pref.sv ?? 1, 'data-sv'), '') : ''}</div>`;   /* §K總-10 v22.91 音效 */
-    if (!stA) { let arch = null; try { arch = JSON.parse(DUETLS.getItem(ARCH_KEY) || 'null'); } catch (e) {}
-    html += `<div class="ssec">存檔</div><div class="pb sgp">${li('還原', '清除前的進度', arch && arch.js ? `<button class="pb sbs${archArm ? ' warn' : ''}" id="bArch">${archArm ? '確定？' : '還原'}</button>` : `<button class="pb sbs" disabled>還原</button>`, arch && arch.js ? `改版清除舊紀錄時先收起來的：第 ${arch.gen || 1} 代「${arch.name}」，${ym(arch.day || 0)}。找回會取代現在這一局（現在這一局會先放進備份）` : '目前沒有收起來的舊進度')}
-      ${li('匯出', '搬家', `<button class="pb sbs" id="bExp">匯出</button><button class="pb sbs" id="bImpShow">匯入</button>`, '匯出會得到一串文字，到別的裝置按「匯入」貼上即可')}
-      <div class="smv"><small id="saveMsg" class="f14 mu"></small><textarea id="saveTxt" rows="2" style="display:none" aria-label="存檔文字"></textarea><div class="sseg" id="saveBtns" style="display:none"><button class="pb sbs" id="bCopy">複製</button><button class="pb sbs g" id="bImp">確定匯入</button></div></div></div>`;
-    { const inApp = window.matchMedia && (matchMedia('(display-mode: standalone)').matches || navigator.standalone);
-      html += `<div class="ssec">App</div><div class="pb sgp">${li('手機', '加到主畫面', inApp ? IC('打勾', 2) : `<span${TIPA('問號', '加到主畫面', 'iPhone：Safari 下方「分享」→「加入主畫面」。Android：Chrome 右上「⋮」→「加到主畫面」')}>${IC('問號', 2)}</span>`, inApp ? '正在用 App 模式玩：有網路時每次打開都會拿最新版' : '')}
-        ${li('鈴鐺', '通知', PUSH_URL ? tgl(pref.push, 'data-push') : '<small class="f14 mu">還沒開通</small>', `每天固定時間提醒你回來看看（那天玩過就不提醒）。iPhone 要從主畫面的 App 打開才能開`)}
-        ${pref.push && PUSH_URL ? li('時間', '每天提醒', seg([['', '不要'], ['12:00', '12:00'], ['20:00', '20:00'], ['22:00', '22:00']], pref.daily ?? '20:00', 'data-pd')) : ''}
-        ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
-        ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
-    if (typeof DUETLS !== 'undefined') html += `<div class="ssec">數據</div><div class="pb sgp">${li('設定', '後台數據', `<button class="pb sbs" id="bStats">打開</button>`, '遊戲自己記的數字：每週的狀態，還有畫面順不順（卡頓）。只存在這台裝置')}${li('設定', '卡頓測試', tgl(!!(typeof LSW !== 'undefined' && LSW.ui), 'data-lsw'), '畫面左邊會寫現在一秒幾格，點它有四個開關，變慢時一個一個按。每個 12 秒後自己恢復')}</div>`;   // §K-順-8：只有試玩版的設定頁有（方絢 12/31；DUETLS 只有試玩版有，tools/duet/duet0.js）
-    if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
-    html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>${resetArm && S.gem && S.gem.b ? '<div class="f14 cr" style="text-align:center;margin-top:4px">用鑽石買的東西也會一起不見</div>' : ''}`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01020025</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`; }
-  }
+  if (sheetT === 'set') html += setView(h);   // 設定（js/infopg.js）
   B.innerHTML = html; B.scrollTop = st; if (typeof m10Bind === 'function') m10Bind(B);
   if (typeof DS !== 'undefined' && DS && $('dsCv')) { DS.lt = 0; dsStep($('dsCv')); }   // §K4-店：攤位的畫面當場畫好，重畫這一頁時不會閃一下空白
   { const b = $('bStats'); if (b) b.onclick = () => { if (typeof lagOpen === 'function') lagOpen(); }; const t = B.querySelector('[data-lsw]'); if (t) t.onclick = () => { lswOpen(!LSW.ui); renderSheet(); }; }   // §K-順-8、§K-順-8-1
@@ -1207,7 +1157,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   const ta = $('saveTxt');
   if ($('bExp')) $('bExp').onclick = () => { save(); ta.style.display = ''; $('saveBtns').style.display = ''; $('bImp').style.display = 'none'; $('bCopy').style.display = '';
     try { ta.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('saveMsg').textContent = '這串文字就是你的存檔，按「複製」或自己全選複製'; } catch (e) { $('saveMsg').textContent = '匯出失敗'; } ta.select(); };
-  if ($('bImpShow')) $('bImpShow').onclick = () => { ta.style.display = ''; ta.value = ''; $('saveBtns').style.display = ''; $('bCopy').style.display = 'none'; $('bImp').style.display = ''; $('saveMsg').textContent = '把存檔文字貼進上面，再按「確定匯入」。目前的進度會被覆蓋'; ta.focus(); };
+  if ($('bImpShow')) $('bImpShow').onclick = () => { ta.style.display = ''; ta.value = ''; $('saveBtns').style.display = ''; $('bCopy').style.display = 'none'; $('bImp').style.display = ''; $('saveMsg').textContent = '貼進下面，再按「確定匯入」。會蓋掉現在的進度'; ta.focus(); };
   if ($('bCopy')) $('bCopy').onclick = () => { ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => toast('已複製'), () => toast('請手動全選複製')); } catch (e) { toast('請手動全選複製'); } };
   if ($('bImp')) $('bImp').onclick = () => { const raw = ta.value.trim(); if (!raw) return;
     try { let o; try { o = JSON.parse(decodeURIComponent(escape(atob(raw)))); } catch (e) { o = JSON.parse(raw); }
@@ -1238,6 +1188,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
     DUETLS.removeItem(BK_KEY); DUETLS.removeItem(SAVE_KEY); DUETLS.removeItem('gy_album'); DUETLS.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
 }
 let resetArm = false;
+const stVerT = () => `<div class="stFoot" id="stVer">勇者經紀人 試玩版 01021108</div><a href="jump.html" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 8px;border:3px solid #3f2631;border-radius:6px;background:#f7c64a;color:#3f2631;font-weight:700;text-decoration:none">測試跳關</a>`;   // 設定頁最下面的版本字（換版本、打包都找這裡）
 // v14.5：顯示偏好（存在這台裝置，跟遊戲進度分開，重新開始不會清掉）
 const PREF_KEY = 'guyongzhe_pref';
 let pushMsg = '';

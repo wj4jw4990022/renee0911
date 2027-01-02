@@ -45,10 +45,7 @@ ART.ui['信箱'] = MLB_ART.box;
 const mlImg = (k, z = 2) => { const a = MLB_ART[k]; return `<img src="${a[2]}" width="${a[0] * z}" height="${a[1] * z}" alt="" style="image-rendering:pixelated;flex:none">`; };
 
 // ================= 選單 › 信箱：公告、禮物兩頁 =================
-function mlView(){ const gift = SS('gift'), L = mlList(gift); if (!L.length) return `<div class="pb ns ofc mlbno">${mlImg('open', 4)}<b class="f16">${gift ? '現在沒有禮物' : '現在沒有公告'}</b></div>`;
-  return `<div class="dsl">${L.map(l => { const got = l.gift && mlGot(l), dead = l.gift && mlDead(l), nw = mlTodo(l), soon = l.gift && nw && l.z - tNow() < 3 * 864e5;
-    const s = got ? '領過了' : dead ? '沒有領到' : l.gift ? `${soon ? '<em>' : ''}${mlLeft(l)}${soon ? '</em>' : ''}` : mlDay(l.a);
-    return `<button class="pb ns shc2 s5r mlbr${got || dead ? ' dim' : ''}" data-mlb="${esc(l.id)}">${mlImg(nw ? 'shut' : 'open')}<span class="s5n"><small>${esc(l.title)}</small><i>${s}</i></span>${l.gift ? `<b>${got ? '領過了' : dead ? '過期了' : gemIC(l.n)}</b>` : nw ? '<b class="mlbn">新</b>' : ''}</button>`; }).join('')}</div>`; }
+// 列表的頁面：js/infopg.js mlView（§K總-19）
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mlb]'), l = b && MLB_L.find(x => x.id === b.dataset.mlb); if (l) mlShow(l); });
 function mlGo(){ mlFetch(true); openSheet('mail', mlList(true).some(mlTodo) ? 'gift' : 'news'); }   // 有還沒領的禮物先開禮物頁
 MB.mail.fn = mlGo;
