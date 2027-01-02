@@ -259,7 +259,7 @@ function simulate(dt){
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (typeof lgWalk === 'function' ? lgWalk(h) : 1) /* §I2-3i 散步 */ * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * pkMul(h) /* §C1-群 衝過去 */ * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
-    pkTick(dt); if (H() !== h || S.paused || TA) return;   // §C1-群、§D4-逃：怪的動作、逃跑（pack.js）
+    grsTick(dt); pkTick(dt); if (H() !== h || S.paused || TA) return;   // §C1-群、§D4-逃：怪的動作、逃跑（pack.js）
     wallKeep(h);   // §A2-5-界：地底要站的位置不超出那一區的牆（要在 capStand 之前：牆外的位置會被當成王都）
     capStand(h);   // §A2-5：人在王都就站在石板路上（wild.js）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
