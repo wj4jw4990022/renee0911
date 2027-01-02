@@ -43,7 +43,7 @@ const TUT = [
           return [document.querySelector('#shB [data-bz="k_guild"]'), typeof bzS === 'function' && famLv(bzS('guild').v) === 0 ? '點「公會」。「生疏」是還不熟，多來幾次就熟了。' /* v22.75（AI 試跑 v22.73「生疏」問了十幾次，開發者 12/19「修」）：第一次看到就講 */ : '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「聊聊」。'];
-        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，下午就回來。' : '按「出發」，下午就回來。'];   /* v22.77（新手試玩：寫 12 小時、左上寫還要 13 小時、實際 12 個半小時，對不起來） */
+        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，幾小時就回來。' : '按「出發」，幾小時就回來。'];   /* §業-5 1/2 談的時間減半：早上出門中午前就回來，不寫「下午」；v22.77（新手試玩：寫 12 小時、左上寫還要 13 小時、實際 12 個半小時，對不起來） */
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
