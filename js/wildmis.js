@@ -84,16 +84,16 @@ function wqPlace(s, h, o, now, gm, run){ const L = o.lv, z = s.z, c = s.c || 0; 
     for (const g of [28, 18]) for (let k = 0; k < 40; k++) { const x = rand(lo, hi); if (far(x) >= D && free(x, g)) { add(x); return; } } return; }
   for (const i of cand.sort(() => Math.random() - .5)) for (let k = 0; k < 12; k++) { const x = rand(SL[i][0], SL[i][1]); if (same && Math.abs(x - h.x) < (k < 8 ? 80 : 40)) continue; add(x); return; } }
 // ---------- 1/2 新規則：路上的怪跟沒接委託時一模一樣 ----------　§F1-3-怪
-// 草原：倒一隻馬上在離他 120 外補一隻；森林以後：每隻各自 20 秒後同一種再出現（S.pk.g＝交給委託那層的倒數，pack.js 每刻遞減；委託做完 pkBack 接著倒數）
+// 每隻各自 20 秒後在離他 120 外再出現（草原跟平常一樣隨機哪一種，森林以後同一種；草原的 20 秒＝方絢 1/2）（S.pk.g＝交給委託那層的倒數，pack.js 每刻遞減；委託做完 pkBack 接著倒數）
 const wqG = (z, c) => { S.pk = S.pk || { v:2, st:{} }; const g = S.pk.g = S.pk.g || {}, k = z + '_' + c; return g[k] = g[k] || []; };
-function wqDead(s, o){ if (o.lv.w3 && s.z > 0) wqG(s.z, s.c || 0).push(PK_AGAIN); }
+function wqDead(s, o){ if (!o.lv.w3) return; const c = s.c || 0; if (s.z > 0) wqG(s.z, c).push(PK_AGAIN); else grsW(c).push({ s:99, t:GR_AGAIN }); }   // 草原的倒數跟平常共用 S.grw（map.js grsTick 每刻倒數），收工放回去時照剩的秒數接著等
 function wqRefill(s, h, o, now){ const L = o.lv, z = s.z, c = s.c || 0, live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null), n = monN(z, c); if (L.endWait || L.gate) return; const same = Math.abs(h.y - (s.sy + 4)) <= 14, far = x => !same || Math.abs(x - h.x) >= RESPAWN_D;
   if (z > 0) { const G = wqG(z, c); while (G.length + live.length > n) G.pop(); while (G.length + live.length < n) G.push(PK_AGAIN); const k = G.findIndex(t => t <= 0); if (k < 0) return;
     const P = pkPlan(z, c).map(p => p.i); live.forEach(m => { const j = P.indexOf((L.q[m.fi] || {}).i); if (j >= 0) P.splice(j, 1); }); const i = P.length ? P[0] : wqTier(z, wqMix(c)), S1 = pkSegs(z, c), W = pkLen(S1);
     for (let t = 0; t < 20; t++) { const x = pkAt(S1, Math.random() * W); if (far(x) && !pkSeen(x, c)) { G.splice(k, 1); delete wvPut(s, o, x, now, i).born; return; } }
     const x = pkAt(S1, Math.random() * W), e = cam.x + (x >= cam.x ? 1 : -1) * (180 / cam.z + 16); if (!far(x) || e < s.R[0] + 6 || e > s.R[2] - 6) return; G.splice(k, 1); const b = wvPut(s, o, e, now, i); b.home = x; b.in = 1; delete b.born; return; }   // 都看得到：從畫面邊走進來
-  if (live.length >= n) return; const SL = stgSlots(s), lo = SL[0][0], hi = SL[SL.length - 1][1], mx = Math.max(Math.abs(lo - h.x), Math.abs(hi - h.x)), D = !same ? 0 : mx >= RESPAWN_D ? RESPAWN_D : Math.max(40, mx * .7);
-  for (const g of [28, 18, 0]) for (let t = 0; t < 30; t++) { const x = rand(lo, hi); if (Math.abs(x - h.x) >= D && live.every(m => Math.abs(m.x - x) >= g)) { wvPut(s, o, x, now); return; } } }
+  const G = grsW(c); while (G.length + live.length > n) G.pop(); while (G.length + live.length < n) G.push({ s:99, t:GR_AGAIN }); const k = G.findIndex(w => w.t <= 0); if (k < 0) return; const SL = stgSlots(s), lo = SL[0][0], hi = SL[SL.length - 1][1], mx = Math.max(Math.abs(lo - h.x), Math.abs(hi - h.x)), D = !same ? 0 : mx >= RESPAWN_D ? RESPAWN_D : Math.max(40, mx * .7);
+  for (const g of [28, 18, 0]) for (let t = 0; t < 30; t++) { const x = rand(lo, hi); if (Math.abs(x - h.x) >= D && live.every(m => Math.abs(m.x - x) >= g)) { G.splice(k, 1); wvPut(s, o, x, now); return; } } }
 // 平常走動：跟 pack.js pkWalk 一樣走走停停（草原原地晃）
 function wqWalk(s, m, dt){ if (s.z === 0) return m.home + Math.sin(performance.now() / 1800 + m.ph) * 3; if (m.in) { if (Math.abs(m.x - m.home) < 2) m.in = 0; return m.home; }
   if (!dt) return m.home; if (m.wt == null) m.wt = Math.random() * 4; if (m.wt > 0) { m.wt -= dt; return m.home; } const S1 = pkSegs(s.z, s.c || 0), [a, b] = pkSegOf(S1, m.home); if (m.tx == null) m.tx = rand(a + 4, b - 4);

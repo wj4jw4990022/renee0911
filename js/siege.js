@@ -97,10 +97,10 @@ const sgLeft = G => G.W.reduce((n, L) => n + L.filter(m => !m.x).length, 0), sgO
 let SG_SV = 0; const sgSave = f => { const n = performance.now(); if (!f && n - SG_SV < 900) return; SG_SV = n; save(); };
 const sgHX = () => ENTX() + 120, SG_Y = 139;
 // 那一區真的空：輪到哪一層，那一層的怪就離開；打完才照平常的速度重生，沒倒的馬上走回來
-function sgEmpty(z, c){ if (z > 0) { const q = pkOpen(z, c); mons = mons.filter(m => !q.L.includes(m)); q.L = []; q.R = {}; for (let g = 0; g < monN(z, c); g++) q.R[g] = 1e9; } else if (typeof grEmpty === 'function') grEmpty(c); }
+function sgEmpty(z, c){ if (z > 0) { const q = pkOpen(z, c); mons = mons.filter(m => !q.L.includes(m)); q.L = []; q.R = {}; for (let g = 0; g < monN(z, c); g++) q.R[g] = 1e9; } else grsEmpty(c); }
 function sgRefill(G){ G.W.forEach((L, c) => { if (G.z > 0) { const q = pkSt()[G.z + '_' + c]; if (!q || !Object.values(q.R).some(t => t > 1e6)) return; const dead = L.filter(m => m.x).length, K = Object.keys(q.R); K.forEach((g, i) => q.R[g] = i < dead ? PK_AGAIN : 2); }
-  else if (typeof grBack === 'function' && (c <= G.w || G.self)) grBack(c, L.filter(m => m.x).length); }); }
-function sg0Tick(){ if (!S || S.siege) return; if (S.pk && S.pk.st) for (const k in S.pk.st) { const R = S.pk.st[k].R; for (const g in R) if (R[g] > 1e6) R[g] = PK_AGAIN; } }   // 這場沒了（換勇者那類）：清空過的那幾層照平常重生
+  else grsBack(c, L.filter(m => m.x).length); }); }
+function sg0Tick(){ if (!S || S.siege) return; if (S.grx) for (const c in S.grx) if (S.grx[c]) grsBack(+c, 0); if (S.pk && S.pk.st) for (const k in S.pk.st) { const R = S.pk.st[k].R; for (const g in R) if (R[g] > 1e6) R[g] = PK_AGAIN; } }   // 這場沒了（換勇者那類）：清空過的那幾層照平常重生
 { const t0 = pkTick; pkTick = function(dt){ sg0Tick(); return t0.apply(this, arguments); }; }
 
 // ---------- 開打、接著打 ----------
