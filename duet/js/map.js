@@ -4,7 +4,7 @@
 'use strict';
 // ================= 地圖 =================
 // §K-順-7 畫面畫小一級再放大（方絢 12/30「放進試玩版，先修好兩個小差別」）：大地圖和副本的畫布畫小張（大地圖寬 540 點；副本一格圖 2 點），讓瀏覽器放大，手機每一格要送上螢幕的點：大地圖約剩四成、副本約六分之一；像素圖放大後看起來一樣
-//   pxText：字不能跟著變粗，所以在畫布上面再疊一張透明畫布（照原本的細度），原本寫在畫布上的字（fillText、strokeText）改寫到那一張
+//   pxText：字不能跟著變粗，所以照原本的細度另外寫，再疊到畫布上面（只疊有字的小塊，§K-順-9），原本寫在畫布上的字（fillText、strokeText）改寫到那一張
 //   先後照舊：字寫完以後才畫的東西（圖、色塊：例如晚上的暗色、走到字前面的人）如果蓋到字，也在那一張上把字照樣擦掉那麼多，所以晚上字會跟著暗、被擋住的字不會露出來
 //   色塊（fillRect）蓋到字：完全不透明的直接把字擦掉；半透明的在字上照樣塗同一個顏色（source-atop），晚上的暗色、夕陽色塗出來跟原本一樣；圖（drawImage）蓋到字：照圖的形狀把字擦掉
 //   裁切（clip）裡面畫的不管（所以用裁切畫、又蓋滿整個畫面的場景，開頭要自己 pxClr，像 pipScene）：原本就有用裁切讓燈光、雨不蓋到名字和對話的（scene.js sceKeep），字層不知道裁切的形狀，寧可不動
@@ -12,17 +12,18 @@
 const PXS = 1.5, PXD = 2;
 // §K2-5 鏡頭（方絢 1/2 選「甲：多看 1 成，往下一點」）：CAMZ＝平常的遠近，左右看得到 180 格（原本 160）；CAMY＝他的腳在畫面多高（原本 .5）；特寫照舊是 CAMZ 的 1.35 倍，一起遠一點。camAt＝平常的鏡頭，他的腳放在 CAMY 那麼高；特寫不用 camAt，照舊放中間
 const CAMZ = 360 / 180, CAMY = .57, camAt = (x, y, z) => Object.assign([x, y, z], { lo:1 });
-function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'); o.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; o.setAttribute('aria-hidden', 'true'); c.insertAdjacentElement('afterend', o); c._px = o; o.tx = [];
+function pxText(c, g){ const o = document.createElement('canvas'), og = o.getContext('2d'), el = document.createElement('div'); el.className = 'pxw'; el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0'; el.setAttribute('aria-hidden', 'true'); c.insertAdjacentElement('afterend', el); c._px = o; o.el = el; o.vw = []; o.tx = []; o.on = 0; o.dt = 0;
+  const ask = () => { if (!o.on) { o.on = 1; Promise.resolve().then(() => { o.on = 0; try { pxPut(c); } catch (e) { console.error(e); } }); } }; o.ask = ask;   // 這一格全部畫完（這段程式跑完、螢幕更新前）才把字貼上去
   const PR = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'textAlign', 'textBaseline', 'globalAlpha'], FT = g.fillText, ST = g.strokeText, DI = g.drawImage, FR = g.fillRect, MT = g.measureText, SV = g.save, RS = g.restore, CL = g.clip; let cd = 0; const cs = []; o.rs = () => { cd = 0; cs.length = 0; };
   g.save = function(){ SV.call(g); cs.push(cd); }; g.restore = function(){ RS.call(g); if (cs.length) cd = cs.pop(); }; g.clip = function(...a){ CL.apply(g, a); cd = 1; };
   const at = m => { const k = o.width / c.width; og.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); };
   // 給別的檔用（方絢 12/30「先修」）：g.pxClip＝[x, y, 寬, 高]，下一個字只露出這一塊（一顆一顆冒出來的「……」，tone.js tonePaint）；g.pxAtop(畫法)＝用不是長方形的形狀蓋住字（圓形黑幕，feel2.js flIris），畫法拿到的是字那一層，照主畫布現在的位移和顏色塗在有字的地方
   g.pxClip = null; g.pxAtop = draw => { if (!o.tx.length) return; og.save(); at(g.getTransform()); og.globalAlpha = g.globalAlpha; og.globalCompositeOperation = 'source-atop'; og.fillStyle = g.fillStyle; try { draw(og); } catch (e) {} og.restore(); };
   // g.pxImg(圖, …跟 drawImage 一樣的參數)＝把一張小圖畫在字那一層（頭上的表情符號：畫在小一級的畫布上會比原本小兩成、也比較糊，方絢 12/30「修」）。之後才畫又蓋到它的東西照樣擦得掉；正在裁切裡面就不管，回 false 讓原本的畫法畫
-  g.pxImg = (im, ...a) => { if (cd || !im || g.globalCompositeOperation !== 'source-over') return false; const m = g.getTransform(), n = a.length, b = n === 2 ? box(m, a[0], a[1], im.width, im.height) : n === 4 ? box(m, a[0], a[1], a[2], a[3]) : box(m, a[4], a[5], a[6], a[7]); og.save(); at(m); og.globalAlpha = g.globalAlpha; og.imageSmoothingEnabled = false; try { og.drawImage(im, ...a); } catch (e) {} og.restore(); o.tx.push(b); return true; };
+  g.pxImg = (im, ...a) => { if (cd || !im || g.globalCompositeOperation !== 'source-over') return false; const m = g.getTransform(), n = a.length, b = n === 2 ? box(m, a[0], a[1], im.width, im.height) : n === 4 ? box(m, a[0], a[1], a[2], a[3]) : box(m, a[4], a[5], a[6], a[7]); og.save(); at(m); og.globalAlpha = g.globalAlpha; og.imageSmoothingEnabled = false; try { og.drawImage(im, ...a); } catch (e) {} og.restore(); o.tx.push(b); o.dt = 1; ask(); return true; };
   // 一個長方形照現在的位移、放大算出在畫布上佔哪一塊
   const box = (m, x, y, w, h) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } return [x0, y0, x1, y1]; };
-  const rep = fn => function(t, x, y, ...a){ const m = g.getTransform(); at(m); for (const p of PR) og[p] = g[p]; const q = g.pxClip; if (q) { og.save(); og.beginPath(); og.rect(q[0], q[1], q[2], q[3]); og.clip(); try { og[fn](t, x, y, ...a); } finally { og.restore(); } } else og[fn](t, x, y, ...a);
+  const rep = fn => function(t, x, y, ...a){ o.dt = 1; ask(); const m = g.getTransform(); at(m); o.pd = Math.max(o.pd || 0, fn === 'strokeText' ? g.lineWidth * Math.hypot(m.a, m.b) * (g.lineJoin === 'miter' ? 1.5 : .6) : 0); /* 這一格最粗的描邊：貼的時候多留一圈 */ for (const p of PR) og[p] = g[p]; const q = g.pxClip; if (q) { og.save(); og.beginPath(); og.rect(q[0], q[1], q[2], q[3]); og.clip(); try { og[fn](t, x, y, ...a); } finally { og.restore(); } } else og[fn](t, x, y, ...a);
     try { const w = MT.call(g, t).width + 4, fz = parseFloat((/([\d.]+)px/.exec(g.font) || [0, 12])[1]) * 1.5, al = g.textAlign, lx = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x; const b = box(m, lx - 2, y - fz, w, fz * 2), L = o.tx[o.tx.length - 1]; if (L && b[0] <= L[2] + 2 && b[2] >= L[0] - 2 && b[1] <= L[3] && b[3] >= L[1]) { L[0] = Math.min(L[0], b[0]); L[1] = Math.min(L[1], b[1]); L[2] = Math.max(L[2], b[2]); L[3] = Math.max(L[3], b[3]); } /* 一個字一個字寫的同一行、描邊寫好幾次的：併成一塊 */ else o.tx.push(b); } catch (e) {} };
   // 字寫完以後才畫、又蓋到字的：在字那一張上照樣擦掉（只擦有蓋到的那幾塊）
   const wipe = (m, r, draw, op) => { const H = o.tx.filter(b => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1]); if (!H.length) return; const k = o.width / c.width; og.save(); og.setTransform(1, 0, 0, 1, 0, 0); og.beginPath(); for (const b of H) og.rect(b[0] * k, b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k); og.clip(); at(m); og.globalAlpha = g.globalAlpha; og.globalCompositeOperation = op; og.imageSmoothingEnabled = false; try { draw(); } catch (e) {} og.restore(); };
@@ -33,7 +34,20 @@ function pxText(c, g){ const o = document.createElement('canvas'), og = o.getCon
   return o; }
 function pxSize(c, w, h){ const o = c._px; if (o && (o.width !== w || o.height !== h)) { o.width = w; o.height = h; } }
 function pxRs(c){ if (c._px) c._px.rs(); }   // 畫布改大小、重設時：瀏覽器會把 save 和裁切清掉，我們記的那份也歸零
-function pxClr(c){ const o = c._px; if (o) { const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, o.width, o.height); o.tx.length = 0; } }   // 裁切記到哪不在這裡歸零（副本那張是畫到一半才清）；畫壞重設畫布時 main.js 會叫 o.rs
+// §K-順-9 字只疊有字的小塊（方絢 1/3「副本和大地圖一起改」）：真手機測到副本卡頓就是字那一層（跟畫面一樣大的透明圖，沒字也整張疊）。現在字先寫在不顯示的圖上（o），每一格畫完把有字的那幾塊貼到小張的透明畫布（o.vw，最多 4 張，放在 o.el 裡）；沒字就全部收起來。字的位置、大小、清楚程度跟原本一樣
+function pxPut(c){ const o = c._px, V = o.vw, W = o.width, H = o.height; if (o.hold) return; /* 定格 1 秒：字跟照片一起停，照片拿掉才一起動（lagsw.js lfzRun） */ if (!W || !H || !c.width) return; const k = W / c.width, cw = c.clientWidth, ch = c.clientHeight, pd = 4 + (o.pd || 0) * k; o.pd = 0; if (!cw || !ch) return;
+  const st = pxStep(cw * (window.devicePixelRatio || 1) / W), sy = pxStep(ch * (window.devicePixelRatio || 1) / H), fl = (v, s) => Math.max(0, Math.floor(v / s) * s), B = [];
+  for (const b of o.tx) { const r = [fl(b[0] * k - pd, st), fl(b[1] * k - pd, sy), Math.min(W, Math.ceil(b[2] * k + pd)), Math.min(H, Math.ceil(b[3] * k + pd))]; if (r[2] > r[0] && r[3] > r[1]) B.push(r); }
+  const ar = r => (r[2] - r[0]) * (r[3] - r[1]), un = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  for (;;) { let bi = -1, bj = 0, bv = 1e12; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], hit = a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], v = hit ? -1e9 : ar(un(a, b)) - ar(a) - ar(b); if (v < bv) { bv = v; bi = i; bj = j; } }
+    if (bi < 0 || bv > 12000 && B.length <= 4) break; B[bi] = un(B[bi], B[bj]); B.splice(bj, 1); }   // 疊到的一定併成一塊（不然同一個字會貼兩次）；靠得近的也併；最多 4 塊
+  for (let i = 0; i < Math.max(V.length, B.length); i++) { const r = B[i]; let v = V[i]; if (!r) { if (v.on) { v.on = 0; v.style.display = 'none'; } continue; }
+    if (!v) { v = V[i] = document.createElement('canvas'); v.width = v.height = 0; v.style.cssText = 'position:absolute;left:0;top:0;display:none;transform-origin:0 0'; v.g = v.getContext('2d'); o.el.appendChild(v); }
+    const w = r[2] - r[0], h = r[3] - r[1]; if (v.width < w || v.height < h || v.width * v.height > 4 * (w + 64) * (h + 64)) { v.width = Math.ceil(w / 64) * 64; v.height = Math.ceil(h / 64) * 64; v.cw = 0; } else v.g.clearRect(0, 0, v.width, v.height);
+    if (v.cw !== cw || v.ch !== ch || v.ow !== W || v.oh !== H) { v.cw = cw; v.ch = ch; v.ow = W; v.oh = H; v.style.width = v.width * cw / W + 'px'; v.style.height = v.height * ch / H + 'px'; }
+    v.g.drawImage(o, r[0], r[1], w, h, 0, 0, w, h); const t = `translate(${r[0] * cw / W}px,${r[1] * ch / H}px)`; if (v.tf !== t) v.style.transform = v.tf = t; if (!v.on) { v.on = 1; v.style.display = 'block'; } } }
+const pxStep = s => { for (let i = 1; i <= 40; i++) if (Math.abs(i * s - Math.round(i * s)) < .03) return i; return 1; };   // 小塊的左上角要剛好落在手機的一點上，字邊才不會糊
+function pxClr(c){ const o = c._px; if (o) { if (o.dt) { const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, o.width, o.height); o.dt = 0; } /* 上一格沒寫字就不用擦 */ o.tx.length = 0; o.ask(); } }   // 裁切記到哪不在這裡歸零（副本那張是畫到一半才清）；畫壞重設畫布時 main.js 會叫 o.rs
 const cv = $('cv'), ctx = cv.getContext('2d'); if (PXS) pxText(cv, ctx); let HERO_SCR = null, HERO_BT = null, BQ_R = null, HERO_TOP = null, NPC_OFF = null, ENC_AT = -1e9; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 let VG = ctx;   // v22.35（開發者 12/16「為什麼玩遊戲手機這麼燙」）：背景先畫好存起來時，畫背景的程式改畫到存起來的那張（平常就是畫面本身）
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
