@@ -58,9 +58,10 @@ function ltrTick(){ try { const h = S && H(); if (!h || offline) return; if (h.l
   bqDraw(); save(); } catch (e) { console.error(e); } }
 setInterval(ltrTick, 500);
 // 點信封：信攤開（牛皮紙），他說一句
-function ltrOpen(b){ const h = H(), mi = ltrSend(h, b.q.data.t, true); S.bq = null; bqDraw();
+function ltrOpen(b){ const h = H(), t = b.q.data.t; let mi; S.bq = null;   /* §節-1-1：先收信封再寄，寄的時候跳錯也不會再寄一次；沒寄成就留著，晚點再拿來 */
+  try { mi = ltrSend(h, t, true); } catch (e) { if (!S.msgs.slice(-2).some(m => m.home && m.g === '信')) h.ltrDue = { t, d:S.day }; errSee(e); bqDraw(); return; } bqDraw();
   if (!$('app').classList.contains('chatx')) try { $('chX').onclick(); } catch (e) {}
-  S.feedF = 'mail'; renderFeed(); mailOpen(mi);
+  S.feedF = 'mail'; feedUp(); try { mailOpen(mi); } catch (e) { errSee(e); }
   TALKN++; try { say(pickS(['謝啦，幫我寄喔', '拜託你了，別偷看太多喔', '寄出去就好，謝謝'])); } finally { TALKN--; } save(); }
 // 沒點：那週晚上他自己寄
 QH.letter = function(i, d){ const h = H(); if (h && d && d.t) ltrSend(h, d.t); };
