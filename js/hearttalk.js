@@ -35,7 +35,7 @@ function htMe(h, D, r){ const x = ((HT_R[D.L] || [])[HL_T[D.L].indexOf(D.T)] || 
 const htOn = () => !!HT, htCover = () => !!HT && HT.ph === 'page' && performance.now() - HT.op > 900;   // 時鐘停住；整頁已經蓋滿（底下的村子先不畫）
 const HT_WAIT = 2500, HT_OUT = 2600;   // 約會的數字跳完才淡入；聊完的數字跳完時鐘才走
 // 別的東西正開著：這晚不說，也不算用掉（heartWk 沒寫）
-function htNo(h){ return offline || !h || h.act === 'dying' || S.q || S.bq || S.needPick || DR || $('thea') || $('opCv') || S.agOut || famGrief(h) || bigAny() || bigLate() || lfeDue() || abScene(h) || popHold() || awBusy() || sheetT || $('tmenu') || $('hmenu') || !!tutCur || tutHold()
+function htNo(h){ return offline || !h || h.act === 'dying' || S.q || S.bq || S.needPick || DR || $('thea') || $('opCv') || S.agOut || S.agPend /* 你排了陪完就去談案子：約會一結束你就出門，這晚不說 */ || famGrief(h) || bigAny() || bigLate() || lfeDue() || abScene(h) || popHold() || awBusy() || sheetT || $('tmenu') || $('hmenu') || !!tutCur || tutHold()
   || MC_W || TS || RAID || VRAID || TRIP || S.tut && S.tut.on && (S.tut.line || S.tut.fk) || $('alerts').classList.contains('open') || $('app').classList.contains('chatx') || !!document.querySelector('#mission.on, #pop.on, #evp.on, #end.on, #dying.on'); }
 // 兩個人真的都到了：屋裡看今晚在那間房間一起待過；散步看你站在他旁邊
 function htPlace(h, k){ if (!h || heroMap(h) !== 'vil' || V.x == null || V.exiting || V.st) return null; if (k === 'walk') return !V.inside && !V.pk && ME_F && !ME_F.out && ME_F.at ? 'walk' : null;
@@ -46,14 +46,14 @@ function htWait(h, k, at, L){ HT = { ph:'wait', k, at, L, h, t0:performance.now(
 function htOff(){ const d = HT && HT.box; if (d) d.remove(); HT = null; }   // 直接收掉，什麼都不記
 function htLoop(now){ if (!HT) return; try {
     if (HT.h !== H() || ['dead', 'retired', 'left', 'dying'].includes(HT.h.act)) return htOff();
-    if (HT.ph === 'wait') { if (document.hidden) HT.t0 = Math.max(HT.t0, now - 800); else if (now - HT.t0 > HT_WAIT) { if (htNo(HT.h)) return htOff(); heartOpen(HT.h, { L:HT.L, at:HT.at }); } }
+    if (HT.ph === 'wait') { if (document.hidden) HT.t0 = Math.max(HT.t0, now - 800); else if (now - HT.t0 > HT_WAIT) { if (htNo(HT.h)) return htOff(); apLook(); /* 鏡頭停在別的地方：先回他身上，聊完才看得到他道謝 */ heartOpen(HT.h, { L:HT.L, at:HT.at }); } }
     else if (HT.ph === 'page') htTick(now); else if (now - HT.t0 > HT_OUT) { HT = null; popMark(); return; }
   } catch (e) { console.error(e); return htOff(); }
   requestAnimationFrame(htLoop); }
 
 // 停住的時候，畫面留在結算前那一刻：兩個人還坐在原位（不然 22:00 一到他就起身、你先不見）。只在畫的時候換，畫完馬上換回來，不會存進去
 function htStill(f, self, a){ const z = HT && HT.z; if (!z || z !== S.lz || !z.done) return f.apply(self, a); const t = S.t; z.done = 0; S.t = t - Math.max(0, hourOf() - (z.dm ? 18.5 : 22) + .004) / 24 * DAY_SEC; try { return f.apply(self, a); } finally { S.t = t; z.done = 1; } }
-{ const m0 = drawMap; drawMap = function(){ return htStill(m0, this, arguments); }; const t0 = renderTop; renderTop = function(){ return htStill(t0, this, arguments); }; }
+{ const m0 = drawMap; drawMap = function(){ return htStill(m0, this, arguments); }; const t0 = renderTop; renderTop = function(){ return htStill(t0, this, arguments); }; const e0 = meetTop; meetTop = function(){ return htStill(e0, this, arguments); }; }
 const htHr = hr => HT && HT.z ? Math.max(hr, HT.z.dm ? 18.5 : 22) : hr;   // 最上面的鐘照樣寫 22:00
 { const b0 = duBubs; duBubs = function(){ b0.apply(this, arguments); if (HT && HT.ph === 'out' && HT.thx) g5PSay(DU.hx, DU.hy - 23, HT.thx); }; }   // 聊完那句道謝：在屋裡也冒在他頭上
 
@@ -63,7 +63,7 @@ const HT_PL = { meal:'酒館', drink:'酒館', lounge:'事務所交誼廳', walk
 function htPage(D, at){ const h = H(), t = performance.now(); if (!HT) requestAnimationFrame(htLoop); HT = Object.assign(HT || { at:at || 'walk' }, { ph:'page', h, D, op:t, last:t, dr:0, near:0, lk:null, a:null }); try { agApply(); } catch (e) {}
   const d = HT.box = document.createElement('div'); d.id = 'thea'; d.className = 'htv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', `${h.name}跟你說心事`);
   d.innerHTML = `<canvas></canvas><div class="htsh"></div><div class="httag">${HT_PL[HT.at]}・${hlWhen()}</div><div class="htpan"></div>`; $('app').appendChild(d);
-  HT.pan = d.querySelector('.htpan'); d.onclick = () => htTap(); SFX('ui_card', { v:.6 }); htGo('low'); }
+  HT.pan = d.querySelector('.htpan'); d.onclick = () => htTry(htTap); SFX('ui_card', { v:.6 }); htGo('low'); }
 function htGo(st){ const h = HT.h, D = HT.D; HT.st = st; HT.at0 = performance.now(); HT.au = 0; HT.ty = null; const r = parseInt(st) || 0; let t = '', nm = esc(h.name), me = '', nar = 0;
   if (st === 'low') { t = `${h.name}放慢了動作，好像有話想說`; nar = 1; nm = ''; }
   else if (st === 'ask') t = HT.ask || (HT.ask = hlTxt(h, '老闆……我可以跟你說件事嗎'));
@@ -72,12 +72,13 @@ function htGo(st){ const h = HT.h, D = HT.D; HT.st = st; HT.at0 = performance.no
   HT.pan.innerHTML = `${me ? `<div class="htme"><small>你</small>${wb(me)}</div>` : ''}${nm ? `<div class="htnm">${nm}</div>` : ''}<div class="htln${nar ? ' nar' : ''}" aria-live="polite"></div><div class="htbt"></div>`;
   const P = tonePlan(t, h, nar ? { nar:1 } : { hint:D.L === 5 && r && !me ? 'sad' : '' }); HT.ty = { P, T:toneDom(HT.pan.querySelector('.htln'), P), n:0, t:0, nar }; htFit(); }
 function htDone(){ const Y = HT.ty; if (!Y) return; HT.ty = null; Y.T.all(); HT.ok = performance.now() + 450; const D = HT.D, b = HT.pan.querySelector('.htbt'), st = HT.st;
-  if (st === '1' || st === '2') { const M = D.me[+st - 1]; b.innerHTML = HL_ATT.map((n, i) => `<button type="button" class="htop" data-ht="${i}">${brIcon(HT_IC[i])}<span><small>${n}</small><b>${wb(M[i])}</b></span></button>`).join(''); b.querySelectorAll('[data-ht]').forEach(x => x.onclick = e => { e.stopPropagation(); htPick(+x.dataset.ht); }); }
-  else if (st === '2r') { b.innerHTML = `${D.fx ? `<div class="htnote">${IC('打勾', 2)}<span><b>他跟你說過的事</b>${esc(D.fx)}</span></div>` : ''}<button type="button" class="htend">聊完了</button>`; b.querySelector('.htend').onclick = e => { e.stopPropagation(); htEnd(); }; }
-  else b.innerHTML = '<div class="httap">點一下繼續 ▾</div>'; htFit(); }
+  if (st === '1' || st === '2') { const M = D.me[+st - 1]; b.innerHTML = HL_ATT.map((n, i) => `<button type="button" class="htop" data-ht="${i}">${brIcon(HT_IC[i])}<span><small>${n}</small><b>${wb(M[i])}</b></span></button>`).join(''); b.querySelectorAll('[data-ht]').forEach(x => x.onclick = e => { e.stopPropagation(); htTry(() => htPick(+x.dataset.ht)); }); }
+  else if (st === '2r') { b.innerHTML = `${D.fx ? `<div class="htnote">${IC('打勾', 2)}<span><b>他跟你說過的事</b>${esc(D.fx)}</span></div>` : ''}<button type="button" class="htend">聊完了</button>`; b.querySelector('.htend').onclick = e => { e.stopPropagation(); htTry(htEnd); }; }
+  else b.innerHTML = `<div class="httap">${apTap()}</div>`; htFit(); }
+const htTry = f => { try { f(); } catch (e) { console.error(e); htOff(); } };   // 按的時候出錯：收掉這一頁，不要卡住
 function htTap(){ if (!HT || HT.ph !== 'page' || performance.now() - HT.op < 500) return; if (HT.ty) return htDone(); if (performance.now() < HT.ok) return; const n = { low:'ask', ask:'1', '1r':'2' }[HT.st]; if (n) { SFX('ui_tap', { v:.5 }); htGo(n); } }
 function htPick(a){ if (!HT || HT.ph !== 'page' || HT.ty || performance.now() < HT.ok || !['1', '2'].includes(HT.st)) return; SFX('ui_pick'); const r = +HT.st; HT.lk = hlPick(a, r - 1); HT.a = a; htGo(r + 'r'); }
-function htEnd(){ if (!HT || HT.ph !== 'page' || performance.now() < HT.ok || HT.st !== '2r') return; const h = HT.h, d = HT.box; SFX('ui_pick'); HT.ph = 'out'; HT.t0 = performance.now(); d.classList.add('bye'); setTimeout(() => d.remove(), 480); hlEnd(h); HT.thx = BUB.q.length ? BUB.q[BUB.q.length - 1] : BUB.cur ? BUB.cur.t : ''; save(); }   // 先記下再淡出：這半秒關掉也算聊完
+function htEnd(){ if (!HT || HT.ph !== 'page' || performance.now() < HT.ok || HT.st !== '2r') return; const h = HT.h, d = HT.box; SFX('ui_pick'); HT.ph = 'out'; HT.t0 = performance.now(); d.classList.add('bye'); setTimeout(() => d.remove(), 480); BUB.q.length = 0; BUB.cur = null; /* 約會時還沒說完的那句不要冒在道謝前面 */ hlEnd(h); HT.thx = BUB.q.length ? BUB.q[BUB.q.length - 1] : BUB.cur ? BUB.cur.t : ''; save(); }   // 先記下再淡出：這半秒關掉也算聊完
 
 // ================= 整頁：場景 =================　§I2-8-頁-4
 // 一格＝一個像素點；房間 100×54 那張放在中間，上面接屋梁、下面接地板。不會動的先畫好存著（HT.bg），人、火光、水、雨雪每 80 毫秒重畫
@@ -119,9 +120,9 @@ function htPose(now){ const st = HT.st, a = HT.a, lk = HT.lk, t = now - HT.at0, 
 function htDraw(now){ htSize(); const { W, R, y0, at, wx, Q, gy, X0 } = HT, g = HT.box.querySelector('canvas').getContext('2d'), h = HT.h, [he, me] = htPose(now), nr = HT.nr ? clamp((now - HT.nr) / 600, 0, 1) : 0, mv = nr > 0 && nr < 1; g.imageSmoothingEnabled = false; g.drawImage(HT.bg, 0, 0);
   const sp = (p, x, y, o) => { const q = Object.assign({ moving:false, noEmo:true }, o); delete q.away; drawSprite(ctx, p, Math.round(x), y, false, now, q); }, hL = { left:!he.away }, tw = Math.floor(now / 180) % 2;
   if (at === 'walk') { if (!wx && !htEve()) [[6, 20], [18, 8], [30, 30], [41, 14], [52, 36], [9, 44], [71, 40], [24, 50], [74, 12], [46, 48]].forEach(([x, y], i) => { if (y > gy - 30) return; g.globalAlpha = Math.floor(now / 700 + i * 1.7) % 5 ? i % 3 ? .9 : .55 : .25; g.fillStyle = '#fff'; g.fillRect(x + Q, y, 1, 1); }); g.globalAlpha = 1;
-    const o0 = [RN.on, RN.h, RN.me, RN.pts]; if (wx) { RN.on = 1; RN.h = { u:1, c:0, m:'umb' }; RN.me = { u:1, c:0, m:'umb', at:now }; RN.pts = []; } else RN.on = 0;
+    const o0 = [RN.on, RN.h, RN.me, RN.pts]; if (wx === 'rain') { RN.on = 1; RN.h = { u:1, c:0, m:'umb' }; RN.me = { u:1, c:0, m:'umb', at:now }; RN.pts = []; } else RN.on = 0;
     try { htOnCtx(g, 0, 0, W, Math.min(R, 219), () => { ctx.translate(Q, 0); ctx.drawImage(BFIMG.fountain, 2, gy - 38); const L = isoCanvas('p_lamp', 'night'); ctx.drawImage(L, 63, gy + 19 - L.height); pR(68, gy - 7, 5, 4, '#ffd25a'); pR(69, gy - 6, 3, 2, '#fff3c0');
-      if (wx) { const A = Object.assign({}, he, hL), B = Object.assign({}, me), x = 20 + 4 * nr; delete A.armF; delete A.armB; delete B.armF; RN.pts = [{ o:bossP(), x, y:gy + 19, t:performance.now() }]; sp(h, 54, gy + 19, A); sp(bossP(), x, gy + 19, Object.assign(B, { moving:mv, left:false })); }   // 撐傘站著說（傘拿在外側）
+      if (wx) { const A = Object.assign({}, he, hL), B = Object.assign({}, me), x = (wx === 'rain' ? 20 : 27) + 4 * nr; if (wx === 'rain') { delete A.armF; delete A.armB; delete B.armF; RN.pts = [{ o:bossP(), x, y:gy + 19, t:performance.now() }]; } sp(h, 54, gy + 19, A); sp(bossP(), x, gy + 19, Object.assign(B, { moving:mv, left:false })); }   // 站著說：下雨撐傘（傘拿在外側），下雪不撐傘，跟地圖上一樣
       else { sp(h, 47, gy + 15, Object.assign({ crouch:true }, he, hL)); sp(bossP(), 28 + 3 * nr, gy + 15, Object.assign({ crouch:true }, me)); } }); } finally { [RN.on, RN.h, RN.me, RN.pts] = o0; } }
   else { if (!HT.LG && wx && at !== 'lounge') for (let i = 0; i < 7; i++) { const c = [84, 85, 86, 89, 90, 91, 85][i], k = (now / (wx === 'rain' ? 260 : 1500) + i * .37) % 1, y = 10 + Math.floor(k * 11); g.fillStyle = wx === 'rain' ? '#bed7f5' : '#fff'; if (y !== 15) g.fillRect(c - X0, y0 + y, 1, wx === 'rain' && y < 14 ? 2 : 1); }   // 窗外也在下
     htOnCtx(g, 0, y0, W, 54, () => { ctx.translate(-X0, 0);
