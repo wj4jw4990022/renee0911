@@ -121,7 +121,7 @@ function bqHide(sc){ const h = H(); if (S.agOut && !sc /* 演出照演（tufa2.j
   if (tripBack()) return true;   // §I2-5c：從老家走回來、話還沒說完，先不冒
   if (typeof trkOn === 'function' && trkOn(h)) return true;   // §I2-3k：走去鬥技場、正在試新招，別的「？」先不冒
   if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
-  if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
+  if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
     || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || (typeof gjAt === 'function' && gjAt(h)) /* v22.24：在鐵匠鋪看敲打那十秒先收起來 */ || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
 // §I2-7 89-21（方絢 12/23「五件都照表改」）：他受重傷躺上床，頭上的「？」先收進 S.bqBed，不替你選；出院後第一個早上再冒，重新留滿 20 秒
