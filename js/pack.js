@@ -205,7 +205,8 @@ function pkCmd(h){ if (h.fl) return true; if (!pkCh().length || h.hw || !PKP) re
 // 謹慎、膽小的：旁邊有會追人的怪就不去採東西、開箱子
 const pkShy = (h, x) => ['careful', 'timid'].includes(h.trait) && !!PKP && pkHost(PKP.z, PKP.c) && mons.some(m => m.gp != null && Math.abs(m.x - x) < PK_SEE + 6);
 // 這層暫時沒有怪：往比較遠的那一頭走走，讓新的有地方出現
-function pkRoam(h){ if (!PKP || !pkOwn(h)) return; const q = pkLay(PKP.z, PKP.c); h.fighting = false; if (!q || !Object.keys(q.R).length || Math.abs(h.tx - h.x) > 8) return; const a = q.c ? ZONES[q.z].rect0[0] + 30 : safeEnd(q.z) + 20, b = pkEnd(q.z, q.c); h.tx = Math.abs(a - h.x) > Math.abs(b - h.x) ? a : b; h.ty = pkY(q.c) + 4; }
+function pkRoam(h){ if (!PKP && h.act === 'hunt' && h.zone === 0 && !offline) { h.fighting = false; if (Math.abs(h.tx - h.x) > 8) return; const a = monLo(0) + 9, b = (monHi(0) ?? ZONES[0].rect0[2] - 14) - 9; h.tx = Math.abs(a - h.x) > Math.abs(b - h.x) ? a : b; h.ty = monGY(0) + 4; return; }   /* §C1-4-再：草原剛好一隻都不剩 */
+  if (!PKP || !pkOwn(h)) return; const q = pkLay(PKP.z, PKP.c); h.fighting = false; if (!q || !Object.keys(q.R).length || Math.abs(h.tx - h.x) > 8) return; const a = q.c ? ZONES[q.z].rect0[0] + 30 : safeEnd(q.z) + 20, b = pkEnd(q.z, q.c); h.tx = Math.abs(a - h.x) > Math.abs(b - h.x) ? a : b; h.ty = pkY(q.c) + 4; }
 
 // ---------- 跟委託現場接起來（wildmis.js、map.js） ----------
 // 委託開始：這層原本站著的怪全部交給委託
