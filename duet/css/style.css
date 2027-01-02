@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01030027') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01030027') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.44-duet01030042') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.44-duet01030042') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -432,7 +432,8 @@ html, body, #app { background:#2a1c12; }
 @media (max-width:480px) { html, body { background:#7d5130; } }   /* v17.71：萬一底下還露出一截，顏色和底部木條一樣 */
 body { -webkit-font-smoothing:antialiased; }   /* v22.32：拿掉 v22.25 的整頁描邊（-webkit-text-stroke），手機每次重畫字都很吃力、整個遊戲頓頓的；改用源泉圓體真的粗細 */
 #app { background:var(--pap2); }
-#cv { filter:saturate(1.22) contrast(1.05) brightness(1.04); }
+#cv { filter:saturate(1.22) contrast(1.05) brightness(1.04); }   /* §K-順-10 這行的數字跟 map.js mgMake 的算式、MG_F 要一樣 */
+#cvg { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0; pointer-events:none; image-rendering:pixelated; visibility:hidden; } #cv.mg { filter:none; opacity:0; } #cv.mg:not(.lswT) ~ #cvg { visibility:visible; }
 
 /* 面板：羊皮紙＋深棕外框＋亮邊暗邊 */
 .grp, .card, .upc, .item, .svc, .fac, .tile, .rgc, .duty, .vsc, .wc, .qi, .memc, .gbar, .qcard, .ac, .cand, .plan, .zc, .rankc, .actc, .stHead, .pslot, .cal {

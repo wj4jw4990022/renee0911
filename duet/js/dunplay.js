@@ -525,7 +525,7 @@ function open(k, arg){ if (box || $('thea')) return false; if (typeof lfzEnd ===
   if (typeof sheetT !== 'undefined' && sheetT) closeSheet(); $('app').appendChild(box); mapHide(1); BR = { c:.5, v:0 }; brX = .5; kind = k; T = 0; last = performance.now(); drawn = -1e9; fdt = 0; size();
   (k === 'quake' ? sQuake(arg) : k === 'tree' ? sTree(arg) : k === 'run' ? sRun() : sIdent(k === 'make' ? arg : null)).catch(e => { console.error(e); close(); }); size(); raf = requestAnimationFrame(loop); return true; }
 // §K-順-6（方絢 12/30「可以」）：副本整頁蓋著的時候，底下大地圖那張圖先收起來（它本來就不重畫，但還疊在底下，手機要多疊一張滿版的圖）；關掉副本就放回來，看起來一樣
-function mapHide(v){ const m = $('cv'); if (m) { m.style.visibility = v ? 'hidden' : ''; if (m._px) m._px.el.style.visibility = m.style.visibility; } }
+function mapHide(v){ const m = $('cv'); if (m) { m.style.visibility = v ? 'hidden' : ''; if (m._px) m._px.el.style.visibility = m.style.visibility; if (m._mg) m._mg.style.visibility = m.style.visibility; } }
 function close(){ if (!box) return; if (typeof lfzEnd === 'function') lfzEnd(); barStop(); tasks = []; gen++; cancelAnimationFrame(raf); mapHide(0); box.remove(); box = null; bubs = []; kind = ''; FGT.P.length = FGT.C.length = 0; if (typeof popMark === 'function') popMark(); save(); }
 return { open, close, get on(){ return box ? kind : ''; }, get sk(){ return skNm ? skNm.L.join('・') : ''; }, get dbg(){ return { T, hero, boss, mobs, run, tick:ms => { for (let i = 0; i < ms / 16; i++) tick(16 * slow); } }; } };
 })();
